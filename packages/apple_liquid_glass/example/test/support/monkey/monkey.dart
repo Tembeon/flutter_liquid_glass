@@ -515,18 +515,18 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
   }
 
   // Nothing is focused and no scope remembers what was, from where Tab would
-  // go on. A scope forgets what holds the focus alone, so a page under another
-  // one has it on the way: which page of its navigator is the first to get it
-  // stays as it was.
+  // go on. Which page the keys go to stays: each scope goes on to the scope it
+  // did, the deepest told first, as each tells the scopes over it too.
   void _forgetFocus() {
     final manager = FocusManager.instance;
     final scopes = [
+      manager.rootScope,
       ...manager.rootScope.descendants.whereType<FocusScopeNode>(),
     ];
-    final first = [
+    final pages = [
       for (final scope in scopes)
-        if (scope.focusedChild case final FocusScopeNode child) (scope, child),
-    ];
+        if (scope.focusedChild case final FocusScopeNode page) (scope, page),
+    ]..sort((a, b) => b.$1.ancestors.length - a.$1.ancestors.length);
     for (final scope in scopes) {
       final last = scope.focusedChild;
       if (last == null || last is FocusScopeNode) continue;
@@ -535,11 +535,11 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       last.unfocus();
       manager.applyFocusChangesIfNeeded();
     }
-    // The innermost come first.
-    for (final (scope, child) in first) {
-      if (child.ancestors.contains(scope)) scope.setFirstFocus(child);
-    }
     manager.primaryFocus?.unfocus();
+    manager.applyFocusChangesIfNeeded();
+    for (final (scope, page) in pages) {
+      scope.setFirstFocus(page);
+    }
   }
 
   // What the app at rest does of a few taps and keys, one after another. An app
@@ -1184,9 +1184,14 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
         write('日本');
         return "commits '日本'";
       case 3:
+        // Between characters: no keyboard puts an end inside an emoji.
+        final characters = was.text.characters;
         final ends = [
-          random.nextInt(was.text.length + 1),
-          random.nextInt(was.text.length + 1),
+          for (var i = 0; i < 2; i++)
+            characters
+                .take(random.nextInt(characters.length + 1))
+                .string
+                .length,
         ];
         input.updateEditingValue(
           was.copyWith(
