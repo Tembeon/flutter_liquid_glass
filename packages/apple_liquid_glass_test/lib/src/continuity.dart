@@ -381,8 +381,9 @@ final class GlassContinuityProbe(
           item.cutIn(last.items, frame.items, (item) => item.next) &&
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster) &&
-          // A long frame ends any fade that had set off before it.
-          !(frame.time > 2 &&
+          // A long frame, or a far step of a finger, ends any fade that had set
+          // off before it.
+          !((frame.time > 2 || frame.driven > _still) &&
               before != null &&
               before.weight - item.weight > 0.05)) {
         jump(item, 'vanishes', 'at ${item.look}', item.alpha, 0);

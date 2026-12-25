@@ -171,18 +171,23 @@ void main() {
   });
 
   testWidgets(
-    'leaves alone a fade that ends within a long frame, and names what '
-    'goes in one before it set off',
+    'leaves alone a fade that ends within a long frame or a far step of a '
+    'finger, and names what goes in one before it set off',
     (tester) async {
-      for (final (opacity, gone) in [(0.9, false), (1.0, true)]) {
+      for (final (opacity, long, gone) in [
+        (0.9, true, false),
+        (1.0, true, true),
+        (0.85, false, false),
+        (1.0, false, true),
+      ]) {
         final probe = GlassContinuityProbe(tester);
         for (final at in [1.0, 1.0, opacity, null, null, null]) {
-          final step = glassPumpStep * (at == null ? 6 : 1);
+          final step = glassPumpStep * (at == null && long ? 6 : 1);
           await tester.pumpWidget(
             at == null ? const SizedBox() : _label(0, opacity: at),
             duration: step,
           );
-          probe.sample(step: step);
+          probe.sample(step: step, driven: at == null && !long ? 12 : 0);
         }
         expect(probe.takeJumps().map((jump) => jump.value), [
           if (gone) 'vanishes',

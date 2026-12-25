@@ -93,6 +93,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // "jumping to it".
         jump.frame < wheeled &&
             jump.widget.contains('_FixedExtentScrollable') ||
+        // The glass of a bar button that another takes the place of while it
+        // materializes out: the same law.
+        jump.frame < rebarred &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains(
+              RegExp('_Bodies < _IslandHost.*_BarIslands'),
+            ) ||
         // The accessory of a bar that does not minimize comes and goes at once
         // (`GlassTabBar.bottomAccessory`).
         stage.on('minimizes') &&
@@ -191,6 +198,8 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int keyed = 0;
   int ringed = 0;
   bool movedUnseen = false;
+  int rebarred = 0;
+  int barred = -99;
   int anchored = 0;
   int wheeled = 0;
   int turnedAt = -9;
@@ -374,6 +383,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     ].join(' ');
   }
 
+  // What gives a bar other buttons.
+  static final _changesBar = RegExp(
+    '^(push|pop|pages .*|no pages|extra item|swapped item|!?toolbar|count|'
+    r'tool|!?search opens|!?search closes)$',
+  );
+
   bool get _movesUnseen {
     // The app's own animation of an anchor, half a second long.
     final covered = switch (stage.home.currentContext) {
@@ -490,11 +505,14 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           uncut = probe.frame + 4;
         }
         if (name == 'reduced') switched = probe.frame + 1;
-        // The app is not on the screen as its user turns Reduce Motion on: what
-        // was under way then ends as it would without it, or at once.
+        // The app is not on the screen as its user turns Reduce Motion on or
+        // off: what was under way ends as it began, or at once.
         if (name == 'reduced') {
-          uncut = probe.frame + 4;
-          if (probe.frame < _pagesMoving) switchedUntil = _pagesMoving;
+          switchedUntil = math.max(probe.frame + 30, _pagesMoving);
+        }
+        if (_changesBar.hasMatch(name)) {
+          if (probe.frame - barred < 40) rebarred = probe.frame + 4;
+          barred = probe.frame;
         }
         // No hand takes a page back within a frame or two of asking for it.
         if (RegExp(
