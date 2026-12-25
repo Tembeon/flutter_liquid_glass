@@ -9,8 +9,17 @@
 #
 # On GitHub it reports as `expanded` does, which names the failed tests in the last lines of the
 # log; the reporter `flutter test` takes there ends on their count alone, after every test that
-# passed.
+# passed. A Linux runner there tests as many files at once as it has cores but one, where
+# `flutter test` leaves two free: 46 files of apple_liquid_glass take 140 s on four cores in place
+# of 180 to 202, and no less with four at once.
 set -euo pipefail
+
+on_github=()
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  on_github+=(--reporter=expanded)
+  cores=$(getconf _NPROCESSORS_ONLN)
+  if [ "$(uname)" = Linux ] && ((cores > 2)); then on_github+=(--concurrency=$((cores - 1))); fi
+fi
 
 files=()
 if [ -n "${TEST_SHARD:-}" ]; then
@@ -32,4 +41,4 @@ if [ -n "${TEST_SHARD:-}" ]; then
 fi
 
 exec flutter test --enable-impeller --enable-flutter-gpu \
-  ${GITHUB_ACTIONS:+--reporter=expanded} "$@" ${files[@]+"${files[@]}"}
+  ${on_github[@]+"${on_github[@]}"} "$@" ${files[@]+"${files[@]}"}
