@@ -363,6 +363,10 @@ final class MenuMotion._({
     return shown * shown * shown;
   }
 
+  // Called as an idle menu opens, before it is placed: one held open does so a
+  // while after its touch, and its source may have moved since.
+  void Function()? _opens;
+
   /// Lays out the card opened by a submenu target; no card opens while
   /// it is null or returns null.
   MenuLayout? Function(MenuTarget target)? submenuLayout;
@@ -1475,6 +1479,7 @@ final class MenuMotion._({
     final fresh = _phase == _Phase.idle;
     final opacity = fresh ? 0.0 : _contentOpacityAt(t);
     if (fresh) {
+      _opens?.call();
       _reduced = traits.reduceMotion;
       _fading = _reduced && _tuning.reduced.open != null;
       _place(sourceScale ?? _press.scaleAt(t));
@@ -1600,6 +1605,10 @@ final class MenuMotion._({
 /// Package-internal members of [MenuMotion].
 @internal
 extension MenuMotionInternal on MenuMotion {
+  /// Called as the menu opens, before it is placed: a host lays it out for its
+  /// source where that is by now.
+  set opens(void Function()? value) => _opens = value;
+
   /// The menu went off the screen at [t] with the place it stood in, as with a
   /// page that another covers, however far it was on its way.
   void goneWithPlace(double t) {

@@ -3247,4 +3247,59 @@ void main() {
       }
     }
   });
+
+  testWidgets('the menu of a bar item held as its capsule narrows grows out of '
+      'the capsule as it is', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final both = ValueNotifier(true);
+    addTearDown(both.dispose);
+    Widget glyph(int color) =>
+        SizedBox.square(dimension: 20, child: ColoredBox(color: Color(color)));
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: both,
+          builder: (_, both, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Page'),
+              trailing: [
+                if (both)
+                  GlassBarItem(
+                    key: const ValueKey('gone'),
+                    icon: glyph(0xFF904020),
+                    onPressed: () {},
+                  ),
+                GlassBarItem(
+                  key: const ValueKey('menu'),
+                  icon: glyph(0xFF102030),
+                  menuChildren: [
+                    GlassMenuItem(title: 'Entry', onPressed: () {}),
+                  ],
+                ),
+              ],
+            ),
+            child: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    final item = tester.getCenter(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is ColoredBox && widget.color == const Color(0xFF102030),
+      ),
+    );
+    both.value = false;
+    await _frames(tester, probe, 1);
+    final finger = await tester.startGesture(item);
+    await _frames(tester, probe, 40);
+    expect(find.text('Entry'), findsOneWidget);
+    expect(
+      probe.takeJumps().where((jump) => jump.widget.contains('ColoredBox')),
+      isEmpty,
+    );
+    await finger.up();
+    await tester.settleMotion();
+  });
 }

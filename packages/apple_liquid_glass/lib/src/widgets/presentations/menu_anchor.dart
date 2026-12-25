@@ -443,7 +443,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _laidOut(motion, overlayBox);
       motion
         ..submenuLayout = _content.submenu
-        ..sameEntry = MenuContent.sameRow;
+        ..sameEntry = MenuContent.sameRow
+        ..opens = _followSource;
       motion.advance(at ?? motion.clock.now);
       _adopt(motion);
       setState(() {});
