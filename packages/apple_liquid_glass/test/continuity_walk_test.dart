@@ -844,7 +844,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             in tester.stateList<ScrollableState>(
               find.byType(Scrollable, skipOffstage: false),
             ))
+          // A column that never showed is not laid out.
           if (widget.controller is! FixedExtentScrollController &&
+              position.hasContentDimensions &&
               position.pixels != position.minScrollExtent)
             position,
       ];
