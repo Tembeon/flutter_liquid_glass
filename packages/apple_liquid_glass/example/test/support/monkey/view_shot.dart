@@ -38,7 +38,8 @@ final class ShownNode(
     return "'${data.label}' '${data.value}' "
         '${[
           for (final flag in data.flagsCollection.toStrings())
-            if (flag != 'isFocusable') flag,
+            // Who holds the focus is up to who held it before.
+            if (flag != 'isFocusable' && flag != 'isFocused') flag,
         ]} '
         '${[
           for (final action in actions)
