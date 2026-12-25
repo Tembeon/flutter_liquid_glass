@@ -862,28 +862,32 @@ class const GlassTabBar({
       ),
       null => null,
     };
-    if (alone) {
-      final circle = circleFor(_alwaysZero);
-      return _CircleTabBar(
-        circle: circle,
+    return _StandingOrMinimizing(
+      alone: alone,
+      standing: () {
+        final circle = circleFor(_alwaysZero);
+        return _CircleTabBar(
+          circle: circle,
+          metrics: metrics,
+          bar: bar(
+            null,
+            host: circle == null ? TabBarHost.none : TabBarHost.circle,
+          ),
+        );
+      },
+      minimizing: (key) => _MinimizingBar(
+        key: key,
+        behavior: minimizeBehavior,
+        accessory: accessory,
+        accessoryBuilder: accessoryBuilder,
+        search: search,
+        circleBuilder: search == null && (trailing != null || prominent >= 0)
+            ? circleFor
+            : null,
         metrics: metrics,
-        bar: bar(
-          null,
-          host: circle == null ? TabBarHost.none : TabBarHost.circle,
-        ),
-      );
-    }
-    return _MinimizingBar(
-      behavior: minimizeBehavior,
-      accessory: accessory,
-      accessoryBuilder: accessoryBuilder,
-      search: search,
-      circleBuilder: search == null && (trailing != null || prominent >= 0)
-          ? circleFor
-          : null,
-      metrics: metrics,
-      look: look,
-      bar: bar,
+        look: look,
+        bar: bar,
+      ),
     );
   }
 

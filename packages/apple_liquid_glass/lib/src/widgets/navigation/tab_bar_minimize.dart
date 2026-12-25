@@ -68,9 +68,54 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
   void activate() => motion.setMinimized(motion.clock.now, minimized: false);
 }
 
+/// The [standing] bar while it is [alone], with nothing that minimizes it or
+/// stands beside it, and the [minimizing] one otherwise: one the app has
+/// minimize no longer goes on to be that until it has expanded.
+class const _StandingOrMinimizing({
+  required final bool alone,
+  required final Widget Function() standing,
+  required final Widget Function(Key key) minimizing,
+}) extends StatefulWidget {
+  @override
+  State<_StandingOrMinimizing> createState() => _StandingOrMinimizingState();
+}
+
+class _StandingOrMinimizingState() extends State<_StandingOrMinimizing> {
+  final _bar = GlobalKey<_MinimizingBarState>();
+
+  // The morph of a bar alone that still expands.
+  ValueListenable<double>? _expanding;
+
+  void _hear(ValueListenable<double>? morph) {
+    if (identical(morph, _expanding)) return;
+    _expanding?.removeListener(_expanded);
+    _expanding = morph?..addListener(_expanded);
+  }
+
+  void _expanded() {
+    if (_expanding?.value == 0) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _hear(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final morph = _bar.currentState?._body.morph;
+    _hear(widget.alone && morph != null && morph.value != 0 ? morph : null);
+    return widget.alone && _expanding == null
+        ? widget.standing()
+        : widget.minimizing(_bar);
+  }
+}
+
 /// A tab bar that minimizes into a circle as the followed content scrolls,
 /// with its bottom accessory and search tab under the same motion.
 class const _MinimizingBar({
+  required super.key,
   required final GlassTabBarMinimizeBehavior behavior,
   required final Widget? accessory,
   required final GlassTabBarSearch? search,

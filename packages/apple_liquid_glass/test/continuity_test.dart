@@ -722,6 +722,61 @@ void main() {
     }
   });
 
+  testWidgets('a tab bar that has minimized expands from its circle as the app '
+      'has it minimize no longer', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final behavior = ValueNotifier(GlassTabBarMinimizeBehavior.onScrollDown);
+    addTearDown(behavior.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: behavior,
+          builder: (context, behavior, _) => GlassTabScaffold(
+            minimizeBehavior: behavior,
+            tabs: [
+              for (final name in ['One', 'Two', 'Six'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFF102030)),
+                  ),
+                  label: Text(name),
+                  builder: (_) => GlassPageScaffold(
+                    child: GlassContentScroll(
+                      child: ListView(
+                        children: [
+                          for (var i = 0; i < 40; i++)
+                            SizedBox(height: 50, child: Text('row $i')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.fling(
+      find.byType(ListView).first,
+      const Offset(0, -200),
+      1000,
+    );
+    final probe = await _atRest(tester);
+    double width() => double.parse(
+      probe.drawn
+          .map(RegExp(r'^fill.*_SelectorBox\): .*, ([\d.]+) x ').firstMatch)
+          .nonNulls
+          .last[1]!,
+    );
+    expect(width(), lessThan(60));
+    behavior.value = GlassTabBarMinimizeBehavior.never;
+    await _frames(tester, probe, 90);
+    expect(width(), greaterThan(200));
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('both handles of a text that the app selects fade in', (
     tester,
   ) async {
