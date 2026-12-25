@@ -763,82 +763,127 @@ final class Tiling {
     final outward = reach.outward / distanceScale;
     final inward = -reach.inward / distanceScale;
     const agreement = _fieldAgreement * _fieldAgreement;
-    // A tile's nodes are those over it and over its strip's apron.
-    final apron = reach.coarseTexel / 2;
-    final spanX = (xx.abs() + xy.abs()) * (size / 2 + apron);
-    final spanY = (yx.abs() + yy.abs()) * (size / 2 + apron);
     final lastColumn = cols - 1;
     final lastRow = nodeRows - 1;
-    const outside = _TileGrid.outside;
-    const deep = _TileGrid.deep;
     const ring = _TileGrid.ring;
-    var tile = 0;
-    for (var row = 0; row < rows; row++) {
-      final y = (row + 0.5) * size;
-      for (var column = 0; column < columns; column++, tile++) {
-        final x = (column + 0.5) * size;
-        final gx = xx * x + xy * y + dx;
-        final gy = yx * x + yy * y + dy;
-        // Bilinear values stay within their nodes, and the field pass
-        // clamps to the grid, so the nodes over the tile bound it.
-        var i0 = (gx - spanX).floor();
-        var i1 = (gx + spanX).ceil();
-        var j0 = (gy - spanY).floor();
-        var j1 = (gy + spanY).ceil();
-        if (i0 < 0) i0 = 0;
-        if (i0 > lastColumn) i0 = lastColumn;
-        if (i1 < 0) i1 = 0;
-        if (i1 > lastColumn) i1 = lastColumn;
-        if (j0 < 0) j0 = 0;
-        if (j0 > lastRow) j0 = lastRow;
-        if (j1 < 0) j1 = 0;
-        if (j1 > lastRow) j1 = lastRow;
-        var lowest = double.infinity;
-        var highest = double.negativeInfinity;
-        for (var j = j0; j <= j1; j++) {
-          final from = (j * cols + i0) * 4;
-          final to = (j * cols + i1) * 4;
-          for (var at = from; at <= to; at += 4) {
-            final d = samples[at];
-            if (d < lowest) lowest = d;
-            if (d > highest) highest = d;
+    // Bilinear values stay within their nodes, and the field pass clamps to
+    // the grid, so the nodes over a tile, and over its strip's apron, bound it.
+    // Most of a body is deep: a block of tiles is asked before its tiles are.
+    final apron = reach.coarseTexel / 2;
+    final perX = xx.abs() + xy.abs();
+    final perY = yx.abs() + yy.abs();
+    final spanX = perX * (size / 2 + apron);
+    final spanY = perY * (size / 2 + apron);
+    const blockSize = size * blockTiles;
+    final blockSpanX = perX * (blockSize / 2 + apron);
+    final blockSpanY = perY * (blockSize / 2 + apron);
+    for (var top = 0; top < rows; top += blockTiles) {
+      final bottom = min(rows, top + blockTiles);
+      final blockY = top * size + blockSize / 2;
+      for (var left = 0; left < columns; left += blockTiles) {
+        final right = min(columns, left + blockTiles);
+        final blockX = left * size + blockSize / 2;
+        final blockGx = xx * blockX + xy * blockY + dx;
+        final blockGy = yx * blockX + yy * blockY + dy;
+        final whole = _fieldKindOver(
+          samples,
+          cols,
+          _nodeAt((blockGx - blockSpanX).floor(), lastColumn),
+          _nodeAt((blockGy - blockSpanY).floor(), lastRow),
+          _nodeAt((blockGx + blockSpanX).ceil(), lastColumn),
+          _nodeAt((blockGy + blockSpanY).ceil(), lastRow),
+          outward: outward,
+          inward: inward,
+        );
+        for (var y = top; y < bottom; y++) {
+          final first = y * columns;
+          if (whole != ring) {
+            kinds.fillRange(first + left, first + right, whole);
+            continue;
+          }
+          final tileY = (y + 0.5) * size;
+          for (var x = left; x < right; x++) {
+            final tile = first + x;
+            final tileX = (x + 0.5) * size;
+            final gx = xx * tileX + xy * tileY + dx;
+            final gy = yx * tileX + yy * tileY + dy;
+            final i0 = _nodeAt((gx - spanX).floor(), lastColumn);
+            final j0 = _nodeAt((gy - spanY).floor(), lastRow);
+            final i1 = _nodeAt((gx + spanX).ceil(), lastColumn);
+            final j1 = _nodeAt((gy + spanY).ceil(), lastRow);
+            final kind = _fieldKindOver(
+              samples,
+              cols,
+              i0,
+              j0,
+              i1,
+              j1,
+              outward: outward,
+              inward: inward,
+            );
+            kinds[tile] = kind;
+            if (kind != ring) continue;
+            if (!coarse) {
+              density[tile] = _fineTexels;
+              continue;
+            }
+            // Only a ring tile has texels to keep fine or coarse.
+            var sumX = 0.0;
+            var sumY = 0.0;
+            var lengths = 0.0;
+            for (var j = j0; j <= j1; j++) {
+              final from = (j * cols + i0) * 4;
+              final to = (j * cols + i1) * 4;
+              for (var at = from; at <= to; at += 4) {
+                final nx = samples[at + 1];
+                final ny = samples[at + 2];
+                sumX += nx;
+                sumY += ny;
+                lengths += sqrt(nx * nx + ny * ny);
+              }
+            }
+            density[tile] =
+                sumX * sumX + sumY * sumY < agreement * lengths * lengths
+                ? _fineTexels
+                : _coarseTexels;
           }
         }
-        if (lowest >= outward) {
-          kinds[tile] = outside;
-          continue;
-        }
-        if (highest <= inward) {
-          kinds[tile] = deep;
-          continue;
-        }
-        kinds[tile] = ring;
-        if (!coarse) {
-          density[tile] = _fineTexels;
-          continue;
-        }
-        // Only a ring tile has texels to keep fine or coarse, and most of a
-        // body's tiles are deep or outside: their gradients are not read.
-        var sumX = 0.0;
-        var sumY = 0.0;
-        var lengths = 0.0;
-        for (var j = j0; j <= j1; j++) {
-          final from = (j * cols + i0) * 4;
-          final to = (j * cols + i1) * 4;
-          for (var at = from; at <= to; at += 4) {
-            final nx = samples[at + 1];
-            final ny = samples[at + 2];
-            sumX += nx;
-            sumY += ny;
-            lengths += sqrt(nx * nx + ny * ny);
-          }
-        }
-        density[tile] =
-            sumX * sumX + sumY * sumY < agreement * lengths * lengths
-            ? _fineTexels
-            : _coarseTexels;
       }
     }
+  }
+
+  @pragma('vm:prefer-inline')
+  static int _nodeAt(int at, int last) => at < 0
+      ? 0
+      : at > last
+      ? last
+      : at;
+
+  // What lies under the nodes from ([i0], [j0]) to ([i1], [j1]): all of it at
+  // [outward] or past it, all of it at [inward] or deeper, or the edge.
+  @pragma('vm:unsafe:no-bounds-checks')
+  static int _fieldKindOver(
+    Float32List samples,
+    int columns,
+    int i0,
+    int j0,
+    int i1,
+    int j1, {
+    required double outward,
+    required double inward,
+  }) {
+    var isOutside = true;
+    var isDeep = true;
+    for (var j = j0; j <= j1; j++) {
+      final to = (j * columns + i1) * 4;
+      for (var at = (j * columns + i0) * 4; at <= to; at += 4) {
+        final distance = samples[at];
+        if (distance < outward) isOutside = false;
+        if (distance > inward) isDeep = false;
+      }
+      if (!isOutside && !isDeep) return _TileGrid.ring;
+    }
+    return isOutside ? _TileGrid.outside : _TileGrid.deep;
   }
 
   // How much of their summed length the gradients of a tile's nodes keep
