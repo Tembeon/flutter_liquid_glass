@@ -1972,8 +1972,9 @@ class _GlassContainerState()
       if (bounds == null) continue;
       final body = slot.motion.boundsAt(now);
       final slack = _motions.isSettled ? MotionRest.length : 1e-6;
-      if (body == null || !_samePlace(body, bounds, within: slack))
+      if (body == null || !_samePlace(body, bounds, within: slack)) {
         return false;
+      }
     }
     return true;
   }
