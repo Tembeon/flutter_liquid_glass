@@ -107,7 +107,8 @@ class _TitleLayout(
 /// An inline title in the room the bar gives it, drawn, hit and read
 /// only while it shows there ([glassBarTitleShows]): truncated down to 75
 /// points and then gone for a wider title, down to nothing for a narrower
-/// one.
+/// one. One that goes as the bar's items change fades at the width it had
+/// ([GlassInlineTitle.shown]).
 ///
 /// Like a label in UIKit, a title takes a hit only where something in it
 /// takes input (a listener, a mouse region, an editable), so a window is
@@ -120,6 +121,8 @@ class const _CrampedTitleDrops({
   required final bool opensMenu,
   // Told where the title's own line starts as it is laid out.
   required final _TitleLine line,
+  // Which side its words start at.
+  required final TextDirection direction,
   required final ValueListenable<double> shown,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
@@ -127,6 +130,7 @@ class const _CrampedTitleDrops({
   _RenderCrampedTitleDrops createRenderObject(BuildContext context) =>
       _RenderCrampedTitleDrops(line)
         ..link = link
+        ..direction = direction
         ..opensMenu = opensMenu
         ..shown = shown;
 
@@ -138,6 +142,7 @@ class const _CrampedTitleDrops({
     renderObject
       ..line = line
       ..link = link
+      ..direction = direction
       ..opensMenu = opensMenu
       ..shown = shown;
   }
@@ -174,6 +179,18 @@ class _RenderMovedLine() extends RenderProxyBox {
 
 class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
   bool _dropped = false;
+
+  // The room it showed in last, whose width it keeps as it goes.
+  double? _stood;
+
+  TextDirection _direction = TextDirection.ltr;
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsLayout();
+  }
+
   bool opensMenu = false;
   ValueListenable<double>? shown;
 
@@ -231,7 +248,7 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
 
     visitChildren(find);
     return switch (line) {
-      final line? => (size.width - line) / 2,
+      final line? => (child!.size.width - line) / 2,
       null => 0,
     };
   }
@@ -239,7 +256,6 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
   @override
   void performLayout() {
     super.performLayout();
-    line.inset = _lineInset;
     final child = this.child;
     final room = constraints.maxWidth;
     // A title narrower than its room fits; one that fills a room of the
@@ -253,14 +269,35 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
               child.getMaxIntrinsicWidth(constraints.maxHeight),
               room,
             ));
+    if (!dropped) {
+      _stood = room;
+    } else if (_stood case final stood?) {
+      child.layout(constraints.copyWith(maxWidth: stood), parentUsesSize: true);
+      size = constraints.constrain(child.size);
+    }
+    line.inset = child == null ? 0 : _lineInset;
     if (dropped == _dropped) return;
     _dropped = dropped;
+    _link?.inlineTitle.fits(fits: !dropped);
     markNeedsSemanticsUpdate();
   }
 
+  // Where the title starts in its box, which one that goes is wider than: from
+  // the side its words start at.
+  double get _overhang => switch (_direction) {
+    TextDirection.ltr => 0,
+    TextDirection.rtl => size.width - child!.size.width,
+  };
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_overhang, 0, 0, 1);
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!_dropped) super.paint(context, offset);
+    if (child == null) return;
+    if (_dropped && !(_link?.inlineTitle.isGoing ?? false)) return;
+    super.paint(context, offset + Offset(_overhang, 0));
   }
 
   @override

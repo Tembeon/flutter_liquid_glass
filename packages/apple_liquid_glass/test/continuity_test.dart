@@ -268,6 +268,59 @@ void main() {
     );
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('a title that other items of its bar leave no room fades away '
+        'and back with them (${direction.name})', (tester) async {
+      const GlassTestWindow('w', size: Size(320, 640)).apply(tester);
+      final crowded = ValueNotifier(false);
+      addTearDown(crowded.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: ValueListenableBuilder(
+            valueListenable: crowded,
+            builder: (_, crowded, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Boxes'),
+                trailing: [
+                  if (crowded)
+                    GlassBarItem(
+                      key: const ValueKey('extra'),
+                      label: const Text('An extra'),
+                      onPressed: () {},
+                    ),
+                  GlassBarItem(
+                    key: const ValueKey('add'),
+                    label: const Text('Add'),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      bool drawn() => probe.drawn.any((item) => item.startsWith('"Boxes"'));
+      expect(drawn(), isTrue);
+      for (final now in [true, false]) {
+        crowded.value = now;
+        await _frames(tester, probe, 90);
+        expect(drawn(), !now);
+        expect(probe.takeJumps(), isEmpty);
+      }
+      // Turned round on its way.
+      for (final now in [true, false]) {
+        crowded.value = now;
+        await _frames(tester, probe, 6);
+      }
+      await _frames(tester, probe, 90);
+      expect(drawn(), isTrue);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets("a bar's title goes to the room other items leave it as their "
       'capsules do, also on its way to another', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

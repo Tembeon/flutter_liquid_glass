@@ -25,6 +25,21 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   ValueListenable<double> get shift => _shift;
   late final _shift = MotionValue<double>(0, clock: _bar.motion.clock);
 
+  /// How much of the title shows: all of it where its room takes it, and none
+  /// where that is too narrow for it. It goes and comes on the change of the
+  /// bar's items that takes or gives the room, and at once where no change
+  /// does. NEAR, ours: iOS's own way of it is not measured.
+  ValueListenable<double> get shown => _shown;
+  late final _shown = MotionValue<double>(1, clock: _bar.motion.clock);
+
+  /// Whether a title that no longer fits still fades.
+  bool get isGoing => _goes && _shown.value > 0;
+  bool _goes = false;
+
+  // Whether it is to show or not from the next resolve phase on, and on which
+  // change.
+  ({bool shown, BarTransition? on})? _turn;
+
   /// The title as the bar's row lays it out, which the bar asks for its width
   /// with room to spare; null while none is attached.
   RenderBox? box;
@@ -66,6 +81,14 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
     _bar._items?.scheduleResolve();
   }
 
+  /// The room of the title takes it from this layout on, or no longer does.
+  void fits({required bool fits}) {
+    final on = _given?.at == _link.host._now ? _given?.on : null;
+    _goes = !fits && on != null;
+    _turn = (shown: fits, on: on);
+    _bar._items?.scheduleResolve();
+  }
+
   /// Tells the navigation bar that [box] may have changed its width, so it
   /// lays the page's bar out again in this frame.
   void changed() => _link.host._titleChanged(_link);
@@ -78,21 +101,33 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
   }
 
   void _go() {
-    final away = _away;
-    if (away == null) return;
+    final (away, turn) = (_away, _turn);
+    if (away == null && turn == null) return;
     _away = null;
+    _turn = null;
     _given = null;
-    _shift
-      ..shift(0, away.by)
-      ..animate(
+    if (away != null) {
+      _shift.shift(0, away.by);
+      _send(_shift, 0, away.on);
+    }
+    if (turn == null) return;
+    final shown = turn.shown ? 1.0 : 0.0;
+    if (turn.on case final on?) {
+      _send(_shown, shown, on);
+    } else {
+      _shown.snap(_link.host._now, shown);
+    }
+  }
+
+  void _send(MotionValue<double> value, double to, BarTransition on) =>
+      value.animate(
         _link.host._now,
-        0,
-        animation: away.on.frameAnimation.resolve(
+        to,
+        animation: on.frameAnimation.resolve(
           reduceMotion: _bar.motion.traits.reduceMotion,
         ),
-        delay: away.on.frameDelay,
+        delay: on.frameDelay,
       );
-  }
 
   // [place] takes the title into the bar's reading order, or lets it go with
   // null.

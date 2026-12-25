@@ -1082,16 +1082,20 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     covered: GlassBarInset.of(context),
                     line: _lineStart,
                   ),
-                  child: _CrampedTitleDrops(
-                    link: link,
-                    line: _lineStart,
-                    opensMenu: widget.titleMenu != null,
-                    shown: _title.progressListenable,
-                    child: GlassBarTitleNode(
+                  child: MotionTransition(
+                    opacity: link.inlineTitle.shown,
+                    child: _CrampedTitleDrops(
                       link: link,
-                      child: MotionTransition(
-                        pose: _titleLook,
-                        child: _titleBlock(title, look, color, context),
+                      line: _lineStart,
+                      direction: Directionality.of(context),
+                      opensMenu: widget.titleMenu != null,
+                      shown: _title.progressListenable,
+                      child: GlassBarTitleNode(
+                        link: link,
+                        child: MotionTransition(
+                          pose: _titleLook,
+                          child: _titleBlock(title, look, color, context),
+                        ),
                       ),
                     ),
                   ),
