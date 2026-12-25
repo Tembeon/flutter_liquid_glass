@@ -376,4 +376,30 @@ void main() {
       expect(motion.isSettled, isTrue);
     });
   });
+
+  test('an item that joins a capsule still coming in by its own presence '
+      'fades in with it, and the one that came with it goes on', () {
+    List<GlassBarCapsuleLayout> bar(List<String>? items) => [
+      capsule(('leading', 0), leading, 52, 48, 822, ['menu'], h: 48),
+      if (items != null)
+        capsule(('leading', 1), leading, 200, 160, 822, items, h: 48),
+    ];
+    for (final late in [0.1, 0.3, 0.6]) {
+      final motion = BarItemMotion()
+        ..setLayout(0, bar(null))
+        ..setLayout(1, bar(['field']), transition: BarTransition.search);
+      motion.advance(1 + late);
+      final field = motion.itemFrame('field')!.presence;
+      motion.setLayout(1 + late, bar(['field', 'more']));
+      expect(motion.itemFrame('field')!.presence, closeTo(field, 1e-3));
+      var last = 0.0;
+      for (var t = 1 + late; t < 3; t += 1 / 60) {
+        motion.advance(t);
+        final more = motion.itemFrame('more')!.presence;
+        expect(more - last, inInclusiveRange(-0.02, 0.2), reason: '$late $t');
+        last = more;
+      }
+      expect(last, closeTo(1, 1e-3));
+    }
+  });
 }

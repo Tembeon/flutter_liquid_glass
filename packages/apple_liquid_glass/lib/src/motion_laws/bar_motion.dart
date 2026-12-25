@@ -600,7 +600,12 @@ final class BarItemMotion({
     for (var k = 0; k < layout.length; k++) {
       if (resolved[k].anonymous) resolved[k].id = layout[k].id;
       // One that comes back carries nothing: its items fade on their own.
-      if (_capsules.isLeaving(resolved[k]) && resolved[k].apart) {
+      // Nor does one that stands with other items than it came with: a new one
+      // would show whole with it, and fade in only once it rests.
+      if (resolved[k].part == _Part.carries &&
+              paired.containsKey(k) &&
+              _itemsChanged(resolved[k], layout[k].items) ||
+          _capsules.isLeaving(resolved[k]) && resolved[k].apart) {
         resolved[k].part = _Part.fades;
       }
     }
