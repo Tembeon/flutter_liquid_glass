@@ -286,6 +286,21 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _controller?._host = this;
   }
 
+  /// Whether the anchor is in the tree.
+  bool _inTree = true;
+
+  @override
+  void activate() {
+    super.activate();
+    _inTree = true;
+  }
+
+  @override
+  void deactivate() {
+    _inTree = false;
+    super.deactivate();
+  }
+
   @override
   void dispose() {
     if (identical(_controller?._host, this)) {
@@ -863,9 +878,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       semanticsRole: (_listed = _lists) ? ui.SemanticsRole.menu : null,
       focusNode: _menuFocus,
       onDismissed: (_) {
-        // A page that covers the anchor takes the menu with no close of it run.
-        // What an anchor that has gone itself leaves fades out as it stood.
-        if (_motion case final motion? when mounted && motion.isPresented) {
+        // Where its place went first, no close of it has run. With the anchor
+        // gone as well, what showed fades out as it stood.
+        if (_motion case final motion? when _inTree && motion.isPresented) {
           motion.goneWithPlace(math.max(_now, motion.now));
         }
         _roomLeft = false;

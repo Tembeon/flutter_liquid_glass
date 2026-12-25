@@ -397,19 +397,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // The size the held view had as the open preview was placed, which a window
   // that changes lays out anew under it.
   Size _liftedHeld = Size.zero;
-  bool _inTree = true;
-
-  @override
-  void deactivate() {
-    _inTree = false;
-    super.deactivate();
-  }
-
-  @override
-  void activate() {
-    super.activate();
-    _inTree = true;
-  }
 
   // The size the app's own preview took when it was last laid out.
   Size? _ownPreview;
