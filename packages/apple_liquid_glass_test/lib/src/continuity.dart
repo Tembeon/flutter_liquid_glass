@@ -579,7 +579,11 @@ class _Frame(
       if (item.was != null || item.text == null || !item.shows) continue;
       final had = [
         for (final old in last.items)
-          if (old.next == null && old.shows && old.text == item.text) old,
+          if (old.next == null &&
+              !old.handed &&
+              old.shows &&
+              old.text == item.text)
+            old,
       ];
       if (had.length == 1) item.follow(had.single);
     }

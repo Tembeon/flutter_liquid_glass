@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart' hide Image;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -1455,6 +1456,33 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('sees what has left the tree in the layer that is kept of it, '
+      'beside the same words that come elsewhere', (tester) async {
+    Widget frame({required bool there, double comes = 0}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          _Kept(
+            child: there ? const RepaintBoundary(child: Text('label')) : null,
+          ),
+          Positioned(
+            top: 200,
+            child: Opacity(
+              opacity: comes,
+              child: comes == 0 ? null : const Text('label'),
+            ),
+          ),
+        ],
+      ),
+    );
+    final jumps = await run(tester, [
+      for (var i = 0; i < 4; i++) frame(there: true),
+      for (var i = 1; i <= 10; i++) frame(there: false, comes: i / 10),
+      for (var i = 0; i < 3; i++) frame(there: false, comes: 1),
+    ]);
+    expect(jumps, isEmpty);
+  });
+
   testWidgets('names a color the app cuts and not one a control switches', (
     tester,
   ) async {
@@ -1494,6 +1522,43 @@ void main() {
     expect((jump.value, jump.size), ('red', 1));
     expect(jump.widget, contains('ColoredBox'));
   });
+}
+
+/// Shows on, once its child is gone, the layer it was drawn in.
+class const _Kept({super.child}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderKept();
+}
+
+class _RenderKept() extends RenderProxyBox {
+  final LayerHandle<OffsetLayer> _last = LayerHandle<OffsetLayer>();
+
+  @override
+  set child(RenderBox? value) {
+    if (value == null) _last.layer = child?.debugLayer as OffsetLayer?;
+    super.child = value;
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (child == null) size = constraints.constrain(const Size(70, 14));
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (child != null) return super.paint(context, offset);
+    context.addLayer(_last.layer!..offset = offset);
+  }
+
+  @override
+  void dispose() {
+    _last.layer = null;
+    super.dispose();
+  }
 }
 
 class const _Above(final double at) extends CustomClipper<Rect> {

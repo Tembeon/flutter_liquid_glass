@@ -209,6 +209,10 @@ class _Draws(final Size window, final double keyboard)
   void addLayer(Layer layer) {
     if (layer case LiquidGlassGroundLayer(:final rect, :final color)) {
       add('fill', rect, paint: Paint()..color = color, solid: true);
+    } else if (layer is OffsetLayer) {
+      // The last layer of what has left the tree, as of a row that flies into a
+      // tab: a picture of what it showed.
+      add('image', _owners.last.paintBounds, picture: layer);
     }
   }
 
