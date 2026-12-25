@@ -923,6 +923,52 @@ void main() {
       expect(motion.cards.length, 1);
     });
 
+    test('a card that turns round on its way fades on from where it is', () {
+      // Sent back [first] seconds after it opened, brought back [later] after
+      // that, and sent back once more.
+      for (final (first, later) in [
+        for (final first in [0.03, 0.06, 0.1, 0.2, 1.0])
+          for (final later in [0.03, 0.06, 0.1, 0.15]) (first, later),
+      ]) {
+        final motion = _motion(_sub);
+        motion.open(0);
+        motion.advance(1);
+        final more = motion.layout.targets.indexWhere(
+          (MenuTarget target) => target.kind == MenuTargetKind.submenu,
+        );
+        motion.openCard(1, more);
+        final turns = [1 + first, 1 + first + later, 1 + first + 2 * later];
+        for (final (i, turn) in turns.indexed) {
+          motion.advance(turn);
+          expect(motion.cards, hasLength(2));
+          final before = motion.cards.last;
+          if (i == 1) {
+            motion.openCard(turn, more);
+          } else {
+            motion.back(turn);
+          }
+          final after = motion.cards.last;
+          final reason = 'turn $i of $first s, $later s';
+          expect(after.backing, i != 1, reason: reason);
+          expect(
+            after.rowsOpacity,
+            closeTo(before.rowsOpacity, 1e-6),
+            reason: '$reason, rows',
+          );
+          expect(
+            after.headerBold,
+            closeTo(before.headerBold, 1e-6),
+            reason: '$reason, header',
+          );
+          expect(
+            after.chevronTurn,
+            closeTo(before.chevronTurn, 1e-6),
+            reason: '$reason, chevron',
+          );
+        }
+      }
+    });
+
     test('the open card shrinks with the close and fades late', () {
       final motion = _motion(_sub);
       motion.open(0, sourceScale: 1);

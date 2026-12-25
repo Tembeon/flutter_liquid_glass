@@ -166,7 +166,7 @@ final class _CardStack(final MenuMotion _motion) {
       final top = _clampTop(card.top, card.height.valueAt(t));
       final contentTop = onRow + (top - onRow) * q;
       final c = q.clamp(0.0, 1.0);
-      final from = card.backFrom.clamp(1e-6, 1.0);
+      final look = _lookOf(card, c);
       result.add(
         MenuCard(
           layout: card.layout,
@@ -175,22 +175,12 @@ final class _CardStack(final MenuMotion _motion) {
           rowOpacity: opacity,
           progress: q,
           contentTop: contentTop - rect.top,
-          rowsOpacity: card.backing
-              ? Ramp.fraction(c, tuning.cardRowsFadeOut * from, from)
-              : Ramp.fraction(c, 0, tuning.cardRowsFadeIn),
+          rowsOpacity: look.rows,
           platterOpacity: math.sqrt(
             Ramp.fraction(c, 0, tuning.cardPlatterFade),
           ),
-          headerBold: card.backing
-              ? Ramp.fraction(c, tuning.cardHeaderBoldBack * from, from)
-              : Ramp.fraction(
-                  c,
-                  tuning.cardHeaderBoldStart,
-                  tuning.cardHeaderBoldEnd,
-                ),
-          chevronTurn: card.backing
-              ? Ramp.fraction(c, tuning.cardChevronBack * from, from)
-              : Ramp.fraction(c, 0, tuning.cardChevronTurn),
+          headerBold: look.bold,
+          chevronTurn: look.chevron,
           closeOpacity: i == count ? _closeOpacity(card, t) : 1,
           backing: card.backing,
           source: card.source,
@@ -198,6 +188,51 @@ final class _CardStack(final MenuMotion _motion) {
       );
     }
     return result;
+  }
+
+  // What [card] shows of its content at progress [c]: each part goes on from
+  // what it was where the card last turned, over the stretch of progress it
+  // takes on that way.
+  _CardLook _lookOf(_Card card, double c) {
+    final tuning = _tuning;
+    final (:at, :look) = card.turned;
+    if (card.backing) {
+      final from = math.max(at, 1e-6);
+      return (
+        rows: look.rows * Ramp.fraction(c, tuning.cardRowsFadeOut * from, from),
+        bold:
+            look.bold *
+            Ramp.fraction(c, tuning.cardHeaderBoldBack * from, from),
+        chevron:
+            look.chevron *
+            Ramp.fraction(c, tuning.cardChevronBack * from, from),
+      );
+    }
+    double grown(double shown, double start, double end) {
+      final from = math.max(start, at);
+      final to = math.min<double>(1, from + end - start);
+      return to <= from
+          ? shown
+          : shown + (1 - shown) * Ramp.fraction(c, from, to);
+    }
+
+    return (
+      rows: grown(look.rows, 0, tuning.cardRowsFadeIn),
+      bold: grown(
+        look.bold,
+        tuning.cardHeaderBoldStart,
+        tuning.cardHeaderBoldEnd,
+      ),
+      chevron: grown(look.chevron, 0, tuning.cardChevronTurn),
+    );
+  }
+
+  // Turns [card] round at time [t], [backing] into its row or out of it.
+  void _turn(_Card card, double t, {required bool backing}) {
+    final c = card.progress.valueAt(t).clamp(0.0, 1.0);
+    card
+      ..turned = (at: c, look: _lookOf(card, c))
+      ..backing = backing;
   }
 
   // How much of the top [card] shows at [t] as the menu closes. One on its way
@@ -233,7 +268,7 @@ final class _CardStack(final MenuMotion _motion) {
       final last = _cards.last;
       if (!last.backing) break;
       if (_cards.length == card + 1 && last.source == index) {
-        last.backing = false;
+        _turn(last, t, backing: false);
         last.progress.retarget(t, 1, spring: spring);
         return true;
       }
@@ -282,8 +317,7 @@ final class _CardStack(final MenuMotion _motion) {
     final top = this.top;
     if (top == 0) return null;
     final card = _cards[top - 1];
-    card.backing = true;
-    card.backFrom = card.progress.valueAt(t);
+    _turn(card, t, backing: true);
     card.progress.retarget(t, 0, spring: _tuning.backSpring);
     return top - 1;
   }
@@ -387,6 +421,14 @@ class _Card({
   /// How far the rows under the header are scrolled.
   double scroll = 0;
 
-  /// The progress the card had when it started back to its row.
-  double backFrom = 1;
+  /// The progress the card had where it last turned, back into its row or out
+  /// of it again, and what it showed there; a new card's start until then.
+  ({double at, _CardLook look}) turned = (
+    at: 0,
+    look: (rows: 0, bold: 0, chevron: 0),
+  );
 }
+
+/// How much of a card's rows shows, how bold its header's title is and how far
+/// the header's chevron has turned, 0 to 1 each.
+typedef _CardLook = ({double rows, double bold, double chevron});
