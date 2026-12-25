@@ -1256,21 +1256,7 @@ class _RenderSliverHost(
     _layOutRows(lag);
     var laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) {
-      final moved = (child! as _RenderSliverRows).shifted;
-      if (moved != 0) {
-        // The scroll offset goes along with the rows: to the motion they stay.
-        state.motion.shiftAll(
-          state.motion.clock.now,
-          constraints.offsetOf(moved),
-        );
-        _list.shiftPassing(moved);
-        _length += moved;
-        _seen += moved;
-        state._laidMoved += moved;
-        for (final probe in probes) {
-          (probe as _RenderProbe).laidOutRank = state._rankOf(probe);
-        }
-      }
+      _goAlong();
       geometry = laid;
       return;
     }
@@ -1316,6 +1302,7 @@ class _RenderSliverHost(
     }
     _layOutRows(lag);
     laid = child!.geometry!;
+    if (laid.scrollOffsetCorrection != null) _goAlong();
     geometry = lag == 0 || laid.scrollOffsetCorrection != null
         ? laid
         : _lagging(math.max(0, _length + lag));
@@ -1324,6 +1311,21 @@ class _RenderSliverHost(
               _alongAxis(geometry!.paintExtent - laid.paintExtent)
         : constraints.offsetOf(_ahead);
     scheduleResolve();
+  }
+
+  // A layout moves the scroll offset, and the rows with it by what it says: to
+  // the motion they stay.
+  void _goAlong() {
+    final moved = (child! as _RenderSliverRows).shifted;
+    if (moved == 0) return;
+    state.motion.shiftAll(state.motion.clock.now, constraints.offsetOf(moved));
+    _list.shiftPassing(moved);
+    _length += moved;
+    _seen += moved;
+    state._laidMoved += moved;
+    for (final probe in probes) {
+      (probe as _RenderProbe).laidOutRank = state._rankOf(probe);
+    }
   }
 
   // What keeps its place once the start of the list has scrolled out of view:

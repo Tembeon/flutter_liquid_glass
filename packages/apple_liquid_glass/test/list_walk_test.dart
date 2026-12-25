@@ -383,7 +383,8 @@ class _Walk(final WidgetTester tester, final math.Random random) {
 
   Future<void> act() async {
     final animated = random.nextInt(4) > 0;
-    final row = 60 * list.scale + 40;
+    // The largest text wraps to a third line.
+    final row = (list.scale > 3 ? 84 : 60) * list.scale + 40;
     switch (random.nextInt(20)) {
       case 0 || 1:
         final first = 20 + random.nextInt(60);

@@ -681,6 +681,34 @@ void main() {
     }
   });
 
+  testWidgets('a finger whose drag a change of the rows ended leaves alone the '
+      'row another finger lifts since', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    await tester.pumpWidget(const _List());
+    final first = await tester.startGesture(tester.getCenter(_grip('Three')));
+    await tester.pump(glassPumpStep);
+    final list = tester.state<_ListState>(find.byType(_List));
+    // ignore: invalid_use_of_protected_member
+    list.setState(() => list.ids.remove('Four'));
+    await tester.settleMotion();
+    final one = tester.getRect(_row('One')).top;
+    final second = await tester.startGesture(
+      tester.getCenter(_grip('One')),
+      pointer: 2,
+    );
+    await tester.pump(glassPumpStep);
+    await first.moveBy(const Offset(0, 4));
+    await tester.pump(glassPumpStep);
+    expect(tester.getRect(_row('One')).top, moreOrLessEquals(one));
+    await first.up();
+    await second.moveBy(const Offset(0, 10));
+    await tester.pump(glassPumpStep);
+    expect(tester.getRect(_row('One')).top, moreOrLessEquals(one + 10));
+    await second.up();
+    await tester.settleMotion();
+    expect(list.moves, isEmpty);
+  });
+
   testWidgets('a held row whose list lays out anew under the finger goes back '
       'to its place without a leap', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);

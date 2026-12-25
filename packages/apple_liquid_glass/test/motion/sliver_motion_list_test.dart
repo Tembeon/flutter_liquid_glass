@@ -1041,6 +1041,39 @@ void main() {
     }
   });
 
+  testWidgets('rows that leave near the end of a list scrolled there leave '
+      'what lies below them in place', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 14,
+        heightOf: (_) => 30,
+      ),
+    );
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump(frame);
+    double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    final (row, footer) = (top(12), top('footer'));
+    withSpring(
+      _spring,
+      () => host.currentState!.change([
+        for (var id = 0; id < 14; id++)
+          if (id != 10 && id != 11) id,
+      ]),
+    );
+    await tester.pump(frame);
+    expect(top(12), row);
+    expect(top('footer'), footer);
+    await untilRest(tester);
+    expect(top(12), row);
+    expect(top('footer'), footer);
+  });
+
   testWidgets('a list whose rows change without an animation has its new '
       'length at once', (tester) async {
     final scroll = ScrollController();

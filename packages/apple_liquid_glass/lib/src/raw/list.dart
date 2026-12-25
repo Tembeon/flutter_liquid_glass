@@ -903,6 +903,9 @@ final class _HandleInput(final _RawGlassReorderHandleState owner)
     final item = owner._item;
     if (item == null) return InteractionUpdate.none;
     final state = item.state;
+    // Rows that changed end the drag under the finger, and another may move
+    // another row since: this one is over.
+    final holds = state._held == item.id;
     switch (input) {
       case PointerDownInput() when _pointer == null && accepts(input):
         if (!state._pickUp(item.id, input.time, input.globalPosition.dy)) {
@@ -912,15 +915,15 @@ final class _HandleInput(final _RawGlassReorderHandleState owner)
         holding = true;
         return const InteractionUpdate(verdict: .recognized);
       case PointerMoveInput() when input.pointer == _pointer:
-        state._move(input.time, input.globalPosition.dy);
+        if (holds) state._move(input.time, input.globalPosition.dy);
       case PointerUpInput() when input.pointer == _pointer:
         _pointer = null;
         holding = false;
-        state._drop(input.time, moves: true);
+        if (holds) state._drop(input.time, moves: true);
       case PointerCancelInput() when input.pointer == _pointer:
         _pointer = null;
         holding = false;
-        state._cancel(input.time);
+        if (holds) state._cancel(input.time);
         return const InteractionUpdate(fails: true);
       default:
     }
