@@ -338,6 +338,30 @@ void main() {
       expect(motion.isSettled, isTrue);
     });
 
+    test('a group still coming in goes on with its item where the group '
+        'beside it goes meanwhile', () {
+      final motion = BarItemMotion(spec: BarTransition.standard);
+      GlassBarCapsuleLayout at(double cx, double width, String item) =>
+          _capsule(('trailing', cx), trailing, cx, width, 84, [item]);
+      motion
+        ..setLayout(0, [at(350, 44, 'add')])
+        ..setLayout(1, [at(350, 44, 'add'), at(270, 90, 'done')])
+        ..advance(1.15);
+      final before = motion.itemFrame('done')!.presence;
+      expect(before, inExclusiveRange(0.05, 0.95));
+      motion.setLayout(1.15, [at(327, 90, 'done')]);
+      expect(
+        motion.itemFrame('done')!.presence,
+        moreOrLessEquals(before, epsilon: 1e-6),
+      );
+      motion.advance(3);
+      expect(
+        motion.itemFrame('done')!.presence,
+        moreOrLessEquals(1, epsilon: 1e-6),
+      );
+      expect(motion.isSettled, isTrue);
+    });
+
     test('a cross-fade changes every group in place, none from a survivor; '
         'a zoom morphs them as a push does', () {
       List<bool> apartWith(BarTransition spec) {

@@ -220,7 +220,8 @@ final class BarItemMotion({
   /// that continue into them: a capsule with an id continues the
   /// candidate of its segment with that id, an anonymous one the anonymous
   /// candidate of its segment whose place ([from]) lies nearest, nearest
-  /// pairs first.
+  /// pairs first. One still on its way in or out in place goes on with its
+  /// item instead, wherever that goes: the item shows at its presence.
   Map<int, _Capsule> _pair(
     List<GlassBarCapsuleLayout> layout,
     List<_Capsule> candidates,
@@ -243,10 +244,28 @@ final class BarItemMotion({
         }
       }
     }
-    final pairs = <(double, int, int)>[];
     for (var k = 0; k < layout.length; k++) {
       final c = layout[k];
       if (!c.anonymous || skip.contains(k)) continue;
+      for (final item in c.items) {
+        final candidate = _known[item.id]?.capsule;
+        if (candidate == null ||
+            !candidate.apart ||
+            !candidate.anonymous ||
+            candidate.segment != c.segment ||
+            taken.contains(candidate) ||
+            !candidates.contains(candidate)) {
+          continue;
+        }
+        out[k] = candidate;
+        taken.add(candidate);
+        break;
+      }
+    }
+    final pairs = <(double, int, int)>[];
+    for (var k = 0; k < layout.length; k++) {
+      final c = layout[k];
+      if (!c.anonymous || skip.contains(k) || out.containsKey(k)) continue;
       for (var n = 0; n < candidates.length; n++) {
         final candidate = candidates[n];
         if (!candidate.anonymous || candidate.segment != c.segment) continue;
