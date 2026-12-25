@@ -203,6 +203,8 @@ Windows and Linux, with fake glass on the web.
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
   the whole list. Return, a double click and a screen reader's action "Open"
   open what is selected (`onPrimaryAction`).
+- `GlassListSelectionController.selectNext` and `selectPrevious` move the selection as the arrows do
+  and scroll to it, for a key of the app's or an action that takes the selected row away.
 - `InputZones.takesSpace` says that a space goes on with what is typed on a
   zone, as `TypeSelectFocus.takesSpace` does. A space inside a title typed in a
   menu belongs to it now, and no longer chooses the row the first word led to.

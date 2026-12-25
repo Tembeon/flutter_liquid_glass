@@ -408,7 +408,8 @@ final class const GlassTabStack._(
 ) {
   /// The stack the page at [context] stands on.
   ///
-  /// It is an error to call this outside a tab of a [GlassTabScaffold].
+  /// It is an error to call this outside a tab of a [GlassTabScaffold], as on
+  /// the page of its search ([GlassTabScaffold.searchBuilder]).
   static GlassTabStack of(BuildContext context) {
     final stack = maybeOf(context);
     if (stack == null) {
@@ -419,7 +420,8 @@ final class const GlassTabStack._(
         hint:
             'Give it the context of a widget on a page of a tab. A sheet or an '
             'alert stands over the tabs, not in one: take the stack before '
-            'showing it. In an app without tabs, push with '
+            'showing it. The page of the scaffold\'s search stands in no tab '
+            'either: from there, and in an app without tabs, push with '
             'Navigator.push(context, GlassPageRoute(builder: ...)).',
       );
     }

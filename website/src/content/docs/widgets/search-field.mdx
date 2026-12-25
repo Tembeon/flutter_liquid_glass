@@ -106,6 +106,19 @@ the tabs back.
 The page of results needs no wiring to the bar. It asks for `GlassSearchController.of(context).text`
 in its `build`, and rebuilds as the query changes.
 
+A result opens with a plain `Navigator.push`. The page covers the tabs, and Back returns to the results where they
+were scrolled, with the query still in the field:
+
+```dart
+void open(BuildContext context, String place) => Navigator.push(
+  context,
+  GlassPageRoute<void>(builder: (context) => PlacePage(place)),
+);
+```
+
+`GlassTabStack.of` finds nothing there, since the results stand beside the tabs and not in one. To open a result
+inside a tab, close the search and use the [scaffold's controller](/widgets/tab-scaffold/#open-a-page-from-outside).
+
 ## Open and close it yourself
 
 A `GlassSearchController` is a `TextEditingController` that also knows whether the search is open:

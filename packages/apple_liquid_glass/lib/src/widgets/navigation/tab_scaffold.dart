@@ -254,6 +254,10 @@ class const GlassTabScaffold({
   /// The bar at the bottom holds the search field; beside the tab sidebar the
   /// page's [GlassNavigationBar] stacks one on [search]'s controller when it
   /// has none of its own.
+  ///
+  /// The page stands in no tab, so it has no [GlassTabStack]: a result pushed
+  /// with [Navigator.push] covers the tabs, and Back returns to the results
+  /// as they were scrolled.
   final WidgetBuilder? searchBuilder,
 
   /// The content of the glass accessory above the bar

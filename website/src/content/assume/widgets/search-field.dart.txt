@@ -18,3 +18,12 @@ class PlacesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+class PlacePage extends StatelessWidget {
+  const PlacePage(this.place, {super.key});
+
+  final String place;
+
+  @override
+  Widget build(BuildContext context) => child;
+}

@@ -198,7 +198,7 @@ void main() {
     for (final (look, parts) in <(VoidCallback, List<String>)>[
       (
         () => GlassTabStack.of(context),
-        ['GlassTabStack.of', 'no tab', 'before', 'GlassPageRoute'],
+        ['GlassTabStack.of', 'no tab', 'before', 'search', 'GlassPageRoute'],
       ),
       (() => GlassSheet.of(context), ['GlassSheet.of', 'inside the sheet']),
       (
