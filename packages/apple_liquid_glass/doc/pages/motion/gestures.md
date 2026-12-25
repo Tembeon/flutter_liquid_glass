@@ -581,6 +581,7 @@ CommandInteraction(
 )
 ```
 
+`onAdjust` gets a `ValueCommand`, such as `ValueCommand.increase` or `ValueCommand.toMinimum`, in `input.command`.
 `onActivate` hears Space, Enter and a screen reader's tap, `onAdjust` the
 [keys that change a value](motion/keyboard#keys-that-change-a-value) and a screen reader's swipe up or
 down. `onDismiss` answers a screen reader's dismiss gesture alone, not the Escape key. A region that

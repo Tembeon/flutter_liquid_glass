@@ -354,6 +354,8 @@ Both call the same `GlassButtonBuilder` with a `GlassButtonDetails`:
 
 <Fields of="GlassButtonDetails" />
 
+The raw core has an import of its own, `package:apple_liquid_glass/raw.dart`.
+
 `body` changes every frame of a press and the builder does not run for it. Hand it to
 `GlassSurface.live`, which draws the glass where the press has it. A look that draws no glass can
 leave it alone and read `states` instead: the builder runs again when they change.

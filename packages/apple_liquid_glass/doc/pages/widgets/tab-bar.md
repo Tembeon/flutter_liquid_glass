@@ -252,7 +252,11 @@ nothing, so you can pass the number as it is. When the bar minimizes, the select
 with it onto the circle.
 
 A screen reader hears the count or the text of a `GlassBadge` after the tab's label, so leave it out of
-`semanticLabel`. Any other widget says nothing.
+`semanticLabel`. Any other widget says nothing, but for a `GlassBadge` in a `MotionReaction`, which
+[jumps as the count changes](widgets/badge#put-it-on-a-tab-or-a-bar-button).
+
+To send something into a tab, such as a photo into the bag, put a `MotionSourceBox` around the tab's `icon` and let
+[`showMotionFlight`](motion/matched#send-one-more-thing-across) go there.
 
 ## Shrink it while the reader scrolls
 
@@ -597,6 +601,7 @@ GlassTabBarStyle(
 )
 ```
 
+- `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever stands around it: its glass, its tabs, its accessory and its search, such as over a page that is dark in a light app (SwiftUI `toolbarColorScheme`); what stands around it by default.
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. A tint over the bar's glass (UIKit `barTintColor`); none by default.
 - `thumbColor`: `WidgetStateProperty<Color?>?`. The resting lens under the selected tab; by default UITabBar's, measured: black at 7 percent in light and 69 percent in dark.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a tab's glyph and title: inside the lens the theme's primary color, else UIKit's measured blue tint; outside it the label of the theme's `GlassColorScheme`, else a near black in light and a near white in dark; by default.
@@ -605,6 +610,21 @@ GlassTabBarStyle(
 - `hoverColor`: `Color?`. What a mouse over a tab adds to its colors; null for the wash of a glass body at half a press's strength, and a transparent color shows none.
 - `metrics`: `GlassTabBarMetrics?`. The bar's geometry: its height, insets, tab slots, circles and search field; null for the window's, `GlassTabBarMetrics.compact` or `GlassTabBarMetrics.wide` (`GlassTabBar.metricsOf`).
 - `builder`: `GlassSelectorBuilder?`. Builds the bar's look in place of the default one; the bar then ignores `thumbColor`, and `backgroundColor` still tints the minimized circle and the bottom accessory.
+
+### Over a dark page
+
+The bar takes the appearance of the app. A page that is dark in a light app, such as one collection of a shop, has to
+say so to the scaffold, and `brightness` then turns the glass, the tabs, the accessory and the search dark together:
+
+```dart
+GlassTabScaffold(
+  tabs: tabs,
+  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+)
+```
+
+Around the page itself put a [`GlassTraitsOverride`](guide/traits#set-them-for-a-part): its own bars, menus and
+sheets follow that.
 
 ## Make it yours
 

@@ -35,15 +35,15 @@ A badge appears, changes and leaves at once. To make it jump as its count change
 
 ```dart
 GlassTab(
-  id: 'bag',
-  icon: const Icon(CupertinoIcons.bag),
-  label: const Text('Bag'),
+  id: 'alerts',
+  icon: const Icon(CupertinoIcons.bell),
+  label: const Text('Alerts'),
   badge: MotionReaction(
-    trigger: count,
+    trigger: alerts,
     effect: const BounceSymbolEffect(),
-    child: GlassBadge.count(count),
+    child: GlassBadge.count(alerts),
   ),
-  builder: (context) => const BagPage(),
+  builder: (context) => const Inbox(),
 )
 ```
 

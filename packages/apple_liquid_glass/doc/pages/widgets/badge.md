@@ -78,8 +78,22 @@ children: [
 A count of zero or less and an empty text draw nothing and take no room, so you never need an `if`
 around a badge.
 
-A badge appears, changes and leaves at once. To animate one that you place yourself, put it in one of
-the [transitions](motion/transitions).
+A badge appears, changes and leaves at once. To make it jump as its count changes, put a
+[`MotionReaction`](motion/transitions#answer-a-change-with-a-movement) around it, on a tab or a bar button too:
+
+```dart
+GlassTab(
+  id: 'alerts',
+  icon: const Icon(CupertinoIcons.bell),
+  label: const Text('Alerts'),
+  badge: MotionReaction(
+    trigger: alerts,
+    effect: const BounceSymbolEffect(),
+    child: GlassBadge.count(alerts),
+  ),
+  builder: (context) => const Inbox(),
+)
+```
 
 ## Put it on a tab or a bar button
 
@@ -105,7 +119,8 @@ the row. While the sidebar is folded to its rail, every badge there is a 10 poin
 does not cover the icon.
 
 A screen reader hears the badge after the label of its tab, button or sidebar row. It has to be the
-`GlassBadge` itself: any widget fits the parameter, but one wrapped around the badge hides it.
+`GlassBadge` itself, or one in a `MotionReaction`, a `MotionPosed` or a `MotionTransition`: any widget fits the
+parameter, but another one around the badge hides it.
 
 ## Put it on a control of your own
 

@@ -145,7 +145,7 @@ class _ChatPageState() extends State<ChatPage> {
                       ),
                     ),
                     itemBuilder: (context, message) =>
-                        Bubble(message as Message, onReact: _react),
+                        Bubble(message, onReact: _react),
                   ),
                 ),
               ],
@@ -485,7 +485,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
                     ),
                   ),
                   itemBuilder: (context, message) =>
-                      Bubble(message as Message, onReact: _react),
+                      Bubble(message, onReact: _react),
                 ),
               ),
             ],

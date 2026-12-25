@@ -369,7 +369,8 @@ Make one `MotionSource` per thumbnail and keep it: it is an identity, like a `La
 thumbnail is not on the screen when you push, because the list scrolled it away or a link opened the
 page, the page slides in instead. That choice holds for the life of the page.
 
-The source hides while its page shows. It still takes its space and its taps.
+The source hides while its page shows over it. It still takes its space and its taps. A page that stands beside its
+source, as a detail beside a list, leaves it alone.
 
 - `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.

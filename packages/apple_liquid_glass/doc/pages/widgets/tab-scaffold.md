@@ -165,6 +165,9 @@ place until something is opened. It already stands on a page with an empty navig
 only its content. In a narrow window the same pages cover the list, and they keep their state on the
 way.
 
+A page with a [`source`](widgets/page-route#zoom-out-of-a-card) grows out of its card where it covers the list.
+Beside the list it is there at once, and the card stays in its place.
+
 A button hides and shows the column. Set `GlassTab.showsListButton` to false to keep it always in
 place. The user can also drag the edge between the two.
 `GlassTabController.splitOf` holds the column's width and whether it shows.

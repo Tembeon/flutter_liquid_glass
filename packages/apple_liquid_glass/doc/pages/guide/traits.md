@@ -119,6 +119,9 @@ It also works the other way: a `MediaQuery` of your own that sets the brightness
 `MotionTraitsOverride` that reduces motion, is read by `GlassTraits.of` like an override. The nearest
 of the three wins.
 
+- **Not the tab bar.** It floats over the pages, so an override around one of them doesn't reach it. Give the bar a
+  `GlassTabBarStyle.brightness` while such a page shows.
+
 To turn one bar dark over a light page, you don't need an override. The bar's style has a
 `GlassNavigationBarStyle.brightness`, and `GlassToolbarStyle.brightness` does it for a toolbar. The
 titles turn light with it, so give a bar with a large title a `GlassNavigationBarStyle.backgroundColor`

@@ -92,7 +92,7 @@ A child is a different one when its type or its key changed, the rule by which F
 widget's state. Two `Text`s without keys are the same child with new words, and nothing moves. Give
 them keys.
 
-Four transitions come ready:
+These transitions come ready:
 
 | | |
 | --- | --- |
@@ -101,6 +101,8 @@ Four transitions come ready:
 | `ContentTransition.scale` | shrinks the old one a little as it fades and grows the new one from there, about an `alignment` |
 | `ContentTransition.slide` | brings the new one in from an offset and sends the old one out the opposite way |
 | `ContentTransition.pose` | brings the new one in from a `MotionPose` of yours and sends the old one into another |
+
+Each is a constructor: `transition: const ContentTransition.fade()`.
 
 Extend `ContentTransition` and override `poseAt` for one of your own; `progress` works as for a
 glyph above. If the content changes again before the swap is over, all of them carry on from where

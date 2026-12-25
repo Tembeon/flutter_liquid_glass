@@ -125,7 +125,11 @@ nothing, so you can pass the number as it is. When the bar minimizes, the select
 with it onto the circle.
 
 A screen reader hears the count or the text of a `GlassBadge` after the tab's label, so leave it out of
-`semanticLabel`. Any other widget says nothing.
+`semanticLabel`. Any other widget says nothing, but for a `GlassBadge` in a `MotionReaction`, which
+[jumps as the count changes](/widgets/badge/#put-it-on-a-tab-or-a-bar-button).
+
+To send something into a tab, such as a photo into the bag, put a `MotionSourceBox` around the tab's `icon` and let
+[`showMotionFlight`](/motion/matched/#send-one-more-thing-across) go there.
 
 ## Shrink it while the reader scrolls
 
@@ -366,6 +370,21 @@ GlassTabBarStyle(
 ```
 
 <Fields of="GlassTabBarStyle" />
+
+### Over a dark page
+
+The bar takes the appearance of the app. A page that is dark in a light app, such as one collection of a shop, has to
+say so to the scaffold, and `brightness` then turns the glass, the tabs, the accessory and the search dark together:
+
+```dart
+GlassTabScaffold(
+  tabs: tabs,
+  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+)
+```
+
+Around the page itself put a [`GlassTraitsOverride`](/guide/traits/#set-them-for-a-part): its own bars, menus and
+sheets follow that.
 
 ## Make it yours
 

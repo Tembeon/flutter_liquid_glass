@@ -347,7 +347,8 @@ built and painted. Give `framesPerSecond` to a screen that moves on purpose: 20 
 indicator, 9 for a focused text field, whose caret fades out and in by steps.
 
 **A drag builds what it changes.** `GlassFrameWorkTester.watchFrameWork` runs an action and counts what
-each frame built again:
+each frame built again. The action has to pump its frames: those of `GlassTester` do, and after a plain `tap`
+add a `settleMotion`. Without a frame there is nothing to count, and the check fails and says so:
 
 ```dart
 testWidgets('the litres build their own section', (tester) async {

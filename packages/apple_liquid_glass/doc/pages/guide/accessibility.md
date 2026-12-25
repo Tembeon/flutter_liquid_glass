@@ -58,7 +58,7 @@ Four details behind the table:
 - Flutter reports no text size on macOS, so text there keeps its default size unless your app scales
   it.
 
-In code each of these is a field of `GlassTraits`, except the text size, which stays in Flutter's
+In code each of these is a field of `GlassTraits`, such as `GlassTraits.highContrast` for Increase Contrast, except the text size, which stays in Flutter's
 `MediaQuery`. [Traits](guide/traits) covers reading and overriding them.
 
 ## Reduce Transparency

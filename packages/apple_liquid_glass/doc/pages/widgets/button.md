@@ -602,6 +602,8 @@ Both call the same `GlassButtonBuilder` with a `GlassButtonDetails`:
 - `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The button's states as they change, or null for a body that shows neither focus nor hover: a builder hands it to the `GlassSurface` of its body, whose renderer then draws the focus ring and the hover response.
 - `role`: `GlassButtonRole`. The button's role (`RawGlassButton.role`).
 
+The raw core has an import of its own, `package:apple_liquid_glass/raw.dart`.
+
 `body` changes every frame of a press and the builder does not run for it. Hand it to
 `GlassSurface.live`, which draws the glass where the press has it. A look that draws no glass can
 leave it alone and read `states` instead: the builder runs again when they change.
