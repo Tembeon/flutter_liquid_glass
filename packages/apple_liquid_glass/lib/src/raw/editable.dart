@@ -230,7 +230,6 @@ mixin GlassEditable<T extends StatefulWidget>
   void _hideReplaced() {
     final was = _was;
     final now = _was = controller.value;
-    _history.has(now);
     final selected = was.selection;
     if (now.text == was.text || !selected.isValid) return;
     if (now.selection == selected &&
@@ -319,18 +318,20 @@ mixin GlassEditable<T extends StatefulWidget>
     final last = _listened;
     if (identical(focus, last)) return;
     last
-      ?..removeListener(_dropUnfocused)
+      ?..removeListener(_focusChanged)
       ..removeListener(focusChanged)
       ..removeListener(_caretFade.check);
     _listened = focus
-      ..addListener(_dropUnfocused)
+      ..addListener(_focusChanged)
       ..addListener(focusChanged)
       ..addListener(_caretFade.check);
+    if (focus.hasFocus) _history.hearSystem(focus);
     if (last != null && last.hasFocus) _handFocus(last);
   }
 
-  void _dropUnfocused() {
-    if (!focusNode.hasFocus) _caret.drop();
+  void _focusChanged() {
+    if (!focusNode.hasFocus) return _caret.drop();
+    _history.hearSystem(focusNode);
   }
 
   // A field edited as the app swaps its focus node goes on under the new one,
@@ -367,7 +368,7 @@ mixin GlassEditable<T extends StatefulWidget>
     _loupe.dispose();
     _history.dispose();
     _listened
-      ?..removeListener(_dropUnfocused)
+      ?..removeListener(_focusChanged)
       ..removeListener(focusChanged)
       ..removeListener(_caretFade.check);
     _caretFade.dispose();

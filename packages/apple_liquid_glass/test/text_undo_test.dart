@@ -94,6 +94,41 @@ void main() {
     }, variant: TargetPlatformVariant.all());
 
     testWidgets(
+      "the system's undo and redo in a $name do the same, and are let "
+      'go of with the focus',
+      (tester) async {
+        final text = TextEditingController(text: 'one');
+        addTearDown(text.dispose);
+        final undo = UndoHistoryController();
+        addTearDown(undo.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(home: Center(child: field(text, undo))),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        tester.testTextInput.enterText('one two');
+        await tester.pump(const Duration(seconds: 1));
+        Future<void> system(UndoDirection direction) async {
+          UndoManager.client!.handlePlatformUndo(direction);
+          await tester.pump();
+        }
+
+        expect(text.text, 'one two!');
+        await system(UndoDirection.undo);
+        expect(text.text, 'one');
+        expect(UndoManager.client!.canRedo, isTrue);
+        await system(UndoDirection.redo);
+        expect(text.text, 'one two!');
+        tester.testTextInput.enterText('one two three');
+        await tester.pump();
+        expect(text.text, 'one two three!', reason: 'typing is formatted');
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pump();
+        expect(UndoManager.client, isNull);
+      },
+      variant: TargetPlatformVariant.only(.iOS),
+    );
+
+    testWidgets(
       'the undo and redo keys of a $name do the same',
       (
         tester,

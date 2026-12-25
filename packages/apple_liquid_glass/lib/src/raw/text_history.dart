@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -13,16 +15,23 @@ final class TextHistory() {
   /// The history of one field's text.
   this;
 
-  // The keys and the controller of an undo button say themselves that one
-  // comes. The system's undo on iOS goes to the history alone, which gives back
-  // the very values the field had; a field of one line takes a copy, Flutter's
-  // own formatter having gone before these.
-  final _had = Expando<bool>();
   UndoHistoryController? _controller;
   bool _restores = false;
 
-  /// Hears that the field has [value].
-  void has(TextEditingValue value) => _had[value] = true;
+  /// Hears the undo of the system, iOS's shake or three fingers, while [field]
+  /// has the focus: it goes to the history alone.
+  void hearSystem(FocusNode field) {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    // The history takes the system's undo as it hears of the focus, after this.
+    scheduleMicrotask(() {
+      if (UndoManager.client
+          case State<UndoHistory<TextEditingValue>>(:final widget) &&
+              final UndoManagerClient history
+          when identical(widget.focusNode, field)) {
+        UndoManager.client = _SystemUndo(history, _restore);
+      }
+    });
+  }
 
   /// [formatters], between two that give back as it came what comes back;
   /// [controller] is the one the field's history is given in the same build, or
@@ -41,7 +50,7 @@ final class TextHistory() {
     TextEditingValue? back;
     return [
       TextInputFormatter.withFunction((was, now) {
-        back = _restores || (_had[now] ?? false) ? now : null;
+        back = _restores ? now : null;
         return now;
       }),
       ...formatters,
@@ -92,4 +101,40 @@ final class _Announced<T extends Intent>(final VoidCallback _announce)
     _announce();
     return callingAction?.invoke(intent);
   }
+}
+
+/// Announces an undo or a redo of the system to the field and leaves it to the
+/// field's [_history].
+@immutable
+final class _SystemUndo(
+  final UndoManagerClient _history,
+  final VoidCallback _announce,
+) with UndoManagerClient {
+  @override
+  void handlePlatformUndo(UndoDirection direction) {
+    _announce();
+    _history.handlePlatformUndo(direction);
+  }
+
+  @override
+  void undo() => _history.undo();
+
+  @override
+  void redo() => _history.redo();
+
+  @override
+  bool get canUndo => _history.canUndo;
+
+  @override
+  bool get canRedo => _history.canRedo;
+
+  // The history asks whether it is still the system's client, to tell what can
+  // be undone and to let go as the focus leaves.
+  @override
+  bool operator ==(Object other) =>
+      other is _SystemUndo && identical(other._history, _history) ||
+      identical(other, _history);
+
+  @override
+  int get hashCode => identityHashCode(_history);
 }
