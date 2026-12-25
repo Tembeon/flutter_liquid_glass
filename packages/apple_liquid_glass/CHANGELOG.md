@@ -155,6 +155,8 @@ Windows and Linux, with fake glass on the web.
   has no use for, such as Command-K. Give them `answersInText: false` to leave
   it every key. Of several in one page the nearest to the focus answers, not the
   one laid last.
+- A phone held sideways shows a `GlassNavigationBar.largeTitle` in the row, as
+  iOS does, and no large one.
 
 ### New
 

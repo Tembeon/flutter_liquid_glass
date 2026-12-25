@@ -82,7 +82,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// page's scroll view, after which the inline title rises in, 0.45 s in
 /// and 0.7 s out, from 15 points below and blurred; a jump of the content
 /// switches it at once. A finger's release that leaves the large title
-/// partly away springs to the nearer end.
+/// partly away springs to the nearer end. A phone held sideways has the
+/// inline title alone, and no large one.
 ///
 /// Where the bar's items leave the title no room, it truncates, down to
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
@@ -214,6 +215,9 @@ class const GlassNavigationBar({
   final GlassBarItem? titleItem,
 
   /// The large title under the row, or null for an inline title only.
+  ///
+  /// Where a phone is compact up and down, held sideways or in half its
+  /// screen, the inline title stands in for it, as on iOS.
   final Widget? largeTitle,
 
   /// Whether the [largeTitle] stands in the row itself, as UIKit's
@@ -441,6 +445,25 @@ class const GlassNavigationBar({
       ? _Metrics.largeTitleHeightAt(scale)
       : _Metrics.subtitledLargeTitleHeightAt(scale);
 
+  // The height of that area in the window of [context].
+  double _largeIn(BuildContext context) =>
+      _hasLarge(context) ? _largeAt(GlassTextScale.of(context)) : 0;
+
+  // Whether the large title stands in the window of [context], in its area or
+  // in the row: a phone held sideways has the inline title in its place, as
+  // UIKit's bar does.
+  //
+  // Measured on the iOS 27.2 simulator (bars passport, "Landscape on the
+  // iPhone"). NEAR, not measured: one [largeTitleInBar], which takes no height
+  // and stays.
+  bool _hasLarge(BuildContext context) {
+    if (largeTitle == null) return false;
+    if (largeTitleInBar) return true;
+    final environment = GlassEnvironment.of(context);
+    return environment.formFactor != GlassFormFactor.phone ||
+        environment.isRegularHeight;
+  }
+
   // The field the bar stacks at [context]: its own, else the one a
   // container gives its pages.
   Widget? _fieldOf(BuildContext context) =>
@@ -471,10 +494,8 @@ class const GlassNavigationBar({
   /// [searchField], or the one a container gives the pages under it, such as
   /// a tab scaffold's search page beside its tab sidebar.
   @override
-  double scrolledUnderAfterOf(BuildContext context) => _scrolledUnderAfter(
-    _largeAt(GlassTextScale.of(context)),
-    _fieldOf(context),
-  );
+  double scrolledUnderAfterOf(BuildContext context) =>
+      _scrolledUnderAfter(_largeIn(context), _fieldOf(context));
 
   @override
   State<GlassNavigationBar> createState() => _GlassNavigationBarState();
@@ -561,8 +582,11 @@ class const GlassNavigationBar({
 
 class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   late final MotionClock _clock;
+  // Whether the bar has its large title in this window.
+  late bool _large;
+
   late final _title = PartPresence.inlineTitle(
-    shown: widget.largeTitle == null,
+    shown: !_large,
     clock: _clock,
   );
 
@@ -608,8 +632,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // The height of the row in the bar's window ([GlassNavigationBar.heightOf]).
   double _rowHeight = navigationRowHeight;
 
-  // The height of the large title's area at the page's text size.
+  // The height of the large title's area at the page's text size, and whether
+  // it and [_large] have been read.
   double _largeHeight = 0;
+  bool _sized = false;
   late final _searchedBy = MotionSignal<double>(0, clock: _clock);
   bool _risen = false;
   late final _itemsFade = MotionValue<double>(
@@ -642,7 +668,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     if (!identical(place?.row, _place?.row)) _place?.row.leaves(this);
     _place = place;
     _rowHeight = GlassNavigationBar.heightOf(context);
-    _largeHeight = widget._largeAt(GlassTextScale.of(context));
+    _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
     final searching = PageLift.searchingOf(context);
     if (!identical(searching, _searching)) {
@@ -663,19 +689,25 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void didUpdateWidget(GlassNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _largeHeight = widget._largeAt(GlassTextScale.of(context));
-    if ((oldWidget.largeTitle == null) != (widget.largeTitle == null)) {
-      // In the frame that takes the large title or gives it: else the bar
-      // drew none, or both, for a frame.
-      void turn() {
-        if (!mounted) return;
-        _laidOut = false;
-        _scrolled();
-      }
-
-      _bar.target.runInResolve(turn);
-    }
+    _sizeLarge();
     if (_risen) _rise();
+  }
+
+  // Reads whether the bar has its large title, and how high its area is.
+  void _sizeLarge() {
+    _largeHeight = widget._largeIn(context);
+    final large = widget._hasLarge(context);
+    final had = _sized ? _large : large;
+    _sized = true;
+    _large = large;
+    if (had == large) return;
+    // In the frame that takes the large title or gives it, as a widget does and
+    // a phone that turns: else the bar drew none, or both, for a frame.
+    _bar.target.runInResolve(() {
+      if (!mounted) return;
+      _laidOut = false;
+      _scrolled();
+    });
   }
 
   // The bar's row and the page stand as high as the toolbar's search has
@@ -768,7 +800,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final metrics = _scroll?.metrics;
     final laidOut = metrics != null && metrics.hasContentDimensions;
     final shown =
-        widget.largeTitle == null ||
+        !_large ||
         (laidOut &&
             metrics.fromTop >=
                 widget._scrolledUnderAfter(_largeHeight, _field) - 0.5);
@@ -956,7 +988,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final color = GlassDynamicColor.resolve(look.foregroundColor!, context);
     final inBar = widget.largeTitleInBar ? widget.largeTitle : null;
     final title = widget.title ?? widget.largeTitle;
-    final largeTitle = inBar == null ? widget.largeTitle : null;
+    final largeTitle = _large && inBar == null ? widget.largeTitle : null;
     final largeScale = GlassTextScale.of(
       context,
       role: GlassTextRole.largeTitle,

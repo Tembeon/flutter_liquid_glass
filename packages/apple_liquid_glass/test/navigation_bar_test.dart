@@ -755,6 +755,68 @@ void main() {
     expect(_titleOpacity(tester), 1);
   });
 
+  testWidgets('a phone turned sideways has the inline title in place of the '
+      'large one, and turned back the large one again', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    Future<void> turn(GlassTestWindow window) async {
+      window.apply(tester);
+      await tester.pump();
+    }
+
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _page(largeTitle: const Text('Notes'), controller: controller),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Notes'), findsNWidgets(2));
+    expect(_titleOpacity(tester), 0);
+    final upright = tester.getTopLeft(find.text('Row 0')).dy;
+    expect(upright, 62 + 54 + 52);
+
+    await turn(GlassTestWindows.iPhoneLandscape);
+    expect(find.text('Notes'), findsOneWidget);
+    await tester.settleMotion();
+    expect(_titleOpacity(tester), 1);
+    expect(tester.getTopLeft(find.text('Row 0')).dy, 24 + 54);
+
+    await turn(GlassTestWindows.iPhone);
+    expect(find.text('Notes'), findsNWidgets(2));
+    await tester.settleMotion();
+    expect(_titleOpacity(tester), 0);
+    expect(tester.getTopLeft(find.text('Row 0')).dy, upright);
+  });
+
+  testWidgets('a phone held sideways keeps a large title that stands in the '
+      'row, and an iPad window every one', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            largeTitle: Text('Notes'),
+            largeTitleInBar: true,
+          ),
+          child: SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(tester.getTopLeft(find.text('Notes')).dx, lessThan(100));
+
+    GlassTestWindows.iPadFull.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        key: UniqueKey(),
+        home: _page(largeTitle: const Text('Notes')),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Notes'), findsNWidgets(2));
+  });
+
   testWidgets('under Reduce Motion from the tree the inline title switches '
       'in the frame the content passes it, without a rise', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
