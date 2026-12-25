@@ -761,6 +761,75 @@ void main() {
     expectRest(tester);
   });
 
+  for (final reduceMotion in [false, true]) {
+    testWidgets('its row slides with those around it while the thing itself '
+        '${reduceMotion ? 'fades in the hand' : 'goes into a tab'}', (
+      tester,
+    ) async {
+      late _BoardState state;
+      state = await board(
+        tester,
+        around: (board) => MotionTraitsOverride(
+          reduceMotion: reduceMotion,
+          child: Column(
+            children: [
+              Expanded(child: board),
+              MotionDropTarget<String>(
+                onDrop: (drop) => state.change(() {
+                  state.columns['To do'] = ['a', 'c'];
+                  state.columns['Done'] = ['x', 'b', 'y'];
+                }),
+                child: const SizedBox(
+                  height: 80,
+                  width: double.infinity,
+                  child: Text('Done'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final gesture = await liftThing(tester, find.text('b'));
+      await carryThing(
+        tester,
+        gesture,
+        reduceMotion
+            ? const Offset(600, 92)
+            : tester.getCenter(find.text('Done')),
+      );
+      await tester.pumpAndSettle(dragFrame);
+      await gesture.up();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(dragFrame);
+      }
+      expect(state.columns['Done'], ['x', 'b', 'y']);
+      // The column it came from keeps it until it has gone from the hand.
+      double topOf(String name) => tester
+          .getRect(
+            find.descendant(
+              of: find.byKey(const ValueKey('Done')),
+              matching: find.text(name),
+            ),
+          )
+          .top;
+      expect(dragPlaces(tester).running, isNotEmpty);
+      withSpring(
+        Spring.smooth,
+        () => state.change(() => state.columns['Done'] = ['b', 'y']),
+      );
+      var last = topOf('b');
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(dragFrame);
+        final top = topOf('b');
+        expect(last - top, lessThan(20), reason: '$i');
+        last = top;
+      }
+      await tester.pumpAndSettle(dragFrame);
+      expect(_drawn(tester, 'b').center.dy, 30);
+      expectRest(tester);
+    });
+  }
+
   testWidgets('a finger plays the lift, each new place and the drop; a key '
       'plays nothing', (tester) async {
     final recorder = MotionHapticRecorder();

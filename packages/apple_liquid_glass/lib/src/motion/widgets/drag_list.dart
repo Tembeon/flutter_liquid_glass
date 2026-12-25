@@ -524,7 +524,14 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
   Set<Object> get _still => {
     for (final session in places.running)
       for (final item in session.carried)
-        if (!item.done) idOf(item.value),
+        if (!item.done && !_liesHere(item)) idOf(item.value),
+  };
+
+  // Whether the row of [item] shows here, as any other, while that goes
+  // elsewhere, such as into the tab this list is in, or fades in the hand.
+  bool _liesHere(CarriedItem item) => switch (item.way) {
+    .into || .gone => homeOf(item.value)?.lifted == null && holds(item.value),
+    .held || .place || .home => false,
   };
 
   // The rows of things that show no more.
