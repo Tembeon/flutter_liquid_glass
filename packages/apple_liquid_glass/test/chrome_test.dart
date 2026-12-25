@@ -102,6 +102,53 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 ];
 
 void main() {
+  for (final barred in [true, false]) {
+    testWidgets(
+      'the edges of a page ${barred ? 'under a bar' : 'with no bar'} pay no '
+      'heed to the scroll of a menu over them',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final menu = GlassMenuController();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: GlassPageScaffold(
+              navigationBar: barred
+                  ? const GlassNavigationBar(title: Text('Page'))
+                  : null,
+              child: Center(
+                child: GlassMenuAnchor(
+                  controller: menu,
+                  menuChildren: [
+                    for (var i = 0; i < 60; i++)
+                      GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+                  ],
+                  child: const Text('Many'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        double shown() => tester
+            .renderObjectList<RenderScrollEdge>(
+              find.byElementPredicate(
+                (element) => element.renderObject is RenderScrollEdge,
+              ),
+            )
+            .fold(0, (shown, edge) => math.max(shown, edge.presence));
+        expect(shown(), 0);
+        menu.open();
+        await tester.settleMotion();
+        await tester.drag(find.text('Entry 4'), const Offset(0, -300));
+        await tester.settleMotion();
+        expect(shown(), 0, reason: 'the menu scrolled, not the page');
+        menu.close();
+        await tester.settleMotion();
+        expect(shown(), 0);
+      },
+    );
+  }
+
   testWidgets('a page that scrolls by less than its title collapses comes to '
       'rest at its end', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

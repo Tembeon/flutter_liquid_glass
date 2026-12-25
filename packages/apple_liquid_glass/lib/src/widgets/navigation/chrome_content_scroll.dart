@@ -523,7 +523,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     if (viewport == null ||
         viewport is RenderListWheelViewport ||
         content is! RenderBox ||
-        edges == null) {
+        edges == null ||
+        !_holds(content, viewport)) {
       return false;
     }
     final top = viewport.localToGlobal(Offset.zero, ancestor: content).dy;
@@ -531,6 +532,15 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     return edges.top == null &&
         top + viewport.size.height >
             content.size.height - edges.bottomExtent + 0.5;
+  }
+
+  // The list of a menu or a popover is heard through its anchor in the page,
+  // and lies over it.
+  static bool _holds(RenderObject content, RenderObject viewport) {
+    for (RenderObject? at = viewport; at != null; at = at.parent) {
+      if (identical(at, content)) return true;
+    }
+    return false;
   }
 
   static RenderBox? _viewportIn(RenderObject? object) {
