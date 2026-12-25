@@ -798,12 +798,15 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   // start, as those of an app built there are.
   Future<void> _close({bool again = false}) async {
     final pages = stage.pages;
-    // The menu of a row or of a pop-up button, which no controller of the app
-    // closes, after a card open on it, while it has the focus. Elsewhere on iOS
-    // Escape goes back a page.
-    if (!again &&
-        (scene.platform == TargetPlatform.macOS || scene.name == 'controls')) {
+    // The menu of a row, of a bar or of a pop-up button, which no controller of
+    // the app closes, after a card open on it, while it has the focus. With none
+    // open, Escape goes back a page on iOS.
+    if (!again) {
       for (var i = 0; i < 2; i++) {
+        if (scene.platform != TargetPlatform.macOS &&
+            find.semantics.byLabel('Dismiss menu').evaluate().isEmpty) {
+          break;
+        }
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.settleMotion();
       }
