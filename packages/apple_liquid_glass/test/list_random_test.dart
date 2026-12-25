@@ -206,16 +206,23 @@ class _Run(
     await lift();
     await tester.settleMotion();
     // Rows that changed out of view hold the ones in view where they are, as
-    // in every sliver list: the first jump can end short of the top.
-    for (var i = 0; i < 3; i++) {
+    // in every sliver list: a jump can end short of the top, and several where
+    // the text has grown.
+    for (var i = 0; i < 12 && (i == 0 || list.scroll.offset > 0); i++) {
       list.scroll.jumpTo(0);
       await tester.settleMotion();
     }
     expect(list.scroll.offset, 0);
     expect(tester.binding.hasScheduledFrame, isFalse);
+    // A row kept alive out of view is found by where it last was.
+    bool drawn(Element row) {
+      final box = row.renderObject! as RenderBox;
+      return box.hasSize && !box.localToGlobal(Offset.zero).dx.isNaN;
+    }
+
     final shown = [
       for (final element in find.byType(GlassListRow).evaluate())
-        (element.widget.key! as ValueKey<int>).value,
+        if (drawn(element)) (element.widget.key! as ValueKey<int>).value,
     ];
     expect(shown, list.ids.take(shown.length));
     double? bottom;
