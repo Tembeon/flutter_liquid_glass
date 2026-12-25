@@ -81,6 +81,33 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     ..cuts = (jump) =>
         jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
         islands.explains(jump) ||
+        jump.frame < switchedUntil ||
+        // A popover that its side squeezes stands back from its source as more
+        // of it is missing: "A step of the source moves its edges by twice
+        // that" (`popover_motion.dart`).
+        jump.frame < anchored &&
+            jump.size < 15 &&
+            jump.widget.contains('_PopoverLayout') ||
+        // A picker in a hand or on its way takes the app's value as it stops,
+        // "jumping to it".
+        jump.frame < wheeled &&
+            jump.widget.contains('_FixedExtentScrollable') ||
+        // The accessory of a bar that does not minimize comes and goes at once
+        // (`GlassTabBar.bottomAccessory`).
+        stage.on('minimizes') &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains('_Accessory') ||
+        // The handles of a selection go with it at once.
+        jump.value == 'vanishes' &&
+            jump.widget.contains('_SelectionHandleOverlay') ||
+        // "It ends at once with its place: where a page covers the portal"
+        // (`PresentationPortal`): the menu of a page another comes in over.
+        jump.frame < _pagesMoving &&
+            (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
+                jump.value == 'appears' &&
+                    jump.widget.contains('_CapsuleLook')) ||
+        jump.frame < mixedUntil &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
         // Cut to its room it is another text, in the middle under its title.
         jump.widget.startsWith('"A subtitle"') &&
             const {'left', 'right'}.contains(jump.value) ||
@@ -140,6 +167,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   late final TurnedIslands islands;
   int reducedUntil = 0;
   int poppedUntil = 0;
+  int mixedUntil = 0;
+  int switchedUntil = 0;
+  int _pagesMoving = 0;
   bool pushed = false;
   Object? top;
   List<String> _list = const [];
@@ -152,7 +182,10 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int listed = 0;
   int keyed = 0;
   int ringed = 0;
-  bool scrolledUnseen = false;
+  bool movedUnseen = false;
+  int anchored = 0;
+  int wheeled = 0;
+  int turnedAt = -9;
   int uncut = -1;
   int switched = -1;
   late String _open = stage.mail.open;
@@ -261,6 +294,17 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             !listEquals(longer.sublist(0, shorter.length), shorter))) {
       uncut = probe.frame + 3;
     }
+    // One that changes again while its last page, or one the app pushed over
+    // it, is on its way puts other pages under that one, or takes those there:
+    // they come and go in one frame, some as it ends.
+    final changed = !listEquals(list, _list);
+    if (changed && probe.frame < _pagesMoving) {
+      uncut = probe.frame + 3;
+      mixedUntil = probe.frame + 60;
+    }
+    if (changed || this.top != null && top != this.top) {
+      _pagesMoving = probe.frame + 60;
+    }
     _list = list;
     if (stage.reduced && scene.name == 'a resized split view') {
       poppedUntil = probe.frame + 4;
@@ -268,11 +312,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     this
       ..pushed = pushed
       ..top = top;
-    // A list that the app scrolls on under a page that covers it is where it
-    // would be two frames after it is back, as every muted animation is.
-    final unseen = _scrollsUnseen;
-    if (scrolledUnseen && !unseen) uncut = probe.frame + 4;
-    scrolledUnseen = unseen;
+    // What the app moves on under a page that covers it is where it would be
+    // two frames after it is back, as every muted animation is.
+    final unseen = _movesUnseen;
+    if (movedUnseen && !unseen) uncut = probe.frame + 4;
+    movedUnseen = unseen;
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
     final error = tester.takeException();
@@ -308,7 +352,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     ].join(' ');
   }
 
-  bool get _scrollsUnseen {
+  bool get _movesUnseen {
+    // The app's own animation of an anchor, half a second long.
+    final covered = switch (stage.home.currentContext) {
+      final home? => !TickerMode.valuesOf(home).enabled,
+      null => false,
+    };
+    if (covered && (movedUnseen || probe.frame < anchored)) return true;
     if (!stage.scroll.hasClients) return false;
     final ScrollPosition(:isScrollingNotifier, :context) =
         stage.scroll.positions.first;
@@ -417,6 +467,22 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           uncut = probe.frame + 4;
         }
         if (name == 'reduced') switched = probe.frame + 1;
+        // The app is not on the screen as its user turns Reduce Motion on: what
+        // was under way then ends as it would without it, or at once.
+        if (name == 'reduced') {
+          uncut = probe.frame + 4;
+          if (probe.frame < _pagesMoving) switchedUntil = _pagesMoving;
+        }
+        // No hand takes a page back within a frame or two of asking for it.
+        if (RegExp(
+          '^(push|pop|pages .*|no pages|secondary|primary|'
+          r'hide primary)$',
+        ).hasMatch(name)) {
+          if (probe.frame - turnedAt < 3) uncut = probe.frame + 4;
+          turnedAt = probe.frame;
+        }
+        if (name == '!hour') wheeled = probe.frame + 120;
+        if (name == 'anchor moves') anchored = probe.frame + 36;
         action!();
         islands.turned(probe.frame + 1);
     }
@@ -689,12 +755,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
 
   // Closes what the walk opened, and brings the app's scroll views to their
   // start, as those of an app built there are.
-  Future<void> _close() async {
+  Future<void> _close({bool again = false}) async {
     final pages = stage.pages;
     // The menu of a row or of a pop-up button, which no controller of the app
     // closes, after a card open on it, while it has the focus. Elsewhere on iOS
     // Escape goes back a page.
-    if (scene.platform == TargetPlatform.macOS || scene.name == 'controls') {
+    if (!again &&
+        (scene.platform == TargetPlatform.macOS || scene.name == 'controls')) {
       for (var i = 0; i < 2; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.settleMotion();
@@ -766,7 +833,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     await tester.settleMotion();
     final walked = await ScreenAtRest.of(tester);
     // Tab opens a search it comes to.
-    await _close();
+    await _close(again: true);
     await tester.pumpWidget(const SizedBox());
     await tester.settleMotion();
     await tester.pumpWidget(continuityApp(stage, scene, keyboard: keyboard));

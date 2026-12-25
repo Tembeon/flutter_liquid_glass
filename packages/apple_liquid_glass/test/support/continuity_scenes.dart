@@ -11,6 +11,7 @@ part 'continuity_app_scenes.dart';
 /// What a scene of the continuity walk shows and what its actions change.
 class Stage() extends ChangeNotifier {
   final navigator = GlobalKey<NavigatorState>();
+  final home = GlobalKey();
   final toaster = GlobalKey();
   final sheet = GlassSheetController();
   final menu = GlassMenuController();
@@ -25,6 +26,9 @@ class Stage() extends ChangeNotifier {
   /// The navigator of a scene that keeps a page list, and the list.
   final nested = GlobalKey<NavigatorState>();
   List<String> pages = const [];
+
+  /// Whether an action sheet shows.
+  bool asks = false;
 
   /// The rows deleted from a list.
   final Set<int> gone = {};
@@ -162,6 +166,7 @@ Widget continuityApp(
       child: TickerMode(enabled: !stage.muted, child: child!),
     ),
     home: ListenableBuilder(
+      key: stage.home,
       listenable: stage,
       builder: (_, _) => scene.page(stage),
     ),
@@ -397,7 +402,8 @@ final List<Scene> continuityScenes = [
               ? SizedBox(
                   key: const ValueKey('accessory'),
                   height: 48,
-                  child: Center(child: Text('Now playing ${s['song']}')),
+                  // It fits beside the minimized bar in one line.
+                  child: Center(child: Text('Song ${s['song']}')),
                 )
               : null,
           tabs: [
@@ -667,16 +673,21 @@ final List<Scene> continuityScenes = [
       'wider': (s) => s.turn('wide'),
       'taller': (s) => s.turn('tall'),
       'alert': _alert,
-      'action sheet': (s) => unawaited(
-        showGlassActionSheet(
-          context: s.context,
-          anchor: GlassAnchor.source(s.source),
-          actions: const [
-            GlassAlertAction(value: 'keep', child: Text('Keep')),
-            GlassAlertAction(value: 'drop', child: Text('Drop')),
-          ],
-        ),
-      ),
+      'action sheet': (s) {
+        // The same one over itself is no motion to follow.
+        if (s.asks) return;
+        s.asks = true;
+        unawaited(
+          showGlassActionSheet(
+            context: s.context,
+            anchor: GlassAnchor.source(s.source),
+            actions: const [
+              GlassAlertAction(value: 'keep', child: Text('Keep')),
+              GlassAlertAction(value: 'drop', child: Text('Drop')),
+            ],
+          ).whenComplete(() => s.asks = false),
+        );
+      },
       'full screen': (s) {
         if (s.navigator.currentState!.canPop()) return;
         unawaited(

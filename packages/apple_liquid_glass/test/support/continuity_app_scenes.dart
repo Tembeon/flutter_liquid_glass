@@ -548,6 +548,7 @@ Widget _places(Stage s, BuildContext context) => Column(
         children: [
           GlassListSection(
             header: const Text('Within a walk'),
+            ids: [for (var i = 0; i < (s.on('fewer') ? 4 : 12); i++) i],
             children: [
               for (var i = 0; i < (s.on('fewer') ? 4 : 12); i++)
                 GlassListRow(
