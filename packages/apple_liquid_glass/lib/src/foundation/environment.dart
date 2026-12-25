@@ -126,7 +126,7 @@ final class const GlassWindowControls({
 
   /// The vertical center of the buttons' line, from the window's top, where
   /// the system places them; null where the app places them on the first
-  /// row's line, [rowCenter] below the window's top padding.
+  /// row's line, at [rowCenterOf].
   final double? lineCenter,
 }) {
   /// Buttons reaching [left] points in from the window's left edge, [right]
@@ -143,13 +143,23 @@ final class const GlassWindowControls({
   /// with a title bar of its own.
   static const GlassWindowControls none = GlassWindowControls();
 
-  /// How far below the top padding the first row of bars centers its
-  /// items: where a desktop app that draws its own title bar centers its
-  /// window buttons, and where iPadOS centers an iPad window's.
+  /// How far below its own top the first row of bars centers its items: under
+  /// an iPad window's top padding, where iPadOS centers the window's buttons.
+  /// Where the row stands in any window, [rowCenterOf] says.
   ///
   /// Measured on the iPadOS 27.2 simulator, where an iPad window's buttons
   /// stand (ipad-window passport, "The window").
   static const double rowCenter = 22;
+
+  /// The line, from the window's top, on which the first row of bars centers
+  /// its items in the window of [context]: where a desktop app that draws its
+  /// own title bar centers its window buttons.
+  ///
+  /// It is [rowCenter] below the window's top padding on an iPad, and on a
+  /// desktop, whose bars stand 8 points under the window's edge, 30 points
+  /// below that edge without a padding.
+  static double rowCenterOf(BuildContext context) =>
+      GlassWindowControlsInternal.rowTopOf(context) + rowCenter;
 
   /// Whether no edge holds buttons.
   bool get isEmpty => left == null && right == null;
@@ -173,10 +183,26 @@ final class const GlassWindowControls({
 /// Package-internal members of [GlassWindowControls].
 @internal
 extension GlassWindowControlsInternal on GlassWindowControls {
-  /// The center of the buttons' line under a top padding of [paddingTop]:
-  /// [lineCenter], or [rowCenter] below the padding.
-  double lineBelow(double paddingTop) =>
-      lineCenter ?? paddingTop + GlassWindowControls.rowCenter;
+  /// The first row's top in a desktop's window, under its title bar or, in a
+  /// window without one, its edge: iOS has no such window, and a capsule flush
+  /// with the edge reads as cut off by it.
+  ///
+  /// NEAR, ours.
+  static const double desktopRowTop = 8;
+
+  /// The top of the first row of bars in the window of [context]: under its top
+  /// padding, and on a desktop [desktopRowTop] down at least.
+  static double rowTopOf(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return GlassEnvironment.of(context).formFactor == GlassFormFactor.desktop
+        ? math.max(top, desktopRowTop)
+        : top;
+  }
+
+  /// The center of the buttons' line in the window of [context]: [lineCenter],
+  /// or the first row's.
+  double lineIn(BuildContext context) =>
+      lineCenter ?? GlassWindowControls.rowCenterOf(context);
 }
 
 /// What the system decides about the window and what it takes of it: the

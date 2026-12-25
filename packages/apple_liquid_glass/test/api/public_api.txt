@@ -6906,6 +6906,7 @@ final class GlassWindowControls
   static const GlassWindowControls none
   final double? right
   static const double rowCenter
+  static double rowCenterOf(BuildContext context)
   overrides: ==, hashCode, toString
 class GlassZoomSource extends StatefulWidget
   const GlassZoomSource({

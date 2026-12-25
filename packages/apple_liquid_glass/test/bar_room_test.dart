@@ -198,6 +198,84 @@ void main() {
     );
   });
 
+  testWidgets("a desktop window's first row stands 8 points under its edge or "
+      'under a taller padding, and its buttons center on it', (tester) async {
+    Future<(double, double)> rowIn(
+      EdgeInsets padding,
+      GlassFormFactor formFactor,
+    ) async {
+      late (double, double) row;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: const Size(1194, 834), padding: padding),
+          child: GlassEnvironmentOverride(
+            formFactor: formFactor,
+            child: Builder(
+              builder: (context) {
+                row = (
+                  BarRoom.rowTopOf(context),
+                  GlassWindowControls.rowCenterOf(context),
+                );
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      return row;
+    }
+
+    const titleBar = EdgeInsets.only(top: 28);
+    const thin = EdgeInsets.only(top: 3);
+    const desktop = GlassFormFactor.desktop;
+    const tablet = GlassFormFactor.tablet;
+    expect(await rowIn(EdgeInsets.zero, desktop), (8, 30));
+    expect(await rowIn(thin, desktop), (8, 30));
+    expect(await rowIn(titleBar, desktop), (28, 50));
+    expect(await rowIn(EdgeInsets.zero, tablet), (0, 22));
+    expect(await rowIn(titleBar, tablet), (28, 50));
+  });
+
+  testWidgets("a desktop window's bar makes room for buttons on its line, and "
+      'its page starts below it', (tester) async {
+    const GlassTestWindow('desktop', size: Size(1194, 834)).apply(tester);
+    double? contentTop;
+    Future<double> leadIn(GlassWindowControls? controls) async {
+      await tester.pumpWidget(
+        GlassEnvironmentOverride(
+          formFactor: GlassFormFactor.desktop,
+          child: _app(
+            _page(
+              body: Builder(
+                builder: (context) {
+                  contentTop = MediaQuery.paddingOf(context).top;
+                  return const SizedBox.expand();
+                },
+              ),
+            ),
+            controls: controls,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final lead = tester.getCenter(find.byKey(const Key('lead')));
+      expect(lead.dy, 30);
+      expect(contentTop, 8 + 54);
+      return lead.dx;
+    }
+
+    final free = await leadIn(null);
+    expect(
+      await leadIn(const GlassWindowControls(left: 78)),
+      greaterThan(free),
+    );
+    expect(
+      await leadIn(const GlassWindowControls(left: 78, lineCenter: 4)),
+      free,
+      reason: 'buttons above the row take none of it',
+    );
+  });
+
   group('the room of a row of bars', () {
     testWidgets('a phone in portrait and the bare test window: the row under '
         'the top padding, the side insets, 20 in the window wider than a '

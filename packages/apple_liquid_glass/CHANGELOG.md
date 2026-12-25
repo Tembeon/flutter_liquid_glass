@@ -157,6 +157,9 @@ Windows and Linux, with fake glass on the web.
   one laid last.
 - A phone held sideways shows a `GlassNavigationBar.largeTitle` in the row, as
   iOS does, and no large one.
+- The bars of a desktop window stand 8 points under its edge. If your app draws
+  its own title bar, center the window's buttons at
+  `GlassWindowControls.rowCenterOf`, no longer `rowCenter` below the padding.
 
 ### New
 

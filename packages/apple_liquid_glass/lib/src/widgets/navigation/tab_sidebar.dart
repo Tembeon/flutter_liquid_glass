@@ -213,7 +213,7 @@ class const GlassTabSidebar({
     final top = MediaQuery.paddingOf(context).top;
     return math.max(
       0,
-      buttons.lineBelow(top) + GlassWindowControls.rowCenter - top,
+      buttons.lineIn(context) + GlassWindowControls.rowCenter - top,
     );
   }
 

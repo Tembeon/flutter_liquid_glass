@@ -140,9 +140,9 @@ class const _Posed({
             left: _iPadButtons,
             lineCenter: buttonsLine,
           ),
-          GalleryPose.desktopWindow => GlassWindowControls(
+          // On the first row's line.
+          GalleryPose.desktopWindow => const GlassWindowControls(
             left: _desktopButtons,
-            lineCenter: buttonsLine,
           ),
           _ => null,
         },

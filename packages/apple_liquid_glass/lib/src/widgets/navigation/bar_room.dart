@@ -272,10 +272,11 @@ abstract final class BarRoom() {
   }
 
   /// The top of the navigation row in the box of [context]: below the top
-  /// padding, or [statusRowTop] on a phone where nothing runs across the
-  /// top: no padding there with a side inset (landscape, the Duo's
-  /// column), or a top padding that only the status cluster's occlusion
-  /// takes (the Duo without its column).
+  /// padding, a little under the edge of a desktop's window without one
+  /// ([GlassWindowControls.rowCenterOf]), or [statusRowTop] on a phone where
+  /// nothing runs across the top: no padding there with a side inset
+  /// (landscape, the Duo's column), or a top padding that only the status
+  /// cluster's occlusion takes (the Duo without its column).
   static double rowTopOf(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final least = context
@@ -283,7 +284,9 @@ abstract final class BarRoom() {
         ?.rowTop;
     if (least != null) return math.max(padding.top, least);
     final environment = GlassEnvironment.of(context);
-    if (environment.formFactor != GlassFormFactor.phone) return padding.top;
+    if (environment.formFactor != GlassFormFactor.phone) {
+      return GlassWindowControlsInternal.rowTopOf(context);
+    }
     if (padding.top <= 0 && (padding.left > 0 || padding.right > 0)) {
       return statusRowTop;
     }
@@ -335,9 +338,7 @@ abstract final class BarRoom() {
     required double top,
     required double height,
   }) {
-    final line = GlassEnvironment.of(
-      context,
-    ).windowControls.lineBelow(MediaQuery.paddingOf(context).top);
+    final line = GlassEnvironment.of(context).windowControls.lineIn(context);
     return line >= top && line <= top + height;
   }
 
