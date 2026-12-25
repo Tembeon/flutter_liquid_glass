@@ -40,11 +40,11 @@ abstract final class DragSprings() {
 }
 
 /// Whether a person can get to what is at [context]: neither a page or an alert
-/// over its own, in its navigator or one around that, nor a tab that does not
-/// show keeps it from them.
+/// over its own, in its navigator or one around that, nor a tab or a pane that
+/// does not show, as of an [IndexedStack], keeps it from them.
 @internal
 bool isReachableAt(BuildContext context) {
-  if (!followsMotion(context)) return false;
+  if (!followsMotion(context) || !Visibility.of(context)) return false;
   for (BuildContext? at = context; at != null;) {
     if (!(ModalRoute.isCurrentOf(at) ?? true)) return false;
     at = at.findAncestorStateOfType<NavigatorState>()?.context;

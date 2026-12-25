@@ -214,16 +214,20 @@ class _GlassArrangementState() extends State<GlassArrangement> {
         top: top,
         right: right,
         bottom: bottom,
-        // A hidden child has no focus, and no key of its bar or its menus
-        // answers.
+        // A hidden child has no focus, no key of its bar or its menus answers
+        // and nothing carried goes there. Its motions run: its bar shows as it
+        // rests once the window has it again.
         child: ExcludeFocus(
           excluding: !state.shown,
-          child: _ArrangementScope(
-            state: state,
-            child: _barsOf(
-              state,
-              child,
-              axis: states.splitAxis,
+          child: Visibility.maintain(
+            visible: state.shown,
+            child: _ArrangementScope(
+              state: state,
+              child: _barsOf(
+                state,
+                child,
+                axis: states.splitAxis,
+              ),
             ),
           ),
         ),

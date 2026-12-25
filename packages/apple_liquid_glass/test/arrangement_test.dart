@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -662,5 +664,64 @@ void main() {
       }
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('what is carried goes to no child that does not show, by an '
+      'action or by keys, and goes there once it does', (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(402, 800)
+      ..devicePixelRatio = 1;
+    final log = <String>[];
+    Widget place(String name) => MotionDropTarget<String>(
+      label: name,
+      onDrop: (_) => log.add(name),
+      child: const SizedBox(width: 100, height: 60),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassArrangement(
+          primary: Column(
+            children: [
+              const MotionDragSource<String>(
+                item: 'card',
+                child: SizedBox(width: 100, height: 60, child: Text('card')),
+              ),
+              place('Here'),
+            ],
+          ),
+          secondary: place('Beside'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    List<String?> offered() => [
+      for (final id
+          in tester
+                  .getSemantics(find.text('card'))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)?.label,
+    ];
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.settleMotion();
+    }
+
+    expect(offered(), ['Move to Here']);
+    Focus.of(tester.element(find.text('card'))).requestFocus();
+    await tester.pump();
+    await press(LogicalKeyboardKey.space);
+    await press(LogicalKeyboardKey.tab);
+    await press(LogicalKeyboardKey.tab);
+    await press(LogicalKeyboardKey.enter);
+    expect(log, ['Here']);
+
+    tester.view.physicalSize = const Size(1024, 800);
+    await tester.settleMotion();
+    expect(offered(), ['Move to Here', 'Move to Beside']);
+    semantics.dispose();
   });
 }

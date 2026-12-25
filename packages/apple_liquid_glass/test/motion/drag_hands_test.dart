@@ -868,6 +868,11 @@ void main() {
             Offstage(
               child: TickerMode(enabled: false, child: place('Hidden')),
             ),
+            // The panes of an app's own switcher.
+            IndexedStack(
+              index: 1,
+              children: [place('Behind'), place('In front')],
+            ),
           ],
         ),
       ),
@@ -883,7 +888,7 @@ void main() {
               const <int>[])
         CustomSemanticsAction.getAction(id)!.label,
     };
-    expect(offered('a'), {'Move to Takes'});
+    expect(offered('a'), {'Move to Takes', 'Move to In front'});
     expect(offered('fixed'), isEmpty);
     semantics.dispose();
   });
