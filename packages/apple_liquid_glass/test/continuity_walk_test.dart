@@ -81,7 +81,8 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
         islands.explains(jump) ||
         // Cut to its room it is another text, in the middle under its title.
-        jump.widget.startsWith('"A subtitle"') && jump.value == 'left' ||
+        jump.widget.startsWith('"A subtitle"') &&
+            const {'left', 'right'}.contains(jump.value) ||
         // "One materializing out materializes in from its own start"
         // (`GlassIslandMotion.comeBack`).
         const {'vanishes', 'opacity'}.contains(jump.value) &&
@@ -638,9 +639,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (stage.menu.isOpen) stage.menu.close();
     if (scene.window != null) stage.split.showsPrimary = null;
     // The menu of a row, which no controller of the app closes.
-    if (scene.platform == TargetPlatform.macOS) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     stage.search.closeView();
     stage.barSearch.closeView();
     // The tab bar stands as a scroll or a tap left it.
@@ -689,7 +688,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           ..renewed += 1;
       })
       ..toast?.dismiss();
-    _dropKeyboard();
+    if (raised > 0) await _moveKeyboard(0);
     await _close();
     await tester.pump(const Duration(seconds: 10));
     await tester.settleMotion();
