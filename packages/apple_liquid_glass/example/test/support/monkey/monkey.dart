@@ -483,6 +483,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     _forgetFocus();
     await _rest('with nothing focused');
     final reached = ViewShot.take(tester);
+    final keysGo = _keysGo();
     final direct = _subject.direct();
     final answers = await _answers();
     await tester.pumpWidget(const SizedBox());
@@ -493,6 +494,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     _forgetFocus();
     await _rest('brought there directly');
     final fresh = ViewShot.take(tester);
+    final alike = listEquals(_keysGo(), keysGo);
     final due = fresh.differenceFrom(reached) == null
         ? await _answers()
         : const <(String, ViewShot)>[];
@@ -502,7 +504,9 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     if (fresh.differenceFrom(reached) case (final what, final detail)?) {
       throw _Broken('$what than in an app brought there directly', detail);
     }
-    for (final (i, (_, shot)) in due.indexed) {
+    // Which of two columns has the keys is what the user did last, and a key
+    // goes there: the tap before it is all that has to be answered alike.
+    for (final (i, (_, shot)) in due.take(alike ? due.length : 1).indexed) {
       if (shot.differenceFrom(answers[i].$2) case (final what, final detail)?) {
         throw _Broken(
           'after a ${i.isOdd ? 'key' : 'tap'} $what than in an app brought '
@@ -541,6 +545,17 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       scope.setFirstFocus(page);
     }
   }
+
+  // Where the scopes stand that the keys go to, the innermost first.
+  List<Rect> _keysGo() => [
+    for (
+      FocusNode? node = FocusManager.instance.primaryFocus;
+      node != null;
+      node = node.enclosingScope
+    )
+      if (node.context?.findRenderObject() case RenderBox(hasSize: true))
+        node.rect,
+  ];
 
   // What the app at rest does of a few taps and keys, one after another. An app
   // that looks as one brought there directly, and answers otherwise, kept
