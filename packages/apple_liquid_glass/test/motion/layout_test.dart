@@ -724,7 +724,7 @@ void main() {
     expect(_top(tester, 'd'), inExclusiveRange(40, 60));
   });
 
-  testWidgets('a region in a leaving child takes no focus', (tester) async {
+  testWidgets('a leaving child takes no focus', (tester) async {
     final nodes = [FocusNode(), FocusNode(), FocusNode()];
     final ids = ValueNotifier([0, 1, 2]);
     addTearDown(() {
@@ -743,9 +743,8 @@ void main() {
               layoutBuilder: (context, children) => Column(children: children),
               children: [
                 for (final id in shown)
-                  InputRegion(
+                  Focus(
                     key: ValueKey(id),
-                    interactions: [TapInteraction()],
                     focusNode: nodes[id],
                     child: const SizedBox.square(dimension: 20),
                   ),

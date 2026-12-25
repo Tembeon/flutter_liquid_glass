@@ -135,9 +135,9 @@ class const MotionLayout({
   /// the leave ([holdLeaveOf]), until that descendant lets it go. A change that
   /// brings it back makes this false again.
   ///
-  /// A leaving child is neither hit nor read, and no `InputRegion` or
-  /// `InputZones` in it takes the focus. A `Focus` of an app's own takes it
-  /// until the child has gone, unless it stands in an [ExcludeFocus] that
+  /// A leaving child is neither hit nor read, and takes no focus. In a row that
+  /// leaves a `SliverMotionList` it is each `InputRegion` and `InputZones` that
+  /// takes none: a `Focus` of an app's own there needs an [ExcludeFocus] that
   /// excludes while this is true.
   static bool leavingOf(BuildContext context) =>
       LayoutItemScope.leavingOf(context);
@@ -278,7 +278,8 @@ class _MotionLayoutState()
     ];
     final leaving = <Widget>[
       for (final id in ghosts)
-        KeyedSubtree(
+        // No key goes to one on its way out.
+        ExcludeFocus(
           key: ObjectKey(entries[id]),
           child: _probe(id, entries[id]!.last!, ghost: true),
         ),
