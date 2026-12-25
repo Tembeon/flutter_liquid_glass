@@ -51,6 +51,46 @@ void main() {
     edge.dispose();
     await tester.pumpAndSettle();
   });
+  for (final atEnd in const [false, true]) {
+    testWidgets('a list still past its ${atEnd ? 'end' : 'start'} as something '
+        'is held at the other goes on from there', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: ListView(
+            physics: const BouncingScrollPhysics(),
+            itemExtent: 60,
+            children: List.filled(100, const SizedBox()),
+          ),
+        ),
+      );
+      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+      final position = scrollable.position
+        ..jumpTo(atEnd ? scrollable.position.maxScrollExtent + 60 : -60);
+      final edge = MotionEdgeScroll(scrollable: scrollable, onScrolled: () {})
+        ..carry(Rect.fromLTWH(10, atEnd ? -20 : 580, 100, 40));
+      addTearDown(edge.dispose);
+      final way = atEnd ? -1 : 1;
+      var last = position.pixels;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        // At most a thousand points a second, and the spring back.
+        expect(
+          (position.pixels - last) * way,
+          inInclusiveRange(0, 20),
+          reason: 'frame $i',
+        );
+        last = position.pixels;
+      }
+      expect(
+        position.pixels,
+        inExclusiveRange(position.minScrollExtent, position.maxScrollExtent),
+      );
+      edge.stop();
+      await tester.pumpAndSettle();
+    });
+  }
+
   // A page of 600 points with bars over its first and last 100.
   for (final (name, top, rests, scrolls) in const [
     (

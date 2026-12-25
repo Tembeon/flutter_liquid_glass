@@ -99,10 +99,13 @@ final class MotionEdgeScroll({
     final gain = _gain * time;
     _speed += (velocity - _speed).clamp(-gain, gain);
     final position = scrollable.position;
+    final ScrollPosition(:pixels, :minScrollExtent, :maxScrollExtent) =
+        position;
+    // One pulled past its other end comes back from where it is.
     position.jumpTo(
-      (position.pixels + _speed * time).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
+      (pixels + _speed * time).clamp(
+        math.min(pixels, minScrollExtent),
+        math.max(pixels, maxScrollExtent),
       ),
     );
   }
