@@ -4,7 +4,9 @@
 //
 // BarTransition.toolbarPop is left out, whose items show at once as iOS's do.
 // So are cross-fades among other changes: an item that was going on a shorter
-// way as one came may go with a part of its fade left.
+// way as one came may go with a part of its fade left. Where a search or a zoom
+// takes an item out within a few frames of its coming, a fifth of it may go
+// at once too (seeds 1667 and 2721, 2 of 4,000).
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -62,8 +64,13 @@ List<GlassBarCapsuleLayout> _side(
 }
 
 /// The jumps of one bar whose items change six times over under
-/// [transitions].
-List<String> _jumps(int seed, Map<String, BarTransition> transitions) {
+/// [transitions], and what does not rest in its place in the end; without
+/// [steps] the latter alone.
+List<String> _jumps(
+  int seed,
+  Map<String, BarTransition> transitions, {
+  bool steps = true,
+}) {
   final random = math.Random(seed);
   final reduced = random.nextInt(3) == 0;
   final motion = BarItemMotion()..traits = MotionTraits(reduceMotion: reduced);
@@ -91,6 +98,7 @@ List<String> _jumps(int seed, Map<String, BarTransition> transitions) {
       'seed $seed${reduced ? ' under Reduce Motion' : ''}, $id at '
       '${t.toStringAsFixed(3)}: $how, ${changes.join(', ')}',
     );
+    if (!steps) return;
     final now = drawn();
     for (final id in {...before.keys, ...now.keys}) {
       final was = before[id];
@@ -105,11 +113,12 @@ List<String> _jumps(int seed, Map<String, BarTransition> transitions) {
     before = now;
   }
 
+  var last = first;
   for (var n = 0; n < 6; n++) {
     final name = transitions.keys.elementAt(
       random.nextInt(transitions.length),
     );
-    final next = bar();
+    final next = last = bar();
     changes.add('$name at ${t.toStringAsFixed(3)} to ${said(next)}');
     motion.setLayout(t, next, transition: transitions[name]);
     look();
@@ -126,6 +135,30 @@ List<String> _jumps(int seed, Map<String, BarTransition> transitions) {
   t += 5;
   motion.advance(t);
   if (!motion.isSettled) jumps.add('seed $seed never rests');
+  final rests = drawn();
+  final places = {
+    for (final capsule in last)
+      for (final item in capsule.items) item.id: item.rect.center,
+  };
+  for (final id in {...rests.keys, ...places.keys}) {
+    final frame = rests[id];
+    final place = places[id];
+    if (frame == null || place == null) {
+      jumps.add(
+        'seed $seed: $id is ${frame == null ? 'gone' : 'left'}, '
+        '${changes.last}',
+      );
+    } else if ((frame.center - place).distance > 0.1 ||
+        frame.presence < 0.99 ||
+        (frame.scale - 1).abs() > 0.01 ||
+        frame.blur > 0.1) {
+      jumps.add(
+        'seed $seed, $id rests at ${frame.center} for $place, shown '
+        '${frame.presence}, scaled ${frame.scale}, blurred ${frame.blur}, '
+        '${changes.join(', ')}',
+      );
+    }
+  }
   return jumps;
 }
 
@@ -160,4 +193,20 @@ void main() {
       },
     );
   }
+
+  test('every item of a bar comes to rest in its place, whatever changes '
+      'came before', () {
+    final lost = [
+      for (var seed = _from; seed < _from + _seeds; seed++)
+        ..._jumps(seed, const {
+          'standard': BarTransition.standard,
+          'navigation': BarTransition.navigation,
+          'zoom': BarTransition.zoom,
+          'search': BarTransition.search,
+          'crossFade': BarTransition.crossFade,
+          'toolbarPop': BarTransition.toolbarPop,
+        }, steps: false),
+    ];
+    expect(lost, isEmpty, reason: lost.join('\n'));
+  });
 }

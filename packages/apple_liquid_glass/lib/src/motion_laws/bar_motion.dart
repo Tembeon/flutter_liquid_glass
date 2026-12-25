@@ -185,6 +185,7 @@ final class BarItemMotion({
     LayoutMotion(planner: _Planner(_planItems)),
   );
   final Map<Object, _Item> _known = {};
+
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -691,9 +692,14 @@ final class BarItemMotion({
       if (_stood.contains(id)) continue;
       final item = _known[id];
       if (item == null) continue;
-      final dipped = item.dip != null || (item.rest?.still ?? false);
+      final still = item.rest?.still ?? false;
+      final dipped = item.dip != null || still;
       item.dip = null;
-      if (_frameOf(id) case final now? when _alike(was, now)) continue;
+      // One that goes in a place of its own takes it along when it turns back.
+      if (_frameOf(id) case final now?
+          when _alike(was, now) && !(still && !now.leaving)) {
+        continue;
+      }
       _dropRest(item);
       if (!_items.contains(id)) continue;
       final capsule = item.capsule;
