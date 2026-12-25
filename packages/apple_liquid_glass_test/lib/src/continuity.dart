@@ -313,6 +313,11 @@ final class GlassContinuityProbe(
         if (last.scrolled[item.scroller] case final by? when i < 4) {
           around = by / math.max(last.time, 1);
         }
+        // What came in a long frame came as fast as that took it.
+        if (name == 'opacity' && was.was == null && last.time > 2) {
+          around = was.alpha / (last.time / 2);
+          known = true;
+        }
         if (at >= 2) near(was.was, was, last.time);
         if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
         final next = item.next;
@@ -733,11 +738,18 @@ class _Item({
             _part(other.shown.inflate(1)) > 0.99,
       );
 
-  /// Its opacity and that of the same words in the same place in [frame].
+  /// Its opacity and that of the same words in the same place in [frame], or
+  /// of those that went on from there or came there.
   double withTwins(List<_Item> frame) => text == null
       ? alpha
       : frame
-            .where((other) => other.text == text && other._beside(this) < 8)
+            .where(
+              (other) =>
+                  other.text == text &&
+                  [other, other.was, other.next].any(
+                    (at) => at != null && at._beside(this) < 8,
+                  ),
+            )
             .fold(0, (all, other) => all + other.alpha);
 
   // Whether fills of its color and strength lay there in the [other] frame: one

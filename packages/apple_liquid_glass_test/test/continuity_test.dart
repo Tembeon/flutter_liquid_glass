@@ -476,21 +476,30 @@ void main() {
 
   testWidgets('leaves alone a text that fades into itself in another look, and '
       'names one that fades by itself', (tester) async {
-    Widget texts(double bold, double regular) => Directionality(
-      textDirection: TextDirection.ltr,
-      child: Stack(
-        children: [
-          for (final (opacity, weight) in [
-            (bold, FontWeight.w600),
-            (regular, FontWeight.w400),
-          ])
-            Opacity(
-              opacity: opacity,
-              child: Text('label', style: TextStyle(fontWeight: weight)),
-            ),
-        ],
-      ),
-    );
+    Widget texts(double bold, double regular, {double top = 0}) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (opacity, weight) in [
+                (bold, FontWeight.w600),
+                (regular, FontWeight.w400),
+              ])
+                if (opacity > 0)
+                  Positioned(
+                    key: ValueKey(weight),
+                    top: top,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: Text(
+                        'label',
+                        style: TextStyle(fontWeight: weight),
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        );
     Future<Iterable<String>> way(double bold, double regular) async => [
       for (final jump in await run(tester, [
         for (var i = 0; i < 3; i++) texts(1, 0),
@@ -502,6 +511,16 @@ void main() {
     expect(await way(0, 1), isEmpty);
     expect(await way(0.5, 0), contains('opacity'));
     expect(await way(0, 0), contains('vanishes'));
+    // On their way, 26 points a frame.
+    Future<Iterable<String>> moving(double regular) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) texts(0.99, 0.01, top: 26.0 * i),
+        for (var i = 3; i < 6; i++) texts(0, regular, top: 26.0 * i),
+      ]))
+        jump.value,
+    ];
+    expect(await moving(1), isEmpty);
+    expect(await moving(0.2), contains('vanishes'));
   });
 
   testWidgets('leaves a shadow to what casts it', (tester) async {
@@ -558,6 +577,22 @@ void main() {
 
     expect(await way(glassPumpStep), ['appears']);
     expect(await way(const Duration(milliseconds: 100)), isEmpty);
+    // The rest of it in the frame after.
+    Future<Iterable<String>> comes(Duration first) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, opacity) in const [0.0, 0.0, 0.7, 1.0, 1.0].indexed) {
+        final step = i == 2 ? first : glassPumpStep;
+        await tester.pumpWidget(
+          opacity == 0 ? const SizedBox() : _label(0, opacity: opacity),
+          duration: step,
+        );
+        probe.sample(step: step);
+      }
+      return [for (final jump in probe.takeJumps()) jump.value];
+    }
+
+    expect(await comes(glassPumpStep), contains('opacity'));
+    expect(await comes(const Duration(milliseconds: 100)), isEmpty);
     expect(await goes(glassPumpStep), ['vanishes']);
     expect(await goes(const Duration(milliseconds: 100)), isEmpty);
   });

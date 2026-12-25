@@ -116,6 +116,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             jump.widget.contains(
               RegExp('^fill .RenderGlassHighlight|_SliverRow|GlassListRow'),
             ) ||
+        // The chevron of a submenu's row turns on its way into the card's
+        // title: a frame of 100 ms has it there.
+        jump.frame == long &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.startsWith('stroke') &&
+            jump.widget.contains('_KeptReading') ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -146,6 +152,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int ringed = 0;
   bool scrolledUnseen = false;
   int uncut = -1;
+  int long = -1;
   (String?, bool)? front;
   late final Duration Function() now = pinDeviceTime(tester);
   Size size = GlassTestWindows.iPhone.size;
@@ -320,6 +327,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       case 'keyboard':
         await _moveKeyboard(raised > 0 ? 0 : 300);
       case '100 ms':
+        long = probe.frame + 1;
         await frame(const Duration(milliseconds: 100));
       case 'muted':
         // A menu over what the app stills is gone at once, and what was on its
