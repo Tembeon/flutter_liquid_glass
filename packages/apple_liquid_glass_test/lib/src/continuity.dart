@@ -483,32 +483,21 @@ class _Frame(
         }
       }
     }
-    // One object takes over what another drew.
-    _pair(
-      [
-        for (final item in items)
-          if (item.was == null) item,
-      ],
-      [
-        for (final item in last.items)
-          if (item.next == null) item,
-      ],
-      8,
-    );
     // One body parts into several beside each other, or several into one.
     for (final (wholes, parts) in [
       (last.items.where((item) => item.next == null), items),
       (items.where((item) => item.was == null), last.items),
     ]) {
       for (final whole in wholes) {
+        // As far as it went last, one on its way parts further on.
+        final room = whole.bounds.inflate(4 + whole.moved);
         final into = [
           for (final part in parts)
             if ((identical(parts, items) ? part.was : part.next) == null &&
                 part.kind == whole.kind &&
                 part.text == whole.text &&
                 (part.alpha - whole.alpha).abs() < 0.05 &&
-                whole.bounds.inflate(4).expandToInclude(part.bounds) ==
-                    whole.bounds.inflate(4))
+                room.expandToInclude(part.bounds) == room)
               part,
         ];
         if (into.length < 2) continue;
@@ -530,6 +519,18 @@ class _Frame(
         }
       }
     }
+    // One object takes over what another drew.
+    _pair(
+      [
+        for (final item in items)
+          if (item.was == null && !item.handed) item,
+      ],
+      [
+        for (final item in last.items)
+          if (item.next == null && !item.handed) item,
+      ],
+      8,
+    );
     // Content that leaves goes on as an image of itself, and comes back so.
     for (final (images, content) in [
       (items, last.items),
@@ -544,7 +545,9 @@ class _Frame(
             image.name.contains('_Bodies') &&
             !image.name.contains('_BarIslands');
         for (final item in content) {
-          if (image.bounds.inflate(8).contains(item.bounds.center) &&
+          if (image.bounds
+                  .inflate(8 + item.moved)
+                  .contains(item.bounds.center) &&
               ((image.alpha - item.alpha).abs() < 0.2 ||
                   snaps && image.alpha > item.alpha)) {
             item.handed = image.handed = true;

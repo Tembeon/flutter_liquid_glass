@@ -151,6 +151,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // What a hand carries is lifted by a scale that Reduce Motion leaves
         // out: a switch of the setting takes it or gives it back.
         jump.frame == switched && jump.widget.contains('< _Mover <') ||
+        jump.frame == _refaded &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('_BarIslands|_BarItem')) ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -187,6 +190,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int wheeled = 0;
   int turnedAt = -9;
   int uncut = -1;
+  int _refaded = -1;
+  int _itemsChanged = -100;
+  String _items = '';
   int switched = -1;
   late String _open = stage.mail.open;
   FocusNode? _focused;
@@ -249,6 +255,16 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (stage.mail.open != _open) {
       _open = stage.mail.open;
       cut = true;
+    }
+    // The items of a bar materialize under Reduce Motion, and start over as
+    // they turn in the middle of it (`GlassIslandMotion.momentumAt`).
+    if ('${stage['swapped']} ${stage['extra']}' case final items
+        when items != _items) {
+      if (stage.reduced && probe.frame - _itemsChanged < 60) {
+        _refaded = probe.frame + 1;
+      }
+      _items = items;
+      _itemsChanged = probe.frame;
     }
     // A row whose detail finds no more room beside its title has it below, as
     // text breaks into lines.

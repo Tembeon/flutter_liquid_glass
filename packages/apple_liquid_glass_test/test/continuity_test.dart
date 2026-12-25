@@ -466,6 +466,21 @@ void main() {
         jump.value,
     ];
     expect(await way(second), isEmpty);
+    // On its way across, 40 points a frame, into two that go on.
+    Future<Iterable<String>> moving({required double apart}) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++)
+          boxes([('a', whole.shift(Offset(40.0 * i, 0)))]),
+        for (var i = 3; i < 6; i++)
+          boxes([
+            ('b', first.shift(Offset(40.0 * i, 0))),
+            ('c', second.shift(Offset(40.0 * i + apart, 0))),
+          ]),
+      ]))
+        jump.value,
+    ];
+    expect(await moving(apart: 0), isEmpty);
+    expect(await moving(apart: 100), contains('appears'));
     // The body gave up 12 points of its height to nothing.
     expect(await way(second.shift(const Offset(0, 40))), {
       'appears',

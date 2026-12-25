@@ -67,6 +67,11 @@ bool _packageCuts(
               drawn.contains('RenderGlassHighlight')) &&
           of('GlassSource') &&
           const {'appears', 'vanishes'}.contains(what) ||
+      // So it does from the capsule of a bar that its item stands in, with all
+      // that lies in the capsule.
+      menu &&
+          (of('_BarIslands') || of('_BarItem')) &&
+          const {'appears', 'vanishes'}.contains(what) ||
       // The chevron of a menu's row turns into that of its card's title, and is
       // drawn anew where the rows no longer scroll: it goes with the words
       // beside it, which are held.
