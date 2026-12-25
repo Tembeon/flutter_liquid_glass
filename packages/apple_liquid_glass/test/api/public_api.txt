@@ -5461,6 +5461,7 @@ class GlassTabBar extends StatelessWidget
   final WidgetStatesController? statesController
   final GlassTabBarStyle? style
   static GlassTabBarStyle styleFrom({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? thumbColor,
     Color? foregroundColor,
@@ -5627,6 +5628,7 @@ final class GlassTabBarSearch extends GlassTabBarTrailing
   final WidgetStatesController? statesController
 final class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   const GlassTabBarStyle({
+    Brightness? brightness,
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? foregroundColor,
@@ -5637,8 +5639,10 @@ final class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
+  final Brightness? brightness
   final Widget Function(BuildContext, GlassSelectorDetails)? builder
   GlassTabBarStyle copyWith({
+    Brightness? brightness,
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? foregroundColor,

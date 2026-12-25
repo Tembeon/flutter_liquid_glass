@@ -220,6 +220,12 @@ extension GlassTabDestinationInternal on GlassTabDestination {
 ///  * `GlassTabSidebarStyle`, the style of the tab sidebar.
 @immutable
 final class const GlassTabBarStyle({
+  /// Whether the bar draws as it does in light or in dark, whatever stands
+  /// around it: its glass, its tabs, its accessory and its search, such as over
+  /// a page that is dark in a light app (SwiftUI `toolbarColorScheme`); what
+  /// stands around it by default.
+  final Brightness? brightness,
+
   /// A tint over the bar's glass (UIKit `barTintColor`); none by default.
   final WidgetStateProperty<Color?>? backgroundColor,
 
@@ -647,6 +653,7 @@ class const GlassTabBar({
   /// A style from plain values: each `selected` value applies to the selected
   /// tab, the other to every other one, and a null value keeps the default.
   static GlassTabBarStyle styleFrom({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? thumbColor,
     Color? foregroundColor,
@@ -658,6 +665,7 @@ class const GlassTabBar({
     GlassTabBarMetrics? metrics,
     GlassSelectorBuilder? builder,
   }) => GlassTabBarStyle(
+    brightness: brightness,
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     thumbColor: GlassStyle.allOrNull(thumbColor),
     foregroundColor: foregroundColor == null && selectedForegroundColor == null
@@ -988,6 +996,12 @@ class _TabBarRootState() extends State<_TabBarRoot> {
   final _accessory = GlobalKey(debugLabel: 'GlassTabBar accessory');
 
   @override
-  Widget build(BuildContext context) =>
-      widget.bar._build(context, _selector, _accessory);
+  Widget build(BuildContext context) => GlassTraitsOverride(
+    data: GlassTraitsOverrideData(
+      brightness: GlassTheme.givenStyle(context, widget.bar.style)?.brightness,
+    ),
+    child: Builder(
+      builder: (context) => widget.bar._build(context, _selector, _accessory),
+    ),
+  );
 }
