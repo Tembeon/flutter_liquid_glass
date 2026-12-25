@@ -576,7 +576,9 @@ final class MenuMotion._({
         ? _targetOf(_highlightCard, _highlighted)
         : null;
     _root = _build(reversed: _reversed);
-    if (_stack.relayout() != null) _setHighlight(null, 0);
+    if (_stack.relayout(t, animate: animate && _phase != _Phase.idle) != null) {
+      _setHighlight(null, 0);
+    }
     _frameMemo = null;
     if ((lit, _highlighted) case (final lit?, final index?)) {
       final now = _indexOf(_stack.layoutOf(_highlightCard), lit, index);
@@ -744,8 +746,17 @@ final class MenuMotion._({
     MotionValue<double>(0, spring: spring, restDistance: () => _cardRest),
   );
 
+  MotionValue<double> _ownCardHeight(double height) => own(
+    MotionValue<double>(
+      height,
+      spring: _tuning.growSpring,
+      converter: MotionConverter.length,
+    ),
+  );
+
   void _disownCard(_Card card) {
     disown(card.progress);
+    disown(card.height);
     disown(card.flex);
     _frameMemo = null;
   }
@@ -787,7 +798,7 @@ final class MenuMotion._({
       wash: glow.wash,
       center:
           _unflexed(glow.center) -
-          _stack.frame(_stack.all[index - 1], menuRect).topLeft,
+          _stack.frame(_stack.all[index - 1], menuRect, now).topLeft,
       sigma: glow.sigma,
       spot: glow.spot,
     );

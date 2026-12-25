@@ -118,7 +118,7 @@ extension _MenuShapes on MenuMotion {
     final top = topCard;
     if (top == 0) return null;
     return flexStretch(
-      _stack.frame(_stack.all[top - 1], frame.rect),
+      _stack.frame(_stack.all[top - 1], frame.rect, frame.time),
       _stack.flex(top, frame.rect, frame.time),
     );
   }

@@ -48,13 +48,13 @@ final class _CardStack(final MenuMotion _motion) {
       ? _motion._root
       : _cards[card - 1].layout;
 
-  /// The height the cards add below the root list at time [t], from where the
-  /// list ends then: one on its way to another height has not got it yet.
+  /// The height the cards add at time [t] below the root list, as tall as it
+  /// is then: one still on its way to another height takes no more with it.
   double extra(double t) {
     var reach = _motion._rootHeight.valueAt(t);
     var extra = 0.0;
     for (final card in _cards) {
-      final bottom = card.top + math.min(card.layout.height, _motion._cap);
+      final bottom = frame(card, Rect.zero, t).bottom;
       if (bottom > reach) {
         extra += (bottom - reach) * card.progress.valueAt(t);
         reach = bottom;
@@ -80,13 +80,16 @@ final class _CardStack(final MenuMotion _motion) {
     return math.max(0, math.min(top, reach - math.min(height, cap)));
   }
 
-  /// Where [card] stands open in a menu whose frame is [menu].
-  Rect frame(_Card card, Rect menu) => Rect.fromLTWH(
-    menu.left,
-    menu.top + card.top,
-    _motion.menuWidth,
-    math.min(card.layout.height, _motion._cap),
-  );
+  /// Where [card] stands open at time [t] in a menu whose frame is [menu].
+  Rect frame(_Card card, Rect menu, double t) {
+    final height = card.height.valueAt(t);
+    return Rect.fromLTWH(
+      menu.left,
+      menu.top + _clampTop(card.top, height),
+      _motion.menuWidth,
+      height,
+    );
+  }
 
   /// How far card [card] of the menu's cards is scrolled.
   double scrollOf(int card) => switch (card) {
@@ -116,7 +119,11 @@ final class _CardStack(final MenuMotion _motion) {
   MenuFlexShape flex(int index, Rect menu, double t) {
     if (index == 0 || index > _cards.length) return noMenuFlex;
     final card = _cards[index - 1];
-    return menuFlexOf(card.flex.valuesAt(t), frame(card, menu), _motion._side);
+    return menuFlexOf(
+      card.flex.valuesAt(t),
+      frame(card, menu, t),
+      _motion._side,
+    );
   }
 
   /// The menu's cards at time [t], the root list first.
@@ -146,7 +153,7 @@ final class _CardStack(final MenuMotion _motion) {
       }
       final card = _cards[i - 1];
       final q = card.progress.valueAt(t);
-      final rect = Rect.lerp(card.from, frame(card, Rect.zero), q)!;
+      final rect = Rect.lerp(card.from, frame(card, Rect.zero, t), q)!;
       final parent = result[i - 1];
       final targets = parent.layout.targets;
       final row = card.source < targets.length
@@ -156,7 +163,8 @@ final class _CardStack(final MenuMotion _motion) {
           : card.from.center.dy;
       final ratio = scale == 0 ? 1.0 : parent.scale / scale;
       final onRow = ratio * row - _headerCenter(card.layout);
-      final contentTop = onRow + (card.top - onRow) * q;
+      final top = _clampTop(card.top, card.height.valueAt(t));
+      final contentTop = onRow + (top - onRow) * q;
       final c = q.clamp(0.0, 1.0);
       final from = card.backFrom.clamp(1e-6, 1.0);
       result.add(
@@ -251,8 +259,11 @@ final class _CardStack(final MenuMotion _motion) {
         layout.height,
       ),
       progress: progress,
+      height: _motion._ownCardHeight(math.min(layout.height, _motion._cap)),
     );
-    opened.flex = _motion._flexOf(() => frame(opened, _motion.menuRect));
+    opened.flex = _motion._flexOf(
+      () => frame(opened, _motion.menuRect, _motion.now),
+    );
     _cards.add(opened);
     return true;
   }
@@ -280,7 +291,7 @@ final class _CardStack(final MenuMotion _motion) {
   /// Lays the cards out again from the targets that opened them, the root
   /// list laid out anew; answers the index of the first card whose target
   /// is gone, which closes with every card above it, or null.
-  int? relayout() {
+  int? relayout(double t, {required bool animate}) {
     for (var i = 0; i < _cards.length; i++) {
       final card = _cards[i];
       final parent = i == 0 ? _motion._root : _cards[i - 1].layout;
@@ -304,11 +315,22 @@ final class _CardStack(final MenuMotion _motion) {
         ..among = targets.length
         ..from = _fromRow(
           source,
-          (i == 0 ? 0 : _cards[i - 1].top) +
+          (i == 0 ? 0 : frame(_cards[i - 1], Rect.zero, t).top) +
               source.rect.center.dy -
               scrollOf(i),
         );
-      card.top = _clampTop(card.top, layout.height);
+      final height = math.min(layout.height, _motion._cap);
+      if (!animate) {
+        card.height.snap(t, height);
+      } else if (height != card.height.target) {
+        card.height.retarget(
+          t,
+          height,
+          spring: height > card.height.target
+              ? _tuning.growSpring
+              : _tuning.shrinkSpring,
+        );
+      }
       card.scroll = math.min(card.scroll, _scrollRoom(layout));
     }
     return null;
@@ -352,6 +374,10 @@ class _Card({
   /// The top of the open card, in content coordinates.
   required var double top,
   required final MotionValue<double> progress,
+
+  /// How tall the open card is. It takes the height of other rows on the
+  /// springs of the root list's, at once: not measured.
+  required final MotionValue<double> height,
 }) {
   /// The card's own flex: UIKit attaches one to each list, and a finger on a
   /// card leaves the list under it where it is.

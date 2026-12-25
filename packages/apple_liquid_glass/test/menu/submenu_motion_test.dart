@@ -455,6 +455,58 @@ void main() {
       );
     }
   });
+  group('rows that come while a submenu is open', () {
+    List<GlassMenuEntry> entries({int rows = 3, int inner = 9}) => [
+      GlassSubmenu(
+        title: 'More',
+        children: [
+          for (var i = 0; i < inner; i++)
+            GlassMenuItem(title: 'Inner $i', keepsMenuOpen: true),
+        ],
+      ),
+      for (var i = 0; i < rows; i++)
+        GlassMenuItem(title: 'Row $i', keepsMenuOpen: true),
+    ];
+
+    // The largest step of the menu's bottom edge in a second at 120 Hz.
+    double step(List<GlassMenuEntry> changed) {
+      final content = MenuContent(onChanged: ({required bool animate}) {});
+      content.entries = entries();
+      final motion = MenuMotion(
+        source: MenuSource(
+          Rect.fromCenter(center: const Offset(201, 90), width: 48, height: 48),
+        ),
+        layout: content.root,
+        bounds: const Size(402, 874),
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      )..submenuLayout = content.submenu;
+      motion
+        ..sameEntry = MenuContent.sameRow
+        ..open(0, sourceScale: 1)
+        ..advance(1)
+        ..select(1, 0)
+        ..advance(3);
+      expect(motion.topCard, 1);
+      content.entries = changed;
+      var last = motion.menuRect.bottom;
+      motion.updateLayout(3);
+      var most = 0.0;
+      for (var t = 3.0; t < 4; t += 1 / 120) {
+        motion.advance(t);
+        most = math.max(most, (motion.menuRect.bottom - last).abs());
+        last = motion.menuRect.bottom;
+      }
+      return most;
+    }
+
+    test('in the root list grow the menu from where it stands', () {
+      expect(step(entries(rows: 7)), lessThan(15));
+    });
+
+    test('in the submenu', () {
+      expect(step(entries(inner: 11)), lessThan(15));
+    });
+  });
   group('touches around a submenu, as on an iPhone 16 Pro', () {
     MenuMotion opened() {
       final motion = _motion([

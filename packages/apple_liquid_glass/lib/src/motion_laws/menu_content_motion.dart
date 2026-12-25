@@ -79,7 +79,7 @@ extension _MenuContentMotion on MenuMotion {
     if (card != null && !_fading) {
       final f = ((1 - progress) / _tuning.cardCloseCenter).clamp(0.0, 1.0);
       final middle = frame.height / 2;
-      final focus = card.top + math.min(card.layout.height, _cap) / 2;
+      final focus = _stack.frame(card, Rect.zero, now).center.dy;
       final anchor = middle + (focus - middle) * f;
       return Rect.fromLTWH(
         shape.center.dx - width / 2,
