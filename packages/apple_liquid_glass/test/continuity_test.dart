@@ -1904,6 +1904,47 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  for (final next in const [0, 3, 4]) {
+    testWidgets('a deleted row stays under the row that comes over it as row '
+        '$next goes too', (tester) async {
+      final gone = ValueNotifier(const <int>{});
+      addTearDown(gone.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ListView(
+            children: [
+              ValueListenableBuilder(
+                valueListenable: gone,
+                builder: (_, gone, _) {
+                  final rows = [
+                    for (var i = 0; i < 5; i++)
+                      if (!gone.contains(i)) i,
+                  ];
+                  return GlassListSection(
+                    ids: rows,
+                    children: [
+                      for (final i in rows)
+                        GlassListRow(key: ValueKey(i), title: Text('row $i')),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      // Row 4 is on its way over row 3, or row 3 over row 2, as another goes.
+      final first = next == 3 ? 2 : 3;
+      withSpring(Spring.smooth, () => gone.value = {first});
+      await _frames(tester, probe, 8);
+      withSpring(Spring.smooth, () => gone.value = {first, next});
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty);
+      expect(find.text('row $first'), findsNothing);
+    });
+  }
+
   testWidgets('the content of a member that leaves its union goes on from '
       'where it is drawn', (tester) async {
     final column = ValueNotifier((ids: const ['a', 'c', 'd'], wide: false));

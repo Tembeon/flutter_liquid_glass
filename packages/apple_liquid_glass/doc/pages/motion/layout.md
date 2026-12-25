@@ -191,7 +191,8 @@ later is there at once.
 
 For full control, extend `LayoutPlanner` and return a `LayoutPlan` for each child. You get the whole
 `LayoutChange`: its time, its animation, and an entry per child that says whether it came, stayed or
-went.
+went. Its `leaving` has the children of earlier changes that are still on their way out, and where
+each is headed: a plan with a `destination` sends one on.
 
 - LayoutEntering: An item that arrived in a change, or came back while it left.
 - LayoutLeaving: An item that left in a change.

@@ -18,7 +18,10 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// A deleted row stays while the rows below slide over it; one with none below
 /// it slides up with the end of the list, under the rows above. An inserted
 /// row comes down from one row up, or from as far up as the list's end stood,
-/// so that of several rows the last comes down with the end of the list.
+/// so that of several rows the last comes down with the end of the list. A row
+/// still on its way out as another change comes goes along with the row that
+/// slides over it. NEAR: a second change so soon after the first was not
+/// measured.
 ///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
@@ -77,6 +80,7 @@ final class const ListRowPlanner({
     final under = _underTheLast(change);
     final endBefore = _endBefore(change);
     return {
+      if (spring != null) ..._goAlong(change, spring, under: under),
       for (final MapEntry(:key, :value) in change.entries.entries)
         key:
             outline[key] ??
@@ -224,6 +228,49 @@ final class const ListRowPlanner({
       shown: staying?.expandToInclude(leaving) ?? leaving,
     );
   }
+
+  // The rows still on their way out from an earlier change, each sent as far
+  // as [change] sends the row that slides over it, or the end of the list where
+  // none does: left where they were they would come out from under it.
+  Map<Object, LayoutPlan> _goAlong(
+    LayoutChange change,
+    Spring spring, {
+    required _UnderTheLast? under,
+  }) {
+    if (change.leaving.isEmpty || !_slidesUnder) return const {};
+    double? by(Rect leaving) {
+      double? nearest;
+      double? by;
+      for (final entry in change.entries.values) {
+        final (from, to) = switch (entry) {
+          LayoutStaying(:final from, :final to) => (from, to.top - from.top),
+          LayoutLeaving(:final from) => (from, under?.by ?? 0),
+          LayoutEntering() => (null, 0.0),
+        };
+        if (from == null || from.top < leaving.top - 0.5) continue;
+        if (nearest != null && from.top >= nearest) continue;
+        (nearest, by) = (from.top, to);
+      }
+      return by;
+    }
+
+    return {
+      for (final MapEntry(:key, value: rect) in change.leaving.entries)
+        if (by(rect) ?? under?.by case final by? when by != 0)
+          key: LayoutPlan(
+            animation: spring,
+            destination: rect.translate(0, by),
+          ),
+    };
+  }
+
+  // Whether a row that leaves goes under others, all there, and does not fade.
+  bool get _slidesUnder => switch (rowAnimation.kind) {
+    ListRowAnimationKind.automatic ||
+    ListRowAnimationKind.top ||
+    ListRowAnimationKind.bottom => true,
+    _ => false,
+  };
 
   // Where the list ended before [change], or its start where it had no rows:
   // no row that arrives starts below it.

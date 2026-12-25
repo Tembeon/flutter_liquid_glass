@@ -315,7 +315,17 @@ final class LayoutMotion({
       _endTo(t, animation: moving, delay: delay);
       return null;
     }
-    final change = LayoutChange(time: t, entries: entries, animation: moving);
+    final leaving = {
+      if (!jumps)
+        for (final MapEntry(key: id, value: slot) in _slots.entries)
+          if (!entries.containsKey(id)) id: slot.frame.target,
+    };
+    final change = LayoutChange(
+      time: t,
+      entries: entries,
+      leaving: leaving,
+      animation: moving,
+    );
     final plans = planner.plan(change);
     LayoutPlan? endPlan;
     var end = double.negativeInfinity;
@@ -337,6 +347,21 @@ final class LayoutMotion({
       if (endPlan != null && at < end) continue;
       endPlan = plan;
       end = at;
+    }
+    for (final id in leaving.keys) {
+      if (plans[id] case LayoutPlan(
+        :final animation?,
+        :final destination?,
+        :final rectAnimation,
+        delay: final wait,
+      )) {
+        _slots[id]!.frame.retarget(
+          t,
+          destination,
+          animation: rectAnimation ?? RectAnimation.all(animation),
+          delay: wait + delay,
+        );
+      }
     }
     _endTo(
       t,
@@ -826,6 +851,14 @@ final class const LayoutChange({
   /// rect did not change stays with [LayoutStaying.from] equal to its
   /// [LayoutStaying.to] and keeps its course.
   required final Map<Object, LayoutEntry> entries,
+
+  /// The items that left in an earlier change and are still on their way out,
+  /// by key, and where each is headed.
+  ///
+  /// One without a plan keeps its course; the [LayoutPlan.destination] of one
+  /// that has a plan sends it on, as a row that others slide over goes along
+  /// as they are sent further.
+  final Map<Object, Rect> leaving = const {},
 
   /// The animation of the change (the planner's or a transaction's), or
   /// null when it jumps.

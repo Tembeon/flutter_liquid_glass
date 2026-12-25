@@ -8665,10 +8665,12 @@ final class LayoutChange
   const LayoutChange({
     required double time,
     required Map<Object, LayoutEntry> entries,
+    Map<Object, Rect> leaving = ...,
     MotionAnimation? animation,
   })
   final MotionAnimation? animation
   final Map<Object, LayoutEntry> entries
+  final Map<Object, Rect> leaving
   final double time
 final class LayoutEntering extends LayoutEntry
   const LayoutEntering({required Rect to, Rect? shown})
