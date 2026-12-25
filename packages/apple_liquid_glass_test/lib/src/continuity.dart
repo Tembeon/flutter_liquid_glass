@@ -514,7 +514,12 @@ class _Frame(
                 room.expandToInclude(part.bounds) == room)
               part,
         ];
-        if (into.length < 2) continue;
+        // One that another draws on as it is, beside what lay beside it, does
+        // not part.
+        if (into.length < 2 ||
+            into.any((part) => part.sameSize(whole) && part.apart(whole) < 4)) {
+          continue;
+        }
         final all = into
             .map((part) => part.bounds)
             .reduce((all, part) => all.expandToInclude(part));

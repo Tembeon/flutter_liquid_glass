@@ -722,6 +722,36 @@ void main() {
     expect(await way(80), contains('appears'));
   });
 
+  testWidgets('follows a glyph of two strokes that another object draws on, '
+      'and names a stroke that goes', (tester) async {
+    // A search field's icon: a ring, and its handle beside it.
+    const ring = Rect.fromLTWH(40, 40, 12, 12);
+    const handle = Rect.fromLTWH(49, 49, 6, 6);
+    Widget icon(Object owner, List<Rect> strokes) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        key: ValueKey(owner),
+        children: [
+          for (final stroke in strokes)
+            Positioned.fromRect(
+              rect: stroke,
+              child: const ColoredBox(color: Color(0xFF204060)),
+            ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way(List<Rect> to) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++) icon('a', const [ring, handle]),
+        for (var i = 0; i < 3; i++) icon('b', to),
+      ]))
+        jump.value,
+    ];
+    const by = Offset(0.3, 0);
+    expect(await way([ring.shift(by), handle.shift(by)]), isEmpty);
+    expect(await way([ring.shift(by)]), contains('vanishes'));
+  });
+
   testWidgets('takes no line for the unseen one that passed there, and names '
       'one that comes', (tester) async {
     Widget lines({double? passes, double? stands}) => Directionality(
