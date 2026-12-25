@@ -131,9 +131,9 @@ abstract final class PopoverTuning() {
   /// hold the same would turn the popover over at every tremble.
   static const double sideGain = 0.05;
 
-  /// How long after a change of its content's size, in seconds, another one
-  /// belongs to the content's own animation, which carries the popover along; a
-  /// change after a longer pause moves the popover on [presentSpring].
+  /// How long after a change of its content's size, in seconds, one in the next
+  /// frame belongs to the content's own animation, which carries the popover
+  /// along; any other change moves the popover on [presentSpring].
   ///
   /// NEAR, ours: the longest frame that still counts as the next one.
   static const double ownResizePause = 0.1;

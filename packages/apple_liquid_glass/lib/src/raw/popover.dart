@@ -465,9 +465,10 @@ class _RenderPopover({
   // popover shows.
   bool _resizing = false;
 
-  // What the last layout measured the content at, in which room, and when it
-  // last changed there: content that animates its own size, another one in
-  // every frame, carries the popover along.
+  // What the last frame that laid it out measured the content at, in which
+  // room, and that frame's time where the size changed in it: content that
+  // animates its own size, another one in every frame, carries the popover
+  // along.
   ({Size size, Size room, double? changed})? _stood;
 
   // The content's box as it was last measured, and the room it was offered;
@@ -574,7 +575,8 @@ class _RenderPopover({
     _stood = (
       size: _measured!,
       room: room,
-      changed: changed ? now : stood?.changed,
+      // A frame lays the popover out more than once.
+      changed: changed || stood?.changed == now ? now : null,
     );
     if (anchor == null) {
       _placement = null;
