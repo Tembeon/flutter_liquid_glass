@@ -857,50 +857,7 @@ class const GlassTheme({
   /// Flutter: `CupertinoTheme.of`, which gives its colors resolved. The
   /// widget at [context] rebuilds when the scheme or the traits change.
   static GlassResolvedColorScheme colorsOf(BuildContext context) =>
-      _colorsFor(context, GlassTraitsInternal.appearanceAt(context));
-
-  // With [fixed] the colors are plain: a widget that reads a dynamic one
-  // resolves it anew for the traits around it.
-  static GlassResolvedColorScheme _colorsFor(
-    BuildContext context,
-    GlassTraits traits, {
-    bool fixed = false,
-  }) {
-    final scheme = colorSchemeOf(context);
-    Color resolved(Color? color, Color native) {
-      final drawn = GlassDynamicColor.resolveWith(color ?? native, traits);
-      return fixed
-          ? Color.from(
-              alpha: drawn.a,
-              red: drawn.r,
-              green: drawn.g,
-              blue: drawn.b,
-              colorSpace: drawn.colorSpace,
-            )
-          : drawn;
-    }
-
-    return GlassResolvedColorScheme(
-      label: resolved(scheme?.label, GlassColors.label),
-      secondaryLabel: resolved(
-        scheme?.secondaryLabel,
-        GlassColors.secondaryLabel,
-      ),
-      tertiaryLabel: resolved(scheme?.tertiaryLabel, GlassColors.tertiaryLabel),
-      quaternaryLabel: resolved(
-        scheme?.quaternaryLabel,
-        GlassColors.quaternaryLabel,
-      ),
-      destructive: resolved(scheme?.destructive, GlassColors.systemRed),
-      background: resolved(scheme?.background, GlassColors.systemBackground),
-      dimming: resolved(
-        scheme?.dimming,
-        const Color(0xFF000000).withValues(
-          alpha: GlassColors.dimmingOpacityOf(traits.brightness),
-        ),
-      ),
-    );
-  }
+      _resolvedColors(context, GlassTraitsInternal.appearanceAt(context));
 
   /// The text and glyphs on a fill at [context], read once for every fill it is
   /// asked about: [GlassThemeData.primaryContrastingColor] on the accent, else
@@ -994,6 +951,50 @@ class const GlassTheme({
   }
 }
 
+// The colors at [context] for [traits], which may not be those there. With
+// [fixed] the colors are plain: a widget that reads a dynamic one
+// resolves it anew for the traits around it.
+GlassResolvedColorScheme _resolvedColors(
+  BuildContext context,
+  GlassTraits traits, {
+  bool fixed = false,
+}) {
+  final scheme = GlassTheme.colorSchemeOf(context);
+  Color resolved(Color? color, Color native) {
+    final drawn = GlassDynamicColor.resolveWith(color ?? native, traits);
+    return fixed
+        ? Color.from(
+            alpha: drawn.a,
+            red: drawn.r,
+            green: drawn.g,
+            blue: drawn.b,
+            colorSpace: drawn.colorSpace,
+          )
+        : drawn;
+  }
+
+  return GlassResolvedColorScheme(
+    label: resolved(scheme?.label, GlassColors.label),
+    secondaryLabel: resolved(
+      scheme?.secondaryLabel,
+      GlassColors.secondaryLabel,
+    ),
+    tertiaryLabel: resolved(scheme?.tertiaryLabel, GlassColors.tertiaryLabel),
+    quaternaryLabel: resolved(
+      scheme?.quaternaryLabel,
+      GlassColors.quaternaryLabel,
+    ),
+    destructive: resolved(scheme?.destructive, GlassColors.systemRed),
+    background: resolved(scheme?.background, GlassColors.systemBackground),
+    dimming: resolved(
+      scheme?.dimming,
+      const Color(0xFF000000).withValues(
+        alpha: GlassColors.dimmingOpacityOf(traits.brightness),
+      ),
+    ),
+  );
+}
+
 /// Package-internal members of [GlassTheme].
 @internal
 extension GlassThemeInternal on GlassTheme {
@@ -1001,7 +1002,7 @@ extension GlassThemeInternal on GlassTheme {
   /// ground that is dark whatever the appearance there.
   static GlassResolvedColorScheme colorsOnDarkAt(BuildContext context) {
     final traits = GlassTraitsInternal.appearanceAt(context);
-    return GlassTheme._colorsFor(
+    return _resolvedColors(
       context,
       GlassTraits(
         brightness: Brightness.dark,
