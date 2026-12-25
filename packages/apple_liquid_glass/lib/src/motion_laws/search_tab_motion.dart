@@ -80,9 +80,10 @@ final class SearchTabMotion({required var bool _open, super.clock})
 
   /// The field took the focus at time [t] with the keyboard [keyboard]
   /// points up: it rises above a keyboard that is there, and waits for
-  /// one that is still to come ([keyboardRose]).
+  /// one that is still to come ([keyboardRose]). The field of a search that
+  /// has closed goes back into its circle and rises no more.
   void focused(double t, {required double keyboard}) {
-    if (focus.isFocused) return;
+    if (!_open || focus.isFocused) return;
     if (keyboard > 0) {
       focus.focus(t, delay: SearchTuning.tabKeyboardLag);
     } else {
