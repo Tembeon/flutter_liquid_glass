@@ -75,6 +75,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     );
     _syncNode();
     if (oldWidget.zone.focusNode != zone.focusNode) _showFocus(node.hasFocus);
+    _anchor?.zoneGiven();
   }
 
   @override
@@ -172,26 +173,47 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     return zone.reach.hitRect(frame.rect);
   }
 
+  // The widgets that give the zone its keys and its focus, and what they are
+  // made from. The host builds with every build of its control, a calendar its
+  // 31 days with each of its page's, and none of this changes with it: what
+  // does, the zone's box hears ([_RenderZoneAnchor.zoneGiven]).
+  (_ZoneMade, Widget)? _built;
+
   @override
   Widget build(BuildContext context) {
     if (!zone.focusable) return _ZoneAnchor<T>(state: this);
-    final own = target.shortcuts(
-      Directionality.maybeOf(context) ?? TextDirection.ltr,
-    );
-    return Actions(
+    final made = (
+      // One map as long as the zone takes the same input, by which its keys go
+      // too.
       actions: target.actions,
+      direction: Directionality.maybeOf(context) ?? TextDirection.ltr,
+      order: widget.order,
+      node: node,
+      autofocus: zone.autofocus,
+      types: host.widget.onType != null,
+    );
+    if (_built case (final last, final built) when last == made) return built;
+    final built = _build(made);
+    _built = (made, built);
+    return built;
+  }
+
+  Widget _build(_ZoneMade made) {
+    final own = target.shortcuts(made.direction);
+    return Actions(
+      actions: made.actions,
       child: Shortcuts(
         includeSemantics: false,
         // The zone's own keys win over the arrows that move between zones.
         shortcuts: own.isEmpty ? _zoneMoves : {..._zoneMoves, ...own},
         child: FocusTraversalOrder(
-          order: NumericFocusOrder(widget.order.toDouble()),
+          order: NumericFocusOrder(made.order.toDouble()),
           child: Focus(
-            focusNode: node,
-            autofocus: zone.autofocus,
+            focusNode: made.node,
+            autofocus: made.autofocus,
             includeSemantics: false,
             onFocusChange: _focusChanged,
-            onKeyEvent: host.widget.onType == null ? null : _typed,
+            onKeyEvent: made.types ? _typed : null,
             child: _ZoneAnchor<T>(state: this),
           ),
         ),
@@ -199,3 +221,13 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     );
   }
 }
+
+/// What the widgets of a zone are made from.
+typedef _ZoneMade = ({
+  Map<Type, Action<Intent>> actions,
+  TextDirection direction,
+  int order,
+  FocusNode node,
+  bool autofocus,
+  bool types,
+});

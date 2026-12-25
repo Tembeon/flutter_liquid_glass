@@ -225,13 +225,9 @@ class const _ZoneAnchor<T extends Object>({required final _ZoneState<T> state})
     _RenderZoneAnchor<T> renderObject,
   ) {
     renderObject.zone = state;
-    renderObject.properties =
-        state.zone.semantics ?? const SemanticsProperties();
     renderObject.textDirection = Directionality.maybeOf(context);
     state._anchor = renderObject;
-    renderObject.markNeedsLayout();
-    renderObject.markNeedsSemanticsUpdate();
-    renderObject.cursorChanged();
+    renderObject.zoneGiven();
   }
 }
 
@@ -255,6 +251,14 @@ class _RenderZoneAnchor<T extends Object>(
       localeForSubtree: null,
       textDirection: textDirection,
     );
+  }
+
+  /// Hears that the control has given its zone anew.
+  void zoneGiven() {
+    properties = zone.zone.semantics ?? const SemanticsProperties();
+    markNeedsLayout();
+    markNeedsSemanticsUpdate();
+    cursorChanged();
   }
 
   /// The size to lay out to: its zone's when the frame began.
