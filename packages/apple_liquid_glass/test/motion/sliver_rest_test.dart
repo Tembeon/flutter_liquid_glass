@@ -205,7 +205,9 @@ void main() {
         expect(page.built, hasLength(lessThanOrEqualTo(24)));
       });
 
-      for (var seed = 0; seed < 24; seed++) {
+      // The last scrolls to where rounding would put a first row 4e-14 before
+      // the start of its list.
+      for (final seed in [for (var i = 0; i < 24; i++) i, 260]) {
         testWidgets('move nothing that shows, whatever became of them '
             '($seed)', (tester) async {
           final random = math.Random(seed);

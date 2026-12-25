@@ -283,7 +283,7 @@ class RenderSliverJumpList({required super.childManager})
   // would put its first row at its start and what shows elsewhere.
   double _walkBack() {
     final first = firstChild;
-    if (first == null || constraints.scrollOffset <= 0) return 0;
+    if (first == null) return 0;
     var at = _placeOf(first).layoutOffset;
     if (at == null) return 0;
     final from = _from;
@@ -302,6 +302,12 @@ class RenderSliverJumpList({required super.childManager})
         rows++;
         _placeOf(row).layoutOffset = at -= extent;
       }
+    }
+    if (constraints.scrollOffset <= 0 && at > -precisionErrorTolerance) {
+      // The list starts where its first row does, to the last digit: what
+      // rounding leaves of it [RenderSliverList] takes for a fault.
+      _placeOf(firstChild!).layoutOffset = 0;
+      return 0;
     }
     final index = indexOf(firstChild!);
     final double to;
