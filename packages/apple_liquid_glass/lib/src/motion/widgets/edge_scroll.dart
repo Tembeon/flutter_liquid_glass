@@ -113,12 +113,7 @@ final class MotionEdgeScroll({
     if (held == null || !scrollable.mounted) return 0;
     final box = scrollable.context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return 0;
-    final view = _barsOver(scrollable).deflateRect(
-      MatrixUtils.transformRect(
-        box.getTransformTo(null),
-        Offset.zero & box.size,
-      ),
-    );
+    final view = _barsOver(scrollable).deflateRect(_globalRect(box));
     final direction = scrollable.axisDirection;
     final (before, after, room) = switch (axisDirectionToAxis(direction)) {
       .vertical => (
@@ -155,12 +150,41 @@ final class MotionEdgeScroll({
   }
 }
 
-// What the bars cover of [scrollable].
-EdgeInsets _barsOver(ScrollableState scrollable) =>
-    scrollable.context
-        .getInheritedWidgetOfExactType<MediaQuery>()
-        ?.data
-        .padding ??
+Rect _globalRect(RenderBox box) => MatrixUtils.transformRect(
+  box.getTransformTo(null),
+  Offset.zero & box.size,
+);
+
+// What the bars cover of [scrollable], which may lie clear of them: they stand
+// at the edges of the largest box around it that has its padding, such as a
+// page's.
+EdgeInsets _barsOver(ScrollableState scrollable) {
+  final padding = _paddingAt(scrollable.context);
+  final view = scrollable.context.findRenderObject();
+  if (padding == EdgeInsets.zero || view is! RenderBox || !view.hasSize) {
+    return EdgeInsets.zero;
+  }
+  RenderBox? page;
+  scrollable.context.visitAncestorElements((element) {
+    if (_paddingAt(element) != padding) return false;
+    if (element.renderObject case final RenderBox box when box.hasSize) {
+      page = box;
+    }
+    return true;
+  });
+  if (page == null) return padding;
+  final clear = padding.deflateRect(_globalRect(page!));
+  final own = _globalRect(view);
+  return EdgeInsets.fromLTRB(
+    math.max(0, clear.left - own.left),
+    math.max(0, clear.top - own.top),
+    math.max(0, own.right - clear.right),
+    math.max(0, own.bottom - clear.bottom),
+  );
+}
+
+EdgeInsets _paddingAt(BuildContext context) =>
+    context.getInheritedWidgetOfExactType<MediaQuery>()?.data.padding ??
     EdgeInsets.zero;
 
 /// Scrolls [box], what is at [context], into view and clear of the bars over

@@ -51,6 +51,66 @@ void main() {
     edge.dispose();
     await tester.pumpAndSettle();
   });
+  // A page of 600 points with bars over its first and last 100.
+  for (final (name, top, rests, scrolls) in const [
+    (
+      'clear of the bars, has its own ends',
+      150.0,
+      Rect.fromLTWH(0, 310, 100, 40),
+      Rect.fromLTWH(0, 315, 100, 40),
+    ),
+    (
+      'that goes on under a bar ends at the bar',
+      400.0,
+      Rect.fromLTWH(0, 460, 100, 40),
+      Rect.fromLTWH(0, 465, 100, 40),
+    ),
+  ]) {
+    testWidgets('a list lower on a page, $name', (tester) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(
+              padding: EdgeInsets.symmetric(vertical: 100),
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: top,
+                  left: 0,
+                  right: 0,
+                  height: 200,
+                  child: ListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemExtent: 50,
+                    itemBuilder: (_, index) => Text('$index'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final scroll = MotionEdgeScroll(
+        scrollable: tester.state<ScrollableState>(find.byType(Scrollable)),
+        onScrolled: () {},
+      )..carry(rests);
+      addTearDown(scroll.dispose);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(scroll.scrolled, 0);
+      scroll.carry(scrolls);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(scroll.scrolled, greaterThan(0));
+      scroll.stop();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+  }
   for (final rate in const [60, 120]) {
     testWidgets('scrolls as far in each frame at $rate Hz as in the last, and '
         'stops with the hand', (tester) async {
