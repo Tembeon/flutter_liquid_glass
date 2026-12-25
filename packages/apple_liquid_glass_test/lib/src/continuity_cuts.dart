@@ -90,6 +90,10 @@ bool _packageCuts(
       // Under a page that covers the screen a zoom draws the page's own ground,
       // which nobody sees, and as the page goes the dim over the page below.
       of('_RenderZoom') && jump.from == 1 ||
+      // A number is one line at rest, and digits by themselves as it rolls:
+      // along the line it comes apart and together, across it nothing jumps.
+      drawn.contains('RenderMotionNumericText') &&
+          const {'left', 'right', 'appears', 'vanishes'}.contains(what) ||
       // A calendar's title names another month as its page passes the middle,
       // and its chevron stands behind the name.
       of('GlassDatePickerTitleLabel') && (what == 'left' || what == 'right') ||

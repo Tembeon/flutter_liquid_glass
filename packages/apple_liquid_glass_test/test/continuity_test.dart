@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart' hide Image;
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +41,33 @@ void main() {
     }
     return probe.takeJumps();
   }
+
+  testWidgets('a number that rolls is no jump, and one put elsewhere is', (
+    tester,
+  ) async {
+    Widget price(String text, {double top = 100}) => GlassTestApp(
+      home: Stack(
+        children: [
+          Positioned(left: 40, top: top, child: MotionNumericText(text)),
+        ],
+      ),
+    );
+    await tester.pumpWidget(price('€142'));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    for (final text in ['€143', '€71', '€1,071']) {
+      await tester.pumpWidget(price(text));
+      probe.sample();
+      await probe.pump(50);
+      expect(probe.takeJumps(), isEmpty, reason: 'to $text');
+    }
+    await probe.pump(3);
+    await tester.pumpWidget(price('€1,071', top: 200));
+    probe.sample();
+    await probe.pump(5);
+    expect(probe.takeJumps(), isNotEmpty);
+  });
 
   testWidgets('names what jumps, the frame and how far', (tester) async {
     final jumps = await run(tester, [
