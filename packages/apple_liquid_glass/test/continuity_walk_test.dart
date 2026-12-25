@@ -121,6 +121,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // A calendar marks the day that is picked at once.
         const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.startsWith('fill (_RenderDayCell') ||
+        // What a hand carries is lifted by a scale that Reduce Motion leaves
+        // out: a switch of the setting takes it or gives it back.
+        jump.frame == switched && jump.widget.contains('< _Mover <') ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -145,12 +148,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   final Map<String, int> _back = {};
   Set<String> _shown = const {};
   int turned = 0;
-  String _letters = '';
+  String _listRows = '';
   int listed = 0;
   int keyed = 0;
   int ringed = 0;
   bool scrolledUnseen = false;
   int uncut = -1;
+  int switched = -1;
   late String _open = stage.mail.open;
   FocusNode? _focused;
   String _stacked = '';
@@ -219,9 +223,10 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       _stacked = stacked;
       cut = true;
     }
-    if ('${stage.mail.letters}' case final letters when letters != _letters) {
-      _letters = letters;
-      listed = probe.frame + 24;
+    if ('${stage.mail.letters} ${stage.gone}' case final rows
+        when rows != _listRows) {
+      _listRows = rows;
+      listed = probe.frame + 30;
     }
     // A tab or the search's page stands in place of another at once, and shows
     // as it was left for up to two frames more.
@@ -411,6 +416,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         if (name.startsWith('!')) {
           uncut = probe.frame + 4;
         }
+        if (name == 'reduced') switched = probe.frame + 1;
         action!();
         islands.turned(probe.frame + 1);
     }

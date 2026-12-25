@@ -199,6 +199,8 @@ final class GlassContinuityProbe(
     final last = _frames[at - 1];
     if (frame.cut) return;
 
+    final keyboard = (frame.keyboard - last.keyboard).abs();
+
     void jump(_Item item, String what, String how, double from, double to) {
       final found = GlassJump._(frame.index, item.name, what, from, to, how);
       if (_packageCuts(
@@ -249,12 +251,15 @@ final class GlassContinuityProbe(
         if (name == 'reveal') {
           step -= item.moved + item.scrolls;
           // So does what a keyboard uncovers, however fast it goes.
-          step -= (frame.keyboard - last.keyboard).abs();
+          step -= keyboard;
           // The edge of its clip passes a small thing in a frame or two: what
           // counts is how that edge goes.
           if (step > still && !_clipJumps(item, at)) continue;
         }
         if (i < 4) step -= frame.driven;
+        // What stands on a keyboard goes up and down with it, as a list does
+        // that it leaves more room than its rows take.
+        if (name == 'top' || name == 'bottom') step -= keyboard;
         if (!(step > still)) continue;
         // What fades within more of the same is not seen to.
         if (name == 'opacity' &&

@@ -306,6 +306,22 @@ void main() {
     tester.setGlassKeyboardInset(0);
     await probe.pump(3);
     expect(probe.takeJumps(), isEmpty);
+    // The keyboard goes 30 points in a frame, and the label with it or further.
+    for (final by in [22.0, 60.0]) {
+      final probe = GlassContinuityProbe(tester);
+      for (var i = 0; i < 6; i++) {
+        tester.setGlassKeyboardInset(i < 3 ? 100 : 70);
+        await tester.pumpWidget(
+          at(i < 3 ? 10 : 10 + by),
+          duration: glassPumpStep,
+        );
+        probe.sample();
+      }
+      expect(
+        probe.takeJumps().map((jump) => jump.value),
+        by == 22 ? isEmpty : ['top', 'bottom'],
+      );
+    }
     tester.setGlassKeyboardInset(300);
     expect(
       (await run(tester, [
