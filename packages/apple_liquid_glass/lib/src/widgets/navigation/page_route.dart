@@ -188,8 +188,16 @@ class GlassPageRoute<T>({
   this;
 
   // Fixed when the page is installed, so the page and the route agree on
-  // its transition for its whole life.
-  late final bool _zooms = source?.geometry != null;
+  // its transition for its whole life. A page beside its source, as a detail
+  // is beside the list, has nothing to zoom back over: the source stays there.
+  late final bool _zooms = _coversSource;
+
+  bool get _coversSource {
+    final from = source?.geometry?.rect;
+    if (from == null || isFirst) return false;
+    final page = _navigatorRect();
+    return page.isEmpty || page.overlaps(from);
+  }
 
   // The zoom that last left each source: one that opens as it still zooms back
   // goes on from it.

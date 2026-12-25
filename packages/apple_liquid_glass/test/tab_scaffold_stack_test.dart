@@ -918,6 +918,76 @@ void main() {
     expect(tester.getRect(page), Offset.zero & _phone);
   });
 
+  testWidgets('cards stay in the list while the pages they open stand beside '
+      'it, and hide under one that covers it', (tester) async {
+    final cards = [MotionSource(), MotionSource()];
+    Future<void> show(Size window) async {
+      tester.view
+        ..physicalSize = window
+        ..devicePixelRatio = 1;
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(window),
+          home: GlassTabScaffold(
+            tabs: [
+              GlassTab(
+                id: 'a',
+                icon: const SizedBox(),
+                label: const Text('A'),
+                detailPlaceholderBuilder: (_) => const Text('Nothing open'),
+                builder: (_) => GlassPageScaffold(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final (i, card) in cards.indexed)
+                        GlassZoomSource(
+                          source: card,
+                          child: SizedBox.square(
+                            dimension: 100,
+                            child: Text('card $i'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              GlassTab(
+                id: 'b',
+                icon: const SizedBox(),
+                label: const Text('B'),
+                builder: (_) => _page('B'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    Future<void> open(int i) async {
+      GlassTabStack.of(
+        tester.element(find.text('card $i')),
+      ).push(GlassPage(source: cards[i], child: _page('Open $i')));
+      await tester.settleMotion();
+      expect(find.text('Open $i 0'), findsOneWidget);
+    }
+
+    addTearDown(tester.view.reset);
+    const wide = Size(1366, 1024);
+    await show(wide);
+    for (final i in [0, 1]) {
+      await open(i);
+      expect([for (final card in cards) card.isHidden], [false, false]);
+    }
+    await show(_phone);
+    await open(0);
+    expect(cards.first.isHidden, isTrue);
+    tester.view.physicalSize = wide;
+    await tester.settleMotion();
+    expect(find.text('Open 0 0'), findsOneWidget);
+    expect(cards.first.isHidden, isFalse, reason: 'in a window made wide');
+  });
+
   group("an app's own pages", () {
     late ValueNotifier<List<String>> names;
     late List<String> removed;
