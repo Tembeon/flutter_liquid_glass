@@ -211,7 +211,7 @@ class _RenderStackedLayout({
     motionFollow.hear([
       (shown, markNeedsLayout),
       (glass, markNeedsPaint),
-      (_offset, markNeedsPaint),
+      (_offset, _scrolled),
     ]);
   }
 
@@ -264,6 +264,16 @@ class _RenderStackedLayout({
       _offset.value.clamp(0.0, StackedSearchMetrics.fieldHeight) * (1 - _shown);
 
   double get _pull => math.max(0, -_offset.value);
+
+  // The pull that semantics last heard of, or will once it rests.
+  double _toldPull = 0;
+
+  void _scrolled() {
+    markNeedsPaint();
+    if (_pull == _toldPull) return;
+    _toldPull = _pull;
+    markNeedsSemanticsAtRest();
+  }
 
   Rect get _field {
     final side = _side;

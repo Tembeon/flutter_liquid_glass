@@ -55,6 +55,49 @@ MotionPose _titleLook(WidgetTester tester) => tester
 double _titleOpacity(WidgetTester tester) => _titleLook(tester).opacity;
 
 void main() {
+  testWidgets(
+    'the search field of a page that was first read during a pull '
+    'reads where it stands once the page is back',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(
+              largeTitle: Text('Trips'),
+              searchField: GlassSearchField(placeholder: 'Search'),
+            ),
+            child: ListView(
+              controller: scroll,
+              children: [for (var i = 0; i < 40; i++) Text('Trip $i')],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final field = find.byType(GlassSearchField);
+      final finger = await tester.startGesture(const Offset(200, 500));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(0, 12));
+        await tester.pump(glassPumpStep);
+      }
+      expect(scroll.offset, lessThan(-40));
+      // A screen reader starts.
+      final semantics = tester.ensureSemantics();
+      await tester.pump(glassPumpStep);
+      await finger.up();
+      await tester.settleMotion();
+      expect(scroll.offset, 0);
+      final [node] = find.semantics.byLabel('Search').evaluate().toList();
+      expect(globalRect(tester, node), tester.getRect(field));
+      semantics.dispose();
+    },
+    semanticsEnabled: false,
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets("a bar's background fills the page from its top, under the "
       'status bar, down to the end of the bar (bars-api passport)', (
     tester,
