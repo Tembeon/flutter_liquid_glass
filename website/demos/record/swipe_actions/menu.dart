@@ -7,7 +7,7 @@ final script = Script(
   fade: 0.4,
   steps: [
     Drag(0.5, 1, find.text('Bo Lind'), by: const Offset(-110, 0)),
-    Tap(1.7, find.bySemanticsLabel('Snooze')),
-    Tap(3.4, find.bySemanticsLabel('Tomorrow')),
+    Tap(1.7, find.text('Snooze')),
+    Tap(3.4, find.text('Tomorrow')),
   ],
 );
