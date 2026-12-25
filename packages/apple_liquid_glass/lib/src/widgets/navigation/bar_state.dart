@@ -607,7 +607,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _lifts = lifts;
     if (lifts.isEmpty) return;
     _liftsAt = time;
-    motion.lostLift.lose(time, slices.values.firstOrNull?.size);
+    final still = Matrix4.identity();
+    motion.lostLift.lose(
+      time,
+      slices.values.firstOrNull?.size,
+      reach: _reachOf({
+        for (final MapEntry(key: item, value: lift) in lifts.entries)
+          item: lift - still,
+      }),
+    );
   }
 
   void _loseLifts() {
@@ -617,6 +625,30 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       for (final MapEntry(key: item, value: lift) in _lifts.entries)
         item: lift - (_glassLiftIn(item, islandSlices) ?? Matrix4.identity()),
     };
+    // The press is still on what lifts them all.
+    if (_reachOf(_lifts) >= MotionRest.length) return;
+    _lifts = const {};
+    motion.lostLift.keep(host._now);
+  }
+
+  // How far, in pixels, [lifts] move what they lift, added to where it stands.
+  double _reachOf(Map<Object, Matrix4> lifts) {
+    var most = 0.0;
+    for (final MapEntry(key: item, value: lift) in lifts.entries) {
+      final frame = itemFrames[item];
+      if (frame == null) continue;
+      final Matrix4(:storage) = lift;
+      final half = frame.drawn.center(Offset.zero);
+      for (final Offset(:dx, :dy) in [
+        frame.center - half,
+        frame.center + half,
+      ]) {
+        final x = storage[0] * dx + storage[12];
+        final y = storage[5] * dy + storage[13];
+        most = math.max(most, math.max(x.abs(), y.abs()));
+      }
+    }
+    return most;
   }
 
   /// The bar's capsules and buttons: those of its [look], or iOS's before

@@ -154,4 +154,51 @@ void main() {
     expect(edits.value, isTrue);
     await tester.settleMotion();
   });
+
+  testWidgets('a press whose capsule stays has the bar move no longer than '
+      'the change alone', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              item('first'),
+              GlassBarItem.search(
+                controller: search,
+                field: GlassSearchField(controller: search),
+              ),
+              item('last'),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+
+    Future<int> framesOf(Future<void> Function() open) async {
+      await open();
+      var frames = 0;
+      do {
+        await tester.pump(glassPumpStep);
+        frames++;
+      } while (tester.binding.transientCallbackCount > 0);
+      search.closeView();
+      await tester.settleMotion();
+      return frames;
+    }
+
+    final alone = await framesOf(() async => search.openView());
+    final pressed = await framesOf(() async {
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(GlassSearchField)),
+      );
+      await tester.pumpMotionFrames(5);
+      await finger.up();
+    });
+    expect(pressed, lessThanOrEqualTo(alone + 6));
+  });
 }

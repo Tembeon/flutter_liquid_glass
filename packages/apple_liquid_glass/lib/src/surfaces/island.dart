@@ -5092,7 +5092,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (was != null || lift != null) {
       final (:move, :scaleX, :scaleY, box: _) =
           was ?? (box: box, move: Offset.zero, scaleX: 1.0, scaleY: 1.0);
-      _lost.write(_clock.now, (
+      final lost = (
         box: box,
         move:
             move +
@@ -5100,8 +5100,16 @@ class _GlassIslandState() extends State<GlassIsland> {
             (lift?.move ?? Offset.zero),
         scaleX: scaleX - (lift?.scaleX ?? 1),
         scaleY: scaleY - (lift?.scaleY ?? 1),
-      ));
-      _motion.lostLift.lose(_clock.now, size);
+      );
+      _lost.write(_clock.now, lost);
+      _motion.lostLift.lose(
+        _clock.now,
+        size,
+        reach: math.max(
+          lost.move.dx.abs() + lost.scaleX.abs() * box.width,
+          lost.move.dy.abs() + lost.scaleY.abs() * box.height,
+        ),
+      );
     }
     _liftBy(lift, box: box);
   }
