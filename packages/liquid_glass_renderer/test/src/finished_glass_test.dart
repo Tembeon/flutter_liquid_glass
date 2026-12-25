@@ -222,10 +222,13 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
           largestDifference(frame, shaded[index]),
       ];
       // NEAR: Metal rounds a fragment's place apart in the glass's own image,
-      // which moves a few pixels of its rim by up to 6 levels.
+      // which moves a few pixels of its rim by up to 6 levels. Under a blur ten
+      // pixels of the frame come out up to 10 levels apart there, and 99 % of
+      // it at most 3.
+      final onMetal = looks.last.softened > 0 ? 10 : 8;
       expect(
         apart,
-        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : 8)),
+        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : onMetal)),
         reason: '$apart',
       );
     }, skip: skipProperGlassTests);

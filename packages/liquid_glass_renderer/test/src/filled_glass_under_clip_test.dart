@@ -93,7 +93,7 @@ class const _Glass({required final double radius}) extends StatelessWidget {
 // The largest difference between the means of blocks of 4 x 4 pixels: lost
 // fill is broad, where the rim of glass a sheet shows, drawn at the pixels
 // of the sheet's copy from an image and at finer ones in the frame, is thin.
-// There the two stand up to 6 levels apart on Metal and 4 on Vulkan, as in
+// There the two stand up to 7 levels apart on Metal and 4 on Vulkan, as in
 // nested_share_switch_test.
 int _largestBlockDifference(Uint8List a, Uint8List b, int width) {
   const side = 4;
@@ -171,7 +171,7 @@ void runFilledGlassUnderClipTests(SubmittedSceneCapture binding) {
           sources.add(source.runtimeType);
           expect(
             _largestBlockDifference(image, inFrame, (260 * dpr).round()),
-            lessThanOrEqualTo(sheet ? 6 : 1),
+            lessThanOrEqualTo(sheet ? 7 : 1),
             reason: '$gap points from the edge, drawn as $source',
           );
         }

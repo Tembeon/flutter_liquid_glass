@@ -399,8 +399,10 @@ void runAtlasPageReuseTests() {
       useDpr3(tester);
       await pumpChangingGlass(tester);
       await tester.pumpWidget(const SizedBox());
+      // A device draws a frame of its own beside those the test pumps.
+      final own = tester.binding is LiveTestWidgetsFlutterBinding ? 1 : 0;
       for (
-        var frame = 1;
+        var frame = 1 + own;
         frame < FlutterGpuGeometryRenderer.keepUnusedFrames;
         frame++
       ) {
