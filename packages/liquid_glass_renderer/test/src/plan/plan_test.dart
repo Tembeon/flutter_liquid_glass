@@ -154,6 +154,7 @@ extension on WritableSiteFacts {
     NoJoin? noJoin,
     bool? groupsBackdrop,
     LiquidGlassBackdropCause? backdropOnly,
+    bool? displaces,
   }) => SiteAsk(
     drawn: ask.drawn,
     reads: ask.reads,
@@ -162,6 +163,7 @@ extension on WritableSiteFacts {
     noJoin: noJoin ?? ask.noJoin,
     groupsBackdrop: groupsBackdrop ?? ask.groupsBackdrop,
     backdropOnly: backdropOnly ?? ask.backdropOnly,
+    displaces: displaces ?? ask.displaces,
   );
 }
 
@@ -692,6 +694,29 @@ void main() {
       low._place(clip: const Rect.fromLTWH(100, 0, 300, 60));
       final held = _plan(_Scene([low, top]));
       expect(held.reads[1].nested, [held.reads[0]]);
+    });
+
+    test('a filter that draws what lies elsewhere holds the glass beside it in '
+        'what it reads, less what a clip of that glass cuts', () {
+      final beside = _site(0, const Rect.fromLTWH(100, 100, 200, 44));
+      final filter = _site(2, const Rect.fromLTWH(150, 20, 100, 60))
+        ..takeAsk(
+          const SiteAsk(
+            drawn: Rect.fromLTWH(150, 20, 100, 60),
+            reads: Rect.fromLTWH(80, -50, 240, 200),
+            noJoin: NoJoin.noGeometry,
+          ),
+        );
+      List<GlassRead> held() => _plan(_Scene([beside, filter])).reads;
+
+      expect(held().last.nested, isEmpty);
+      filter.takeAsk(filter._with(displaces: true));
+      final reads = held();
+      expect(reads.last.nested, [reads.first]);
+      filter._place(clip: const Rect.fromLTWH(150, 20, 100, 60));
+      expect(held().last.nested, hasLength(1));
+      beside._place(clip: const Rect.fromLTWH(0, 150, 411, 100));
+      expect(held().last.nested, isEmpty);
     });
 
     test('chrome at both ends of the screen does not share a whole screen', () {

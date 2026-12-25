@@ -31,7 +31,9 @@ import 'package:meta/meta.dart';
 /// An app's color filter that draws over its backdrop reads only the pixel
 /// it draws, so a copy at the screen's pixels serves it, as it serves an
 /// app's shader, and under a scale too: the pixel it reads is the one it
-/// draws whatever the scale.
+/// draws whatever the scale. Any other filter of an app that reads past its
+/// clip may show there what lies elsewhere ([SiteAsk.displaces]), and so may
+/// its shader.
 @internal
 SiteAsk backdropFilterAsk({
   required Rect clip,
@@ -102,6 +104,7 @@ SiteAsk backdropFilterAsk({
         ),
       ),
       noJoin: NoJoin.noGeometry,
+      displaces: frost == null && reach > 0,
       paints: paints,
     );
   }
@@ -142,6 +145,7 @@ SiteAsk shaderFilterAsk({
       drawn: shown,
       reads: shown.inflate(reach),
       noJoin: NoJoin.noGeometry,
+      displaces: reach > 0,
       paints: paints,
     );
   }

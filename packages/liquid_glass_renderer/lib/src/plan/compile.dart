@@ -1596,18 +1596,23 @@ int _hiddenBelow(List<GlassRead> reads, int at, PlanGround? ground) {
 
 // Whether [below]'s glass lies under [read]'s rather than beside it: glass
 // beside it stays out of what it reads, NEAR: it does not show a neighbour in
-// what it reads at its rim. Glass draws nothing past its clip.
+// what it reads at its rim. A filter that draws what lies elsewhere
+// ([SiteAsk.displaces]) holds all the glass in what it reads: a text loupe
+// stands over its field, and showed the line without the field's glass. Glass
+// draws nothing past its clip.
 bool _under(GlassRead below, GlassRead read) => below.members.any(
   (held) => read.members.any((member) => _liesUnder(held, member)),
 );
 
-bool _liesUnder(SiteFacts held, SiteFacts member) => held.ask.paintsWhere(
-  member.ask,
-  clip: switch ((held.clip, member.clip)) {
-    (final a?, final b?) => a.intersect(b),
-    (final a, final b) => a ?? b,
-  },
-);
+bool _liesUnder(SiteFacts held, SiteFacts member) => member.ask.displaces
+    ? held.ask.paintsInReadsOf(member.ask, clip: held.clip)
+    : held.ask.paintsWhere(
+        member.ask,
+        clip: switch ((held.clip, member.clip)) {
+          (final a?, final b?) => a.intersect(b),
+          (final a, final b) => a ?? b,
+        },
+      );
 
 // An image draws each read it holds as that read shows in the frame it is
 // drawn ([ReadMemo.nested]): one held over a read that reads otherwise now,

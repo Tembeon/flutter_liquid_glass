@@ -124,6 +124,7 @@ final class SiteAsk {
     this.clip,
     this.backdropOnly,
     this.pointwise = false,
+    this.displaces = false,
     this.glows = 0,
     this.parts = const [],
   }) : hidden = false;
@@ -138,6 +139,7 @@ final class SiteAsk {
       groupsBackdrop = false,
       backdropOnly = null,
       pointwise = false,
+      displaces = false,
       paints = null,
       clip = null,
       glows = 0,
@@ -172,14 +174,15 @@ final class SiteAsk {
   }
 
   /// Whether it paints where [other] does, inside [clip] if given.
-  bool paintsWhere(SiteAsk other, {Rect? clip}) {
-    if (!other.paintsIn(drawn)) return false;
-    for (final part in painted) {
-      final shown = clip == null ? part : part.intersect(clip);
-      if (!shown.isEmpty && other.paintsIn(shown)) return true;
-    }
-    return false;
-  }
+  bool paintsWhere(SiteAsk other, {Rect? clip}) =>
+      other.paintsIn(drawn) && _painted(clip).any(other.paintsIn);
+
+  /// Whether it paints in what [other] reads, inside [clip] if given.
+  bool paintsInReadsOf(SiteAsk other, {Rect? clip}) =>
+      meets(drawn, other.reads) && _painted(clip).any(other.readsIn);
+
+  Iterable<Rect> _painted(Rect? clip) =>
+      clip == null ? painted : painted.map((part) => part.intersect(clip));
 
   /// What it reads.
   final Rect reads;
@@ -230,6 +233,11 @@ final class SiteAsk {
   /// Impeller draws a backdrop through it.
   final bool pointwise;
 
+  /// Whether it may draw anywhere what lies anywhere in what it [reads], as a
+  /// filter that magnifies does: glass beside it shows in it as glass under it
+  /// does. A frost only blurs what lies beside it into its edge.
+  final bool displaces;
+
   /// Whether it draws through a filter of its own that counts the screen's
   /// pixels, as an app's shader does its `uRect`.
   bool get countsScreen => look == FilterLook.none && !pointwise;
@@ -261,6 +269,7 @@ final class SiteAsk {
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
       other.pointwise == pointwise &&
+      other.displaces == displaces &&
       other.clip == clip &&
       other.glows == glows &&
       listEquals(other.parts, parts) &&
@@ -280,6 +289,7 @@ final class SiteAsk {
         other.groupsBackdrop == groupsBackdrop &&
         other.backdropOnly == backdropOnly &&
         other.pointwise == pointwise &&
+        other.displaces == displaces &&
         other.glows == glows &&
         other.paints == paints &&
         switch ((role, other.role)) {
@@ -314,6 +324,7 @@ final class SiteAsk {
     groupsBackdrop,
     backdropOnly,
     pointwise,
+    displaces,
     paints,
     clip,
     glows,

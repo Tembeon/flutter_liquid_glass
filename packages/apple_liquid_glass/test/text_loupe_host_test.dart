@@ -472,4 +472,95 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
+
+  for (final (renderer, copies) in const <(GlassRenderer, bool)>[
+    (FlatGlassRenderer(), false),
+    (FakeGlassRenderer(), true),
+    (LiquidGlassRenderer(), false),
+    (LiquidGlassRenderer(), true),
+    (AdaptiveGlassRenderer(), true),
+  ]) {
+    testWidgets(
+      'the loupe shows the glass its line stands on, on the '
+      '${renderer.runtimeType}${copies ? ' reading copies' : ''}',
+      (tester) async {
+        debugLiquidGlassReadsCopies = copies;
+        addTearDown(() => debugLiquidGlassReadsCopies = false);
+        final view = _view(tester);
+        final text = TextEditingController(text: '                        ');
+        addTearDown(text.dispose);
+        await tester.pumpWidget(
+          View(
+            view: view,
+            child: MediaQuery(
+              data: const MediaQueryData(size: _size, devicePixelRatio: _dpr),
+              child: WidgetsApp(
+                color: const Color(0xFF000000),
+                pageRouteBuilder: <T>(settings, builder) =>
+                    GlassPageRoute<T>(builder: builder, settings: settings),
+                builder: (context, child) =>
+                    GlassScope(renderer: renderer, child: child!),
+                home: ColoredBox(
+                  color: const Color(0xFF1E8C8C),
+                  child: Center(
+                    child: SizedBox(
+                      width: 300,
+                      child: GlassSearchField(
+                        controller: text,
+                        style: GlassSearchField.styleFrom(
+                          backgroundColor: const Color(0xCC6B3FA0),
+                          cursorColor: _clear,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          wrapWithView: false,
+        );
+        await loadGlass(tester);
+        await pacedFrame(tester);
+        final at = tester.getRect(find.byType(EditableText)).center;
+        await tester.tapAt(at);
+        await pacedFrame(tester, const Duration(seconds: 1));
+        final gesture = await tester.startGesture(at);
+        await pacedFrame(tester, const Duration(milliseconds: 600));
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
+        final focus = caretRect(tester).center;
+        final center = focus - const Offset(0, 75);
+        final pixels = await view.pixels();
+        Color shownAt(Offset q) {
+          final (:r, :g, :b, a: _) = pixels.rgbaAt(
+            (q.dx * _dpr).round(),
+            (q.dy * _dpr).round(),
+          );
+          return Color.fromARGB(255, r, g, b);
+        }
+
+        double apart(Color a, Color b) => [
+          (a.r - b.r).abs(),
+          (a.g - b.g).abs(),
+          (a.b - b.b).abs(),
+        ].reduce((a, b) => a > b ? a : b);
+
+        final page = shownAt(const Offset(20, 60));
+        for (final d in const [Offset(-20, 12), Offset(20, -12)]) {
+          final shown = shownAt(center + d);
+          final glass = shownAt(focus + d / 1.25);
+          expect(
+            apart(shown, glass),
+            lessThan(apart(shown, page) / 2),
+            reason: 'at $d: shown $shown, glass $glass, page $page',
+          );
+        }
+        await gesture.up();
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
 }

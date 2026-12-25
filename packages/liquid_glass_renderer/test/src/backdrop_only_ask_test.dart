@@ -50,6 +50,48 @@ void main() {
     expect(shifted.backdropOnly, isNull);
   });
 
+  test("an app's filter or shader that reads past its clip may show there what "
+      'lies elsewhere, a frost and one that reads its own pixel may not', () {
+    const clip = Rect.fromLTWH(0, 0, 100, 40);
+    final at = SitePlacement(Matrix4.identity());
+    SiteAsk ask({
+      required double reach,
+      LiquidGlassFrostFilterEffect? frost,
+    }) => backdropFilterAsk(
+      clip: clip,
+      at: at,
+      filter: (
+        filter: ui.ImageFilter.matrix(Matrix4.identity().storage),
+        frost: frost,
+        color: null,
+        reach: reach,
+      ),
+      devicePixelRatio: 3,
+      blendMode: BlendMode.srcOver,
+    );
+    expect(ask(reach: 12).displaces, isTrue);
+    expect(ask(reach: 0).displaces, isFalse);
+    for (final sigma in [4.0, 400.0]) {
+      const effect = LiquidGlassFilterEffect.frost;
+      expect(
+        ask(
+          reach: 0,
+          frost: effect(sigma: sigma) as LiquidGlassFrostFilterEffect,
+        ).displaces,
+        isFalse,
+      );
+    }
+    for (final reach in [0.0, 12.0]) {
+      final shaded = shaderFilterAsk(
+        clip: clip,
+        at: at,
+        reach: reach,
+        blendMode: BlendMode.srcOver,
+      );
+      expect(shaded.displaces, reach > 0);
+    }
+  });
+
   test('a color filter drawn over its backdrop asks for a copy where it is '
       'scaled, and for the backdrop alone where it is turned', () {
     const color = ui.ColorFilter.matrix(<double>[
