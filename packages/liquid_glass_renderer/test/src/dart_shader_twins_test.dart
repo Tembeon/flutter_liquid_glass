@@ -301,24 +301,37 @@ vec3 banded() {
     });
 
     test('are read by the blur each holds', () async {
-      // The levels levelBlur mixes and by how much, in place of their mix.
-      const mix = 'return mix(low, high, toHigh);';
-      final levels = File(
+      // The levels a blur mixes and by how much, in place of their mix.
+      const mixes = {
+        'levelBlur(uProbeInputs, vec4(0.0), vec2(0.0), arg(0).x)':
+            'levelAbove(sigma, below, stride, fromLevel)',
+        'levelBlurAt(uProbeInputs, vec2(0.0), vec2(0.0), arg(0).x)': 'above',
+      };
+      var levels = File(
         'lib/assets/shaders/copy_levels.glsl',
       ).readAsStringSync();
-      expect(levels, contains(mix));
+      for (final above in mixes.values) {
+        final mix = 'return mix(low, high, $above);';
+        expect(levels, contains(mix));
+        levels = levels.replaceFirst(
+          mix,
+          'return vec4(below, below + 1.0, $above, 1.0);',
+        );
+      }
       final source =
           '''
 uniform highp vec2 uSize;
 #include "copy_lanes.glsl"
 #include "shader_constants.glsl"
-${levels.replaceFirst(mix, 'return vec4(below, below + 1.0, toHigh, 1.0);')}
+$levels
 ''';
-      for (final share in [1, 2]) {
+      for (final (blur, share) in [
+        for (final blur in mixes.keys)
+          for (final share in [1, 2]) (blur, share),
+      ]) {
         final sigmas = [for (var i = 0; i < 4000; i++) between(0, 60)];
         final shader = await probeShader(
-          'levelBlur(uProbeInputs, vec4(0.0), vec2(0.0), arg(0).x, '
-          'levelBelow(arg(0).x)).rgb',
+          '$blur.rgb',
           source: source,
           inputs: [
             for (final sigma in sigmas) [sigma, 0, 0],
@@ -339,7 +352,7 @@ ${levels.replaceFirst(mix, 'return vec4(below, below + 1.0, toHigh, 1.0);')}
         for (final (i, sigma) in sigmas.indexed) {
           final [below, above, toAbove] = shader[i];
           final variance = sigma * sigma;
-          final reason = '$sigma copy pixels at a share of $share';
+          final reason = '$sigma copy pixels at a share of $share, $blur';
           final deepest = levelVariance(levelMostDeep, share: share);
           if (variance > deepest) {
             expect((above, toAbove), (levelMostDeep, 1), reason: reason);
