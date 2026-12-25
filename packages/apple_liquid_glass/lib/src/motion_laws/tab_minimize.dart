@@ -399,6 +399,15 @@ final class TabBarMinimizeMotion({
       restDistance: _rest,
     ),
   );
+  // The search circle beside the bar shrinks as the bar minimizes, on the
+  // same spring, and not as a search collapses the bar.
+  late final _searchCircle = own(
+    MotionValue<double>(
+      0,
+      spring: TabBarMinimizeTuning.morphSpring,
+      restDistance: _rest,
+    ),
+  );
   late final _accessoryX = own(
     MotionValue<double>(
       0,
@@ -483,8 +492,6 @@ final class TabBarMinimizeMotion({
   bool get searching => _searching;
   bool _searching = false;
 
-  bool _searchCircleTracksMorph = false;
-
   /// Whether the bar is collapsed into its leading circle, by scroll or by
   /// search.
   bool get collapsed => _minimized || _searching;
@@ -500,7 +507,6 @@ final class TabBarMinimizeMotion({
     final wasCollapsed = collapsed;
     _searching = searching;
     if (searching) {
-      if (!_minimized) _searchCircleTracksMorph = false;
       scrollAway.reset(_minimized ? 1 : 0);
       if (_hint.target != 1) {
         _hint.retarget(t, 1, spring: TabBarMinimizeTuning.hintResetSpring);
@@ -560,9 +566,9 @@ final class TabBarMinimizeMotion({
     if (minimized == _minimized) return;
     final wasCollapsed = collapsed;
     _minimized = minimized;
-    _searchCircleTracksMorph = true;
     _updateMorph(t, wasCollapsed: wasCollapsed);
     final target = minimized ? 1.0 : 0.0;
+    _searchCircle.retarget(t, target);
     if (crossFades) {
       unschedule(_follow);
       _accessoryX.snap(t, target);
@@ -661,7 +667,7 @@ final class TabBarMinimizeMotion({
 
   /// How far a companion search circle has shrunk from its resting size (0)
   /// to its minimized circle (1) under scroll-away.
-  double get searchCircleMorph => _searchCircleTracksMorph ? morph : 0;
+  double get searchCircleMorph => _searchCircle.valueAt(now);
 
   /// The bottom accessory's way from above the bar (0) to beside the
   /// circle (1) along the bar: its horizontal position and width.
