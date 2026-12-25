@@ -423,6 +423,36 @@ void main() {
     expect(await way(80), contains('appears'));
   });
 
+  testWidgets('takes no line for the unseen one that passed there, and names '
+      'one that comes', (tester) async {
+    Widget lines({double? passes, double? stands}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          for (final (name, top, alpha) in [
+            ('passes', passes, 0.0),
+            ('stands', stands, 0.5),
+          ])
+            if (top != null)
+              Positioned(
+                key: ValueKey(name),
+                top: top,
+                width: 300,
+                height: 30,
+                child: ColoredBox(
+                  color: const Color(0xFF545458).withValues(alpha: alpha),
+                ),
+              ),
+        ],
+      ),
+    );
+    final jumps = await run(tester, [
+      for (final passes in [100.0, 104.0, 108.0]) lines(passes: passes),
+      for (var i = 0; i < 3; i++) lines(stands: 112),
+    ]);
+    expect(jumps.map((jump) => (jump.frame, jump.value)), [(3, 'appears')]);
+  });
+
   testWidgets('leaves alone a text that fades into itself in another look, and '
       'names one that fades by itself', (tester) async {
     Widget texts(double bold, double regular) => Directionality(

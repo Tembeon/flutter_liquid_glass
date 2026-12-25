@@ -801,6 +801,8 @@ class _Item({
   /// Whether it may be what [old] was, which another object drew: a line is not
   /// what the row over it was, nor a ground the highlight that lay there.
   bool likeIn(_Item old) =>
+      // Nothing goes on from what does not show.
+      (alpha == 0) == (old.alpha == 0) &&
       _near(bounds.width, old.bounds.width) &&
       _near(bounds.height, old.bounds.height) &&
       (kind != 'fill' || sameColor(old));
