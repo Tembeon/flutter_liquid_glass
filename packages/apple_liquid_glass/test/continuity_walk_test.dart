@@ -386,7 +386,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   // What gives a bar other buttons.
   static final _changesBar = RegExp(
     '^(push|pop|pages .*|no pages|extra item|swapped item|!?toolbar|count|'
-    r'tool|!?search opens|!?search closes)$',
+    r'tool|!?search opens|!?search closes|secondary|primary|hide primary)$',
   );
 
   bool get _movesUnseen {
