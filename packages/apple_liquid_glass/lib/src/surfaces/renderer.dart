@@ -68,6 +68,14 @@ abstract base class const GlassRenderer() {
     ),
   };
 
+  /// Whether clear glass is dark at [context] whatever lies under it, so what
+  /// stands on it takes the dark appearance's colors in light mode too; by
+  /// default it is not.
+  ///
+  /// iOS's clear glass is under Increase Contrast and Reduce Transparency, and
+  /// so is the package's liquid and fake glass. A `GlassButton.clear` asks.
+  bool darkensClearGlass(BuildContext context) => false;
+
   /// Builds a group of surfaces that belong together; by default the
   /// surfaces are drawn on their own.
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>

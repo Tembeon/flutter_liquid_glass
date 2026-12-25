@@ -257,6 +257,86 @@ void main() {
       );
     });
 
+    for (final (settings, label) in const [
+      (GlassTraitsOverrideData(), _black),
+      (GlassTraitsOverrideData(highContrast: true), _white),
+      (GlassTraitsOverrideData(reduceTransparency: true), _white),
+    ]) {
+      testWidgets('a clear button, with contrast ${settings.highContrast} and '
+          'Reduce Transparency ${settings.reduceTransparency}: white on the '
+          'glass these darken, whatever lies under it', (tester) async {
+        for (final (renderer, expected) in [
+          (const LiquidGlassRenderer(), label),
+          (const FakeGlassRenderer(), label),
+          (const AdaptiveGlassRenderer(), label),
+          // Flat glass stays light, and which of these two draws may change.
+          (const FlatGlassRenderer(), _black),
+          (
+            const AdaptiveGlassRenderer(fallback: FlatGlassRenderer()),
+            _black,
+          ),
+        ]) {
+          for (final button in [
+            GlassButton.clear,
+            GlassButton.prominentClear,
+          ]) {
+            await tester.pumpWidget(
+              _app(
+                GlassTraitsOverride(
+                  data: settings,
+                  child: GlassRendererScope(
+                    renderer: renderer,
+                    child: Column(
+                      children: [
+                        button(onPressed: () {}, child: const Text('Go')),
+                        button(onPressed: null, child: const Text('Off')),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.settleMotion();
+            expect(
+              _textColor(tester, 'Go'),
+              isSameColorAs(expected),
+              reason: '$renderer',
+            );
+            expect(
+              _textColor(tester, 'Off')!.withValues(alpha: 1),
+              isSameColorAs(
+                expected == _white && button == GlassButton.clear
+                    ? const Color(0xFFEBEBF5)
+                    : const Color(0xFF3C3C43),
+              ),
+              reason: '$renderer, disabled, on its gray where prominent',
+            );
+          }
+        }
+      });
+    }
+
+    testWidgets("a clear button with a fill of the app's own keeps its label "
+        'on the glass Increase Contrast darkens', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          GlassTraitsOverride(
+            data: const GlassTraitsOverrideData(highContrast: true),
+            child: GlassRendererScope(
+              renderer: const LiquidGlassRenderer(),
+              child: GlassButton.clear(
+                style: GlassButton.styleFrom(backgroundColor: _pale),
+                onPressed: () {},
+                child: const Text('Go'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(_textColor(tester, 'Go'), isSameColorAs(_black));
+    });
+
     testWidgets('a prominent bar item', (tester) async {
       Widget page({required bool enabled}) => SizedBox(
         width: 402,

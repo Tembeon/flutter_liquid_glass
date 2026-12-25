@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart'
+    show GlassThemeInternal;
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
@@ -611,7 +613,23 @@ class GlassButton extends StatelessWidget {
   /// ([GlassTheme.textStyleOf]), semibold on a [GlassButtonRole.primary]
   /// button.
   GlassButtonStyle _defaultsOf(BuildContext context, GlassButtonStyle? given) {
-    final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
+    // NEAR, ours: the color iOS writes in on the clear glass its accessibility
+    // settings darken is not measured. Black has a contrast of 1.1 to 3.5
+    // there, and white of 6 and more over any backdrop. A fill of the app's
+    // own may be a light one, and keeps the label it had.
+    final ownFill = given?.backgroundColor != null;
+    final onDark =
+        _clear &&
+        !ownFill &&
+        (GlassRendererScope.maybeOf(context)?.darkensClearGlass(context) ??
+            false);
+    final colors = GlassTheme.colorsOf(context);
+    final onGlass = onDark
+        ? GlassThemeInternal.colorsOnDarkAt(context)
+        : colors;
+    final label = onGlass.label;
+    // Disabled prominent glass is filled with a light gray in light mode.
+    final disabledLabel = (_prominent ? colors : onGlass).tertiaryLabel;
     final size = given?.controlSize ?? GlassControlSize.medium;
     final text = GlassTheme.textStyleOf(context, size.textRole);
     final sized = GlassButtonStyle(
@@ -642,7 +660,6 @@ class GlassButton extends StatelessWidget {
         }),
       );
     }
-    final label = GlassTheme.colorsOf(context).label;
     if (_flat) {
       final solid = _variant != _Variant.gray;
       final onTint =
@@ -685,7 +702,6 @@ class GlassButton extends StatelessWidget {
             WidgetState.disabled: null,
             WidgetState.selected: tint,
           });
-    final ownFill = given?.backgroundColor != null;
     final drawnFill = fill == null
         ? null
         : GlassStyle.mergeStates(given?.backgroundColor, fill);

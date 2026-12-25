@@ -124,6 +124,12 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
         ),
       );
 
+  @override
+  bool darkensClearGlass(BuildContext context) {
+    final traits = GlassTraits.of(context);
+    return traits.highContrast || traits.reduceTransparency;
+  }
+
   Widget _body(BuildContext context, GlassSurfaceDetails details) {
     if (details.role == GlassRole.track) {
       return FlatGlassSurface(details: details);

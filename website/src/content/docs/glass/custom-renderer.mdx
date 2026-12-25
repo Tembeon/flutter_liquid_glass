@@ -123,6 +123,10 @@ Override what your style needs:
 | `GlassRenderer.buildMagnifier` | a loupe's enlarged page | a backdrop filter |
 | `GlassRenderer.buildBackdropFill` | a fill that recolors what lies under it | its fallback color |
 
+It also answers one question. `GlassRenderer.darkensClearGlass` says whether its clear glass is dark
+whatever lies under it, as iOS's is under Increase Contrast and Reduce Transparency, and a clear button
+then writes in white. By default it is not.
+
 **Highlights.** Nothing calls `buildHighlights` for you. Your `buildSurface` does, around whatever body
 it returns, as ink does. Without that call keyboard users can't see where they are.
 

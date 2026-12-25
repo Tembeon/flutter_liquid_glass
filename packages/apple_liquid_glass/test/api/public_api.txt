@@ -120,6 +120,7 @@ abstract base class GlassRenderer
     BuildContext context,
     GlassSurfaceDetails details,
   )
+  bool darkensClearGlass(BuildContext context)
 final class GlassThemeData with Diagnosticable
   factory GlassThemeData.fromSeed({
     required Color seedColor,
@@ -264,7 +265,7 @@ final class AdaptiveGlassRenderer extends GlassRenderer
   })
   final GlassRenderer capable
   final GlassRenderer fallback
-  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode, toString
+  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, toString
 final class AdjustRange
   const AdjustRange({bool canIncrease = ..., bool canDecrease = ...})
   const AdjustRange.of(double value, {required double min, required double max})
@@ -6965,7 +6966,7 @@ abstract base class LayoutPlanner
   abstract Map<Object, LayoutPlan> plan(LayoutChange change)
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()
-  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode, toString
+  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, toString
 final class MenuPlaced
   const MenuPlaced({
     required MenuPlacedKind kind,

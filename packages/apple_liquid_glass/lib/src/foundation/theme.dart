@@ -856,11 +856,30 @@ class const GlassTheme({
   ///
   /// Flutter: `CupertinoTheme.of`, which gives its colors resolved. The
   /// widget at [context] rebuilds when the scheme or the traits change.
-  static GlassResolvedColorScheme colorsOf(BuildContext context) {
+  static GlassResolvedColorScheme colorsOf(BuildContext context) =>
+      _colorsFor(context, GlassTraitsInternal.appearanceAt(context));
+
+  // With [fixed] the colors are plain: a widget that reads a dynamic one
+  // resolves it anew for the traits around it.
+  static GlassResolvedColorScheme _colorsFor(
+    BuildContext context,
+    GlassTraits traits, {
+    bool fixed = false,
+  }) {
     final scheme = colorSchemeOf(context);
-    final traits = GlassTraitsInternal.appearanceAt(context);
-    Color resolved(Color? color, Color native) =>
-        GlassDynamicColor.resolveWith(color ?? native, traits);
+    Color resolved(Color? color, Color native) {
+      final drawn = GlassDynamicColor.resolveWith(color ?? native, traits);
+      return fixed
+          ? Color.from(
+              alpha: drawn.a,
+              red: drawn.r,
+              green: drawn.g,
+              blue: drawn.b,
+              colorSpace: drawn.colorSpace,
+            )
+          : drawn;
+    }
+
     return GlassResolvedColorScheme(
       label: resolved(scheme?.label, GlassColors.label),
       secondaryLabel: resolved(
@@ -971,6 +990,25 @@ class const GlassTheme({
     super.debugFillProperties(properties);
     properties.add(
       DiagnosticsProperty<GlassThemeData>('data', data, showName: false),
+    );
+  }
+}
+
+/// Package-internal members of [GlassTheme].
+@internal
+extension GlassThemeInternal on GlassTheme {
+  /// The colors at [context] ([GlassTheme.colorsOf]) for what stands on a
+  /// ground that is dark whatever the appearance there.
+  static GlassResolvedColorScheme colorsOnDarkAt(BuildContext context) {
+    final traits = GlassTraitsInternal.appearanceAt(context);
+    return GlassTheme._colorsFor(
+      context,
+      GlassTraits(
+        brightness: Brightness.dark,
+        interfaceLevel: traits.interfaceLevel,
+        highContrast: traits.highContrast,
+      ),
+      fixed: true,
     );
   }
 }

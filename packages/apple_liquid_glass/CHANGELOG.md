@@ -160,6 +160,9 @@ Windows and Linux, with fake glass on the web.
 - The bars of a desktop window stand 8 points under its edge. If your app draws
   its own title bar, center the window's buttons at
   `GlassWindowControls.rowCenterOf`, no longer `rowCenter` below the padding.
+- Under Increase Contrast and Reduce Transparency, a `GlassButton.clear` writes
+  in white on real and fake glass, which these turn dark. A renderer of your own
+  says whether its clear glass is, with `GlassRenderer.darkensClearGlass`.
 
 ### New
 
