@@ -134,6 +134,11 @@ class const MotionLayout({
   /// until the layout's own leave of it ends, or, while a descendant holds
   /// the leave ([holdLeaveOf]), until that descendant lets it go. A change that
   /// brings it back makes this false again.
+  ///
+  /// A leaving child is neither hit nor read, and no `InputRegion` or
+  /// `InputZones` in it takes the focus. A `Focus` of an app's own takes it
+  /// until the child has gone, unless it stands in an [ExcludeFocus] that
+  /// excludes while this is true.
   static bool leavingOf(BuildContext context) =>
       LayoutItemScope.leavingOf(context);
 
@@ -311,11 +316,7 @@ class _MotionLayoutState()
       ghost: ghost,
       hitPolicy: widget.hitPolicy,
       semanticsPolicy: widget.semanticsPolicy,
-      child: LayoutItemScope(
-        entry: entry,
-        leaving: ghost,
-        child: LayoutItemFocus(leaving: ghost, child: child),
-      ),
+      child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
     );
   }
 

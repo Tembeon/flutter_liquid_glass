@@ -241,8 +241,8 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a ghost takes no focus and gives up the one it holds: an arrow '
-      'goes to a row that stays', (tester) async {
+  testWidgets('a region in a ghost takes no focus and gives up the one it '
+      'holds: an arrow goes to a row that stays', (tester) async {
     final nodes = {for (final id in 'abc'.split('')) id: FocusNode()};
     addTearDown(() {
       for (final node in nodes.values) {
@@ -262,7 +262,8 @@ void main() {
                 slivers: [
                   SliverMotionList(
                     ids: ids,
-                    itemBuilder: (context, id) => Focus(
+                    itemBuilder: (context, id) => InputRegion(
+                      interactions: [TapInteraction()],
                       focusNode: nodes[id],
                       child: const SizedBox.square(dimension: 20),
                     ),

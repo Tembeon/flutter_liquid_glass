@@ -44,7 +44,8 @@ import 'package:flutter/widgets.dart';
 /// the rows together and neither starts nor bends a motion. Rows are drawn
 /// where they slide, hit where [hitPolicy] says (by default where the list
 /// puts them) and read as [semanticsPolicy] says (by default where they are
-/// drawn once they rest); a leaving row is neither hit nor read. A row
+/// drawn once they rest); a leaving row is neither hit nor read, and nothing
+/// in it that takes input takes the focus (`MotionLayout.leavingOf`). A row
 /// keeps its laid out size and is drawn centered on its item's rect.
 /// `MotionLayout.maybeItemOf`, `MotionLayout.adoptItemOf`,
 /// `MotionLayout.leavingOf` and `MotionLayout.holdLeaveOf` work inside a
@@ -340,11 +341,7 @@ class _SliverMotionListState()
           ghost: ghost,
           hitPolicy: widget.hitPolicy,
           semanticsPolicy: widget.semanticsPolicy,
-          child: LayoutItemScope(
-            entry: entry,
-            leaving: ghost,
-            child: LayoutItemFocus(leaving: ghost, child: child),
-          ),
+          child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
         ),
       ),
     );

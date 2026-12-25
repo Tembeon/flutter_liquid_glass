@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_zone.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
@@ -701,6 +702,10 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   NavigationMode? _navigation;
   T? _lastFocused;
 
+  // Whether the item of a layout around the host has left it: no key goes to a
+  // zone in one on its way out.
+  bool _leaving = false;
+
   InputZonesController<T> get controller =>
       widget.controller ?? (_ownController ??= InputZonesController<T>());
 
@@ -719,6 +724,13 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final leaving = LayoutItemScope.leavingOf(context);
+    if (leaving != _leaving) {
+      _leaving = leaving;
+      for (final zone in _zones.values) {
+        zone._syncNode();
+      }
+    }
     final navigation = MediaQuery.maybeNavigationModeOf(context);
     if (navigation == _navigation) return;
     _navigation = navigation;
@@ -849,7 +861,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         if (anchor == null || !anchor.attached) continue;
         // A zone that came where nothing moves hears of no frame: the layout
         // that gave it its place is read here, and it takes the focus from now.
-        if (zone._focusable != (zone.zone.focusable && zone.takesInput)) {
+        if (zone._focusable != zone._takesFocus) {
           zone._syncNode();
           anchor.markNeedsSemanticsUpdate();
         }

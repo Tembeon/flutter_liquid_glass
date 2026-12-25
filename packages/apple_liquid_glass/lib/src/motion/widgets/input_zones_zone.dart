@@ -91,8 +91,10 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   // be read: the semantics are described inside a layout, where it cannot.
   bool _focusable = false;
 
+  bool get _takesFocus => zone.focusable && takesInput && !host._leaving;
+
   void _syncNode() {
-    _focusable = zone.focusable && takesInput;
+    _focusable = _takesFocus;
     node.canRequestFocus = _focusable;
     node.skipTraversal = target.skipsTraversal;
     if (_awaitsFocus && _focusable) {

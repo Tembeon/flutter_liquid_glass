@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -464,7 +465,7 @@ class _InputRegionState() extends State<InputRegion> {
       key: _focusKey,
       focusNode: _focus,
       autofocus: widget.autofocus,
-      canRequestFocus: widget.enabled,
+      canRequestFocus: widget.enabled && !LayoutItemScope.leavingOf(context),
       // The region's box says whether it is focusable, in the frame
       // that disables it: Focus learns it a frame later.
       includeSemantics: false,

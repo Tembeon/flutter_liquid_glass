@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +40,55 @@ Widget _plants({
 );
 
 void main() {
+  testWidgets('an arrow in the frames after a row is deleted goes to the row '
+      'below it, and a row deleted with the focus gives it up', (tester) async {
+    final nodes = [for (var i = 0; i < 4; i++) FocusNode()];
+    final ids = ValueNotifier([0, 1, 2, 3]);
+    addTearDown(() {
+      ids.dispose();
+      for (final node in nodes) {
+        node.dispose();
+      }
+    });
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: ids,
+          builder: (context, shown, _) => CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                ids: shown,
+                itemCount: shown.length,
+                itemBuilder: (context, i) => GlassListRow(
+                  title: Text('Row ${shown[i]}'),
+                  focusNode: nodes[shown[i]],
+                  onPressed: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Future<void> show(List<int> shown) async {
+      withSpring(Spring.smooth, () => ids.value = shown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    nodes[0].requestFocus();
+    await tester.pump();
+    await show([0, 2, 3]);
+    expect(find.text('Row 1'), findsOneWidget, reason: 'it is still leaving');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(nodes[2].hasFocus, isTrue);
+
+    await show([0, 3]);
+    expect(find.text('Row 2'), findsOneWidget, reason: 'it is still leaving');
+    expect(nodes[2].hasFocus, isFalse);
+  });
+
   testWidgets("a row in a section with ids selects by the section's id, "
       'with no id of its own, and a typed controller drives the rings and '
       'hears taps', (tester) async {
