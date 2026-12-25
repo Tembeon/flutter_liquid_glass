@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -971,6 +972,10 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       _controller.addListener(_changed);
       _follow();
     }
+    if ((oldWidget.secondaryPages?.isNotEmpty ?? false) &&
+        (widget.secondaryPages?.isEmpty ?? false)) {
+      _returnFocus();
+    }
   }
 
   @override
@@ -999,6 +1004,25 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
         _secondaryFocus.requestFocus();
       }
     });
+  }
+
+  // The last page beside the primary column gives the focus back to the column,
+  // which may never have had it: it left it to the pages.
+  void _returnFocus() {
+    // Once the focus manager has taken it from the page that went.
+    void give() {
+      if (!mounted || !_shows) return;
+      if (!FocusScope.of(context, createDependency: false).hasPrimaryFocus) {
+        return;
+      }
+      for (final node in _primaryFocus.descendants) {
+        if (node is FocusScopeNode) return node.requestFocus();
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(give),
+    );
   }
 
   // The primary column's width heads somewhere else, from where the last layout
@@ -1300,9 +1324,15 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   // The primary column as the page at the bottom of a stack of a view in
   // page form.
-  GlassPage<void> _primaryPage({required bool beside}) => GlassPage<void>(
+  // Beside pages it leaves them the focus as it is built: they are what
+  // the keys go back from, however the view came to have them.
+  GlassPage<void> _primaryPage({
+    required bool beside,
+    bool leavesFocus = false,
+  }) => GlassPage<void>(
     key: const ValueKey<Object>(#glassSplitPrimary),
     restorationId: 'primary',
+    requestFocus: leavesFocus ? false : null,
     child: _SplitColumn(
       column: GlassSplitViewColumn.primary,
       beside: beside,
@@ -1526,7 +1556,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                                     navigator: _primaryStack,
                                     active: pages.isEmpty,
                                     restorationScopeId: scope('primary'),
-                                    pages: [_primaryPage(beside: _shows)],
+                                    pages: [
+                                      _primaryPage(
+                                        beside: _shows,
+                                        leavesFocus: pages.isNotEmpty,
+                                      ),
+                                    ],
                                     onDidRemovePage: _removed,
                                   ),
                           ),

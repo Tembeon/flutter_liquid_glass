@@ -137,6 +137,42 @@ bool _focusEncloses(Finder finder) {
 final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
 
 void main() {
+  // A deep link, or an app restored: the list, built after the letters beside
+  // it, took the focus from them, and again with each window it was built for.
+  for (final resized in [false, true]) {
+    testWidgets(
+      'Escape goes back in the pages a tab came up with beside its list'
+      '${resized ? ' in a window that changed' : ''}',
+      (tester) async {
+        final controller = GlassTabController(initialTab: 'one')
+          ..push('one', const GlassPage(child: _Page('Letter')))
+          ..push('one', const GlassPage(child: _Page('Next')));
+        addTearDown(controller.dispose);
+        await _pump(tester, controller, _iPadPro11Landscape, list: true);
+        await tester.settleMotion();
+        if (resized) {
+          tester.view.physicalSize = const Size(1200, 800) * 2;
+          await tester.settleMotion();
+        }
+        expect(find.text('One page').hitTestable(), findsOneWidget);
+        expect(find.text('Next page').hitTestable(), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.settleMotion();
+        expect(controller.pagesOf('one'), hasLength(1));
+
+        // With no page left the keys are the list's.
+        controller.pop('one');
+        await tester.settleMotion();
+        expect(
+          FocusManager.instance.primaryFocus!.rect.right,
+          lessThan(tester.getRect(find.text('Nothing open')).left),
+        );
+      },
+      variant: _macOS,
+    );
+  }
+
   // A tap on a row, and on another tab before the next frame. The other tab is
   // built for the first time and gave the focus back to the list the page was
   // going over.

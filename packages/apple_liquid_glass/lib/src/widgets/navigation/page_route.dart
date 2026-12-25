@@ -1062,8 +1062,8 @@ extension GlassPageKeyed<T> on GlassPage<T> {
   );
 }
 
-// The route a GlassPage makes: it reads its child and its zoom options from
-// its current page.
+// The route a GlassPage makes: it reads its child, its zoom options and
+// whether it asks for the focus from its current page.
 final class _GlassPageRoute<T>(GlassPage<T> page) extends GlassPageRoute<T> {
   this
     : super(
@@ -1072,7 +1072,6 @@ final class _GlassPageRoute<T>(GlassPage<T> page) extends GlassPageRoute<T> {
         title: page.title,
         source: page.source,
         style: page.style,
-        requestFocus: page.requestFocus,
         traversalEdgeBehavior: page.traversalEdgeBehavior,
         directionalTraversalEdgeBehavior: page.directionalTraversalEdgeBehavior,
       );
@@ -1084,6 +1083,9 @@ final class _GlassPageRoute<T>(GlassPage<T> page) extends GlassPageRoute<T> {
   }
 
   GlassPage<T> get _page => settings as GlassPage<T>;
+
+  @override
+  bool get requestFocus => _page.requestFocus ?? super.requestFocus;
 
   @override
   ValueGetter<bool>? get zoomDismissShouldBegin => _page.zoomDismissShouldBegin;
