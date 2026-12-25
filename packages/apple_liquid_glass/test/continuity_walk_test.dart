@@ -64,7 +64,7 @@ const _walked = {
   'a split view': [13],
   'a chat': [10],
   'a form': [0],
-  'swipe rows': [1],
+  'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129],
   'a resized split view': [6],
   'a page list': [1, 3, 7, 12],

@@ -465,8 +465,9 @@ final class LayoutMotion({
         final slot = _slots[id]!;
         slot.restDistance = plan.restDistance;
         // What hides the rest of it on its way in goes along to its new place,
-        // and shows it at the old one until it has left that.
-        final mask = slot.mask;
+        // and shows it at the old one until it has left that; one that has come
+        // to rest has none left.
+        final mask = slot.frame.settledAt(t) ? null : slot.mask;
         slot.mask = moves
             ? mask?.expandToInclude(mask.shift(to.topLeft - from.topLeft))
             : null;

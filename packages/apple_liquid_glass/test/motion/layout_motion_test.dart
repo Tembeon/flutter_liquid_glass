@@ -554,6 +554,36 @@ void main() {
     expect(entering.opacity, 0);
   });
 
+  test('the mask of an item on its way in goes along as another layout sends '
+      'it on, and none is left to one that has come to rest', () {
+    const mask = Rect.fromLTWH(0, 20, 10, 10);
+    for (final (time, left) in const [(0.05, true), (3.0, false)]) {
+      final motion = _laidOut(
+        const {'a': _a},
+        planner: _Planner(
+          (id, entry) => LayoutPlan(
+            animation: _spring,
+            origin: entry is LayoutEntering ? _a : null,
+            mask: entry is LayoutEntering ? mask : null,
+          ),
+        ),
+      );
+      motion
+        ..layout(0, const {'a': _a, 'b': _b}, animation: _spring)
+        ..advance(time);
+      expect(motion.item('b').mask, left ? mask : isNull);
+      final on = _b.shift(const Offset(0, 40));
+      motion
+        ..layout(time, {'a': _a, 'b': on}, animation: _spring)
+        ..advance(time + 0.05);
+      expect(
+        motion.item('b').mask,
+        left ? mask.expandToInclude(on) : isNull,
+        reason: 'on its way after $time s',
+      );
+    }
+  });
+
   test("a bouncy enter stops at the item's own look, and an item at rest or "
       'only moving wears the identity pose itself', () {
     final motion = _laidOut(
