@@ -4,7 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
-import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/lost_lift.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
@@ -187,18 +187,9 @@ final class BarItemMotion({
   );
   final Map<Object, _Item> _known = {};
 
-  /// How much is left of the lift of a press in the items the latest change
-  /// took from the body it lifted ([letGo]): 1 as they went, 0 at rest.
-  double get lift => _lift.valueAt(now);
-  late final _lift = own(
-    MotionValue<double>(0, converter: MotionConverter.opacity),
-  );
-
-  /// The press on a capsule of [size] no longer lifts items from [t] on: a
-  /// change took them from it, and they go home as the glass it lets go of.
-  void letGo(double t, Size size) => _lift
-    ..snap(t, 1)
-    ..animate(t, 0, animation: FlexSpec.forSize(size).scaleSpring);
+  /// The lift of a press in the items the latest change took out of the capsule
+  /// it lifts.
+  late final LostLift lostLift = own(LostLift());
 
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};

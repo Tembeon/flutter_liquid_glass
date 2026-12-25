@@ -2611,7 +2611,7 @@ class _GlassContainerState()
           }, handed),
         );
         slot.frame.value = slot.motion.frameAt(now, slot.shape);
-        _liftMembers(slot, shown, now);
+        _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
         continue;
       }
       final joined = [
@@ -2692,7 +2692,12 @@ class _GlassContainerState()
         }
       }
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
-      _liftMembers(slot, shown, now);
+      _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
+    }
+    for (final island in wasIn.keys) {
+      if (_islands.contains(island) && island._union == null) {
+        island._dropLift();
+      }
     }
     for (final MapEntry(key: union, value: members) in freed.entries) {
       final rect = stood[union];
@@ -3213,29 +3218,53 @@ class _GlassContainerState()
   }
 
   // Each member of [slot] draws its content lifted with the union's body by
-  // a press on it, about the body's center.
+  // a press on it, about the body's center. One the frame's change brought in,
+  // of the unions [was] drew, goes on from how it was lifted there.
   void _liftMembers(
     _UnionSlot slot,
     Map<_GlassIslandState, Rect> members,
-    double now,
-  ) {
+    double now, {
+    required Map<_GlassIslandState, _UnionSlot> wasIn,
+    required _Drawn was,
+  }) {
     final press = slot.motion.press;
     final bounds = slot.motion.boundsAt(now);
     final center = bounds == null
         ? null
         : GlassIslandLaw.unionRect(slot.shape, bounds).center;
+    final animated =
+        members.keys.any((member) => wasIn[member] != slot) &&
+        _change().animation != null;
     for (final MapEntry(key: member, value: rect) in members.entries) {
-      member._liftBy(
-        press.isAtRest || center == null
-            ? null
-            : (
-                anchor: center - rect.topLeft,
-                box: rect.size,
-                scaleX: press.scaleX,
-                scaleY: press.scaleY,
-                lean: press.lean,
-              ),
-      );
+      final box = rect.size;
+      final _Lift? lift;
+      if (press.isAtRest || center == null) {
+        lift = null;
+      } else {
+        final anchor = center - rect.topLeft;
+        final GlassPressMotion(:scaleX, :scaleY, :lean) = press;
+        lift = (
+          box: box,
+          move: anchor + lean - anchor.scale(scaleX, scaleY),
+          scaleX: scaleX,
+          scaleY: scaleY,
+        );
+      }
+      final from = wasIn[member];
+      if (from == slot) {
+        member._liftBy(lift);
+      } else if (animated && (from != null || _hadGlass(member))) {
+        member._turnLift(
+          lift,
+          box: box,
+          by: rect.topLeft - (was[from]?[member] ?? rect).topLeft,
+          size: bounds?.size ?? box,
+        );
+      } else {
+        member
+          .._dropLift()
+          .._liftBy(lift);
+      }
     }
   }
 
@@ -4976,15 +5005,35 @@ class _GlassIslandState() extends State<GlassIsland> {
   late final MotionSelection<GlassFrame> _standingContent = _motion.select(
     (motion) => motion.standingContent,
   );
-  late final _lift = MotionSignal<_Lift?>(null, clock: _clock);
+  // How the press on the union's body lifts the island, and how far that was
+  // from how it was lifted before a change took it into the union.
+  late final _unionLift = MotionSignal<_Lift?>(null, clock: _clock);
+  late final _lost = MotionSignal<_Lift?>(null, clock: _clock);
+  late final MotionSelection<double> _lostLeft = _motion.select(
+    (motion) => motion.lostLift.left,
+  );
+  late final MotionSelection<_Lift?> _lift = MotionSelection(() {
+    final lift = _unionLift.value;
+    final lost = _lost.value;
+    final left = _lostLeft.value;
+    if (lost == null || left == 0) return lift;
+    return (
+      box: lift?.box ?? lost.box,
+      move: (lift?.move ?? Offset.zero) + lost.move * left,
+      scaleX: (lift?.scaleX ?? 1) + lost.scaleX * left,
+      scaleY: (lift?.scaleY ?? 1) + lost.scaleY * left,
+    );
+  }, clock: _clock);
   // The lift as the controller publishes it: the map of the island's box.
   late final MotionSelection<Matrix4?> _liftMap = MotionSelection(
     () => switch (_lift.value) {
       null => null,
-      (:final anchor, :final lean, :final scaleX, :final scaleY, box: _) =>
-        Matrix4.translationValues(anchor.dx + lean.dx, anchor.dy + lean.dy, 0)
-          ..scaleByDouble(scaleX, scaleY, 1, 1)
-          ..translateByDouble(-anchor.dx, -anchor.dy, 0, 1),
+      (:final move, :final scaleX, :final scaleY, box: _) =>
+        Matrix4.translationValues(
+          move.dx,
+          move.dy,
+          0,
+        )..scaleByDouble(scaleX, scaleY, 1, 1),
     },
     clock: _clock,
   );
@@ -4993,17 +5042,9 @@ class _GlassIslandState() extends State<GlassIsland> {
     final lift = _lift.value;
     if (lift == null) return frame;
     final rect = frame.rect ?? Offset.zero & lift.box;
-    final anchor = lift.anchor;
-    final center =
-        anchor +
-        Offset(
-          (rect.center.dx - anchor.dx) * lift.scaleX,
-          (rect.center.dy - anchor.dy) * lift.scaleY,
-        ) +
-        lift.lean;
     return frame.copyWith(
       rect: Rect.fromCenter(
-        center: center,
+        center: rect.center.scale(lift.scaleX, lift.scaleY) + lift.move,
         width: rect.width,
         height: rect.height,
       ),
@@ -5023,8 +5064,42 @@ class _GlassIslandState() extends State<GlassIsland> {
   late final _ownPress = _BodyPress(_motion.press, _place);
 
   void _liftBy(_Lift? lift) {
-    if (lift == _lift.value) return;
-    _lift.write(_clock.now, lift);
+    if (lift == _unionLift.value) return;
+    _unionLift.write(_clock.now, lift);
+  }
+
+  // The union the island came into lifts it by [lift] in its [box]: its content
+  // goes on from how it was lifted before, in the union it was in, its box [by]
+  // away from there. The press is on a body of [size].
+  void _turnLift(
+    _Lift? lift, {
+    required Size box,
+    required Offset by,
+    required Size size,
+  }) {
+    final was = _lift.value;
+    if (was != null || lift != null) {
+      final (:move, :scaleX, :scaleY, box: _) =
+          was ?? (box: box, move: Offset.zero, scaleX: 1.0, scaleY: 1.0);
+      _lost.write(_clock.now, (
+        box: box,
+        move:
+            move +
+            by.scale(scaleX - 1, scaleY - 1) -
+            (lift?.move ?? Offset.zero),
+        scaleX: scaleX - (lift?.scaleX ?? 1),
+        scaleY: scaleY - (lift?.scaleY ?? 1),
+      ));
+      _motion.lostLift.lose(_clock.now, size);
+    }
+    _liftBy(lift);
+  }
+
+  // The island is in no union: its glass, and its content with it, go on from
+  // where they were drawn.
+  void _dropLift() {
+    if (_lost.value != null) _lost.write(_clock.now, null);
+    _liftBy(null);
   }
 
   _BodyPress get _bodyPress =>
@@ -5774,15 +5849,9 @@ final class _IslandParticipant(final _GlassIslandState _island)
   void taken() => _island._container?._taken(_island._identity);
 }
 
-/// How a press on a union's body moves a member's content with it: about
-/// its anchor, in the member's box, by its scales, then by its lean.
-typedef _Lift = ({
-  Offset anchor,
-  Size box,
-  double scaleX,
-  double scaleY,
-  Offset lean,
-});
+/// How a press on a union's body moves a member's content with it, in the
+/// member's box: scaled about its corner, then moved.
+typedef _Lift = ({Size box, Offset move, double scaleX, double scaleY});
 
 /// Drives one island's glass from outside: a press any region of the app's
 /// own feeds, where the body the island draws stands and moves, and how a
@@ -5831,7 +5900,8 @@ final class GlassIslandController() {
   /// How a press on the body of the island's union carries what lies on the
   /// island, as the island's own content rides it: a map of the island's
   /// box, the body's lean and scale about the union's center, or null while
-  /// nothing presses the union.
+  /// nothing presses the union. An island that comes from another union goes on
+  /// from how that lifted it.
   ///
   /// For content drawn over the island rather than as its child, such as a
   /// bar's glyph above its capsule: drawn through this map, it moves with

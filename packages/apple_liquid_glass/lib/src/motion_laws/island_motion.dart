@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/lost_lift.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
@@ -837,6 +838,7 @@ final class GlassIslandMotion({
   late final GlassPressMotion press = own(GlassPressMotion());
 
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
+  late final _lostLift = own(LostLift());
 
   late final _BodyTint _tint = own(_BodyTint());
   late final _BodyShape _outline = own(_BodyShape());
@@ -1373,6 +1375,10 @@ extension GlassIslandMomentumInternal on GlassIslandMomentum {
 /// another island's.
 @internal
 extension GlassIslandMotionInternal on GlassIslandMotion {
+  /// The lift of a press in the content, as a change took the island out of one
+  /// union into another.
+  LostLift get lostLift => _lostLift;
+
   /// Moves what the island draws leaving by [offset] in its box, which a
   /// container that shrinks or grows around the island takes the other way.
   void carryLeave(Offset offset) {

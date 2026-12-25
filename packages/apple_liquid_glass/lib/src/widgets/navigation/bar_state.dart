@@ -545,7 +545,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // [liftOf] an item whose capsule was cut into [slices].
   Matrix4? _liftIn(Object item, Map<Object, Rect> slices) {
-    final left = motion.lift;
+    final left = motion.lostLift.left;
     final lift = left == 0 ? null : _lifts[item];
     if (lift != null && _liftsAt != null) return lift;
     final glass = _glassLiftIn(item, slices);
@@ -585,7 +585,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _lifts = lifts;
     if (lifts.isEmpty) return;
     _liftsAt = time;
-    motion.letGo(time, slices.values.first.size);
+    motion.lostLift.lose(time, slices.values.first.size);
   }
 
   void _loseLifts() {
