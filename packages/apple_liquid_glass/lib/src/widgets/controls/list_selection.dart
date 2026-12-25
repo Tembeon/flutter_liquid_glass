@@ -185,7 +185,9 @@ class _GlassListSelectionState<T extends Object>()
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_changed);
+    widget.controller
+      .._list = this
+      ..addListener(_changed);
     KeyboardUse.changes.addListener(_tellRows);
     _follow();
   }
@@ -204,8 +206,10 @@ class _GlassListSelectionState<T extends Object>()
     super.didUpdateWidget(oldWidget);
     _places = null;
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_changed);
-      widget.controller.addListener(_changed);
+      _letGo(oldWidget.controller);
+      widget.controller
+        .._list = this
+        ..addListener(_changed);
       _follow();
       _tellRows();
     }
@@ -220,10 +224,15 @@ class _GlassListSelectionState<T extends Object>()
 
   @override
   void dispose() {
-    widget.controller.removeListener(_changed);
+    _letGo(widget.controller);
     KeyboardUse.changes.removeListener(_tellRows);
     _ownFocus?.dispose();
     super.dispose();
+  }
+
+  void _letGo(GlassListSelectionController<T> controller) {
+    controller.removeListener(_changed);
+    if (identical(controller._list, this)) controller._list = null;
   }
 
   // The app selected: the keys go on from a row it selected alone.
@@ -427,17 +436,20 @@ class _GlassListSelectionState<T extends Object>()
           _ListKey.last ||
           _ListKey.pageDown ||
           _ListKey.pageUp:
+        if (intent.moves) return _step(intent.key, extend: intent.extend);
         final id = widget.ids[_placeAfter(intent.key)];
-        if (intent.extend && widget.multiple) {
-          _stretch(id);
-        } else if (intent.moves) {
-          _only(id);
-        } else {
-          _leadTo(id);
-          _tellRows();
-        }
+        _leadTo(id);
+        _tellRows();
         _seek(id);
     }
+  }
+
+  // Moves the selection where [key] goes, and the list to it.
+  void _step(_ListKey key, {required bool extend}) {
+    if (widget.ids.isEmpty) return;
+    final id = widget.ids[_placeAfter(key)];
+    extend && widget.multiple ? _stretch(id) : _only(id);
+    _seek(id);
   }
 
   late final TypeSelection _typing = TypeSelection(

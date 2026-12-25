@@ -884,4 +884,64 @@ void main() {
       debugOnRebuildDirtyWidget = null;
     });
   });
+
+  testWidgets('an app moves the selection from code as the arrows do, and the '
+      'list scrolls to it', (tester) async {
+    final names = [for (var i = 0; i < 200; i++) 'Plant $i'];
+    final selection = _selection()..selectNext();
+    expect(selection.value, isEmpty, reason: 'no list has it');
+
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _Plants(selection: selection, ids: names),
+      ),
+    );
+    selection.selectNext();
+    expect(selection.value, {'Plant 0'});
+    for (var i = 0; i < 60; i++) {
+      selection.selectNext();
+      await tester.pump();
+    }
+    await tester.settleMotion();
+    expect(selection.value, {'Plant 60'});
+    expect(find.text('Plant 60').hitTestable(), findsOneWidget);
+
+    selection.selectPrevious(extend: true);
+    expect(selection.value, {'Plant 59', 'Plant 60'});
+    selection.selectPrevious();
+    expect(selection.value, {'Plant 58'});
+
+    // The keys go on from there.
+    await _click(tester, 'Plant 58');
+    selection.selectNext();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    expect(selection.value, {'Plant 60'});
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a selected row the app takes away hands the selection on', (
+    tester,
+  ) async {
+    final selection = _selection()..value = {'Fig'};
+    Future<void> show(List<String> ids) => tester.pumpWidget(
+      GlassTestApp(
+        home: _Plants(selection: selection, ids: ids),
+      ),
+    );
+    await show(_names);
+    selection.selectNext();
+    await show([..._names]..remove('Fig'));
+    expect(selection.value, {'Jade'});
+
+    // Taken away first: the one in its place.
+    await show([..._names]..remove('Jade'));
+    selection.selectNext();
+    expect(selection.value, {'Lily'});
+
+    await show(const []);
+    selection
+      ..selectNext()
+      ..selectPrevious();
+    expect(selection.value, {'Lily'});
+  });
 }

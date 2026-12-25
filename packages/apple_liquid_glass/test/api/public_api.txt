@@ -2540,6 +2540,8 @@ base class GlassListSelectionController<T extends Object?> extends ValueNotifier
   void clear()
   void deselect(T id)
   void select(T id)
+  void selectNext({bool extend = ...})
+  void selectPrevious({bool extend = ...})
   void toggle(T id)
   overrides: value
 final class GlassListStyle extends GlassStyle<GlassListStyle>
@@ -3406,7 +3408,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T>
   final String? title
   final Color? zoomDimmingColor
   final bool Function()? zoomDismissShouldBegin
-  overrides: buildContent, delegatedTransition, didBeginInteraction, didChangeNext, didChangePrevious, didEndInteraction, didFinish, didPopNext, didPresent, dispose, install, leave, presentation
+  overrides: buildContent, delegatedTransition, didBeginInteraction, didChangeNext, didChangePrevious, didEndInteraction, didFinish, didPopNext, didPresent, dispose, install, leave, presentation, requestFocus
 class GlassPageScaffold extends StatefulWidget
   const GlassPageScaffold({
     required Widget child,

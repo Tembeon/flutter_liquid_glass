@@ -319,6 +319,30 @@ base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
     if (value.isNotEmpty) value = <T>{};
   }
 
+  // The list the methods below move the selection of: the newest one given
+  // this controller.
+  _GlassListSelectionState<Object>? _list;
+
+  /// Moves the selection of a [GlassListSelection] to the row after the one its
+  /// keys are at and scrolls to it, as its down arrow does: for a key of the
+  /// app's, a Next button, or an action that takes the selected row away.
+  ///
+  /// It goes to the first row where none is selected, to the one in the place
+  /// of a selected row that has left the list, and stays on the last one. With
+  /// [extend] it stretches the selection, as Shift does. The focus stays where
+  /// it is.
+  ///
+  /// It does nothing while no [GlassListSelection] has the controller; of
+  /// several, it moves in the newest.
+  void selectNext({bool extend = false}) =>
+      _list?._step(_ListKey.next, extend: extend);
+
+  /// Moves the selection of a [GlassListSelection] to the row before the one
+  /// its keys are at and scrolls to it, as [selectNext] does to the one after;
+  /// to the last row where none is selected.
+  void selectPrevious({bool extend = false}) =>
+      _list?._step(_ListKey.previous, extend: extend);
+
   bool _accepts(Object? id) => id is T;
 
   Type get _idType => T;
