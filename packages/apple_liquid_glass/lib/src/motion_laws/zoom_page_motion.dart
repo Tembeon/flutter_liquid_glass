@@ -221,7 +221,8 @@ final class ZoomPageMotion({
   /// behind gives way to the page's background from 0.105 s to 0.245 s.
   ///
   /// Both the preview and the page fill the container, centered. Once the page
-  /// is in, it leaves as a zooming page does.
+  /// is in, a finger takes it and it leaves as a zooming page does; one that
+  /// leaves before that goes back as it came.
   ///
   /// Measured (context-menu passport, "Preview commit animation").
   final bool commits = false,
@@ -240,9 +241,14 @@ final class ZoomPageMotion({
   );
   static const double _commitBackdropDelay = 0.105;
 
-  // Whether the page is in its commit: from the start until it leaves.
-  bool get _committing => commits && !_left;
-  bool _left = false;
+  // Whether the page is in its commit: from the start until it is in, or gone.
+  bool get _committing => commits && !_committed;
+  bool _committed = false;
+
+  // The page moves again: a commit that came to rest is over.
+  void _endCommit() {
+    if (presence == PresenceStatus.shown) _committed = true;
+  }
 
   /// The radius of the display's corners, which the container's corners
   /// turn into.
@@ -678,6 +684,7 @@ final class ZoomPageMotion({
       changed();
       return true;
     }
+    _endCommit();
     final held = _dragFrom != null || _pull != null;
     if (held) {
       _set(t, rect);
@@ -691,14 +698,15 @@ final class ZoomPageMotion({
     }
     _shown = false;
     _started = true;
-    _left = true;
     if (_inPlace && !held) {
       _fade.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
       return true;
     }
     _inPlace = false;
     _closeSource = _source;
-    if (_pulled) _look.retarget(t, 1, spring: ZoomPageTuning.closeFadeSpring);
+    if (_pulled || _committing) {
+      _look.retarget(t, 1, spring: ZoomPageTuning.closeFadeSpring);
+    }
     if (!held) {
       _zoomTo(t, _source, ZoomPageTuning.closeSpring);
     } else {
@@ -731,6 +739,7 @@ final class ZoomPageMotion({
   /// once [dragUpdate] carries it past [ZoomPageTuning.panSlop].
   void dragStart(double t, Offset position) {
     advance(t);
+    _endCommit();
     _dragFrom = position;
     _finger = position;
     _began = false;
