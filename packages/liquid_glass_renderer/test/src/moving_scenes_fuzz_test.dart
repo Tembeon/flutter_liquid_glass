@@ -65,7 +65,9 @@ const _compared = 4;
 // reads its backdrop inside a color filter, whose pass starts empty (10069,
 // 10430, 10537, 10623), a frost held in a copy that a clip cuts, mirrored at
 // the cut ([ReadLayout.nestedIn], 10686 and 11104), and a fill that averages
-// more of the page where glass on its way holds a wider image (10124).
+// more of the page where glass on its way holds a wider image (10124). A whole
+// view that is see-through for a frame (700258) is the engine's: a texture, a
+// backdrop filter and a fading group with another in it do so without glass.
 const _tolerance = 16;
 const _strays = 60;
 
