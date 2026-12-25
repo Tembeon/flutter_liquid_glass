@@ -277,11 +277,12 @@ class _RenderZoom({
   ]);
 
   // The source recedes with the page underneath it, a scale the look takes
-  // in paint: only a source of another shape lays the look out again.
+  // in paint: only a source laid out at another size, as in a window turned
+  // since, lays the look out again.
   void _sourceResized() {
+    _readSource();
     final look = _look;
     if (look != null && _fits(look)) return;
-    _readSource();
     markNeedsLayout();
   }
 
@@ -301,8 +302,13 @@ class _RenderZoom({
     final source = _lookSize.value;
     if (laid.isEmpty || source.isEmpty) return laid == source;
     return (laid.aspectRatio - source.aspectRatio).abs() <=
-        1e-3 * source.aspectRatio;
+            1e-3 * source.aspectRatio &&
+        (laid.width - _ownSize.width).abs() <= _scaleLag * laid.width;
   }
+
+  // How far, of its size, the source's own size is off as read: its page draws
+  // it at the scale of the frame before.
+  static const double _scaleLag = 0.05;
 
   // The page's semantics move with it once it rests or leaves its rest, as
   // a screen reader reads a page that stands still.

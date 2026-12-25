@@ -453,6 +453,54 @@ void _cases() {
     );
   });
 
+  testWidgets('a page out of a card that a window turned since makes larger '
+      'lands with its text as large as the card shows it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    const label = Key('label');
+    await tester.pumpWidget(
+      WidgetsApp(
+        navigatorKey: navigator,
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: _renderer, child: child!),
+        // A cell of a grid: as wide as a third of the window, and square.
+        home: Align(
+          child: FractionallySizedBox(
+            widthFactor: 1 / 3,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: GlassZoomSource(
+                source: link,
+                child: const Center(child: Text('Card', key: label)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+    tester.view.physicalSize = tester.view.physicalSize.flipped;
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    var landing = 0.0;
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(glassPumpStep);
+      final shown = find.byKey(label);
+      if (find.byKey(_page).evaluate().isEmpty) break;
+      landing = tester.getRect(shown.last).height;
+    }
+    await tester.settleMotion();
+    expect(
+      landing,
+      moreOrLessEquals(tester.getRect(find.byKey(label)).height, epsilon: 0.2),
+    );
+  });
+
   testWidgets('the page underneath recedes about its center while the page '
       'zooms over it, and comes back as it zooms out', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
