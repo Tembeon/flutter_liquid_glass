@@ -2474,6 +2474,18 @@ void main() {
       );
     });
 
+    testWidgets('that rows make taller than wide on its way open goes on from '
+        'where they were', (tester) async {
+      final probe = await open(tester, top: 200);
+      menu.close();
+      await _frames(tester, probe, 120);
+      probe.takeJumps();
+      menu.open();
+      state.value = (entries: 8, top: 200);
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty);
+    });
+
     testWidgets('under Reduce Motion opens a submenu out of a row that still '
         'fades in', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

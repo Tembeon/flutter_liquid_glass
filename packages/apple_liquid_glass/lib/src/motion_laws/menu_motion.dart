@@ -316,6 +316,11 @@ final class MenuMotion._({
   double _left = 0;
   double _anchor = 0;
   bool _down = true;
+
+  // Whether the content, taller than wide, hangs from the top of the shape it
+  // grows in rather than from its middle: said as the menu sets out, since rows
+  // that come and go on the way would move it from one to the other.
+  bool _hangs = false;
   double _radiusFrom = 0;
   double _closeRadius = 0;
   double _closeProgress = 1;
@@ -1450,6 +1455,7 @@ final class MenuMotion._({
       _reduced = traits.reduceMotion;
       _fading = _reduced && _tuning.reduced.open != null;
       _place(sourceScale ?? _press.scaleAt(t));
+      _hangs = _frameAt(t).height > menuWidth;
       _radiusFrom = _tuning.openingRadius;
     } else {
       _sourceScale = sourceScale ?? _sourceScaleAt(t);
@@ -1505,6 +1511,10 @@ final class MenuMotion._({
 
   void _close(double t) {
     if (_phase != _Phase.opening) return;
+    // In full the shape is as tall as the content, which lies in it either way.
+    if (_progress.valueAt(t) >= _openedProgress) {
+      _hangs = _frameAt(t).height > menuWidth;
+    }
     final opacity = _contentOpacityAt(t);
     _closeRadius = _openingRadius(t);
     _closeProgress = _progress.valueAt(t);

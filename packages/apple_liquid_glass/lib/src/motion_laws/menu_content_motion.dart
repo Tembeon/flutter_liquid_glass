@@ -88,7 +88,7 @@ extension _MenuContentMotion on MenuMotion {
         height,
       );
     }
-    if (frame.height > frame.width) {
+    if (_hangs) {
       return Rect.fromLTWH(
         shape.center.dx - width / 2,
         shape.top,
