@@ -85,7 +85,13 @@ void main() {
     tester,
   ) async {
     await show(tester);
-    final probe = GlassContinuityProbe(tester);
+    // The plate's glass is the page's from the first frame of the push on,
+    // which has it twelve points taller already.
+    final probe = GlassContinuityProbe(tester)
+      ..cuts = (jump) =>
+          jump.frame == 2 &&
+          jump.value == 'appears' &&
+          jump.widget.contains('RenderFlatGlass');
     await probe.pump(2);
     await tester.tap(plate);
     await probe.pump(10);
