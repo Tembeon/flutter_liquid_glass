@@ -54,6 +54,59 @@ void main() {
     expect(focus.hasFocus, isTrue);
   }
 
+  for (final bar in const [
+    GlassNavigationBar(title: Text('Hut')),
+    GlassNavigationBar(largeTitle: Text('Hut')),
+  ]) {
+    final which = bar.title == null ? 'a large title' : 'a title';
+    testWidgets('a scroll view under $which keeps its position and its rows '
+        'as the keyboard comes and goes', (tester) async {
+      final built = <int>[];
+      final positions = <ScrollPosition>{};
+      final keyboard = GlassTestKeyboard();
+      GlassTestWindows.iPhone.apply(tester);
+      tester.setGlassKeyboardInset(0);
+      await tester.pumpWidget(
+        GlassTestApp(
+          keyboardReader: keyboard,
+          home: GlassPageScaffold(
+            navigationBar: bar,
+            child: CustomScrollView(
+              controller: controller,
+              slivers: [
+                SliverSafeArea(
+                  sliver: SliverList.builder(
+                    itemCount: 40,
+                    itemBuilder: (context, i) {
+                      built.add(i);
+                      // A row that asks for its scroll view, as each with a
+                      // context menu does.
+                      positions.add(Scrollable.of(context).position);
+                      return SizedBox(height: 44, child: Text('Row $i'));
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final position = controller.position;
+      var moved = 0;
+      position.addListener(() => moved++);
+      built.clear();
+      await tester.raiseGlassKeyboard(keyboard, height: 336);
+      expect(controller.position, same(position));
+      expect(built, isEmpty);
+      await tester.lowerGlassKeyboard(keyboard);
+      expect(controller.position, same(position));
+      expect(positions, {position});
+      controller.jumpTo(30);
+      expect(moved, greaterThan(0), reason: "the app's listener still hears");
+    });
+  }
+
   testWidgets("onDrag is the scroll behavior's: a drag lets the keyboard go, "
       'a scroll from code leaves it', (tester) async {
     await focused(tester, page(GlassKeyboardDismissBehavior.onDrag));

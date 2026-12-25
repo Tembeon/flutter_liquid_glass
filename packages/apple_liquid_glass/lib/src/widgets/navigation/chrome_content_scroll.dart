@@ -844,14 +844,9 @@ final class const _IndicatorBehavior(
       );
     }
     if (!shows) return child;
-    final padding = MediaQuery.paddingOf(context);
-    return GlassScrollIndicator(
+    return _PageIndicator(
       controller: controller,
-      insets: EdgeInsets.only(
-        top: math.max(0, padding.top - collapse),
-        bottom: padding.bottom,
-      ),
-      displayCorners: displayCornersOf(context),
+      collapse: collapse,
       flashTrigger: flashTrigger,
       child: child,
     );
@@ -901,6 +896,31 @@ final class const _IndicatorBehavior(
     final own? when context.widget is! ScrollView => own,
     _ => super.getKeyboardDismissBehavior(context),
   };
+}
+
+/// The indicator of an outermost vertical scroll view, which reads the page's
+/// insets at a place of its own: read from the [Scrollable]'s, each frame of a
+/// keyboard would give that a new [ScrollPosition].
+class const _PageIndicator({
+  required final ScrollController controller,
+  required final double collapse,
+  required final ValueListenable<Object?> flashTrigger,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    return GlassScrollIndicator(
+      controller: controller,
+      insets: EdgeInsets.only(
+        top: math.max(0, padding.top - collapse),
+        bottom: padding.bottom,
+      ),
+      displayCorners: displayCornersOf(context),
+      flashTrigger: flashTrigger,
+      child: child,
+    );
+  }
 }
 
 /// Tells the page around it of an outermost scroll view: whether it shows, that
