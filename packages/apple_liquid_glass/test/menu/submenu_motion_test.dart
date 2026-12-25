@@ -351,6 +351,59 @@ void main() {
       );
     });
 
+    test('a menu whose bottom edge stands grows and shrinks under an open card '
+        'from where it is', () {
+      final more = GlassSubmenu(title: 'More', children: rows(6));
+      List<GlassMenuEntry> withCard(int count) => [
+        // The first row of a menu that opens upward is its lowest.
+        more,
+        ...rows(count),
+      ];
+      final content = MenuContent(onChanged: ({required bool animate}) {});
+      content.entries = withCard(5);
+      final motion = MenuMotion(
+        source: MenuSource(
+          Rect.fromCenter(
+            center: const Offset(201, 800),
+            width: 48,
+            height: 48,
+          ),
+        ),
+        layout: content.root,
+        bounds: const Size(402, 874),
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      );
+      motion.submenuLayout = content.submenu;
+      motion.open(0, sourceScale: 1);
+      motion.advance(1);
+      motion.openCard(
+        1,
+        motion.layout.targets.indexWhere(
+          (target) => target.kind == MenuTargetKind.submenu,
+        ),
+      );
+      var t = 2.0;
+      motion.advance(t);
+      expect(
+        motion.menuRect.height,
+        greaterThan(motion.visibleRootHeight + 100),
+        reason: 'the card hangs below the list',
+      );
+      for (final count in [8, 5]) {
+        content.entries = withCard(count);
+        motion.updateLayout(t);
+        var last = motion.menuRect;
+        final steps = <double>[];
+        for (var i = 0; i < 60; i++) {
+          motion.advance(t += 1 / 60);
+          steps.add((motion.menuRect.top - last.top).abs());
+          last = motion.menuRect;
+        }
+        expect(motion.topCard, 1);
+        expect(steps.reduce(math.max), lessThan(20), reason: '$count: $steps');
+      }
+    });
+
     test('a change taken back before its delay resizes nothing', () {
       final content = MenuContent(onChanged: ({required bool animate}) {});
       content.entries = rows(3);

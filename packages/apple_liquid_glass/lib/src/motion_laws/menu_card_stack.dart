@@ -48,9 +48,10 @@ final class _CardStack(final MenuMotion _motion) {
       ? _motion._root
       : _cards[card - 1].layout;
 
-  /// The height the cards add below the root list at time [t].
+  /// The height the cards add below the root list at time [t], from where the
+  /// list ends then: one on its way to another height has not got it yet.
   double extra(double t) {
-    var reach = _motion._rootHeight.target;
+    var reach = _motion._rootHeight.valueAt(t);
     var extra = 0.0;
     for (final card in _cards) {
       final bottom = card.top + math.min(card.layout.height, _motion._cap);
