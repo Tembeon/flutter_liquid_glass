@@ -267,6 +267,49 @@ void main() {
     );
   }
 
+  testWidgets('a thing whose place goes out of view as it flies there fades '
+      'into the list', (tester) async {
+    final things = ValueNotifier(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+    addTearDown(things.dispose);
+    await tester.pumpWidget(
+      dragApp(
+        ListenableBuilder(
+          listenable: things,
+          builder: (_, _) => CustomScrollView(
+            slivers: [
+              SliverMotionDragList<String>(
+                items: things.value,
+                onDrop: (drop) => things.value = drop.into(things.value),
+                itemBuilder: (_, thing) => dragTile(thing),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final from = dragCenter(tester, 'a');
+    final finger = await liftThing(tester, 'a');
+    await carryThing(tester, finger, from, dragCenter(tester, 'd'));
+    final session = dragPlaces(tester).held!;
+    await finger.up();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(dragFrame);
+    }
+    final CarriedItem(:motion) = session.lead;
+    expect(motion.presence.value, 1);
+    // Further down than the list builds its rows.
+    things.value = [for (var i = 0; i < 50; i++) '$i', ...things.value];
+    var last = 1.0;
+    for (var i = 0; i < 90 && !session.lead.done; i++) {
+      last = motion.presence.value;
+      await tester.pump(dragFrame);
+    }
+    expect(last, lessThan(0.05));
+    await tester.pumpAndSettle(dragFrame);
+    expect(things.value[50], 'b');
+    expectDragRest(tester);
+  });
+
   testWidgets('a place that lets a thing in as it is lifted and no more as it '
       'is dropped sends it home', (tester) async {
     var open = true;

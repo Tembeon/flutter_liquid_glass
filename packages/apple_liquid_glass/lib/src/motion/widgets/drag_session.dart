@@ -382,6 +382,7 @@ final class CarriedItem({
   /// out, once it flies.
   Rect? target;
   Rect? _laidOut;
+  bool _goesIn = false;
 
   /// Whether it has come to where it goes.
   bool done = false;
@@ -1073,6 +1074,9 @@ final class DragSession._({
       return;
     }
     final (end, laidOut) = to;
+    // What finds no place of its own goes into the site, and is seen no more.
+    final goesIn =
+        item.way == .into || item.way == .place && item.place?.place == null;
     // Under Reduce Motion nothing flies: it fades here as it comes there.
     if (motion.traits.reduceMotion) {
       if (first) {
@@ -1093,13 +1097,15 @@ final class DragSession._({
       // Its place scrolls, or goes with a page: it goes along.
       motion.frame.shift(item.target!, end);
     }
+    if (first || goesIn != item._goesIn) {
+      motion.presence.animate(t, goesIn ? 0 : 1, animation: DragSprings.land);
+    }
     item
       ..target = end
-      .._laidOut = laidOut;
+      .._laidOut = laidOut
+      .._goesIn = goesIn;
     if (!first) return;
     motion.lift.animate(t, 0, animation: DragSprings.land);
-    final presence = item.way == .into ? 0.0 : 1.0;
-    motion.presence.animate(t, presence, animation: DragSprings.land);
     if (item.way == .place &&
         item.place != null &&
         !identical(item.place, item.home)) {
