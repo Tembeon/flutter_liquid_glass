@@ -937,6 +937,36 @@ void main() {
     expect(offset(), 0);
   });
 
+  testWidgets('a menu that scrolls draws one indicator, not its page\'s too', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: ListView(
+            children: [
+              GlassMenuAnchor(
+                controller: controller,
+                menuChildren: [
+                  for (var i = 0; i < 30; i++)
+                    GlassMenuItem(title: 'Row $i', onPressed: () {}),
+                ],
+                child: const SizedBox(width: 40, height: 40),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final pages = find.byType(GlassScrollIndicator).evaluate().length;
+    controller.open();
+    await tester.settleMotion();
+    expect(find.byType(RawScrollbar), findsOneWidget);
+    expect(find.byType(GlassScrollIndicator), findsNWidgets(pages));
+  });
+
   testWidgets("an app's anchor scales its control under a finger only with "
       'scalesOnTouch', (tester) async {
     for (final scales in [true, false]) {

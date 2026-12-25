@@ -113,10 +113,16 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
         radius: const Radius.circular(MenuLook.scrollThickness / 2),
         mainAxisMargin: _layer.motion.cornerRadius / 2,
         crossAxisMargin: MenuLook.scrollInset,
-        child: CustomScrollView(
-          controller: controller,
-          physics: covered ? const NeverScrollableScrollPhysics() : null,
-          slivers: [SliverToBoxAdapter(child: content)],
+        // The page around the anchor would lay its own indicator over this one.
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(
+            _layer.context,
+          ).copyWith(scrollbars: false),
+          child: CustomScrollView(
+            controller: controller,
+            physics: covered ? const NeverScrollableScrollPhysics() : null,
+            slivers: [SliverToBoxAdapter(child: content)],
+          ),
         ),
       ),
     );
