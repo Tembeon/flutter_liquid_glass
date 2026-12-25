@@ -69,6 +69,9 @@ more keys to it with `Shortcuts` above the control, or answer it with `Actions` 
 the app's own shortcuts. The other keys in the table the region binds itself, and its binding comes
 before one further out.
 
+Space or Enter held down presses once, as a finger that rests does, and Escape closes one thing. An arrow
+held down goes on stepping. For a key of your own, `KeyboardUse.keyRepeats` says whether it is held.
+
 ### Keys that change a value
 
 `AdjustValueIntent` carries a `ValueCommand`:
