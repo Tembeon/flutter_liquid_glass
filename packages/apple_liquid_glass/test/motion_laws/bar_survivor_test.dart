@@ -340,7 +340,7 @@ void main() {
 
     test('a group still coming in goes on with its item where the group '
         'beside it goes meanwhile', () {
-      final motion = BarItemMotion(spec: BarTransition.standard);
+      final motion = BarItemMotion();
       GlassBarCapsuleLayout at(double cx, double width, String item) =>
           _capsule(('trailing', cx), trailing, cx, width, 84, [item]);
       motion
