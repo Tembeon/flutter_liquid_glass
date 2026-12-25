@@ -143,6 +143,28 @@ void main() {
     expect(motion.presence, PresenceStatus.hidden);
   });
 
+  test('a page put back in its fade-out and popped again in it fades out at '
+      'its pace, once', () {
+    final leaving = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final same = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final motion = PageSlideMotion(clock: ManualMotionClock(frameRate: 60))
+      ..traits = const MotionTraits(reduceMotion: true)
+      ..open(1.1);
+    expect(motion.goOnFrom(leaving, 1.1), isTrue);
+    motion.advance(1.15);
+    motion.leave(1.15);
+    for (var t = 1.15; t < 2.2; t += 1 / 60) {
+      motion.advance(t);
+      same.advance(t);
+      expect(motion.crossFade, same.crossFade, reason: '$t');
+    }
+    expect(motion.presence, PresenceStatus.hidden);
+  });
+
   test('a page put back by another route during its cross-fade waits for the '
       'end too, from the opacity it has', () {
     final leaving = _pushed(crossFades: true)

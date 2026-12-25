@@ -599,7 +599,7 @@ final class PageSlideMotion({
     }
     _shown = false;
     _started = true;
-    final heading = _fades ? _fade.target : _slide.target;
+    final heading = _fadeNext ?? (_fades ? _fade.target : _slide.target);
     if (!_held && heading != 0) {
       _move(t, 0);
     } else {
@@ -612,9 +612,9 @@ final class PageSlideMotion({
     final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
     if (crossFades) {
       // A cross-fade is not turned around: what comes during it waits for
-      // its end.
-      if (_fades && _fade.target != to && !_fade.restsAt(t)) {
-        _fadeNext = to;
+      // its end, and what turns back meanwhile lets it run.
+      if (_fades && !_fade.restsAt(t)) {
+        _fadeNext = _fade.target == to ? null : to;
         changed();
         return;
       }
