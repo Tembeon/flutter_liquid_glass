@@ -505,8 +505,8 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     for (final (i, (_, shot)) in due.indexed) {
       if (shot.differenceFrom(answers[i].$2) case (final what, final detail)?) {
         throw _Broken(
-          'after a ${i.isOdd ? 'key' : 'tap'} $what than in an app brought there '
-              'directly',
+          'after a ${i.isOdd ? 'key' : 'tap'} $what than in an app brought '
+              'there directly',
           '${due.take(i + 1).map((answer) => answer.$1).join('\n')}\n'
               '$detail',
         );
@@ -881,13 +881,13 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
         return '$told by $by';
       case 'pinch':
         final (at, told) = _target(random);
-        final scale = 0.3 * math.pow(10, random.nextDouble());
+        final scale = 0.3 * math.pow(10.0, random.nextDouble()).toDouble();
         final turn = random.nextInt(3) == 0 ? random.nextDouble() - 0.5 : 0.0;
         _trackpad(
           at,
           _offset(random, 40),
           Duration(milliseconds: 60 + random.nextInt(500)),
-          scale: scale.toDouble(),
+          scale: scale,
           rotation: turn,
         );
         return '$told to ${scale.toStringAsFixed(2)}';
