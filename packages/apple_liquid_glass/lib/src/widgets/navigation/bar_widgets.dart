@@ -1472,7 +1472,7 @@ class const _CapsuleLook({
             ),
           Positioned.fill(
             child: Flow.unwrapped(
-              delegate: _CapsuleItems(bar, item, items),
+              delegate: _CapsuleItems(bar, item, items, zooms: glass != null),
               clipBehavior: Clip.none,
               children: [for (final id in items) glyphs[id]!],
             ),
@@ -1483,8 +1483,9 @@ class const _CapsuleLook({
   }
 }
 
-/// Draws the items of a capsule in the middle of its look, each as the bar's
-/// motion has it now: the capsule may take or lose items while it is held.
+/// Draws the items of a capsule in the middle of its look. The capsule may take
+/// or lose items while it is held: each of those is as the bar's motion has it
+/// now.
 class _CapsuleItems(
   final _Bar bar,
 
@@ -1492,8 +1493,13 @@ class _CapsuleItems(
   final Object item,
 
   /// The item each child draws.
-  final List<Object> ids,
-) extends FlowDelegate {
+  final List<Object> ids, {
+
+  /// Whether a page or a sheet draws the look, as it grows out of the capsule
+  /// and lands in it: with the items it had and will have, whole, however far
+  /// the bars are on their way from one page to the other.
+  required final bool zooms,
+}) extends FlowDelegate {
   this : super(repaint: bar.frames);
 
   @override
@@ -1505,24 +1511,36 @@ class _CapsuleItems(
 
   @override
   void paintChildren(FlowPaintingContext context) {
-    final capsule = bar.capsuleSize(item);
+    final capsule = bar._capsuleOf(item);
     if (capsule == null) return;
     final corner =
-        context.size.center(Offset.zero) - capsule.center(Offset.zero);
+        context.size.center(Offset.zero) -
+        capsule.rect.size.center(Offset.zero);
+    final leaves = bar.itemFrames[item]?.leaving ?? false;
     for (final (id, center) in bar.capsuleItems(item)) {
       final child = ids.indexOf(id);
       final frame = bar.itemFrames[id]!;
-      if (child < 0 || frame.presence <= 0) continue;
+      if (child < 0) continue;
       final at = corner + center;
       final half = context.getChildSize(child)!.center(Offset.zero);
-      context.paintChild(
-        child,
-        opacity: frame.presence,
-        transform: Matrix4.translationValues(at.dx, at.dy, 0)
-          ..rotateZ(frame.rotation)
-          ..scaleByDouble(frame.scale, frame.scale, 1, 1)
-          ..translateByDouble(-half.dx, -half.dy, 0, 1),
-      );
+      // The next page's, which its own bar draws.
+      if (zooms && leaves && !frame.leaving && !capsule.leaving) continue;
+      if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
+        final corner = at - half;
+        context.paintChild(
+          child,
+          transform: Matrix4.translationValues(corner.dx, corner.dy, 0),
+        );
+      } else if (frame.presence > 0) {
+        context.paintChild(
+          child,
+          opacity: frame.presence,
+          transform: Matrix4.translationValues(at.dx, at.dy, 0)
+            ..rotateZ(frame.rotation)
+            ..scaleByDouble(frame.scale, frame.scale, 1, 1)
+            ..translateByDouble(-half.dx, -half.dy, 0, 1),
+        );
+      }
     }
   }
 

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show ClipRRectLayer;
+import 'package:flutter/rendering.dart'
+    show AnnotatedRegionLayer, ClipRRectLayer, Layer, OpacityLayer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -737,6 +739,110 @@ void _cases() {
     await tester.settleMotion();
     expect(link.isHidden, isFalse);
     expect(capsules().single, rectMoreOrLessEquals(capsule, epsilon: 0.01));
+  });
+
+  testWidgets("a page carries the bar button it grows out of whole, whatever "
+      "the page's own bar shows", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    // How much of the button's glyph shows in each frame, as it goes and as it
+    // comes back.
+    Future<List<double>> shown({required bool withBar}) async {
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      const icon = AnnotatedRegion<String>(
+        value: 'new',
+        child: SizedBox.square(
+          dimension: 22,
+          child: ColoredBox(color: Color(0xFF3478F6)),
+        ),
+      );
+      await tester.pumpWidget(
+        WidgetsApp(
+          key: UniqueKey(),
+          navigatorKey: navigator,
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) =>
+              GlassScope(renderer: _renderer, child: child!),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Notes'),
+              trailing: [
+                GlassBarItem(
+                  key: const ValueKey('new'),
+                  icon: icon,
+                  semanticLabel: 'New',
+                  zoomSource: link,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double glyph() {
+        var most = 0.0;
+        for (final region
+            in tester.layers.whereType<AnnotatedRegionLayer<String>>()) {
+          var opacity = 1.0;
+          for (Layer? at = region; at != null; at = at.parent) {
+            if (at is OpacityLayer) opacity *= at.alpha! / 255;
+          }
+          most = math.max(most, opacity);
+        }
+        return most;
+      }
+
+      final frames = <double>[];
+      Future<void> watch() async {
+        for (var frame = 0; frame < 24; frame++) {
+          await tester.pump(glassPumpStep);
+          frames.add(glyph());
+        }
+        await tester.settleMotion();
+      }
+
+      expect(glyph(), 1);
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (_) => withBar
+              ? GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    title: const Text('Note'),
+                    trailing: [
+                      GlassBarItem(
+                        icon: const SizedBox.square(dimension: 22),
+                        semanticLabel: 'Share',
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                  child: const SizedBox.expand(),
+                )
+              : const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      );
+      await watch();
+      navigator.currentState!.pop();
+      await watch();
+      return frames;
+    }
+
+    final alone = await shown(withBar: false);
+    expect(alone.first, greaterThan(0.9));
+    expect(alone.last, greaterThan(0.9));
+    final frames = await shown(withBar: true);
+    for (final (frame, opacity) in frames.indexed) {
+      expect(
+        opacity,
+        moreOrLessEquals(alone[frame], epsilon: 0.02),
+        reason: 'frame $frame',
+      );
+    }
   });
 
   Route<void> listRoute(
