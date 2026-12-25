@@ -19,7 +19,12 @@ void main() {
   late ValueNotifier<_Row> row;
   late Map<String, GlassIslandController> controllers;
 
-  Future<GlassContinuityProbe> pumpRow(WidgetTester tester, _Row from) async {
+  // With [named] islands one that comes grows out of its neighbour.
+  Future<GlassContinuityProbe> pumpRow(
+    WidgetTester tester,
+    _Row from, {
+    bool named = false,
+  }) async {
     row = ValueNotifier(from);
     addTearDown(row.dispose);
     controllers = {for (final id in _ids) id: GlassIslandController()};
@@ -39,9 +44,14 @@ void main() {
                       Padding(
                         key: ValueKey(id),
                         padding: EdgeInsets.only(
-                          left: id != 'a' && row[id] != row['a'] ? 30 : 0,
+                          left: id == 'a' || row[id] == row['a']
+                              ? 0
+                              : named
+                              ? 8
+                              : 30,
                         ),
                         child: GlassIsland(
+                          id: named ? id : null,
                           controller: controllers[id],
                           union: row[id],
                           interactive: true,
@@ -161,6 +171,27 @@ void main() {
     expect(liftOf('c'), greaterThan(1.05));
     await finger.up();
     await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  // The union is home from the press before what it took off the island is.
+  testWidgets('nor where one still on its way in comes into a union that was '
+      'just let go of', (tester) async {
+    final probe = await pumpRow(
+      tester,
+      const {'a': 'u', 'b': 'u'},
+      named: true,
+    );
+    final finger = await tester.startGesture(tester.getCenter(find.text('a')));
+    await probe.pump(6);
+    await finger.up();
+    await probe.pump(20);
+    withGlassContainerAnimation(
+      () => row.value = const {'a': 'u', 'b': 'u', 'c': null},
+    );
+    await probe.pump(9);
+    withGlassContainerAnimation(() => row.value = _whole);
+    await probe.pump(120);
     expect(probe.takeJumps(), isEmpty);
   });
 }

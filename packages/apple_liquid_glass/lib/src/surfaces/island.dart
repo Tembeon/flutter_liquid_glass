@@ -3236,12 +3236,13 @@ class _GlassContainerState()
         members.keys.any((member) => wasIn[member] != slot) &&
         _change().animation != null;
     for (final MapEntry(key: member, value: rect) in members.entries) {
-      final box = rect.size;
+      // As layout has it: the glass may still be on its flight into it.
+      final box = member._motion.size;
       final _Lift? lift;
       if (press.isAtRest || center == null) {
         lift = null;
       } else {
-        final anchor = center - rect.topLeft;
+        final anchor = center - rect.topLeft + member._shownFrom;
         final GlassPressMotion(:scaleX, :scaleY, :lean) = press;
         lift = (
           box: box,
@@ -3252,7 +3253,7 @@ class _GlassContainerState()
       }
       final from = wasIn[member];
       if (from == slot) {
-        member._liftBy(lift);
+        member._liftBy(lift, box: box);
       } else if (animated && (from != null || _hadGlass(member))) {
         member._turnLift(
           lift,
@@ -3263,7 +3264,7 @@ class _GlassContainerState()
       } else {
         member
           .._dropLift()
-          .._liftBy(lift);
+          .._liftBy(lift, box: box);
       }
     }
   }
@@ -5063,7 +5064,17 @@ class _GlassIslandState() extends State<GlassIsland> {
   late var _follow = [FollowInteraction(_controller.press)];
   late final _ownPress = _BodyPress(_motion.press, _place);
 
-  void _liftBy(_Lift? lift) {
+  // The press on the union lifts the island by [lift] in its [box], and what is
+  // left of the lift before that is in the same box, whatever layout made of it
+  // since.
+  void _liftBy(_Lift? lift, {required Size box}) {
+    if (_lost.value case final lost? when lost.box != box) {
+      final (:move, :scaleX, :scaleY, box: _) = lost;
+      _lost.write(
+        _clock.now,
+        (box: box, move: move, scaleX: scaleX, scaleY: scaleY),
+      );
+    }
     if (lift == _unionLift.value) return;
     _unionLift.write(_clock.now, lift);
   }
@@ -5092,14 +5103,14 @@ class _GlassIslandState() extends State<GlassIsland> {
       ));
       _motion.lostLift.lose(_clock.now, size);
     }
-    _liftBy(lift);
+    _liftBy(lift, box: box);
   }
 
   // The island is in no union: its glass, and its content with it, go on from
   // where they were drawn.
   void _dropLift() {
     if (_lost.value != null) _lost.write(_clock.now, null);
-    _liftBy(null);
+    _liftBy(null, box: Size.zero);
   }
 
   _BodyPress get _bodyPress =>
@@ -5414,6 +5425,12 @@ class _GlassIslandState() extends State<GlassIsland> {
     }
     return MatrixUtils.transformRect(box.getTransformTo(host), flown);
   }
+
+  // Where in the island's box the glass [_shownRectIn] tells of starts.
+  Offset get _shownFrom =>
+      ((_motion.flies ? _motion.placed : null) ??
+              _part.bodyIn(Offset.zero & _motion.size))
+          .topLeft;
 
   // Ends the flight the identity was on as the island goes on out of a union,
   // whose body was drawn in its place: the glass grows from there, and a flight
