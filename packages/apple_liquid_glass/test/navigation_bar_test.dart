@@ -637,7 +637,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.settleMotion();
       final read = find.semantics.byLabel(text).evaluate().isNotEmpty;
       final layout = find.ancestor(
         of: find.text(text),

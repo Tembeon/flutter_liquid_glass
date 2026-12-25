@@ -83,7 +83,10 @@ final class GlassInlineTitle._(final GlassPageBarLink _link) {
 
   /// The room of the title takes it from this layout on, or no longer does.
   void fits({required bool fits}) {
-    final on = _given?.at == _link.host._now ? _given?.on : null;
+    final now = _link.host._now;
+    // One that says something else now was not there to go.
+    final said = _says?.text == _link._declaration?.title && _says?.at != now;
+    final on = said && _given?.at == now ? _given?.on : null;
     _goes = !fits && on != null;
     _turn = (shown: fits, on: on);
     _bar._items?.scheduleResolve();
