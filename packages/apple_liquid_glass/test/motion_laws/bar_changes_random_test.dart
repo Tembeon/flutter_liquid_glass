@@ -1,0 +1,163 @@
+// The changes of a bar's items on random bars, each come in the middle of the
+// ones before it: nothing the bar draws jumps, whatever the items, their
+// capsules and the moments they change at.
+//
+// BarTransition.toolbarPop is left out, whose items show at once as iOS's do.
+// So are cross-fades among other changes: an item that was going on a shorter
+// way as one came may go with a part of its fade left.
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/bar_capsules.dart';
+
+const _seeds = int.fromEnvironment('SEEDS', defaultValue: 400);
+const _from = int.fromEnvironment('FROM');
+
+const _step = 1 / 240;
+
+// The most an item may change within a step: what the springs of a change
+// give it at their fastest, and half as much again.
+const _presence = 0.12;
+const _distance = 16.0;
+
+/// Up to two capsules of [segment] from its side inwards, 12 apart, of one or
+/// two of [names] each.
+List<GlassBarCapsuleLayout> _side(
+  math.Random random,
+  String segment,
+  List<String> names,
+) {
+  final free = [...names]..shuffle(random);
+  final out = <GlassBarCapsuleLayout>[];
+  var at = 16.0;
+  final count = random.nextInt(3);
+  for (var place = 0; place < count && free.isNotEmpty; place++) {
+    final items = [
+      for (var i = 0; i < 1 + random.nextInt(2) && free.isNotEmpty; i++)
+        free.removeLast(),
+    ];
+    final width = 48.0 * items.length;
+    final start = segment == leading ? at : 402 - at - width;
+    final anonymous = random.nextBool();
+    out.add(
+      capsule(
+        anonymous ? (segment, place) : items.first,
+        segment,
+        start + width / 2,
+        width,
+        24,
+        items,
+        h: 48,
+        anonymous: anonymous,
+      ),
+    );
+    at += width + 12;
+  }
+  return out;
+}
+
+/// The jumps of one bar whose items change six times over under
+/// [transitions].
+List<String> _jumps(int seed, Map<String, BarTransition> transitions) {
+  final random = math.Random(seed);
+  final reduced = random.nextInt(3) == 0;
+  final motion = BarItemMotion()..traits = MotionTraits(reduceMotion: reduced);
+  List<GlassBarCapsuleLayout> bar() => [
+    ..._side(random, leading, const ['back', 'edit', 'menu']),
+    ..._side(random, trailing, const ['add', 'done', 'more', 'share']),
+  ];
+  String said(List<GlassBarCapsuleLayout> bar) =>
+      '${[
+        for (final c in bar) '${c.id}${[for (final i in c.items) i.id]}',
+      ]}';
+  Map<Object, BarItemFrame> drawn() => {
+    for (final frame in motion.items)
+      if (frame.presence > 0) frame.id: frame,
+  };
+
+  final jumps = <String>[];
+  final first = bar();
+  final changes = ['from ${said(first)}'];
+  motion.setLayout(0, first);
+  var t = 0.0;
+  var before = drawn();
+  void look() {
+    void jump(Object id, String how) => jumps.add(
+      'seed $seed${reduced ? ' under Reduce Motion' : ''}, $id at '
+      '${t.toStringAsFixed(3)}: $how, ${changes.join(', ')}',
+    );
+    final now = drawn();
+    for (final id in {...before.keys, ...now.keys}) {
+      final was = before[id];
+      final frame = now[id];
+      final from = was?.presence ?? 0;
+      final to = frame?.presence ?? 0;
+      if ((to - from).abs() > _presence) jump(id, 'shown $from to $to');
+      if (was == null || frame == null || math.min(from, to) < 0.05) continue;
+      final by = (frame.center - was.center).distance;
+      if (by > _distance) jump(id, 'moved by $by');
+    }
+    before = now;
+  }
+
+  for (var n = 0; n < 6; n++) {
+    final name = transitions.keys.elementAt(
+      random.nextInt(transitions.length),
+    );
+    final next = bar();
+    changes.add('$name at ${t.toStringAsFixed(3)} to ${said(next)}');
+    motion.setLayout(t, next, transition: transitions[name]);
+    look();
+    // Mostly a few frames, now and then to the end.
+    final steps = random.nextInt(4) == 0
+        ? 240
+        : 1 + random.nextInt(random.nextBool() ? 12 : 90);
+    for (var i = 0; i < steps; i++) {
+      t += _step;
+      motion.advance(t);
+      look();
+    }
+  }
+  t += 5;
+  motion.advance(t);
+  if (!motion.isSettled) jumps.add('seed $seed never rests');
+  return jumps;
+}
+
+void main() {
+  for (final (name, transitions) in [
+    (
+      'as a page changes its items and pages come and go',
+      {
+        'standard': BarTransition.standard,
+        'navigation': BarTransition.navigation,
+      },
+    ),
+    (
+      'with searches and zooms among the changes',
+      {
+        'standard': BarTransition.standard,
+        'navigation': BarTransition.navigation,
+        'zoom': BarTransition.zoom,
+        'search': BarTransition.search,
+      },
+    ),
+    ('as pages cross-fade', {'crossFade': BarTransition.crossFade}),
+  ]) {
+    test(
+      'no item of a bar jumps however soon the next change comes, $name',
+      () {
+        final jumps = [
+          for (var seed = _from; seed < _from + _seeds; seed++)
+            ..._jumps(seed, transitions),
+        ];
+        expect(jumps, isEmpty, reason: jumps.join('\n'));
+      },
+    );
+  }
+}
