@@ -183,15 +183,23 @@ final class _CardStack(final MenuMotion _motion) {
           chevronTurn: card.backing
               ? Ramp.fraction(c, tuning.cardChevronBack * from, from)
               : Ramp.fraction(c, 0, tuning.cardChevronTurn),
-          closeOpacity: i == count
-              ? _motion._cardFade.at(_motion._cardFadeProgress(t))
-              : 1,
+          closeOpacity: i == count ? _closeOpacity(card, t) : 1,
           backing: card.backing,
           source: card.source,
         ),
       );
     }
     return result;
+  }
+
+  // How much of the top [card] shows at [t] as the menu closes. One on its way
+  // back into its row comes to what the row shows by then, which takes its
+  // title over.
+  double _closeOpacity(_Card card, double t) {
+    final fade = _motion._cardFade.at(_motion._cardFadeProgress(t));
+    if (!card.backing || _motion._phase != _Phase.closing) return fade;
+    final row = _motion._contentOpacityAt(t);
+    return row + (fade - row) * card.progress.valueAt(t).clamp(0.0, 1.0);
   }
 
   static Rect? _header(MenuLayout layout) {

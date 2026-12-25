@@ -419,6 +419,42 @@ void main() {
       }
     });
   });
+  test('a card on its way back into its row as the menu closes hands its title '
+      'over at the strength the row has', () {
+    for (var frames = 0; frames < 24; frames++) {
+      final motion = _motion(_sub)
+        ..open(0, sourceScale: 1)
+        ..advance(1);
+      motion
+        ..openCard(
+          1,
+          motion.layout.targets.indexWhere(
+            (target) => target.kind == MenuTargetKind.submenu,
+          ),
+        )
+        ..advance(2)
+        ..back(2);
+      var t = 2 + frames / 60;
+      motion
+        ..advance(t)
+        ..close(t);
+      double title() => switch (motion.cards) {
+        [_, final card] => card.closeOpacity,
+        _ => motion.contentOpacity,
+      };
+      final steps = <double>[];
+      for (var i = 0; i < 60; i++) {
+        final last = title();
+        motion.advance(t += 1 / 60);
+        steps.add((title() - last).abs());
+      }
+      expect(
+        steps.reduce(math.max),
+        lessThan(0.22),
+        reason: 'closed after $frames frames: $steps',
+      );
+    }
+  });
   group('touches around a submenu, as on an iPhone 16 Pro', () {
     MenuMotion opened() {
       final motion = _motion([
