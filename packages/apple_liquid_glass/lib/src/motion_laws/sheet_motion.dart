@@ -899,9 +899,10 @@ final class SheetMotion extends Motion
   /// and the change of detent on the sheet's own spring: the sheet has the room
   /// it needs over the keyboard in every frame, and a medium one does not jump
   /// to its largest detent in the first (by 173 points on an iPhone). NEAR,
-  /// ours: UIKit always announces its keyboard. Any other change moves it on
-  /// its own spring, a form sheet's card included; the first layout puts it in
-  /// place at once.
+  /// ours: UIKit always announces its keyboard. So does a window that changes
+  /// its size: a large sheet stays below its top in every frame, as the page
+  /// under it stays in it. Any other change moves it on its own spring, a form
+  /// sheet's card included; the first layout puts it in place at once.
   void layout(
     double t,
     SheetLayout layout, {
@@ -928,7 +929,8 @@ final class SheetMotion extends Motion
     _attached = layout.edgeAttached;
     final lift = _attached ? 0.0 : layout.padding.bottom;
     final keyboardMoved = last != null && layout.keyboard != last.keyboard;
-    if (last == null || (keyboardMoved && !keyboardSprings)) {
+    final resized = last != null && layout.size != last.size;
+    if (last == null || resized || (keyboardMoved && !keyboardSprings)) {
       _bottomLift.snap(t, lift);
     } else if (lift != _bottomLift.target) {
       _bottomLift.retarget(
@@ -975,8 +977,8 @@ final class SheetMotion extends Motion
       // Under a finger the detent only takes its place among the new heights:
       // the release tells a change from it.
       index: raised != last.raised || !raised && isDragging ? index : null,
-      keyboardSprings: keyboardMoved && keyboardSprings,
-      atOnce: keyboardMoved && !keyboardSprings,
+      keyboardSprings: !resized && keyboardMoved && keyboardSprings,
+      atOnce: resized || keyboardMoved && !keyboardSprings,
       least: raised
           ? heights[order.indexOf(
                   math.max(0, layout.detents.indexOf(layout.selected)),

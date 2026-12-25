@@ -1901,6 +1901,51 @@ void main() {
     }
   });
 
+  testWidgets('a large sheet keeps its top below that of a window that is '
+      'resized, at once or as a hand drags its edge', (tester) async {
+    final sheet = GlassSheetController();
+    addTearDown(sheet.dispose);
+    void resize(double height) => GlassTestWindow(
+      'w',
+      size: Size(402, height),
+      padding: const EdgeInsets.only(top: 24, bottom: 20),
+    ).apply(tester);
+    resize(874);
+    final page = GlobalKey();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: SizedBox.expand(key: page),
+      ),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: page.currentContext!,
+        controller: sheet,
+        detents: const [GlassSheetDetent.large],
+        builder: (_) => const SizedBox.expand(),
+      ),
+    );
+    await tester.settleMotion();
+    final top = sheet.rect.value!.top;
+    expect(top, 24);
+    for (final heights in [
+      [for (var i = 1; i <= 30; i++) 874 - 9.0 * i],
+      [874.0, 604.0, 874.0],
+    ]) {
+      for (final height in heights) {
+        resize(height);
+        for (var i = 0; i < 2; i++) {
+          await tester.pump(glassPumpStep);
+          expect(sheet.rect.value!.top, moreOrLessEquals(top, epsilon: 0.5));
+          expect(
+            sheet.rect.value!.bottom,
+            moreOrLessEquals(height, epsilon: 0.5),
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('a sheet at a capsule goes on to its large detent as a keyboard '
       'comes up', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
