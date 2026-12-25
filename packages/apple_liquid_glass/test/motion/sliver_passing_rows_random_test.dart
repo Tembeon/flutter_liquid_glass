@@ -7,17 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fixtures/frames.dart';
 
 // Changes far longer than the view, one into the other, in lists that scroll,
-// turn and are touched meanwhile, with and without Reduce Motion. At rest the
-// rows follow each other as the app has them, none is left over from a change,
-// and those the app keeps alive never went.
+// turn, are touched and get higher rows meanwhile, with and without Reduce
+// Motion. At rest the rows follow each other as the app has them, none is left
+// over from a change, and those the app keeps alive never went.
 //
 // More of them: --dart-define=SEEDS=400 --dart-define=FROM=1000
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 30);
 const _from = int.fromEnvironment('FROM');
 const _spring = Spring.response(0.4);
-
-double _extentOf(int id) => 40 + id % 5 * 6;
 
 void main() {
   for (var seed = _from; seed < _from + _seeds; seed++) {
@@ -35,6 +33,7 @@ Future<void> _run(WidgetTester tester, int seed) async {
   final rows = _Rows();
   // How long the view is, and how wide.
   var (view, across) = (400.0, 400.0);
+  var scale = 1.0;
   var isReduced = random.nextInt(3) == 0;
   final after = random.nextBool() ? 10.0 : 500.0;
   var ids = [for (var i = 0; i < 80; i++) i];
@@ -62,7 +61,7 @@ Future<void> _run(WidgetTester tester, int seed) async {
                     SliverMotionList<int>(
                       ids: ids,
                       itemBuilder: (_, id) =>
-                          _Row(id, rows: rows, key: ValueKey(id)),
+                          _Row(id, rows: rows, scale: scale, key: ValueKey(id)),
                     ),
                     SliverToBoxAdapter(
                       child: SizedBox.square(dimension: after),
@@ -173,6 +172,10 @@ Future<void> _run(WidgetTester tester, int seed) async {
       await pumpFrames(tester, random.nextInt(4));
     }
     if (random.nextInt(4) == 0) {
+      set(() => scale = const [0.6, 1.0, 2.0][random.nextInt(3)]);
+      await pumpFrames(tester, random.nextInt(4));
+    }
+    if (random.nextInt(4) == 0) {
       set(() => isReduced = !isReduced);
       await pumpFrames(tester, random.nextInt(2));
     }
@@ -229,8 +232,12 @@ class _Rows() {
   }
 }
 
-class const _Row(final int id, {required final _Rows rows, super.key})
-    extends StatefulWidget {
+class const _Row(
+  final int id, {
+  required final _Rows rows,
+  required final double scale,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
 }
@@ -261,7 +268,9 @@ class _RowState() extends State<_Row> with AutomaticKeepAliveClientMixin {
     super.build(context);
     return Semantics(
       label: 'row ${widget.id}',
-      child: SizedBox.square(dimension: _extentOf(widget.id)),
+      child: SizedBox.square(
+        dimension: (40 + widget.id % 5 * 6) * widget.scale,
+      ),
     );
   }
 }

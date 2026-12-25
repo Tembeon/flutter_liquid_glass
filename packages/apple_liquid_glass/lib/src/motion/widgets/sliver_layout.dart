@@ -418,14 +418,8 @@ class _SliverMotionListState<T extends Object>()
     for (final id in motion.ids.toList()) {
       if (!rects.containsKey(id) && !leaving.contains(id)) motion.forget(id);
     }
+    if (!moves) _aimPassing(host, rects, laid);
     _takeBack(host, rects);
-    if (!moves) {
-      for (final row in host._list.passing) {
-        if (rects[row.id] case final to?) {
-          motion.aim(motion.clock.now, row.id, to);
-        }
-      }
-    }
     _seat(host, laid);
     place(host, rects, arrived: _arrived, still: widget.still);
     _arrived = const {};
@@ -443,11 +437,48 @@ class _SliverMotionListState<T extends Object>()
       if (now == null || motion.hostLaidOut(row.id) == null) continue;
       if (!host.showsOnItsWay(row)) {
         motion.forget(row.id);
-      } else if (!moves) {
-        motion.aim(motion.clock.now, row.id, now);
       }
     }
     back.clear();
+  }
+
+  // A layout that animates nothing, as the list scrolls or its rows are made
+  // higher at once: a row that is or was on its way out of the view goes on to
+  // where it goes now. Where the others stand elsewhere at once it does too, as
+  // the nearest of them, and does not come over them.
+  void _aimPassing(
+    _RenderSliverHost host,
+    Map<Object, Rect> rects,
+    Map<Object, Rect> laid,
+  ) {
+    final list = host._list;
+    final going = {...list.passing, ...list.back};
+    if (going.isEmpty) return;
+    final sliver = host.constraints;
+    final own = {for (final row in going) row.id};
+    // The others that the last layout placed too.
+    final others = [
+      for (final id in laid.keys)
+        if (!own.contains(id) && motion.hostLaidOut(id) != null) id,
+    ]..sort((a, b) => _indexOf[a]!.compareTo(_indexOf[b]!));
+    final t = motion.clock.now;
+    for (final row in going) {
+      final (to, was) = (rects[row.id], motion.hostLaidOut(row.id));
+      if (to == null || was == null) continue;
+      final at = _indexOf[row.id]!;
+      final before = others.reversed
+          .where((id) => _indexOf[id]! < at)
+          .firstOrNull;
+      if (before ?? others.firstOrNull case final beside?) {
+        double edgeOf(Rect rect) =>
+            before != null ? sliver.along(rect).$2 : sliver.along(rect).$1;
+        final by = edgeOf(laid[beside]!) - edgeOf(motion.hostLaidOut(beside)!);
+        if (by.abs() > precisionErrorTolerance) {
+          motion.refit(t, row.id, was.shift(sliver.offsetOf(by)));
+        }
+      }
+      motion.aim(t, row.id, to);
+    }
   }
 
   // The list lays out only what shows, so a row that comes into view with a

@@ -110,6 +110,35 @@ void main() {
     expect(await framesDrawn(tester), 0);
   });
 
+  testWidgets('a row on its way out jumps along as the others do', (
+    tester,
+  ) async {
+    var height = _extent;
+    late StateSetter grow;
+    await pumpList(
+      tester,
+      row: (id) => id == 0
+          ? StatefulBuilder(
+              builder: (_, s) {
+                grow = s;
+                return SizedBox(height: height);
+              },
+            )
+          : null,
+    );
+    change(_moreAbove);
+    await pumpFrames(tester, 4);
+    final before = tops(tester);
+    expect(before, containsPair(2, greaterThan(2 * _extent)));
+    grow(() => height = _extent + 70);
+    await tester.pump();
+    final after = tops(tester);
+    for (final MapEntry(key: id, value: top) in before.entries) {
+      if (top + 70 > _view) continue;
+      expect(after[id], closeTo(top + 70, 0.01), reason: 'row $id');
+    }
+  });
+
   testWidgets('a jump to where a row goes finds all of them in place', (
     tester,
   ) async {
