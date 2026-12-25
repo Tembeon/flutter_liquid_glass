@@ -285,6 +285,16 @@ final class MatchMembership._(
   /// corners moves it.
   void stir() => _entry.stir();
 
+  /// Ends the flight of the identity to this participant where it is, in the
+  /// frame's resolve phase.
+  ///
+  /// For a participant that goes on by a motion of its own from there, as an
+  /// island does out of the body of a union that ends. The identity is
+  /// presented at the participant's own place from then on.
+  void land() {
+    if (flies) _entry._land();
+  }
+
   /// Where the identity is presented in this participant, in global
   /// coordinates, or null at its own place.
   SourceGeometry? get presented => _entry.presented(_participant);

@@ -2400,6 +2400,52 @@ void main() {
     });
   }
 
+  testWidgets('islands on their way in go on from the glass of a union that '
+      'ends', (tester) async {
+    final row = ValueNotifier((ids: ['c'], united: false));
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: row,
+              builder: (_, row, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  for (final id in row.ids)
+                    GlassIsland(
+                      key: ValueKey(id),
+                      id: id,
+                      union: row.united && id != 'c' ? 'both' : null,
+                      child: SizedBox(
+                        width: 60,
+                        height: 48,
+                        child: Center(child: Text(id)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final (ids, united, frames) in const [
+      (['a', 'c'], false, 14),
+      (['a', 'b', 'c'], false, 3),
+      (['a', 'b', 'c'], true, 6),
+      (['a', 'b', 'c'], false, 90),
+    ]) {
+      row.value = (ids: ids, united: united);
+      await _frames(tester, probe, frames);
+    }
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the content of a member that leaves its union goes on from '
       'where it is drawn', (tester) async {
     final column = ValueNotifier((ids: const ['a', 'c', 'd'], wide: false));

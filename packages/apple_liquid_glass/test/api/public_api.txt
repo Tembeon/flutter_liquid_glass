@@ -8792,6 +8792,7 @@ final class MatchMembership
   Iterable<MotionClock> get drawnClocks
   bool get flies
   bool get hidden
+  void land()
   void leave()
   double get opacity
   SourceGeometry? get presented

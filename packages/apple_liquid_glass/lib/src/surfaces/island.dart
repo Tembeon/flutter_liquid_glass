@@ -2907,7 +2907,6 @@ class _GlassContainerState()
     for (final member in drawn[union]?.keys ?? const <_GlassIslandState>[])
       if (_islands.contains(member) &&
           member._union == null &&
-          !member._motion.flies &&
           _frame.last.had(member))
         member,
   ];
@@ -2955,6 +2954,7 @@ class _GlassContainerState()
     for (final MapEntry(key: member, value: part) in parts.entries) {
       final rest = member._rectIn(host);
       if (rest == null) continue;
+      member._landIn();
       var Rect(:left, :top, :right, :bottom) = body;
       for (final other in parts.values) {
         if (other == part) continue;
@@ -3249,6 +3249,7 @@ class _GlassContainerState()
     if (host == null || box is! RenderBox || !box.hasSize) return;
     final rest = island._rectIn(host);
     if (rest == null) return;
+    island._landIn();
     final now = _clock.now;
     // The body never came: it goes on in the glass it stood in for it.
     if (_standingOf(island)?.motion case final standing?) {
@@ -5331,6 +5332,15 @@ class _GlassIslandState() extends State<GlassIsland> {
       return _restRectIn(host);
     }
     return MatrixUtils.transformRect(box.getTransformTo(host), flown);
+  }
+
+  // Ends the flight the identity was on as the island goes on out of a union,
+  // whose body was drawn in its place: the glass grows from there, and a flight
+  // would have it where it was itself.
+  void _landIn() {
+    if (!_motion.flies) return;
+    _participant.membership?.land();
+    _motion.place(null);
   }
 
   // [rect], where the island's box is in [host]'s coordinates now, as the
