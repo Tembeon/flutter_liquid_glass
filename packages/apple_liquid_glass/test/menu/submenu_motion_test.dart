@@ -455,6 +455,49 @@ void main() {
       );
     }
   });
+  for (final (name, rows) in [('tall', 9), ('wide', 1)]) {
+    test(
+      'a submenu opened and sent back while its $name menu still opens keeps '
+      'the rows on their way',
+      () {
+        for (var frames = 1; frames < 30; frames++) {
+          double steps({required bool card}) {
+            final motion = _motion([
+              const GlassSubmenu(
+                title: 'More',
+                children: [GlassMenuItem(title: 'Inner')],
+              ),
+              for (var i = 1; i < rows; i++) GlassMenuItem(title: 'Row $i'),
+            ])..open(0, sourceScale: 1);
+            var most = 0.0;
+            for (var i = 1; i < 60; i++) {
+              final t = i / 60;
+              motion.advance(t);
+              final before = motion.contentRect;
+              if (card && i == frames) {
+                motion.openCard(t, 0);
+                expect(motion.cards, hasLength(2));
+              }
+              if (card && i == frames + 5) motion.back(t);
+              motion.advance(t + 1e-6);
+              most = math.max(
+                most,
+                (motion.contentRect.top - before.top).abs(),
+              );
+            }
+            return most;
+          }
+
+          expect(
+            steps(card: true),
+            lessThan(steps(card: false) + 0.01),
+            reason: 'opened after $frames frames',
+          );
+        }
+      },
+    );
+  }
+
   group('rows that come while a submenu is open', () {
     List<GlassMenuEntry> entries({int rows = 3, int inner = 9}) => [
       GlassSubmenu(
