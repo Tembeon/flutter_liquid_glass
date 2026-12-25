@@ -678,7 +678,11 @@ class _GlassAlertState<T extends Object>()
           both
               ? TextStyle(
                   height: _AlertLook.messageHeight,
-                  color: colors.secondaryLabel,
+                  // NEAR, ours: iOS keeps its secondary label, too faint over
+                  // what the card lets through for who asked for contrast.
+                  color: GlassTraitsInternal.appearanceAt(context).highContrast
+                      ? label
+                      : colors.secondaryLabel,
                 )
               : TextStyle(height: GlassTextRole.body.height, color: label),
           _look.messageTextStyle,

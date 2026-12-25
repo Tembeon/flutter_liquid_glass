@@ -7,8 +7,10 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -1102,6 +1104,9 @@ class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
 ///  * [GlassToaster], which holds the toast.
 class const GlassToastAction({
   /// The button's label, or the whole action without an [onPressed].
+  ///
+  /// The label takes the theme's tint, and the label color under Increase
+  /// Contrast.
   required final Widget child,
 
   /// Called once the button was pressed and the toast is dismissed; null for
@@ -1153,7 +1158,22 @@ class _GlassToastActionState() extends State<GlassToastAction> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.onPressed == null
-      ? widget.child
-      : GlassButton.plain(onPressed: _press, child: widget.child);
+  Widget build(BuildContext context) {
+    if (widget.onPressed == null) return widget.child;
+    // NEAR, ours: a toast's glass lets through what lies under it, and a tint
+    // over that keeps too little contrast for who asked for more. A look the
+    // theme gives its buttons stays.
+    final plain =
+        !GlassTraitsInternal.appearanceAt(context).highContrast ||
+        GlassTheme.styleOf<GlassButtonStyle>(context)?.foregroundColor != null;
+    return GlassButton.plain(
+      onPressed: _press,
+      style: plain
+          ? null
+          : GlassButton.styleFrom(
+              foregroundColor: GlassTheme.colorsOf(context).label,
+            ),
+      child: widget.child,
+    );
+  }
 }

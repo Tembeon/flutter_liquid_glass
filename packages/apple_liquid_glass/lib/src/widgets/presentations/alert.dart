@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
@@ -142,8 +143,8 @@ final class const GlassAlertStyle({
   final TextStyle? titleTextStyle,
 
   /// The message, over the theme's subheadline style, 15 points in
-  /// secondaryLabel, under a title, or its body style, 17 points in label,
-  /// without one.
+  /// secondaryLabel, or in label under Increase Contrast, under a title, or its
+  /// body style, 17 points in label, without one.
   final TextStyle? messageTextStyle,
 
   /// The action labels, over the theme's body style, 17 points, in medium.

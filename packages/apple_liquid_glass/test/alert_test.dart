@@ -272,7 +272,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the message under a title is secondaryLabel, 0.8 under '
+  testWidgets('the message under a title is secondaryLabel, and label under '
       'Increase Contrast', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
@@ -296,7 +296,7 @@ void main() {
         const FakeAccessibilityFeatures(highContrast: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pump();
-    expect(message(), isSameColorAs(const Color(0xCC3C3C43)));
+    expect(message(), isSameColorAs(const Color(0xFF000000)));
   });
 
   testWidgets(

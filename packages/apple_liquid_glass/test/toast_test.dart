@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +14,13 @@ import 'presentations/support.dart' show motionOnTestClock, toastWindow;
 const _page = Key('page');
 const _metrics = GlassToastMetrics();
 
-Widget _app({Widget? home, List<String>? log, int? maxShown}) => GlassTestApp(
+Widget _app({
+  Widget? home,
+  List<String>? log,
+  int? maxShown,
+  GlassThemeData theme = const GlassThemeData(),
+}) => GlassTestApp(
+  theme: theme,
   builder: (context, child) => maxShown == null
       ? GlassToaster(child: child!)
       : GlassToaster(maxShown: maxShown, child: child!),
@@ -148,6 +154,51 @@ void main() {
     await tester.pump();
     await _pumpRest(tester);
     expect(toast.isShown, isTrue);
+  });
+
+  testWidgets("an action is in the theme's color, and under Increase Contrast "
+      "in the label's, where a button's style gives it none", (tester) async {
+    Future<Color?> action({
+      bool highContrast = false,
+      GlassThemeData theme = const GlassThemeData(),
+    }) async {
+      toastWindow.apply(tester);
+      motionOnTestClock(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        GlassTraitsOverride(
+          data: GlassTraitsOverrideData(highContrast: highContrast),
+          child: _app(theme: theme),
+        ),
+      );
+      _toast(
+        _context(tester),
+        'Archived',
+        action: (_) =>
+            GlassToastAction(onPressed: () {}, child: const Text('Undo')),
+      );
+      await _pumpRest(tester);
+      return tester
+          .renderObject<RenderParagraph>(find.text('Undo'))
+          .text
+          .style
+          ?.color;
+    }
+
+    const label = Color(0xFF000000);
+    expect(await action(), isNot(isSameColorAs(label)));
+    expect(await action(highContrast: true), isSameColorAs(label));
+    expect(
+      await action(
+        highContrast: true,
+        theme: GlassThemeData(
+          styles: [
+            GlassButton.styleFrom(foregroundColor: const Color(0xFF7A1F5C)),
+          ],
+        ),
+      ),
+      isSameColorAs(const Color(0xFF7A1F5C)),
+    );
   });
 
   testWidgets('an action dismisses its toast and acts, once', (tester) async {
