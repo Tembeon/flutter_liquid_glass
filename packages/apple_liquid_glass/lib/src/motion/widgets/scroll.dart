@@ -87,7 +87,7 @@ final class MotionScroll({
   );
   ScrollPosition? _position;
   double? _glideTarget;
-  ({double pixels, Duration frame})? _glideStart;
+  ({double pixels, double frame})? _glideStart;
   // The sign of the glide's way: null until a step shows it, 0 once the
   // glide has been past an end, where a spring turns it back.
   double? _glideWay;
@@ -140,7 +140,8 @@ final class MotionScroll({
         scroll,
         metrics,
         t,
-        SchedulerBinding.instance.currentSystemFrameTimeStamp,
+        SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds /
+            1e6,
       );
     }
     if (!_same(metrics, this.metrics)) _metrics.write(t, metrics);
@@ -151,7 +152,7 @@ final class MotionScroll({
     ScrollNotification notification,
     ScrollMetrics metrics,
     double t,
-    Duration frame,
+    double frame,
   ) {
     var next = _next(notification, _said);
     if (next == MotionScrollPhase.decelerating &&
@@ -251,11 +252,11 @@ final class MotionScroll({
   // A glide's simulation runs out well within this many seconds.
   static const double _glideHorizon = 10;
 
-  double? _glideFrom(ScrollMetrics metrics, Duration frame) {
+  double? _glideFrom(ScrollMetrics metrics, double frame) {
     final start = _glideStart!;
     final position = _position;
     if (position == null || frame <= start.frame) return null;
-    final seconds = (frame - start.frame).inMicroseconds / 1e6 / timeDilation;
+    final seconds = (frame - start.frame) / timeDilation;
     final velocity = (metrics.pixels - start.pixels) / seconds;
     final glide = position.physics.createBallisticSimulation(metrics, velocity);
     return glide?.x(_glideHorizon) ?? metrics.pixels;
