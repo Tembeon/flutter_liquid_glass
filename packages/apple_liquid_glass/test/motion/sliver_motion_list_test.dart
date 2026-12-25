@@ -49,7 +49,7 @@ class _ListState() extends State<_List> {
               raised: widget.raised,
               lowered: widget.lowered,
               itemBuilder: (context, id) => GestureDetector(
-                key: ValueKey(id as String),
+                key: ValueKey(id),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => taps.add(id),
                 child: Semantics(
@@ -100,6 +100,30 @@ int _paintIndex(Layer layer) {
 }
 
 void main() {
+  testWidgets('the ids give the rows their type, and a row that leaves keeps '
+      'the look it had', (tester) async {
+    Widget list(List<int> ids) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: CustomScrollView(
+        slivers: [
+          SliverMotionList(
+            ids: ids,
+            planner: const LayoutPlanner.flip(animation: Spring.smooth),
+            itemBuilder: (context, id) =>
+                SizedBox(height: 20, child: Text('row ${id.isEven} $id')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(list([1, 2, 3]));
+    expect(find.byType(SliverMotionList<int>), findsOneWidget);
+    await tester.pumpWidget(list([1, 3]));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('row true 2'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('row true 2'), findsNothing);
+  });
+
   testWidgets('a planner that has rows appear brings the rows in view in, '
       'and no row a scroll shows', (tester) async {
     final controller = ScrollController();
@@ -409,7 +433,7 @@ void main() {
   test('a list takes a planner or a motion, not both', () {
     Widget list(LayoutMotion? motion, LayoutPlanner? planner) =>
         SliverMotionList(
-          ids: const [],
+          ids: const <Object>[],
           motion: motion,
           planner: planner,
           itemBuilder: (context, id) => const SizedBox(),
@@ -904,7 +928,7 @@ void main() {
                       SliverMotionList(
                         ids: [for (var i = 100; i < 140; i++) i],
                         itemBuilder: (context, id) =>
-                            SizedBox(key: ValueKey(id), height: 20),
+                            SizedBox(key: ValueKey<Object>(id), height: 20),
                       ),
                     ],
                   );
@@ -1047,7 +1071,7 @@ void main() {
             SliverMotionList(
               ids: ids,
               itemBuilder: (context, id) =>
-                  SizedBox(height: 50, child: Text((id as _Named).name)),
+                  SizedBox(height: 50, child: Text(id.name)),
             ),
           ],
         ),
@@ -1084,7 +1108,7 @@ void main() {
                       sliver: SliverMotionList(
                         ids: ids,
                         itemBuilder: (context, id) =>
-                            SizedBox(key: ValueKey(id as String), height: 20),
+                            SizedBox(key: ValueKey(id), height: 20),
                       ),
                     ),
                   ],
@@ -1176,8 +1200,8 @@ class _EndedState() extends State<_Ended> {
               motion: widget.motion,
               ids: ids,
               itemBuilder: (context, id) => SizedBox(
-                key: ValueKey(id),
-                height: widget.heightOf?.call(id as int) ?? 20,
+                key: ValueKey<Object>(id),
+                height: widget.heightOf?.call(id) ?? 20,
               ),
             ),
             SliverToBoxAdapter(

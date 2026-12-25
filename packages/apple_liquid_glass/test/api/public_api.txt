@@ -10008,10 +10008,10 @@ class SliverJumpList extends SliverList
   const SliverJumpList({required SliverChildDelegate delegate, Key? key})
   overrides: createRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SliverMotionList extends StatefulWidget
+class SliverMotionList<T extends Object> extends StatefulWidget
   const SliverMotionList({
-    required List<Object> ids,
-    required Widget Function(BuildContext, Object) itemBuilder,
+    required List<T> ids,
+    required Widget Function(BuildContext, T) itemBuilder,
     LayoutPlanner? planner,
     LayoutMotion? motion,
     void Function(LayoutChange)? onLayout,
@@ -10023,8 +10023,8 @@ class SliverMotionList extends StatefulWidget
     Key? key,
   })
   final MotionHitPolicy hitPolicy
-  final List<Object> ids
-  final Widget Function(BuildContext, Object) itemBuilder
+  final List<T> ids
+  final Widget Function(BuildContext, T) itemBuilder
   final Set<Object> lowered
   final LayoutMotion? motion
   final void Function(LayoutChange)? onLayout

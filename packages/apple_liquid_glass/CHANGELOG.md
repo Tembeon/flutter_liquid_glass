@@ -43,6 +43,9 @@ Windows and Linux, with fake glass on the web.
   `ScrollHandoffController` hands the finger back.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `SliverMotionList` takes the type of its `ids`, and `itemBuilder` gets an id of
+  it: drop the cast. An empty list written in place names the type,
+  `<Task>[]`, and a test finds the list as `SliverMotionList<Task>`.
 - `GlassLocalizations` has an `openLabel`, "Open", for a screen reader's action
   on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
   have the English word until they override it; ones that extend

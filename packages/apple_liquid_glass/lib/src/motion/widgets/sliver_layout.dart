@@ -75,15 +75,15 @@ import 'package:flutter/widgets.dart';
 ///  * `MotionLayout`, for the children of a box.
 ///  * `LayoutMotion`, the motion underneath.
 ///  * [SliverAnimatedList], the Flutter counterpart.
-class const SliverMotionList({
+class const SliverMotionList<T extends Object>({
   /// The rows' ids, in order: the whole data, built or not.
   ///
   /// Unique, and equal by `==` from build to build. The list keeps a copy to
   /// compare with, so one changed in place animates as a new one does.
-  required final List<Object> ids,
+  required final List<T> ids,
 
   /// Builds the row of an id.
-  required final Widget Function(BuildContext context, Object id) itemBuilder,
+  required final Widget Function(BuildContext context, T id) itemBuilder,
 
   /// How a change animates when the list keeps its own motion,
   /// [LayoutPlanner.flip] when null.
@@ -130,7 +130,7 @@ class const SliverMotionList({
       );
 
   @override
-  State<SliverMotionList> createState() => _SliverMotionListState();
+  State<SliverMotionList<T>> createState() => _SliverMotionListState<T>();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -194,9 +194,9 @@ typedef _RowMade = ({
   MotionSemanticsPolicy semantics,
 });
 
-class _SliverMotionListState()
-    extends State<SliverMotionList>
-    with LayoutMotionOwner<SliverMotionList> {
+class _SliverMotionListState<T extends Object>()
+    extends State<SliverMotionList<T>>
+    with LayoutMotionOwner<SliverMotionList<T>> {
   // The ids of the last build, and what follows from them alone: the rows in
   // order, ghosts included, where each stands and its index for semantics. They
   // are made anew only as the ids or the ghosts change, so a build that changes
@@ -223,7 +223,7 @@ class _SliverMotionListState()
   ValueChanged<LayoutChange>? get onLayout => widget.onLayout;
 
   @override
-  void didUpdateWidget(SliverMotionList oldWidget) {
+  void didUpdateWidget(SliverMotionList<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     motionUpdated(oldWidget.motion);
     if (!identical(oldWidget.motion, widget.motion)) {
@@ -320,7 +320,7 @@ class _SliverMotionListState()
     final ghost = ghosts.contains(id);
     final child = ghost
         ? entry.last ?? const SizedBox.shrink()
-        : entry.last = widget.itemBuilder(context, id);
+        : entry.last = widget.itemBuilder(context, id as T);
     final made = (
       child: child,
       index: semanticIndex,

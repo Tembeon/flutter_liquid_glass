@@ -269,7 +269,7 @@ void main() {
                   itemBuilder: (context, id) => MotionItemSize(
                     child: SizedBox(
                       height: id == 'a' && tall ? 120 : 40,
-                      child: SizedBox.expand(key: Key('$id')),
+                      child: SizedBox.expand(key: Key(id)),
                     ),
                   ),
                 ),

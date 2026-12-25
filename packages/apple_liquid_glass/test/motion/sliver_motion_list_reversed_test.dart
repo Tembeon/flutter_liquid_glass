@@ -57,7 +57,7 @@ class _ListState() extends State<_List> {
                 itemBuilder: (context, id) => GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => taps.add(id),
-                  child: deep(depths[id] ?? 20, key: ValueKey(id as int)),
+                  child: deep(depths[id] ?? 20, key: ValueKey(id)),
                 ),
               ),
               if (widget.beforeCenter)

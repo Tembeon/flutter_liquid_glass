@@ -1639,7 +1639,7 @@ void main() {
     final (layers, nodes, _) = await count(
       SliverMotionList(
         ids: items,
-        itemBuilder: (context, id) => _Card(id as String),
+        itemBuilder: (context, id) => _Card(id),
       ),
     );
     Future<(int, int, int)> drags(int length) => count(
