@@ -1390,6 +1390,36 @@ void main() {
     expect(find.text('closed 1'), findsOneWidget);
   });
 
+  testWidgets('the lifted copy of a row holds its text on the way back to a '
+      'row the window made narrower', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(402, 874);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContextMenu(
+            menuChildren: [GlassMenuItem(title: 'Open', onPressed: () {})],
+            child: GlassListRow(
+              title: const Text('Letter'),
+              subtitle: const Text('Regards from number 2'),
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.longPress(find.text('Letter'));
+    await tester.settleMotion();
+    tester.view.physicalSize = const Size(320, 568);
+    // Each frame of the way: the text turns to two lines in the middle of it.
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(tester.takeException(), isNull, reason: 'frame $frame');
+    }
+  });
+
   testWidgets('the lifted copy of a row whose text its menu changes is as tall '
       'as the row', (tester) async {
     final words = ValueNotifier('One line');

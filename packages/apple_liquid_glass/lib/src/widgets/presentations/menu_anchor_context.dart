@@ -720,6 +720,16 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         Transform(
           alignment: Alignment.topLeft,
           transform: Matrix4.diagonal3Values(scale, scale, 1),
+          // On the way to a view the window made narrower its text may turn to
+          // more lines before the shape is as tall as they are.
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: size.height,
+            maxHeight: math.max(
+              size.height,
+              math.max(_heldSize.height, _liftedHeld.height),
+            ),
+          ),
         ),
       );
     }, child: _committable(widget.child));
