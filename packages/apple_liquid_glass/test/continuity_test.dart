@@ -1921,7 +1921,6 @@ void main() {
       showGlassSheet<void>(
         context: page.currentContext!,
         controller: sheet,
-        detents: const [GlassSheetDetent.large],
         builder: (_) => const SizedBox.expand(),
       ),
     );
