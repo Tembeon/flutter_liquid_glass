@@ -608,8 +608,11 @@ class RenderGlassScrollIndicator({
   void _hear() {
     final position = _positionOf(_controller);
     if (!identical(position, _position)) {
+      final was = _scrolling;
       _position = position;
       _scrolling = position?.isScrollingNotifier.value ?? false;
+      // The end of the scroll is told by the position that has gone.
+      if (was && !_scrolling) _motion.hide(_motion.clock.now);
     }
     motionFollow.hear([
       (_selection, markNeedsPaint),
@@ -651,12 +654,12 @@ class RenderGlassScrollIndicator({
     final scrolling = _position?.isScrollingNotifier.value ?? false;
     if (scrolling == _scrolling) return;
     _scrolling = scrolling;
-    if (!_overflows) return;
     final t = _motion.clock.now;
-    if (scrolling) {
-      _motion.show(t);
-    } else {
-      _motion.flash(t);
+    if (_overflows) {
+      scrolling ? _motion.show(t) : _motion.flash(t);
+    } else if (!scrolling) {
+      // The rows came to fit during the scroll. They may overflow again.
+      _motion.hide(t);
     }
   }
 

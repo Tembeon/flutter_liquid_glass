@@ -43,11 +43,15 @@ Widget _page({
   PreferredSizeWidget? navigationBar,
   Object? flashTrigger,
   int count = 120,
+  Key? key,
 }) => GlassPageScaffold(
   navigationBar: navigationBar,
   child: GlassContentScroll(
     indicatorsFlashTrigger: flashTrigger,
-    child: _rows(controller: controller, count: count),
+    child: KeyedSubtree(
+      key: key,
+      child: _rows(controller: controller, count: count),
+    ),
   ),
 );
 
@@ -185,6 +189,41 @@ void main() {
       expect((controller.offset - left) / by, greaterThan(100));
     }
   });
+
+  for (final (what, change) in <(String, Widget Function(ScrollController))>[
+    (
+      'whose rows fit for a while',
+      (controller) => _page(controller: controller, count: 4),
+    ),
+    (
+      'put in place of another',
+      (controller) => _page(controller: controller, key: const ValueKey(1)),
+    ),
+  ]) {
+    testWidgets('the indicator goes once a scroll ends in a list $what', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(_page(controller: controller)));
+      await tester.settleMotion();
+      final finger = await tester.startGesture(const Offset(200, 600));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(glassPumpStep);
+      }
+      expect(_indicator(tester).motion.opacity, 1);
+      await tester.pumpWidget(_app(change(controller)));
+      await tester.pump(glassPumpStep);
+      await finger.up();
+      await _wait(tester, 1);
+      await tester.pumpWidget(_app(_page(controller: controller)));
+      await _wait(tester, 3);
+      expect(controller.position.maxScrollExtent, greaterThan(0));
+      expect(_indicator(tester).motion.opacity, 0);
+    });
+  }
 
   testWidgets('the indicator fades under a finger that holds it still and '
       'shows again at its first move', (tester) async {
