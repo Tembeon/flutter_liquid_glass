@@ -398,7 +398,6 @@ void main() {
           renderer: GalleryRenderer.flat,
           pose: GalleryPose.halfOpen,
         ),
-        home: GalleryHome(),
       ),
     );
     await tester.settleMotion();
