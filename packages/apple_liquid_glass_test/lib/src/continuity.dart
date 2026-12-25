@@ -291,8 +291,16 @@ final class GlassContinuityProbe(
         if (i < 4 && !(item.shows && was.shows)) continue;
         final speed = step / math.max(frame.time, 1);
         var (around, known) = (0.0, false);
+        final way = valueOf(item) - valueOf(was);
         void near(_Item? a, _Item? b, double time) {
           if (a == null || b == null) return;
+          // What goes there and back in two frames is a flash of both, and
+          // neither step says how the other moves.
+          final next = valueOf(b) - valueOf(a);
+          if (next * way < 0 && next.abs() > still) {
+            known = true;
+            return;
+          }
           // A long frame says how fast it went on the whole, not at its start.
           final d =
               (valueOf(b) - valueOf(a)).abs() /

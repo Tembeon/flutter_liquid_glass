@@ -72,6 +72,28 @@ void main() {
     ]);
   });
 
+  testWidgets('names a flash of one frame, and a place left and taken again', (
+    tester,
+  ) async {
+    final flash = await run(tester, [
+      for (final opacity in [0.3, 0.25, 0.2, 1.0, 0.1, 0.05, 0.05])
+        _label(0, opacity: opacity),
+    ]);
+    expect(flash.map((jump) => (jump.frame, jump.value)), [
+      (3, 'opacity'),
+      (4, 'opacity'),
+    ]);
+    final away = await run(tester, [
+      for (final left in [0.0, 1.0, 2.0, 40.0, 4.0, 5.0, 6.0]) _label(left),
+    ]);
+    expect(away.map((jump) => (jump.frame, jump.value)), [
+      (3, 'left'),
+      (3, 'right'),
+      (4, 'left'),
+      (4, 'right'),
+    ]);
+  });
+
   testWidgets('a path that is the same outline of other curves stands still', (
     tester,
   ) async {

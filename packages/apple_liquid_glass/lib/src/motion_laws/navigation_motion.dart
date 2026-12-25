@@ -399,25 +399,34 @@ extension PageMotionInternal on PageMotion {
 extension PageSlideMotionInternal on PageSlideMotion {
   /// The page comes back at [t] from where [leaving], the slide it went off by,
   /// has it: that one is out at once, and this one, opened but not started,
-  /// goes on from its place as a pop turned round does. False where either
-  /// cross-fades, which is not turned around.
+  /// goes on from its place as a pop turned round does. A cross-fade it takes
+  /// over runs to its end first, which is not turned around.
   bool goOnFrom(PageSlideMotion leaving, double t) {
     leaving.advance(t);
     advance(t);
     if (!awaitsStart ||
         _leavesAfterPush ||
-        crossFades ||
-        leaving._fades ||
         leaving._shown ||
         leaving.awaitsStart) {
       return false;
     }
     _started = true;
-    _slide.snap(t, leaving._slide.valueAt(t));
-    _move(t, 1);
+    if (leaving._fades) {
+      final to = leaving._fade.target;
+      _fades = true;
+      _fadeTo(leaving._fadeAt, leaving._fadeFrom, to);
+      _fadeNext = to == 1 ? null : 1;
+      leaving._fade.snap(t, 0);
+      leaving._fadeNext = null;
+    } else {
+      // Under Reduce Motion too, where a finger let it go.
+      final from = leaving._slide.valueAt(t);
+      _slide.snap(t, from);
+      _slideTo(t, from, 1);
+      leaving._slide.snap(t, 0);
+    }
     leaving
       .._held = false
-      .._slide.snap(t, 0)
       ..changed();
     return true;
   }
@@ -475,6 +484,10 @@ final class PageSlideMotion({
   late final _fade = own(MotionValue<double>(0));
   bool _fades = false;
   double? _fadeNext;
+
+  // When the cross-fade under way began, and from where.
+  double _fadeAt = 0;
+  double _fadeFrom = 0;
   bool _shown = false;
   bool _started = false;
   bool _held = false;
@@ -606,25 +619,29 @@ final class PageSlideMotion({
       }
       _fadeNext = null;
       _fades = true;
-      _fade.snap(t, from);
-      _fade.animate(
-        t,
-        to,
-        animation: NavigationTuning.crossFade,
-      );
+      _fadeTo(t, from, to);
       return;
     }
-    if (_fades) {
-      _fades = false;
-      _slide.snap(t, from);
-    }
-    _let = false;
+    if (_fades) _slide.snap(t, from);
+    _slideTo(t, from, to);
+  }
+
+  void _slideTo(double t, double from, double to) {
+    _fades = _let = false;
     if (_animationTo(to) case final animation?) {
       _slide.animate(t, to, animation: animation);
       return;
     }
     _slide.setVelocity(t, NavigationTuning.pushVelocity * (to - from));
     _slide.retarget(t, to, spring: NavigationTuning.pushSpring);
+  }
+
+  void _fadeTo(double t, double from, double to) {
+    _fadeAt = t;
+    _fadeFrom = from;
+    _fade
+      ..snap(t, from)
+      ..animate(t, to, animation: NavigationTuning.crossFade);
   }
 
   MotionAnimation? _animationTo(double end) =>

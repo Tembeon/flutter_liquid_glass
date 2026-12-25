@@ -2041,6 +2041,41 @@ void main() {
     expect(navigator.currentState!.canPop(), isFalse);
     expect(find.byType(GlassSplitView), findsNothing);
   });
+
+  testWidgets('under Reduce Motion a page put back as it fades out shows in no '
+      'frame at more than it had', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final split = GlassSplitViewController();
+    addTearDown(split.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: GlassSplitView(
+          controller: split,
+          primary: const GlassPageScaffold(child: Text('Boxes')),
+          secondary: const GlassPageScaffold(child: Text('Letter')),
+        ),
+      ),
+    );
+    split.show(GlassSplitViewColumn.secondary);
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    Future<void> frames(int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(glassPumpStep);
+        probe.sample();
+      }
+    }
+
+    split.show(GlassSplitViewColumn.primary);
+    await frames(12);
+    split.hide(GlassSplitViewColumn.primary);
+    await frames(90);
+    expect(probe.takeJumps(), isEmpty);
+  });
 }
 
 class const _Counter({super.key}) extends StatefulWidget {

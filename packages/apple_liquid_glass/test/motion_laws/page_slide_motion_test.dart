@@ -122,6 +122,29 @@ void main() {
     expect(motion.presence, PresenceStatus.hidden);
   });
 
+  test('a page put back by another route during its cross-fade waits for the '
+      'end too, from the opacity it has', () {
+    final leaving = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final same = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final motion = PageSlideMotion(clock: ManualMotionClock(frameRate: 60))
+      ..traits = const MotionTraits(reduceMotion: true)
+      ..open(1.2);
+    expect(motion.goOnFrom(leaving, 1.2), isTrue);
+    same.open(1.2);
+    for (var t = 1.2; t < 2.2; t += 1 / 60) {
+      motion.advance(t);
+      same.advance(t);
+      if (t < 1.49) expect(motion.crossFade, same.crossFade, reason: '$t');
+    }
+    expect(motion.crossFade!.page, 1);
+    leaving.advance(1.21);
+    expect(leaving.presence, PresenceStatus.hidden);
+  });
+
   test('the page coming in fades in on top: on a pop that is the page '
       'below', () {
     final motion = _pushed(crossFades: true);
