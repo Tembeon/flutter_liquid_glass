@@ -1857,6 +1857,49 @@ void main() {
       expect(tester.getRect(find.text('Mail').last).top, title);
     });
 
+    testWidgets('an open search whose toolbar is taken away and given back '
+        'half a second later stands over the keyboard from its first frame', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      final shown = ValueNotifier(true);
+      addTearDown(controller.dispose);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, shown, _) => GlassPageScaffold(
+              toolbar: shown
+                  ? GlassToolbar(
+                      items: [GlassBarSearchItem(controller: controller)],
+                    )
+                  : null,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      tester.setGlassKeyboardInset(300);
+      controller.openView();
+      await tester.settleMotion();
+      Rect bar() => tester.getRect(find.byType(GlassSearchField));
+      final open = bar();
+      expect(open.bottom, lessThan(874 - 300));
+      shown.value = false;
+      for (var i = 0; i < 32; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      shown.value = true;
+      for (var i = 0; i <= 60; i++) {
+        await tester.pump(glassPumpStep);
+        if (find.byType(GlassSearchField).evaluate().isEmpty) continue;
+        expect(bar().bottom, lessThan(874 - 300), reason: '$i');
+      }
+      expect(bar(), rectMoreOrLessEquals(open, epsilon: 0.5));
+    });
+
     testWidgets('a tab left with its search focused and chosen again brings '
         'it back open, the field heading to its focused place from the first '
         'frame and its close button coming in with the items', (

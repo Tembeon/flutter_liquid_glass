@@ -1225,7 +1225,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   /// [page]'s search, while no slot hosts its field, stands as its
-  /// controller has it: open, focused over no keyboard; closed, at rest.
+  /// controller has it: open, focused over the keyboard there is, which another
+  /// page may have had up; closed, at rest.
   /// The bar reads it as the page declares its toolbar, which it may lay out
   /// before its view builds, and before it builds the page's items. So a
   /// field built again (its page shown again after a push, its tab chosen
@@ -1236,8 +1237,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (search == null || search.slot != null) return;
     final open = search.controller?.isOpen ?? false;
     search
-      ..stand = open ? const _SearchFocused(0) : const _SearchAtRest()
+      ..stand = open ? _SearchFocused(_keyboardHeight) : const _SearchAtRest()
       ..lift = open ? 1 : 0;
+  }
+
+  double get _keyboardHeight {
+    final view = this.view;
+    if (view == null || !view.mounted) return 0;
+    final media = view.getInheritedWidgetOfExactType<MediaQuery>();
+    return media?.data.viewInsets.bottom ?? 0;
   }
 
   /// [page]'s search field left the bar, its search closed: the page
