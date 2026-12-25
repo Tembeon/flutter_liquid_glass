@@ -698,6 +698,58 @@ void main() {
     expect(selection.value, {'Jade'});
   }, variant: const TargetPlatformVariant({.windows, .linux}));
 
+  testWidgets('a selected row taken out of the list fades with it', (
+    tester,
+  ) async {
+    final selection = _selection();
+    final ids = ValueNotifier(const ['Fern', 'Fig', 'Jade']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: ids,
+          builder: (context, ids, _) => GlassListSelection<String>(
+            controller: selection,
+            ids: ids,
+            labelOf: (id) => id,
+            child: CustomScrollView(
+              slivers: [
+                GlassSliverListSection(
+                  layout: GlassListLayout.plain,
+                  ids: ids,
+                  itemCount: ids.length,
+                  itemBuilder: (context, index) =>
+                      GlassListRow(title: Text(ids[index])),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    selection.value = const {'Fig'};
+    await tester.settleMotion();
+    double filled() {
+      final fill = find.ancestor(
+        of: find.text('Fig'),
+        matching: find.byType(GlassHighlightPaint),
+      );
+      return fill.evaluate().isEmpty
+          ? 0
+          : tester.widget<GlassHighlightPaint>(fill).pressed!.value;
+    }
+
+    expect(filled(), 1);
+    withSpring(Spring.smooth, () => ids.value = const ['Fern', 'Jade']);
+    selection.clear();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(filled(), inExclusiveRange(0.9, 1));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(filled(), inExclusiveRange(0.5, 0.99));
+    await tester.settleMotion();
+  });
+
   testWidgets('the context menu key opens the menu of the selection', (
     tester,
   ) async {

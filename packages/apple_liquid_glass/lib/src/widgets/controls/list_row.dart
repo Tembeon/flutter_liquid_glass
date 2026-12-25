@@ -851,8 +851,13 @@ class _GlassListRowState() extends State<GlassListRow> {
     final editEnd = _shownGrip
         ? _Metrics.gripEndInset + _Metrics.gripWidth + _Metrics.gripGap
         : restEnd;
-    // A row that highlights has more than the card's color under its control.
-    final highlights = acts || widget.onPressed != null || widget.isSelected;
+    // A row that highlights has more than the card's color under its control,
+    // and one that has just gone out of the list still fades.
+    final highlights =
+        acts ||
+        widget.onPressed != null ||
+        widget.isSelected ||
+        details.highlight.value > 0;
     final card = place != null && !highlights
         ? StateColors(context, const {})(place.look.backgroundColor)
         : null;
