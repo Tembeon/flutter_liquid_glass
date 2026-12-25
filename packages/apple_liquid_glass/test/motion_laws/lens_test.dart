@@ -380,6 +380,57 @@ void main() {
     },
   );
 
+  test(
+    'a layout without an animation takes the lens along on its way: as slots '
+    'that only move do, and to the width its slot has got',
+    () {
+      List<LensSlot> slots({double at = 0, double width = 96}) => [
+        for (var i = 0; i < 3; i++)
+          LensSlot(center: at + 50 + 100.0 * i, width: width),
+      ];
+      for (final tuning in [LensTuning.segmented, LensTuning.tabBar]) {
+        LensMotion lens() => LensMotionInternal.create(
+          tuning: tuning,
+          clock: ManualMotionClock(),
+          slots: slots(),
+          selected: 0,
+          height: 28,
+        );
+        // Before the travel starts, on it and at its end.
+        for (final change in [1.0011, 1.1, 1.25, 4.0]) {
+          final one = lens();
+          final other = lens();
+          for (final motion in [one, other]) {
+            motion
+              ..pointerDown(1, 250)
+              ..pointerUp(1.001, 250);
+          }
+          other.reslot(change, slots(at: 64), 2);
+          for (var t = change; t < 6; t += 1 / 60) {
+            one.advance(t);
+            other.advance(t);
+            final reason = 'changed at $change, $t';
+            expect(
+              other.center - 64,
+              moreOrLessEquals(one.center, epsilon: 1e-6),
+              reason: reason,
+            );
+            expect(
+              other.scaleX,
+              moreOrLessEquals(one.scaleX, epsilon: 1e-6),
+              reason: reason,
+            );
+            expect(other.size, one.size, reason: reason);
+          }
+          final before = other.size.width;
+          other.reslot(6, slots(at: 64, width: 80), 2);
+          expect(other.size.width, before - 16);
+          expect(other.center, moreOrLessEquals(314, epsilon: 0.05));
+        }
+      }
+    },
+  );
+
   test('an extreme travel saturates the flex without NaN', () {
     // The flex law sends a scale's target at most a third of its bounds'
     // range past them (FlexInteraction.softClamp). The lens's scale spring

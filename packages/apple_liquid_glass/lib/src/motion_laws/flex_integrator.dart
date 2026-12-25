@@ -33,6 +33,10 @@ class FlexIntegrator() {
     af = 0;
   }
 
+  /// Moves what the filter has seen [by], as where positions are counted from
+  /// moves: its velocity stays.
+  void shift(double by) => pf = pf == null ? null : pf! + by;
+
   /// Feeds the visible position of the previous frame, [dt] seconds per
   /// frame, and returns the new filtered acceleration [af].
   ///

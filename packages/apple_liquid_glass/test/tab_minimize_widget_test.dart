@@ -1140,6 +1140,64 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets(
+      'that only some tabs ask for leaves the lens on its way between them',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        // The lens's left edge, a frame at a time, as a tab is tapped.
+        Future<List<double>> travel(
+          GlassTabBarMinimizeBehavior Function(String? tab) behavior,
+        ) async {
+          final tabs = GlassTabController();
+          addTearDown(tabs.dispose);
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: UniqueKey(),
+              child: ListenableBuilder(
+                listenable: tabs,
+                builder: (_, _) =>
+                    _app(behavior: behavior(tabs.selectedTab), tabs: tabs),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await tester.tap(find.text('Three').last);
+          final probe = GlassContinuityProbe(tester);
+          final left = RegExp(
+            r'^fill .*< GlassSelectorLens .*\): ([\d.-]+),',
+            multiLine: true,
+          );
+          final lens = <double>[];
+          for (var frame = 0; frame < 60; frame++) {
+            await tester.pump(glassPumpStep);
+            probe.sample();
+            lens.add(
+              double.parse(left.firstMatch(probe.drawn.join('\n'))!.group(1)!),
+            );
+          }
+          return lens;
+        }
+
+        const never = GlassTabBarMinimizeBehavior.never;
+        const down = GlassTabBarMinimizeBehavior.onScrollDown;
+        final still = await travel((_) => never);
+        expect(still.last - still.first, greaterThan(100));
+        for (final some in [
+          await travel((tab) => tab == 'Three' ? down : never),
+          await travel((tab) => tab == 'Three' ? never : down),
+        ]) {
+          for (final (frame, x) in some.indexed) {
+            expect(
+              x,
+              // The stretch steps by its own frames, from the tap.
+              moreOrLessEquals(still[frame], epsilon: 0.3),
+              reason: 'frame $frame',
+            );
+          }
+        }
+      },
+    );
+
     testWidgets('brings the lens back as the bar rests', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(

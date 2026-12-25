@@ -305,8 +305,9 @@ final class LensMotion._({
   /// [shift] is how far the lens's coordinates moved under it along the
   /// track: the lens keeps its place on screen through it. On [animation]
   /// it then moves to its slot and takes the slot's width, as the items
-  /// that stay do; with no animation, an immediate one or a finger on the
-  /// control, it snaps there as [slots] does.
+  /// that stay do. With no animation or an immediate one it moves as the slot
+  /// it is on its way to did, and goes on from there. With other slots, another
+  /// one selected or a finger on the control, it snaps there as [slots] does.
   void reslot(
     double t,
     List<LensSlot> slots,
@@ -315,6 +316,21 @@ final class LensMotion._({
     double shift = 0,
   }) {
     advance(t);
+    if ((animation == null || animation.isImmediate) &&
+        _pointer == null &&
+        selected == _selected &&
+        slots.isNotEmpty &&
+        slots.length == _slots.length) {
+      final heading = slotAt(_travel.target);
+      final from = _slots[heading];
+      final to = slots[heading];
+      _slots = List.unmodifiable(slots);
+      _restWidth = _slot.width;
+      if (to != from) {
+        _moveBy(t, to.center - from.center, wider: to.width - from.width);
+      }
+      return;
+    }
     _selected = _index(selected, slots.length);
     if (animation == null ||
         animation.isImmediate ||
@@ -328,15 +344,34 @@ final class LensMotion._({
     final slot = _slot;
     _restWidth = slot.width;
     if (shift != 0) {
-      final velocity = _travel.velocityAt(t);
-      _travel.snap(t, _travel.valueAt(t) + shift);
-      _travel.setVelocity(t, velocity);
+      _moveBy(t, shift);
       _previousVisible = _visible(t);
       _deformation.prime(_visible(t));
     }
     _travel.animate(t, slot.center, animation: animation);
     _width.animate(t, slot.width, animation: animation);
     _loop.wake(t);
+  }
+
+  // Moves the lens [by] with the way it is on, [wider] by as much.
+  void _moveBy(double t, double by, {double wider = 0}) {
+    if (by != 0) _shift(t, _travel, by);
+    if (wider != 0) _shift(t, _width, wider);
+    if (_previousVisible case final previous?) _previousVisible = previous + by;
+    _deformation.shift(by);
+  }
+
+  // A spring goes on alike from its value and velocity.
+  static void _shift(double t, MotionValue<double> value, double by) {
+    final target = value.target + by;
+    if (value.restsAt(t)) return value.snap(t, target);
+    value
+      ..setPresentation(
+        t,
+        value.valueAt(t) + by,
+        velocity: value.velocityAt(t),
+      )
+      ..retarget(t, target);
   }
 
   /// The center the travel spring carries, before the deformation drift.
