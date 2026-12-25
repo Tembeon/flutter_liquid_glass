@@ -34,15 +34,16 @@ void announce(
   }
 }
 
-// What the live region of an overlay says, while there is one.
-final Expando<ValueNotifier<String>> _saying = Expando();
+// What the live region of an overlay says, while there is one, and which
+// thing it says since it came: the same words again are another.
+final Expando<ValueNotifier<(int, String)>> _saying = Expando();
 
 void _said(String text, MotionClock clock, OverlayState overlay) {
   if (_saying[overlay] case final said?) {
-    said.value = text;
+    said.value = (said.value.$1 + 1, text);
     return;
   }
-  final said = _saying[overlay] = ValueNotifier(text);
+  final said = _saying[overlay] = ValueNotifier((0, text));
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (context) => Positioned(
@@ -52,8 +53,9 @@ void _said(String text, MotionClock clock, OverlayState overlay) {
       height: 1,
       child: ValueListenableBuilder(
         valueListenable: said,
-        builder: (context, text, _) => _LiveRegion(
-          text: text,
+        builder: (context, said, _) => _LiveRegion(
+          key: ValueKey(said.$1),
+          text: said.$2,
           clock: clock,
           leave: () {
             _saying[overlay] = null;
@@ -74,6 +76,7 @@ class const _LiveRegion({
 
   // Takes the region away once its text has had its time.
   required final VoidCallback leave,
+  super.key,
 }) extends StatefulWidget {
   @override
   State<_LiveRegion> createState() => _LiveRegionState();
@@ -85,22 +88,11 @@ class _LiveRegionState() extends State<_LiveRegion> {
 
   VoidCallback? _cancel;
 
-  void _wait() {
-    final clock = widget.clock;
-    _cancel?.call();
-    _cancel = clock.schedule(clock.now + _stays, (_) => widget.leave());
-  }
-
   @override
   void initState() {
     super.initState();
-    _wait();
-  }
-
-  @override
-  void didUpdateWidget(_LiveRegion oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.text != widget.text) _wait();
+    final clock = widget.clock;
+    _cancel = clock.schedule(clock.now + _stays, (_) => widget.leave());
   }
 
   // The wait goes with the tree.

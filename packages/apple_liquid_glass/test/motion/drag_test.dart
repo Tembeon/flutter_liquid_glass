@@ -1530,6 +1530,40 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('where the system takes no announcement the same words about '
+      'another thing are said again', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await board(tester);
+    await tester.pump(dragFrame);
+    // A reader says a live region as it comes or its label changes, by its
+    // node.
+    Future<int> saidOfDown(String card) async {
+      final node = tester.getSemantics(find.text(card));
+      node.owner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: 'Move down'),
+        ),
+      );
+      await tester.pump(dragFrame);
+      await tester.pump(const Duration(milliseconds: 500));
+      return find.semantics
+          .byLabel('Moved, position 3 of 3')
+          .evaluate()
+          .single
+          .id;
+    }
+
+    final first = await saidOfDown('b');
+    expect(await saidOfDown('c'), isNot(first));
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pumpAndSettle(dragFrame);
+    expect(find.semantics.byLabel('Moved, position 3 of 3'), findsNothing);
+  });
+
   testWidgets('a place that comes under the finger in the frame of its last '
       'move is found', (tester) async {
     late StateSetter change;
