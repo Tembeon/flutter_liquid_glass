@@ -121,7 +121,9 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   view inside a `PageView` or outside a page scaffold needs one. A `ListView`
   with a `padding` of its own no longer keeps clear of the bars or the keyboard.
   Give it `MediaQuery.paddingOf(context)` plus yours, with the `context` of a
-  `Builder` right around the list.
+  `Builder` right around the list. Over a keyboard, as in a chat, take a
+  `CustomScrollView` with a `SliverSafeArea` instead: the list above builds its
+  rows again in every frame of the keyboard.
 - **Beside a sidebar.** In a wide window the sidebar lies over the page. Bars and
   `GlassListSection` keep clear of it, a card or a control straight in a
   `ListView` or a `GlassSafeAreaBar` doesn't. Put it in a

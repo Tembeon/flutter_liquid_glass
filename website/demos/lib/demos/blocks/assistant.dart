@@ -99,22 +99,27 @@ class _AssistantPageState() extends State<AssistantPage> {
           onNotification: (change) => _scrolled(change.metrics),
           child: NotificationListener<ScrollUpdateNotification>(
             onNotification: (change) => _scrolled(change.metrics),
-            child: Builder(
-              builder: (context) => ListView.builder(
-                controller: _scroll,
-                physics: const StaysAtEnd(),
-                padding: MediaQuery.paddingOf(context).add(
-                  EdgeInsets.fromLTRB(
-                    _side(context) + 4,
-                    12,
-                    _side(context) + 4,
-                    16,
+            child: CustomScrollView(
+              controller: _scroll,
+              physics: const StaysAtEnd(),
+              slivers: [
+                // It alone hears of the keyboard, frame after frame.
+                SliverSafeArea(
+                  sliver: SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      _side(context) + 4,
+                      12,
+                      _side(context) + 4,
+                      16,
+                    ),
+                    sliver: SliverList.builder(
+                      itemCount: _turns.length,
+                      itemBuilder: (context, i) =>
+                          TurnView(_turns[i], key: ObjectKey(_turns[i])),
+                    ),
                   ),
                 ),
-                itemCount: _turns.length,
-                itemBuilder: (context, i) =>
-                    TurnView(_turns[i], key: ObjectKey(_turns[i])),
-              ),
+              ],
             ),
           ),
         ),

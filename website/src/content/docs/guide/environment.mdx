@@ -77,6 +77,26 @@ Builder(
 )
 ```
 
+The list builds again whenever that room changes, and under a keyboard that comes up it changes in
+every frame. Where a list has much to build, as a chat does, take a `SliverSafeArea`: it moves the
+rows and builds none of them.
+
+```dart
+CustomScrollView(
+  slivers: [
+    SliverSafeArea(
+      sliver: SliverPadding(
+        padding: const EdgeInsets.all(16),
+        sliver: SliverList.builder(
+          itemCount: 200,
+          itemBuilder: (context, i) => Text('Message $i'),
+        ),
+      ),
+    ),
+  ],
+)
+```
+
 Two helpers go further:
 
 - `GlassInsets.paddingAboveKeyboardOf` is the safe area with its bottom raised to the keyboard while

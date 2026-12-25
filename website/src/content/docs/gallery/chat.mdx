@@ -27,6 +27,8 @@ included:
 <Source path="website/demos/lib/demos/apps/chat.dart" region="page" title="The page" />
 
 The bar follows the keyboard, so the page must not: that is why `resizeToAvoidBottomInset` is false.
+The list takes that room in a `SliverSafeArea`, which moves the bubbles and builds none of them while the
+keyboard is on its way.
 
 ### New messages come in at the bottom
 
