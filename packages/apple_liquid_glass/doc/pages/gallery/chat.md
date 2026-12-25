@@ -126,15 +126,14 @@ class _ChatPageState() extends State<ChatPage> {
         bar: Composer(onSend: _send),
         child: GlassContentScroll(
           keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
-          child: Builder(
-            builder: (context) => CustomScrollView(
-              controller: _scroll,
-              reverse: true,
-              slivers: [
-                SliverPadding(
-                  padding: MediaQuery.paddingOf(
-                    context,
-                  ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
+          child: CustomScrollView(
+            controller: _scroll,
+            reverse: true,
+            slivers: [
+              // It alone hears of the keyboard, frame after frame.
+              SliverSafeArea(
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                   sliver: SliverMotionList(
                     ids: _messages,
                     planner: const LayoutPlanner.flip(
@@ -148,8 +147,8 @@ class _ChatPageState() extends State<ChatPage> {
                         Bubble(message, onReact: _react),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -466,15 +465,14 @@ Widget build(BuildContext context) => GlassPageScaffold(
       bar: Composer(onSend: _send),
       child: GlassContentScroll(
         keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
-        child: Builder(
-          builder: (context) => CustomScrollView(
-            controller: _scroll,
-            reverse: true,
-            slivers: [
-              SliverPadding(
-                padding: MediaQuery.paddingOf(
-                  context,
-                ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
+        child: CustomScrollView(
+          controller: _scroll,
+          reverse: true,
+          slivers: [
+            // It alone hears of the keyboard, frame after frame.
+            SliverSafeArea(
+              sliver: SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                 sliver: SliverMotionList(
                   ids: _messages,
                   planner: const LayoutPlanner.flip(
@@ -488,8 +486,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
                       Bubble(message, onReact: _react),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
@@ -498,6 +496,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 ```
 
 The bar follows the keyboard, so the page must not: that is why `resizeToAvoidBottomInset` is false.
+The list takes that room in a `SliverSafeArea`, which moves the bubbles and builds none of them while the
+keyboard is on its way.
 
 ### New messages come in at the bottom
 
