@@ -1563,15 +1563,14 @@ final class SheetMotion extends Motion
     final goesOn = (stops[target] - top) * -velocity > 0;
     final carried = goesOn && !leaving ? 0.0 : velocity * drag.slope;
     if (leaving) {
-      _endDrag(t);
       _dismissing = true;
       if (_zooms) {
+        _endDrag(t);
         _zoom.close(t, carried);
       } else {
-        if (_index != 0) {
-          _index = 0;
-          _height.retarget(t, _heights.first, spring: spring);
-        }
+        final from = _lookAt(t);
+        _keepingLook(t, () => _depart(t, _fullScreen ? _index : 0, from));
+        _height.retarget(t, _heights[_index], spring: spring);
         _offset.setVelocity(t, carried);
         _offset.retarget(t, hiddenOffset, spring: spring);
       }

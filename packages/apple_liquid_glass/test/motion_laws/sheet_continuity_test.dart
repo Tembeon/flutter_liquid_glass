@@ -206,6 +206,34 @@ void main() {
     expect(_shown(motion).width, closeTo(402, 0.5));
   });
 
+  test('a sheet dragged down from its largest detent and thrown away stays as '
+      'wide as the finger had it', () {
+    final motion = _opening([_medium, _large], selected: _large)
+      ..advance(2)
+      ..dragStart(2, 100);
+    for (var i = 0; i <= 60; i++) {
+      motion.dragUpdate(2 + i * _frame, 100 + 10.0 * i);
+    }
+    _staysThrough(motion, 2.5, () => motion.dragEnd(2.5, 1500), within: 1);
+    motion.advance(2.55);
+    expect(_shown(motion).width, lessThan(390));
+  });
+
+  test('a sheet thrown away while pulled taller than its smallest detent '
+      'leaves whole', () {
+    final motion = _opening([_medium, _large])
+      ..advance(2)
+      ..dragStart(2, 500)
+      ..dragUpdate(2.1, 380)
+      ..dragEnd(2.1, 6000);
+    expect(motion.isDismissing, isTrue);
+    motion.advance(5);
+    expect(
+      motion.visibleRect(_screen.height).top,
+      greaterThanOrEqualTo(_screen.height - 0.5),
+    );
+  });
+
   test('whatever takes a sheet that slides, it goes on from where it is', () {
     for (var seed = 0; seed < 400; seed++) {
       final random = math.Random(seed);
