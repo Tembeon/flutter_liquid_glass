@@ -638,8 +638,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     FocusManager.instance.primaryFocus?.unfocus();
     if (stage.menu.isOpen) stage.menu.close();
     if (scene.window != null) stage.split.showsPrimary = null;
-    // The menu of a row, which no controller of the app closes.
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    // The menu of a row or of a pop-up button, which no controller of the app
+    // closes. Elsewhere on iOS Escape goes back a page.
+    if (scene.platform == TargetPlatform.macOS || scene.name == 'controls') {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    }
     stage.search.closeView();
     stage.barSearch.closeView();
     // The tab bar stands as a scroll or a tap left it.
