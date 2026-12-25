@@ -34,6 +34,22 @@ class _Filled(final Path path) extends CustomPainter {
   bool shouldRepaint(_Filled old) => old.path != path;
 }
 
+/// A square at each [draws]' left edge and opacity, all by one object.
+class _Glyphs(final List<(double, double)> draws) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (left, opacity) in draws) {
+      canvas.drawRect(
+        Rect.fromLTWH(left, 0, 20, 20),
+        Paint()..color = const Color(0xFF102030).withValues(alpha: opacity),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Glyphs old) => true;
+}
+
 void main() {
   Future<List<GlassJump>> run(
     WidgetTester tester,
@@ -126,6 +142,32 @@ void main() {
       (4, 'left'),
       (4, 'right'),
     ]);
+  });
+
+  testWidgets('leaves alone what comes under a page all but opaque, and names '
+      'it under one that is not', (tester) async {
+    Widget pages(double opacity, {required bool below}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (below) const Align(child: Text('below')),
+          Opacity(
+            key: const ValueKey('page'),
+            opacity: opacity,
+            child: const ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ],
+      ),
+    );
+    for (final (opacity, seen) in [(0.95, false), (0.5, true)]) {
+      expect(
+        (await run(tester, [
+          for (var i = 0; i < 8; i++) pages(opacity, below: i > 3),
+        ])).map((jump) => jump.value),
+        [if (seen) 'appears'],
+      );
+    }
   });
 
   testWidgets(
@@ -429,6 +471,23 @@ void main() {
       'appears',
       'bottom',
     });
+  });
+
+  testWidgets('leaves alone what one object draws twice for a while, and names '
+      'it where the second lies elsewhere', (tester) async {
+    Widget glyph(List<(double, double)> draws) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: CustomPaint(size: const Size(400, 40), painter: _Glyphs(draws)),
+    );
+    Future<Iterable<String>> walk(double second) async => (await run(tester, [
+      for (var i = 0; i < 3; i++) glyph(const [(100, 1)]),
+      glyph([(100, 0.5), (second, 1)]),
+      glyph([(second - 5, 1)]),
+      glyph([(second - 10, 1)]),
+      glyph([(second - 15, 1)]),
+    ])).map((jump) => jump.value);
+    expect(await walk(95), isEmpty);
+    expect(await walk(300), isNotEmpty);
   });
 
   testWidgets('follows each image an object draws, and names a jump of one', (

@@ -31,7 +31,7 @@ class _Draws(final Size window, final double keyboard)
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
       final over = _items[i]..order = i;
-      if (!over.solid || over.shown.isEmpty) continue;
+      if (!over.veils || over.shown.isEmpty) continue;
       for (var j = 0; j < i; j++) {
         final under = _items[j];
         if (under.covered) continue;
@@ -40,7 +40,8 @@ class _Draws(final Size window, final double keyboard)
             over.shown.top <= shown.top + 0.5 &&
             over.shown.right >= shown.right - 0.5 &&
             over.shown.bottom >= shown.bottom - 0.5) {
-          under.covered = true;
+          if (over.solid) under.covered = true;
+          under.through *= 1 - over.alpha;
         }
       }
     }
@@ -165,6 +166,7 @@ class _Draws(final Size window, final double keyboard)
         scroller: _scrollers.last,
         picture: picture,
         solid: solid && alpha > 0.99 && _now.blur == 0,
+        veils: solid && _now.blur == 0,
         values: [
           place.left,
           place.top,

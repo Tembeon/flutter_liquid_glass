@@ -270,6 +270,9 @@ final class GlassContinuityProbe(
             )) {
           continue;
         }
+        // One of two draws of an object that was drawn once goes out of the
+        // other.
+        if (name == 'opacity' && to < from && was.copied) continue;
         // One text that fades into the same in another look is all there.
         if (name == 'opacity' &&
             (item.withTwins(frame.items) - was.withTwins(last.items)).abs() <
@@ -465,6 +468,19 @@ class _Frame(
         }
       } else {
         _pair(made, had, 1000000);
+        // One object drawn once more, as under a lens and beside it, comes out
+        // of where it was drawn.
+        for (final item in made) {
+          if (item.was != null) continue;
+          final from = had.reduce(
+            (a, b) => item.apart(a) <= item.apart(b) ? a : b,
+          );
+          if (item.text != from.text || !item.likeIn(from)) continue;
+          item
+            ..was = from
+            ..seen = from.seen + 1;
+          from.copied = true;
+        }
       }
     }
     // One object takes over what another drew.
@@ -573,7 +589,11 @@ class _Frame(
             if (old.owner == item.owner || item.likeIn(old))
               if (item.apart(old) case final apart
                   when apart <
-                      within + 8 * old.moved + 0.05 * old.bounds.longestSide)
+                      within +
+                          // As large as the one it goes on from.
+                          (item.sameSize(old) ? 4 : 0) +
+                          8 * old.moved +
+                          0.05 * old.bounds.longestSide)
                 (apart, item, old),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final (_, item, old) in pairs) {
@@ -593,6 +613,9 @@ class _Item({
   required final Rect clip,
   required final double alpha,
   required final bool solid,
+
+  /// Whether it hides what lies under it as far as it is opaque itself.
+  required final bool veils,
   required final double scrolls,
   required final Object? scroller,
 
@@ -619,8 +642,14 @@ class _Item({
   _Item? next;
   bool covered = false;
 
+  /// How much of it comes through what lies over all of it.
+  double through = 1;
+
   /// Whether what draws it draws other words in the frame beside.
   bool reworded = false;
+
+  /// Whether what draws it draws more of it in the next frame.
+  bool copied = false;
 
   /// Whether others of another make take over from it, or it from them.
   bool handed = false;
@@ -638,7 +667,9 @@ class _Item({
   /// little of it, whatever its opacity.
   double get weight {
     final side = math.min(shown.width, shown.height);
-    return covered || side < 1 ? 0 : alpha * clear;
+    // A line of text pressed flat, as at the edge of a wheel, is a thin stripe.
+    final reads = text == null ? 1.0 : math.min(1.0, bounds.height / 4);
+    return covered || side < 1 ? 0 : alpha * clear * reads;
   }
 
   /// How much of it its blur leaves.
@@ -701,6 +732,7 @@ class _Item({
     _Item? Function(_Item) linked,
   ) =>
       shows &&
+      weight * through > 0.1 &&
       scrolls == 0 &&
       _in > 0.3 &&
       !handed &&
@@ -849,6 +881,11 @@ class _Item({
       _near(bounds.width, old.bounds.width) &&
       _near(bounds.height, old.bounds.height) &&
       (kind != 'fill' || sameColor(old));
+
+  /// Whether it is as large as [other].
+  bool sameSize(_Item other) =>
+      (bounds.width - other.bounds.width).abs() < 0.1 &&
+      (bounds.height - other.bounds.height).abs() < 0.1;
 
   static bool _near(double a, double b) =>
       math.max(a, b) < 3 * math.min(a, b) + 8;
