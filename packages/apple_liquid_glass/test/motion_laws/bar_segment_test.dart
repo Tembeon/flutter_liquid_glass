@@ -402,4 +402,33 @@ void main() {
       expect(last, closeTo(1, 1e-3));
     }
   });
+
+  test(
+    'an item swells with a capsule that takes it over as it takes another',
+    () {
+      List<GlassBarCapsuleLayout> bar(
+        String id,
+        List<String> items,
+        double w,
+      ) => [
+        capsule((id, 0), leading, 40 + w / 2, w, 402, items),
+      ];
+      final motion = BarItemMotion()
+        ..setLayout(0, bar('a', ['done'], 115))
+        ..setLayout(1, bar('b', ['done'], 115))
+        ..advance(1.02)
+        ..setLayout(1.02, bar('b', ['done', 'more'], 163));
+      var last = motion.itemFrame('done')!.scale;
+      var most = 1.0;
+      for (var t = 1.02; t < 3; t += 1 / 60) {
+        motion.advance(t);
+        final scale = motion.itemFrame('done')!.scale;
+        expect(scale - last, inInclusiveRange(-0.06, 0.06), reason: '$t');
+        most = math.max(most, scale);
+        last = scale;
+      }
+      expect(most, greaterThan(1.05));
+      expect(last, closeTo(1, 1e-3));
+    },
+  );
 }

@@ -1106,7 +1106,7 @@ final class BarItemMotion({
           } else {
             center = own;
             presence = lerpDouble(was.presence, 1, way)!;
-            scale = lerpDouble(was.scale, 1, way)!;
+            scale = lerpDouble(was.scale, 1, way)! * _pulseAt(capsule).height;
             blur = was.blur * (1 - way);
           }
         }
