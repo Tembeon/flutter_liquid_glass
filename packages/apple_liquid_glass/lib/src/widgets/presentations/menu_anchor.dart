@@ -863,8 +863,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       semanticsRole: (_listed = _lists) ? ui.SemanticsRole.menu : null,
       focusNode: _menuFocus,
       onDismissed: (_) {
-        // Where its place went first, no close of it has run.
-        if (_motion case final motion? when motion.isPresented) {
+        // A page that covers the anchor takes the menu with no close of it run.
+        // What an anchor that has gone itself leaves fades out as it stood.
+        if (_motion case final motion? when mounted && motion.isPresented) {
           motion.goneWithPlace(math.max(_now, motion.now));
         }
         _roomLeft = false;
