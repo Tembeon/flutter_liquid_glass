@@ -501,14 +501,16 @@ class _Frame(
       (items.where((item) => item.was == null), last.items),
     ]) {
       for (final whole in wholes) {
-        // As far as it went last, one on its way parts further on.
+        // As far as it went last, one on its way parts further on, and one that
+        // fades into parts as strong as it would be.
         final room = whole.bounds.inflate(4 + whole.moved);
         final into = [
           for (final part in parts)
             if ((identical(parts, items) ? part.was : part.next) == null &&
                 part.kind == whole.kind &&
                 part.text == whole.text &&
-                (part.alpha - whole.alpha).abs() < 0.05 &&
+                (part.alpha - whole.alpha).abs() <
+                    0.05 + math.max(part.faded, whole.faded) &&
                 room.expandToInclude(part.bounds) == room)
               part,
         ];
@@ -701,6 +703,9 @@ class _Item({
       : [for (var i = 0; i < 4; i++) (values[i] - was!.values[i]).abs()].reduce(
           math.max,
         );
+
+  /// How much it lit up or faded from the frame before.
+  double get faded => was == null ? 0 : (alpha - was!.alpha).abs();
 
   /// How much longer or shorter a side of it is than in the frame before.
   double get grown => was == null

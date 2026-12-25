@@ -509,19 +509,22 @@ void main() {
 
   testWidgets('leaves alone a body that parts in two side by side, and names '
       'one that comes beside it', (tester) async {
-    Widget boxes(List<(Object, Rect)> boxes) => Directionality(
-      textDirection: TextDirection.ltr,
-      child: Stack(
-        children: [
-          for (final (key, rect) in boxes)
-            Positioned.fromRect(
-              key: ValueKey(key),
-              rect: rect,
-              child: const ColoredBox(color: Color(0x80204060)),
-            ),
-        ],
-      ),
-    );
+    Widget boxes(List<(Object, Rect)> boxes, {double alpha = 0.5}) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              for (final (key, rect) in boxes)
+                Positioned.fromRect(
+                  key: ValueKey(key),
+                  rect: rect,
+                  child: ColoredBox(
+                    color: const Color(0xFF204060).withValues(alpha: alpha),
+                  ),
+                ),
+            ],
+          ),
+        );
     const whole = Rect.fromLTRB(0, 0, 60, 66);
     const first = Rect.fromLTRB(0, 0, 60, 54);
     const second = Rect.fromLTRB(0, 54, 60, 68);
@@ -548,6 +551,21 @@ void main() {
     ];
     expect(await moving(apart: 0), isEmpty);
     expect(await moving(apart: 100), contains('appears'));
+    // On its way in, by 0.08 a frame, into two that go on.
+    Future<Iterable<String>> fading({required double by}) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 3; i++)
+          boxes(const [('a', whole)], alpha: 0.2 + 0.08 * i),
+        for (var i = 3; i < 6; i++)
+          boxes(const [
+            ('b', first),
+            ('c', second),
+          ], alpha: 0.2 + 0.08 * i + by),
+      ]))
+        jump.value,
+    ];
+    expect(await fading(by: 0), isEmpty);
+    expect(await fading(by: 0.2), contains('appears'));
     // The body gave up 12 points of its height to nothing.
     expect(await way(second.shift(const Offset(0, 40))), {
       'appears',
