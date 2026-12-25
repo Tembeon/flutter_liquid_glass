@@ -85,7 +85,7 @@ bool _packageCuts(
       // rows go with it the farther the lower they stand
       // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
       // last of seven by 42 points, one of a sixteenth of that by 5.
-      of('_KeptReading') &&
+      (of('_MenuElement') || of('_KeptReading')) &&
           fades &&
           const {'left', 'top', 'right', 'bottom'}.contains(what) &&
           jump.size < 50 ||
