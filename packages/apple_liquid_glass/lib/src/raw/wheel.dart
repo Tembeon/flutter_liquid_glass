@@ -671,7 +671,8 @@ class _RawGlassWheelState()
         magnification: widget.magnification,
         overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
         physics: enabled
-            ? FixedExtentScrollPhysics(
+            ? _WheelPhysics(
+                cylinder.row,
                 parent: BouncingScrollPhysics(
                   decelerationRate: widget.decelerationRate,
                 ),
@@ -866,4 +867,45 @@ class _RenderBeforeLayout(var VoidCallback onLayout) extends RenderProxyBox {
     onLayout();
     super.performLayout();
   }
+}
+
+// Rests on a row to the point: Flutter's physics take a wheel within a pixel of
+// one for one that rests there, and leave it where it is.
+class const _WheelPhysics(final double row, {super.parent})
+    extends FixedExtentScrollPhysics {
+  @override
+  _WheelPhysics applyTo(ScrollPhysics? ancestor) =>
+      _WheelPhysics(row, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final glide = super.createBallisticSimulation(position, velocity);
+    if (glide != null) return _EndsOnRow(glide, row);
+    final pixels = position.pixels;
+    final rest = _nearest(pixels, row);
+    if ((rest - pixels).abs() < precisionErrorTolerance) return null;
+    return ScrollSpringSimulation(spring, pixels, rest, 0);
+  }
+}
+
+double _nearest(double pixels, double row) =>
+    (pixels / row).roundToDouble() * row;
+
+class _EndsOnRow(final Simulation glide, final double row) extends Simulation {
+  this : super(tolerance: glide.tolerance);
+
+  @override
+  double x(double time) {
+    final at = glide.x(time);
+    return glide.isDone(time) ? _nearest(at, row) : at;
+  }
+
+  @override
+  double dx(double time) => glide.isDone(time) ? 0 : glide.dx(time);
+
+  @override
+  bool isDone(double time) => glide.isDone(time);
 }
