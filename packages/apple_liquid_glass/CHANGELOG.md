@@ -46,6 +46,10 @@ Windows and Linux, with fake glass on the web.
 - `SliverMotionList` takes the type of its `ids`, and `itemBuilder` gets an id of
   it: drop the cast. An empty list written in place names the type,
   `<Task>[]`, and a test finds the list as `SliverMotionList<Task>`.
+- A `GlassSliverListSection`, a `SliverMotionList`, a `RawGlassList` and a
+  `SliverJumpList` that is out of view holds no row, where it kept its first or
+  its last: a `GlobalKey` in that row has no context until the list is scrolled
+  to, and a test does not find it with `skipOffstage: false`.
 - `GlassLocalizations` has an `openLabel`, "Open", for a screen reader's action
   on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
   have the English word until they override it; ones that extend

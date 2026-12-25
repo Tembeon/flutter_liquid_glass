@@ -10012,7 +10012,7 @@ class SliverJumpList extends SliverList
     bool addSemanticIndexes = ...,
   })
   const SliverJumpList({required SliverChildDelegate delegate, Key? key})
-  overrides: createRenderObject
+  overrides: createRenderObject, updateRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList<T extends Object> extends StatefulWidget
   const SliverMotionList({

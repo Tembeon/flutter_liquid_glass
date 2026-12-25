@@ -373,6 +373,9 @@ CustomScrollView(
 )
 ```
 
+While all of it is out of view it holds no row either, only its length, so a page of many lists builds the ones
+you see. `SliverList` keeps a row of each.
+
 `GlassSliverListSection`, `SliverMotionList` and `RawGlassList` do so already. Where all rows have one height,
 Flutter's `SliverFixedExtentList` knows each place exactly.
 

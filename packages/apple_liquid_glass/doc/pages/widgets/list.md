@@ -386,10 +386,10 @@ the rows it lands on and none on the way. Where they stand is an estimate from t
 the list puts right on its way back to the first one. Rows of yours without a section scroll the same way in a
 [`SliverJumpList`](motion/scroll#jump-across-thousands-of-rows).
 
-A section out of view still builds its first row, as every sliver list of Flutter's does. A mail box of 5,000
-letters in sections by day is 125 rows more than you see, and they all build again with your page. Let a row
-listen to what it shows, a flag for one, in place of a `setState` around the list, and past the last week or two
-make the sections longer, a month each.
+A section out of view holds no row, only how long it is, where every sliver list of Flutter's keeps one built. A
+mail box of 5,000 letters in sections by day costs the rows you see, however many days it has, as you flag a
+letter with a `setState` around the list. A row out of view that has the keyboard's focus stays, as does one
+that asks for it with an `AutomaticKeepAlive`. Look for no other by its `GlobalKey`: scroll to its section first.
 
 In the plain layout the header of a sliver section pins: it stays right under the bar while its rows
 scroll past, and the last row pushes it out. The header of a `GlassListSection` scrolls away with its

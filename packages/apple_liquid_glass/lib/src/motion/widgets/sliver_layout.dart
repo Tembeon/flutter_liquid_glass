@@ -418,7 +418,15 @@ class const _SliverRows({
   RenderSliverList createRenderObject(BuildContext context) =>
       _RenderSliverRows(
         childManager: context as SliverMultiBoxAdaptorElement,
-      );
+      )..textScaler = MediaQuery.textScalerOf(context);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSliverRows renderObject,
+  ) => renderObject
+    ..textScaler = MediaQuery.textScalerOf(context)
+    ..rowsGiven();
 }
 
 class _SliverRowsElement(_SliverRows super.widget)
@@ -527,18 +535,32 @@ class _RenderSliverRows({required super.childManager})
   /// before it; null to keep none.
   _Held? held;
 
-  /// How much further along the last layout found [held] than it was: the
-  /// correction it asked the scroll view for.
-  double heldMoved = 0;
+  _RenderSliverHost get _host => parent! as _RenderSliverHost;
 
   @override
   bool get leaps => held == null;
 
+  // While a row moves, leaves or is in the hand, the rows are where they are
+  // drawn from.
+  @override
+  bool get mayRest => held == null && _host.isAtRest;
+
+  // One that leaves takes no room.
+  @override
+  int? get rowCount => _host.state._ids.length;
+
+  @override
+  void rowsGiven() {
+    // Those that came are told apart from those that scroll in by the layout
+    // after they came.
+    if (childCount == 0 && _host.state._changed) markNeedsLayout();
+    super.rowsGiven();
+  }
+
   @override
   void performLayout() {
-    heldMoved = 0;
     if (_holdMoved() case final moved when moved != 0) {
-      heldMoved = moved;
+      shifted = moved;
       geometry = SliverGeometry(scrollOffsetCorrection: moved);
       return;
     }
@@ -807,7 +829,7 @@ class _RenderSliverHost(
     _layOutRows(lag);
     var laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) {
-      final moved = (child! as _RenderSliverRows).heldMoved;
+      final moved = (child! as _RenderSliverRows).shifted;
       if (moved != 0) {
         // The scroll offset goes along with the rows: to the motion they stay.
         state.motion.shiftAll(
@@ -1014,10 +1036,19 @@ class _RenderSliverHost(
 
   bool get _reachesEnd {
     final last = (child! as RenderSliverMultiBoxAdaptor).lastChild;
-    if (last == null) return true;
+    if (last == null) return !(child! as _RenderSliverRows).restsAhead;
     final at = (last.parentData! as SliverMultiBoxAdaptorParentData).index!;
     return at == state._order.length - 1;
   }
+
+  /// Whether every row stands where the list has it, and none is in the hand.
+  bool get isAtRest =>
+      _raised == null &&
+      _lowered.isEmpty &&
+      state.widget.still.isEmpty &&
+      state.ghosts.isEmpty &&
+      _lag == 0 &&
+      !probes.any((probe) => (probe as _RenderProbe).moving);
 
   // Lays the rows out where they show. While the list is drawn longer than its
   // rows, a scroll at its end stands past where they end: they are laid out as

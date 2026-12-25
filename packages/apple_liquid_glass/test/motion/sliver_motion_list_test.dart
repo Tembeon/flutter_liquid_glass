@@ -970,7 +970,10 @@ void main() {
               reason: '$from, $ids, frame $i',
             );
           }
-          length = 20.0 * ids.length + (ids.contains(11) ? last - 20 : 0);
+          // A list the scroll view no longer keeps a row of hears of rows that
+          // come and go, and of one that grew only as it is laid out again.
+          final grew = ids.contains(11) && from == 250 ? last - 20 : 0;
+          length = 20.0 * ids.length + grew;
           expect(scroll.offset, from - 240 + length, reason: '$from, $ids');
         }
         scroll.jumpTo(0);

@@ -518,8 +518,9 @@ class _GlassListSelectionState<T extends Object>()
   }
 
   // Scrolls the row that is sought clear of the bars, by as little as that
-  // takes. One the list has not laid out is sought by the height of the rows
-  // it has, a frame at a time.
+  // takes. One the list has not laid out is sought by how many rows lie between
+  // the nearest it has and the end of the content, a frame at a time: the
+  // headers and the footers of sections between them count.
   void _reveal() {
     final id = _sought;
     if (id == null || !mounted) return;
@@ -534,10 +535,8 @@ class _GlassListSelectionState<T extends Object>()
       _sought = null;
       return;
     }
-    var height = 0.0;
     ({int index, RenderBox box})? nearest;
     for (final (:id, :box) in rows) {
-      height += box.size.height;
       final index = _indexOf(id);
       if (nearest == null || (index - to).abs() < (nearest.index - to).abs()) {
         nearest = (index: index, box: box);
@@ -549,11 +548,17 @@ class _GlassListSelectionState<T extends Object>()
       _sought = null;
       return;
     }
-    final offset =
-        viewport.getOffsetToReveal(nearest.box, 0).offset +
-        (to - nearest.index) * height / rows.length;
+    final last = widget.ids.length - 1;
+    final from = viewport.getOffsetToReveal(nearest.box, 0).offset;
+    final (rowsLeft, left) = to > nearest.index
+        ? (
+            last + 1 - nearest.index,
+            position.maxScrollExtent + position.viewportDimension - from,
+          )
+        : (nearest.index, from - position.minScrollExtent);
+    final offset = from + (to - nearest.index) * left / rowsLeft;
     position.jumpTo(
-      to == widget.ids.length - 1
+      to == last
           ? position.maxScrollExtent
           : clampDouble(
               offset,
@@ -562,8 +567,8 @@ class _GlassListSelectionState<T extends Object>()
             ),
     );
     WidgetsBinding.instance.ensureVisualUpdate();
-    // After the frame: the scroll already stands at the row, by the mean height
-    // of the others, and only what that is off is corrected.
+    // After the frame: the scroll already stands at the row, by the room
+    // a row takes, and only what that is off is corrected.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _reveal(),
       debugLabel: 'GlassListSelection.reveal',
