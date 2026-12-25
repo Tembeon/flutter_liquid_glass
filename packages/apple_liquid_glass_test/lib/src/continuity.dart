@@ -364,7 +364,9 @@ final class GlassContinuityProbe(
       if (item.next == null &&
           item.cutIn(last.items, frame.items, (item) => item.next) &&
           (before == null ||
-              item.weight > (before.weight - item.weight).abs() * _faster)) {
+              // As far as a long frame takes the last of its fade.
+              item.weight / math.max(frame.time / 2, 1) >
+                  (before.weight - item.weight).abs() * _faster)) {
         jump(item, 'vanishes', 'at ${item.look}', item.alpha, 0);
       }
     }

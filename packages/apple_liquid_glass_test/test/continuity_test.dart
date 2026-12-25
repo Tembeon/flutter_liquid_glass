@@ -543,8 +543,23 @@ void main() {
       return [for (final jump in probe.takeJumps()) jump.value];
     }
 
+    Future<Iterable<String>> goes(Duration last) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, opacity) in const [1.0, 0.89, 0.75, 0.0, 0.0].indexed) {
+        final step = i == 3 ? last : glassPumpStep;
+        await tester.pumpWidget(
+          opacity == 0 ? const SizedBox() : _label(0, opacity: opacity),
+          duration: step,
+        );
+        probe.sample(step: step);
+      }
+      return [for (final jump in probe.takeJumps()) jump.value];
+    }
+
     expect(await way(glassPumpStep), ['appears']);
     expect(await way(const Duration(milliseconds: 100)), isEmpty);
+    expect(await goes(glassPumpStep), ['vanishes']);
+    expect(await goes(const Duration(milliseconds: 100)), isEmpty);
   });
 
   testWidgets('names a blur that goes at once and what it leaves in one frame, '
