@@ -130,6 +130,13 @@ abstract final class PopoverTuning() {
   /// measured. Without a gain asked for, a source that rests where two sides
   /// hold the same would turn the popover over at every tremble.
   static const double sideGain = 0.05;
+
+  /// How long after a change of its content's size, in seconds, another one
+  /// belongs to the content's own animation, which carries the popover along; a
+  /// change after a longer pause moves the popover on [presentSpring].
+  ///
+  /// NEAR, ours: the longest frame that still counts as the next one.
+  static const double ownResizePause = 0.1;
 }
 
 /// The motion of an iOS 27 popover: one progress that scales the popover
@@ -360,48 +367,51 @@ PopoverPlacement _place({
           GlassPopoverArrowDirection.up,
           GlassPopoverArrowDirection.left,
         ];
-  var edge = _roomiest(
-    candidates.where(permittedArrowDirections.contains),
-    size,
-    source,
-    room,
-  );
+  // What the side holds beside the source, not over it.
+  double held(GlassPopoverArrowDirection edge) {
+    final Size(:width, :height) = _placedOn(
+      edge,
+      size,
+      source,
+      room,
+      overlap: false,
+    ).content.size;
+    return width * height;
+  }
+
+  final edges = candidates.where(permittedArrowDirections.contains);
+  // Beside a source far out of the window no side keeps any of the popover:
+  // it slides in where the most of it stands.
+  var edge =
+      _roomiest(edges, size, source, room) ??
+      edges.reduce(
+        (best, edge) => held(edge) > held(best) + _noGain ? edge : best,
+      );
   if (shownOn != null &&
       shownOn != edge &&
-      permittedArrowDirections.contains(shownOn)) {
-    // What the side holds beside the source, not over it.
-    double held(GlassPopoverArrowDirection edge) {
-      final Size(:width, :height) = _placedOn(
-        edge,
-        size,
-        source,
-        room,
-        overlap: false,
-      ).content.size;
-      return width * height;
-    }
-
-    if (held(edge) <= held(shownOn) * (1 + PopoverTuning.sideGain)) {
-      edge = shownOn;
-    }
+      permittedArrowDirections.contains(shownOn) &&
+      held(edge) <= held(shownOn) * (1 + PopoverTuning.sideGain)) {
+    edge = shownOn;
   }
   return _placedOn(edge, size, source, room, overlap: canOverlapSource);
 }
 
+// Two sides that keep the same differ by rounding as the source moves or the
+// window is resized, which must not turn the popover over: a thousandth of a
+// square point is no gain.
+const _noGain = 1e-3;
+
 // The edge, of [edges], where the room leaves most of the popover and its
-// arrow's strip, both centered on the source along it; the earliest on ties.
-GlassPopoverArrowDirection _roomiest(
+// arrow's strip, both centered on the source along it; the earliest on ties,
+// and null where it leaves nothing on any.
+GlassPopoverArrowDirection? _roomiest(
   Iterable<GlassPopoverArrowDirection> edges,
   Size size,
   Rect source,
   Rect room,
 ) {
   const arrow = PopoverTuning.arrowLength;
-  // Two sides that keep the same differ by rounding as the source moves or
-  // the window is resized, which must not turn the popover over: a
-  // thousandth of a square point is no gain.
-  const gain = 1e-3;
-  var best = edges.first;
+  GlassPopoverArrowDirection? best;
   double most = 0;
   for (final edge in edges) {
     final frame = switch (edge) {
@@ -433,7 +443,7 @@ GlassPopoverArrowDirection _roomiest(
     final kept = frame.intersect(room);
     final area =
         math.max<double>(0, kept.width) * math.max<double>(0, kept.height);
-    if (area > most + gain) {
+    if (area > most + _noGain) {
       most = area;
       best = edge;
     }

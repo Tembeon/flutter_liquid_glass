@@ -360,6 +360,26 @@ void main() {
       expect(sides, [above, below]);
     });
 
+    test('stands whole in the window beside a source far out of it, also where '
+        'its side was the one that has no room left', () {
+      const size = Size(240, 160);
+      final room = _portraitSafe.deflateRect(Offset.zero & _portrait);
+      for (final source in const [
+        Rect.fromLTWH(150, -900, 102, 44),
+        Rect.fromLTWH(150, 1800, 102, 44),
+        Rect.fromLTWH(-900, 400, 102, 44),
+        Rect.fromLTWH(1300, 400, 102, 44),
+        Rect.fromLTWH(-900, -900, 102, 44),
+        Rect.fromLTWH(1300, 1800, 102, 44),
+      ]) {
+        for (final on in [null, ...GlassPopoverArrowDirection.values]) {
+          final PopoverPlacement(:content) = shown(size, source, on);
+          expect(content.size, size, reason: '$source, shown on $on');
+          expect(room.expandToInclude(content), room, reason: '$source $on');
+        }
+      }
+    });
+
     test('never swings between two sides on a straight way, wherever it '
         'goes', () {
       final random = math.Random(8);

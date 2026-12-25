@@ -581,6 +581,61 @@ void main() {
       expect(_shapeOf(tester).content.size, const Size(200, 300));
     });
 
+    testWidgets('moves to a new size of its content also after Reduce Motion '
+        'went off and after content that animated its own size', (
+      tester,
+    ) async {
+      final reduced = ValueNotifier(true);
+      final height = ValueNotifier<double>(60);
+      addTearDown(reduced.dispose);
+      addTearDown(height.dispose);
+      screenWindow(const Size(1024, 768)).apply(tester);
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: reduced,
+          builder: (context, reduceMotion, child) => MotionTraitsOverride(
+            reduceMotion: reduceMotion,
+            child: child!,
+          ),
+          child: _app(
+            onPresent: (context) => _popover(
+              context,
+              builder: (_) => ValueListenableBuilder(
+                valueListenable: height,
+                builder: (_, height, _) => SizedBox(width: 200, height: height),
+              ),
+            ),
+          ),
+        ),
+      );
+      double shown() => _shapeOf(tester).content.height;
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      height.value = 100;
+      await tester.pump(glassPumpStep);
+      expect(shown(), 100, reason: 'Reduce Motion');
+      reduced.value = false;
+      await tester.pumpMotionFrames(10);
+      height.value = 200;
+      await tester.pumpMotionFrames(5);
+      expect(shown(), inExclusiveRange(110, 190), reason: 'Reduce Motion off');
+      await tester.settleMotion();
+      expect(shown(), 200);
+
+      // Longer than the popover's own way to a size takes.
+      for (var i = 0; i < 90; i++) {
+        height.value -= 1;
+        await tester.pump(glassPumpStep);
+      }
+      expect(shown(), 110, reason: 'carried along');
+      await tester.pumpMotionFrames(10);
+      height.value = 200;
+      await tester.pumpMotionFrames(5);
+      expect(shown(), inExclusiveRange(120, 190), reason: 'after its own way');
+      await tester.settleMotion();
+      expect(shown(), 200);
+    });
+
     testWidgets('throws where its anchor is not laid out', (tester) async {
       screenWindow(const Size(1024, 768)).apply(tester);
       await tester.pumpWidget(

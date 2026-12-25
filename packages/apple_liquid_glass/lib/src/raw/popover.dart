@@ -193,7 +193,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
     opacity: _opacity,
     turned: _turned,
     turn: _turn,
-    turns: !widget.motion.traits.reduceMotion,
+    turns: () => !widget.motion.traits.reduceMotion,
     maxWidth: widget.maxWidth,
     defaultContentSize: widget.defaultContentSize,
     padding: GlassInsets.paddingAboveKeyboardOf(context),
@@ -221,7 +221,7 @@ class const _PopoverLayout._({
   required final ValueListenable<double> opacity,
   required final ValueListenable<double> turned,
   required final PopoverTurn turn,
-  required final bool turns,
+  required final ValueGetter<bool> turns,
   required final double? maxWidth,
   required final Size? defaultContentSize,
   required final EdgeInsets padding,
@@ -238,7 +238,7 @@ class const _PopoverLayout._({
     required ValueListenable<double> opacity,
     required ValueListenable<double> turned,
     required PopoverTurn turn,
-    required bool turns,
+    required ValueGetter<bool> turns,
     required double? maxWidth,
     required Size? defaultContentSize,
     required EdgeInsets padding,
@@ -359,8 +359,10 @@ class _RenderPopover({
   required var ValueListenable<double> _turned,
   required var PopoverTurn _turn,
 
-  /// Whether a change of sides is a motion, not under Reduce Motion.
-  required var bool turns,
+  /// Whether a change of sides or of size is a motion, not under Reduce
+  /// Motion: asked as one comes, as nothing builds the popover when the
+  /// setting changes.
+  required var ValueGetter<bool> turns,
   required var double? _maxWidth,
   required var Size? _defaultContentSize,
   required var EdgeInsets _padding,
@@ -463,10 +465,10 @@ class _RenderPopover({
   // popover shows.
   bool _resizing = false;
 
-  // What the last layout measured the content at, in which room, and whether
-  // it had changed there already: content that animates its own size carries
-  // the popover along.
-  ({Size size, Size room, bool changed})? _stood;
+  // What the last layout measured the content at, in which room, and when it
+  // last changed there: content that animates its own size, another one in
+  // every frame, carries the popover along.
+  ({Size size, Size room, double? changed})? _stood;
 
   // The content's box as it was last measured, and the room it was offered;
   // none once anything but the popover's place changed.
@@ -568,7 +570,12 @@ class _RenderPopover({
     final stood = _stood;
     final changed =
         stood != null && stood.room == room && stood.size != _measured;
-    _stood = (size: _measured!, room: room, changed: changed);
+    final now = _turn.clock.frameTime;
+    _stood = (
+      size: _measured!,
+      room: room,
+      changed: changed ? now : stood?.changed,
+    );
     if (anchor == null) {
       _placement = null;
       _glass.layout(_PopoverConstraints(_shape ?? _unplaced));
@@ -580,8 +587,11 @@ class _RenderPopover({
       padding: padding,
       shownOn: _opacity.value > 0 ? last?.arrowDirection : null,
     );
-    final resizes = changed && !stood.changed;
-    if (turns &&
+    final before = stood?.changed;
+    final resizes =
+        changed &&
+        (before == null || now - before > PopoverTuning.ownResizePause);
+    if (turns() &&
         last != null &&
         (resizes || last.arrowDirection != placement.arrowDirection) &&
         _opacity.value > 0) {
