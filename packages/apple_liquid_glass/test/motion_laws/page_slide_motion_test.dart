@@ -164,4 +164,38 @@ void main() {
     // shows, and p of the page's p.
     expect((1 - pop.page) * pop.below, moreOrLessEquals(1 - p));
   });
+
+  test('a page put back while its cross-fade still runs goes on in it: in to '
+      'its end where it came in, and out and in again where it went', () {
+    // Popped 0.2 s into its push, or once in; back 0.1 s later.
+    for (final popped in [0.2, 0.6]) {
+      final clock = ManualMotionClock(frameRate: 60);
+      PageSlideMotion page() =>
+          PageSlideMotion(clock: clock)
+            ..traits = const MotionTraits(
+              reduceMotion: true,
+              prefersCrossFade: true,
+            );
+      final leaving = page()
+        ..open(0)
+        ..start(0)
+        ..leave(popped);
+      final back = popped + 0.1;
+      leaving.advance(back);
+      final p = leaving.progress;
+      expect(p, inExclusiveRange(0.05, 0.95));
+      final motion = page()..open(back);
+      expect(motion.goOnFrom(leaving, back), isTrue);
+      expect(motion.progress, moreOrLessEquals(p));
+      expect(leaving.progress, 0);
+      var last = p;
+      for (var t = back; t < back + 1.2; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.progress, moreOrLessEquals(last, epsilon: 0.06));
+        last = motion.progress;
+      }
+      expect(motion.progress, 1);
+      expect(motion.presence, PresenceStatus.shown);
+    }
+  });
 }
