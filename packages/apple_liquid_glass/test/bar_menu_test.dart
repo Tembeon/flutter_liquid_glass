@@ -502,6 +502,69 @@ void main() {
       expect(find.byType(_Page), findsNothing);
       expect(find.text('Off'), findsNothing);
     });
+
+    testWidgets('as a row opens a page and drops it, the glass of that page '
+        'comes in on its way', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final menu = ValueNotifier(true);
+      addTearDown(menu.dispose);
+      void openNext() {
+        menu.value = false;
+        navigator.currentState!
+            .push(
+              GlassPageRoute<void>(
+                builder: (_) => const GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(title: Text('Next')),
+                  child: SizedBox.expand(),
+                ),
+              ),
+            )
+            .ignore();
+      }
+
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: ValueListenableBuilder(
+            valueListenable: menu,
+            builder: (context, shows, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Page'),
+                trailing: [
+                  if (shows)
+                    GlassBarItem(
+                      icon: const SizedBox.square(
+                        key: Key('menu'),
+                        dimension: 22,
+                      ),
+                      semanticLabel: 'Look',
+                      menuChildren: [
+                        GlassMenuItem(title: 'Off', onPressed: openNext),
+                      ],
+                    ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await open(tester);
+      await tester.tap(find.text('Off'));
+      final shown = <double>[];
+      for (var frame = 0; frame < 60; frame++) {
+        await tester.pump(glassPumpStep);
+        shown.add(_capsules(tester).fold(0, math.max));
+      }
+      expect(shown.last, 1);
+      expect(
+        shown.where((opacity) => opacity > 0.02 && opacity < 0.98).length,
+        greaterThan(4),
+        reason: '$shown',
+      );
+    });
   });
 
   group('while the menu closes', () {
