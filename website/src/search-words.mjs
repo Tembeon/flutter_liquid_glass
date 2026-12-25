@@ -97,6 +97,8 @@ export const searchWords = {
   'gallery/chat': ['messenger', 'messages', 'chat bubble', 'message bubble', 'speech bubble', 'reaction', 'tapback', 'emoji reaction', 'typing indicator', 'typing dots', 'composer', 'message input', 'input accessory view', 'send button'],
   'gallery/inbox': ['conversations', 'conversation list', 'pinned', 'long press to drag', 'hold to drag', 'drag after a long press', 'reorder grid', 'ReorderableGridView', 'LongPressDraggable'],
   'gallery/draft': ['compose', 'composer', 'minimize a sheet', 'minimized sheet', 'fold a sheet', 'new message', 'keep a draft'],
+  'gallery/price-range': ['RangeSlider', 'range slider', 'two thumbs', 'min max', 'price filter', 'histogram', 'RangeValues'],
+  'gallery/shelf': ['SliverGrid', 'GridView', 'lazy grid', 'animated grid', 'pinch columns', 'grid columns', 'shop', 'catalog', 'product grid'],
   'gallery/filter-chips': ['FilterChip', 'ChoiceChip', 'chip', 'filter'],
   'gallery/photo-viewer': ['InteractiveViewer', 'lightbox', 'flick away', 'swipe to dismiss', 'pinch to zoom', 'image viewer', 'media viewer', 'photo grid'],
   'gallery/assistant': ['ai chat', 'llm', 'streaming text', 'typewriter', 'prompt'],

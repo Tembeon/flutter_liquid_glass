@@ -209,6 +209,8 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 - [gallery/page-states](pages/gallery/page-states.md): Loading, empty, offline. A page for each state its data can be in. Bones as tall as the rows to come, a notice with a way on, and the content, fading into one another.
 - [gallery/filter-chips](pages/gallery/filter-chips.md): Filter chips. A row of filters under the bar that narrows the list below. One chip opens a menu, the others are on or off, and one clears them all.
+- [gallery/price-range](pages/gallery/price-range.md): Price range. A slider with a thumb at either end of a range, over a chart of what lies in it. The button below counts along.
+- [gallery/shelf](pages/gallery/shelf.md): Shelf. Thousands of prints in two columns or three. Two fingers take the grid from the one to the other, and a filter slides what is left together.
 - [gallery/inbox](pages/gallery/inbox.md): Inbox. A list of conversations with swipe actions on both sides, under a grid of pinned ones that a held finger drags into another order.
 - [gallery/board](pages/gallery/board.md): Board. A board of columns whose cards are carried from one into the other, and into a glass bin that swells under them.
 - [gallery/triage](pages/gallery/triage.md): Triage. A mail window for a mouse and a keyboard. Letters are selected as in any desktop list, and go into folders by a key, a menu or a drag.

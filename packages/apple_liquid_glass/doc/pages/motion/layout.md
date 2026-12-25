@@ -107,6 +107,9 @@ well shows the new size at once, and needs a [`MotionItemSize`](#let-a-tile-chan
 - **Its own box takes the new size at once.** What stands below a `MotionLayout` that grows jumps.
   Put a [`MotionSize`](#let-a-box-grow-with-its-content) around it, or put what stands below into the
   same `MotionLayout`, and it slides with the rest.
+- **A height or a width around it that follows its children**, such as `SizedBox(height: rows * 60)`, is another
+  room for the layout to stand in, as a turned phone is: a child on its way out moves along with the room's sides
+  and jumps. Put that box inside `layoutBuilder`, around the `Stack` or the `Column`, and it goes from where it was.
 - **An `Align` or a `Center` around it** moves the whole box when it shrinks, and takes the sliding
   children along. Align the children inside `layoutBuilder` instead.
 - **The first build** puts every child in place without motion, unless the planner
@@ -349,7 +352,8 @@ A glass surface that turns from one shape into another takes its frame itself: s
 A `MotionLayout` builds all its children, and its `layoutBuilder` can't put them into a `ListView` or
 another scroll view. For a long list there is `SliverMotionList`, which goes into a
 `CustomScrollView`. It comes with `package:apple_liquid_glass/motion.dart`. It wants the ids of the whole
-data in order, and builds a row from its id:
+data in order, and builds a row from its id. An id can be the thing itself, if it has a good `==`, and `itemBuilder`
+gets it in its own type:
 
 *Recording: A page of reminders. New ones open a gap near the top, and tapped ones fade out while the rows below close up.*
 
@@ -426,6 +430,12 @@ change. To show a row all the same, such as a message they just sent, scroll the
 
 If all you want is a list of settings or messages, `GlassSliverListSection` does this for its rows
 once you give it their `ids`.
+
+### A lazy grid
+
+There is no lazy grid with this motion. Where every cell has the same size you know where each one stands, so a
+`MotionLayout` of the cells in view does it. The [shelf](gallery/shelf) is one to copy: it filters thousands of
+cells, and two fingers take it from two columns to three.
 
 ## Touches while things slide
 
@@ -596,8 +606,8 @@ Set values from it, not state: a build has already happened in this frame.
 
 ### SliverMotionList
 
-- `ids`: `List<Object>`. The rows' ids, in order: the whole data, built or not.
-- `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds the row of an id.
+- `ids`: `List<T>`. The rows' ids, in order: the whole data, built or not.
+- `itemBuilder`: `Widget Function(BuildContext context, T id)`. Builds the row of an id.
 - `planner`: `LayoutPlanner?`. How a change animates when the list keeps its own motion, `LayoutPlanner.flip` when null.
 - `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it; the list keeps one of its own on `planner` when null.
 - `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of the rows in view, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.

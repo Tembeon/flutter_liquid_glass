@@ -304,6 +304,8 @@ export const topics = [
         pages: [
           { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
           { slug: 'gallery/filter-chips', title: 'Filter chips' },
+          { slug: 'gallery/price-range', title: 'Price range' },
+          { slug: 'gallery/shelf', title: 'Shelf' },
           { slug: 'gallery/inbox', title: 'Inbox' },
           { slug: 'gallery/board', title: 'Board' },
           { slug: 'gallery/triage', title: 'Triage' },
