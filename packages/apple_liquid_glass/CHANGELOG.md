@@ -220,8 +220,10 @@ Windows and Linux, with fake glass on the web.
 - A `GlassBarItem` takes a `tooltip` and a `shortcut`: a resting mouse shows both
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours.
-- Space or Enter held down presses a control once: `WidgetsApp` asks again with
-  every repeat of the key, and a button acted thirty times a second.
+- Space or Enter held down presses a control once, and Escape closes one thing:
+  `WidgetsApp` asks again with every repeat of a key, so that a button acted
+  thirty times a second and a sheet took the pages under it along.
+  `KeyboardUse.keyRepeats` tells an action of yours.
 - `KeyboardUse.togglesSelection` and `KeyboardUse.extendsSelection` say what a
   click means with the keys held now, for a grid to select in of your own, and
   `RawGlassListRow.isFocused` shows the ring on a row whose keys are its list's.

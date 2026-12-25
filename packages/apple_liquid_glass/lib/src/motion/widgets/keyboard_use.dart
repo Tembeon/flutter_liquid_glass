@@ -33,6 +33,16 @@ abstract final class KeyboardUse() {
           FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
   };
 
+  /// Whether the key that came last is held down and comes again.
+  ///
+  /// The shortcuts of a `WidgetsApp` bind Space, Enter and Escape with their
+  /// repeats, thirty a second. What is pressed or closed once a press does
+  /// nothing while this is true, as the library's controls and presentations
+  /// do; what steps, as arrows do, goes on.
+  ///
+  /// It is told before the focus hears the key, and followed as [inUse] is.
+  static bool get keyRepeats => _tracker.keyRepeats;
+
   /// Tells its listeners when [inUse] may have changed: a key or a pointer
   /// changed it, or `FocusManager.highlightMode` changed.
   ///
@@ -131,13 +141,6 @@ final class _KeyboardUse() implements Listenable {
       },
   ], 'while telling whether the keyboard is in use');
 }
-
-/// Whether the key heard now is one that is held and comes again.
-///
-/// Followed, as [KeyboardUse.inUse], while an input region or a zone host is
-/// there, and told before the focus hears the key.
-@internal
-bool get keyRepeats => KeyboardUse._tracker.keyRepeats;
 
 /// Whether AltGr is held, with which many layouts type letters: it comes as
 /// Control and Alt together outside of Apple's platforms, where Option alone

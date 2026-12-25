@@ -184,8 +184,12 @@ class _DismissAction(final PresentationRoot root) extends DismissAction {
   bool isEnabled(DismissIntent intent) =>
       !root.session.isDismissing && root.allows(DismissTrigger.escape);
 
+  // One press of the key closes one thing: held, it would go on through all
+  // that lies below, a sheet and then the pages under it.
   @override
-  void invoke(DismissIntent intent) => root.dismiss(DismissTrigger.escape);
+  void invoke(DismissIntent intent) {
+    if (!KeyboardUse.keyRepeats) root.dismiss(DismissTrigger.escape);
+  }
 }
 
 /// Applies [edges] to the shell's scope at once whenever [modal] changes:
@@ -268,6 +272,16 @@ class _FocusInState() extends State<_FocusIn> {
       widget.focusNode ??
       (_made ??= FocusNode(debugLabel: 'Presentation', skipTraversal: true));
 
+  // [KeyboardUse] keeps count while somebody listens, and a presentation asks
+  // it as the keys come: here, and at Escape ([_DismissAction]).
+  static void _follow() {}
+
+  @override
+  void initState() {
+    super.initState();
+    KeyboardUse.changes.addListener(_follow);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -336,6 +350,7 @@ class _FocusInState() extends State<_FocusIn> {
 
   @override
   void dispose() {
+    KeyboardUse.changes.removeListener(_follow);
     _scope?.removeListener(_caught);
     _made?.dispose();
     super.dispose();

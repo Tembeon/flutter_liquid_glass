@@ -1009,7 +1009,6 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // The last page beside the primary column gives the focus back to the column,
   // which may never have had it: it left it to the pages.
   void _returnFocus() {
-    // Once the focus manager has taken it from the page that went.
     void give() {
       if (!mounted || !_shows) return;
       if (!FocusScope.of(context, createDependency: false).hasPrimaryFocus) {
@@ -1020,6 +1019,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       }
     }
 
+    // After the frame: the page that went leaves the tree with it, and the
+    // focus manager takes the focus from it in a microtask of its own.
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => scheduleMicrotask(give),
     );

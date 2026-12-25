@@ -541,7 +541,7 @@ class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
   // The key is taken all the same, so that no host around this one acts on it.
   @override
   void run(I intent) {
-    if (!keyRepeats) target.activate(InputSource.keyboard);
+    if (!KeyboardUse.keyRepeats) target.activate(InputSource.keyboard);
   }
 }
 

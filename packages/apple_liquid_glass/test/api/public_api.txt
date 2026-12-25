@@ -8642,6 +8642,7 @@ abstract final class KeyboardUse
   static bool get extendsSelection
   static bool get inUse
   static bool isShortcut(HardwareKeyboard keyboard)
+  static bool get keyRepeats
   static bool get togglesSelection
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)

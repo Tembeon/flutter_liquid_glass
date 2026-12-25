@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -99,6 +101,76 @@ void main() {
       });
     });
   }
+
+  testWidgets('Escape held closes a sheet and leaves the pages under it', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassApp(
+        navigatorKey: navigator,
+        home: const GlassPageScaffold(child: Text('Home')),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push<void>(
+        GlassPageRoute(
+          builder: (context) => const GlassPageScaffold(child: Text('Letter')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    unawaited(
+      showGlassSheet<void>(
+        context: navigator.currentContext!,
+        builder: (context) => const Text('Answer'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _hold(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Answer'), findsNothing);
+    expect(find.text('Letter'), findsOne);
+    await _hold(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOne);
+  });
+
+  testWidgets('Escape held closes a submenu and leaves its menu', (
+    tester,
+  ) async {
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      GlassApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            controller: menu,
+            menuChildren: const [
+              GlassSubmenu(
+                title: 'Sort',
+                children: [GlassMenuItem(title: 'By name')],
+              ),
+              GlassMenuItem(title: 'New'),
+            ],
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    menu.open();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('By name'), findsOne);
+    await _hold(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('By name'), findsNothing);
+    expect(menu.isOpen, isTrue);
+    await _hold(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(menu.isOpen, isFalse);
+  });
 
   testWidgets('an arrow held goes along the segments', (tester) async {
     var chosen = 0;

@@ -266,6 +266,7 @@ class _MenuEscape(final _MenuLayerState layer) extends Action<DismissIntent> {
 
   @override
   Object? invoke(DismissIntent intent) {
+    if (KeyboardUse.keyRepeats) return null;
     if (layer.current && layer.built.top > 0) {
       layer._keys.back(keys: true);
       return null;
