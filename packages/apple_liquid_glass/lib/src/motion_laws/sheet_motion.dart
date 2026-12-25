@@ -308,14 +308,17 @@ final class SheetMotion extends Motion
       converter: MotionConverter.length,
     ),
   );
-  // How far the entry, the dimming, the docking, the shift and the share of a
-  // capsule still are from their laws, which another detent, another layout or
-  // a finger that catches the sheet on its way changes at once
-  // ([_keepingLook]).
+  // How far the entry, the dimming, the press on a sheet below, the docking,
+  // the shift and the share of a capsule still are from their laws, which
+  // another detent, another layout or a finger that catches the sheet on its
+  // way changes at once ([_keepingLook]).
   late final MotionValue<double> _entryHeld = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final MotionValue<double> _dimHeld = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
+  late final MotionValue<double> _recedeHeld = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final MotionValue<double> _dockHeld = own(
@@ -579,6 +582,7 @@ final class SheetMotion extends Motion
   _Look _lookAt(double t) => (
     entry: entry,
     dimming: dimming,
+    recede: recede,
     dock: _dockAt(t),
     shift: _shiftAt(t),
     radius: _bottomRadiusAt(t),
@@ -591,6 +595,7 @@ final class SheetMotion extends Motion
     _lag(t, _entryHeld, look.entry - _lawEntry);
     _lag(t, _dimHeld, look.dimming - _lawDimming);
     _lag(t, _dockHeld, look.dock - _dockFor(_height.valueAt(t)));
+    _lag(t, _recedeHeld, look.recede - _lawRecede);
     _heldCapsuleRadius = look.capsuleRadius;
     _lag(t, _capsuleHeld, look.capsule - _lawCapsuleAt(t));
     _lag(t, _shiftHeld, look.shift - _lawShiftAt(t), rest: MotionRest.length);
@@ -620,7 +625,9 @@ final class SheetMotion extends Motion
   /// Measured on the iOS 27.2 simulator, a drag and a fling of a sheet
   /// stacked on a large one (sheets passport, "Spec - sheet on sheet,
   /// dimming, Reduce Motion").
-  double get recede {
+  double get recede => (_lawRecede + _recedeHeld.valueAt(now)).clamp(0.0, 1.0);
+
+  double get _lawRecede {
     final depth = entry * dock;
     if (_drag != null) return SheetLayout.perspective(depth);
     final from = _recedeFrom;
@@ -651,6 +658,7 @@ final class SheetMotion extends Motion
   // [held] as it did.
   void _leaveRecede(double held) {
     _recedeFrom = (depth: entry * dock, recede: held, to: _restingDepth);
+    _lag(now, _recedeHeld, held - _lawRecede);
   }
 
   /// The opacity of the opaque fill, 0 to 1: 0 shows the
@@ -1744,11 +1752,13 @@ extension SheetMotionLiquid on SheetMotion {
 }
 
 /// What a sheet's laws read off its height and offset: how far it is in, how
-/// much it dims, how far it is docked and shifted, the radius of its bottom
-/// corners, and how much of a capsule it is, of what radius.
+/// much it dims, how far it presses a sheet below it back, how far it is docked
+/// and shifted, the radius of its bottom corners, and how much of a capsule it
+/// is, of what radius.
 typedef _Look = ({
   double entry,
   double dimming,
+  double recede,
   double dock,
   double shift,
   double radius,

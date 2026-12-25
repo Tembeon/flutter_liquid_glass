@@ -71,7 +71,7 @@ void _staysThrough(
 }) {
   motion.advance(t);
   final (rect, entry, dimming) = (_shown(motion), motion.entry, motion.dimming);
-  final depth = motion.entry * motion.dock;
+  final (depth, recede) = (motion.entry * motion.dock, motion.recede);
   change();
   final now = _shown(motion);
   final reason = '$t';
@@ -88,6 +88,7 @@ void _staysThrough(
   expect(motion.entry, closeTo(entry, 0.01), reason: reason);
   expect(motion.dimming, closeTo(dimming, 0.01), reason: reason);
   expect(motion.entry * motion.dock, closeTo(depth, 0.02), reason: reason);
+  expect(motion.recede, closeTo(recede, 0.01), reason: reason);
 }
 
 void main() {
