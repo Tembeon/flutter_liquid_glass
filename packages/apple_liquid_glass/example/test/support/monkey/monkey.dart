@@ -515,18 +515,29 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
   }
 
   // Nothing is focused and no scope remembers what was, from where Tab would
-  // go on.
+  // go on. A scope forgets what holds the focus alone, so a page under another
+  // one has it on the way: which page of its navigator is the first to get it
+  // stays as it was.
   void _forgetFocus() {
     final manager = FocusManager.instance;
-    for (final scope in [
+    final scopes = [
       ...manager.rootScope.descendants.whereType<FocusScopeNode>(),
-    ]) {
+    ];
+    final first = [
+      for (final scope in scopes)
+        if (scope.focusedChild case final FocusScopeNode child) (scope, child),
+    ];
+    for (final scope in scopes) {
       final last = scope.focusedChild;
       if (last == null || last is FocusScopeNode) continue;
       last.requestFocus();
       manager.applyFocusChangesIfNeeded();
       last.unfocus();
       manager.applyFocusChangesIfNeeded();
+    }
+    // The innermost come first.
+    for (final (scope, child) in first) {
+      if (child.ancestors.contains(scope)) scope.setFirstFocus(child);
     }
     manager.primaryFocus?.unfocus();
   }
