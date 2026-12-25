@@ -137,6 +137,30 @@ bool _focusEncloses(Finder finder) {
 final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
 
 void main() {
+  // A tap on a row, and on another tab before the next frame. The other tab is
+  // built for the first time and gave the focus back to the list the page was
+  // going over.
+  testWidgets(
+    'a page put into a tab as another is selected takes the keys as its tab '
+    'comes back',
+    (tester) async {
+      final controller = GlassTabController(initialTab: 'one');
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, _phone);
+      controller
+        ..push('one', const GlassPage(child: _Page('Letter')))
+        ..selectedTab = 'two';
+      await tester.settleMotion();
+      controller.selectedTab = 'one';
+      await tester.settleMotion();
+      expect(find.text('Letter page').hitTestable(), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(controller.pagesOf('one'), isEmpty);
+    },
+  );
+
   testWidgets('control-command-S hides and shows the tab sidebar, with '
       'nothing focused by the test', (tester) async {
     final controller = GlassTabController(initialTab: 'two');

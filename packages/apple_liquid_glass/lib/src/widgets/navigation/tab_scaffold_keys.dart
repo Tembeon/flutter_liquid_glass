@@ -33,7 +33,23 @@ class _TabFocus(
   void setFirstFocus(FocusScopeNode scope) {
     final held = _heldOutside;
     super.setFirstFocus(scope);
-    held?.requestFocus();
+    if (held != null && !_movesOn(held)) held.requestFocus();
+  }
+
+  // Whether the tab that [held] is in goes on from something else by now: a
+  // page put over it in this frame has asked for the focus, and hears of it
+  // after the frame.
+  static bool _movesOn(FocusNode held) {
+    var node = held;
+    var moves = false;
+    while (node is! _TabFocus) {
+      final scope = node.enclosingScope;
+      // Outside the tabs, as a sidebar's row is.
+      if (scope == null) return false;
+      moves = moves || !identical(scope.focusedChild, node);
+      node = scope;
+    }
+    return moves;
   }
 
   // The control outside this scope that holds the focus.
