@@ -638,6 +638,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     FocusManager.instance.primaryFocus?.unfocus();
     if (stage.menu.isOpen) stage.menu.close();
     if (scene.window != null) stage.split.showsPrimary = null;
+    final pages = stage.pages;
     // The menu of a row or of a pop-up button, which no controller of the app
     // closes. Elsewhere on iOS Escape goes back a page.
     if (scene.platform == TargetPlatform.macOS || scene.name == 'controls') {
@@ -652,7 +653,6 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
     // A page the app pushed may lie between those of its list, which no list
     // builds there.
-    final pages = stage.pages;
     stage.change(() => stage.pages = const []);
     await tester.settleMotion();
     for (final key in [stage.navigator, stage.nested]) {
