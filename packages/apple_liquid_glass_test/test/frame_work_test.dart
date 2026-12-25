@@ -145,4 +145,30 @@ void main() {
     expect(work.rebuiltFrom.keys, contains(startsWith('_Page')));
     expect(tester.widget<GlassSlider>(find.byType(GlassSlider)).value, 0.8);
   });
+
+  testWidgets('an action that pumps no frame is told to, and counts once it '
+      'does', (tester) async {
+    var on = false;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: GlassSwitch(
+              value: on,
+              onChanged: (value) => setState(() => on = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    Future<void> tap() => tester.tap(find.byType(GlassSwitch));
+    final failure = await _failure(() => tester.watchFrameWork(tap));
+    expect(failure.message, contains('await tester.settleMotion()'));
+    final work = await tester.watchFrameWork(() async {
+      await tap();
+      await tester.settleMotion();
+    });
+    expect(work.frames, greaterThan(5));
+  });
 }

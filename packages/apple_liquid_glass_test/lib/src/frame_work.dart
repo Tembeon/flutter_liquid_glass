@@ -134,6 +134,10 @@ extension GlassFrameWorkTester on WidgetTester {
 
   /// Runs [action] and returns what the frames it pumped did.
   ///
+  /// The actions of `GlassTester` pump until the motion rests. A plain `tap`
+  /// or `drag` pumps none: settle in the [action] after it. It fails where no
+  /// frame was drawn, so that a test never holds a count of nothing.
+  ///
   /// A test holds [GlassFrameWork.mostRebuilt] under a number of its own: a
   /// control that moves under a finger builds some tens of widgets a frame,
   /// and a page that builds itself again with every move builds hundreds.
@@ -145,6 +149,14 @@ extension GlassFrameWorkTester on WidgetTester {
       await action();
     } finally {
       recorder.stop();
+    }
+    if (recorder.frames == 0) {
+      throw TestFailure(
+        'No frame was drawn, so there is nothing to count. Either the action '
+        'changed nothing on the screen, or it pumped no frame, as a plain tap '
+        'does not: watchFrameWork(() async { await tester.tap(finder); '
+        'await tester.settleMotion(); }).',
+      );
     }
     return recorder.last(recorder.frames);
   }
