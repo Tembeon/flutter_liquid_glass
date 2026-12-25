@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: snap to item, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -432,8 +432,8 @@ step.
 
 - It answers a throw. The way past an end and back is still that of the physics it stands over, the platform's own
   unless you give a `parent`.
-- A mouse wheel that turns by less than half an item goes back to where it was. Give a strip on a desktop arrow keys
-  or buttons too.
+- A mouse wheel goes to the next item with a step of any length, and steps that come while it is on its way there add
+  nothing. Physics of your own that rest on something get this from `WheelScrollPhysics`.
 
 ## Scroll by whole pixels
 
@@ -487,6 +487,7 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).
 - SliverJumpList: A [`SliverList`](https://api.flutter.dev/flutter/widgets/SliverList-class.html) that a jump across thousands of rows does not lay out all of.
 - SnapScrollPhysics: Scroll physics that let a scroll run out as any list does, and rest with an item in its place: a week of days under a lens that stands still, a strip of photos, a row of cards.
+- WheelScrollPhysics: Scroll physics that rest on items or pages, and that a mouse wheel moves on from one to the next.
 - WholePixelScrollPhysics: Scroll physics that move the content by whole device pixels, on the physics they stand over.
 - followsMotion: Whether what is built at `context` follows its motion: false under a muted `TickerMode`, where a host stops hearing its motion so that nothing it shows keeps the clock stepping, and reads it again when the ticker runs again.
 - revealOffsetOf: The offset nearest to `from`, where `position` is when null, that shows `box` clear of the bars over its scroll view, which cover `covered` of it.

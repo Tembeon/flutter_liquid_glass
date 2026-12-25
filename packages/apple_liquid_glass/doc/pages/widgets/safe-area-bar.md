@@ -41,22 +41,30 @@ class _TripsPageState() extends State<TripsPage> {
     navigationBar: const GlassNavigationBar(largeTitle: Text('Trips')),
     child: GlassSafeAreaBar(
       edge: AxisDirection.up,
-      bar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-        child: GlassSegmentedControl(
-          segments: [
-            for (final name in _trips.keys)
-              GlassSegment(value: name, label: Text(name)),
-          ],
-          value: _shown,
-          onChanged: (name) => setState(() => _shown = name),
+      bar: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: GlassSegmentedControl(
+            segments: [
+              for (final name in _trips.keys)
+                GlassSegment(value: name, label: Text(name)),
+            ],
+            value: _shown,
+            onChanged: (name) => setState(() => _shown = name),
+          ),
         ),
       ),
-      child: ListView(
-        children: [
-          for (final (photo, place, dates) in _trips[_shown]!)
-            TripCard(photo: photo, place: place, dates: dates),
-        ],
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          children: [
+            for (final (photo, place, dates) in _trips[_shown]!)
+              TripCard(photo: photo, place: place, dates: dates),
+          ],
+        ),
       ),
     ),
   );
@@ -148,11 +156,15 @@ child: GlassSafeAreaBar(
   child: GlassSafeAreaBar(
     edge: AxisDirection.down,
     bar: const _Delivery('Tomorrow, 9 to 11'),
-    child: ListView(
-      children: [
-        for (final (name, price) in _basket)
-          GlassListRow(title: Text(name), detail: Text(price)),
-      ],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          for (final (name, price) in _basket)
+            GlassListRow(title: Text(name), detail: Text(price)),
+        ],
+      ),
     ),
   ),
 ),
@@ -179,12 +191,16 @@ Widget build(BuildContext context) => GlassPageScaffold(
     bar: _Composer(draft: _draft, onSend: _send),
     child: GlassContentScroll(
       keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
-      child: ListView(
-        reverse: true,
-        children: [
-          for (final (text, mine) in _messages.reversed)
-            _Bubble(text, mine: mine),
-        ],
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          reverse: true,
+          children: [
+            for (final (text, mine) in _messages.reversed)
+              _Bubble(text, mine: mine),
+          ],
+        ),
       ),
     ),
   ),
@@ -240,24 +256,28 @@ Widget build(BuildContext context) => GlassPageScaffold(
         setState(() => _styling = false);
       },
     ),
-    child: ListView(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onKeyEvent: _key,
-            child: GlassTextField(
-              controller: note,
-              focusNode: focus,
-              undoController: _undo,
-              maxLines: null,
-              semanticLabel: 'Note',
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: _key,
+              child: GlassTextField(
+                controller: note,
+                focusNode: focus,
+                undoController: _undo,
+                maxLines: null,
+                semanticLabel: 'Note',
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   ),
 );

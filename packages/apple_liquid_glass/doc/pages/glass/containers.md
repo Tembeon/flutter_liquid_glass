@@ -282,7 +282,7 @@ withGlassContainerAnimation(
 - `variant`: `GlassContainerVariant?`. The variant whose animation runs, or null for each container's own (`GlassContainer.variant`).
 - `matches`: `bool`. Whether an island that comes or goes with no island handing it its identity grows out of a neighbour or shrinks into one; false materializes every one, as a page that cross-fades does. An identity that one island hands another flies either way.
 - `cutsUnmatchedInserts`: `bool`. Whether an island that comes in with no neighbour to grow out of appears at once instead of materializing, as a toolbar's items do when a pop brings them back; one that grows out of a neighbour still does, and an island that leaves is not affected. With `matches` false no island grows out of a neighbour, so every one that comes in appears at once.
-- `delay`: `double`. Seconds from the call until the change starts: the islands, the values the changes set and the layout they cause all keep their course until then.
+- `delay`: `Duration`. The time from the call until the change starts: the islands, the values the changes set and the layout they cause all keep their course until then.
 
 `GlassContainerVariant` has a constructor for a pace of your own, and
 [Bars, islands and pages](motion/laws-bars) explains its numbers.
