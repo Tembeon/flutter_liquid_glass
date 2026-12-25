@@ -324,7 +324,14 @@ class _FocusInState() extends State<_FocusIn> {
     final policy =
         FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
     final first = policy.findFirstFocus(scope, ignoreCurrentFocus: true);
-    if (first != null && !identical(first, scope)) first.requestFocus();
+    if (first == null || identical(first, scope)) return;
+    // A text field answers the focus: it raises the keyboard, and one that
+    // searches opens its search. It takes the focus where it is named, or by
+    // Tab.
+    if (first.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return;
+    }
+    first.requestFocus();
   }
 
   @override

@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart'
     show debugCheckIslandRecords;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -182,5 +183,41 @@ void main() {
       expect(search.text, isEmpty);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('a page that Escape goes back to opens no search of its own', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Mail'),
+            searchField: GlassSearchField(controller: search),
+          ),
+          child: const SizedBox(),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(child: Text('Letter')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(find.text('Letter'), findsNothing);
+    expect(search.isOpen, isFalse);
+    // Tab still goes to it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    expect(search.isOpen, isTrue);
   });
 }
