@@ -639,7 +639,7 @@ class const _Compose(final _LettersState state) extends StatelessWidget {
               context: context,
               controller: state.sheet.isAttached ? null : state.sheet,
               detents: const [GlassSheetDetent.fitted],
-              builder: (context) => Padding(
+              builder: (context) => SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

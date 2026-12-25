@@ -656,10 +656,23 @@ class RenderDragHome(var Axis? _collapsed, var EdgeInsets _margin)
       size = constraints.constrain(_margin.inflateSize(child.size));
       return;
     }
-    // It keeps the size it had, and what changes in it lays out no list.
+    // It keeps the size it had, or the room its content has come to need along
+    // the list, and what changes in it lays out no list.
+    final room = constraints.deflate(_margin);
     child.layout(switch (_full) {
-      final full? => BoxConstraints.tight(full),
-      null => constraints.deflate(_margin).loosen(),
+      final full? when collapsed == Axis.vertical => BoxConstraints(
+        minWidth: full.width,
+        maxWidth: full.width,
+        minHeight: full.height,
+        maxHeight: math.max(full.height, room.maxHeight),
+      ),
+      final full? => BoxConstraints(
+        minWidth: full.width,
+        maxWidth: math.max(full.width, room.maxWidth),
+        minHeight: full.height,
+        maxHeight: full.height,
+      ),
+      null => room.loosen(),
     }, parentUsesSize: _full == null);
     size = constraints.constrain(
       collapsed == Axis.vertical

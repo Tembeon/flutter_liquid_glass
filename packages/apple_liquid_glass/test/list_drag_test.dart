@@ -633,6 +633,44 @@ void main() {
     expect(tester.getTopLeft(find.text('a1')).dx, home);
   });
 
+  testWidgets('a carried row takes the room larger text needs', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(
+      tester,
+      _Lists(
+        row: (item) => GlassListRow(
+          title: Text(item),
+          subtitle: const Text('Something longer about it, on two lines'),
+          onPressed: () {},
+        ),
+      ),
+    );
+    final mouse = await tester.startGesture(
+      Offset(200, tester.getCenter(find.text('a1')).dy),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(0, 10));
+    await tester.settleMotion();
+    expect(held(tester)?.lead.value, 'a1');
+    double tall() => tester
+        .getSize(
+          find.ancestor(
+            of: find.text('a1'),
+            matching: find.byType(GlassListRow),
+          ),
+        )
+        .height;
+    final small = tall();
+    await mouse.moveTo(tester.getCenter(find.text('b1')));
+    await tester.settleMotion();
+    // It overflowed the size it was lifted at.
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.settleMotion();
+    expect(tall(), greaterThan(small * 1.3));
+    await mouse.up();
+    await tester.settleMotion();
+  });
+
   test('rows give way to a drag on the spring they do to a reorder', () {
     expect(DragSprings.giveWay, ListRowPlannerInternal.tableSpring);
   });
