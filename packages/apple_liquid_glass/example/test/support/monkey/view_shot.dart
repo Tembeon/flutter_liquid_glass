@@ -144,7 +144,11 @@ final class ViewShot(
     return ViewShot(
       _sorted(texts),
       _sorted([
-        for (final shown in semanticsShown(tester)) ('$shown', shown.rect),
+        for (final shown in semanticsShown(tester))
+          // One that says and takes nothing only orders others: a menu keeps
+          // such a one from its first opening on.
+          if ('$shown' case final text when text != "'' '' [] []")
+            (text, shown.rect),
       ]),
       [
         for (var row = 0; row < rows; row++)
