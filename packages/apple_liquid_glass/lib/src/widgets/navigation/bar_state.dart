@@ -539,14 +539,62 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// How the pressed capsule moves [item] with it, in the bar's
   /// coordinates, or null when [item] is not in it: as the capsule's pressed
-  /// body carries what lies on it.
-  Matrix4? liftOf(Object item) {
+  /// body carries what lies on it. An item the latest change took from that
+  /// body goes home from where it was drawn.
+  Matrix4? liftOf(Object item) => _liftIn(item, islandSlices);
+
+  // [liftOf] an item whose capsule was cut into [slices].
+  Matrix4? _liftIn(Object item, Map<Object, Rect> slices) {
+    final left = motion.lift;
+    final lift = left == 0 ? null : _lifts[item];
+    if (lift != null && _liftsAt != null) return lift;
+    final glass = _glassLiftIn(item, slices);
+    if (lift == null) return glass;
+    return lift.scaledByDouble(left, left, left, left)
+      ..add(glass ?? Matrix4.identity());
+  }
+
+  Matrix4? _glassLiftIn(Object item, Map<Object, Rect> slices) {
     final lift = _inputs[item]?.island.lift.value;
-    final slice = islandSlices[item]?.shift(Offset(0, rowTop));
+    final slice = slices[item]?.shift(Offset(0, rowTop));
     if (lift == null || slice == null) return null;
     return Matrix4.translationValues(slice.left, slice.top, 0)
       ..multiply(lift)
       ..translateByDouble(-slice.left, -slice.top, 0, 1);
+  }
+
+  // How a press lifted each item as the latest change came at [_liftsAt], and
+  // from the next frame on, with that null, how much of it the glass took from
+  // the item: a capsule that comes apart hands its press on to one of its
+  // parts, or to none.
+  Map<Object, Matrix4> _lifts = const {};
+  double? _liftsAt;
+
+  // The items stood in [slices] before the change at [time]. One that is not
+  // [animated] puts what it moves in its place at once, lift and all.
+  void _keepLifts(
+    double time,
+    Map<Object, Rect> slices, {
+    required bool animated,
+  }) {
+    final lifts = {
+      for (final item in itemFrames.keys)
+        if (animated || slices[item] == islandSlices[item])
+          if (_liftIn(item, slices) case final lift?) item: lift,
+    };
+    _lifts = lifts;
+    if (lifts.isEmpty) return;
+    _liftsAt = time;
+    motion.letGo(time, slices.values.first.size);
+  }
+
+  void _loseLifts() {
+    if (_liftsAt == null || host._now <= _liftsAt!) return;
+    _liftsAt = null;
+    _lifts = {
+      for (final MapEntry(key: item, value: lift) in _lifts.entries)
+        item: lift - (_glassLiftIn(item, islandSlices) ?? Matrix4.identity()),
+    };
   }
 
   /// The bar's capsules and buttons: those of its [look], or iOS's before
@@ -1128,6 +1176,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         ? _searchOrigins(page)
         : const <GlassBarCapsuleLayout>[];
     motion.inOwnLook = look?.itemStyle?.transition != null;
+    _keepLifts(time, slicesBefore, animated: change.spec != null);
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
     motion.setLayout(
       time,
@@ -1628,6 +1677,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   void publish() {
+    _loseLifts();
     for (final held in _heldItems) {
       if (motion.capsuleOf(held)?.id case final capsule?) {
         _leftOf[held] = capsule;

@@ -1,0 +1,136 @@
+// A bar whose buttons change under a finger, as a tap that puts it in another
+// mode changes them: the glass of a capsule that comes apart hands its press
+// on to one of its parts, and what stood lifted on it goes home from there.
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _names = ['first', 'edit', 'last'];
+
+void main() {
+  late ValueNotifier<bool> edits;
+
+  setUp(() {
+    edits = ValueNotifier(false);
+    addTearDown(edits.dispose);
+  });
+
+  GlassBarItem item(String name, [VoidCallback? onPressed]) => GlassBarItem(
+    key: ValueKey(name),
+    icon: SizedBox.square(key: ValueKey('$name glyph'), dimension: 20),
+    semanticLabel: name,
+    onPressed: onPressed ?? () {},
+  );
+
+  Future<void> pumpBar(WidgetTester tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: edits,
+          builder: (_, on, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Page'),
+              trailing: [
+                item('first'),
+                if (on)
+                  GlassBarItem.prominent(
+                    key: const ValueKey('done'),
+                    label: const Text('Done'),
+                    onPressed: () => edits.value = false,
+                  )
+                else
+                  item('edit', () => edits.value = true),
+                item('last'),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+  }
+
+  Map<String, Rect> glyphs() => {
+    for (final name in _names)
+      for (final element in find.byKey(ValueKey('$name glyph')).evaluate())
+        name: switch (element.renderObject! as RenderBox) {
+          final box => MatrixUtils.transformRect(
+            box.getTransformTo(null),
+            Offset.zero & box.size,
+          ),
+        },
+  };
+
+  // The farthest an edge of a glyph moves within one of [frames] frames.
+  Future<double> farthest(WidgetTester tester, int frames) async {
+    var most = 0.0;
+    var before = glyphs();
+    for (var frame = 0; frame < frames; frame++) {
+      await tester.pump(glassPumpStep);
+      final now = glyphs();
+      for (final MapEntry(key: name, value: was) in before.entries) {
+        if (now[name] case final rect?) {
+          most = [
+            most,
+            (rect.topLeft - was.topLeft).distance,
+            (rect.bottomRight - was.bottomRight).distance,
+          ].reduce(math.max);
+        }
+      }
+      before = now;
+    }
+    return most;
+  }
+
+  for (final held in _names) {
+    testWidgets('no glyph jumps as the capsule comes apart with a finger on '
+        'the $held item', (tester) async {
+      await pumpBar(tester);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(ValueKey('$held glyph'))),
+      );
+      await tester.pumpMotionFrames(12);
+      expect(glyphs()['first']!.width, greaterThan(22));
+      edits.value = true;
+      // The change waits before anything heads elsewhere.
+      expect(await farthest(tester, 4), lessThan(1.5));
+      await finger.up();
+      await tester.settleMotion();
+      expect(glyphs()['first']!.width, closeTo(20, 0.1));
+      expect(glyphs()['last']!.width, closeTo(20, 0.1));
+    });
+  }
+
+  testWidgets('nor as a second change comes on its way', (tester) async {
+    await pumpBar(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('last glyph'))),
+    );
+    await tester.pumpMotionFrames(12);
+    edits.value = true;
+    await tester.pumpMotionFrames(4);
+    expect(glyphs()['first']!.width, greaterThan(21));
+    edits.value = false;
+    expect(await farthest(tester, 1), lessThan(1.5));
+    await finger.up();
+    await tester.settleMotion();
+    expect(glyphs()['first']!.width, closeTo(20, 0.1));
+  });
+
+  testWidgets('nor as a tap on the item changes it', (tester) async {
+    await pumpBar(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('edit glyph'))),
+    );
+    await tester.pumpMotionFrames(6);
+    await finger.up();
+    expect(await farthest(tester, 5), lessThan(3));
+    expect(edits.value, isTrue);
+    await tester.settleMotion();
+  });
+}
