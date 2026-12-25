@@ -107,6 +107,42 @@ void main() {
     expect(indicator, paintsExactlyCountTimes(#drawRRect, 0));
   });
 
+  for (final (what, count) in [
+    ('is replaced', 120),
+    ('gets content that fits it', 4),
+  ]) {
+    testWidgets('the indicator of a scroll view that $what as it scrolls fades '
+        'as after any scroll', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget page(int count, Object key) => _app(
+        GlassPageScaffold(
+          child: GlassContentScroll(
+            child: KeyedSubtree(
+              key: ValueKey(key),
+              child: _rows(controller: controller, count: count),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(page(120, 'first'));
+      await tester.pump();
+      controller
+          .animateTo(
+            400,
+            duration: const Duration(seconds: 2),
+            curve: Curves.linear,
+          )
+          .ignore();
+      await _wait(tester, 1);
+      expect(_indicator(tester).motion.opacity, 1);
+      await tester.pumpWidget(page(count, count == 120 ? 'second' : 'first'));
+      await _wait(tester, 4);
+      expect(_indicator(tester).motion.opacity, 0);
+    });
+  }
+
   testWidgets('a press on the indicator is an ordinary pan until the '
       'indicator shows whole and rests; then a press held 0.115 s grabs it, '
       'and the content follows it point for point', (tester) async {
