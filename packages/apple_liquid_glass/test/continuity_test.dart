@@ -2702,6 +2702,44 @@ void main() {
       await _frames(tester, probe, 90);
       expect(probe.takeJumps(), isEmpty);
     });
+
+    for (final (what, first, second) in [
+      ('slides in as one zooms back', true, false),
+      ('zooms in as one slides off', false, true),
+    ]) {
+      testWidgets(
+        'lets the page below go on from where it is as another $what',
+        (
+          tester,
+        ) async {
+          await open(tester);
+          final pages = navigator.currentState!..pop();
+          await tester.settleMotion();
+          Future<void> push({required bool zooms}) => pages.push(
+            GlassPageRoute<void>(
+              source: zooms ? source : null,
+              builder: (_) => const ColoredBox(color: Color(0xFF206040)),
+            ),
+          );
+          for (final frames in [3, 6, 10]) {
+            unawaited(push(zooms: first));
+            await tester.settleMotion();
+            final probe = await _atRest(tester);
+            pages.pop();
+            await _frames(tester, probe, frames);
+            unawaited(push(zooms: second));
+            await _frames(tester, probe, 90);
+            expect(
+              probe.takeJumps().where((jump) => '$jump'.contains('row above')),
+              isEmpty,
+              reason: '$frames frames',
+            );
+            pages.pop();
+            await tester.settleMotion();
+          }
+        },
+      );
+    }
   });
 
   group('a menu', () {

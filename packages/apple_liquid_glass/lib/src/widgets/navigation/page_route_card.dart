@@ -209,48 +209,45 @@ class _RenderCard({
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (_scale != 1) {
-      transform.multiply(_receded);
-    } else if (!_fading) {
-      transform.translateByDouble(_shift, 0, 0, 1);
-    }
+    if (_scale != 1) transform.multiply(_receded);
+    if (!_fading) transform.translateByDouble(_shift, 0, 0, 1);
   }
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (_scale != 1) {
-      return result.addWithPaintTransform(
-        transform: _receded,
-        position: position,
-        hitTest: (result, local) => super.hitTest(result, position: local),
-      );
-    }
-    return result.addWithPaintOffset(
-      offset: _fading ? Offset.zero : Offset(_shift, 0),
+    if (_scale == 1) return _hitTestMoved(result, position);
+    return result.addWithPaintTransform(
+      transform: _receded,
       position: position,
-      hitTest: (result, local) => super.hitTest(result, position: local),
+      hitTest: _hitTestMoved,
     );
   }
 
+  bool _hitTestMoved(BoxHitTestResult result, Offset position) =>
+      result.addWithPaintOffset(
+        offset: _fading ? Offset.zero : Offset(_shift, 0),
+        position: position,
+        hitTest: (result, local) => super.hitTest(result, position: local),
+      );
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    final child = this.child;
-    final p = _progress;
     if (child == null) return;
-    if (_scale != 1) {
-      _clip.layer = null;
-      _offset.layer = null;
-      _opacity.layer = null;
-      _transform.layer = context.pushTransform(
-        needsCompositing,
-        offset,
-        _receded,
-        super.paint,
-        oldLayer: _transform.layer,
-      );
-      return;
+    if (_scale == 1) {
+      _transform.layer = null;
+      return _paintMoved(context, offset);
     }
-    _transform.layer = null;
+    _transform.layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _receded,
+      _paintMoved,
+      oldLayer: _transform.layer,
+    );
+  }
+
+  void _paintMoved(PaintingContext context, Offset offset) {
+    final p = _progress;
     if (p == null) {
       _clip.layer = null;
       _offset.layer = null;
@@ -314,7 +311,7 @@ class _RenderCard({
         box,
         card,
         (context, offset) {
-          context.paintChild(child, offset);
+          context.paintChild(child!, offset);
           if (!top) {
             final dim = Paint();
             dim.color = const Color(0xFF000000).withValues(
@@ -389,7 +386,8 @@ class _RenderCovered({
   // The pages still on their way out that change this one as its cover does.
   List<GlassPageRoute<Object?>> _leaving = const [];
 
-  // A zooming page above makes this one recede instead of moving it.
+  // A zooming page above makes this one recede instead of moving it. Where one
+  // of the two kinds comes in as one of the other still goes, it does both.
   void _covered() {
     // What a page with a transition of its own does to this one is around it.
     final covers = [
@@ -400,7 +398,7 @@ class _RenderCovered({
     final zooms = cover?._zooms ?? false;
     _leaving = [
       for (final page in covers)
-        if (!identical(page, cover) && page._zooms == zooms) page,
+        if (!identical(page, cover)) page,
     ];
     presence = zooms ? null : cover?._progress;
     fade = zooms ? null : cover?._fade;
@@ -415,32 +413,38 @@ class _RenderCovered({
     ],
   ];
 
-  // How far the page is away under all of them: what each leaves of its way
-  // back is a share of what the others do.
-  double _under(double top, double Function(GlassPageRoute<Object?> page) of) =>
-      _leaving.isEmpty
-      ? top
-      : 1 -
-            _leaving.fold<double>(
-              1 - top,
-              (kept, page) => kept * (1 - of(page).clamp(0.0, 1.0)),
-            );
+  // How far the page is away under the top one and those of the leaving that
+  // zoom, or do not, with it: what each leaves of its way back is a share of
+  // what the others do.
+  double _under(
+    double top,
+    double Function(GlassPageRoute<Object?> page) of, {
+    bool zooming = false,
+  }) {
+    var kept = 1 - top;
+    for (final page in _leaving) {
+      if (page._zooms == zooming) kept *= 1 - of(page).clamp(0.0, 1.0);
+    }
+    return 1 - kept;
+  }
 
   @override
-  double? get _progress => switch (super._progress) {
-    null => null,
-    final p => _under(
-      p,
+  double? get _progress {
+    final top = super._progress;
+    if (top == null && _leaving.every((page) => page._zooms)) return null;
+    return _under(
+      top ?? 0,
       (page) => page._fade.value == null ? page._progress.value : 0,
-    ),
-  };
+    );
+  }
 
   // Before the first frame of its push a page neither slides nor fades: one
   // still on its way out fades this one alone.
   @override
   PageFadeOpacity? get _faded {
     final fade = super._faded;
-    if (fade == null && !_leaving.any((page) => page._fade.value != null)) {
+    if (fade == null &&
+        !_leaving.any((page) => !page._zooms && page._fade.value != null)) {
       return null;
     }
     return PageFadeOpacity(
@@ -455,7 +459,8 @@ class _RenderCovered({
   }
 
   @override
-  double get _receding => _under(super._receding, (page) => page._recede.value);
+  double get _receding =>
+      _under(super._receding, (page) => page._recede.value, zooming: true);
 
   @override
   void attach(PipelineOwner owner) {
