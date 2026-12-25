@@ -2182,6 +2182,23 @@ void main() {
         withSpring(Spring.smooth, () => rows.value = const [0, 1, 2]);
         await _frames(tester, probe, 60);
         expect(probe.takeJumps(), isEmpty, reason: '$frames frames');
+        // And on, as another change sends them further down on the way.
+        withSpring(Spring.smooth, () => rows.value = const [0]);
+        await _frames(tester, probe, frames);
+        withSpring(Spring.smooth, () => rows.value = const [0, 1, 2]);
+        await _frames(tester, probe, 4);
+        withSpring(Spring.smooth, () => rows.value = const [0, 5, 6, 7, 1, 2]);
+        await _frames(tester, probe, 60);
+        expect(
+          probe.takeJumps().where((jump) => jump.value == 'reveal'),
+          isEmpty,
+          reason: 'further down after $frames frames',
+        );
+        withoutAnimation(() => rows.value = const [0, 1, 2]);
+        await tester.settleMotion();
+        probe
+          ..sample(cut: true)
+          ..takeJumps();
       }
     });
   }

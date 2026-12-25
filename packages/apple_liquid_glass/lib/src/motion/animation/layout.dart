@@ -464,7 +464,12 @@ final class LayoutMotion({
       case LayoutStaying(:final from, :final to):
         final slot = _slots[id]!;
         slot.restDistance = plan.restDistance;
-        if (!moves) slot.mask = null;
+        // What hides the rest of it on its way in goes along to its new place,
+        // and shows it at the old one until it has left that.
+        final mask = slot.mask;
+        slot.mask = moves
+            ? mask?.expandToInclude(mask.shift(to.topLeft - from.topLeft))
+            : null;
         if (from == to && !slot.placed) return;
         slot
           ..placed = false

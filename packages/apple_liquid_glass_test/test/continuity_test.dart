@@ -343,12 +343,12 @@ void main() {
             ),
           ),
           if (hidden)
-            Positioned(
+            const Positioned(
               top: 99,
               left: 0,
               width: 300,
               height: 400,
-              child: const ColoredBox(color: Color(0xFFE0E0E0)),
+              child: ColoredBox(color: Color(0xFFE0E0E0)),
             ),
         ],
       ),
