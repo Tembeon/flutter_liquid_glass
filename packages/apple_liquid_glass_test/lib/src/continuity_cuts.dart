@@ -48,6 +48,9 @@ bool _packageCuts(
       // its own, so the selection appears on the new segment" under Reduce
       // Motion (`LensTuning.travelSpring`).
       reduced && of('GlassSelectorLens') && of('GlassSegmentedControl') ||
+      // "It goes within two frames of the start and comes back as late", as a
+      // tab bar minimizes (`TabBarMinimizeMotion.lensGoneAt`).
+      of('GlassSelectorLens') && of('_TabBarNode') && what == 'opacity' ||
       // "There is no motion" (`RawGlassStepper`).
       of('GlassStepperSign') && what == 'opacity' ||
       // "It appears at full strength, without a fade. A scroll that takes the
