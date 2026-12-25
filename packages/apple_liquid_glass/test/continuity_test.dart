@@ -722,6 +722,35 @@ void main() {
     }
   });
 
+  testWidgets('both handles of a text that the app selects fade in', (
+    tester,
+  ) async {
+    final text = TextEditingController(text: 'some words to choose');
+    addTearDown(text.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: Center(child: GlassTextField(controller: text)),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GlassTextField));
+    final probe = await _atRest(tester);
+    text.selection = const TextSelection(baseOffset: 0, extentOffset: 10);
+    await _frames(tester, probe, 30);
+    expect(
+      probe.drawn.where((draw) => draw.contains('_SelectionHandleOverlay')),
+      hasLength(4),
+      reason: 'a stem and a dot each',
+    );
+    expect(
+      probe.takeJumps().where(
+        (jump) => jump.widget.contains('_SelectionHandleOverlay'),
+      ),
+      isEmpty,
+    );
+  });
+
   testWidgets('a tab that comes in beside the selected one fades in under the '
       'lens too', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

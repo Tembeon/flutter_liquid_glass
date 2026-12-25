@@ -1,3 +1,5 @@
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -64,18 +66,18 @@ class LollipopControls(
     VoidCallback? onTap,
   ]) {
     final size = getHandleSize(textLineHeight);
-    return switch (type) {
-      TextSelectionHandleType.collapsed => SizedBox.fromSize(size: size),
-      TextSelectionHandleType.left ||
-      TextSelectionHandleType.right => CustomPaint(
-        size: size,
-        painter: _Lollipop(
+    return _Handle(
+      size: size,
+      look: switch (type) {
+        TextSelectionHandleType.collapsed => null,
+        TextSelectionHandleType.left ||
+        TextSelectionHandleType.right => _Lollipop(
           color: color,
           line: textLineHeight,
           dotFirst: _starts(type),
         ),
-      ),
-    };
+      },
+    );
   }
 
   @override
@@ -92,6 +94,43 @@ class LollipopControls(
       ),
     };
   }
+}
+
+/// A handle of [size] that shows [look], or nothing at a caret.
+///
+/// The field's overlay fades in the handle that a selection brings; the other
+/// one stood there for the caret, shown and empty, and fades in here, as fast.
+class const _Handle({
+  required final Size size,
+  required final _Lollipop? look,
+}) extends StatefulWidget {
+  @override
+  State<_Handle> createState() => _HandleState();
+}
+
+class _HandleState() extends State<_Handle> {
+  static const _fade = TimingCurve(duration: 0.15, curve: Curves.linear);
+
+  late final _shown = MotionValue<double>(
+    1,
+    clock: MotionClockScope.of(context),
+  );
+
+  @override
+  void didUpdateWidget(_Handle oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.look != null || widget.look == null) return;
+    final now = _shown.clock.now;
+    _shown
+      ..snap(now, 0)
+      ..animate(now, 1, animation: _fade);
+  }
+
+  @override
+  Widget build(BuildContext context) => MotionTransition(
+    opacity: _shown,
+    child: CustomPaint(size: widget.size, painter: widget.look),
+  );
 }
 
 class const _Lollipop({
