@@ -94,6 +94,27 @@ void main() {
     ]);
   });
 
+  testWidgets(
+    'leaves alone a fade that ends within a long frame, and names what '
+    'goes in one before it set off',
+    (tester) async {
+      for (final (opacity, gone) in [(0.9, false), (1.0, true)]) {
+        final probe = GlassContinuityProbe(tester);
+        for (final at in [1.0, 1.0, opacity, null, null, null]) {
+          final step = glassPumpStep * (at == null ? 6 : 1);
+          await tester.pumpWidget(
+            at == null ? const SizedBox() : _label(0, opacity: at),
+            duration: step,
+          );
+          probe.sample(step: step);
+        }
+        expect(probe.takeJumps().map((jump) => jump.value), [
+          if (gone) 'vanishes',
+        ]);
+      }
+    },
+  );
+
   testWidgets('a path that is the same outline of other curves stands still', (
     tester,
   ) async {
