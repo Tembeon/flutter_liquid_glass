@@ -32,6 +32,10 @@ class Stage() extends ChangeNotifier {
 
   /// The rows deleted from a list.
   final Set<int> gone = {};
+
+  /// The rows of a list whose order changes, and those chosen of them.
+  List<int> order = [for (var i = 0; i < 9; i++) i];
+  final picked = GlassListSelectionController<int>();
   final scroll = ScrollController();
   final source = MotionSource();
   final rows = [for (var i = 0; i < 30; i++) MotionSource()];
@@ -93,6 +97,7 @@ class Stage() extends ChangeNotifier {
     focus.dispose();
     scroll.dispose();
     mail.chosen.dispose();
+    picked.dispose();
     super.dispose();
   }
 }
@@ -1096,6 +1101,88 @@ final List<Scene> continuityScenes = [
       'editing': (s) => s.turn('editing'),
     },
     deeds: const [Deed.swipe, Deed.swipe, Deed.swipe, Deed.swipe],
+  ),
+  Scene(
+    'rows changed at once',
+    (s) => GlassPageScaffold(
+      navigationBar: const GlassNavigationBar(title: Text('Tasks')),
+      child: GlassListEditing<int>(
+        editing: s.on('editing'),
+        selection: s.picked,
+        child: ListView(
+          key: ValueKey(s.renewed),
+          controller: s.scroll,
+          padding: const EdgeInsets.only(top: 120),
+          children: [
+            GlassListSection(
+              header: const Text('Today'),
+              footer: const Text('That is all'),
+              ids: s.order,
+              onReorderItem: (from, to) => s.change(
+                () => s.order = [...s.order]
+                  ..removeAt(from)
+                  ..insert(to, s.order[from]),
+              ),
+              children: [
+                for (final i in s.order)
+                  GlassListRow(
+                    key: ValueKey(i),
+                    id: i,
+                    title: Text('Task $i'),
+                    subtitle: i.isEven ? Text('about $i') : null,
+                    onPressed: () {},
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+    {
+      'editing': (s) => s.turn('editing'),
+      'pick': (s) => s.picked.value = s.picked.value.length > 3
+          ? const {}
+          : {
+              ...s.picked.value,
+              s.order[s.picked.value.length % s.order.length],
+            },
+      'delete picked': (s) => _sprung(s, () {
+        s
+          ..order = [
+            for (final i in s.order)
+              if (!s.picked.value.contains(i)) i,
+          ]
+          ..picked.clear();
+        if (s.order.isEmpty) s.order = [0];
+      }),
+      'delete last': (s) => _sprung(s, () {
+        if (s.order.length > 1) s.order = [...s.order]..removeLast();
+      }),
+      'undo': (s) => _sprung(
+        s,
+        () => s.order = [
+          for (var i = 0; i < 9; i++)
+            if (!s.order.contains(i)) i,
+          ...s.order,
+        ],
+      ),
+      'first to last': (s) => _sprung(
+        s,
+        () => s.order = [...s.order.skip(1), s.order.first],
+      ),
+      'sorted': (s) => _sprung(s, () => s.order = [...s.order]..sort()),
+      // Rows go, come and change places in one change.
+      'all at once': (s) => _sprung(s, () {
+        final gone = s.order.take(2).toSet();
+        s.order = [
+          for (var i = 8; i >= 0; i--)
+            if (!s.order.contains(i)) i,
+          for (final i in s.order.reversed)
+            if (!gone.contains(i)) i,
+        ];
+      }),
+    },
+    deeds: const [Deed.grab, Deed.grab],
   ),
   Scene(
     'a resized split view',

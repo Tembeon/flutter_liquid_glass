@@ -54,6 +54,13 @@ bool _packageCuts(
       // touch removes it at once" (`ListRowHighlightMotion`).
       of('GlassHighlightPaint < GlassListRowBody') &&
           const {'appears', 'vanishes', 'opacity'}.contains(what) ||
+      // A row held by its grip is lifted at once, and what lies under it shows
+      // through its fill, at 0.8 (`RawGlassList`).
+      of('_LiftShadow') &&
+          of('_ReorderItem') &&
+          what == 'opacity' &&
+          (jump.from < jump.to ? jump.from / jump.to : jump.to / jump.from) >
+              0.79 ||
       // "The row, while it is swiped over the swiped color" (`_SwipedRow`).
       item.startsWith('fill (_RenderSwipedRow') &&
           const {'appears', 'vanishes'}.contains(what) ||

@@ -65,6 +65,7 @@ const _walked = {
   'a chat': [10],
   'a form': [0],
   'swipe rows': [1],
+  'rows changed at once': [0],
   'a resized split view': [6],
   'a page list': [1, 3, 7, 12],
 };
@@ -277,7 +278,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       _stacked = stacked;
       cut = true;
     }
-    if ('${stage.mail.letters} ${stage.gone}' case final rows
+    if ('${stage.mail.letters} ${stage.gone} ${stage.order}' case final rows
         when rows != _listRows) {
       _listRows = rows;
       listed = probe.frame + 30;
