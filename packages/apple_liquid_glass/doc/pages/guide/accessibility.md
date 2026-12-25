@@ -130,6 +130,10 @@ to 80 percent of its color in light and to 70 in dark. System colors step to dar
 lighter ones in dark. Text on a tinted surface turns black at a lower brightness of the tint, and the
 ring of keyboard focus is drawn solid.
 
+Where a tint or a gray would lie on glass, the label color takes its place: an alert's message and a
+toast's button are written in it. Clear glass turns dark, whatever is under it, so the text of a
+`GlassButton.clear` turns white in light mode too, as it does under Reduce Transparency.
+
 ## Larger text
 
 *Recording: The trip's screen twice. On the right the title, the rows and the buttons are about twice as large and the card has grown to hold them.*

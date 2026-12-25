@@ -107,6 +107,9 @@ A large title is 34 point bold and makes the bar 52 points taller, and both grow
 text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
 
+A phone held sideways has no height to spare, so its bar shows the title in the row and no large one, as
+on iOS. An iPad's keeps it.
+
 - `subtitle` sets a second line under the title in the row. The title shrinks to 15 points to make
   room. Under a large title it shows once that has folded.
 - `largeSubtitle` sets one under the large title and makes the bar 19 points taller again.

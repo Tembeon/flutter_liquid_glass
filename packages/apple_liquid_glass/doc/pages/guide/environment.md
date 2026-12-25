@@ -163,8 +163,9 @@ GlassEnvironmentOverride(
 
 `GlassWindowControls.left` and `GlassWindowControls.right` run from the window's edge to the far side
 of the last button. Set `GlassWindowControls.lineCenter` if you can't move the buttons yourself.
-Otherwise center them `GlassWindowControls.rowCenter`, 22 points, below the top padding, on the line
-of the bar's items. `GlassWindowControls.none` takes the room away again, and
+Otherwise center them on the line of the bar's items, which `GlassWindowControls.rowCenterOf` gives. In
+a desktop window without a title bar that is 30 points below the edge, as the bar stands 8 points
+under it. `GlassWindowControls.none` takes the room away again, and
 `GlassWindowControls.isEmpty` tells a bar of your own that there is nothing to avoid.
 
 ## A phone that folds

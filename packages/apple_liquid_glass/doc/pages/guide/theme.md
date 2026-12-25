@@ -98,7 +98,8 @@ can't: a yellow turns to ochre in light and stays yellow in the dark. The text a
 trace of `neutralColor`, or of the seed without one. On the page, a white card and iOS's dark cards
 the accent and the secondary text have a contrast of at least 4.5, and of 7 with Increase Contrast.
 `colorScheme` takes the colors you'd rather pick yourself; with a `background` in it the rest are
-worked out for that page.
+worked out for that page. A button filled with the accent keeps a white label wherever white has a
+contrast of 3 on it, so a dark red is the same button in light and in the dark.
 
 ### Text on the accent
 
