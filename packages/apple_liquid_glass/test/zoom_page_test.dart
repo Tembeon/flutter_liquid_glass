@@ -1069,4 +1069,33 @@ void _cases() {
     expect(rect.left, greaterThan(0));
     await tester.settleMotion();
   });
+
+  testWidgets('out of a source scrolled below the window the page zooms, and '
+      'the source hides', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 900),
+            child: Center(
+              child: GlassZoomSource(
+                source: link,
+                child: const SizedBox.square(dimension: 100),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(navigator.currentState!.push(_route(link)));
+    await tester.pumpMotionFrames(6);
+    expect(link.isHidden, isTrue);
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
+    await tester.settleMotion();
+    expect(link.isHidden, isTrue);
+  });
 }

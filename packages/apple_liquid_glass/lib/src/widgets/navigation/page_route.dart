@@ -212,7 +212,11 @@ class GlassPageRoute<T>({
     final from = source?.geometry?.rect;
     if (from == null || isFirst) return false;
     final page = _navigatorRect();
-    return page.isEmpty || page.overlaps(from);
+    if (page.isEmpty || page.overlaps(from)) return true;
+    // One scrolled out of the window is beside nothing.
+    final view = View.of(navigator!.context);
+    final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
+    return !window.overlaps(from);
   }
 
   // The zoom that last left each source: one that opens as it still zooms back
