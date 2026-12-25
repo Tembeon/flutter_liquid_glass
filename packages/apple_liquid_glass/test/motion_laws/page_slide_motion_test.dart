@@ -122,6 +122,27 @@ void main() {
     expect(motion.presence, PresenceStatus.hidden);
   });
 
+  test('what waited for a cross-fade goes once, as a slide where Reduce Motion '
+      'went off meanwhile, and the page can be popped after it', () {
+    final motion = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1)
+      ..advance(1.1)
+      ..open(1.1)
+      ..start(1.1)
+      ..traits = const MotionTraits();
+    for (var t = 1.1; t < 4; t += 1 / 60) {
+      motion.advance(t);
+    }
+    expect(motion.progress, moreOrLessEquals(1, epsilon: 1e-3));
+    motion.leave(4);
+    for (var t = 4.0; t < 6; t += 1 / 60) {
+      motion.advance(t);
+    }
+    expect(motion.progress, moreOrLessEquals(0, epsilon: 1e-3));
+    expect(motion.presence, PresenceStatus.hidden);
+  });
+
   test('a page put back by another route during its cross-fade waits for the '
       'end too, from the opacity it has', () {
     final leaving = _pushed(crossFades: true)

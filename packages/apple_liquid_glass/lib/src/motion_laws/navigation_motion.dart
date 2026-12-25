@@ -576,6 +576,7 @@ final class PageSlideMotion({
     advance(t);
     _started = true;
     _fades = false;
+    _fadeNext = null;
     _slide.snap(t, 1);
     _leaveIfQueued(t);
   }
@@ -628,6 +629,7 @@ final class PageSlideMotion({
 
   void _slideTo(double t, double from, double to) {
     _fades = _let = false;
+    _fadeNext = null;
     if (_animationTo(to) case final animation?) {
       _slide.animate(t, to, animation: animation);
       return;
