@@ -3348,4 +3348,45 @@ void main() {
     await finger.up();
     await tester.settleMotion();
   });
+
+  testWidgets('the back button of a page going back goes on as another page '
+      'is pushed', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Widget page(String name) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(name)),
+      child: Center(child: Text('$name body')),
+    );
+    for (final frames in [1, 2, 4, 7, 10]) {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(frames),
+          navigatorKey: navigator,
+          home: page('Home'),
+        ),
+      );
+      void push(String name) => unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page(name)),
+        ),
+      );
+      push('One');
+      final probe = await _atRest(tester);
+      final finger = await tester.startGesture(const Offset(3, 400));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(22, 0));
+        await _frames(tester, probe, 1);
+      }
+      await finger.up();
+      await _frames(tester, probe, frames);
+      probe.takeJumps();
+      push('Two');
+      await _frames(tester, probe, 60);
+      expect(
+        probe.takeJumps().where((jump) => jump.widget.contains('_BarIslands')),
+        isEmpty,
+        reason: '$frames frames after the finger',
+      );
+    }
+  });
 }

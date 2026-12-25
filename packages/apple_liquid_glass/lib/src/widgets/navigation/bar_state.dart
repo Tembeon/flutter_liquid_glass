@@ -946,7 +946,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Runs the changes of the bar's islands on the bar's transitions, and
   /// nothing else of the frame on them.
-  final islands = GlassContainerController()..ownWidth();
+  final islands = GlassContainerController()
+    ..ownWidth()
+    ..turnUnions();
 
   /// How far the islands' places moved since they were last built, all of
   /// them alike: their build carries their glass that far

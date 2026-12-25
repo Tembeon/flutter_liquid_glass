@@ -3095,10 +3095,13 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// shrinking into a neighbour grows again from where it is, its speed
   /// kept, on [animation] after [delay] seconds; one materializing out
   /// materializes in from its own start (islands passport, interruption).
-  /// With no [animation] it stands at once.
+  /// With no [animation] it stands at once. One that [goesOn] materializes in
+  /// from what still shows of it instead, as the group of a bar that comes back
+  /// while it leaves turns around (`BarItemMotion`).
   void comeBack(
     double t, {
     required GlassIslandAppearance appearance,
+    bool goesOn = false,
     RectAnimation? animation,
     double delay = 0,
   }) {
@@ -3111,7 +3114,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     } else if (_materializing != null) {
       _materializing = appearance;
       _apart = true;
-      _presence.snap(t, 0);
+      if (!goesOn) _presence.snap(t, 0);
       _presence.animate(t, 1, animation: animation.center, delay: delay);
     } else {
       _presence.animate(t, 1, animation: animation.center, delay: delay);

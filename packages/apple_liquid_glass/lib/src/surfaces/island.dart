@@ -477,6 +477,7 @@ final class GlassContainerController() {
 
   // See [GlassContainerControllerInternal].
   bool _ownsWidth = false;
+  bool _turnsUnions = false;
   bool _ownsChanges = false;
   Offset Function(Object union)? _unionsCarried;
 
@@ -542,6 +543,10 @@ final class GlassContainerController() {
 extension GlassContainerControllerInternal on GlassContainerController {
   /// Leaves a new width of the container to [carryUnions].
   void ownWidth() => _ownsWidth = true;
+
+  /// Has a union that comes back while it leaves go on from what still shows of
+  /// it, as what its owner draws on it does, instead of materializing in anew.
+  void turnUnions() => _turnsUnions = true;
 
   /// Leaves every change of the container's own to its owner, which moves
   /// the islands and shows them itself: they stand at once where layout has
@@ -2623,6 +2628,7 @@ class _GlassContainerState()
         slot.motion.comeBack(
           now,
           appearance: appearance,
+          goesOn: widget.controller?._turnsUnions ?? false,
           animation: change.animation,
           delay: change.wait,
         );
