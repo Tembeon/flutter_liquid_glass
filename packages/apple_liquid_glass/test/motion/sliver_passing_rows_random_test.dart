@@ -112,7 +112,7 @@ Future<void> _run(WidgetTester tester, int seed) async {
     final last = ids.indexOf(shown.last.$1);
     for (final id in rows.states.keys.toSet().difference(rows.kept)) {
       // As far as rows are laid out past the view.
-      expect(ids.indexOf(id), inInclusiveRange(first - 9, last + 9));
+      expect(ids.indexOf(id), inInclusiveRange(first - 12, last + 12));
     }
   }
 

@@ -768,6 +768,45 @@ void main() {
     });
   }
 
+  testWidgets('a row on its way out of editing is as tall as its text at once '
+      'when that gets larger', (tester) async {
+    var editing = true;
+    var scale = 1.0;
+    late StateSetter set;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          set = setState;
+          return listHost(
+            textScaler: TextScaler.linear(scale),
+            GlassListEditing(
+              editing: editing,
+              child: GlassListSection(
+                ids: const ['milk'],
+                onReorderItem: (_, _) {},
+                children: const [
+                  GlassListRow(
+                    title: Text('Milk cups'),
+                    accessories: [GlassListAccessory.reorder()],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    await tester.settleMotion();
+    double height() => tester.getSize(find.byType(GlassListRow)).height;
+    withSpring(Spring.smooth, () => set(() => editing = false));
+    await tester.pumpMotionFrames(4);
+    set(() => scale = 3);
+    await tester.pumpMotionFrames(1);
+    final larger = height();
+    await tester.settleMotion();
+    expect(larger, height());
+  });
+
   testWidgets('a list that goes back into editing in any frame its marks fade '
       'out in is read throughout', (tester) async {
     final semantics = tester.ensureSemantics();

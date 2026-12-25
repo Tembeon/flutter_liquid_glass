@@ -139,6 +139,25 @@ void main() {
     }
   });
 
+  testWidgets('rows on their way out that get higher make room for each '
+      'other', (tester) async {
+    var height = _extent;
+    await pumpList(
+      tester,
+      row: (id) => SizedBox(key: ValueKey(id), height: height),
+    );
+    change(_moreAbove);
+    await pumpFrames(tester, 4);
+    set(() => height = _extent + 5);
+    await tester.pump();
+    final after = tops(tester);
+    final going = [for (var id = 2; after.containsKey(id); id++) after[id]!];
+    expect(going, hasLength(greaterThan(1)));
+    for (var i = 1; i < going.length; i++) {
+      expect(going[i] - going[i - 1], closeTo(_extent + 5, 0.01));
+    }
+  });
+
   testWidgets('a jump to where a row goes finds all of them in place', (
     tester,
   ) async {
@@ -169,6 +188,25 @@ void main() {
     expect(jumped, hasLength(_view / _extent));
     await untilRest(tester);
     expect(jumped, tops(tester));
+  });
+
+  testWidgets('a jump in the frame of a change finds the rows it comes to in '
+      'place', (tester) async {
+    await pumpList(tester);
+    scroll.jumpTo(1000);
+    await tester.pump(frame);
+    // Some of the rows laid out before still show, and the rest does not come
+    // from the edge of the view.
+    scroll.jumpTo(500);
+    change([..._all]..removeRange(15, 17));
+    await tester.pump(frame);
+    final now = tops(tester);
+    for (var id = 10; id < 15; id++) {
+      expect(now[id], (id - 10) * _extent, reason: 'row $id');
+    }
+    expect(now[17], greaterThan(5 * _extent));
+    await untilRest(tester);
+    expect(tops(tester)[17], 5 * _extent);
   });
 
   for (final rebuilt in [false, true]) {

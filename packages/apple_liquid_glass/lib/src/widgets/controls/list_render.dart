@@ -512,8 +512,12 @@ class const _AccessoryRow({
 }) extends MultiChildRenderObjectWidget {
   @override
   _RenderAccessoryRow createRenderObject(BuildContext context) =>
-      _RenderAccessoryRow(Directionality.of(context), insets, leading)
-        ..following = followsMotion(context);
+      _RenderAccessoryRow(
+        Directionality.of(context),
+        insets,
+        leading,
+        MediaQuery.textScalerOf(context),
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -523,6 +527,7 @@ class const _AccessoryRow({
     ..direction = Directionality.of(context)
     ..insets = insets
     ..leading = leading
+    ..textScaler = MediaQuery.textScalerOf(context)
     ..following = followsMotion(context);
 }
 
@@ -535,6 +540,7 @@ class _RenderAccessoryRow(
   var TextDirection _direction,
   var _EditInsets _insets,
   var double _leading,
+  var TextScaler _textScaler,
 ) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _AccessoryRowParentData>,
@@ -615,6 +621,17 @@ class _RenderAccessoryRow(
   set leading(double value) {
     if (value == _leading) return;
     _leading = value;
+    markNeedsLayout();
+  }
+
+  /// The size of the text: a row of another is as tall as it at once, also on
+  /// its way into or out of editing.
+  TextScaler get textScaler => _textScaler;
+  set textScaler(TextScaler value) {
+    if (value == _textScaler) return;
+    _textScaler = value;
+    _heightWas = null;
+    _contentHeight = null;
     markNeedsLayout();
   }
 
