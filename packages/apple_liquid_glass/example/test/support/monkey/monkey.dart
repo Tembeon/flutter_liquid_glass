@@ -909,6 +909,8 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
         for (final view in _binding.renderViews) {
           view.reassemble();
         }
+        // No pointer is heard before the frame of a reload.
+        await tester.pump();
         return 'a hot reload';
       case 'rest':
         await _rest('after step ${_log.length}');
