@@ -60,7 +60,11 @@ class const ScreenAtRest._({
 
   static List<_Line> _read(WidgetTester tester) {
     final lines = <_Line>[];
-    void visit(SemanticsNode node) {
+    // Each as far as the one around it goes: past that, as a touch reaches past
+    // a control, Flutter leaves a node the clip it had a scroll before.
+    void visit(SemanticsNode node, Rect around) {
+      final own = globalRect(tester, node);
+      final rect = own.overlaps(around) ? own.intersect(around) : own;
       final data = node.getSemanticsData();
       final says = [
         data.label,
@@ -74,15 +78,17 @@ class const ScreenAtRest._({
       if (says.isNotEmpty &&
           !node.isInvisible &&
           !data.flagsCollection.isHidden) {
-        lines.add(_Line(says, _sides(globalRect(tester, node))));
+        lines.add(_Line(says, _sides(rect)));
       }
       node
           .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
-          .forEach(visit);
+          .forEach((child) => visit(child, rect));
     }
 
     final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
-    if (owner.rootSemanticsNode case final root?) visit(root);
+    if (owner.rootSemanticsNode case final root?) {
+      visit(root, Rect.largest);
+    }
     return lines;
   }
 

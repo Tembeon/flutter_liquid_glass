@@ -118,6 +118,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             jump.widget.contains(
               RegExp('^fill .RenderGlassHighlight|_SliverRow|GlassListRow'),
             ) ||
+        // A calendar marks the day that is picked at once.
+        const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.startsWith('fill (_RenderDayCell') ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -681,19 +684,19 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   // Closes what the walk opened, and brings the app's scroll views to their
   // start, as those of an app built there are.
   Future<void> _close() async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    if (stage.menu.isOpen) stage.menu.close();
-    if (scene.window != null) stage.split.showsPrimary = null;
     final pages = stage.pages;
     // The menu of a row or of a pop-up button, which no controller of the app
-    // closes, after a card open on it. Elsewhere on iOS Escape goes back a
-    // page.
+    // closes, after a card open on it, while it has the focus. Elsewhere on iOS
+    // Escape goes back a page.
     if (scene.platform == TargetPlatform.macOS || scene.name == 'controls') {
       for (var i = 0; i < 2; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.settleMotion();
       }
     }
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (stage.menu.isOpen) stage.menu.close();
+    if (scene.window != null) stage.split.showsPrimary = null;
     stage.search.closeView();
     stage.barSearch.closeView();
     // The tab bar stands as a scroll or a tap left it.
@@ -717,29 +720,28 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       text.selection = const TextSelection.collapsed(offset: -1);
     }
     // A list lays rows out again on the way, and corrects its offset by what
-    // they have grown since: it is at its start the second time, or later where
-    // the text has grown.
-    var short = true;
-    for (var i = 0; i < 12 && short; i++) {
-      for (final position in _positions()) {
+    // they have grown since: it is at its start once it has laid out them all.
+    for (var i = 0; i < 20; i++) {
+      final away = [
+        for (final ScrollableState(:position, :widget)
+            in tester.stateList<ScrollableState>(
+              find.byType(Scrollable, skipOffstage: false),
+            ))
+          if (widget.controller is! FixedExtentScrollController &&
+              position.pixels != position.minScrollExtent)
+            position,
+      ];
+      if (away.isEmpty) break;
+      for (final position in away) {
         position.jumpTo(position.minScrollExtent);
       }
       await tester.settleMotion();
-      short =
-          i == 0 ||
-          _positions().any(
-            (position) => position.pixels > position.minScrollExtent,
-          );
     }
+    // A field asked to take the focus while a list had none of it takes it as
+    // the list builds it.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.settleMotion();
   }
-
-  Iterable<ScrollPosition> _positions() => [
-    for (final state in tester.stateList<ScrollableState>(
-      find.byType(Scrollable, skipOffstage: false),
-    ))
-      if (state.widget.controller is! FixedExtentScrollController)
-        state.position,
-  ];
 
   // At rest, once what the walk opened is closed, the screen is one built there
   // at once.
