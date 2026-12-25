@@ -81,14 +81,40 @@ void main() {
               greaterThanOrEqualTo(highContrast ? 4.5 : 3),
             );
           }
-          expect(
-            _contrast(at(theme.primaryContrastingColor), accent),
-            greaterThanOrEqualTo(4.5),
-          );
+          final onAccent = _contrast(at(theme.primaryContrastingColor), accent);
+          final white = _contrast(const Color(0xFFFFFFFF), accent);
+          if (highContrast) {
+            expect(onAccent, greaterThanOrEqualTo(4.5));
+          } else {
+            expect(onAccent, greaterThanOrEqualTo(3));
+            if (white >= 3) {
+              expect(onAccent, white, reason: 'white wherever it reads');
+            }
+          }
         });
       }
     }
   }
+
+  test("a dark red's button keeps its white label in the dark, and changes it "
+      'under Increase Contrast', () {
+    final theme = GlassThemeData.fromSeed(seedColor: const Color(0xFF8B1E2D));
+    Color label(GlassTraits traits) => GlassDynamicColor.resolveWith(
+      theme.primaryContrastingColor!,
+      traits,
+    );
+    expect(label(const GlassTraits()), isSameColorAs(const Color(0xFFFFFFFF)));
+    expect(
+      label(const GlassTraits(brightness: Brightness.dark)),
+      isSameColorAs(const Color(0xFFFFFFFF)),
+    );
+    expect(
+      label(
+        const GlassTraits(brightness: Brightness.dark, highContrast: true),
+      ),
+      isSameColorAs(const Color(0xFF000000)),
+    );
+  });
 
   test('with a page of its own the colors read on that page', () {
     for (final page in const [

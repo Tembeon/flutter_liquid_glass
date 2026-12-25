@@ -109,8 +109,8 @@ seedColors(Color seed, {required Color neutral, Color? background}) {
   return (
     primary: primary,
     onPrimary: GlassDynamicColor.withBrightnessAndContrast(
-      color: _readableOn(primary.color),
-      darkColor: _readableOn(primary.darkColor),
+      color: _onFill(primary.color),
+      darkColor: _onFill(primary.darkColor),
       highContrastColor: _readableOn(primary.highContrastColor),
       darkHighContrastColor: _readableOn(primary.darkHighContrastColor),
     ),
@@ -147,9 +147,20 @@ seedColors(Color seed, {required Color neutral, Color? background}) {
 Color _lightOf(Color color) =>
     GlassDynamicColor.resolveWith(color, const GlassTraits());
 
-// White or black, whichever stands out more from [fill]. UIKit's rule
-// (`GlassColorsInternal.legibleOn`) keeps white on a pastel, which a derived
-// accent need not.
+// The label of a button filled with [fill]: white wherever it reads there, as
+// iOS keeps it, though black would stand out more from a dark mode's red, else
+// black. UIKit's own rule (`GlassColorsInternal.legibleOn`) keeps white on a
+// pastel too, which a derived accent need not.
+Color _onFill(Color fill) {
+  const white = Color(0xFFFFFFFF);
+  return _contrast(white, fill) >= _largeText ? white : _readableOn(fill);
+}
+
+// The contrast of the bold or large label of a button, the least WCAG 2 asks
+// of one. More would take a bright color far from the brand's.
+const double _largeText = 3;
+
+// White or black, whichever stands out more from [fill].
 Color _readableOn(Color fill) {
   const white = Color(0xFFFFFFFF);
   const black = Color(0xFF000000);
@@ -187,13 +198,9 @@ final class const _Lch(
 
   static const _step = 0.005;
 
-  // Enough for the bold or large label of a button, and more would take a
-  // bright color far from the brand's.
-  static const double _onFill = 3;
-
   /// This color, taken [darker] or lighter only as far as it needs to stand
-  /// [contrast] from each of [grounds], and [_onFill] from one under a [fill]
-  /// of its own.
+  /// [contrast] from each of [grounds], and [_largeText] from one under a
+  /// [fill] of its own.
   Color reading(
     List<Color> grounds,
     double contrast, {
@@ -210,7 +217,7 @@ final class const _Lch(
                       color,
                       Color.alphaBlend(color.withValues(alpha: fill), ground),
                     ) >=
-                    _onFill),
+                    _largeText),
       );
       if (reads) return color;
     }
