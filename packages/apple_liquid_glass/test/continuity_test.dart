@@ -2142,6 +2142,50 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  for (final gone in const [
+    {0, 1, 2},
+    {1, 2},
+  ]) {
+    testWidgets('${gone.length} rows deleted from the end of a list come back '
+        'out from where they went under', (tester) async {
+      final rows = ValueNotifier(const [0, 1, 2]);
+      addTearDown(rows.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ListView(
+            padding: const EdgeInsets.only(top: 200),
+            children: [
+              ValueListenableBuilder(
+                valueListenable: rows,
+                builder: (_, rows, _) => GlassListSection(
+                  ids: rows,
+                  children: [
+                    for (final i in rows)
+                      GlassListRow(key: ValueKey(i), title: Text('row $i')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (final frames in const [4, 8, 12]) {
+        withSpring(
+          Spring.smooth,
+          () => rows.value = [
+            for (var i = 0; i < 3; i++)
+              if (!gone.contains(i)) i,
+          ],
+        );
+        await _frames(tester, probe, frames);
+        withSpring(Spring.smooth, () => rows.value = const [0, 1, 2]);
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty, reason: '$frames frames');
+      }
+    });
+  }
+
   for (final next in const [0, 3, 4]) {
     testWidgets('a deleted row stays under the row that comes over it as row '
         '$next goes too', (tester) async {

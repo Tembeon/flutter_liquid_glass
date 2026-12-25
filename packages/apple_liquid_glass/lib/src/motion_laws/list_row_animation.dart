@@ -86,10 +86,11 @@ final class const ListRowPlanner({
             outline[key] ??
             switch (value) {
               LayoutStaying() => LayoutPlan(animation: spring),
-              LayoutEntering(:final to) => _enter(
+              LayoutEntering(:final to, :final shown) => _enter(
                 to,
                 spring,
                 endBefore: endBefore,
+                mask: shown == null ? null : _listOf(change),
               ),
               LayoutLeaving(:final from) => _leave(
                 from,
@@ -288,7 +289,19 @@ final class const ListRowPlanner({
     return end.isFinite ? end : start;
   }
 
-  LayoutPlan _enter(Rect to, Spring? spring, {required double endBefore}) {
+  // Where the rows of [change] stand: where one that comes back while it leaves
+  // shows, as what lies past the end it left under stays hidden.
+  static Rect _listOf(LayoutChange change) => [
+    for (final entry in change.entries.values)
+      if (entry case LayoutStaying(:final to) || LayoutEntering(:final to)) to,
+  ].reduce((a, b) => a.expandToInclude(b));
+
+  LayoutPlan _enter(
+    Rect to,
+    Spring? spring, {
+    required double endBefore,
+    required Rect? mask,
+  }) {
     final up = to.translate(0, -math.max(to.height, to.bottom - endBefore));
     return switch (rowAnimation.kind) {
       // Planned before, with the poses the app gave ([_posed]).
@@ -309,10 +322,12 @@ final class const ListRowPlanner({
       ListRowAnimationKind.top || ListRowAnimationKind.automatic => LayoutPlan(
         animation: spring,
         origin: up,
+        mask: mask,
       ),
       ListRowAnimationKind.bottom => LayoutPlan(
         animation: spring,
         origin: to.translate(0, to.height),
+        mask: mask,
       ),
       ListRowAnimationKind.middle => LayoutPlan(
         animation: spring,
