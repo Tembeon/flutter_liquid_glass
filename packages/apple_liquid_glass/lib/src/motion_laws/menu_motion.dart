@@ -1306,6 +1306,7 @@ final class MenuMotion._({
     final returned = _phase == _Phase.closing && _sourceReturned(t);
     if (returned) {
       _returned = true;
+      _cutShort(t);
     }
     if (returned ||
         (_phase == _Phase.closing &&
@@ -1420,12 +1421,16 @@ final class MenuMotion._({
     );
   }
 
-  // The menu is off the screen at [t]: its next opening is a new one.
-  void _end(double t) {
-    _phase = _Phase.idle;
+  // Its close, short of its rest, is over.
+  void _cutShort(double t) {
     _fusions.clear();
     _fusion.settle();
     _progress.snap(t, 0);
+  }
+
+  // The menu is off the screen at [t]: its next opening is a new one.
+  void _end(double t) {
+    _phase = _Phase.idle;
     _setHighlight(null, 0);
     _stack.drop(0);
     _cardContainerActive = false;
@@ -1578,6 +1583,7 @@ extension MenuMotionInternal on MenuMotion {
     }
     _dim.snap(t, 0);
     _relax(t);
+    _cutShort(t);
     _end(t);
     _frameMemo = null;
   }
