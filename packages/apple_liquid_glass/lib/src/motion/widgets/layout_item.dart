@@ -172,6 +172,63 @@ class _LayoutItemScopeElement(super.widget) extends InheritedElement {
   }
 }
 
+/// Keeps the focus out of an item on its way out: no key goes to one, and
+/// one that holds the focus gives it back as it leaves.
+///
+/// An `ExcludeFocus` that builds nothing as it turns, so a leave takes the one
+/// build that lets the item go.
+@internal
+class const LayoutItemFocus({
+  /// Whether the item left the layout and is drawn leaving.
+  required final bool leaving,
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<LayoutItemFocus> createState() => _LayoutItemFocusState();
+}
+
+class _LayoutItemFocusState() extends State<LayoutItemFocus> {
+  late final _node = _ItemFocusNode()..leaving = widget.leaving;
+
+  @override
+  void didUpdateWidget(LayoutItemFocus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.leaving == _node.leaving) return;
+    _node.leaving = widget.leaving;
+    if (_node.leaving && _node.hasFocus) {
+      _node.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    }
+  }
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus.withExternalFocusNode(
+    focusNode: _node,
+    includeSemantics: false,
+    child: widget.child,
+  );
+}
+
+class _ItemFocusNode() extends FocusNode {
+  this
+    : super(
+        debugLabel: 'LayoutItemFocus',
+        canRequestFocus: false,
+        skipTraversal: true,
+      );
+
+  bool leaving = false;
+
+  @override
+  bool get descendantsAreFocusable => !leaving;
+}
+
 /// What `MotionLayout` and `SliverMotionList` keep the same way: the
 /// motion (given, or one of their own), the items by id, and the ghosts of
 /// items that left while they are still drawn leaving.

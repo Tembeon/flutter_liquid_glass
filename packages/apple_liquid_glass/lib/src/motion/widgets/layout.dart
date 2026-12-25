@@ -311,7 +311,11 @@ class _MotionLayoutState()
       ghost: ghost,
       hitPolicy: widget.hitPolicy,
       semanticsPolicy: widget.semanticsPolicy,
-      child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
+      child: LayoutItemScope(
+        entry: entry,
+        leaving: ghost,
+        child: LayoutItemFocus(leaving: ghost, child: child),
+      ),
     );
   }
 

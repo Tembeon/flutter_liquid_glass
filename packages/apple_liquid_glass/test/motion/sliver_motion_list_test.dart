@@ -241,6 +241,57 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a ghost takes no focus and gives up the one it holds: an arrow '
+      'goes to a row that stays', (tester) async {
+    final nodes = {for (final id in 'abc'.split('')) id: FocusNode()};
+    addTearDown(() {
+      for (final node in nodes.values) {
+        node.dispose();
+      }
+    });
+    late StateSetter set;
+    var ids = ['a', 'b', 'c'];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: FocusTraversalGroup(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return CustomScrollView(
+                slivers: [
+                  SliverMotionList(
+                    ids: ids,
+                    itemBuilder: (context, id) => Focus(
+                      focusNode: nodes[id],
+                      child: const SizedBox.square(dimension: 20),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    nodes['a']!.requestFocus();
+    await tester.pump();
+
+    withSpring(_spring, () => set(() => ids = ['a', 'c']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(nodes['b']!.context, isNotNull, reason: 'b is still leaving');
+    nodes['a']!.focusInDirection(TraversalDirection.down);
+    await tester.pump();
+    expect(nodes['c']!.hasPrimaryFocus, isTrue);
+
+    withSpring(_spring, () => set(() => ids = ['a']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(nodes['c']!.context, isNotNull, reason: 'c is still leaving');
+    expect(nodes['c']!.hasFocus, isFalse);
+  });
+
   testWidgets('a scroll during a change bends nothing, and rows scrolled out '
       'and back are placed without motion', (tester) async {
     final controller = ScrollController();

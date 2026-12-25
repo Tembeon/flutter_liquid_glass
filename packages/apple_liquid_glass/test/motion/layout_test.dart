@@ -724,6 +724,47 @@ void main() {
     expect(_top(tester, 'd'), inExclusiveRange(40, 60));
   });
 
+  testWidgets('a leaving child takes no focus', (tester) async {
+    final nodes = [FocusNode(), FocusNode(), FocusNode()];
+    final ids = ValueNotifier([0, 1, 2]);
+    addTearDown(() {
+      ids.dispose();
+      for (final node in nodes) {
+        node.dispose();
+      }
+    });
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: FocusTraversalGroup(
+          child: ValueListenableBuilder(
+            valueListenable: ids,
+            builder: (context, shown, _) => MotionLayout(
+              layoutBuilder: (context, children) => Column(children: children),
+              children: [
+                for (final id in shown)
+                  Focus(
+                    key: ValueKey(id),
+                    focusNode: nodes[id],
+                    child: const SizedBox.square(dimension: 20),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    nodes[0].requestFocus();
+    await tester.pump();
+    withSpring(_spring, () => ids.value = [0, 2]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(nodes[1].context, isNotNull, reason: 'it is still leaving');
+    nodes[0].nextFocus();
+    await tester.pump();
+    expect(nodes[2].hasPrimaryFocus, isTrue);
+  });
+
   testWidgets('a child reads leavingOf from the build that lets it go until '
       'it goes, and no longer once it comes back; a change without animation '
       'takes it out at once', (tester) async {
