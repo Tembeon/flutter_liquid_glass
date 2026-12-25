@@ -1546,8 +1546,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     );
   }
 
-  /// The space between an inline title and the capsules beside it
-  /// (`titleControlPadding`).
+  /// The space between an inline title and the capsules beside it.
   static const double _titleControlPadding = 12;
 
   // The room of a page's title in [layout]: none once the bar has
