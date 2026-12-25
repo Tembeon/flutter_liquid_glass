@@ -132,7 +132,9 @@ final class _SystemUndo(
   // be undone and to let go as the focus leaves.
   @override
   bool operator ==(Object other) =>
-      other is _SystemUndo && identical(other._history, _history) ||
+      other is _SystemUndo &&
+          identical(other._history, _history) &&
+          other._announce == _announce ||
       identical(other, _history);
 
   @override
