@@ -92,6 +92,74 @@ bool _docked(WidgetTester tester, Color color) => tester
     );
 
 void main() {
+  testWidgets('a sheet set to a lower detent over the keyboard goes down from '
+      'where it stands as the keyboard leaves', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final keyboard = GlassTestKeyboard();
+    final navigator = GlobalKey<NavigatorState>();
+    final sheet = GlassSheetController();
+    addTearDown(sheet.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        keyboardReader: keyboard,
+        home: const SizedBox(),
+      ),
+    );
+    const half = GlassSheetDetent.height(330);
+    showGlassSheet<void>(
+      context: navigator.currentContext!,
+      controller: sheet,
+      detents: const [half, GlassSheetDetent.large],
+      builder: (_) => const Align(
+        alignment: Alignment.topCenter,
+        child: Text('A note'),
+      ),
+    ).ignore();
+    await tester.settleMotion();
+    var probe = GlassContinuityProbe(tester);
+    // As iOS moves it: announced first, then in each frame.
+    Future<void> move(double from, double to) async {
+      final heights = [
+        for (var i = 1; i <= 16; i++)
+          from + (to - from) * Curves.easeInOut.transform(i / 16),
+      ];
+      keyboard
+        ..move([
+          for (final height in heights)
+            GlassKeyboardReading(height: height, moving: true),
+          GlassKeyboardReading(height: to),
+        ])
+        ..announce(
+          GlassKeyboard(
+            phase: to > 0
+                ? GlassKeyboardPhase.showing
+                : GlassKeyboardPhase.hiding,
+            restHeight: to,
+            duration: glassKeyboardDuration,
+          ),
+        );
+      for (final height in heights) {
+        tester.setGlassKeyboardInset(height);
+        await tester.pump(glassPumpStep);
+        probe.sample();
+      }
+    }
+
+    // The keyboard raises it to its largest detent, which docks.
+    await move(0, 300);
+    await tester.settleMotion();
+    sheet.animateTo(half);
+    await tester.settleMotion();
+    probe = GlassContinuityProbe(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(glassPumpStep);
+      probe.sample();
+    }
+    await move(300, 0);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('a sheet shown from a docked sheet stacks on it: the lower one '
       'recedes, a band of it shows above, and the page keeps one dim', (
     tester,
