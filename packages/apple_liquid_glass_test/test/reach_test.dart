@@ -203,7 +203,8 @@ void main() {
     await expectLater(
       tester.swipeGlassRow(find.byType(GlassSlider).first),
       throwsGlassFailure(
-        'An action takes one widget in a GlassSwipeActions, and the finder '
+        'An action takes one widget that is, holds or lies in a '
+        'GlassSwipeActions, and the finder '
         'finds none',
       ),
     );

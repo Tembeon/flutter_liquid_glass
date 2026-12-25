@@ -421,6 +421,40 @@ void main() {
     expect(actions, ['flag']);
   });
 
+  testWidgets("an app's own row widget names the row it builds, to swipe, to "
+      'pick from and to lift; one that builds several names none', (
+    tester,
+  ) async {
+    final told = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Column(
+          key: const ValueKey('all'),
+          children: [
+            _LetterRow('Ada', told.add),
+            _LetterRow('Bo', told.add),
+            MotionDropTarget<String>(
+              onDrop: (drop) => told.add('drop ${drop.items.single}'),
+              child: const SizedBox(height: 60, child: Text('Folder')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final bo = find.byType(_LetterRow).last;
+    await tester.pickGlassSwipeAction(bo, 'Flag');
+    expect(told, ['flag Bo']);
+    await tester.dragGlassItem(bo, onto: find.text('Folder'));
+    expect(told, ['flag Bo', 'drop Bo']);
+    await expectLater(
+      () => tester.swipeGlassRow(find.byKey(const ValueKey('all'))),
+      throwsGlassFailure(
+        'An action takes one widget that is, holds or lies in a '
+        'GlassSwipeActions',
+      ),
+    );
+  });
+
   testWidgets('pickGlassSwipeAction opens a row of a raw core and taps its '
       'action', (tester) async {
     final actions = <int>[];
@@ -473,4 +507,18 @@ void main() {
     await tester.pickGlassSwipeAction(find.text('Fern'), 'Charl3');
     expect(actions, ['Charl3']);
   });
+}
+
+class const _LetterRow(final String from, final ValueChanged<String> tell)
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => MotionDragSource<String>(
+    item: from,
+    child: GlassSwipeActions(
+      trailing: [
+        GlassSwipeAction(title: 'Flag', onPressed: () => tell('flag $from')),
+      ],
+      child: GlassListRow(title: Text(from)),
+    ),
+  );
 }

@@ -931,7 +931,8 @@ extension GlassTester on WidgetTester {
   /// [dragGlassItem] does all of it.
   Future<TestGesture> liftGlassItem(Finder item) async {
     final from = _reached(item.first, name: 'the item');
-    final before = (item.evaluate().length, getCenter(item.first));
+    final lifted = _liftedOf(item.first);
+    final before = (item.evaluate().length, getCenter(lifted.first));
     final gesture = await _press(from);
     for (var i = 0; i < 40 && !_byMouse; i++) {
       await pump(glassPumpStep);
@@ -941,7 +942,7 @@ extension GlassTester on WidgetTester {
     await gesture.moveBy(nudge);
     await pump(glassPumpStep);
     // What is lifted goes with the finger, or a copy of it does.
-    if ((item.evaluate().length, getCenter(item.first)) == before) {
+    if ((item.evaluate().length, getCenter(lifted.first)) == before) {
       await gesture.up();
       throw FlutterError(
         'A finger held on ${_nameOf(element(item.first))} lifted nothing: it '
@@ -2539,15 +2540,42 @@ extension on WidgetTester {
     return _reached(item, name: name);
   }
 
-  // The swipe actions around the row [row] finds.
+  // The swipe actions around the row [row] finds, or the only ones in it, as
+  // where it is a widget of the app's that builds the row.
   Finder _swipeActionsOf(Finder row) => _single(
     row,
-    'widget in a GlassSwipeActions',
-    (found) => find
-        .ancestor(of: found, matching: find.byType(RawGlassSwipeActions))
-        .evaluate()
-        .firstOrNull,
+    'widget that is, holds or lies in a GlassSwipeActions',
+    (found) {
+      final actions = find.byType(RawGlassSwipeActions);
+      return find
+              .ancestor(of: found, matching: actions)
+              .evaluate()
+              .firstOrNull ??
+          find
+              .descendant(of: found, matching: actions, matchRoot: true)
+              .evaluate()
+              .singleOrNull;
+    },
   );
+
+  // What goes with the finger as [item] is lifted: itself, or what the only
+  // drag source in it lifts, as where it is a widget of the app's that builds
+  // the source.
+  Finder _liftedOf(Finder item) {
+    final sources = find.byWidgetPredicate(
+      (widget) => widget is MotionDragSource,
+    );
+    if (find.ancestor(of: item, matching: sources).evaluate().isNotEmpty) {
+      return item;
+    }
+    final held = find
+        .descendant(of: item, matching: sources, matchRoot: true)
+        .evaluate()
+        .singleOrNull;
+    return held == null
+        ? item
+        : find.byWidget((held.widget as MotionDragSource).child);
+  }
 
   List<GlassSwipeAction> _actionsOn(Finder actions, GlassSwipeSide side) {
     final raw = widget<RawGlassSwipeActions>(actions);
