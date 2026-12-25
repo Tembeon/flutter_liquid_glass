@@ -319,6 +319,9 @@ final List<_Subject<_Style>> _subjects = [
     {
       for (final at in [_At.rest, _At.disabled])
         at: {
+          'brightness': (c, n) => GlassTabBarStyle(
+            brightness: n < 25 ? Brightness.dark : Brightness.light,
+          ),
           'backgroundColor': (c, n) =>
               GlassTabBarStyle(backgroundColor: _all(c)),
           'thumbColor': (c, n) => GlassTabBarStyle(thumbColor: _all(c)),

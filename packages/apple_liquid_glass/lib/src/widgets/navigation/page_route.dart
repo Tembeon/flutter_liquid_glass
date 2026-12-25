@@ -113,8 +113,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// top. That scroll view is the page's primary one: one with a controller
 /// of its own keeps its swipes, as does one on a desktop platform, where a
 /// scroll view takes the primary controller only when `primary` is true.
-/// The source hides while the page shows. Without an attached source
-/// the page slides.
+/// The source hides while the page shows over it; a page beside it, as a
+/// detail beside its list, leaves it alone. Without an attached source the
+/// page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
