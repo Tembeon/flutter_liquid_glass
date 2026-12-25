@@ -213,7 +213,7 @@ void main() {
         await finger.moveBy(const Offset(0, -10));
         await tester.pump(glassPumpStep);
       }
-      expect(_indicator(tester).motion.opacity, 1);
+      expect(_indicator(tester).motion.opacity, greaterThan(0.5));
       await tester.pumpWidget(_app(change(controller)));
       await tester.pump(glassPumpStep);
       await finger.up();

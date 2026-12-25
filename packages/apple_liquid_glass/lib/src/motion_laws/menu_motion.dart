@@ -1289,6 +1289,16 @@ final class MenuMotion._({
 
   void _dropChosenCard() => unschedule(_cardSlot);
 
+  // Drops what the menu has yet to do on its way: a close, a step of its size.
+  void _dropAll() => const [
+    _closeSlot,
+    _cardSlot,
+    _radiusSlot,
+    _resizeSlot,
+    _containerSlot,
+    _closeKickSlot,
+  ].forEach(unschedule);
+
   // A command advances to its time and tells the selections it may have
   // changed what they read, the flags of the layout and the highlight
   // included.
@@ -1584,16 +1594,7 @@ extension MenuMotionInternal on MenuMotion {
   void goneWithPlace(double t) {
     advance(t);
     if (_phase == _Phase.idle) return;
-    for (final slot in [
-      MenuMotion._closeSlot,
-      MenuMotion._cardSlot,
-      MenuMotion._radiusSlot,
-      MenuMotion._resizeSlot,
-      MenuMotion._containerSlot,
-      MenuMotion._closeKickSlot,
-    ]) {
-      unschedule(slot);
-    }
+    _dropAll();
     _dim.snap(t, 0);
     _relax(t);
     _cutShort(t);
