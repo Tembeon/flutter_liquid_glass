@@ -1020,12 +1020,13 @@ final class const _Ledger({
 }
 
 // Whether two rects are one place, as far as anything draws.
-bool _samePlace(Rect? a, Rect? b) => a == null || b == null
+bool _samePlace(Rect? a, Rect? b, {double within = 1e-6}) =>
+    a == null || b == null
     ? a == b
-    : (a.left - b.left).abs() < 1e-6 &&
-          (a.top - b.top).abs() < 1e-6 &&
-          (a.right - b.right).abs() < 1e-6 &&
-          (a.bottom - b.bottom).abs() < 1e-6;
+    : (a.left - b.left).abs() < within &&
+          (a.top - b.top).abs() < within &&
+          (a.right - b.right).abs() < within &&
+          (a.bottom - b.bottom).abs() < within;
 
 /// A frame of a container's islands: what the [last] one left, and what this
 /// one has found and done since. It ends in the ledger the next one starts from
@@ -1952,7 +1953,9 @@ class _GlassContainerState()
       );
 
   // Whether each union's body stands over its members where they stand
-  // now, as a resolve would place it: what a frame left unresolved keeps.
+  // now, as a resolve would place it: what a frame left unresolved keeps. One
+  // that rests may be short of them by what no one sees, where the app stilled
+  // it in its last frames.
   bool _unionsHold() {
     final host = _host;
     if (host == null || !host.attached || !host.hasSize) return true;
@@ -1968,7 +1971,9 @@ class _GlassContainerState()
       final bounds = _boundsOf(shown.values);
       if (bounds == null) continue;
       final body = slot.motion.boundsAt(now);
-      if (body == null || !_samePlace(body, bounds)) return false;
+      final slack = _motions.isSettled ? MotionRest.length : 1e-6;
+      if (body == null || !_samePlace(body, bounds, within: slack))
+        return false;
     }
     return true;
   }
