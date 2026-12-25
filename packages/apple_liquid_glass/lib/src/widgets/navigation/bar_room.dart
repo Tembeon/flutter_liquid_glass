@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -257,11 +258,17 @@ abstract final class BarRoom() {
   static double navigationMarginOf(BuildContext context) {
     if (navigationSizeOf(context) == NavigationBarSize.tall) return 20;
     final padding = MediaQuery.paddingOf(context);
-    final phone =
-        GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
-    return phone && (padding.left <= 0 || padding.right <= 0)
-        ? GlassEnvironment.phoneLayoutMargin(MediaQuery.sizeOf(context).width)
-        : 16;
+    if (GlassEnvironment.of(context).formFactor != GlassFormFactor.phone) {
+      return 16;
+    }
+    // A column of a split view gives a side's safe area up, or takes it, along
+    // the way of the column beside it: the margin goes with the part of the
+    // safe area that bars may cover.
+    return lerpDouble(
+      GlassEnvironment.phoneLayoutMargin(MediaQuery.sizeOf(context).width),
+      16,
+      math.min(1, math.min(padding.left, padding.right) / safeAreaReach),
+    )!;
   }
 
   /// The top of the navigation row in the box of [context]: below the top

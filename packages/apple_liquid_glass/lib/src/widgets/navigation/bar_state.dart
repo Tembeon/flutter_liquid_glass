@@ -4,9 +4,10 @@ part of 'bar.dart';
 // ([_Bar._go]).
 sealed class _Step() {}
 
-// The bar is [by] wider: every capsule goes with its end of the bar at once,
-// and a change in the same layout starts from there.
-final class _Widened(final double by) extends _Step {}
+// The bar is [by] wider, and its items stand [inwards] further in from its
+// sides: every capsule goes with its end of the bar at once, and a change in
+// the same layout starts from there.
+final class _Widened(final double by, final double inwards) extends _Step {}
 
 // The capsules of the shown layout go [by] at once, on their way.
 final class _Carried(final Offset by) extends _Step {}
@@ -767,7 +768,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // A bar that had no width, as that of a child its arrangement hid, showed
     // nothing: whatever changed meanwhile or with it stands as it shows.
     final hidden = this.width == 0;
-    final wider = hidden || rtl != this.rtl ? 0.0 : width - this.width;
+    final turned = hidden || rtl != this.rtl;
+    final wider = turned ? 0.0 : width - this.width;
+    final inwards = turned ? 0.0 : sideInset - this.sideInset;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;
@@ -867,7 +870,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // out again in this frame.
     pendingRooms = rooms;
     _worn = look;
-    if (wider != 0) _go(_Widened(wider));
+    if (wider != 0 || inwards != 0) _go(_Widened(wider, inwards));
     final waiting = _pending();
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
@@ -975,9 +978,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final layout = switch (step) {
       _Change(:final page) => page?._layouts[kind] ?? const [],
-      _Widened(:final by) => [
+      _Widened(:final by, :final inwards) => [
         for (final capsule in islandLayout)
-          _movedBy(capsule, _withEnd(capsule.segment, by)),
+          _movedBy(capsule, _withEnd(capsule.segment, by, inwards)),
       ],
       _Carried(:final by) => [
         for (final capsule in islandLayout) _movedBy(capsule, by),
@@ -993,9 +996,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     switch (step) {
       case _Change():
         _change(step, layout, before, slicesBefore);
-      case _Widened(:final by):
-        motion.shiftSegments(host._now, (segment) => _withEnd(segment, by));
+      case _Widened(:final by, :final inwards):
+        motion.shiftSegments(
+          host._now,
+          (segment) => _withEnd(segment, by, inwards),
+        );
         _islandsWidened += by;
+        _islandsInwards += inwards;
         _rebuildIslands();
       case _Carried(:final by):
         motion.shiftItems(host._now, islandSlices.keys, by);
@@ -1007,29 +1014,34 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // The page whose layout the bar heads to or stands on.
   GlassPageBarLink? _stands;
 
-  // How far a capsule of [segment] goes as the bar gets [by] wider.
-  Offset _withEnd(Object? segment, double by) => Offset(
-    by *
-        switch (segment) {
-          GlassBarSegment.leading => rtl ? 1 : 0,
-          GlassBarSegment.trailing => rtl ? 0 : 1,
-          _ => 0.5,
-        },
+  // How far a capsule of [segment] goes as the bar gets [by] wider and its
+  // items stand [inwards] further in from its sides.
+  Offset _withEnd(Object? segment, double by, double inwards) => Offset(
+    switch ((segment, rtl)) {
+      (GlassBarSegment.leading, false) ||
+      (GlassBarSegment.trailing, true) => inwards,
+      (GlassBarSegment.trailing, false) ||
+      (GlassBarSegment.leading, true) => by - inwards,
+      _ => by / 2,
+    },
     0,
   );
 
-  // How much wider the bar got since its islands were last built.
+  // How much wider the bar got since its islands were last built, and how much
+  // further in its items stand.
   double _islandsWidened = 0;
+  double _islandsInwards = 0;
 
   /// Carries the glass with the ends of the bar, in the build of the islands
   /// after the bar got wider.
   void carryWidened() {
-    final by = _islandsWidened;
-    if (by == 0) return;
-    _islandsWidened = 0;
+    final (by, inwards) = (_islandsWidened, _islandsInwards);
+    if (by == 0 && inwards == 0) return;
+    _islandsWidened = _islandsInwards = 0;
     islands.carryUnions(
-      (union) =>
-          union is _CapsuleUnion ? _withEnd(union.segment, by) : Offset.zero,
+      (union) => union is _CapsuleUnion
+          ? _withEnd(union.segment, by, inwards)
+          : Offset.zero,
     );
   }
 

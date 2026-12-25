@@ -1507,10 +1507,11 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                       math.max(band.left, left),
                 );
           final primaryInner = inner(band, primaryLeft, primaryWidth);
+          // Beside the primary column, whether it shows yet or not.
           final secondaryInner = inner(
-            secondaryBand,
-            secondaryLeft,
-            secondaryWidth,
+            band,
+            ltr ? primaryWidth : 0,
+            width - primaryWidth,
           );
           final primary = Focus(
             focusNode: _primaryFocus,
@@ -1578,18 +1579,34 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             focusNode: _secondaryFocus,
             skipTraversal: true,
             includeSemantics: false,
-            child: GlassBandPane(
-              frame: Rect.fromLTWH(
-                secondaryLeft,
-                0,
-                secondaryWidth,
-                size.height,
-              ),
-              within: size,
-              band: secondaryBand,
-              covered: EdgeInsetsDirectional.only(
-                start: _shows ? secondaryInner : inset,
-              ),
+            // As the primary column comes over what covers the leading side of
+            // the view, this one has less and less of it: a safe area reaches
+            // what reads it by a build, as the window's own does.
+            child: ListenableBuilder(
+              listenable:
+                  inset > 0 ||
+                      band != null ||
+                      GlassBandPane.leadsAnything(context)
+                  ? _reveal
+                  : const AlwaysStoppedAnimation<double>(0),
+              builder: (context, child) {
+                final reveal = _motion.reveal.clamp(0.0, 1.0);
+                return GlassBandPane(
+                  frame: Rect.fromLTWH(
+                    secondaryLeft,
+                    0,
+                    secondaryWidth,
+                    size.height,
+                  ),
+                  within: size,
+                  band: secondaryBand,
+                  leading: 1 - reveal,
+                  covered: EdgeInsetsDirectional.only(
+                    start: lerpDouble(inset, secondaryInner, reveal)!,
+                  ),
+                  child: child!,
+                );
+              },
               child: _sizeClassOf(
                 _shows ? rest - columnWidth : rest,
                 GlassBarSupplement(
