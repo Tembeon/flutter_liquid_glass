@@ -108,7 +108,15 @@ final class Letters._(final _LettersState _state) extends MonkeySubject {
   }
 
   @override
-  void settle() => _state.search.closeView();
+  void settle() {
+    _state.search.closeView();
+    // Under a page that hides the bar nothing shows that it is minimized, and
+    // no app brought there directly has it so once the page is gone.
+    final pages = _state.stacks[_state.tabs.selectedTab];
+    if (pages?.lastOrNull?.isOdd ?? false) {
+      _state.change(() => _state.minimizes = false);
+    }
+  }
 
   @override
   List<ChangeNotifier> get held => [

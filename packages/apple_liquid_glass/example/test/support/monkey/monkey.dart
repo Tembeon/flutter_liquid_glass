@@ -886,6 +886,11 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       case 'gone':
         // The app's own code takes the whole of it away and shows it again,
         // as a sign-out does, in the middle of what it was at.
+        //
+        // Not while it sleeps: with no frame between the two, WidgetsApp hands
+        // the navigator of its key on, whose first page keeps showing the
+        // home of the app that is gone.
+        if (_paused) return 'the app sleeps and stays';
         await tester.pumpWidget(const SizedBox());
         final away = _pause(random);
         await _advance(away);
