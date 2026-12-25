@@ -482,13 +482,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   /// The items of [item]'s capsule, [item] included, with their frames in it.
+  /// One that goes out of a capsule that stays is the bar's to draw
+  /// ([inHeldCapsule]).
   List<(Object, Rect)> capsuleItems(Object item) {
     final capsule = _capsuleOf(item);
     if (capsule == null) return const [];
     final origin = capsule.rect.topLeft + Offset(0, rowTop);
     return [
       for (final MapEntry(key: id, value: frame) in itemFrames.entries)
-        if (_capsuleOf(id)?.id == capsule.id)
+        if (_capsuleOf(id)?.id == capsule.id &&
+            (!frame.leaving || capsule.leaving))
           (
             id,
             Rect.fromCenter(

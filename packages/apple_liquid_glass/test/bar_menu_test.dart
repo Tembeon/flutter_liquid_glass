@@ -1029,4 +1029,77 @@ void main() {
     expect(expanded(), {Tristate.isFalse});
     handle.dispose();
   });
+
+  testWidgets('an item on its way out of a capsule keeps going as a menu '
+      'opens out of the capsule', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final extra = ValueNotifier(true);
+    addTearDown(extra.dispose);
+    const color = Color(0xFFFF0000);
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: extra,
+          builder: (context, on, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Page'),
+              trailing: [
+                const GlassBarItem(
+                  icon: SizedBox.square(key: Key('menu'), dimension: 22),
+                  semanticLabel: 'Look',
+                  menuChildren: [GlassMenuItem(title: 'First')],
+                ),
+                if (on)
+                  GlassBarItem(
+                    key: const ValueKey('extra'),
+                    icon: const SizedBox.square(
+                      dimension: 22,
+                      child: ColoredBox(color: color),
+                    ),
+                    semanticLabel: 'Extra',
+                    onPressed: () {},
+                  ),
+              ],
+            ),
+            child: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    for (var gap = 0; gap < 24; gap += 3) {
+      extra.value = true;
+      await tester.settleMotion();
+      extra.value = false;
+      await tester.pumpMotionFrames(gap);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('menu'))),
+      );
+      final probe = GlassContinuityProbe(tester);
+      var last = 1.0;
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(glassPumpStep);
+        if (frame == 3) await gesture.up();
+        probe.sample();
+        final shown = [
+          for (final line in probe.drawn)
+            if (line.startsWith('fill') &&
+                line.contains('color 1.00 0.00 0.00'))
+              double.parse(
+                RegExp(r'opacity ([\d.]+)').firstMatch(line)!.group(1)!,
+              ),
+        ].fold<double>(0, (sum, opacity) => sum + opacity);
+        expect(
+          shown,
+          lessThanOrEqualTo(last + 0.02),
+          reason: 'opened after $gap frames, frame $frame',
+        );
+        last = shown;
+      }
+      expect(last, 0);
+      expect(find.text('First'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 600));
+      await tester.settleMotion();
+      expect(find.text('First'), findsNothing);
+    }
+  });
 }
