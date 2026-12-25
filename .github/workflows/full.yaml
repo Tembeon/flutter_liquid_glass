@@ -169,6 +169,57 @@ jobs:
       - name: Run the renderer's tests without the composer
         run: melos run test-without-composer
 
+  shader_registers:
+    name: Shader registers on Mali
+    # What no picture shows: the work registers and the spills of every shader
+    # on two Mali GPUs, against test/shader_registers.txt. The test skips where
+    # there is no malioc, so the step before it fails there instead.
+    needs: plan
+    if: needs.plan.outputs.nightly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The version that counted the file, and its archive's one program.
+      ARM_STUDIO: "2026.7"
+      MALIOC_SHA256: 33d6a3dff7e0bfe90285827100e4e2ce866ecfbf0155f8cbf87dcba73ca65f61
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Set up Melos
+        uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
+
+      - name: Restore Arm's offline compiler
+        id: malioc
+        uses: actions/cache@v4
+        with:
+          path: ~/mali_offline_compiler
+          key: malioc-${{ env.ARM_STUDIO }}
+
+      - name: Take the offline compiler out of Arm Performance Studio
+        if: steps.malioc.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 "https://artifacts.tools.arm.com/arm-performance-studio/$ARM_STUDIO/Arm_Performance_Studio_${ARM_STUDIO}_linux_x86-64.tgz" |
+            tar -xz -C ~ --strip-components=1 "Arm_Performance_Studio_$ARM_STUDIO/mali_offline_compiler"
+
+      - name: Check the offline compiler
+        run: |
+          echo "$MALIOC_SHA256  $HOME/mali_offline_compiler/malioc" | sha256sum --check
+          ~/mali_offline_compiler/malioc --version
+          echo "$HOME/mali_offline_compiler" >> "$GITHUB_PATH"
+
+      - name: Count the registers
+        working-directory: packages/liquid_glass_renderer
+        run: flutter test --enable-impeller --enable-flutter-gpu test/src/shader_registers_test.dart
+
   without_impeller:
     name: Without Impeller
     # What every other run skips: the renderer where Impeller or Flutter GPU

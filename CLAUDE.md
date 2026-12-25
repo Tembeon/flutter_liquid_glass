@@ -295,8 +295,8 @@ screen.
 - Every package's host tests, the accessibility matrix and the motion libraries' tests (with their own
   `flutter_test_config.dart`) run in tier 2 when their package changed; goldens and
   `macos_pixels` tests in tier 4; the renderer without the composer in tiers 3 and 4.
-- `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio), which no
-  runner has: the Mali register counts are checked here, after a shader change.
+- `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio): tier 3 downloads
+  it and counts the Mali registers each night; run it here after a shader change, not to wait for that.
 - The renderer's device tests above (Metal) run nightly in tier 3 on the `xcode-27`
   runner, and by hand here after a change to how glass reads its backdrop. Pixel and iPhone
   checks are never CI's.
@@ -310,7 +310,7 @@ screen.
 ## CI/CD Workflows
 
 - **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**), the largest packages in shards of their files (`TEST_SHARD`, `tool/ci/test.sh`). Its header holds the table of tiers
-- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the tests without Impeller, the OpenGL ES gallery tour, the renderer's macOS device tests
+- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES gallery tour, the renderer's macOS device tests
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests on the `xcode-27` runner
 - **docs.yaml**: `npm run check` of the documentation site, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")
 - **version.yaml**: Automated versioning with melos
