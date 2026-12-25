@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/raw.dart'
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
@@ -473,7 +474,9 @@ class GlassPageRoute<T>({
   @override
   Widget buildContent(BuildContext context) => GlassBarSlot(
     link: _bar,
-    child: UnseenInsets(child: super.buildContent(context)),
+    child: UnseenInsets(
+      child: UnseenScrolls(child: super.buildContent(context)),
+    ),
   );
 
   // Whether the page cross-fades instead of sliding: under Prefer

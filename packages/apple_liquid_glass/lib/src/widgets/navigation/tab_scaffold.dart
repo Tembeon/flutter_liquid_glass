@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
@@ -920,8 +921,8 @@ class _GlassTabScaffoldState()
   }) => Offstage(
     key: key,
     offstage: !shown,
-    child: TickerMode(
-      enabled: shown,
+    child: UnseenScrolls(
+      shown: shown,
       child: GlassTabShown(
         shown: shown,
         child: GlassHiddenSubtree(
