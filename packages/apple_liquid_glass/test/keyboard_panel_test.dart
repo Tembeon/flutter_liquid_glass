@@ -99,8 +99,12 @@ void main() {
       final seat = _bottom(tester);
       expect(seat, _window - 336 - 8);
 
+      // The panel comes and goes under the keyboard, which the probe does not
+      // see.
       final probe = GlassContinuityProbe(tester)
-        ..cuts = (jump) => jump.widget.startsWith('"Styles');
+        ..cuts = (jump) =>
+            jump.widget.startsWith('"Styles') ||
+            jump.widget.contains("Builder[<'panel'>]");
       await probe.pump(2);
       tester.testTextInput.log.clear();
       page.show(panel: true);
