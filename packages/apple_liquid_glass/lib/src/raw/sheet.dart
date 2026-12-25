@@ -766,6 +766,14 @@ final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
     notifyListeners();
   }
 
+  // The sheet became a card, or none: a sheet shown from it dims the page over
+  // a card and the sheet itself over another ([glassSheetStacks]).
+  void restacked() {
+    if (_shown case final _SheetPresence shown) {
+      shown._sheet.widget.sheet.motion.restacked();
+    }
+  }
+
   void unstack(GlassStackedPresence presence) {
     if (!identical(presence, _shown)) return;
     presence.removeListener(_moved);

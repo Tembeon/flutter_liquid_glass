@@ -475,6 +475,8 @@ final class SheetMotion extends Motion
   // What the sheet that shows the motion hears its events by.
   void Function(SheetEvent event)? _host;
 
+  void _restacked() => changed();
+
   void _emit(SheetEvent event) {
     onEvent?.call(event);
     _host?.call(event);
@@ -1709,6 +1711,10 @@ extension SheetMotionDrags on SheetMotion {
   /// that shows a motion the app made.
   void Function(SheetEvent event)? get host => _host;
   set host(void Function(SheetEvent event)? host) => _host = host;
+
+  /// What the sheet was shown from stands otherwise under it, which what draws
+  /// its [dimming] over the page reads anew.
+  void restacked() => _restacked();
 
   /// What carried the drag is gone while the finger still rests on the sheet,
   /// as a list the app scrolls or replaces: the sheet goes to the detent

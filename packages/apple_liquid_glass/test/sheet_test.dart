@@ -58,6 +58,7 @@ Future<void> _present(
   GlassSheetController? controller,
   bool scalesOnTouch = true,
   bool pageDragsMoveSheet = true,
+  GlassSheetSizing sizing = GlassSheetSizing.page,
   GlassTestKeyboard? keyboardReader,
 }) => presentSheet(
   tester,
@@ -70,6 +71,7 @@ Future<void> _present(
     isDismissible: isDismissible,
     scalesOnTouch: scalesOnTouch,
     pageDragsMoveSheet: pageDragsMoveSheet,
+    sizing: sizing,
     semanticLabel: semanticLabel,
     onDetentChanged: onDetentChanged,
     onDismissAttempt: onDismissAttempt,
@@ -2856,6 +2858,40 @@ void main() {
       reason: 'the card still paints under the sheet over it',
     );
     expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.01));
+  });
+
+  testWidgets('a sheet over a card dims the page, and no more once other '
+      'detents make the card a sheet of the stack', (tester) async {
+    iPadWindow(const Size(1024, 1366)).apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(
+      tester,
+      (context) => Center(
+        child: GestureDetector(
+          onTap: () => unawaited(
+            showGlassSheet<void>(
+              context: context,
+              builder: (context) => const SizedBox.expand(),
+            ),
+          ),
+          child: const Text('open the second'),
+        ),
+      ),
+      detents: const [GlassSheetDetent.large],
+      sizing: GlassSheetSizing.form,
+      controller: controller,
+    );
+    await tester.tap(find.text('open the second'));
+    await tester.settleMotion();
+    final once = moreOrLessEquals(0.2, epsilon: 1e-6);
+    expect(pageDimOpacities(tester), [once, once]);
+    controller.setDetents(const [GlassSheetDetent.medium]);
+    await tester.settleMotion();
+    expect(pageDimOpacities(tester).where((dim) => dim > 0), [once]);
+    controller.setDetents(const [GlassSheetDetent.large]);
+    await tester.settleMotion();
+    expect(pageDimOpacities(tester), [once, once]);
   });
 
   for (final (window, page) in const [

@@ -369,8 +369,10 @@ class _SheetViewState()
       overDocked: _overDocked,
     );
     if (place == _stands && !detentsChanged) return false;
+    final was = _stands?.stance is FormSheetStance;
     _stands = place;
     _restack();
+    if (was != _stance is FormSheetStance) _stack.restacked();
     widget.sheet.motion.preferredRadius = place.cornerRadius;
     return _layout(_now, widget.sheet.motion.lastLayout?.size);
   }
