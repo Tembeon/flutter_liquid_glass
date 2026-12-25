@@ -508,6 +508,9 @@ class const _AccessoryRow({
 
   // The width of the leading slot and the gap after it, or zero without one.
   required final double leading,
+
+  // The size of the row's text.
+  required final double textSize,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
@@ -516,7 +519,7 @@ class const _AccessoryRow({
         Directionality.of(context),
         insets,
         leading,
-        MediaQuery.textScalerOf(context),
+        textSize,
       )..following = followsMotion(context);
 
   @override
@@ -527,7 +530,7 @@ class const _AccessoryRow({
     ..direction = Directionality.of(context)
     ..insets = insets
     ..leading = leading
-    ..textScaler = MediaQuery.textScalerOf(context)
+    ..textSize = textSize
     ..following = followsMotion(context);
 }
 
@@ -540,7 +543,7 @@ class _RenderAccessoryRow(
   var TextDirection _direction,
   var _EditInsets _insets,
   var double _leading,
-  var TextScaler _textScaler,
+  var double _textSize,
 ) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _AccessoryRowParentData>,
@@ -624,12 +627,12 @@ class _RenderAccessoryRow(
     markNeedsLayout();
   }
 
-  /// The size of the text: a row of another is as tall as it at once, also on
-  /// its way into or out of editing.
-  TextScaler get textScaler => _textScaler;
-  set textScaler(TextScaler value) {
-    if (value == _textScaler) return;
-    _textScaler = value;
+  // Text of another size is as tall at once, also on the way into or out of
+  // editing.
+  double get textSize => _textSize;
+  set textSize(double value) {
+    if (value == _textSize) return;
+    _textSize = value;
     _heightWas = null;
     _contentHeight = null;
     markNeedsLayout();

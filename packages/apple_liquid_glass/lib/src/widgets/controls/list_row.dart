@@ -938,6 +938,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         leading: leading == null
             ? 0
             : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
+        textSize: body,
         children: [
           text,
           for (final accessory in shown)
