@@ -1265,6 +1265,51 @@ void main() {
     }
   });
 
+  testWidgets('under Reduce Motion a page that another fades out over takes no '
+      'swipe until it has gone', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: const GlassPageScaffold(child: Center(child: Text('first'))),
+      ),
+    );
+    for (final name in ['second', 'third']) {
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => GlassPageScaffold(child: Center(child: Text(name))),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+    final probe = await _atRest(tester);
+    Future<void> swipe() async {
+      final finger = await tester.startGesture(const Offset(4, 400));
+      for (var i = 0; i < 8; i++) {
+        await finger.moveBy(const Offset(40, 0));
+        await _frames(tester, probe, 1);
+      }
+      await finger.up();
+      await _frames(tester, probe, 90);
+    }
+
+    navigator.currentState!.pop();
+    await _frames(tester, probe, 8);
+    await swipe();
+    expect(find.text('second'), findsOneWidget);
+    expect(probe.takeJumps(), isEmpty);
+    // Once it has gone the page takes the finger.
+    await swipe();
+    expect(find.text('second'), findsNothing);
+  });
+
   testWidgets("a bar's buttons go on from how they show as another change "
       'comes in the middle of a cross-fade, another look too', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

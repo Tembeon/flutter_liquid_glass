@@ -42,8 +42,13 @@ class _SlideState() extends State<_Slide> {
     super.dispose();
   }
 
+  // A page that fades out over this one shows it, and would show the page below
+  // this one once a finger slides it: the finger waits for the end, as another
+  // push or pop does.
   bool get _canPop =>
-      motion.takesSwipe && route.canDismiss(DismissTrigger.interaction);
+      motion.takesSwipe &&
+      !route._covers.value.any((page) => page._motion.crossFade != null) &&
+      route.canDismiss(DismissTrigger.interaction);
 
   // Returns the share of its width the page is already out.
   double _dragStarted(double t) {
