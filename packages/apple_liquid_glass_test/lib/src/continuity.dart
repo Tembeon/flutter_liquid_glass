@@ -482,6 +482,12 @@ class _Frame(
             (a, b) => item.apart(a) <= item.apart(b) ? a : b,
           );
           if (item.text != from.text || !item.likeIn(from)) continue;
+          // It comes in past the edge of a clip of its own, as the row that
+          // enters the band of a wheel does.
+          if (item.shown.height < item.bounds.height / 2 ||
+              item.shown.width < item.bounds.width / 2) {
+            continue;
+          }
           item
             ..was = from
             ..seen = from.seen + 1;

@@ -572,6 +572,47 @@ void main() {
     expect(await walk(300), isNotEmpty);
   });
 
+  testWidgets('leaves alone a row that enters the band of its wheel, and names '
+      'one that lights up in it', (tester) async {
+    final wheel = FixedExtentScrollController();
+    addTearDown(wheel.dispose);
+    final dim = ValueNotifier(0.45);
+    addTearDown(dim.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            height: 200,
+            child: ValueListenableBuilder(
+              valueListenable: dim,
+              builder: (_, dim, _) => ListWheelScrollView(
+                controller: wheel,
+                itemExtent: 32,
+                useMagnifier: true,
+                magnification: 1.12,
+                overAndUnderCenterOpacity: dim,
+                children: [for (var i = 0; i < 9; i++) Text('row $i')],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester);
+    Iterable<GlassJump> lit() =>
+        probe.takeJumps().where((jump) => jump.value == 'opacity');
+    await probe.pump(3);
+    for (var i = 0; i < 40; i++) {
+      wheel.jumpTo(wheel.offset + 2);
+      await probe.pump(1);
+    }
+    expect(lit(), isEmpty);
+    dim.value = 1;
+    await probe.pump(3);
+    expect(lit(), isNotEmpty);
+  });
+
   testWidgets('follows each image an object draws, and names a jump of one', (
     tester,
   ) async {
