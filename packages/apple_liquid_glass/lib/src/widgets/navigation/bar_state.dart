@@ -853,6 +853,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
     }
     _overflows.removeWhere((page, _) => !pages.contains(page));
+    if (resized) {
+      // A page the bar measures no more has its layout anew once a finger drags
+      // the page over it away, and none leans toward the one of another width.
+      for (final page in host._pages) {
+        if (!pages.contains(page)) page._layouts.remove(kind);
+      }
+    }
     // The overflow buttons' menus list what the layout put in them.
     if (overflowChanged) rebuild();
     // The titles are laid out in their pages, which this layout must not

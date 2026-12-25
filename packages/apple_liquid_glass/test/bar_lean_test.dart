@@ -80,4 +80,50 @@ void main() {
       await tester.settleMotion();
     });
   }
+
+  testWidgets('a page caught on its way in after the window turned leans them '
+      'toward where they stand in the turned window', (tester) async {
+    final now = pinDeviceTime(tester);
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final source = MotionSource();
+    Widget page(List<String> trailing, {Widget? child}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        trailing: [for (final name in trailing) _icon(name)],
+      ),
+      child: child ?? const SizedBox.expand(),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: page(
+          ['a', 'b'],
+          child: Align(
+            child: GlassZoomSource(
+              source: source,
+              child: const SizedBox.square(dimension: 120),
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(source: source, builder: (_) => page(['c'])),
+      ),
+    );
+    await tester.pumpMotionFrames(16);
+    tester.view.physicalSize = tester.view.physicalSize.flipped;
+    await tester.pumpMotionFrames(4);
+    final probe = GlassContinuityProbe(tester)..sample();
+    final finger = await tester.startGesture(const Offset(300, 200));
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(3, 9), timeStamp: now());
+      await tester.pump(glassPumpStep);
+      probe.sample(driven: 10);
+    }
+    expect(probe.takeJumps(), isEmpty);
+    await finger.up(timeStamp: now());
+    await tester.settleMotion();
+  });
 }
