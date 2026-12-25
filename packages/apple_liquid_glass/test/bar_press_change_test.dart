@@ -12,10 +12,13 @@ const _names = ['first', 'edit', 'last'];
 
 void main() {
   late ValueNotifier<bool> edits;
+  late ValueNotifier<bool> bare;
 
   setUp(() {
     edits = ValueNotifier(false);
+    bare = ValueNotifier(false);
     addTearDown(edits.dispose);
+    addTearDown(bare.dispose);
   });
 
   GlassBarItem item(String name, [VoidCallback? onPressed]) => GlassBarItem(
@@ -29,22 +32,24 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       GlassTestApp(
-        home: ValueListenableBuilder(
-          valueListenable: edits,
-          builder: (_, on, _) => GlassPageScaffold(
+        home: ListenableBuilder(
+          listenable: Listenable.merge([edits, bare]),
+          builder: (_, _) => GlassPageScaffold(
             navigationBar: GlassNavigationBar(
               title: const Text('Page'),
               trailing: [
-                item('first'),
-                if (on)
-                  GlassBarItem.prominent(
-                    key: const ValueKey('done'),
-                    label: const Text('Done'),
-                    onPressed: () => edits.value = false,
-                  )
-                else
-                  item('edit', () => edits.value = true),
-                item('last'),
+                if (!bare.value) ...[
+                  item('first'),
+                  if (edits.value)
+                    GlassBarItem.prominent(
+                      key: const ValueKey('done'),
+                      label: const Text('Done'),
+                      onPressed: () => edits.value = false,
+                    )
+                  else
+                    item('edit', () => edits.value = true),
+                  item('last'),
+                ],
               ],
             ),
             child: const SizedBox.expand(),
@@ -116,6 +121,22 @@ void main() {
     await tester.pumpMotionFrames(4);
     expect(glyphs()['first']!.width, greaterThan(21));
     edits.value = false;
+    expect(await farthest(tester, 1), lessThan(1.5));
+    await finger.up();
+    await tester.settleMotion();
+    expect(glyphs()['first']!.width, closeTo(20, 0.1));
+  });
+
+  testWidgets('nor as they all go and come back', (tester) async {
+    await pumpBar(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('last glyph'))),
+    );
+    await tester.pumpMotionFrames(12);
+    bare.value = true;
+    await tester.pumpMotionFrames(3);
+    expect(glyphs()['first']!.width, greaterThan(21));
+    bare.value = false;
     expect(await farthest(tester, 1), lessThan(1.5));
     await finger.up();
     await tester.settleMotion();

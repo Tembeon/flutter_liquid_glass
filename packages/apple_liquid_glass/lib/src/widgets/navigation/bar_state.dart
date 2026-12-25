@@ -585,7 +585,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _lifts = lifts;
     if (lifts.isEmpty) return;
     _liftsAt = time;
-    motion.lostLift.lose(time, slices.values.first.size);
+    motion.lostLift.lose(time, slices.values.firstOrNull?.size);
   }
 
   void _loseLifts() {

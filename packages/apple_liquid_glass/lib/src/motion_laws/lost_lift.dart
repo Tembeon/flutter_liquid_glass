@@ -17,8 +17,14 @@ final class LostLift({super.clock}) extends Motion {
   /// 1 as it went, 0 once it is home, and past that as the spring swings.
   double get left => _left.valueAt(now);
 
-  /// A change at [t] takes it off a body of [size].
-  void lose(double t, Size size) => _left
-    ..snap(t, 1)
-    ..animate(t, 0, animation: FlexSpec.forSize(size).scaleSpring);
+  /// A change at [t] takes it off a body of [size], or off none, with a lift
+  /// that is on its way home: it goes on from there as before.
+  void lose(double t, Size? size) {
+    if (size != null) _home = FlexSpec.forSize(size).scaleSpring;
+    _left
+      ..snap(t, 1)
+      ..animate(t, 0, animation: _home);
+  }
+
+  late Spring _home;
 }
