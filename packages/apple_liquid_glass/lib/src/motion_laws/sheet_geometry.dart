@@ -29,7 +29,8 @@ extension _SheetGeometry on SheetMotion {
     _heights.isEmpty ? width : math.max(width, _heights[_index]),
   );
 
-  double _dockAt(double t) => _dockFor(_height.valueAt(t));
+  double _dockAt(double t) =>
+      (_dockFor(_height.valueAt(t)) + _dockHeld.valueAt(t)).clamp(0.0, 1.0);
 
   double _bottomRadiusAt(double t) {
     final floating = floatingRadius;
@@ -123,8 +124,10 @@ extension _SheetGeometry on SheetMotion {
     return of(_heights.length - 1);
   }
 
-  double _insetAt(double t) =>
-      _inset + (SheetMotion.capsuleInset - _inset) * _capsuleAt(t);
+  double _insetAt(double t) => _insetOf(_capsuleAt(t));
+
+  double _insetOf(double capsule) =>
+      _inset + (SheetMotion.capsuleInset - _inset) * capsule;
 
   // The corners of the capsule the sheet rests at or moves from: half the
   // height of that capsule detent, which every corner heads to in step
@@ -160,9 +163,11 @@ extension _SheetGeometry on SheetMotion {
   // transforms on one spring: from a 70 point capsule to medium the bottom
   // gap stands at 26.6 points where the height is 173.6, against the 22.8
   // the height's law gives (simulator, within 1.1 points of the model).
-  double _shiftAt(double t) {
+  double _shiftAt(double t) => _lawShiftAt(t) + _shiftHeld.valueAt(t);
+
+  double _lawShiftAt(double t) {
     final h = _height.valueAt(t);
-    final d = _dockAt(t);
+    final d = _dockFor(h);
     if (_drag == null && !_toDocked && d <= 0) {
       final target = _heights[_index];
       final span = target - _heightStart;
@@ -175,7 +180,7 @@ extension _SheetGeometry on SheetMotion {
         return _shiftStart + (end - _shiftStart) * (h - _heightStart) / span;
       }
     }
-    return _shiftFor(h, d, _insetAt(t));
+    return _shiftFor(h, d, _insetOf(_lawCapsuleAt(t)));
   }
 
   bool _docksAt(int index) => _fullScreen || index == dockedIndex;

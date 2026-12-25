@@ -225,11 +225,11 @@ final class _SheetZoom(
   // Where the sheet stands as it slides.
   Rect get _standing => _sheet._sheetRect;
 
-  // Where the zoom lands the sheet: where the sheet stands, its lift and
-  // stretch under a finger let go, so that the sheet takes over where the zoom
-  // leaves it once those have relaxed.
+  // Where the zoom lands the sheet: where the sheet stands once what passes
+  // has, a finger's lift and stretch say, so that the sheet takes over where
+  // the zoom leaves it.
   Rect get _landing =>
-      _sheet._slidRect(_sheet._layout!.size.height, untouched: true);
+      _sheet._slidRect(_sheet._layout!.size.height, resting: true);
 
   /// Whether the zoom draws the sheet: on its way back into the source, and
   /// on its way out until it and its shade rest where the sheet rests.
