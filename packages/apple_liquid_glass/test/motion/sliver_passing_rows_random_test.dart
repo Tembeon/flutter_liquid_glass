@@ -6,16 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/frames.dart';
 
-// Changes far longer than the view, one into the other, in lists that scroll
-// meanwhile. At rest the rows follow each other as the app has them, none is
-// left over from a change, and those the app keeps alive never went.
+// Changes far longer than the view, one into the other, in lists that scroll,
+// turn and are touched meanwhile, with and without Reduce Motion. At rest the
+// rows follow each other as the app has them, none is left over from a change,
+// and those the app keeps alive never went.
 //
 // More of them: --dart-define=SEEDS=400 --dart-define=FROM=1000
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 30);
 const _from = int.fromEnvironment('FROM');
 const _spring = Spring.response(0.4);
-const _view = 400.0;
 
 double _extentOf(int id) => 40 + id % 5 * 6;
 
@@ -29,9 +29,13 @@ Future<void> _run(WidgetTester tester, int seed) async {
   final random = math.Random(seed);
   final semantics = tester.ensureSemantics();
   final direction = AxisDirection.values[random.nextInt(4)];
+  final axis = axisDirectionToAxis(direction);
   final scroll = ScrollController();
   addTearDown(scroll.dispose);
   final rows = _Rows();
+  // How long the view is, and how wide.
+  var (view, across) = (400.0, 400.0);
+  var isReduced = random.nextInt(3) == 0;
   final after = random.nextBool() ? 10.0 : 500.0;
   var ids = [for (var i = 0; i < 80; i++) i];
   var next = 100;
@@ -42,26 +46,32 @@ Future<void> _run(WidgetTester tester, int seed) async {
       textDirection: TextDirection.ltr,
       child: Align(
         alignment: Alignment.topLeft,
-        child: SizedBox.square(
-          dimension: _view,
-          child: StatefulBuilder(
-            builder: (context, s) {
-              set = s;
-              return CustomScrollView(
-                controller: scroll,
-                scrollDirection: axisDirectionToAxis(direction),
-                reverse: axisDirectionIsReversed(direction),
-                slivers: [
-                  SliverMotionList<int>(
-                    ids: ids,
-                    itemBuilder: (_, id) =>
-                        _Row(id, rows: rows, key: ValueKey(id)),
-                  ),
-                  SliverToBoxAdapter(child: SizedBox.square(dimension: after)),
-                ],
-              );
-            },
-          ),
+        child: StatefulBuilder(
+          builder: (context, s) {
+            set = s;
+            return MediaQuery(
+              data: MediaQueryData(disableAnimations: isReduced),
+              child: SizedBox(
+                width: axis == Axis.vertical ? across : view,
+                height: axis == Axis.vertical ? view : across,
+                child: CustomScrollView(
+                  controller: scroll,
+                  scrollDirection: axis,
+                  reverse: axisDirectionIsReversed(direction),
+                  slivers: [
+                    SliverMotionList<int>(
+                      ids: ids,
+                      itemBuilder: (_, id) =>
+                          _Row(id, rows: rows, key: ValueKey(id)),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox.square(dimension: after),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     ),
@@ -79,19 +89,19 @@ Future<void> _run(WidgetTester tester, int seed) async {
               case final rect)
             if (switch (direction) {
                   AxisDirection.down => (rect.top, rect.bottom),
-                  AxisDirection.up => (_view - rect.bottom, _view - rect.top),
+                  AxisDirection.up => (view - rect.bottom, view - rect.top),
                   AxisDirection.right => (rect.left, rect.right),
-                  AxisDirection.left => (_view - rect.right, _view - rect.left),
+                  AxisDirection.left => (view - rect.right, view - rect.left),
                 }
                 case (final start, final end)
-                when end > 0.01 && start < _view - 0.01)
+                when end > 0.01 && start < view - 0.01)
               ((element.widget as _Row).id, start, end),
   ]..sort((a, b) => a.$2.compareTo(b.$2));
 
   void expectAtRest() {
     final shown = drawn();
     // Where the list ends as it reckons its length.
-    final end = scroll.position.maxScrollExtent + _view - after;
+    final end = scroll.position.maxScrollExtent + view - after;
     expect(shown.isEmpty, ids.isEmpty || scroll.offset > end - 0.01);
     for (var i = 1; i < shown.length; i++) {
       final ((before, _, end), (id, start, _)) = (shown[i - 1], shown[i]);
@@ -154,6 +164,26 @@ Future<void> _run(WidgetTester tester, int seed) async {
     if (random.nextInt(4) == 0) {
       withAnimation(_spring, () => change(from));
       await pumpFrames(tester, 1 + random.nextInt(6));
+    }
+    if (random.nextInt(3) == 0) {
+      set(() {
+        view = 250.0 + random.nextInt(300);
+        across = 200.0 + random.nextInt(300);
+      });
+      await pumpFrames(tester, random.nextInt(4));
+    }
+    if (random.nextInt(4) == 0) {
+      set(() => isReduced = !isReduced);
+      await pumpFrames(tester, random.nextInt(2));
+    }
+    final onTheirWay = drawn();
+    if (onTheirWay.isNotEmpty) {
+      final (id, _, _) = onTheirWay[random.nextInt(onTheirWay.length)];
+      await tester.tap(
+        find.byKey(ValueKey(id), skipOffstage: false),
+        warnIfMissed: false,
+      );
+      await tester.pump(frame);
     }
     if (random.nextBool()) {
       for (var i = 0; i < 8; i++) {
