@@ -191,6 +191,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       node: node,
       autofocus: zone.autofocus,
       types: host.widget.onType != null,
+      navigation: target.navigation,
     );
     if (_built case (final last, final built) when last == made) return built;
     final built = _build(made);
@@ -230,4 +231,5 @@ typedef _ZoneMade = ({
   FocusNode node,
   bool autofocus,
   bool types,
+  NavigationMode? navigation,
 });

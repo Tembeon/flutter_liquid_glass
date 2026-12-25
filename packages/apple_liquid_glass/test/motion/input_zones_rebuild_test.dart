@@ -32,6 +32,7 @@ void main() {
   late String Function(int day) labelOf;
   late List<Interaction> Function(int day) interactionsOf;
   late TextDirection direction;
+  late NavigationMode navigation;
   late List<int> order;
   final presses = [
     for (var day = 0; day < _days; day++)
@@ -41,23 +42,27 @@ void main() {
   Widget host() => StatefulBuilder(
     builder: (context, setState) {
       build = setState;
-      return Directionality(
-        textDirection: direction,
-        child: InputZones<int>(
-          zones: [
-            for (final day in order)
-              InputZone(
-                id: day,
-                interactions: interactionsOf(day),
-                semantics: SemanticsProperties(
-                  label: labelOf(day),
-                  button: true,
+      return MediaQuery(
+        data: MediaQuery.of(context).copyWith(navigationMode: navigation),
+        child: Directionality(
+          textDirection: direction,
+          child: InputZones<int>(
+            zones: [
+              for (final day in order)
+                InputZone(
+                  id: day,
+                  interactions: interactionsOf(day),
+                  semantics: SemanticsProperties(
+                    label: labelOf(day),
+                    button: true,
+                  ),
                 ),
-              ),
-          ],
-          frameOf: (day) => InputZoneFrame(Rect.fromLTWH(day * 20, 0, 20, 40)),
-          frames: const AlwaysStoppedAnimation(0),
-          child: const SizedBox(width: 20.0 * _days, height: 40),
+            ],
+            frameOf: (day) =>
+                InputZoneFrame(Rect.fromLTWH(day * 20, 0, 20, 40)),
+            frames: const AlwaysStoppedAnimation(0),
+            child: const SizedBox(width: 20.0 * _days, height: 40),
+          ),
         ),
       );
     },
@@ -67,6 +72,7 @@ void main() {
     labelOf = (day) => 'Day $day';
     interactionsOf = (day) => presses[day];
     direction = TextDirection.ltr;
+    navigation = NavigationMode.traditional;
     order = [for (var day = 0; day < _days; day++) day];
   });
 
@@ -118,6 +124,25 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     expect(values.adjusted, 2);
   });
+
+  testWidgets(
+    'a value leaves the arrows up and down to the focus once the app is '
+    'moved by arrows alone',
+    (tester) async {
+      final values = _Values();
+      final taken = [values];
+      interactionsOf = (day) => day == 0 ? taken : presses[day];
+      await show(tester);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      expect(values.adjusted, 1);
+      build(() => navigation = NavigationMode.directional);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      expect(values.adjusted, 1);
+    },
+  );
 
   testWidgets('Tab goes through the parts in the order they have now', (
     tester,
