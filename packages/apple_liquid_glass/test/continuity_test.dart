@@ -2911,6 +2911,34 @@ void main() {
         }
       }
     });
+
+    testWidgets('that grows for other entries shows no scroll thumb on the '
+        'way, and one that has no room for them does', (tester) async {
+      final probe = await open(tester, top: 200);
+      bool thumb() => probe.drawn.any(
+        (draw) =>
+            draw.startsWith('fill (RenderCustomPaint') &&
+            draw.contains(RegExp('[0-9.]+, [0-9.]+, 3.0 x')) &&
+            !draw.contains('opacity 0.00'),
+      );
+      // The menu's scroll view tells of the new room as a drag starts on it.
+      for (final (entries, scrolls) in [(6, false), (40, true)]) {
+        state.value = (entries: entries, top: 200);
+        await _frames(tester, probe, 4);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('Entry 1')),
+        );
+        var shown = false;
+        for (var i = 0; i < 40; i++) {
+          if (i < 8) await finger.moveBy(const Offset(0, -6));
+          await _frames(tester, probe, 1);
+          shown = shown || thumb();
+        }
+        await finger.cancel();
+        await tester.settleMotion();
+        expect(shown, scrolls, reason: '$entries entries');
+      }
+    });
   });
 
   testWidgets(

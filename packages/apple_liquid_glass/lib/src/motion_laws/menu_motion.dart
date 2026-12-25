@@ -1631,6 +1631,10 @@ extension MenuMotionInternal on MenuMotion {
       ? visibleRootHeight
       : math.min(_stack.layoutOf(index).height, _cap);
 
+  /// Whether card [index] scrolls at the height it is going to: one still
+  /// growing to take all of its rows is shorter than them on the way.
+  bool cardScrolls(int index) => _stack.layoutOf(index).height > _cap + 0.5;
+
   /// The bottom of card [index]'s header, which stands still over the rows
   /// that scroll; 0 for the root list.
   double cardHeader(int index) => _stack.headerOf(index);

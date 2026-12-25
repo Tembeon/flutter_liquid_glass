@@ -105,7 +105,10 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
       onNotification: (notification) => _measured(notification, card),
       child: RawScrollbar(
         controller: controller,
-        thumbColor: style.secondaryColor,
+        // No thumb comes to a list that is only growing to its height.
+        thumbColor: _layer.motion.cardScrolls(card)
+            ? style.secondaryColor
+            : const Color(0x00000000),
         thickness: MenuLook.scrollThickness,
         radius: const Radius.circular(MenuLook.scrollThickness / 2),
         mainAxisMargin: _layer.motion.cornerRadius / 2,
