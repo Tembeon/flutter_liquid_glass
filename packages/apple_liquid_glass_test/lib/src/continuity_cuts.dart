@@ -96,6 +96,10 @@ bool _packageCuts(
       // What the button shows fades ahead of the glass, from the first frame of
       // the menu on (`MenuTuning.fadeLead`).
       menu && of('GlassSourceContent') && what == 'opacity' ||
+      // "Under Reduce Motion it slides and the source stays in place", which a
+      // sheet that hid it before Reduce Motion gives back at once
+      // (`SheetMotion`).
+      reduced && of('GlassSource') && what == 'appears' ||
       // "The first frame that shows it again shows it as it left, and so does
       // the second for an AnimationController; from then on it is where it
       // would be" (`VisibleTickerMode`).

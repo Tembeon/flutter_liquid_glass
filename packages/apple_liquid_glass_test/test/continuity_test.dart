@@ -1065,6 +1065,45 @@ void main() {
     }
   });
 
+  testWidgets('leaves alone a source that a sheet gives back under Reduce '
+      'Motion, and names one that comes otherwise', (tester) async {
+    final hidden = ValueNotifier(true);
+    addTearDown(hidden.dispose);
+    final source = MotionSource();
+    for (final reduced in [true, false]) {
+      hidden.value = true;
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: Center(
+            child: GlassZoomSource(
+              source: source,
+              child: GlassButton(
+                onPressed: () {},
+                child: ValueListenableBuilder(
+                  valueListenable: hidden,
+                  builder: (_, hidden, _) => Opacity(
+                    opacity: hidden ? 0 : 1,
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      hidden.value = false;
+      await probe.pump(4);
+      expect(probe.takeJumps(), reduced ? isEmpty : isNotEmpty);
+    }
+  });
+
   testWidgets('lets what comes back to the screen find its place in three '
       'frames, and holds it from there', (tester) async {
     Widget at(double left) => Directionality(
