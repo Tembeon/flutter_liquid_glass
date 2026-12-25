@@ -72,6 +72,10 @@ bool _packageCuts(
       menu &&
           (of('_BarIslands') || of('_BarItem')) &&
           const {'appears', 'vanishes'}.contains(what) ||
+      // A menu marks the row that is chosen at once, on its way out.
+      menu &&
+          of('GlassMenuCheckmark') &&
+          const {'appears', 'vanishes'}.contains(what) ||
       // The chevron of a menu's row turns into that of its card's title, and is
       // drawn anew where the rows no longer scroll: it goes with the words
       // beside it, which are held.

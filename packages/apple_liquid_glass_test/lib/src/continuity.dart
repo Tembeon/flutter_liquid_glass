@@ -182,15 +182,18 @@ final class GlassContinuityProbe(
         under(was, item, _frames[at - 1].items);
   }
 
-  // What of [rect] is not in [of], in up to four parts.
+  // What of [rect] is not in [of], in up to four parts, but for slivers.
   static Iterable<Rect> _beside(Rect rect, Rect of) {
     final both = rect.intersect(of);
-    if (both.isEmpty) return [rect];
     return [
-      Rect.fromLTRB(rect.left, rect.top, both.left, rect.bottom),
-      Rect.fromLTRB(both.right, rect.top, rect.right, rect.bottom),
-      Rect.fromLTRB(both.left, rect.top, both.right, both.top),
-      Rect.fromLTRB(both.left, both.bottom, both.right, rect.bottom),
+      if (both.isEmpty)
+        rect
+      else ...[
+        Rect.fromLTRB(rect.left, rect.top, both.left, rect.bottom),
+        Rect.fromLTRB(both.right, rect.top, rect.right, rect.bottom),
+        Rect.fromLTRB(both.left, rect.top, both.right, both.top),
+        Rect.fromLTRB(both.left, both.bottom, both.right, rect.bottom),
+      ],
     ].where((part) => part.width > _still && part.height > _still);
   }
 

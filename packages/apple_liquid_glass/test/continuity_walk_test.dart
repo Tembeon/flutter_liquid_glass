@@ -154,6 +154,10 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         jump.frame == _refaded &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(RegExp('_BarIslands|_BarItem')) ||
+        // What a button shows fades into its menu in less than 100 ms.
+        jump.frame == long &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains('GlassSourceContent') ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -194,6 +198,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int _itemsChanged = -100;
   String _items = '';
   int switched = -1;
+  int long = -1;
   late String _open = stage.mail.open;
   FocusNode? _focused;
   String _stacked = '';
@@ -440,6 +445,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       case 'keyboard':
         await _moveKeyboard(raised > 0 ? 0 : 300);
       case '100 ms':
+        long = probe.frame + 1;
         await frame(const Duration(milliseconds: 100));
       case 'muted':
         // A menu over what the app stills is gone at once, and what was on its

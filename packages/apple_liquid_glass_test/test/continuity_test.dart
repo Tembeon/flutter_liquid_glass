@@ -319,6 +319,50 @@ void main() {
         hidden ? isEmpty : [(3, 'reveal'), (6, 'reveal')],
       );
     }
+
+    // A button that grows under a row, of which a clip leaves two points beside
+    // where it was in place of the row that hid it.
+    Widget button(double at, {required bool hidden}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRect(
+              clipper: _Above(at),
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: at == 500 ? 100 : 97,
+                    left: 0,
+                    width: 60,
+                    height: at == 500 ? 60 : 66,
+                    child: const ColoredBox(color: Color(0xFF202020)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (hidden)
+            Positioned(
+              top: 99,
+              left: 0,
+              width: 300,
+              height: 400,
+              child: const ColoredBox(color: Color(0xFFE0E0E0)),
+            ),
+        ],
+      ),
+    );
+    for (final hidden in [true, false]) {
+      final jumps = await run(tester, [
+        for (final at in [500.0, 500.0, 500.0, 99.0, 99.0, 99.0])
+          button(at, hidden: hidden),
+      ]);
+      expect(
+        jumps.map((jump) => (jump.frame, jump.value)),
+        hidden ? isEmpty : [(3, 'reveal')],
+      );
+    }
   });
 
   testWidgets('leaves alone what jumps under the keyboard and what one '
