@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/widgets.dart';
 
 bool leaves(MatchParticipant participant) => participant.leaves;
 
@@ -24,3 +25,5 @@ Presentation<void, M> named<M extends Presented>(Presentation<void, M> old) =>
 const total = MotionText('12', semanticLabel: 'twelve');
 
 String? spoken(MotionText text) => text.semanticLabel;
+
+MotionDragLook dragLook(BuildContext context) => MotionDragScope.of(context);

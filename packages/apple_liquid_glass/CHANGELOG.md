@@ -75,7 +75,7 @@ Windows and Linux, with fake glass on the web.
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
 - `WiggleSymbolEffect` takes a `direction`, a `WiggleDirection`, in place of
-  `horizontal`, which `dart fix` turns into one.
+  `horizontal`, which `dart fix` turns into one where it is `true` or `false`.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
@@ -89,7 +89,9 @@ Windows and Linux, with fake glass on the web.
   `GlassMenuMetrics.ios`. `dart fix` renames it.
 - The look and the sizes of a `GlassSegmentedControl` are its
   `GlassSegmentedControlStyle` and `GlassSegmentedControlMetrics`, not
-  `GlassSegmentedStyle` and `GlassSegmentedMetrics`. `dart fix` renames them.
+  `GlassSegmentedStyle` and `GlassSegmentedMetrics`. `dart fix` renames them,
+  but for one after a written `const`, as `const GlassSegmentedStyle(...)`: take
+  the `const` away first.
 - A `RawGlassWheel` ends at its last row unless `looping` says otherwise, as a
   `GlassPickerColumn` does: pass `looping: true` to a wheel that went round
   without saying so. Its `count` is `itemCount`, which `dart fix` renames.
@@ -119,7 +121,8 @@ Windows and Linux, with fake glass on the web.
   where `details.isBackButton` to keep it.
 - Each child of a `GlassArrangement` that has a navigation bar draws it over
   itself; before, the page's one bar took the items of all. Where only one child
-  shows, its bar is the page's, as before.
+  shows, its bar is the page's, as before. A `Navigator` you put around a child
+  for that alone can go.
 - What no app could need is gone from the motion laws:
   `PageControlMotion.isTiming`, `ActivityMotion.isTurning`,
   `ListRowHighlightMotion.fadeCurve`, the `hiddenScale` a `PopoverMotion`
@@ -145,9 +148,6 @@ Windows and Linux, with fake glass on the web.
   has no use for, such as Command-K. Give them `answersInText: false` to leave
   it every key. Of several in one page the nearest to the focus answers, not the
   one laid last.
-- The children of a `GlassArrangement` that stand beside each other or stacked
-  have bars of their own, each over its child, in place of the one bar of the
-  page. A `Navigator` you put around a child for that alone can go.
 
 ### New
 
