@@ -2,8 +2,8 @@
 # of each phase (at rest, the frame of the change, the frames after
 # it until rest): builds layouts paints layers frames.
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
-InputRegion pressed 1 0 6 2 1
-InputRegion released 1 0 6 2 1
+InputRegion pressed 1 0 5 2 1
+InputRegion released 1 0 5 2 1
 InputRegion rest 0 0 0 2 1
 Matched flight change 2 4 6 3 1
 Matched flight moving 0 0 6 3 53

@@ -3,21 +3,21 @@
 # paints layers atlases filters pictures (atlases: glass outlines drawn;
 # filters, pictures: what the reads of glass made).
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
-GlassContextMenu again 191 94 133 148 0 0 0
-GlassContextMenu first 191 105 139 148 0 0 0
-GlassMenuAnchor again 230 90 169 152 1 1 2
-GlassMenuAnchor first 230 101 175 152 1 1 2
-GlassPageRoute again 1029 502 476 214 0 0 1
-GlassPageRoute first 1029 502 476 214 0 0 1
-GlassTabScaffold search again 687 149 469 109 0 1 1
-GlassTabScaffold search first 1217 526 480 109 0 0 1
-GlassTabScaffold tab again 590 91 507 122 0 0 1
-GlassTabScaffold tab first 1289 552 518 122 0 0 1
-showGlassActionSheet again 245 91 162 163 1 1 1
-showGlassActionSheet first 245 91 162 163 1 3 1
-showGlassAlert again 247 90 161 163 1 1 1
-showGlassAlert first 247 90 161 163 1 3 1
-showGlassPopover again 219 56 115 157 1 1 1
-showGlassPopover first 219 56 115 157 1 3 1
-showGlassSheet again 348 193 192 182 0 0 1
-showGlassSheet first 348 193 192 182 0 0 1
+GlassContextMenu again 191 95 134 149 0 0 0
+GlassContextMenu first 191 106 140 149 0 0 0
+GlassMenuAnchor again 230 90 169 153 1 1 2
+GlassMenuAnchor first 230 101 175 153 1 1 2
+GlassPageRoute again 1024 504 477 216 0 0 1
+GlassPageRoute first 1024 504 477 216 0 0 1
+GlassTabScaffold search again 688 149 470 110 0 1 1
+GlassTabScaffold search first 1219 527 481 110 0 0 1
+GlassTabScaffold tab again 591 91 508 123 0 0 1
+GlassTabScaffold tab first 1291 553 519 123 0 0 1
+showGlassActionSheet again 245 91 162 164 1 1 1
+showGlassActionSheet first 245 91 162 164 1 3 1
+showGlassAlert again 247 90 161 164 1 1 1
+showGlassAlert first 247 90 161 164 1 3 1
+showGlassPopover again 219 56 115 158 1 1 1
+showGlassPopover first 219 56 115 158 1 3 1
+showGlassSheet again 348 193 192 183 0 0 1
+showGlassSheet first 348 193 192 183 0 0 1
