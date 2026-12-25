@@ -100,7 +100,10 @@ void main() {
       expect(seat, _window - 336 - 8);
 
       final probe = GlassContinuityProbe(tester)
-        ..cuts = (jump) => jump.widget.startsWith('"Styles');
+        // The panel comes and goes at once under the keyboard, which covers it.
+        ..cuts = (jump) =>
+            jump.widget.startsWith('"Styles') ||
+            jump.widget.contains("[<'panel'>]");
       await probe.pump(2);
       tester.testTextInput.log.clear();
       page.show(panel: true);
