@@ -305,6 +305,8 @@ final class MenuMotion._({
   static const _radiusSlot = #radius;
   static const _containerSlot = #container;
   static const _closeKickSlot = #closeKick;
+  // Taken while what a closing menu goes back into still changes.
+  static const _sourceSlot = #source;
   static const _closeSlot = #close;
 
   late final _KickLoop _kicks;
@@ -551,6 +553,17 @@ final class MenuMotion._({
   void _takeSource(double t, MenuSource source) {
     if (source.shape == _source.shape && source.body == _source.body) return;
     advance(t);
+    final was = _source.shape;
+    final now = source.shape;
+    // What shows once the menu is gone stands still: a source on its way goes
+    // on under the menu until it is there, a frame of a tenth of a second at
+    // the longest after its last step.
+    if (!_fading &&
+        (now.topLeft - was.topLeft).distance +
+                (now.bottomRight - was.bottomRight).distance >
+            _tuning.sourceReturnTolerance) {
+      at(t + 0.1, (_) {}, slot: _sourceSlot);
+    }
     _source = source;
     _press.size = source.shape.size;
     _prefetchedFrom = null;
@@ -1323,6 +1336,7 @@ final class MenuMotion._({
     _resizeSlot,
     _containerSlot,
     _closeKickSlot,
+    _sourceSlot,
   ].forEach(unschedule);
 
   // A command advances to its time and tells the selections it may have
@@ -1346,17 +1360,14 @@ final class MenuMotion._({
         _cardContainer.restsAt(t)) {
       _cardContainerActive = false;
     }
-    final returned = _phase == _Phase.closing && _sourceReturned(t);
-    if (returned) {
-      _returned = true;
-      _cutShort(t);
-    }
-    if (returned ||
-        (_phase == _Phase.closing &&
-            _progress.restsAt(t) &&
-            _kicks.isAtRest &&
-            _fusionAtRest(t))) {
-      _end(t);
+    if (_phase == _Phase.closing && !isScheduled(_sourceSlot)) {
+      if (_sourceReturned(t)) {
+        _returned = true;
+        _cutShort(t);
+        _end(t);
+      } else if (_progress.restsAt(t) && _kicks.isAtRest && _fusionAtRest(t)) {
+        _end(t);
+      }
     }
     _frameMemo = null;
     if (_phase != _Phase.idle && drawsSource && !_fading) {
@@ -1518,6 +1529,7 @@ final class MenuMotion._({
     _cardFade = Ramp(from: fresh ? 1 : _cardFade.at(p), start: p);
     unschedule(_containerSlot);
     unschedule(_closeKickSlot);
+    unschedule(_sourceSlot);
     if (_fading) {
       _progress.retarget(
         t,

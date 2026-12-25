@@ -1315,5 +1315,42 @@ void main() {
         }
       }
     }
+
+    for (final frames in [6, 16, 24, 30]) {
+      testWidgets('also as that still grows $frames frames after the menu '
+          'began to close', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final turned = ValueNotifier(false);
+        addTearDown(turned.dispose);
+        await tester.pumpWidget(
+          _app(
+            ValueListenableBuilder(
+              valueListenable: turned,
+              builder: (context, on, _) => GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: const Text('Page'),
+                  trailing: [
+                    if (on) item('extra', extra),
+                    item('second', second),
+                    item('menu', menu, onChosen: () {}),
+                  ],
+                ),
+                child: const SizedBox(),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        await tester.tap(find.byKey(const Key('menu icon')));
+        await tester.settleMotion();
+        await tester.tapAt(const Offset(20, 600));
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(frames);
+        turned.value = true;
+        await probe.pump(90);
+        expect(probe.takeJumps(), isEmpty);
+        expect(find.text('First'), findsNothing);
+      });
+    }
   });
 }
