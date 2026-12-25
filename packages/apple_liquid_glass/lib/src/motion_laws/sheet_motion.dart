@@ -1360,11 +1360,20 @@ final class SheetMotion extends Motion
     }
     _floating = _floatingBelowDocked;
     var top = _stretchBand.invert(_top);
-    // No finger pulls the sheet past the screen's bottom edge, as one that
-    // still opens may stand.
-    if (!dismissible) top = math.max(0, _refusedBand.invert(top));
+    // No finger pulls the sheet past the screen's edges, or makes it shorter
+    // than its smallest detent. One that is, as one still opening or one a
+    // keyboard has just raised or let go, goes on to its detent, and the finger
+    // holds it from there.
+    if (!dismissible) top = _refusedBand.invert(top);
+    final tall = top > _fullHeight + 0.5;
+    final comesIn =
+        tall ||
+        !dismissible && top < 0 ||
+        _height.valueAt(t) < _heights.first - 0.5;
+    if (comesIn) top = tall ? _heights.last : _heights.first;
     _hold = _DragHold(
       catches: caught || isLaidOut && _offset.valueAt(t) > 0,
+      comesIn: comesIn,
       from: y,
       top: top,
       grip: grip,
@@ -1417,7 +1426,7 @@ final class SheetMotion extends Motion
       final travel = moved + moved.sign * InteractionSession.panHysteresis;
       final shown = _zoom.phase == _ZoomPhase.scrubbing
           ? top
-          : _height.valueAt(t) - _offset.valueAt(t);
+          : _height.target - _offset.target;
       final sheet = drag.top - shown;
       drag.flex = (travel: travel, trail: travel - sheet);
       _retargetFlex(t);
@@ -1428,20 +1437,21 @@ final class SheetMotion extends Motion
   void _drawTo(double t, _DragHold drag, double top) {
     final lowest = _heights.first;
     if (top >= lowest) {
-      _stand(t, height: top);
+      _stand(t, drag, height: top);
       _fillToward(
         t,
         _dockFor(top) >= SheetTuning.backgroundSwitch ? 1 : 0,
       );
       if (_zoom.phase == _ZoomPhase.scrubbing) _zoom.scrub(t, drag, 0);
     } else if (_scrubs) {
-      _stand(t, height: lowest);
+      _stand(t, drag, height: lowest);
       _zoom.scrub(t, drag, lowest - top);
     } else if (dismissible) {
-      _stand(t, height: lowest, offset: lowest - top);
+      _stand(t, drag, height: lowest, offset: lowest - top);
     } else {
       _stand(
         t,
+        drag,
         height: lowest,
         offset: -_refusedBand.overshoot(top),
       );
@@ -1449,12 +1459,20 @@ final class SheetMotion extends Motion
     }
   }
 
-  // The finger has the sheet at [height] and [offset] below its place.
+  // [drag] has the sheet at [height] and [offset] below its place, where one
+  // that still comes in heads on its own spring.
   void _stand(
-    double t, {
+    double t,
+    _DragHold drag, {
     required double height,
     double offset = 0,
   }) {
+    if (drag.comesIn) {
+      _height.retarget(t, height, spring: _spring);
+      _offset.retarget(t, offset, spring: _spring);
+      drag.comesIn = !_height.settledAt(t) || !_offset.settledAt(t);
+    }
+    if (drag.comesIn) return;
     _height.snap(t, height);
     _offset.snap(t, offset);
   }
@@ -1560,8 +1578,11 @@ final class SheetMotion extends Motion
     }
     final index = _fullScreen ? _index : target - (leaves ? 1 : 0);
     if (below > 0) {
+      // A sheet caught lower than that was still coming in: only as far as the
+      // finger itself pulls one at rest does it try to dismiss it.
+      final pulled = -_refusedBand.overshoot(_heights.first - drag.travel);
       if (!dismissible &&
-          below >
+          math.min(below, pulled) >
               SheetTuning.refusedPullExtent * SheetTuning.dismissAttemptShare) {
         _emit(const SheetDismissRefused());
       }
@@ -1753,6 +1774,10 @@ final class _DragHold({
   /// Whether its next move takes the sheet from where the finger did not have
   /// it: from its way in, or from other detents.
   required var bool catches,
+
+  /// Whether the sheet is still on its way to where the finger holds it, one
+  /// caught further out than a finger pulls it.
+  required var bool comesIn,
 
   /// Whether a finger holds a form sheet's card, which it does not move: the
   /// drag only measures how far it went, and its release dismisses the card or

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
@@ -136,5 +138,95 @@ void main() {
       motion.lastLayout!.copyWith(selected: _large, keyboard: 11),
     );
     expect(_shown(motion).top, closeTo(top, 12));
+  });
+
+  test('a finger that catches a sheet a keyboard had taller finds it where it '
+      'is and does not stretch it off', () {
+    final motion = _opening([_fixed]);
+    _keyboard(motion, 0, 336, springs: true);
+    motion.advance(2);
+    _keyboard(motion, 2, 0, springs: true);
+    _staysThrough(motion, 2.02, () {
+      motion
+        ..dragStart(2.02, 300)
+        ..dragUpdate(2.02, 300);
+    });
+    for (var i = 1; i <= 120; i++) {
+      final t = 2.02 + i * _frame;
+      motion
+        ..advance(t)
+        ..dragUpdate(t, 300);
+      expect(_shown(motion).width, inInclusiveRange(375, 402), reason: '$i');
+    }
+    expect(motion.height, closeTo(motion.heights.single, 0.5));
+  });
+
+  test('a finger that catches a sheet that may not leave on its way in finds '
+      'it where it is, and has tried nothing by that', () {
+    final events = <SheetEvent>[];
+    final motion = _opening([_fixed], onEvent: events.add)..dismissible = false;
+    _staysThrough(motion, 0.1, () {
+      motion
+        ..dragStart(0.1, 700)
+        ..dragUpdate(0.1, 700);
+    });
+    motion.dragEnd(0.1, 0);
+    expect(events, isEmpty);
+    motion.advance(2);
+    expect(motion.offset, closeTo(0, 0.01));
+    // One at rest that a finger pulls as far tells of it.
+    motion
+      ..dragStart(2, 600)
+      ..dragUpdate(2.1, 800)
+      ..dragEnd(2.1, 0);
+    expect(events.single, isA<SheetDismissRefused>());
+  });
+
+  test('whatever takes a sheet that slides, it goes on from where it is', () {
+    for (var seed = 0; seed < 400; seed++) {
+      final random = math.Random(seed);
+      final sets = [
+        [_medium, _large],
+        [_low, _medium, _large],
+        [_large],
+        [_fixed],
+      ];
+      final detents = sets[random.nextInt(sets.length)];
+      final motion = _opening(
+        detents,
+        selected: detents[random.nextInt(detents.length)],
+      );
+      var t = 0.05;
+      for (var step = 0; step < 10; step++) {
+        t += random.nextDouble() * 0.2;
+        final up = motion.lastLayout!.keyboard == 0;
+        final to = random.nextInt(motion.heights.length);
+        _staysThrough(
+          motion,
+          t,
+          () {
+            switch (random.nextInt(5)) {
+              case 0:
+                motion
+                  ..dragStart(t, 500)
+                  ..dragUpdate(t, 500);
+              case 1:
+                motion.dragCancel(t);
+              case 2:
+                motion.backStarted(t);
+              case 3:
+                motion
+                  ..backEnded(t, commits: false, velocity: 0)
+                  ..animateTo(t, to);
+              case 4:
+                _keyboard(motion, t, up ? 336 : 0, springs: true);
+            }
+          },
+          // A finger that takes a floating sheet still growing to its smallest
+          // detent slides it down by the rest, which closes the gap under it.
+          within: 10,
+        );
+      }
+    }
   });
 }
