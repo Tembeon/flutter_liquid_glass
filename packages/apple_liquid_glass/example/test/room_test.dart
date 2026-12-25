@@ -389,6 +389,30 @@ void main() {
     expect(tester.getSize(slider).width, greaterThan(120));
   }, variant: _ios);
 
+  testWidgets("the settings' glass slider has a length to drag on half of a "
+      'folded phone', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      const GalleryApp(
+        settings: GallerySettings(
+          renderer: GalleryRenderer.flat,
+          pose: GalleryPose.halfOpen,
+        ),
+        home: GalleryHome(),
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      showGallerySettings(tester.element(find.byType(ComponentsPage))),
+    );
+    await tester.settleMotion();
+    // The words beside it overflowed the row.
+    expect(
+      tester.getSize(find.byType(GlassSlider, skipOffstage: false)).width,
+      greaterThan(80),
+    );
+  }, variant: _ios);
+
   testWidgets("the care log's rows stand on a grouped background", (
     tester,
   ) async {

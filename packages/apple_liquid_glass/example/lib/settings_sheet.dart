@@ -123,29 +123,34 @@ class const _SettingsSheet() extends StatelessWidget {
           ),
           children: [
             GlassListRow(
-              // Between large words the slider would have no length.
-              child: GlassTextScale.of(context).isAccessibilitySize
-                  ? Column(
-                      children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          spacing: 12,
-                          children: [
-                            Flexible(child: FittedBox(child: Text('Clear'))),
-                            Flexible(child: FittedBox(child: Text('Tinted'))),
-                          ],
-                        ),
-                        glass,
-                      ],
-                    )
-                  : Row(
-                      spacing: 12,
-                      children: [
-                        const Text('Clear'),
-                        Expanded(child: glass),
-                        const Text('Tinted'),
-                      ],
-                    ),
+              // Between large words, or on half of a folded phone, the slider
+              // would have no length.
+              child: LayoutBuilder(
+                builder: (context, room) =>
+                    GlassTextScale.of(context).isAccessibilitySize ||
+                        room.maxWidth < 220
+                    ? Column(
+                        children: [
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            spacing: 12,
+                            children: [
+                              Flexible(child: FittedBox(child: Text('Clear'))),
+                              Flexible(child: FittedBox(child: Text('Tinted'))),
+                            ],
+                          ),
+                          glass,
+                        ],
+                      )
+                    : Row(
+                        spacing: 12,
+                        children: [
+                          const Text('Clear'),
+                          Expanded(child: glass),
+                          const Text('Tinted'),
+                        ],
+                      ),
+              ),
             ),
             if (settings.glassTint != null)
               GlassListRow(
