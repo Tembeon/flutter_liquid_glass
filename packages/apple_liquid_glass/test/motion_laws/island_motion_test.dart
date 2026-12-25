@@ -872,6 +872,27 @@ void main() {
     expect(motion.frame.opacity, 0);
   });
 
+  test('a body that leaves as its tint still mixes stands in the tint it had, '
+      'then fades in it', () {
+    const mixed = Color(0x330A84FF);
+    final motion = GlassIslandLeaveMotion()
+      ..leave(
+        0,
+        from: const Rect.fromLTWH(0, 0, 100, 40),
+        plan: const GlassIslandMatches(Rect.fromLTWH(120, 16, 20, 8)),
+        shape: LiquidShape.capsule,
+        animation: const RectAnimation.all(Spring.smooth),
+        appearance: GlassIslandAppearance.standard,
+        tint: mixed,
+        delay: 0.05,
+      )
+      ..advance(0.04);
+    expect(motion.frame.opacity, 1);
+    expect(motion.frame.tint, mixed);
+    motion.advance(0.15);
+    expect(motion.frame.tint!.a, inExclusiveRange(0, mixed.a));
+  });
+
   test('a body shrinking into its neighbour fades with it; under Reduce '
       'Motion it slides opaque', () {
     for (final (appearance, fades) in [

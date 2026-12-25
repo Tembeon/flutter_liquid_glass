@@ -1661,8 +1661,9 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
       rect: rect,
       restingSize: _resting,
       opacity: _faded ? 0 : p,
+      // The tint it left with, which may be one that was still mixing.
       tint: p >= 1
-          ? null
+          ? _tint
           : _tint?.withValues(
               alpha:
                   _tint!.a *
