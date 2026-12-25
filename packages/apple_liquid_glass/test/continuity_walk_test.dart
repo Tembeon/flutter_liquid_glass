@@ -14,6 +14,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/widgets.dart' show GlassListRow;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -104,8 +105,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains(RegExp('GlassListRow|_SliverRow')) ||
         // A focus ring shows with a key and goes with a finger or a mouse, goes
-        // from one item of a bar to the next at once, and the row that a key
-        // chooses is scrolled to at once.
+        // from one item of a bar to the next at once, as it does where a menu
+        // that opens or closes or a button that is disabled moves the focus,
+        // and the row that a key chooses is scrolled to at once.
         jump.frame < ringed &&
             (const {'appears', 'vanishes'}.contains(jump.value) ||
                 jump.widget.startsWith('fill (_RenderBarItems')) &&
@@ -116,12 +118,6 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             jump.widget.contains(
               RegExp('^fill .RenderGlassHighlight|_SliverRow|GlassListRow'),
             ) ||
-        // The chevron of a submenu's row turns on its way into the card's
-        // title: a frame of 100 ms has it there.
-        jump.frame == long &&
-            const {'appears', 'vanishes'}.contains(jump.value) &&
-            jump.widget.startsWith('stroke') &&
-            jump.widget.contains('_KeptReading') ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
@@ -152,7 +148,9 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int ringed = 0;
   bool scrolledUnseen = false;
   int uncut = -1;
-  int long = -1;
+  late String _open = stage.mail.open;
+  FocusNode? _focused;
+  String _stacked = '';
   (String?, bool)? front;
   late final Duration Function() now = pinDeviceTime(tester);
   Size size = GlassTestWindows.iPhone.size;
@@ -202,6 +200,22 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       turned = probe.frame + 4;
     }
     _shown = shown;
+    if (FocusManager.instance.primaryFocus case final focused
+        when focused != _focused) {
+      _focused = focused;
+      ringed = math.max(ringed, probe.frame + 3);
+    }
+    // Another folder shows its letters in place of those of the last.
+    if (stage.mail.open != _open) {
+      _open = stage.mail.open;
+      cut = true;
+    }
+    // A row whose detail finds no more room beside its title has it below, as
+    // text breaks into lines.
+    if (_detailsBelow() case final stacked when stacked != _stacked) {
+      _stacked = stacked;
+      cut = true;
+    }
     if ('${stage.mail.letters}' case final letters when letters != _letters) {
       _letters = letters;
       listed = probe.frame + 24;
@@ -266,6 +280,26 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     }
   }
 
+  // The folders of the mail whose number of letters stands under their name.
+  String _detailsBelow() {
+    if (scene.name != 'letters chosen by mouse and keys') return '';
+    return [
+      for (final folder in stage.mail.letters.keys)
+        if (find.textContaining(RegExp('^$folder \\d+\$')) case final detail
+            when detail.evaluate().isNotEmpty)
+          for (final title in find.text(folder).evaluate())
+            if (title.widget case final Text title)
+              if (find.byWidget(title) case final name
+                  when find
+                      .ancestor(of: name, matching: find.byType(GlassListRow))
+                      .evaluate()
+                      .isNotEmpty)
+                if (tester.getTopLeft(detail.first).dy >
+                    tester.getBottomLeft(name.first).dy - 1)
+                  folder,
+    ].join(' ');
+  }
+
   bool get _scrollsUnseen {
     if (!stage.scroll.hasClients) return false;
     final ScrollPosition(:isScrollingNotifier, :context) =
@@ -285,6 +319,8 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       if (at <= frame && at > frame - 90) '    after $at: $what',
   ].join('\n');
 
+  bool get _isMac => scene.platform == TargetPlatform.macOS;
+
   void collect() {
     for (final jump in probe.takeJumps()) {
       found.add('$jump\n${_told(jump.frame)}');
@@ -301,7 +337,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         );
         return (key, () => value(stage));
       }(),
-      12 || 13 || 14 || 15 => ('finger', null),
+      12 || 13 || 14 || 15 => (_isMac ? 'mouse' : 'finger', null),
       16 => (
         'dark',
         () {
@@ -324,10 +360,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     switch (name) {
       case 'finger':
         await _finger();
+      // A Mac has no screen to touch.
+      case 'mouse':
+        await _mouse();
       case 'keyboard':
         await _moveKeyboard(raised > 0 ? 0 : 300);
       case '100 ms':
-        long = probe.frame + 1;
         await frame(const Duration(milliseconds: 100));
       case 'muted':
         // A menu over what the app stills is gone at once, and what was on its
@@ -648,9 +686,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (scene.window != null) stage.split.showsPrimary = null;
     final pages = stage.pages;
     // The menu of a row or of a pop-up button, which no controller of the app
-    // closes. Elsewhere on iOS Escape goes back a page.
+    // closes, after a card open on it. Elsewhere on iOS Escape goes back a
+    // page.
     if (scene.platform == TargetPlatform.macOS || scene.name == 'controls') {
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      for (var i = 0; i < 2; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.settleMotion();
+      }
     }
     stage.search.closeView();
     stage.barSearch.closeView();

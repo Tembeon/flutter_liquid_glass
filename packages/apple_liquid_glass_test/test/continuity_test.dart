@@ -19,6 +19,12 @@ Widget _label(double left, {double opacity = 1}) => Directionality(
   ),
 );
 
+// Named as what a container draws its leaving islands in.
+class const _Bodies({required final Widget child}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 class _Filled(final Path path) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) =>
@@ -442,6 +448,34 @@ void main() {
     // Where the other one was as it went.
     expect(await way([118, 114, 110, 105, 100, 96]), isEmpty);
     expect(await way([118, 118, 118, 58, 58, 58]), {'left', 'right'});
+  });
+
+  testWidgets('leaves alone what an island that turns to leave shows at its '
+      'full strength, and names what it loses', (tester) async {
+    final recorder = PictureRecorder();
+    Canvas(recorder).drawPaint(Paint());
+    final picture = recorder.endRecording();
+    addTearDown(picture.dispose);
+    final image = picture.toImageSync(80, 20);
+    addTearDown(image.dispose);
+    Widget leaves(double opacity) => Align(
+      alignment: Alignment.topLeft,
+      child: _Bodies(
+        child: CustomPaint(
+          size: const Size(80, 20),
+          painter: _Images([(image, 0, opacity)]),
+        ),
+      ),
+    );
+    Future<Iterable<String>> way(double opacity) async => [
+      for (final jump in await run(tester, [
+        for (final opacity in [0.5, 0.6, 0.7]) _label(0, opacity: opacity),
+        for (var i = 0; i < 3; i++) leaves(opacity),
+      ]))
+        jump.value,
+    ];
+    expect(await way(1), isEmpty);
+    expect(await way(0.2), ['vanishes']);
   });
 
   testWidgets('follows a wide body that another object draws on, and names a '

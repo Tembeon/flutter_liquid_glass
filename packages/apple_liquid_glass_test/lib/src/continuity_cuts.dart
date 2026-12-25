@@ -60,11 +60,23 @@ bool _packageCuts(
       // Typed text stands there with its placeholder gone.
       (item.contains('(RenderEditable <') || of('_TextFieldLook')) &&
           const {'appears', 'vanishes'}.contains(what) ||
-      // The menu's glass takes over from that of its button, and hands it back.
+      // The menu's glass takes over from that of its button, and the ring of
+      // the focus around it, and hands both back.
       menu &&
-          drawn.contains('RenderFlatGlass') &&
+          (drawn.contains('RenderFlatGlass') ||
+              drawn.contains('RenderGlassHighlight')) &&
           of('GlassSource') &&
           const {'appears', 'vanishes'}.contains(what) ||
+      // The chevron of a menu's row turns into that of its card's title, and is
+      // drawn anew where the rows no longer scroll: it goes with the words
+      // beside it, which are held.
+      menu &&
+          item.startsWith('stroke') &&
+          of('_KeptReading') &&
+          const {'appears', 'vanishes'}.contains(what) ||
+      // What the button shows fades ahead of the glass, from the first frame of
+      // the menu on (`MenuTuning.fadeLead`).
+      menu && of('GlassSourceContent') && what == 'opacity' ||
       // "The first frame that shows it again shows it as it left, and so does
       // the second for an AnimationController; from then on it is where it
       // would be" (`VisibleTickerMode`).
@@ -73,7 +85,7 @@ bool _packageCuts(
       // rows go with it the farther the lower they stand
       // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
       // last of seven by 42 points, one of a sixteenth of that by 5.
-      of('_MenuElement') &&
+      of('_KeptReading') &&
           fades &&
           const {'left', 'top', 'right', 'bottom'}.contains(what) &&
           jump.size < 50 ||

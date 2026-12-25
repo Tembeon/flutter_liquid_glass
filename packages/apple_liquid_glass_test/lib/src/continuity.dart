@@ -516,9 +516,16 @@ class _Frame(
     ]) {
       for (final image in images) {
         if (image.kind != 'image') continue;
+        // An island turned to leave while it still comes leaves from its full
+        // state (`GlassContainer`).
+        final snaps =
+            identical(images, items) &&
+            image.name.contains('_Bodies') &&
+            !image.name.contains('_BarIslands');
         for (final item in content) {
           if (image.bounds.inflate(8).contains(item.bounds.center) &&
-              (image.alpha - item.alpha).abs() < 0.2) {
+              ((image.alpha - item.alpha).abs() < 0.2 ||
+                  snaps && image.alpha > item.alpha)) {
             item.handed = image.handed = true;
           }
         }
