@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/motion/animation/layout.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionSelect;
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
@@ -238,7 +239,10 @@ class _SliverMotionListState<T extends Object>()
 
   void _sort(List<Object> ids) {
     _keeps = listEquals(ids, _ids);
-    if (!_keeps) _changed = true;
+    if (!_keeps) {
+      _changed = true;
+      _changedAt = motion.clock.now;
+    }
     final present = ids.toSet();
     updateGhosts(_ids, present);
     _arrived = present.difference(_ids.toSet());
@@ -330,7 +334,10 @@ class _SliverMotionListState<T extends Object>()
     final ghost = ghosts.contains(id);
     final child = ghost
         ? entry.last ?? const SizedBox.shrink()
-        : entry.last = widget.itemBuilder(context, id as T);
+        : entry.last = askAppOr<Widget>(
+            () => widget.itemBuilder(context, id as T),
+            orElse: ErrorWidget.builder,
+          );
     final made = (
       child: child,
       index: semanticIndex,
@@ -377,6 +384,10 @@ class _SliverMotionListState<T extends Object>()
   // Whether the build has other rows than those of [_laid], or another order.
   bool _changed = false;
 
+  // When that build was: one that changed only rows out of view lays out
+  // nothing, and the next layout may be a scroll's.
+  double _changedAt = 0;
+
   void _resolve(_RenderSliverHost host) {
     final rects = <Object, Rect>{};
     final laid = <Object, Rect>{};
@@ -408,6 +419,13 @@ class _SliverMotionListState<T extends Object>()
       if (!rects.containsKey(id) && !leaving.contains(id)) motion.forget(id);
     }
     _takeBack(host, rects);
+    if (!moves) {
+      for (final row in host._list.passing) {
+        if (rects[row.id] case final to?) {
+          motion.aim(motion.clock.now, row.id, to);
+        }
+      }
+    }
     _seat(host, laid);
     place(host, rects, arrived: _arrived, still: widget.still);
     _arrived = const {};
@@ -442,7 +460,8 @@ class _SliverMotionListState<T extends Object>()
     final motion = this.motion;
     bool isNew(Object id) =>
         motion.hostLaidOut(id) == null && !_arrived.contains(id);
-    final changes = _changed && moves && host.wasInView;
+    final changes =
+        _changed && _changedAt == motion.clock.now && moves && host.wasInView;
     if (_laid.isEmpty || !changes && motion.isSettled) return;
     if (!rects.keys.any(isNew)) return;
     final t = motion.clock.now;
@@ -567,21 +586,6 @@ class _SliverRowsElement(_SliverRows super.widget)
   static _RowPlace? _placeOf(Element child) =>
       child.renderObject?.parentData as _RowPlace?;
 
-  /// Whether the app keeps [row] alive out of view.
-  bool keepsAlive(RenderBox row) {
-    var keeps = false;
-    void look(Element element) {
-      if (element.widget case KeepAlive(:final keepAlive)) {
-        keeps = keepAlive;
-      } else if (identical(element.renderObject, row)) {
-        element.visitChildren(look);
-      }
-    }
-
-    visitChildren(look);
-    return keeps;
-  }
-
   // A row takes the place of the row that had its index, for the rows above it
   // that came or went out of view. One that had left took no room: the rows
   // after it stay where they were.
@@ -624,8 +628,13 @@ class _RowPlace() extends SliverMultiBoxAdaptorParentData {
   /// Where the row belongs, in the list's scroll offsets.
   double? get offset => passes && keptAlive ? passesTo : layoutOffset;
 
+  /// Whether the list itself keeps the row, which it says only while it lets go
+  /// of rows: at any other time [keepAlive] is what the app's [KeepAlive] last
+  /// said, and is compared with what that says next.
+  bool isHeld = false;
+
   @override
-  bool get keepAlive => passes || super.keepAlive;
+  bool get keepAlive => isHeld || super.keepAlive;
 }
 
 class _RenderSliverRows({required super.childManager})
@@ -633,8 +642,11 @@ class _RenderSliverRows({required super.childManager})
   // The rows on their way out of the view ([_RowPlace.passes]).
   final List<_RenderSemanticIndex> _passing = [];
 
-  /// Those of them that the list has come to again since the last layout of
-  /// the motion.
+  /// The rows on their way out of the view.
+  Iterable<_RenderProbe> get passing => _passing.map((row) => row.probe);
+
+  /// Those that were until the last layout of the motion: they have gone, or
+  /// the list has come to them again.
   final Set<_RenderProbe> back = {};
 
   /// Whether a row that was on its way out of the view has gone.
@@ -677,7 +689,13 @@ class _RenderSliverRows({required super.childManager})
       letPass(row! as _RenderSemanticIndex);
       row = childBefore(row);
     }
+    for (final row in _passing) {
+      _placeOf(row).isHeld = true;
+    }
     super.collectGarbage(leadingGarbage, trailingGarbage);
+    for (final row in _passing) {
+      _placeOf(row).isHeld = false;
+    }
   }
 
   // Lets go of the rows that have gone out of view, and of those the list has
@@ -685,22 +703,19 @@ class _RenderSliverRows({required super.childManager})
   void _sift({required bool lets}) => _passing.removeWhere((row) {
     if (!identical(row.parent, this)) return true;
     final place = _placeOf(row);
-    if (!place.keptAlive) {
-      place.passes = false;
-      back.add(row.probe);
-      return true;
+    if (place.keptAlive) {
+      if (!lets || _host.showsOnItsWay(row.probe)) return false;
+      // The list no longer lays it out: what changes in it is its own.
+      row.layout(constraints.asBoxConstraints());
     }
-    if (!lets || _host.showsOnItsWay(row.probe)) return false;
-    // The list no longer lays it out: what changes in it is its own.
-    row.layout(constraints.asBoxConstraints());
-    place
-      ..passes = false
-      ..keepAlive = (childManager as _SliverRowsElement).keepsAlive(row);
+    place.passes = false;
+    back.add(row.probe);
     return true;
   });
 
   // The rows on their way out go to where those laid out end, which is past
-  // the view: their own places may be thousands of rows on.
+  // the view: their own places may be thousands of rows on. As the view scrolls
+  // after them they go further on.
   void _layOutPassing() {
     if (_passing.isEmpty) return;
     final box = constraints.asBoxConstraints();
@@ -718,7 +733,8 @@ class _RenderSliverRows({required super.childManager})
     for (final row in _passing) {
       if (isBefore(row)) continue;
       final place = _placeOf(row);
-      final to = place.passesTo = anew ? end : place.passesTo ?? end;
+      final was = anew ? end : place.passesTo ?? end;
+      final to = place.passesTo = math.max(was, end);
       end = to + paintExtentOf(row);
     }
     if (first == null) return;
@@ -727,7 +743,8 @@ class _RenderSliverRows({required super.childManager})
       if (!isBefore(row)) continue;
       final place = _placeOf(row);
       final to = start - paintExtentOf(row);
-      start = place.passesTo = anew ? to : place.passesTo ?? to;
+      final was = anew ? to : place.passesTo ?? to;
+      start = place.passesTo = math.min(was, to);
     }
   }
 
@@ -741,8 +758,10 @@ class _RenderSliverRows({required super.childManager})
   }
 
   @override
-  double? childScrollOffset(RenderObject child) =>
-      (child.parentData! as _RowPlace).offset;
+  double? childScrollOffset(RenderObject child) {
+    final place = child.parentData! as _RowPlace;
+    return place.passes ? place.offset : super.childScrollOffset(child);
+  }
 
   @override
   bool paintsChild(RenderBox child) =>
@@ -1073,7 +1092,7 @@ class _RenderSliverHost(
     (_endLag, markNeedsLayout),
     (
       state.motion.select((_) => child != null && _list.hasPassed),
-      markNeedsLayout,
+      () => child?.markNeedsLayout(),
     ),
   ]);
 

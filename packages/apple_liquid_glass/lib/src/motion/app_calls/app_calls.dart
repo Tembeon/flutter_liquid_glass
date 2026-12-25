@@ -88,19 +88,27 @@ void _make(VoidCallback call) => askApp(call, otherwise: null);
 /// For what the package cannot go on without: the answer of an app's
 /// interaction, the haptic it picks.
 @internal
-T askApp<T>(T Function() ask, {required T otherwise}) {
+T askApp<T>(T Function() ask, {required T otherwise}) =>
+    askAppOr(ask, orElse: (_) => otherwise);
+
+/// [askApp], where the answer to an [ask] that throws tells of what it threw,
+/// as the row of a list does whose builder threw.
+@internal
+T askAppOr<T>(
+  T Function() ask, {
+  required T Function(FlutterErrorDetails details) orElse,
+}) {
   try {
     return ask();
   } on Object catch (exception, stack) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: exception,
-        stack: stack,
-        library: 'apple_liquid_glass',
-        context: ErrorDescription("while calling an app's callback"),
-      ),
+    final details = FlutterErrorDetails(
+      exception: exception,
+      stack: stack,
+      library: 'apple_liquid_glass',
+      context: ErrorDescription("while calling an app's callback"),
     );
-    return otherwise;
+    FlutterError.reportError(details);
+    return orElse(details);
   }
 }
 

@@ -692,20 +692,7 @@ class _RawGlassWheelState()
     IndexedWidgetBuilder builder,
     BuildContext context,
     int row,
-  ) {
-    try {
-      return builder(context, row);
-    } on Object catch (exception, stack) {
-      final details = FlutterErrorDetails(
-        exception: exception,
-        stack: stack,
-        library: 'apple_liquid_glass',
-        context: ErrorDescription('while building a row of a wheel'),
-      );
-      FlutterError.reportError(details);
-      return ErrorWidget.builder(details);
-    }
-  }
+  ) => askAppOr(() => builder(context, row), orElse: ErrorWidget.builder);
 
   @override
   Widget buildControl(BuildContext context) {

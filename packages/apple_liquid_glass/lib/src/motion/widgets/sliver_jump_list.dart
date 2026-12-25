@@ -144,6 +144,33 @@ class RenderSliverJumpList({required super.childManager})
   static SliverMultiBoxAdaptorParentData _placeOf(RenderBox row) =>
       row.parentData! as SliverMultiBoxAdaptorParentData;
 
+  // The list places no row kept alive out of view, and one that a change moved
+  // there has no place left: it is reckoned as far past the rows laid out as
+  // rows of their mean height put it. By that the scroll view finds the focused
+  // field in it as it is typed in, where the framework's lists throw.
+  @override
+  double? childScrollOffset(RenderObject child) {
+    final at = super.childScrollOffset(child);
+    final place = child.parentData! as SliverMultiBoxAdaptorParentData;
+    if (at != null || !place.keptAlive) return at;
+    final (first, last, index) = (firstChild, lastChild, place.index!);
+    if (first != null && last != null) {
+      final (from, to) = (_placeOf(first), _placeOf(last));
+      if ((from.layoutOffset, to.layoutOffset) case (
+        final start?,
+        final end?,
+      )) {
+        final until = end + paintExtentOf(last);
+        final each = (until - start) / (to.index! - from.index! + 1);
+        return index < from.index!
+            ? math.max(0, start - (from.index! - index) * each)
+            : until + math.max(0, index - to.index! - 1) * each;
+      }
+    }
+    final (length, count) = (_known, rowCount);
+    return length == null || count == null ? 0 : length * index / count;
+  }
+
   // Past this many rows between those laid out and those to show, the list
   // starts anew where it goes instead of laying out all it passes.
   static const int _leapsPast = 100;
