@@ -120,6 +120,8 @@ class _RenderSelectorRow({
     (_frames.items, markNeedsPaint),
     if (_collapse case final collapse?) ...[
       (collapse.morph, markNeedsPaint),
+      // The circle, whose place [collapse] may move on its own.
+      (_frames.body, markNeedsPaint),
       if (collapse.press case final press?) (press, markNeedsPaint),
     ],
     (_lensContent, markNeedsPaint),

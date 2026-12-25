@@ -24,19 +24,27 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
   /// The record the bar lays out by.
   GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
-  /// Whether the bar hosts an accessory or a circle, which bounds a wide
-  /// group. A wide bar that hosts nothing minimizes to its box's leading end
+  /// Whether the bar hosts a circle, which bounds a wide group as an accessory
+  /// does. A wide bar that hosts nothing minimizes to its box's leading end
   /// however wide its tabs, as iOS's collapsed item follows the bar's widest
   /// layout; only the hosted group is measured.
-  bool hosted = false;
+  bool hasCircle = false;
 
+  /// Between the two groups the circle goes as the accessory comes or leaves.
+  /// NEAR, ours: iOS's own way there is not measured.
   @override
-  Rect circleIn(Size size) => tabBarGroupGeometry(
-    size: size,
-    metrics: metrics,
-    hosted: hosted,
-    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-  ).leadingCircle;
+  Rect circleIn(Size size) {
+    Rect circle({required bool hosted}) => tabBarGroupGeometry(
+      size: size,
+      metrics: metrics,
+      hosted: hosted,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+    ).leadingCircle;
+    final hosted = circle(hosted: true);
+    return hasCircle
+        ? hosted
+        : Rect.lerp(circle(hosted: false), hosted, accessoryShown.value)!;
+  }
 
   @override
   bool get takesFinger => motion.minimized;
@@ -283,7 +291,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     _body
       ..rtl = rtl
       ..metrics = metrics
-      ..hosted = widget.accessory != null || hasCircle;
+      ..hasCircle = hasCircle;
     if (widget.search case final search?) {
       return MotionScope(
         motion: _body.motion,

@@ -659,6 +659,69 @@ void main() {
     });
   }
 
+  testWidgets('the circle a tab bar minimized to on a phone lying down goes to '
+      'the group its bottom accessory gives it', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    final accessory = ValueNotifier(false);
+    addTearDown(accessory.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: accessory,
+          builder: (context, on, _) => GlassTabScaffold(
+            minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+            bottomAccessory: on
+                ? const SizedBox(height: 48, child: Text('Now playing'))
+                : null,
+            tabs: [
+              for (final name in ['One', 'Two'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFF102030)),
+                  ),
+                  label: Text(name),
+                  builder: (_) => GlassPageScaffold(
+                    child: GlassContentScroll(
+                      child: ListView(
+                        children: [
+                          for (var i = 0; i < 40; i++)
+                            SizedBox(height: 50, child: Text('row $i')),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.fling(
+      find.byType(ListView).first,
+      const Offset(0, -200),
+      1000,
+    );
+    final probe = await _atRest(tester);
+    double circle() => double.parse(
+      probe.drawn
+          .map(
+            RegExp(r'^fill.*_SelectorBox\): ([\d.]+), .* 44\.0 x 44\.0')
+                .firstMatch,
+          )
+          .nonNulls
+          .first[1]!,
+    );
+    final alone = circle();
+    for (final on in [true, false]) {
+      accessory.value = on;
+      await _frames(tester, probe, 60);
+      expect(circle(), on ? greaterThan(alone + 20) : alone);
+      expect(probe.takeJumps(), isEmpty);
+    }
+  });
+
   testWidgets('a tab that comes in beside the selected one fades in under the '
       'lens too', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
