@@ -1133,13 +1133,13 @@ final class SheetMotion extends Motion
   void dismiss(double t, {double velocity = 0}) {
     advance(t);
     _dismissing = true;
-    _endDrag(t);
-    if (_zooms) {
-      _zoom.close(t, velocity);
-      return;
-    }
-    if (velocity != 0) _offset.setVelocity(t, velocity);
-    _offset.retarget(t, hiddenOffset, spring: _spring);
+    final from = _lookAt(t);
+    _keepingLook(t, () {
+      if (_drag != null) _depart(t, _index, from);
+      if (_zooms) return _zoom.close(t, velocity);
+      if (velocity != 0) _offset.setVelocity(t, velocity);
+      _offset.retarget(t, hiddenOffset, spring: _spring);
+    });
   }
 
   /// Android's predictive back gesture starts at [t]: it drags the sheet
@@ -1571,11 +1571,10 @@ final class SheetMotion extends Motion
     final goesOn = (stops[target] - top) * -velocity > 0;
     final carried = goesOn && !leaving ? 0.0 : velocity * drag.slope;
     if (leaving) {
-      _dismissing = true;
       if (_zooms) {
-        _endDrag(t);
-        _zoom.close(t, carried);
+        dismiss(t, velocity: carried);
       } else {
+        _dismissing = true;
         final from = _lookAt(t);
         _keepingLook(t, () => _depart(t, _fullScreen ? _index : 0, from));
         _height.retarget(t, _heights[_index], spring: spring);
@@ -1612,9 +1611,7 @@ final class SheetMotion extends Motion
         !_fullScreen &&
         Projection.fast.exitFor(drag.scrubbed, velocity, _scrubExits) != null;
     if (leaves && dismissible) {
-      _endDrag(t);
-      _dismissing = true;
-      _zoom.close(t, velocity);
+      dismiss(t, velocity: velocity);
       _emit(const SheetDismissed());
       return;
     }

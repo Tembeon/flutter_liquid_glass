@@ -207,6 +207,27 @@ void main() {
     expect(_shown(motion).width, closeTo(402, 0.5));
   });
 
+  test("a sheet that Android's back has pulled down from its largest detent "
+      'leaves as it stood', () {
+    final motion = _opening([_medium, _large], selected: _large)
+      ..advance(2)
+      ..backStarted(2);
+    for (var i = 0; i <= 30; i++) {
+      motion.backMoved(2 + i * _frame, i / 100);
+    }
+    motion.advance(2.5);
+    expect(_shown(motion).width, lessThan(396));
+    _staysThrough(motion, 2.5, () {
+      motion
+        ..backEnded(2.5, commits: true, velocity: 1)
+        ..leave(2.5);
+    });
+    motion.advance(2.54);
+    expect(_shown(motion).width, lessThan(396));
+    motion.advance(5);
+    expect(motion.isDismissed, isTrue);
+  });
+
   test('a sheet dragged down from its largest detent and thrown away stays as '
       'wide as the finger had it', () {
     final motion = _opening([_medium, _large], selected: _large)
