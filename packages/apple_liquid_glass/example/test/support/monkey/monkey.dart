@@ -1146,17 +1146,15 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     switch (random.nextInt(4)) {
       case 0:
         _size = _size.flipped;
-        final (left, top, right, bottom) = (
-          _padding.left,
-          _padding.top,
-          _padding.right,
-          _padding.bottom,
-        );
+        // A phone's cutout is at the top of a tall window and by the sides of a
+        // wide one; a tablet's status bar stays at the top.
+        final cutout = math.max(_padding.top, _padding.left);
+        final sides = cutout > 30 && _size.width > _size.height;
         _padding = EdgeInsets.fromLTRB(
-          top,
-          left == 0 && right == 0 ? 0 : math.max(left, right),
-          top,
-          bottom,
+          sides ? cutout : 0,
+          sides ? 0 : cutout,
+          sides ? cutout : 0,
+          _padding.bottom,
         );
         _keyboard = 0;
         _applyWindow();
