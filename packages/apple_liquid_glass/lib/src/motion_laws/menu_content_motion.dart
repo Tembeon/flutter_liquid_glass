@@ -40,7 +40,7 @@ extension _MenuContentMotion on MenuMotion {
       from: from,
       to: 0,
       start: p,
-      end: MenuMotion._closeEnd(p, _tuning.contentCloseFadeEnd),
+      end: _closeEnd(_tuning.contentCloseFadeEnd, from: from),
     );
   }
 

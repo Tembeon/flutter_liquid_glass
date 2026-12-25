@@ -879,9 +879,11 @@ final class MenuMotion._({
     return height > 0 && !_fading ? menuKick / height : 0;
   }
 
-  /// The end a fade that closes from progress [p] lands at: [end], or
-  /// nothing left when [p] is already within a twentieth of it.
-  static double _closeEnd(double p, double end) => p > end + 0.05 ? end : 0;
+  /// The progress at which what shows at [from] as the menu closes has faded
+  /// out: [end] for the open menu, and for one still on its way as far below
+  /// where it turned as that fade takes for [from].
+  double _closeEnd(double end, {required double from}) =>
+      math.max(0, math.min(end, _closeProgress - from * (1 - end)));
 
   /// The fusion radius: the standard deviation, in pixels, of the
   /// Gaussian blur UIKit applies to the distance field of [menuBlob] and
@@ -1546,11 +1548,12 @@ final class MenuMotion._({
     }
     _kicks.close(t);
     final p = _cardFadeProgress(t);
+    final card = _cardFade.at(p);
     _cardFade = Ramp(
-      from: _cardFade.at(p),
+      from: card,
       to: 0,
       start: p,
-      end: _closeEnd(p, _tuning.cardCloseFadeEnd),
+      end: _closeEnd(_tuning.cardCloseFadeEnd, from: card),
     );
     _progress.retarget(t, 0, spring: _closeSpring);
     _relax(t);

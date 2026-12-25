@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
@@ -56,6 +58,29 @@ void main() {
         expect(radius, greaterThanOrEqualTo(0), reason: reason);
         expect(scale, greaterThan(0), reason: reason);
       }
+    }
+  });
+
+  test('the rows of a menu closed on its way in fade no faster than those of '
+      'the open menu', () {
+    double most(int opened) {
+      final motion = _motion()
+        ..open(0)
+        ..advance(opened / 60)
+        ..close(opened / 60);
+      var step = 0.0;
+      for (var i = 1; i < 60; i++) {
+        final last = motion.contentOpacity;
+        motion.advance((opened + i) / 60);
+        step = math.max(step, last - motion.contentOpacity);
+      }
+      return step;
+    }
+
+    final open = most(60);
+    expect(open, moreOrLessEquals(0.2, epsilon: 0.01));
+    for (var opened = 1; opened < 60; opened++) {
+      expect(most(opened), lessThan(open + 0.001), reason: '$opened frames');
     }
   });
 
