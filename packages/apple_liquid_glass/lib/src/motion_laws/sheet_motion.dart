@@ -1060,6 +1060,10 @@ final class SheetMotion extends Motion
         atOnce: atOnce && !goesOn,
         from: from,
       );
+      // One that leaves goes off the screen at the height it has now.
+      if (_dismissing && !_zoom.draws && _offset.target != hiddenOffset) {
+        _offset.retarget(t, hiddenOffset);
+      }
     }
   }
 

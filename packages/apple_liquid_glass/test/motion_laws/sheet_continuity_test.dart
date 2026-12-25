@@ -256,6 +256,26 @@ void main() {
     );
   });
 
+  test('a sheet that leaves as a keyboard comes up is off the screen before '
+      'it is gone', () {
+    for (final springs in [true, false]) {
+      final motion = _opening([_medium, _large])..advance(2);
+      motion.dismiss(2);
+      var t = 2.0;
+      for (var i = 1; !motion.isDismissed; i++) {
+        motion.advance(t += _frame);
+        if (springs && i == 10) _keyboard(motion, t, 336, springs: true);
+        if (!springs && i >= 10 && i < 40) _keyboard(motion, t, 11.2 * (i - 9));
+        expect(i, lessThan(300));
+      }
+      expect(
+        motion.visibleRect(_screen.height).top,
+        greaterThanOrEqualTo(_screen.height - 1),
+        reason: '$springs',
+      );
+    }
+  });
+
   test('whatever takes a sheet that slides, it goes on from where it is', () {
     for (var seed = 0; seed < 400; seed++) {
       final random = math.Random(seed);
