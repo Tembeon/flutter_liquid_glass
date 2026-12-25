@@ -456,7 +456,14 @@ void main() {
       );
       await tester.pumpMotionFrames(2);
       expect(tester.takeException(), isNull);
+      // The row is still on its way out.
+      expect(find.text('Copy'), findsOneWidget);
     }
+    for (var frames = 0; menu.isOpen; frames++) {
+      expect(frames, lessThan(20));
+      await tester.pumpMotionFrames(1);
+    }
+    await tester.pumpMotionFrames(1);
     expect(find.text('Copy'), findsOneWidget);
     expect(find.semantics.byLabel('Copy'), findsNothing);
     expect(find.semantics.byLabel('Row 0'), findsOne);

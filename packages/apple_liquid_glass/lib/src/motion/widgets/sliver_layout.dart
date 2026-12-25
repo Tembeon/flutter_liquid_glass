@@ -605,13 +605,19 @@ class _SliverRowsElement(_SliverRows super.widget)
     });
   }
 
-  // A row kept alive out of view may keep the place it had in view.
+  // A row kept alive out of view may keep the place it had in view, and one on
+  // its way out has none but is drawn.
   @override
-  void debugVisitOnstageChildren(ElementVisitor visitor) =>
-      super.debugVisitOnstageChildren((child) {
-        final place = _placeOf(child);
-        if (place == null || !place.keptAlive || place.passes) visitor(child);
-      });
+  void debugVisitOnstageChildren(ElementVisitor visitor) {
+    super.debugVisitOnstageChildren((child) {
+      if (!(_placeOf(child)?.keptAlive ?? false)) visitor(child);
+    });
+    visitChildren((child) {
+      if (_placeOf(child) case _RowPlace(passes: true, keptAlive: true)) {
+        visitor(child);
+      }
+    });
+  }
 }
 
 /// The place of a row in its list.

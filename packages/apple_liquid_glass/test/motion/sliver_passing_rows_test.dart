@@ -103,6 +103,8 @@ void main() {
       row: (id) => id == 4 ? const _Ticks() : null,
     );
     change(_moreAbove);
+    await pumpFrames(tester, 3);
+    expect(find.byType(_Ticks), findsOneWidget);
     await pumpFrames(tester, 240);
     expect(find.byType(_Ticks, skipOffstage: false), findsNothing);
     expect(await framesDrawn(tester), 0);
