@@ -486,7 +486,9 @@ final class const GlassThemeData({
   ///
   /// On the page, on a white card and on iOS's dark ones the accent and the
   /// secondary text keep a contrast of 4.5, and of 7 under Increase Contrast;
-  /// the label of a tinted button keeps 3. The red stays iOS's.
+  /// the label of a tinted button keeps 3. A button filled with the accent has
+  /// a white label wherever that keeps 3 too, else a black one, and under
+  /// Increase Contrast whichever stands out more. The red stays iOS's.
   ///
   /// ```dart
   /// final brand = GlassThemeData.fromSeed(

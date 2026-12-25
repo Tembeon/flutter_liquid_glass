@@ -118,9 +118,10 @@ void main() {
         ]) {
           expect(_contrast(at(color), page), greaterThan(4.5));
         }
+        // A button's bold label stays white from 3 on, as on iOS's own blue.
         expect(
           _contrast(at(brand.theme.primaryContrastingColor), at(primaryColor)),
-          greaterThan(4.5),
+          greaterThanOrEqualTo(highContrast ? 4.5 : 3),
         );
       });
     }
