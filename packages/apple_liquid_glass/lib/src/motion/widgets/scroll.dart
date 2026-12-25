@@ -87,7 +87,7 @@ final class MotionScroll({
   );
   ScrollPosition? _position;
   double? _glideTarget;
-  ({double pixels, double t})? _glideStart;
+  ({double pixels, Duration frame})? _glideStart;
   // The sign of the glide's way: null until a step shows it, 0 once the
   // glide has been past an end, where a spring turns it back.
   double? _glideWay;
@@ -133,11 +133,15 @@ final class MotionScroll({
       _position = Scrollable.maybeOf(context)?.position ?? _position;
     }
     final t = clock.now;
-    final frame = clock.stamp(
-      SchedulerBinding.instance.currentSystemFrameTimeStamp,
-    );
     if (notification is! ScrollMetricsNotification) {
-      _follow(scroll, metrics, t, frame);
+      // Not a time of [clock], which reads the stamp of a touch: on iOS frames
+      // are stamped by a clock that runs on while the device sleeps.
+      _follow(
+        scroll,
+        metrics,
+        t,
+        SchedulerBinding.instance.currentSystemFrameTimeStamp,
+      );
     }
     if (!_same(metrics, this.metrics)) _metrics.write(t, metrics);
     return false;
@@ -147,7 +151,7 @@ final class MotionScroll({
     ScrollNotification notification,
     ScrollMetrics metrics,
     double t,
-    double frame,
+    Duration frame,
   ) {
     var next = _next(notification, _said);
     if (next == MotionScrollPhase.decelerating &&
@@ -166,7 +170,7 @@ final class MotionScroll({
       _glideTarget = metrics.pixels;
     } else if (next == MotionScrollPhase.decelerating) {
       if (_glideStart == null) {
-        _glideStart = (pixels: metrics.pixels, t: frame);
+        _glideStart = (pixels: metrics.pixels, frame: frame);
       } else {
         _glideTarget ??= _glideFrom(metrics, frame);
       }
@@ -247,11 +251,12 @@ final class MotionScroll({
   // A glide's simulation runs out well within this many seconds.
   static const double _glideHorizon = 10;
 
-  double? _glideFrom(ScrollMetrics metrics, double t) {
+  double? _glideFrom(ScrollMetrics metrics, Duration frame) {
     final start = _glideStart!;
     final position = _position;
-    if (position == null || t <= start.t) return null;
-    final velocity = (metrics.pixels - start.pixels) / (t - start.t);
+    if (position == null || frame <= start.frame) return null;
+    final seconds = (frame - start.frame).inMicroseconds / 1e6 / timeDilation;
+    final velocity = (metrics.pixels - start.pixels) / seconds;
     final glide = position.physics.createBallisticSimulation(metrics, velocity);
     return glide?.x(_glideHorizon) ?? metrics.pixels;
   }
