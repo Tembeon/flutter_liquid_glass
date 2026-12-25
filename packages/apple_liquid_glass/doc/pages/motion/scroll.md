@@ -1,6 +1,6 @@
 ---
 title: Moving with a scroll
-words: snap to item, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
+words: snap to item, mouse wheel, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
 names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
 ---
 

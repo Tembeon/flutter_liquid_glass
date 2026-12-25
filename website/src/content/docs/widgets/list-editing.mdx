@@ -193,6 +193,59 @@ whose id is not among them can't be selected. A row in it selects when it is tap
   `GlassListSelection`. Its keys come before those above: an item that shows Return or Space has it.
 - Only the rows that change are built, so a held arrow key costs the same in a list of 5,000.
 
+### Open what is selected
+
+A click selects and opens nothing, so that two rows can be chosen. Where the content of the one selected row shows
+beside the list, as in a mail window, listen to the controller and open it there:
+
+```dart
+selection.addListener(() {
+  if (selection.value.length == 1) openLetter(selection.value.single);
+});
+```
+
+The arrows then open one letter after another. The page that opens in the
+[column beside](/widgets/split-view/#navigate-inside-a-column) leaves the focus in the list, so they go on.
+
+Keep the `GlassListSelection` around the list at every width. A phone's tap selects its row too, and the letter is
+pushed over the list. If you put the widget there only in a wide window, the list starts over from its top when the
+window crosses that width.
+
+### Move the selection from code
+
+`selectNext` and `selectPrevious` do what the arrows do: they move the selection from the row the keys are at and
+scroll to it. The focus stays where it is, so a key for the whole page can call them, and the arrows go on from
+there:
+
+```dart
+ScopeCommands(
+  shortcuts: const {
+    SingleActivator(LogicalKeyboardKey.keyJ): NextLetterIntent(),
+    SingleActivator(LogicalKeyboardKey.keyK): PreviousLetterIntent(),
+  },
+  actions: {
+    NextLetterIntent: CallbackAction<NextLetterIntent>(
+      onInvoke: (_) => selection.selectNext(),
+    ),
+    PreviousLetterIntent: CallbackAction<PreviousLetterIntent>(
+      onInvoke: (_) => selection.selectPrevious(),
+    ),
+  },
+  child: letterList,
+)
+```
+
+Call `selectNext` before you take the selected row away, and one key empties an inbox:
+
+```dart
+void archive(String letter) {
+  selection.selectNext();
+  withSpring(Spring.smooth, () => setState(() => letters.remove(letter)));
+}
+```
+
+A change of the controller's `value` selects and doesn't scroll.
+
 For a grid of your own, `KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click
 means with the keys held now.
 

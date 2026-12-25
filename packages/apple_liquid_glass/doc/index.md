@@ -212,6 +212,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/inbox](pages/gallery/inbox.md): Inbox. A list of conversations with swipe actions on both sides, under a grid of pinned ones that a held finger drags into another order.
 - [gallery/board](pages/gallery/board.md): Board. A board of columns whose cards are carried from one into the other, and into a glass bin that swells under them.
 - [gallery/triage](pages/gallery/triage.md): Triage. A mail window for a mouse and a keyboard. Letters are selected as in any desktop list, and go into folders by a key, a menu or a drag.
+- [gallery/draft](pages/gallery/draft.md): A draft that folds. A sheet to write in that folds into a pill of the toolbar and opens out of it again with all that was written.
 - [gallery/photo-viewer](pages/gallery/photo-viewer.md): Photo viewer. A grid whose photos open to the whole screen. Swipe to the next one, pinch or tap twice to zoom, and throw it down to send it back into the grid.
 - [gallery/pull-up-player](pages/gallery/pull-up-player.md): A player to pull up. A mini player that a finger pulls open over the whole app, or a tap. The cover goes along to its place, the lyrics follow the song, and a flick down puts it away.
 - [gallery/poured-page](pages/gallery/poured-page.md): A page poured from its button. An app with no round corner and no iOS page. A cut plate of glass grows into its page under a finger, on the app's own spring, and is pulled back into its place.

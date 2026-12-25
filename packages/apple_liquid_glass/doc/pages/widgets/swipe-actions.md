@@ -1,6 +1,6 @@
 ---
 title: Swipe actions
-words: Dismissible, Slidable, swipe to delete, swipeActions
+words: Dismissible, Slidable, swipe to delete, swipeActions, swipe action with a menu, snooze
 names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
 ---
 
@@ -165,6 +165,18 @@ it. Take its id out of the section's `ids` inside `withSpring`: the button stret
 rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
 flag for one, the row springs home by itself, and so it does after every action on the leading side.
 
+`destructive` is about the row and not about the color. An archive takes the row away as well, so it is
+destructive with a `backgroundColor` of its own:
+
+```dart
+GlassSwipeAction(
+  title: 'Archive',
+  destructive: true,
+  backgroundColor: GlassColors.systemIndigo,
+  onPressed: () => withSpring(Spring.smooth, () => setState(() => letters.remove(letter))),
+)
+```
+
 Do that in `onPressed` itself. A tapped row starts to close as its action runs, so the button does not
 stretch over one that your app takes out later, when a server has answered. To wait for the server, do it in
 `confirm`, which holds the row where it is.
@@ -210,6 +222,104 @@ Widget _day(String day) => GlassSwipeActions(
 
 True runs the action. False closes the row, and so does an error, which goes to
 `FlutterError.reportError`.
+
+### Ask with a menu
+
+A menu can grow out of the button itself. `confirm` holds the row while it is open:
+
+*Recording: A letter is swiped left and shows Snooze. A tap on the button grows it into a glass menu with This evening, Tomorrow and Next week. Tomorrow is tapped, the menu flows back into the button and the letter leaves the list.*
+
+```dart
+/// A letter whose swipe action asks for a time in a menu out of its button.
+class const SnoozeRow(
+  final String from,
+  final String subject, {
+  required final ValueChanged<String> onSnoozed,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<SnoozeRow> createState() => _SnoozeRowState();
+}
+
+class _SnoozeRowState() extends State<SnoozeRow> {
+  static const _times = ['This evening', 'Tomorrow', 'Next week'];
+
+  final _row = GlassSwipeActionsController();
+  final _menu = GlassMenuController();
+  Completer<bool>? _asked;
+  String? _until;
+
+  /// Holds the row where it is until a time is picked, or none.
+  Future<bool> _ask() async {
+    _until = null;
+    // A screen reader asks a closed row, which has no button for a menu.
+    if (_row.openSide == null) {
+      _until = await showGlassActionSheet<String>(
+        context: context,
+        anchor: GlassAnchor.context(context),
+        title: const Text('Snooze until'),
+        actions: [
+          for (final time in _times)
+            GlassAlertAction(value: time, child: Text(time)),
+          const GlassAlertCancel(child: Text('Cancel')),
+        ],
+      );
+      return _until != null;
+    }
+    _menu.open();
+    return (_asked = Completer()).future;
+  }
+
+  void _closed() {
+    _asked?.complete(_until != null);
+    _asked = null;
+  }
+
+  late final _style = GlassSwipeActionsStyle(
+    builder: (context, details) => GlassMenuAnchor(
+      controller: _menu,
+      menuChildren: [
+        for (final time in _times)
+          GlassMenuItem(title: time, onPressed: () => _until = time),
+      ],
+      onClose: _closed,
+      child: GlassSwipeActionButton(details: details),
+    ),
+  );
+
+  @override
+  void dispose() {
+    _row.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassSwipeActions(
+    controller: _row,
+    style: _style,
+    trailing: [
+      GlassSwipeAction(
+        title: 'Snooze',
+        icon: const Icon(CupertinoIcons.clock_fill),
+        backgroundColor: GlassColors.systemIndigo,
+        destructive: true,
+        confirm: _ask,
+        onPressed: () => widget.onSnoozed(_until!),
+      ),
+    ],
+    child: GlassListRow(
+      title: Text(widget.from),
+      subtitle: Text(widget.subject),
+    ),
+  );
+}
+```
+
+The [builder](#make-it-yours) puts a `GlassMenuAnchor` around the stock button, and `confirm` opens it and answers
+once it has closed. In a row with several actions, do that for the one whose `details.action` it is.
+
+There is a button only while the row is open. A screen reader runs an action on a closed row, so there the same
+question comes as an [action sheet](widgets/alert#offer-choices-from-a-button), which needs no more than the row.
 
 ## Give an action an icon
 

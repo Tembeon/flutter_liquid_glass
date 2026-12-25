@@ -217,6 +217,9 @@ Further pages slide in. In a narrow window all of them stand on the sidebar in o
 takes off, top first: take it out of your list there. Your own changes to the list don't call it.
 Give each page a `key` that names what it shows, so it keeps its state from one mode to the other.
 
+A page that opens beside the list leaves the focus in the list when it is there, so the arrow keys go on from row
+to row. A field in the page with `autofocus` still takes it, and so does a page with `requestFocus` set to true.
+
 To open a page, add it to the list. `controller.show(GlassSplitViewColumn.secondary)` pushes nothing
 in such a view, since it has no page to push.
 

@@ -19,7 +19,8 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 - `edge` is `AxisDirection.up` for a bar under the navigation bar, `AxisDirection.down` for one above
   the toolbar, the tab bar or the home indicator.
-- `bar` is any widget. It gets the full width of the content and is as tall as it lays out.
+- `bar` is any widget. It gets the full width of the content and is as tall as it lays out. A `Column` in it takes
+  all of the page unless its `mainAxisSize` is `MainAxisSize.min`.
 - `child` is the content, usually a list.
 
 Leave the bar without a background. The [scroll edge effect](/widgets/scroll-edge/) lies under it and

@@ -105,7 +105,8 @@ A folder may also be a row of a `SliverMotionDragList`. Then its middle half tak
 its upper and lower quarter the thing goes between the rows.
 
 `MotionDropTarget.accepts` turns away what a place doesn't want. A place that refuses shows nothing, and
-a thing let go over it goes home.
+a thing let go over it goes home. Ask there where the things are, `folderOf(item) != name`, and not which folder is
+open: one that [opens under the finger](#open-what-is-under-the-finger) would refuse the thing it has opened for.
 
 ## Out of a tray
 

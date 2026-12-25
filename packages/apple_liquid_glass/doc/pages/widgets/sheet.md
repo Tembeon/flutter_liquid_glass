@@ -667,6 +667,9 @@ now. Keep the `MotionSource` in a `State`, so both sides hold the same one acros
 `backgroundBuilder` of its own zooms as a card from a glass button too, and under Reduce Motion every
 sheet slides.
 
+The source may change places while the sheet is up. Give it to another widget as `showGlassSheet` completes, and the
+sheet goes there: [a draft that folds](gallery/draft) pours its sheet into a pill of the toolbar.
+
 A finger can pull the sheet out of its source as well. Set `GlassZoomSource.pullToOpen` and return a
 `glassSheetRoute` from its `openRoute`, as [a page does](widgets/page-route#open-it-by-a-finger).
 

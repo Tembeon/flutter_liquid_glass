@@ -57,6 +57,18 @@ it. Take its id out of the section's `ids` inside `withSpring`: the button stret
 rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
 flag for one, the row springs home by itself, and so it does after every action on the leading side.
 
+`destructive` is about the row and not about the color. An archive takes the row away as well, so it is
+destructive with a `backgroundColor` of its own:
+
+```dart
+GlassSwipeAction(
+  title: 'Archive',
+  destructive: true,
+  backgroundColor: GlassColors.systemIndigo,
+  onPressed: () => withSpring(Spring.smooth, () => setState(() => letters.remove(letter))),
+)
+```
+
 Do that in `onPressed` itself. A tapped row starts to close as its action runs, so the button does not
 stretch over one that your app takes out later, when a server has answered. To wait for the server, do it in
 `confirm`, which holds the row where it is.
@@ -79,6 +91,22 @@ full swipe the row springs home at once. Until the answer comes it takes no swip
 
 True runs the action. False closes the row, and so does an error, which goes to
 `FlutterError.reportError`.
+
+### Ask with a menu
+
+A menu can grow out of the button itself. `confirm` holds the row while it is open:
+
+<Demo
+  id="swipe_actions/menu"
+  region="look"
+  alt="A letter is swiped left and shows Snooze. A tap on the button grows it into a glass menu with This evening, Tomorrow and Next week. Tomorrow is tapped, the menu flows back into the button and the letter leaves the list."
+/>
+
+The [builder](#make-it-yours) puts a `GlassMenuAnchor` around the stock button, and `confirm` opens it and answers
+once it has closed. In a row with several actions, do that for the one whose `details.action` it is.
+
+There is a button only while the row is open. A screen reader runs an action on a closed row, so there the same
+question comes as an [action sheet](/widgets/alert/#offer-choices-from-a-button), which needs no more than the row.
 
 ## Give an action an icon
 

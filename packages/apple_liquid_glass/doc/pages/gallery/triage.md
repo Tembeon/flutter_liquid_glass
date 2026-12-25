@@ -364,7 +364,8 @@ Garden" and the others on every letter, from the `label` of the folders, and the
 
 - Show the letter in a third column: another `GlassSplitView` in the `secondary`.
 - Open a letter on Return with `GlassListSelection.onPrimaryAction`.
-- Select the next letter after an archive, so that one key empties the inbox.
+- Select the next letter before an archive with `GlassListSelectionController.selectNext`, so that one key empties
+  the inbox.
 
 The parts of this page: [select with a mouse and keys](widgets/list-editing#select-with-a-mouse-and-keys),
 [drag and drop](motion/drag-and-drop), [keys](motion/keyboard), [menu](widgets/menu) and
