@@ -2881,6 +2881,8 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   GlassIslandAppearance? _materializing;
   bool _apart = false;
   bool _leaving = false;
+  // Whether it leaves into a neighbour.
+  bool _shrinks = false;
 
   late final _BodyTint _tint = own(_BodyTint());
   late final _BodyShape _outline = own(_BodyShape());
@@ -3067,6 +3069,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     double delay = 0,
   }) {
     _leaving = true;
+    _shrinks = plan is GlassIslandMatches;
     _animation = animation;
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
@@ -3076,8 +3079,11 @@ final class GlassUnionMotion({super.clock}) extends Motion {
         _apart = true;
         _presence.animate(t, 0, animation: animation.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd):
-        _materializing = null;
-        _apart = false;
+        // One still on its way in goes from the scale and the blur it has.
+        if (!_apart || _presence.valueAt(t) >= 1) {
+          _materializing = null;
+          _apart = false;
+        }
         _bounds.retarget(t, partnerEnd, animation: animation, delay: delay);
         _presence.animate(
           t,
@@ -3117,7 +3123,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       _materializing = null;
       _apart = false;
       _presence.snap(t, 1);
-    } else if (_materializing != null) {
+    } else if (_materializing != null && !_shrinks) {
       _materializing = appearance;
       _apart = true;
       if (!goesOn) _presence.snap(t, 0);
@@ -3171,7 +3177,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     final shape = _outline.turningAt(t) ?? own;
     final rect = GlassIslandLaw.unionRect(shape, bounds);
     final p = _presence.valueAt(t);
-    if (p >= 1 && !_leaving) _apart = false;
+    if (p >= 1 && (_shrinks || !_leaving)) _apart = false;
     final appearance = _materializing;
     final tint = _tint.drawnAt(t);
     final body = p >= 1 && !_apart

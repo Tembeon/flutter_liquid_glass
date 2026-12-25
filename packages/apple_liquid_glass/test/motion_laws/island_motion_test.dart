@@ -966,6 +966,59 @@ void main() {
     expect(rest.a, moreOrLessEquals(1, epsilon: 1e-6));
   });
 
+  test("a union's body that leaves into a neighbour while it still comes in "
+      'goes on from its scale, its blur and its tint, and grows back from '
+      'where it is', () {
+    const shape = LiquidShape.capsule;
+    const bounds = Rect.fromLTWH(0, 0, 120, 40);
+    const animation = RectAnimation.all(Spring.smooth);
+    const appearance = GlassIslandAppearance.standard;
+    final motion = GlassUnionMotion()
+      ..tintTo(0, const Color(0xFF0A84FF))
+      ..appear(
+        0,
+        bounds,
+        plan: const GlassIslandMaterializes(),
+        animation: animation,
+        appearance: appearance,
+      );
+    final before = motion.frameAt(0.1, shape);
+    expect(before.blur, greaterThan(1));
+    void shrink(double t) => motion.leave(
+      t,
+      plan: const GlassIslandMatches(Rect.fromLTWH(140, 16, 20, 8)),
+      animation: animation,
+      appearance: appearance,
+    );
+    shrink(0.1);
+    final after = motion.frameAt(0.1, shape);
+    expect(after.scaleX, before.scaleX);
+    expect(after.blur, before.blur);
+    expect(after.opacity, before.opacity);
+    expect(after.tint!.a, before.tint!.a);
+    expect(after.apart, isTrue);
+
+    final shrunk = motion.frameAt(0.2, shape);
+    expect(shrunk.rect!.width, lessThan(120));
+    motion
+      ..comeBack(0.2, appearance: appearance, animation: animation)
+      ..follow(0.2, bounds, animation: animation);
+    final back = motion.frameAt(0.2, shape);
+    expect(back.opacity, shrunk.opacity);
+    expect(back.blur, shrunk.blur);
+    expect(back.rect, shrunk.rect);
+
+    // All there, it goes sharp and fused with its neighbours.
+    final there = motion.frameAt(4, shape);
+    expect(there.apart, isFalse);
+    expect(there.blur, 0);
+    shrink(4);
+    final leaving = motion.frameAt(4.1, shape);
+    expect(leaving.apart, isFalse);
+    expect(leaving.blur, 0);
+    expect(leaving.opacity, lessThan(1));
+  });
+
   test("an app's own variant is a value: its spring, hold and partner run "
       'the law, an island grows out of a partner as its appearance has it, '
       'and two alike are equal', () {
