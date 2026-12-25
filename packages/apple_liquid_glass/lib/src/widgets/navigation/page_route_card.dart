@@ -396,14 +396,17 @@ class _RenderCovered({
     ];
     final cover = covers.lastOrNull;
     final zooms = cover?._zooms ?? false;
-    _leaving = [
+    final leaving = [
       for (final page in covers)
         if (!identical(page, cover)) page,
     ];
+    final left = !listEquals(leaving, _leaving);
+    _leaving = leaving;
     presence = zooms ? null : cover?._progress;
     fade = zooms ? null : cover?._fade;
     recede = zooms ? cover?._recede : null;
     _hear();
+    if (left) _moved();
   }
 
   @override

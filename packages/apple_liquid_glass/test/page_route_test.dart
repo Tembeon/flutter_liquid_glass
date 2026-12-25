@@ -1377,4 +1377,51 @@ void main() {
     await tester.settleMotion();
     expect(find.byKey(const Key('b')), findsNothing);
   });
+
+  testWidgets('the page below is drawn where it stands as a page that another '
+      'took the place of goes from between', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    const below = Key('below');
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: const RepaintBoundary(key: below, child: SizedBox.expand()),
+      ),
+    );
+    GlassPageRoute<void> page() =>
+        GlassPageRoute(builder: (_) => const SizedBox.expand());
+    double drawn() {
+      final layers = [
+        for (
+          Layer? layer = tester.renderObject(find.byKey(below)).debugLayer;
+          layer?.parent != null;
+          layer = layer.parent
+        )
+          layer! as ContainerLayer,
+      ];
+      final to = Matrix4.identity();
+      for (final layer in layers.reversed) {
+        layer.applyTransform(layer.firstChild ?? layer, to);
+      }
+      return to.getTranslation().x;
+    }
+
+    for (final frames in [10, 30, 50, 70]) {
+      unawaited(navigator.currentState!.push(page()));
+      await tester.pumpMotionFrames(12);
+      unawaited(navigator.currentState!.pushReplacement(page()));
+      await tester.pumpMotionFrames(frames);
+      navigator.currentState!.pop();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(glassPumpStep);
+        await tester.pump();
+        expect(
+          drawn(),
+          closeTo(tester.getTopLeft(find.byKey(below)).dx, 0.01),
+          reason: 'popped after $frames frames, frame $i',
+        );
+      }
+      await tester.settleMotion();
+    }
+  });
 }
