@@ -162,10 +162,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         jump.frame == _refaded &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(RegExp('_BarIslands|_BarItem')) ||
-        // What a button shows fades into its menu in less than 100 ms.
+        // What a button shows fades into its menu in less than 100 ms, and so
+        // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`).
         jump.frame == long &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
-            jump.widget.contains('GlassSourceContent') ||
+            jump.widget.contains(
+              RegExp('GlassSourceContent|GlassMenuRow < _MenuElement'),
+            ) ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
         // "A toolbar that a pop brings back shows its items at once"
