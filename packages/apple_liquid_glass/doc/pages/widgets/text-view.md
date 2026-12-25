@@ -1,6 +1,6 @@
 ---
 title: Text view
-words: undo typing, redo, multiline, TextArea
+words: undo typing, redo, shake to undo, multiline, TextArea, find in page, find in text, next match, scroll to a match, scrollRangeToVisible
 names: GlassTextView, GlassTextViewStyle, revealGlassText
 ---
 
