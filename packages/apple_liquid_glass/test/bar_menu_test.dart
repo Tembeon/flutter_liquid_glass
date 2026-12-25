@@ -1352,5 +1352,59 @@ void main() {
         expect(find.text('First'), findsNothing);
       });
     }
+
+    for (final direction in TextDirection.values) {
+      for (final reduced in [false, true]) {
+        testWidgets(
+          'a word beside it that turns into a symbol as the menu '
+          'opens, ${direction.name}${reduced ? ', under Reduce Motion' : ''}',
+          (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            // The word goes as its symbol joins the capsule of the menu's
+            // button, which the menu has taken as it stood alone.
+            final turned = ValueNotifier(false);
+            addTearDown(turned.dispose);
+            await tester.pumpWidget(
+              _app(
+                Directionality(
+                  textDirection: direction,
+                  child: MotionTraitsOverride(
+                    reduceMotion: reduced,
+                    child: ValueListenableBuilder(
+                      valueListenable: turned,
+                      builder: (context, on, _) => GlassPageScaffold(
+                        navigationBar: GlassNavigationBar(
+                          title: const Text('Page'),
+                          trailing: [
+                            item('extra', extra),
+                            if (on)
+                              item('second', second)
+                            else
+                              GlassBarItem.prominent(
+                                label: const Text('Done'),
+                                onPressed: () {},
+                              ),
+                            item('menu', menu, onChosen: () {}),
+                          ],
+                        ),
+                        child: const SizedBox(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.settleMotion();
+            await tester.tap(find.byKey(const Key('menu icon')));
+            final probe = GlassContinuityProbe(tester);
+            await probe.pump(8);
+            turned.value = true;
+            await probe.pump(90);
+            expect(probe.takeJumps(), isEmpty);
+            expect(find.text('First'), findsOneWidget);
+          },
+        );
+      }
+    }
   });
 }

@@ -1515,7 +1515,9 @@ class _CapsuleItems(
     if (capsule == null) return;
     final corner =
         context.size.center(Offset.zero) -
-        capsule.rect.size.center(Offset.zero);
+        (zooms
+            ? capsule.rect.size.center(Offset.zero)
+            : bar.menuLookMiddle(item, capsule));
     final leaves = bar.itemFrames[item]?.leaving ?? false;
     for (final (id, center) in bar.capsuleItems(item)) {
       final child = ids.indexOf(id);
