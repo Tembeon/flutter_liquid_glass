@@ -41,7 +41,7 @@ final _trace = [
 /// The seeds of each scene that jumped before the jumps they found were fixed,
 /// and one of the scene that never did.
 const _walked = {
-  'letters dragged to tabs': [1, 403],
+  'letters dragged to tabs': [1, 403, 82001],
   'letters dragged between lists': [1, 4],
   'letters chosen by mouse and keys': [2, 3],
   'submenus under a mouse': [1, 2],
@@ -49,7 +49,7 @@ const _walked = {
   'reactions in shapes of their own': [1],
   'a map under a sheet': [1, 300, 302],
   'a letter written in a bar': [1],
-  'a photo caught by a finger': [1],
+  'a photo caught by a finger': [1, 82007, 82057],
   'tabs': [6],
   'bars': [9],
   'a menu': [3, 8],
