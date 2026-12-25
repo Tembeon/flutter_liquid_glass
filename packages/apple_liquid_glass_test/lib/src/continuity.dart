@@ -336,6 +336,18 @@ final class GlassContinuityProbe(
           if (at + 2 < _frames.length && !_frames[at + 2].cut) {
             goesOn(next, next?.next, _frames[at + 2].time);
           }
+          // One that sets off past an edge and is gone goes on as what set off
+          // with it.
+          if (i < 4 && next == null) {
+            for (final other in frame.items) {
+              if (other.was case final start? when other.next != null) {
+                final along = other.values[i] - start.values[i];
+                if ((along - (to - from)).abs() < 0.1 * step) {
+                  near(other, other.next, after.time);
+                }
+              }
+            }
+          }
         }
         // Of what has just come or goes only half of the course is known.
         final faster = was.was == null || next == null ? 2 * _faster : _faster;
@@ -409,6 +421,9 @@ class _Frame(
 
   /// Finds each draw of this frame in [last].
   void follow(_Frame last) {
+    for (final item in items) {
+      item.ahead = math.min(1, time / last.time);
+    }
     final before = <(Object, String, Object?), List<_Item>>{};
     for (final item in last.items) {
       (before[(item.owner, item.kind, item.picture)] ??= []).add(item);
@@ -810,11 +825,15 @@ class _Item({
   static bool _near(double a, double b) =>
       math.max(a, b) < 3 * math.min(a, b) + 8;
 
+  /// How much of the step before it a draw goes on by in its frame: less of
+  /// that of a long frame.
+  double ahead = 1;
+
   /// How far it draws from where [old], a frame before it, was going.
   double apart(_Item old) {
     final last = old.was?.bounds ?? old.bounds;
     double off(double at, double was, double before) =>
-        (at - (2 * was - before)).abs();
+        (at - was - (was - before) * ahead).abs();
     return off(bounds.left, old.bounds.left, last.left) +
         off(bounds.top, old.bounds.top, last.top) +
         off(bounds.right, old.bounds.right, last.right) +

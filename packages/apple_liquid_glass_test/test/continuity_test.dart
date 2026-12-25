@@ -651,6 +651,87 @@ void main() {
     expect(await way([0, 0, 0, 17, 17, 17]), {'top', 'bottom'});
   });
 
+  testWidgets('leaves alone a row that sets off past an edge with the others, '
+      'and names one that is gone as they jump', (tester) async {
+    // Two rows in a box of 100 points, the second out of it once it has gone
+    // 20 points.
+    Widget rows(double by) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ClipRect(
+          child: SizedBox(
+            width: 200,
+            height: 100,
+            child: Stack(
+              children: [
+                Positioned(top: by, child: const Text('first')),
+                if (76 + by < 100)
+                  Positioned(top: 76 + by, child: const Text('last')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      await run(tester, [
+        for (final by in <double>[0, 0, 0, 20, 60, 100, 140]) rows(by),
+      ]),
+      isEmpty,
+    );
+    expect(
+      (await run(tester, [
+        for (final by in <double>[0, 0, 0, 20, 20, 20, 60]) rows(by),
+      ])).map((jump) => (jump.frame, jump.widget.substring(0, 6))),
+      contains((3, '"last"')),
+    );
+  });
+
+  testWidgets('follows each of a row of lines past a long frame, and names one '
+      'that jumps after it', (tester) async {
+    // Lines 63 points apart, each of its own object every frame.
+    Widget lines(int frame, double at, {double off = 0}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          for (var i = 0; i < 6; i++)
+            Positioned(
+              key: ValueKey((frame, i)),
+              left: 0,
+              top: at + 63 * i + (i == 0 ? off : 0),
+              width: 300,
+              height: 10,
+              child: const ColoredBox(color: Color(0xFF888888)),
+            ),
+        ],
+      ),
+    );
+    Future<List<GlassJump>> walk({double off = 0}) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, at) in <double>[
+        300,
+        297,
+        290,
+        278,
+        238,
+        232,
+        227,
+      ].indexed) {
+        final step = glassPumpStep * (i == 4 ? 6 : 1);
+        await tester.pumpWidget(
+          lines(i, at, off: i > 4 ? off : 0),
+          duration: step,
+        );
+        probe.sample(step: step);
+      }
+      return probe.takeJumps();
+    }
+
+    expect(await walk(), isEmpty);
+    expect(await walk(off: -60), isNotEmpty);
+  });
+
   testWidgets("leaves alone a segment's lens that Reduce Motion switches, and "
       'names it where it slides', (tester) async {
     final segment = ValueNotifier(0);
