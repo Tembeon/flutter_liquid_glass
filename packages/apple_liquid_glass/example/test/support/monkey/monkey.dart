@@ -660,6 +660,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
   // lifts.
   Future<void> _toTop() async {
     final drags = <Drag>[];
+    final moved = <ScrollPosition>[];
     for (final element
         in find.byType(Scrollable, skipOffstage: false).evaluate().toList()) {
       final state = (element as StatefulElement).state as ScrollableState;
@@ -667,9 +668,15 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       if (position is PageMetrics || position is FixedExtentMetrics) continue;
       if (!position.hasContentDimensions || !position.hasPixels) continue;
       if (position.maxScrollExtent <= position.minScrollExtent) continue;
+      drags.add(position.drag(DragStartDetails(), () {}));
+      moved.add(position);
+    }
+    // The framework keeps a button hidden from a screen reader where the frame
+    // a drag starts in brings its whole row into view.
+    await tester.pump();
+    for (final (i, position) in moved.indexed) {
+      final drag = drags[i];
       final down = axisDirectionToAxis(position.axisDirection) == Axis.vertical;
-      final drag = position.drag(DragStartDetails(), () {});
-      drags.add(drag);
       // What one throws leaves the others to theirs.
       try {
         for (var i = 0; i < 4; i++) {
@@ -1040,6 +1047,10 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
             ? test.cancel(timeStamp: _clock())
             : test.up(timeStamp: _clock()),
       );
+      // A pen hovers where it was until it is taken away.
+      if (kind != PointerDeviceKind.touch) {
+        _send(test.removePointer(timeStamp: _clock()));
+      }
     });
   }
 
