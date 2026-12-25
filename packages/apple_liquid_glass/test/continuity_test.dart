@@ -2135,6 +2135,63 @@ void main() {
     });
   }
 
+  for (final (what, unions) in const [
+    ('its one island', ['one', 'two']),
+    ('its islands', ['one', 'one']),
+  ]) {
+    testWidgets('a union that ends far from where its islands have gone leaves '
+        'its glass to $what', (tester) async {
+      final row = ValueNotifier((right: false, united: true));
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (_, row, _) => Align(
+                  alignment: row.right
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (i, id) in const ['a', 'b'].indexed)
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const EdgeInsets.all(4),
+                          child: GlassIsland(
+                            id: id,
+                            union: row.united ? unions[i] : null,
+                            child: SizedBox(
+                              width: 60,
+                              height: 48,
+                              child: Center(child: Text(id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      withGlassContainerAnimation(
+        () => row.value = (right: true, united: true),
+      );
+      await _frames(tester, probe, 8);
+      withGlassContainerAnimation(
+        () => row.value = (right: true, united: false),
+      );
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('the content of a member that leaves its union goes on from '
       'where it is drawn', (tester) async {
     final column = ValueNotifier((ids: const ['a', 'c', 'd'], wide: false));

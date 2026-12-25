@@ -2916,8 +2916,9 @@ class _GlassContainerState()
   // with no member each go on with the part of its body beside them, which
   // draws into their own on the frame's change: the body parts between them,
   // or goes on whole as the one island it is left to. One the body has not
-  // reached yet splits off it. NEAR, ours: iOS's own way out of a union that is
-  // no more is not measured.
+  // reached yet splits off it; where it has reached none, as layout moved them
+  // all away from it, it parts as it would over them. NEAR, ours: iOS's own way
+  // out of a union that is no more is not measured.
   void _dissolve(
     _UnionSlot union,
     List<_GlassIslandState> freed,
@@ -2927,10 +2928,14 @@ class _GlassContainerState()
   ) {
     final change = _change();
     final animation = change.animation;
-    if (animation == null) return;
+    if (animation == null || freed.isEmpty) return;
     final parts = <_GlassIslandState, Rect>{};
-    for (final member in freed) {
-      final box = _frame.last.boxOf(member)!;
+    final boxes = [for (final member in freed) _frame.last.boxOf(member)!];
+    final away = boxes.any((box) => box.overlaps(stood))
+        ? Offset.zero
+        : stood.center - _boundsOf(boxes)!.center;
+    for (final (i, member) in freed.indexed) {
+      final box = boxes[i].shift(away);
       if (box.overlaps(stood)) {
         parts[member] = box;
       } else {
