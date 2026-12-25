@@ -375,6 +375,11 @@ final class ZoomPageMotion({
   // A frame to come starts it, or lets it go.
   bool get _waits => (_shown && !_started) || _leavesAfterPush;
 
+  // Whether the container is the source, wherever that goes: its springs take
+  // it from there at the time the zoom counts from, all at once, which lies
+  // before the frames that wait for it.
+  bool get _standsOnSource => !_started && !_goesOn;
+
   @override
   bool get restsHeld => _inHand && !_waits;
 
@@ -409,7 +414,7 @@ final class ZoomPageMotion({
     if (_pull != null && _started) {
       _followPull(t);
     } else if (!_started) {
-      _goesOn ? _retarget(t, _source) : _set(t, _source);
+      _goesOn ? _retarget(t, _source) : changed();
     } else if (!_shown && !_leavesAfterPush) {
       _retarget(
         t,
@@ -459,7 +464,7 @@ final class ZoomPageMotion({
     final landing = _landing;
     _landing = null;
     if (landing != null && _takes(landing)) return _takeOver(t, landing);
-    _set(t, _source);
+    if (_started) _set(t, _source);
     _fade.snap(t, 0);
     _dim.snap(t, 0);
   }
@@ -573,6 +578,7 @@ final class ZoomPageMotion({
   void start(double t) {
     advance(t);
     if (!awaitsStart) return;
+    if (_standsOnSource) _set(t, _source);
     _started = true;
     _open(t);
     _queueLeave();
@@ -1006,6 +1012,7 @@ final class ZoomPageMotion({
 
   /// The container's frame.
   Rect get rect {
+    if (_standsOnSource) return _source;
     final at = Rect.fromCenter(
       center: Offset(_cx.valueAt(now), _cy.valueAt(now)),
       width: math.max(0, _w.valueAt(now)),

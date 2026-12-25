@@ -23,4 +23,28 @@ void main() {
     expect(opened(reduceMotion: true).lookOpacity, 0);
     expect(opened(reduceMotion: true).hidesSource, isFalse);
   });
+
+  test(
+    'it zooms out of a source that scrolls from where that is, as out of one '
+    'that stands there',
+    () {
+      Rect zoomed({required double by}) {
+        final motion = opened(reduceMotion: false);
+        motion
+          ..sourceMoved(
+            0.016,
+            SourceGeometry(rect: source.rect.shift(Offset(0, by))),
+          )
+          // The time of the push, which its first frame comes after.
+          ..start(0.002)
+          ..advance(0.032);
+        return motion.rect;
+      }
+
+      final stood = zoomed(by: 0);
+      final scrolled = zoomed(by: 1);
+      expect(stood.width, greaterThan(source.rect.width + 10));
+      expect(scrolled.top - stood.top, inInclusiveRange(0, 1));
+    },
+  );
 }
