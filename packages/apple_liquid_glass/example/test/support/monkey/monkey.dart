@@ -107,6 +107,13 @@ class const MonkeyRun(
     'life': 2,
     'time': 8,
     'rest': 2,
+    'gone': 2,
+    'ime': 4,
+    'pen': 2,
+    'pinch': 2,
+    'hold': 3,
+    'route': 3,
+    'reload': 2,
   };
 
   static String _pick(math.Random random) {
@@ -473,24 +480,96 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       await _toTop();
       await _rest('scrolled to the top');
     }
-    FocusManager.instance.primaryFocus?.unfocus();
+    _forgetFocus();
     await _rest('with nothing focused');
     final reached = ViewShot.take(tester);
     final direct = _subject.direct();
+    final answers = await _answers();
     await tester.pumpWidget(const SizedBox());
     await _advance(const Duration(seconds: 1));
     _checkErrors();
     await _show(direct);
     await _advance(const Duration(seconds: 2));
-    FocusManager.instance.primaryFocus?.unfocus();
+    _forgetFocus();
     await _rest('brought there directly');
     final fresh = ViewShot.take(tester);
+    final due = fresh.differenceFrom(reached) == null
+        ? await _answers()
+        : const <(String, ViewShot)>[];
     await tester.pumpWidget(const SizedBox());
     await _advance(const Duration(seconds: 1));
     direct.dispose();
     if (fresh.differenceFrom(reached) case (final what, final detail)?) {
       throw _Broken('$what than in an app brought there directly', detail);
     }
+    for (final (i, (_, shot)) in due.indexed) {
+      if (shot.differenceFrom(answers[i].$2) case (final what, final detail)?) {
+        throw _Broken(
+          'after a ${i.isOdd ? 'key' : 'tap'} $what than in an app brought there '
+              'directly',
+          '${due.take(i + 1).map((answer) => answer.$1).join('\n')}\n'
+              '$detail',
+        );
+      }
+    }
+  }
+
+  // Nothing is focused and no scope remembers what was, from where Tab would
+  // go on.
+  void _forgetFocus() {
+    final manager = FocusManager.instance;
+    for (final scope in [
+      ...manager.rootScope.descendants.whereType<FocusScopeNode>(),
+    ]) {
+      final last = scope.focusedChild;
+      if (last == null || last is FocusScopeNode) continue;
+      last.requestFocus();
+      manager.applyFocusChangesIfNeeded();
+      last.unfocus();
+      manager.applyFocusChangesIfNeeded();
+    }
+    manager.primaryFocus?.unfocus();
+  }
+
+  // What the app at rest does of a few taps and keys, one after another. An app
+  // that looks as one brought there directly, and answers otherwise, kept
+  // something of the run: a finger it still waits for, a focus, a flag.
+  //
+  // The gallery's pages move by themselves, so only the composed apps answer.
+  Future<List<(String, ViewShot)>> _answers() async {
+    if (_subject is GallerySubject) return const [];
+    final random = math.Random(run.steps.length);
+    final answers = <(String, ViewShot)>[];
+    for (var i = 0; i < 6; i++) {
+      final pick = random.nextInt(1 << 20);
+      final String told;
+      if (i.isOdd) {
+        const keys = [
+          LogicalKeyboardKey.tab,
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.escape,
+        ];
+        final key = keys[pick % keys.length];
+        await tester.sendKeyEvent(key);
+        told = 'a key: ${key.debugName}';
+      } else {
+        final nodes = semanticsShown(tester)
+            .where((shown) => shown.actions.contains(ui.SemanticsAction.tap))
+            .toList();
+        if (nodes.isEmpty) break;
+        final shown = nodes[pick % nodes.length];
+        final at = shown.rect.intersect(Offset.zero & _size).center;
+        _finger([at], hold: const Duration(milliseconds: 60));
+        told = "a tap on '${shown.name}' at ${_told(at)}";
+      }
+      await _rest('after $told');
+      // A toast's stay.
+      await _advance(const Duration(seconds: 7));
+      await _rest('after $told');
+      answers.add((told, ViewShot.take(tester)));
+    }
+    return answers;
   }
 
   // Closes what is no route, a menu, as a screen reader does. A toast stays
@@ -778,6 +857,59 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
         final time = _logTime(random);
         await _advance(time, random: random);
         return '$time at $_hertz Hz';
+      case 'gone':
+        // The app's own code takes the whole of it away and shows it again,
+        // as a sign-out does, in the middle of what it was at.
+        await tester.pumpWidget(const SizedBox());
+        final away = _pause(random);
+        await _advance(away);
+        await _show(_subject);
+        return 'the app is gone for $away';
+      case 'ime':
+        return _composes(random);
+      case 'pen':
+        final (at, told) = _target(random);
+        final by = random.nextBool() ? Offset.zero : _pull(random);
+        final moving = Duration(milliseconds: 60 + random.nextInt(400));
+        _finger(
+          [at, at + by],
+          moving: moving,
+          kind: random.nextInt(4) == 0
+              ? PointerDeviceKind.invertedStylus
+              : PointerDeviceKind.stylus,
+        );
+        return '$told by $by';
+      case 'pinch':
+        final (at, told) = _target(random);
+        final scale = 0.3 * math.pow(10, random.nextDouble());
+        final turn = random.nextInt(3) == 0 ? random.nextDouble() - 0.5 : 0.0;
+        _trackpad(
+          at,
+          _offset(random, 40),
+          Duration(milliseconds: 60 + random.nextInt(500)),
+          scale: scale.toDouble(),
+          rotation: turn,
+        );
+        return '$told to ${scale.toStringAsFixed(2)}';
+      case 'hold':
+        // A finger that rests while the app goes on under it.
+        final (at, told) = _target(random);
+        final hold = Duration(milliseconds: 1500 + random.nextInt(4000));
+        final by = random.nextInt(3) == 0 ? _pull(random) : Offset.zero;
+        _finger(
+          [at, if (by != Offset.zero) at + by],
+          hold: hold,
+          moving: const Duration(milliseconds: 200),
+        );
+        return '$told for $hold, then by $by';
+      case 'route':
+        return _changesRoutes(random);
+      case 'reload':
+        _binding.buildOwner!.reassemble(_binding.rootElement!);
+        for (final view in _binding.renderViews) {
+          view.reassemble();
+        }
+        return 'a hot reload';
       case 'rest':
         await _rest('after step ${_log.length}');
         _checkFocus();
@@ -844,10 +976,11 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     Duration moving = Duration.zero,
     Duration after = Duration.zero,
     bool cancels = false,
+    PointerDeviceKind kind = PointerDeviceKind.touch,
   }) {
     if (_pointers >= 4) return;
     _pointers++;
-    final test = TestPointer(_pointer++);
+    final test = TestPointer(_pointer++, kind);
     _at(after, () => _send(test.down(path.first, timeStamp: _clock())));
     final start = after + hold;
     const every = Duration(milliseconds: 8);
@@ -877,7 +1010,13 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     });
   }
 
-  void _trackpad(Offset at, Offset by, Duration moving) {
+  void _trackpad(
+    Offset at,
+    Offset by,
+    Duration moving, {
+    double scale = 1,
+    double rotation = 0,
+  }) {
     if (_pointers >= 4) return;
     _pointers++;
     final test = TestPointer(_pointer++, PointerDeviceKind.trackpad);
@@ -887,7 +1026,13 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       _at(
         Duration(milliseconds: 8 * i),
         () => _send(
-          test.panZoomUpdate(at, pan: by * (i / count), timeStamp: _clock()),
+          test.panZoomUpdate(
+            at,
+            pan: by * (i / count),
+            scale: 1 + (scale - 1) * i / count,
+            rotation: rotation * i / count,
+            timeStamp: _clock(),
+          ),
         ),
       );
     }
@@ -988,6 +1133,108 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
     if (modifier != null) await tester.sendKeyUpEvent(modifier);
     return '${modifier == null ? '' : '${modifier.debugName} + '}'
         '${key.debugName}${times > 1 ? ' $times times' : ''}';
+  }
+
+  // What an input method does of a field: composes at the selection, commits,
+  // moves the selection, or takes an action of its keyboard.
+  String _composes(math.Random random) {
+    final input = tester.testTextInput;
+    if (!input.hasAnyClients) return 'nothing to compose in';
+    final state = input.editingState;
+    final was = state == null
+        ? TextEditingValue.empty
+        : TextEditingValue.fromJSON(state);
+    final selection = was.selection.isValid
+        ? was.selection
+        : TextSelection.collapsed(offset: was.text.length);
+    void write(String text, {bool composing = false}) {
+      final over = composing || !was.composing.isValid
+          ? (was.composing.isValid ? was.composing : selection)
+          : was.composing;
+      input.updateEditingValue(
+        TextEditingValue(
+          text: over.textBefore(was.text) + text + over.textAfter(was.text),
+          selection: TextSelection.collapsed(offset: over.start + text.length),
+          composing: composing
+              ? TextRange(start: over.start, end: over.start + text.length)
+              : TextRange.empty,
+        ),
+      );
+    }
+
+    switch (random.nextInt(6)) {
+      case 0 || 1:
+        final text = const ['n', 'ni', 'に', 'にほ', 'にほん'][random.nextInt(5)];
+        write(text, composing: true);
+        return "composes '$text'";
+      case 2:
+        write('日本');
+        return "commits '日本'";
+      case 3:
+        final ends = [
+          random.nextInt(was.text.length + 1),
+          random.nextInt(was.text.length + 1),
+        ];
+        input.updateEditingValue(
+          was.copyWith(
+            selection: TextSelection(
+              baseOffset: ends.first,
+              extentOffset: ends.last,
+            ),
+            composing: TextRange.empty,
+          ),
+        );
+        return 'selects $ends';
+      case 4:
+        write('\n');
+        return 'a new line';
+      case _:
+        final action = const [
+          TextInputAction.done,
+          TextInputAction.next,
+          TextInputAction.search,
+          TextInputAction.previous,
+        ][random.nextInt(4)];
+        input.receiveAction(action).ignore();
+        return 'the action ${action.name}';
+    }
+  }
+
+  // What an app's code does of its routes without a pop.
+  String _changesRoutes(math.Random random) {
+    final navigator = _subject.navigator?.currentState;
+    if (navigator == null) return 'no navigator';
+    late Route<Object?> top;
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    Route<Object?> page() => GlassPageRoute<Object?>(
+      title: 'Notice',
+      builder: (context) => GlassPageScaffold(
+        navigationBar: const GlassNavigationBar(title: Text('Notice')),
+        child: Center(
+          child: GlassButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: const Text('Understood'),
+          ),
+        ),
+      ),
+    );
+    switch (random.nextInt(5)) {
+      case 0 || 1 when !top.isFirst:
+        navigator.removeRoute(top);
+        return 'removes $top';
+      case 2 when !top.isFirst:
+        navigator.pushReplacement(page()).ignore();
+        return 'a page in place of $top';
+      case 3:
+        navigator.pushAndRemoveUntil(page(), (route) => route.isFirst).ignore();
+        return 'a page over the first alone';
+      case _:
+        navigator.push(page()).ignore();
+        return 'a page';
+    }
   }
 
   bool _backing = false;

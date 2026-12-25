@@ -66,7 +66,7 @@ void main() {
           (count) => count + 1,
           ifAbsent: () => 1,
         );
-        tell('FAIL seed $seed app ${run.app}: ${failure.signature}');
+        tell('FAIL seed $seed app ${run.app}: ${failure.signature}\n  $run');
         if (count > 1 || !_shrinks) continue;
         final (shortest, found) = await shrinkMonkey(tester, run, failure);
         failure = found;
