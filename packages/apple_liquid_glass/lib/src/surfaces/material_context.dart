@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
@@ -323,6 +325,20 @@ final class const GlassVibrancy({
     ];
   }
 
+  // The shift in [brightness] as a colour laid over glass nothing reads: black
+  // or white at its share of full white. It moves white glass, or black, by
+  // the whole shift, and glass in between by less.
+  Color _veilOf(Brightness brightness) {
+    final bias = brightness == Brightness.dark ? dark : light;
+    final channel = bias < 0 ? 0.0 : 1.0;
+    return Color.from(
+      alpha: math.min(bias.abs() / 255, 1),
+      red: channel,
+      green: channel,
+      blue: channel,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is GlassVibrancy && other.light == light && other.dark == dark;
@@ -355,8 +371,17 @@ final class const GlassVibrancy({
 /// opacity.
 ///
 /// Outside a [GlassMaterialScope], or in [GlassMaterialScope.opaque], it is
-/// [color]. A renderer that reads no backdrop fills the shifted glass with
-/// [color] ([GlassBackdropFill]).
+/// [color].
+///
+/// Where nothing reads the glass, as with a renderer that reads no backdrop
+/// and under Reduce Transparency, a [vibrancy] lays black or white over it at
+/// the share of its shift ([GlassBackdropFill.fallback]), so the fill stands
+/// out from any glass, and from any body in its place. Without a [vibrancy]
+/// the fill is opaque under Reduce Transparency, and what it holds counts as
+/// on an opaque fill.
+///
+/// NEAR: how iOS draws a cell on a sheet's glass under Reduce Transparency is
+/// not measured.
 ///
 /// See also:
 ///
@@ -429,11 +454,23 @@ class _GlassVibrantFillState() extends State<GlassVibrantFill> {
     };
     // A page's fill leaves the glass under it as it is where it sits on some;
     // a cell's shifts it, and cells come by the dozen.
-    final whole = vibrancy == null
+    Widget whole(Widget? child) => vibrancy == null
         ? GlassGround(color: color, child: child)
         : ColoredBox(color: color, child: child);
-    if (traits.reduceTransparency) {
-      if (strength == null) return whole;
+    if (strength == null && (material == null || material._alwaysOpaque)) {
+      return whole(child);
+    }
+    if (traits.reduceTransparency && vibrancy == null) {
+      if (strength == null) {
+        return whole(
+          child == null
+              ? null
+              : GlassMaterialScope(
+                  glass: GlassMaterialContext.opaque.glass,
+                  child: child,
+                ),
+        );
+      }
       return Stack(
         fit: StackFit.passthrough,
         children: [
@@ -447,15 +484,12 @@ class _GlassVibrantFillState() extends State<GlassVibrantFill> {
         ],
       );
     }
-    if (strength == null && (material == null || material._alwaysOpaque)) {
-      return whole;
-    }
     final on = material ?? GlassMaterialContext.opaque;
     final glass = !on._alwaysOpaque && (strength == null || on.isGlass);
     final shifted = glass && vibrancy != null
         ? GlassBackdropFill(
             matrix: vibrancy.matrixOf(traits.brightness),
-            fallback: color,
+            fallback: vibrancy._veilOf(traits.brightness),
             strength: strength,
           )
         : null;

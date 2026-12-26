@@ -49,11 +49,14 @@ A gray fill on glass turns it into plastic. `GlassVibrantFill` shifts the glass 
 | Glass | what lies under it, shifted by `vibrancy` |
 | An opaque fill | `color` |
 | Something between the two, as a sheet docks | `color`, fading in over the shifted glass |
-| Anything, under Reduce Transparency | `color` |
+| Glass that nothing reads: a flat renderer, or Reduce Transparency | black or white at the share of the shift |
 
 `GlassVibrancy` is the shift: how many of the 255 levels each channel moves, once for light mode and
 once for dark. Negative goes toward black. The room buttons shift by -26 in light and 34 in dark.
 The cards of a [list](/widgets/list/) in a sheet shift by about 15, which is quieter.
+
+Leave `vibrancy` out for a page: it lets the glass through as it is. Under Reduce Transparency such a
+page is `color` even on glass, and what it holds counts as on an opaque fill.
 
 <Aside type="caution" title="Resolve the color first">
   `color` takes a color that is ready to paint. A system color such as `GlassColors.systemFill` has
