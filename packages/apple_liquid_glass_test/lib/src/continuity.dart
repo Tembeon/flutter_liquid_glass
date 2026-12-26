@@ -563,10 +563,16 @@ class _Frame(
                 room.expandToInclude(part.bounds) == room)
               part,
         ];
-        // One that another draws on as it is, beside what lay beside it, does
-        // not part.
-        if (into.length < 2 ||
-            into.any((part) => part.sameSize(whole) && part.apart(whole) < 4)) {
+        // One that another draws on as it is, or a little larger as it goes on
+        // growing, beside what lay beside it, does not part.
+        bool goesOn(_Item part) {
+          final (one, other) = (part.bounds.size, whole.bounds.size);
+          return (one.width - other.width).abs() < 0.1 + 0.05 * other.width &&
+              (one.height - other.height).abs() < 0.1 + 0.05 * other.height &&
+              part.apart(whole) < 4 + 8 * whole.moved;
+        }
+
+        if (into.length < 2 || into.any(goesOn)) {
           continue;
         }
         final all = into

@@ -139,8 +139,14 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
             (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
                 jump.value == 'appears' &&
                     jump.widget.contains('_CapsuleLook')) ||
+        // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
+        // Nor does it say what a page of another kind under them goes by: as
+        // the one that was going ends, it stands by the next at once.
+        jump.frame < mixedUntil &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.widget.startsWith(RegExp('"(F|f)oreign')) ||
         // Cut to its room it is another text, in the middle under its title.
         jump.widget.startsWith('"A subtitle"') &&
             const {'left', 'right'}.contains(jump.value) ||

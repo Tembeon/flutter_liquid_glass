@@ -107,6 +107,25 @@ class const _Drawn(
   bool shouldRepaint(_Drawn old) => false;
 }
 
+/// An oval stroked in each of [rects], all by one object.
+class _Strokes(final List<Rect> rects) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final rect in rects) {
+      canvas.drawOval(
+        rect,
+        Paint()
+          ..color = const Color(0xFF204060)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Strokes old) => true;
+}
+
 void main() {
   Future<List<GlassJump>> run(
     WidgetTester tester,
@@ -994,6 +1013,50 @@ void main() {
     const by = Offset(0.3, 0);
     expect(await way([ring.shift(by), handle.shift(by)]), isEmpty);
     expect(await way([ring.shift(by)]), contains('vanishes'));
+
+    // On its way and growing, a long frame on.
+    const course = [
+      (Rect.fromLTWH(47.9, 14.6, 11, 11), Rect.fromLTWH(56.4, 23.2, 6, 6.3)),
+      (
+        Rect.fromLTWH(47.2, 14.6, 11.1, 11.1),
+        Rect.fromLTWH(55.8, 23.2, 6.1, 6.4),
+      ),
+      (
+        Rect.fromLTWH(46.3, 14.5, 11.2, 11.2),
+        Rect.fromLTWH(55, 23.2, 6.2, 6.5),
+      ),
+      (
+        Rect.fromLTWH(42.9, 14.2, 11.6, 11.6),
+        Rect.fromLTWH(51.9, 23.2, 6.4, 6.7),
+      ),
+      (
+        Rect.fromLTWH(41.9, 14.5, 11.6, 11.6),
+        Rect.fromLTWH(50.9, 23.5, 6.4, 6.7),
+      ),
+      (
+        Rect.fromLTWH(39.9, 14.8, 11.6, 11.6),
+        Rect.fromLTWH(48.9, 23.8, 6.4, 6.7),
+      ),
+    ];
+    Future<Iterable<String>> on({required bool handled}) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, (ring, handle)) in course.indexed) {
+        final step = i == 3 ? const Duration(milliseconds: 100) : glassPumpStep;
+        await tester.pumpWidget(
+          CustomPaint(
+            key: ValueKey(i < 3),
+            size: const Size(100, 100),
+            painter: _Strokes([ring, if (handled || i < 3) handle]),
+          ),
+          duration: step,
+        );
+        probe.sample(step: step);
+      }
+      return [for (final jump in probe.takeJumps()) jump.value];
+    }
+
+    expect(await on(handled: true), isEmpty);
+    expect(await on(handled: false), contains('vanishes'));
   });
 
   testWidgets('takes no line for the unseen one that passed there, and names '
