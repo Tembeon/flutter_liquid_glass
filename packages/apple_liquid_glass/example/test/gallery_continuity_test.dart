@@ -103,13 +103,36 @@ void main() {
       for (final name in find.text('Harbors').evaluate())
         tester.getTopLeft(find.byWidget(name.widget)).dy,
     ].reduce(math.min);
-    final last = name();
+    var last = name();
     expect(last, lessThan(700), reason: 'it is open');
+    await finger.moveBy(const Offset(0, -14), timeStamp: now());
+    await tester.pump(glassPumpStep);
+    final speed = last - name();
+    last = name();
     await finger.up(timeStamp: now());
     for (var i = 0; i < 30; i++) {
       await tester.pump(glassPumpStep);
-      expect(name(), greaterThan(last - 0.5), reason: 'frame $i');
+      expect(last - name(), lessThan(speed + 0.5), reason: 'frame $i');
+      last = name();
     }
+    // Taken there again, it stays there.
+    await finger.down(const Offset(200, 780), timeStamp: now());
+    for (var i = 0; i < 40; i++) {
+      await finger.moveBy(const Offset(0, -14), timeStamp: now());
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up(timeStamp: now());
+    await tester.pump(glassPumpStep);
+    last = name();
+    final second = await tester.createGesture(pointer: 7);
+    await second.down(const Offset(200, 780), timeStamp: now());
+    for (var i = 0; i < 6; i++) {
+      await second.moveBy(const Offset(0, -6), timeStamp: now());
+      await tester.pump(glassPumpStep);
+      expect((last - name()).abs(), lessThan(6), reason: 'frame $i');
+      last = name();
+    }
+    await second.up(timeStamp: now());
   });
 
   testWidgets('the buttons under a status island stay in place as one turns '

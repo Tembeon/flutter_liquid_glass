@@ -59,6 +59,7 @@ final class PlayerMotion({
   Rect _home = Rect.zero;
   // The rest of a fade that a finger cut short.
   late final _lit = own(MotionValue<double>(1));
+  static const _band = RubberBand(0, 1, dimension: 0.1);
   double _from = 0;
   bool _pulled = false;
 
@@ -105,20 +106,19 @@ final class PlayerMotion({
   void grab(double t) {
     advance(t);
     // What fades stands where it is to be already.
-    _from = _fades ? 1 : progress;
+    _from = _fades ? 1 : _band.invert(progress);
     if (_fades) {
       _lit
         ..snap(t, opacity)
         ..retarget(t, 1, spring: _spring);
     }
     _pulled = true;
-    _open.hold(t, _from);
+    _open.hold(t, _band.apply(_from));
   }
 
   void pull(double t, double dy) {
     advance(t);
-    const band = RubberBand(0, 1, dimension: 0.1);
-    _open.hold(t, band.apply(_from - dy / _home.top));
+    _open.hold(t, _band.apply(_from - dy / _home.top));
   }
 
   /// Lets go of it. A finger that rests before it lifts throws nothing.
@@ -131,8 +131,8 @@ final class PlayerMotion({
     final speed = velocity / _home.top;
     final closes = Projection.fast.landing(1 - progress, speed) > 0.4;
     _open
-      // Past its end it hardly moves under the finger, and goes back as slowly.
-      ..setVelocity(t, progress > 1 ? 0 : -speed)
+      // Past its end it moves less than the finger, and goes on as it moved.
+      ..setVelocity(t, -speed * _band.slopeAt(_band.invert(progress)))
       ..turn(t, shown: !closes);
   }
 
