@@ -73,7 +73,7 @@ over it. Then draw what the motion says:
 | `dimming` | The shade on the page behind, 0 to 1, to multiply with the opacity of your color |
 | `recede` | How far a docked sheet beneath steps back |
 | `scale` | How much smaller than the page it is drawn while it floats, with the swell under a finger |
-| `bottomRadius`, `topRadiusFor` | Its corners at full size, so multiply them by `scale` |
+| `bottomRadius`, `topRadius` | Its corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
 the top back to the smallest. `onEvent` tells you what happened:

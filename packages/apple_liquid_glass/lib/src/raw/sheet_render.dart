@@ -163,9 +163,6 @@ class _RenderSheetBox(
 }
 
 abstract final class _SheetLook() {
-  /// The radius of the top corners, in the sheet's unscaled points.
-  static const double topRadius = 38;
-
   /// The drag handle's size in unscaled points.
   static const Size dragHandleSize = glassSheetDragHandleSize;
 

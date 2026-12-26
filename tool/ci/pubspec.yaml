@@ -1,0 +1,13 @@
+name: glass_ci
+description: >-
+  What a CI run checks: the packages a change touches, their tests in jobs of
+  one length, and what those tests took and why they failed.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+dev_dependencies:
+  lintervention: ^0.3.1
+  test: any
