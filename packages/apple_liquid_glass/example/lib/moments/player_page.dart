@@ -478,7 +478,6 @@ class _PlayerState() extends State<_Player> {
   late final _artistHeight = _motion.select((m) => m.extras * 17);
   late final _lyrics = _motion.select((m) => m.extras * m.lyrics);
   late final _hasLyrics = _motion.select((m) => m.lyrics > 0.01);
-  late final _onPaper = _motion.select((m) => m.paper > 0.5);
 
   late final _pull = DragInteraction(
     axis: Axis.vertical,
@@ -614,10 +613,10 @@ class _PlayerState() extends State<_Player> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ValueListenableBuilder(
-              valueListenable: _onPaper,
-              builder: (context, onPaper, _) => Text(
+              valueListenable: _paper,
+              builder: (context, paper, _) => Text(
                 'Harbors',
-                style: _title.copyWith(color: _ink(context, onPaper: onPaper)),
+                style: _title.copyWith(color: _ink(context, paper)),
                 textScaler: TextScaler.noScaling,
               ),
             ),
@@ -642,17 +641,21 @@ class _PlayerState() extends State<_Player> {
     child: MotionTransition(
       pose: _play,
       child: ValueListenableBuilder(
-        valueListenable: _onPaper,
-        builder: (context, onPaper, _) => _PlayButton(
+        valueListenable: _paper,
+        builder: (context, paper, _) => _PlayButton(
           playing: widget.playing,
-          color: _ink(context, onPaper: onPaper),
+          color: _ink(context, paper),
         ),
       ),
     ),
   );
 
-  static Color _ink(BuildContext context, {required bool onPaper}) =>
-      onPaper ? _white : GlassDynamicColor.resolve(GlassColors.label, context);
+  // It turns white as the dark paper comes in under it.
+  static Color _ink(BuildContext context, double paper) => Color.lerp(
+    GlassDynamicColor.resolve(GlassColors.label, context),
+    _white,
+    paper,
+  )!;
 
   Widget _controls() => Stack(
     children: [

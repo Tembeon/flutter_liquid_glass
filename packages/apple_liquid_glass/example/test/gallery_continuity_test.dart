@@ -184,6 +184,27 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('the name of a player turns white by and by as it opens', (
+    tester,
+  ) async {
+    await _open(tester, const PlayerPage());
+    await tester.tap(_label('Harbors, Mira Lund'));
+    await tester.pump(glassPumpStep);
+    // The capsule's own name has the color of its place.
+    double light() => [
+      for (final name in tester.widgetList<Text>(find.text('Harbors')))
+        name.style?.color?.r ?? 0.0,
+    ].reduce(math.max);
+    var last = light();
+    expect(last, lessThan(0.1));
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(glassPumpStep);
+      expect((light() - last).abs(), lessThan(0.5), reason: 'frame $i');
+      last = light();
+    }
+    expect(last, 1);
+  });
+
   testWidgets('a drop of the lamp grows and shrinks away', (tester) async {
     final probe = await _open(tester, const LavaPage());
     await probe.tap(_label('Add a drop'));
