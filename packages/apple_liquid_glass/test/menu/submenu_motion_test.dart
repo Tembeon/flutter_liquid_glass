@@ -1012,6 +1012,54 @@ void main() {
       }
     });
 
+    test('a card on its way back into one that goes back too stays over it as '
+        'another opens beside them', () {
+      final motion = _motion(const [
+        GlassSubmenu(
+          title: 'More',
+          children: [
+            GlassMenuItem(title: 'Inner'),
+            GlassSubmenu(
+              title: 'Deeper',
+              children: [GlassMenuItem(title: 'Innermost')],
+            ),
+          ],
+        ),
+        GlassSubmenu(
+          title: 'Other',
+          children: [GlassMenuItem(title: 'New')],
+        ),
+      ])..open(0);
+      motion
+        ..advance(1)
+        ..openCard(1, 0);
+      final more = motion.cardIdentity(1);
+      motion
+        ..advance(2)
+        ..openCard(2, 2);
+      final deeper = motion.cardIdentity(2);
+      // Both go back, the deeper one first; the lower one turns round once,
+      // past the deeper one, and goes back again.
+      motion
+        ..advance(3)
+        ..back(3)
+        ..advance(3.02)
+        ..back(3.02)
+        ..advance(3.04)
+        ..openCard(3.04, 0);
+      expect(motion.leavingCards, [deeper]);
+      motion
+        ..advance(3.1)
+        ..back(3.1)
+        ..advance(3.12);
+      final before = motion.leavingCard(deeper)!.card;
+      motion.openCard(3.12, 1);
+      final after = motion.leavingCard(deeper)!.card;
+      expect(after.rect.top, closeTo(before.rect.top, 1e-6));
+      expect(after.contentTop, closeTo(before.contentTop, 1e-6));
+      expect(motion.leavingCards, [more, deeper]);
+    });
+
     test('the open card shrinks with the close and fades late', () {
       final motion = _motion(_sub);
       motion.open(0, sourceScale: 1);

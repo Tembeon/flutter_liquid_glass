@@ -342,9 +342,11 @@ final class _CardStack(final MenuMotion _motion) {
     final spring = card == 0
         ? tuning.submenuSpring
         : tuning.deeperSubmenuSpring;
-    final left = _leaving.length;
     while (_cards.length > card && _cards.last.backing) {
-      _leaving.insert(left, _cards.removeLast());
+      final last = _cards.removeLast();
+      // Under those out of it: one that left earlier may still be on its way.
+      final over = _leaving.indexWhere((each) => _isOver(each, last));
+      _leaving.insert(over < 0 ? _leaving.length : over, last);
       _motion._frameMemo = null;
     }
     if (_cards.length != card) return false;
