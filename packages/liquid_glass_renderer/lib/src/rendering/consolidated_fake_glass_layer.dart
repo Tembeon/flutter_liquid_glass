@@ -13,10 +13,12 @@ import 'package:liquid_glass_renderer/src/rendering/fake_glass_field_image.dart'
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_glow.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/paint_fake_glass_surface.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
@@ -56,7 +58,8 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   late final _fieldShaders = RecordingShaders(
     ShaderProgram.fakeGlassFieldSurface,
     onLoaded: () {
-      if (attached && (field != null || frameShapes.drawsPaths)) {
+      if (attached &&
+          (field != null || frameShapes.drawsPaths || joins.isNotEmpty)) {
         markNeedsPaint();
       }
     },
@@ -69,6 +72,18 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   /// How many node images of path shapes it holds.
   @visibleForTesting
   int get debugPathImages => _pathImages.length;
+
+  final _joins = GlassJoins();
+
+  @override
+  List<GlassJoin> get joins => _joins.all;
+
+  /// The [joins] the last frame drew, for tests.
+  @visibleForTesting
+  List<GlassJoin> get debugJoins => joins;
+
+  /// The node images of [joins], in their order.
+  final List<FakeGlassJoinImages> _joinImages = [];
 
   /// Capture shared by this layer's own backdrop reads. Without it, a
   /// separately served shape would sample the shared filter's output in
@@ -105,6 +120,8 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   Path? _cachedClipPath;
   Rect? _cachedClipBounds;
   List<_BackdropClass> _cachedClipClasses = const [];
+  List<_SeparateBody> _cachedSeparateBodies = const [];
+  double _cachedOutset = 0;
 
   @override
   @protected
@@ -234,41 +251,35 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     final classes = [
       for (final body in _bodies) _backdropClass(body.shape.appearance),
     ];
+    final outset = materialOutset;
     if (!encodedInputsMatch(frameShapes.geometries) ||
-        !listEquals(_cachedClipClasses, classes)) {
-      final field = this.field;
-      Rect? rebuiltBounds;
-      var rebuiltPath = field?.edge ?? Path();
-      final paths = <Path>[];
-      for (final (i, drawn) in frameShapes.drawn.indexed) {
-        final shape = drawn.shape;
-        final shapeBounds = Offset.zero & shape.renderObject.paintSize;
-        final transformedBounds = MatrixUtils.transformRect(
-          drawn.toLayer,
-          shape.renderObject.drawnBounds,
-        );
-        rebuiltBounds =
-            rebuiltBounds?.expandToInclude(transformedBounds) ??
-            transformedBounds;
-        if (field == null && classes[i] == .shared) {
-          if (drawn.body case final body?) {
-            paths.add(body.path.transform(drawn.toLayer.storage));
-            continue;
-          }
-          rebuiltPath.addPath(
-            shape.shape.getOuterPath(shapeBounds),
-            Offset.zero,
-            matrix4: _unmirrored(drawn).storage,
-          );
-        }
+        !listEquals(_cachedClipClasses, classes) ||
+        _cachedOutset != outset) {
+      if (field == null) {
+        _joins.update(frameShapes.drawn, outset: outset);
+      } else {
+        _joins.clear();
       }
-      // A path's own fill says what it holds, and may leave holes.
-      for (final path in paths) {
-        rebuiltPath = Path.combine(PathOperation.union, rebuiltPath, path);
-      }
-      _cachedClipPath = rebuiltPath;
-      _cachedClipBounds = rebuiltBounds;
+      _cachedClipPath = _outlineOf([
+        for (final (i, backdrop) in classes.indexed)
+          if (backdrop == .shared) i,
+      ]);
+      _cachedClipBounds = _boundsOf(
+        List.generate(frameShapes.drawn.length, (i) => i),
+      );
+      _cachedSeparateBodies = [
+        for (final bodies in _joined([
+          for (final (i, backdrop) in classes.indexed)
+            if (backdrop == .separate) i,
+        ]))
+          (
+            first: bodies.first,
+            outline: _outlineOf(bodies),
+            bounds: field?.edge.getBounds() ?? _boundsOf(bodies)!,
+          ),
+      ];
       _cachedClipClasses = classes;
+      _cachedOutset = outset;
       rememberFrameInputs();
     }
     final bounds = _cachedClipBounds;
@@ -305,6 +316,89 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     });
   }
 
+  // The outline of the shapes at [places] in the frame, with what they form
+  // where they join.
+  Path _outlineOf(List<int> places) {
+    if (places.isEmpty) return Path();
+    if (field case final field?) return field.edge;
+    var outline = Path();
+    final paths = <Path>[];
+    for (final place in places) {
+      final drawn = frameShapes.drawn[place];
+      if (drawn.body case final body?) {
+        paths.add(body.path.transform(drawn.toLayer.storage));
+        continue;
+      }
+      outline.addPath(
+        drawn.shape.shape.getOuterPath(
+          Offset.zero & drawn.shape.renderObject.paintSize,
+        ),
+        Offset.zero,
+        matrix4: _unmirrored(drawn).storage,
+      );
+    }
+    for (final join in joins) {
+      final cells = [
+        for (final look in join.looks)
+          if (places.contains(look.members.first)) look.cell,
+      ];
+      if (cells.length == join.looks.length) {
+        outline.addPath(join.field.edge, Offset.zero);
+        continue;
+      }
+      for (final cell in cells) {
+        outline.addPath(cell, Offset.zero);
+      }
+    }
+    // A path's own fill says what it holds, and may leave holes.
+    for (final path in paths) {
+      outline = Path.combine(PathOperation.union, outline, path);
+    }
+    return outline;
+  }
+
+  // What the shapes at [places] in the frame cover, with their joins.
+  Rect? _boundsOf(List<int> places) {
+    Rect? bounds;
+    void include(Rect rect) => bounds = bounds?.expandToInclude(rect) ?? rect;
+    for (final place in places) {
+      final drawn = frameShapes.drawn[place];
+      include(
+        MatrixUtils.transformRect(
+          drawn.toLayer,
+          drawn.shape.renderObject.drawnBounds,
+        ),
+      );
+    }
+    for (final join in joins) {
+      if (join.members.any(places.contains)) {
+        include(join.field.edge.getBounds());
+      }
+    }
+    return bounds;
+  }
+
+  // [places] apart by the bodies they form: those of one look that join, and
+  // so show their backdrop through one filter, are one.
+  List<List<int>> _joined(List<int> places) {
+    final bodies = [
+      for (final place in places) [place],
+    ];
+    for (final join in joins) {
+      for (final JoinLook(:members) in join.looks) {
+        final meeting = [
+          for (final body in bodies)
+            if (body.any(members.contains)) body,
+        ];
+        if (meeting.length < 2) continue;
+        bodies
+          ..removeWhere(meeting.contains)
+          ..add([for (final body in meeting) ...body]..sort());
+      }
+    }
+    return bodies;
+  }
+
   // [drawn]'s transform into the layer without a mirroring, which every
   // shape takes across into itself: outlines that wind against each other
   // cut a hole in their union where they overlap.
@@ -332,8 +426,16 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       if (!drawn) image.dispose();
       return !drawn;
     });
-    for (final drawn in frameShapes.drawn) {
+    canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    final quads = [
+      for (final join in joins) shaderQuad(join.rect, canvas),
+    ];
+    canvas.restore();
+    for (final (place, drawn) in frameShapes.drawn.indexed) {
       final shape = drawn.shape;
+      final leftOut = _leftOut(place, drawn, quads);
       paintShapeGlows(canvas, [drawn], offset);
       canvas
         ..save()
@@ -350,22 +452,80 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
           look: _look,
           appearance: shape.appearance,
           devicePixelRatio: devicePixelRatio,
+          leftOut: leftOut,
         );
-        canvas.restore();
-        continue;
+      } else {
+        paintFakeGlassSurfaceWithLight(
+          canvas,
+          shaders: _surfaceShaders,
+          size: shape.renderObject.paintSize,
+          shape: shape.shape,
+          look: _look,
+          appearance: shape.appearance,
+          devicePixelRatio: devicePixelRatio,
+          leftOut: leftOut,
+        );
       }
-      final size = shape.renderObject.paintSize;
-      paintFakeGlassSurfaceWithLight(
-        canvas,
-        shaders: _surfaceShaders,
-        size: size,
-        shape: shape.shape,
-        look: _look,
-        appearance: shape.appearance,
-        devicePixelRatio: devicePixelRatio,
-      );
       canvas.restore();
     }
+    _paintJoins(canvas, offset, quads);
+  }
+
+  // What the joins [quads] hold draw of the shape at [place] in the frame, in
+  // its own coordinates.
+  LeftOut _leftOut(int place, FrameShape drawn, List<Rect> quads) {
+    Matrix4? toShape;
+    return [
+      for (final (i, join) in joins.indexed)
+        if (join.members.contains(place))
+          () {
+            final toLocal = toShape ??= Matrix4.inverted(drawn.toLayer);
+            final Rect(:topLeft, :topRight, :bottomRight, :bottomLeft) =
+                quads[i];
+            return [
+              for (final corner in [topLeft, topRight, bottomRight, bottomLeft])
+                MatrixUtils.transformPoint(toLocal, corner),
+            ];
+          }(),
+    ];
+  }
+
+  void _paintJoins(Canvas canvas, Offset offset, List<Rect> quads) {
+    while (_joinImages.length > joins.length) {
+      _joinImages.removeLast().dispose();
+    }
+    if (joins.isEmpty) return;
+    canvas
+      ..save()
+      ..translate(offset.dx, offset.dy);
+    for (final (i, join) in joins.indexed) {
+      if (i == _joinImages.length) _joinImages.add(FakeGlassJoinImages());
+      final appearances = [
+        for (final look in join.looks)
+          frameShapes.drawn[look.members.first].shape.appearance,
+      ];
+      final images = _joinImages[i].of(join, [
+        for (final appearance in appearances)
+          fakeGlassSurfaceTint(appearance).a,
+      ]);
+      paintFakeGlassJoin(
+        canvas,
+        shaders: _fieldShaders,
+        field: join.field,
+        quad: quads[i],
+        looks: [
+          for (final (at, appearance) in appearances.indexed)
+            (
+              appearance: appearance,
+              face: images[at].face,
+              edges: images[at].edges,
+            ),
+        ],
+        look: _look,
+        devicePixelRatio: devicePixelRatio,
+      );
+    }
+    canvas.restore();
   }
 
   Iterable<FrameShape> get _bodies =>
@@ -406,10 +566,8 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     double shortSide,
   ) {
     final active = <LiquidGlassShapeRenderObject>{};
-    final field = this.field;
-    for (final (i, drawn) in _bodies.indexed) {
-      if (_cachedClipClasses[i] != .separate) continue;
-      final shape = drawn.shape;
+    for (final (:first, :outline, :bounds) in _cachedSeparateBodies) {
+      final shape = frameShapes.drawn[first].shape;
       final filter = fakeGlassBackdropFilter(
         _look,
         shape.appearance,
@@ -419,21 +577,15 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       if (filter == null) continue;
       final renderObject = shape.renderObject;
       active.add(renderObject);
-      final rig = _separateRigs.putIfAbsent(renderObject, _rig);
-      final shapeToLayer = drawn.toLayer;
-      final shapeBounds = Offset.zero & renderObject.paintSize;
-      final outline =
-          field?.edge ??
-          shape.shape.getOuterPath(shapeBounds).transform(shapeToLayer.storage);
-      rig.paint(
-        context,
-        offset,
-        effect: filter,
-        bounds: field == null
-            ? MatrixUtils.transformRect(shapeToLayer, renderObject.drawnBounds)
-            : outline.getBounds(),
-        outline: outline,
-      );
+      _separateRigs
+          .putIfAbsent(renderObject, _rig)
+          .paint(
+            context,
+            offset,
+            effect: filter,
+            bounds: bounds,
+            outline: outline,
+          );
     }
     for (final renderObject in _separateRigs.keys.toList()) {
       if (active.contains(renderObject)) continue;
@@ -450,6 +602,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     _cachedClipPath = null;
     _cachedClipBounds = null;
     _cachedClipClasses = const [];
+    _cachedSeparateBodies = const [];
   }
 
   @override
@@ -507,9 +660,17 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       image.dispose();
     }
     _pathImages.clear();
+    for (final images in _joinImages) {
+      images.dispose();
+    }
+    _joinImages.clear();
     super.dispose();
   }
 }
+
+// Bodies the shared union clip does not serve that are drawn through one
+// filter, the shape at [first] in the frame among them.
+typedef _SeparateBody = ({int first, Path outline, Rect bounds});
 
 enum _BackdropClass {
   /// Fading, or a backdrop transfer other than the layer's: a clipped

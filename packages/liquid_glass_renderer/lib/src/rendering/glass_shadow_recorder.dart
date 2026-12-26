@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
 /// The exterior shadows of the shapes a glass layer's committed frame draws,
@@ -17,12 +18,14 @@ final class GlassShadowRecorder {
   /// Creates a recorder of the shadows of the shapes [_frame] draws, each
   /// kept inside the individual ancestor clips [_clips] hold for its render
   /// object, cast by the edge of the field [_field] gives where it gives
-  /// one.
-  GlassShadowRecorder(this._frame, this._clips, this._field);
+  /// one, and out of the glass between them where [_joins] says that they run
+  /// together.
+  GlassShadowRecorder(this._frame, this._clips, this._field, this._joins);
 
   final FrameShapes _frame;
   final RetainedGlassClip _clips;
   final LiquidGlassField? Function() _field;
+  final List<GlassJoin> Function() _joins;
 
   final _slot = LayerHandle<ContainerLayer>();
   final _picture = LayerHandle<PictureLayer>();
@@ -169,8 +172,30 @@ final class GlassShadowRecorder {
         ).cutOut(canvas, shape.appearance.visibility);
         canvas.restore();
       }
+      _cutOutJoins(canvas, bounds);
     }
     canvas.restore();
+  }
+
+  // Takes the glass between shapes that run together out of the shadows: what
+  // lies in the shapes themselves is out already.
+  void _cutOutJoins(Canvas canvas, Rect bounds) {
+    final joins = _joins();
+    if (joins.isEmpty) return;
+    final silhouettes = _currentSilhouettes(null);
+    for (final join in joins) {
+      canvas.save();
+      for (final member in join.members) {
+        canvas.clipPath(silhouettes[member].outside(bounds));
+      }
+      for (final look in join.looks) {
+        LiquidGlassSilhouette.path(look.cell).cutOut(
+          canvas,
+          _frame.drawn[look.members.first].shape.appearance.visibility,
+        );
+      }
+      canvas.restore();
+    }
   }
 
   List<({Rect bounds, List<_Body> group})> _shadowGroups(List<_Body> bodies) {
@@ -195,7 +220,8 @@ final class GlassShadowRecorder {
   // reused while its shape, size and transform stay the same, and only
   // re-mapped when just the transform changed. A size within a hair of the
   // last counts as the same: a moving shape's size, taken as the difference
-  // of its moved edges, changes in its last bits from frame to frame.
+  // of its moved edges, changes in its last bits from frame to frame. Those of
+  // the joins follow the shapes'.
   List<_Silhouette> _silhouettes = const [];
 
   static const double _sameSize = 1e-6;
@@ -237,6 +263,14 @@ final class GlassShadowRecorder {
           transform,
           cut: sameOutline ? old.cut : null,
         ),
+      );
+    }
+    for (final GlassJoin(:field) in _joins()) {
+      final old = next.length < previous.length ? previous[next.length] : null;
+      next.add(
+        old is _EdgeSilhouette && identical(old.cut, field.edge)
+            ? old
+            : _EdgeSilhouette(LiquidGlassSilhouette.path(field.edge)),
       );
     }
     return _silhouettes = next;
