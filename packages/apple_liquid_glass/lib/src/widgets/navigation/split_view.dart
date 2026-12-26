@@ -1521,51 +1521,59 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             descendantsAreFocusable: _shows,
             child: ExcludeSemantics(
               excluding: !_shows,
-              child: GlassBandPane(
-                frame: Rect.fromLTWH(primaryLeft, 0, primaryWidth, size.height),
-                within: size,
-                band: band,
-                covered: EdgeInsetsDirectional.only(
-                  start: inset,
-                  end: primaryInner,
-                ),
-                child: _sizeClassOf(
-                  columnWidth,
-                  GlassPageBackground(
-                    color: background,
-                    cellColor:
-                        look.primaryBackgroundColor ==
-                            GlassSplitView._sidebarColor
-                        ? GlassDynamicColor.resolve(
-                            GlassSplitView._sidebarCellColor,
-                            context,
-                          )
-                        : null,
-                    child: GlassBarSupplement(
-                      trailing: _shows ? button : null,
-                      back: _shows ? back : null,
-                      child: GlassOwnBars(
-                        child: _SplitColumn(
-                          column: GlassSplitViewColumn.primary,
-                          beside: _shows,
-                          child: RepaintBoundary(
-                            child: pages == null
-                                ? GlassMovableSubtree(
-                                    key: _primaryKey,
-                                    child: widget.primary,
-                                  )
-                                : GlassNestedNavigator(
-                                    navigator: _primaryStack,
-                                    active: pages.isEmpty,
-                                    restorationScopeId: scope('primary'),
-                                    pages: [
-                                      _primaryPage(
-                                        beside: _shows,
-                                        leavesFocus: pages.isNotEmpty,
-                                      ),
-                                    ],
-                                    onDidRemovePage: _removed,
-                                  ),
+              child: GlassHiddenSubtree(
+                hidden: !_shows,
+                child: GlassBandPane(
+                  frame: Rect.fromLTWH(
+                    primaryLeft,
+                    0,
+                    primaryWidth,
+                    size.height,
+                  ),
+                  within: size,
+                  band: band,
+                  covered: EdgeInsetsDirectional.only(
+                    start: inset,
+                    end: primaryInner,
+                  ),
+                  child: _sizeClassOf(
+                    columnWidth,
+                    GlassPageBackground(
+                      color: background,
+                      cellColor:
+                          look.primaryBackgroundColor ==
+                              GlassSplitView._sidebarColor
+                          ? GlassDynamicColor.resolve(
+                              GlassSplitView._sidebarCellColor,
+                              context,
+                            )
+                          : null,
+                      child: GlassBarSupplement(
+                        trailing: _shows ? button : null,
+                        back: _shows ? back : null,
+                        child: GlassOwnBars(
+                          child: _SplitColumn(
+                            column: GlassSplitViewColumn.primary,
+                            beside: _shows,
+                            child: RepaintBoundary(
+                              child: pages == null
+                                  ? GlassMovableSubtree(
+                                      key: _primaryKey,
+                                      child: widget.primary,
+                                    )
+                                  : GlassNestedNavigator(
+                                      navigator: _primaryStack,
+                                      active: pages.isEmpty,
+                                      restorationScopeId: scope('primary'),
+                                      pages: [
+                                        _primaryPage(
+                                          beside: _shows,
+                                          leavesFocus: pages.isNotEmpty,
+                                        ),
+                                      ],
+                                      onDidRemovePage: _removed,
+                                    ),
+                            ),
                           ),
                         ),
                       ),

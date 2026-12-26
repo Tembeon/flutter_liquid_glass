@@ -356,8 +356,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   /// How much of [item] the bar draws itself: none while a presentation holds
-  /// its capsule, and a part of it while it goes over to a menu whose capsule it
-  /// came into, or comes back from one.
+  /// its capsule, and a part of it while it goes over to a menu whose capsule
+  /// it came into, or comes back from one.
   double shareOf(Object item) =>
       motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1);
 

@@ -91,4 +91,54 @@ void main() {
     expect(find.semantics.byLabel('body of List'), findsOne);
     handle.dispose();
   });
+
+  testWidgets('a sidebar that hides scrolled under a screen reader takes '
+      'another title out of sight, and is read once it shows again', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    const GlassTestWindow(
+      'wide',
+      size: Size(1194, 834),
+      padding: EdgeInsets.only(top: 24, bottom: 20),
+    ).apply(tester);
+    final split = GlassSplitViewController();
+    addTearDown(split.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget app({required bool large}) => GlassTestApp(
+      home: GlassSplitView(
+        controller: split,
+        primary: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('List'),
+            largeTitle: large ? const Text('All lists') : null,
+          ),
+          child: GlassContentScroll(
+            child: ListView.builder(
+              controller: scroll,
+              itemCount: 30,
+              itemBuilder: (_, i) =>
+                  GlassListRow(title: Text('row $i'), onPressed: () {}),
+            ),
+          ),
+        ),
+        secondary: _page('Detail'),
+      ),
+    );
+    await tester.pumpWidget(app(large: true));
+    await tester.settleMotion();
+    scroll.jumpTo(260);
+    await tester.settleMotion();
+    split.hide(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    await tester.pumpWidget(app(large: false));
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(find.semantics.byLabel('row 9'), findsNothing);
+    split.show(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    expect(find.semantics.byLabel('row 9'), findsOne);
+    handle.dispose();
+  });
 }
