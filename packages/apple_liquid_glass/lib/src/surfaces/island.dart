@@ -2565,7 +2565,7 @@ class _GlassContainerState()
         // A member that comes in the frame that ends the leave hides until
         // the one that left lets go of their identity, after the frame.
         if (!slot.members.any(_islands.contains) &&
-            (slot.leaving || (freed[slot]?.isNotEmpty ?? false))) {
+            (slot.leaving || _heirsOf(slot, was).isNotEmpty)) {
           gone.add(key);
         }
         slot.frame.value = const GlassFrame(rect: Rect.zero, opacity: 0);
@@ -2920,6 +2920,19 @@ class _GlassContainerState()
           member._union == null &&
           _frame.last.had(member))
         member,
+  ];
+
+  // Of the members [union] was [drawn] over last, those its glass goes on with
+  // as the change leaves it with none: the freed ones ([_freedOf]) and those
+  // that went into another union, whose body goes on from this one's
+  // ([_gather], [_mergeInto]).
+  List<_GlassIslandState> _heirsOf(_UnionSlot union, _Drawn drawn) => [
+    ..._freedOf(union, drawn),
+    for (final member in drawn[union]?.keys ?? const <_GlassIslandState>[])
+      if (_islands.contains(member) && _frame.last.had(member))
+        if (member._unionSlot case final next?
+            when next != union && next.glass.isClear == union.glass.isClear)
+          member,
   ];
 
   // The islands a [union] that stood at [stood] [freed] as the change left it
@@ -3849,7 +3862,7 @@ class _GlassContainerState()
   // the container taking its identity leaves as the law says, in its slot,
   // or on its own body where its presence owner keeps it built. A member of
   // a union that keeps others, or leaves its body to islands that left it in
-  // the same change ([_dissolve]), leaves no glass of its own: its content
+  // the same change ([_heirsOf]), leaves no glass of its own: its content
   // shrinks into theirs. The last members of a union leave as one body,
   // their content with it.
   void _resolveLeaves(_RenderIslandHost host, _Asks asks) {
@@ -3911,7 +3924,7 @@ class _GlassContainerState()
       } else if (reused(departure)) {
         departure.live?._motion.vanish();
       } else if (union.members.any(_islands.contains) ||
-          _freedOf(union, _frame.unions).isNotEmpty) {
+          _heirsOf(union, _frame.unions).isNotEmpty) {
         members.add(departure);
       } else {
         (wholes[union] ??= []).add(departure);
@@ -4115,7 +4128,7 @@ class _GlassContainerState()
       final union = departure.union!;
       final rest = _boundsOf([
         for (final member in union.members.followedBy(
-          _freedOf(union, _frame.unions),
+          _heirsOf(union, _frame.unions),
         ))
           if (_islands.contains(member)) ?member._restRect(),
       ]);

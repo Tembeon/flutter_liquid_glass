@@ -1025,6 +1025,64 @@ void main() {
     });
   }
 
+  for (final (what, before, after) in [
+    (
+      'a union of its own',
+      {'a': 'one', 'b': 'one'},
+      {'b': 'two'},
+    ),
+    (
+      'the union beside it',
+      {'a': 'one', 'b': 'one', 'c': 'two'},
+      {'b': 'two', 'c': 'two'},
+    ),
+  ]) {
+    testWidgets('a union whose one island leaves as the other goes into $what '
+        'leaves no second body under it', (tester) async {
+      final row = ValueNotifier<Map<String, String>>(before);
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              spacing: 16,
+              child: ValueListenableBuilder(
+                valueListenable: row,
+                builder: (_, row, _) => MotionLayout(
+                  layoutBuilder: (_, children) =>
+                      Row(mainAxisSize: MainAxisSize.min, children: children),
+                  children: [
+                    for (final MapEntry(key: id, value: union) in row.entries)
+                      GlassIsland(
+                        key: ValueKey(id),
+                        id: id,
+                        union: union,
+                        child: const SizedBox(width: 60, height: 48),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      withGlassContainerAnimation(() => row.value = after);
+      for (var frame = 0; frame < 60; frame++) {
+        await _frames(tester, probe, 1);
+        final drawn = GlassContainer.debugDrawn(
+          tester.element(find.byKey(const ValueKey('b'))),
+        );
+        expect(
+          drawn.unions.where((body) => body.opacity > 0),
+          hasLength(1),
+          reason: '$frame',
+        );
+      }
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('an island a union is left to keeps the swell of its body', (
     tester,
   ) async {
