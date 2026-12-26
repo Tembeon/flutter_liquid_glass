@@ -47,7 +47,7 @@ void main() {
         tester,
         detents: const [GlassSheetDetent.fitted],
         controller: controller,
-        builder: (_) => const SizedBox(height: 260),
+        builder: (_) => const SizedBox(key: sheetContentKey, height: 260),
       );
       final fitted = sheetRect(tester);
       expect(fitted.height, lessThan(400));

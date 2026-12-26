@@ -1108,7 +1108,8 @@ void main() {
       await finger.moveBy(Offset.zero);
       await _frames(tester, probe, 1);
     }
-    await finger.up();
+    // Not lifted: that is a tap beside the sheet, which dismisses it.
+    await finger.cancel();
     await _frames(tester, probe, 60);
     expect(probe.takeJumps(), isEmpty);
     expect(find.text('sheet'), findsOneWidget);
