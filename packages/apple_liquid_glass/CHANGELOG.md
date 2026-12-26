@@ -43,6 +43,11 @@ Windows and Linux, with fake glass on the web.
   `ScrollHandoffController` hands the finger back.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- The actions of a swiped row come in whole, scaled about their middles, as on
+  iOS: a look of your own is laid out at its full width from the start.
+  `SwipeActionsMotion.buttons` places them, each with a `center`, a `width`, a
+  `scale` and an `opacity`, in place of `buttonWidth`, `gapAt`, `appear` and
+  `appearOf`.
 - `SliverMotionList` takes the type of its `ids`, and `itemBuilder` gets an id of
   it: drop the cast. An empty list written in place names the type,
   `<Task>[]`, and a test finds the list as `SliverMotionList<Task>`.

@@ -89,7 +89,7 @@ void main() {
       tester.getCenter(find.text('row')),
     );
     await finger.moveBy(const Offset(-30, 0));
-    await tester.pump(glassPumpStep);
+    await tester.pump(swipeCatchUp);
     expect(leftOf(tester, 'row'), closeTo(-5, 0.5));
     for (final spy in spies) {
       expect(spy.layouts, 0);
@@ -101,6 +101,7 @@ void main() {
       await finger.moveBy(const Offset(-8, 0));
       await tester.pump(glassPumpStep);
     }
+    await tester.pump(swipeCatchUp);
     expect(leftOf(tester, 'row'), closeTo(-101, 0.5));
     await finger.up();
     for (var i = 0; i < 20; i++) {

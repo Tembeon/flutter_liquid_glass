@@ -12316,16 +12316,9 @@ final class StackedSearchMotion extends Motion
 final class SwipeActionsMotion extends Motion
   SwipeActionsMotion({MotionClock? clock})
   Spring? actionSpring
-  double get appear
-  double appearOf(int index)
-  double buttonWidth(
-    int index, {
-    required GlassSwipeSide side,
-    required double pull,
-  })
+  List<SwipeButtonPlacement> get buttons
   double commitDistance({required GlassSwipeSide side})
   static const double commitShare
-  static const double commitStep
   void drag(
     double t,
     double translation, {
@@ -12335,7 +12328,6 @@ final class SwipeActionsMotion extends Motion
   })
   bool get fullSwipeStretches
   static const double gap
-  double gapAt({required GlassSwipeSide side, required double pull})
   void grab(double t)
   bool get held
   bool get isCommitted
@@ -12362,6 +12354,19 @@ final class SwipeActionsMotion extends Motion
   bool trailingDestructive
   bool trailingFullSwipe
   double wholeWidth(int index, {required GlassSwipeSide side})
+final class SwipeButtonPlacement
+  const SwipeButtonPlacement({
+    required double center,
+    required double width,
+    required double scale,
+    required double opacity,
+  })
+  final double center
+  final double opacity
+  final double scale
+  bool get shows
+  final double width
+  overrides: ==, hashCode, toString
 enum SwipeRelease
   closes,
   opens,

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
 import 'support/painted_fills.dart';
+import 'support/swipe_rows.dart';
 
 const _red = Color(0xFFFF0000);
 const _blue = Color(0xFF0000FF);
@@ -196,6 +197,7 @@ void main() {
       await finger.moveBy(const Offset(-10, 0));
       await tester.pump(const Duration(milliseconds: 16));
     }
+    await tester.pump(swipeCatchUp);
     expect(left(tester, 'a'), lessThan(home - 100));
     await finger.cancel();
     await tester.settleMotion();

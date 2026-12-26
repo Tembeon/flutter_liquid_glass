@@ -44,7 +44,7 @@ as usual.
 
 A full swipe is a pull over about half of the row, and over most of it for a destructive action. A finger
 that started in the middle of the row cannot go that far: a destructive action also runs once the finger
-comes near the far edge of the list.
+comes near the far edge of the list, and the row goes the rest of the way by itself.
 
 <Demo
   id="swipe_actions/full_swipe"
@@ -192,14 +192,14 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 
 <Fields of="GlassSwipeActionDetails" />
 
-Your widget fills the room of the action, and its natural width decides how wide the side opens. The
-row handles the tap, so don't put a button inside. `shown`, `fullSwiped`, `compact` and `statesListenable`
-change without a rebuild: listen to them. To keep the stock button for some actions, return a
-`GlassSwipeActionButton` with the same details.
+Your widget fills the room of the action, and its natural width decides how wide the side opens. The row scales
+it in and fades it as the side opens. The row handles the tap, so don't put a button inside. `shown`,
+`fullSwiped`, `compact` and `statesListenable` change without a rebuild: listen to them. To keep the stock button
+for some actions, return a `GlassSwipeActionButton` with the same details.
 
 ### Change how they come in
 
-Under a finger the actions open one after another, each as the row uncovers its place. When a flick or your
+Under a finger the actions scale in one after another, each as the row uncovers its place. When a flick or your
 code opens the row, all of them scale in at once, as on iOS. `motion` has the springs for that, and a
 `stagger` lets each set out a little after the one before:
 
@@ -213,8 +213,8 @@ const GlassSwipeActionsStyle(
 )
 ```
 
-`spring` moves the row, `actionSpring` the actions. The way the row follows a finger and where a full swipe
-takes over stay as they are, and under Reduce Motion so do the springs.
+`spring` moves the row once the finger lets go, `actionSpring` the actions, under the finger too. The way the row
+follows a finger and where a full swipe takes over stay as they are, and under Reduce Motion so do the springs.
 
 For more than a scale, a builder follows `details.shown`: 0 while the action is away, 1 once all of it is there,
 and past 1 on the swing of a bouncy spring. These actions are round and roll in:

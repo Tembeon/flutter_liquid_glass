@@ -9,7 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
-    show SwipeActionsMotionInternal, SwipeButton, SwipeStrip;
+    show SwipeActionsMotionInternal, SwipeButton, SwipeLook, SwipeStrip;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -130,8 +130,9 @@ final class const GlassSwipeActionDetails({
   /// How much of the action shows, in every frame: 0 gone, 1 all of it, and
   /// past 1 on the overshoot of a bouncy spring.
   ///
-  /// The row already scales the action in and out and grows its room with it. A
-  /// look follows this to do more on the way, such as turn upright.
+  /// The row already scales the whole action in and out about its middle, under
+  /// a finger too, and fades it. A look follows this to do more on the way,
+  /// such as turn upright.
   required final ValueListenable<double> shown,
 
   /// Whether a full swipe stretches the action past the others: the first of
@@ -251,19 +252,18 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// closed when it moved it back; slower, open when it stands more than half its
 /// actions' width open, else closed. With [trailingFullSwipe] (or
 /// [leadingFullSwipe]) the row follows the finger past its actions, and a move
-/// that takes it far enough commits, with a step on for an action that destroys
-/// and UIKit's resistance past the commit for any but a trailing one that does.
+/// that takes it far enough commits, with UIKit's resistance past the commit.
 /// One that destroys commits sooner as the finger comes near the far edge of
-/// the list, which a swipe from the middle of the row reaches first. Released
-/// there the row performs the first action, as UIKit's
-/// `performsFirstActionWithFullSwipe`: a destructive trailing one with the row
-/// swept off, any other with the row on its way home. The swept row takes no
-/// swipe and no action until it has closed. Brought back under the commit it
-/// goes by the release rule above. A release never commits, so a quick flick
-/// that ends short only opens the row ([SwipeActionsMotion]). Crossing into the
-/// commit plays a light impact and leaving it a selection tick, the nearest
-/// Flutter has to the "confirm in" and "confirm out" patterns UIKit plays
-/// there; a `MotionHapticScope` turns them off. An action with a
+/// the list, which a swipe from the middle of the row reaches first, and the
+/// row goes on to where the commit is. Released there the row performs the
+/// first action, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
+/// trailing one with the row swept off, any other with the row on its way home.
+/// The swept row takes no swipe and no action until it has closed. Brought back
+/// under the commit it goes by the release rule above. A release never commits,
+/// so a quick flick that ends short only opens the row ([SwipeActionsMotion]).
+/// Crossing into the commit plays a light impact and leaving it a selection
+/// tick, the nearest Flutter has to the "confirm in" and "confirm out" patterns
+/// UIKit plays there; a `MotionHapticScope` turns them off. An action with a
 /// [GlassSwipeAction.confirm] holds the row where it stands until the confirm
 /// answers.
 ///
@@ -275,11 +275,12 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// where the row holds them so, else each as wide as its own, and where
 /// the row does not hold even that, each as narrow as its minimum
 /// intrinsic width, which [GlassSwipeActionDetails.compact] tells, and
-/// narrower still where the row holds no more. While a
-/// finger pulls, each grows from nothing as its place opens; with a full
-/// swipe the first stretches past the others; after a release they grow whole
-/// from where they stand, or scale in on a bouncy spring where none shows, and
-/// scale out when the row closes.
+/// narrower still where the row holds no more. An action is laid out whole from
+/// the start: under a finger it scales in about its middle and fades in as its
+/// place opens, and after a release it goes whole, or away as the row closes,
+/// from where it stands, on a spring that overshoots a little. With a full
+/// swipe the first stretches while the others fade, and covers them past the
+/// commit of one that does not destroy.
 /// Under a finger and on its way to a stop off its place the row is drawn on
 /// [swipedColor] (UIKit's systemGray5) with round corners toward the actions,
 /// 26 points at most, and the strip behind the actions shows [revealColor] (the
@@ -320,7 +321,8 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 ///    swept off.
 class const RawGlassSwipeActions({
   /// Builds each action, of either side, at the size the row gives it: the
-  /// action's room, as wide as the action stands at the moment.
+  /// action's whole place, or, for one a full swipe stretches, as wide as it
+  /// stands at the moment.
   required final GlassSwipeActionBuilder actionBuilder,
 
   /// The row.
@@ -352,9 +354,9 @@ class const RawGlassSwipeActions({
   /// one, unless Reduce Motion is on; null for that.
   final Spring? spring,
 
-  /// The spring the actions scale in on as the row opens, and out as it
-  /// closes, in place of the measured one, unless Reduce Motion is on; null
-  /// for that.
+  /// The spring the actions scale on, under a finger and as the row opens and
+  /// closes, in place of the measured ones, unless Reduce Motion is on; null
+  /// for those.
   final Spring? actionSpring,
 
   /// The time between two actions that scale in as the row opens, the
@@ -706,14 +708,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     ..addRenderListener(_tellSwiped);
   late final _presence = _motion.select(
     (m) => (
-      scales: m.appears,
-      opacity: m.fade,
+      looks: m.looks,
       ground: m.swiped ? double.infinity : m.offset.abs(),
     ),
-    equals: (a, b) =>
-        a.opacity == b.opacity &&
-        a.ground == b.ground &&
-        listEquals(a.scales, b.scales),
+    equals: (a, b) => a.ground == b.ground && listEquals(a.looks, b.looks),
   );
   late final _fullSwiped = [
     for (final leading in [false, true])

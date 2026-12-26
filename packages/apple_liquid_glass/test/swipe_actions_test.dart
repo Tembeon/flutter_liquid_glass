@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
 import 'support/painted_fills.dart';
+import 'support/swipe_rows.dart';
 
 Widget _app(
   List<String> log, {
@@ -415,25 +416,24 @@ void main() {
       expect(shown(tester), greaterThan(rest - 250));
     });
 
-    testWidgets('the row moves past the 25 point slop 1:1 and a full swipe '
-        'commits only at 0.77 of the row, with a 50 point step', (
-      tester,
-    ) async {
+    testWidgets('the row comes where the finger has it past the 25 point slop; '
+        'near the far edge a destructive full swipe takes it on to 29 points '
+        'short of its width, past which it resists', (tester) async {
       final log = <String>[];
       await tester.pumpWidget(_app(log));
       final rest = shown(tester);
+      // The row runs from 199 to 601.
       final finger = await tester.startGesture(const Offset(595, 26));
-      await finger.moveBy(const Offset(-125, 0));
-      await tester.pump(glassPumpStep);
-      expect(shown(tester), moreOrLessEquals(rest - 100));
-      await finger.moveBy(const Offset(-180, 0));
-      await tester.pump(glassPumpStep);
-      expect(shown(tester), moreOrLessEquals(rest - 280));
-      await finger.moveBy(const Offset(-40, 0));
-      await tester.pump(glassPumpStep);
-      expect(shown(tester), moreOrLessEquals(rest - 320, epsilon: 5));
-      await tester.pump(const Duration(milliseconds: 600));
-      expect(shown(tester), moreOrLessEquals(rest - 320 - 50.33));
+      Future<void> pull(double dx, {required double to}) async {
+        await finger.moveBy(Offset(dx, 0));
+        await tester.pump(swipeCatchUp);
+        expect(shown(tester), moreOrLessEquals(rest - to, epsilon: 0.01));
+      }
+
+      await pull(-125, to: 100);
+      await pull(-220, to: 320);
+      await pull(-10, to: 373);
+      await pull(-10, to: 373 + math.pow(10, 0.7).toDouble());
       await finger.up();
       await tester.settleMotion();
       expect(log, ['Delete']);
@@ -458,21 +458,26 @@ void main() {
           await finger.moveBy(Offset(dx / 10, 0));
           await tester.pump(glassPumpStep);
         }
+        await tester.pump(swipeCatchUp);
       }
 
       await pull(-125);
       await pull(-180);
       expect(title().center.dx, moreOrLessEquals(button().center.dx));
-      await pull(-40);
-      expect(title().left, moreOrLessEquals(button().left + 16));
-      await pull(200);
+      void stretched() => expect(
+        title().left,
+        moreOrLessEquals(button().left + 16, epsilon: 0.1),
+      );
+      await pull(-50);
+      stretched();
+      await pull(210);
       expect(title().center.dx, moreOrLessEquals(button().center.dx));
-      await pull(-200);
-      expect(title().left, moreOrLessEquals(button().left + 16));
+      await pull(-270);
+      stretched();
       await finger.up();
       await tester.pump(glassPumpStep);
       await tester.pump(glassPumpStep);
-      expect(title().left, moreOrLessEquals(button().left + 16));
+      stretched();
       await tester.settleMotion();
       expect(log, ['Delete']);
     });
@@ -483,8 +488,8 @@ void main() {
       final log = <String>[];
       await tester.pumpWidget(MotionClockScope(clock: clock, child: _app(log)));
       final rest = shown(tester);
-      final finger = await tester.startGesture(const Offset(390, 26));
-      for (final dx in const <double>[-345, 50, 50, 50, 50]) {
+      final finger = await tester.startGesture(const Offset(595, 26));
+      for (final dx in const <double>[-350, 50, 50, 50, 50]) {
         await tester.runMotionClock(clock, glassPumpStep);
         await finger.moveBy(Offset(dx, 0));
       }
@@ -695,22 +700,41 @@ void main() {
       );
     });
 
-    testWidgets('under a finger a button grows from nothing as its place '
-        'opens, the outermost first', (tester) async {
+    testWidgets('under a finger a button grows whole in its own place, its '
+        'title with it, the outermost first', (tester) async {
       await tester.pumpWidget(both([]));
+      final row = tester.getRect(find.byType(GlassSwipeActions));
       final finger = await tester.startGesture(
         tester.getCenter(find.text('Message')),
       );
-      await finger.moveBy(const Offset(-25 - 40, 0));
-      await tester.pump(glassPumpStep);
-      expect(button(tester, 'Delete').width, greaterThan(0));
-      expect(button(tester, 'Delete').width, lessThan(60));
+      Future<void> pull(double dx) async {
+        await finger.moveBy(Offset(dx, 0));
+        await tester.pump(swipeCatchUp);
+      }
+
+      // How much a title is drawn scaled by, up and down as across.
+      double scaleOf(String title) {
+        final box = tester.renderObject<RenderBox>(find.text(title));
+        final transform = box.getTransformTo(null);
+        expect(transform.entry(0, 0), transform.entry(1, 1));
+        return transform.entry(0, 0);
+      }
+
+      await pull(-25 - 80);
+      final small = button(tester, 'Delete');
+      expect(scaleOf('Delete'), inExclusiveRange(0.3, 0.9));
       expect(find.text('Flag'), findsNothing);
-      await finger.moveBy(const Offset(-130, 0));
-      await tester.pump(glassPumpStep);
-      final delete = button(tester, 'Delete');
-      expect(find.text('Flag'), findsOneWidget);
-      expect(button(tester, 'Flag').width, lessThan(delete.width));
+      await pull(-115);
+      final whole = button(tester, 'Delete');
+      expect(scaleOf('Delete'), moreOrLessEquals(1, epsilon: 0.01));
+      expect(whole.right, moreOrLessEquals(row.right - 10, epsilon: 0.5));
+      expect(small.center.dx, moreOrLessEquals(whole.center.dx, epsilon: 0.1));
+      expect(small.center.dy, moreOrLessEquals(whole.center.dy, epsilon: 0.1));
+      expect(
+        small.width / small.height,
+        moreOrLessEquals(whole.width / whole.height, epsilon: 0.01),
+      );
+      expect(scaleOf('Flag'), inExclusiveRange(0.3, 0.9));
       await finger.up();
       await tester.settleMotion();
     });
@@ -741,10 +765,13 @@ void main() {
         row.centerLeft + const Offset(40, 0),
       );
       await finger.moveBy(const Offset(25 + 300, 0));
-      await tester.pump(glassPumpStep);
+      await tester.pump(swipeCatchUp);
       const commit = SwipeActionsMotion.commitShare * 402;
       final at = tester.getTopLeft(find.text('Message')).dx - rest;
-      expect(at, moreOrLessEquals(commit + math.pow(300 - commit, 0.7)));
+      expect(
+        at,
+        moreOrLessEquals(commit + math.pow(300 - commit, 0.7), epsilon: 0.01),
+      );
       await tester.settleMotion();
       expect(find.text('Read'), findsNothing);
       await finger.up();

@@ -843,6 +843,7 @@ void main() {
           await finger.moveBy(const Offset(-20, 0));
           await tester.pump(glassPumpStep);
         }
+        await tester.pump(swipeCatchUp);
         expect(leftOf(tester, 'row'), closeTo(-55, 0.5));
         expect(controller.openSide, GlassSwipeSide.trailing);
 
@@ -910,6 +911,7 @@ void main() {
       await finger.moveBy(const Offset(-30, 0));
       await tester.pump(glassPumpStep);
     }
+    await tester.pump(swipeCatchUp);
     double height() => paintedFills(row, fill).single.whole.height;
     final whole = height();
     expect(controller.openSide, GlassSwipeSide.trailing);

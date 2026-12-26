@@ -67,7 +67,7 @@ void main() {
     await tester.pump();
     expect(built, {'a': 2});
     await finger.moveBy(const Offset(-swipeOpen, 0));
-    await tester.pump();
+    await tester.pump(swipeCatchUp);
     expect(find.text('Delete a'), findsOneWidget);
     await finger.up();
     await tester.settleMotion();

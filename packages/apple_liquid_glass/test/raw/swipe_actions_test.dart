@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/motion_laws.dart' show SwipeActionsMotion;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/semantics.dart';
@@ -284,24 +283,23 @@ void main() {
       await tester.settleMotion();
       expect(moved(), 0);
 
-      final finger = await tester.startGesture(at(270));
-      for (var x = 260.0; x >= 60; x -= 10) {
+      final finger = await tester.startGesture(at(300));
+      for (var x = 290.0; x >= 60; x -= 10) {
         await finger.moveTo(at(x));
         await tester.pump(glassPumpStep);
       }
+      await tester.pump(swipeCatchUp);
       // 44 points from the row's own edge, 60 from the list's.
-      expect(moved(), closeTo(270 - 60 - 25, 0.5));
+      expect(moved(), closeTo(300 - 60 - 25, 0.5));
       expect(haptics.played, isEmpty);
 
       await finger.moveTo(at(48));
       await tester.pump(glassPumpStep);
       expect(haptics.played, [MotionHaptic.lightImpact]);
-      expect(moved(), inInclusiveRange(270 - 48 - 25, 240));
+      // On its way to where a whole swipe commits.
+      expect(moved(), inInclusiveRange(300 - 48 - 25, 300));
       await tester.pump(const Duration(seconds: 1));
-      expect(
-        moved(),
-        closeTo(width - 21.67 - 64 + SwipeActionsMotion.commitStep, 0.5),
-      );
+      expect(moved(), closeTo(width - 29, 0.5));
       await finger.moveTo(at(44));
       await tester.pump(glassPumpStep);
       await finger.up();

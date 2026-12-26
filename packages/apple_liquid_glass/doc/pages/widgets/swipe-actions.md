@@ -134,7 +134,7 @@ as usual.
 
 A full swipe is a pull over about half of the row, and over most of it for a destructive action. A finger
 that started in the middle of the row cannot go that far: a destructive action also runs once the finger
-comes near the far edge of the list.
+comes near the far edge of the list, and the row goes the rest of the way by itself.
 
 *Recording: A finger pulls a grocery row all the way to the left. The red Delete stretches across it, the finger lets go, and the row leaves the list.*
 
@@ -583,14 +583,14 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 - `fullSwiped`: `ValueListenable<bool>`. Whether a full swipe stretches the action past the others: the first of its side, once the swipe passes the commit and while the release performs it, as long as the row stands past the side's strip.
 - `compact`: `ValueListenable<bool>`. Whether the row is too narrow for the actions of this side at their own widths, so each stands as narrow as it goes: its least intrinsic width.
 
-Your widget fills the room of the action, and its natural width decides how wide the side opens. The
-row handles the tap, so don't put a button inside. `shown`, `fullSwiped`, `compact` and `statesListenable`
-change without a rebuild: listen to them. To keep the stock button for some actions, return a
-`GlassSwipeActionButton` with the same details.
+Your widget fills the room of the action, and its natural width decides how wide the side opens. The row scales
+it in and fades it as the side opens. The row handles the tap, so don't put a button inside. `shown`,
+`fullSwiped`, `compact` and `statesListenable` change without a rebuild: listen to them. To keep the stock button
+for some actions, return a `GlassSwipeActionButton` with the same details.
 
 ### Change how they come in
 
-Under a finger the actions open one after another, each as the row uncovers its place. When a flick or your
+Under a finger the actions scale in one after another, each as the row uncovers its place. When a flick or your
 code opens the row, all of them scale in at once, as on iOS. `motion` has the springs for that, and a
 `stagger` lets each set out a little after the one before:
 
@@ -604,8 +604,8 @@ const GlassSwipeActionsStyle(
 )
 ```
 
-`spring` moves the row, `actionSpring` the actions. The way the row follows a finger and where a full swipe
-takes over stay as they are, and under Reduce Motion so do the springs.
+`spring` moves the row once the finger lets go, `actionSpring` the actions, under the finger too. The way the row
+follows a finger and where a full swipe takes over stay as they are, and under Reduce Motion so do the springs.
 
 For more than a scale, a builder follows `details.shown`: 0 while the action is away, 1 once all of it is there,
 and past 1 on the swing of a bouncy spring. These actions are round and roll in:
@@ -684,7 +684,7 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### RawGlassSwipeActions
 
-- `actionBuilder`: `GlassSwipeActionBuilder`. Builds each action, of either side, at the size the row gives it: the action's room, as wide as the action stands at the moment.
+- `actionBuilder`: `GlassSwipeActionBuilder`. Builds each action, of either side, at the size the row gives it: the action's whole place, or, for one a full swipe stretches, as wide as it stands at the moment.
 - `child`: `Widget`. The row.
 - `trailing`: `List<GlassSwipeAction>`, by default `const []`. The trailing actions, the first at the trailing edge.
 - `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
@@ -693,14 +693,14 @@ testWidgets('a letter is deleted', (tester) async {
 - `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home, or null for nothing.
 - `revealColor`: `Color?`. What shows behind the open strip, or null for what lies under the row.
 - `spring`: `Spring?`. The spring the row opens, closes and settles on in place of the measured one, unless Reduce Motion is on; null for that.
-- `actionSpring`: `Spring?`. The spring the actions scale in on as the row opens, and out as it closes, in place of the measured one, unless Reduce Motion is on; null for that.
+- `actionSpring`: `Spring?`. The spring the actions scale on, under a finger and as the row opens and closes, in place of the measured ones, unless Reduce Motion is on; null for those.
 - `stagger`: `Duration`, by default `Duration.zero`. The time between two actions that scale in as the row opens, the outermost first, unless Reduce Motion is on; none by default, as on iOS.
 - `controller`: `GlassSwipeActionsController?`. Opens and closes the row from code and hears which side is open, or null.
 - `statesController`: `WidgetStatesController?`. Where the row publishes its states, or null.
 
 - GlassSwipeAction: One swipe action of a row.
 - GlassSwipeActionBuilder: Builds one action of a swiped row from `details`; it runs when the row builds, from the first touch on the row or its first opening on, not when the action's states change.
-- GlassSwipeActionButton: An action of a `GlassSwipeActions` row in UIKit 27.2's look, the part a `GlassSwipeActionsStyle.builder` may keep: its fill on a rounded rectangle (beside a title alone) or a capsule, its label centered and cut by the edge while it grows, or, a destructive action stretched by a full swipe, at its edge toward the row; an action with an icon and a title also stands its title beneath its icon where the room calls for it.
+- GlassSwipeActionButton: An action of a `GlassSwipeActions` row in UIKit 27.2's look, the part a `GlassSwipeActionsStyle.builder` may keep: its fill on a rounded rectangle (beside a title alone) or a capsule, its label centered, or, on a destructive action stretched by a full swipe, at its edge toward the row; an action with an icon and a title also stands its title beneath its icon where the room calls for it.
 - GlassSwipeActionDetails: What a `GlassSwipeActionBuilder` builds an action from.
 - GlassSwipeActions: A row that a finger swipes sideways to show its actions: `trailing` toward its trailing edge, `leading` toward its leading edge.
 - GlassSwipeActionsController: Opens and closes a swiped row from code, and tells which of its sides is open.

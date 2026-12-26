@@ -115,10 +115,8 @@ final class const GlassSwipeActionsMotionStyle({
   /// The spring the row opens, closes and settles on.
   final Spring? spring,
 
-  /// The spring the actions scale in on as the row opens, and out as it
-  /// closes.
-  ///
-  /// Under a finger an action grows with the room the finger gives it.
+  /// The spring the actions scale on: in as the row opens, out as it closes,
+  /// and under a finger to what it has opened of each one's place.
   final Spring? actionSpring,
 
   /// The time between two actions that scale in as the row opens, the
@@ -179,9 +177,9 @@ final class const GlassSwipeActionsMotionStyle({
 /// and a title and the strip is 60 points tall or more with room for a button
 /// 30 tall, the icon stands in a capsule 60 wide (a 50 point circle once there
 /// is room for one) with the title beneath it, 4 points below, in
-/// secondaryLabel, as iOS stands them at the accessibility text sizes. They
-/// grow from nothing as the strip opens, the first stretching past the others
-/// in a full swipe, and scale in on release. A destructive first action
+/// secondaryLabel, as iOS stands them at the accessibility text sizes. Each
+/// scales in whole, about its middle, as the strip opens; in a full swipe the
+/// first stretches past the others. A destructive first action
 /// stretched past the commit stands its content at its edge toward the row, 16
 /// points in (32 for an icon alone), and hides a title beneath its icon, until
 /// the swipe comes back under the commit or the row is back inside its strip.
@@ -194,22 +192,17 @@ final class const GlassSwipeActionsMotionStyle({
 /// inside its edge and a mouse over it washes it, by the rule of the glass
 /// controls (an approximation, not measured).
 ///
-/// Fidelity. Measured on the iOS 27.2 simulator: the geometry, colors and
-/// growth (swipe actions passport, "Geometry", "Look" and "The drag"), and that
-/// the separators above and below a swiped row of a list hide, as in UIKit's
-/// list layout, where a table keeps the one below. Fitted to the iOS 27.2
-/// simulator's frames: the springs (swipe actions passport, "Springs and the
-/// presentation layer"). NEAR: UIKit's strip trails the row by a few points
-/// under a finger; a row a full swipe sends home springs there where UIKit's
-/// jumps and its strip collapses over 0.8 s; the separators come back as the
-/// row starts home, with its own ground, a frame not measured; a stretched
-/// action's content moves to its edge in the commit's frame, where UIKit's
-/// moves inside the commit's animation, on a curve not read; in rows 63.67 and
-/// 69.67 tall (AX1, AX2) iOS draws the button over a title beneath 0.67 shorter
-/// than its room leaves (30.67 and 36.67 where this draws 31.33 and 37.33), as
-/// if from the strip's whole points; how an action with an icon over its title
-/// grows while the strip opens is not measured (its button grows first, the
-/// title is cut by the room).
+/// Fidelity. Measured on the iOS 27.2 simulator: the geometry and colors (swipe
+/// actions passport, "Geometry" and "Look"), and that the separators above and
+/// below a swiped row of a list hide, as in UIKit's list layout, where a table
+/// keeps the one below; on the iOS 27.3 simulator: how the actions come in and
+/// go. Fitted to the same frames: the springs. NEAR: the separators come back
+/// as the row starts home, with its own ground, a frame not measured; a
+/// stretched action's content moves to its edge in the commit's frame, where
+/// UIKit's moves inside the commit's animation, on a curve not read; in rows
+/// 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a title beneath
+/// 0.67 shorter than its room leaves (30.67 and 36.67 where this draws 31.33
+/// and 37.33), as if from the strip's whole points.
 ///
 /// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
 /// measured at Large and AX3; in between it grows with the body text, and past
@@ -398,10 +391,10 @@ _ActionKind _kindOf(GlassSwipeAction action) => action.icon == null
 
 /// An action of a [GlassSwipeActions] row in UIKit 27.2's look, the part a
 /// [GlassSwipeActionsStyle.builder] may keep: its fill on a rounded rectangle
-/// (beside a title alone) or a capsule, its label centered and cut by the
-/// edge while it grows, or, a destructive action stretched by a full swipe,
-/// at its edge toward the row; an action with an icon and a title also
-/// stands its title beneath its icon where the room calls for it.
+/// (beside a title alone) or a capsule, its label centered, or, on a
+/// destructive action stretched by a full swipe, at its edge toward the row; an
+/// action with an icon and a title also stands its title beneath its icon where
+/// the room calls for it.
 ///
 /// It sizes itself by the actions of its side
 /// ([GlassSwipeActionDetails.actions]) and draws with [style] over the

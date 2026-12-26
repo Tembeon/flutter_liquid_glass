@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
 import 'support/painted_fills.dart';
+import 'support/swipe_rows.dart';
 
 const _red = Color(0xFFFF0000);
 
@@ -88,7 +89,10 @@ void main() {
   }
 
   Future<void> fullSwipe(WidgetTester tester) async {
-    await tester.drag(find.text('b'), const Offset(-380, 0), touchSlopX: 0);
+    final finger = await tester.startGesture(tester.getCenter(find.text('b')));
+    await finger.moveBy(const Offset(-380, 0));
+    await tester.pump(swipeCatchUp);
+    await finger.up();
     await tester.pumpMotionFrames(2);
   }
 

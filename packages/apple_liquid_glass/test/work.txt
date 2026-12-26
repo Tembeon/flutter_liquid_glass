@@ -17,8 +17,8 @@ GlassScope theme moving 52 0 25 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
 GlassSliverListSection reorder drag 77 20 38 79 0 15
 GlassSliverListSection reorder drop 441 0 38 79 0 21
-GlassSwipeActions swipe drag 60 42 21 19 0 12
-GlassSwipeActions swipe settle 2 11 19 19 0 47
+GlassSwipeActions swipe drag 60 42 21 21 0 12
+GlassSwipeActions swipe settle 2 4 19 23 0 48
 showGlassFullScreen zoom close 115 22 112 68 0 39
 showGlassFullScreen zoom drag 78 22 112 64 0 12
 showGlassFullScreen zoom drag return 63 9 70 64 0 33

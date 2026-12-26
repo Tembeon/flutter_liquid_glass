@@ -290,8 +290,11 @@ buttons each side has, `trailingCount` and `leadingCount`, and how wide each of 
 `leadingButtons`: a side with none does not move. Set `trailingDestructive` or `leadingDestructive` where the first
 action deletes. Then `grab`, `drag` and `release`. `drag` takes the finger's
 travel without the first 25 points. For the shorter commit near the far edge of the list, tell it also where the
-finger is in the list, `touchX`, and how wide the list is, `listWidth`. Draw the row at `offset` and each button
-`buttonWidth` wide.
+finger is in the list, `touchX`, and how wide the list is, `listWidth`. Draw the row at `offset`.
+
+`buttons` has a `SwipeButtonPlacement` for each button of the side that is open: how far its middle stands in from
+the edge, how wide to lay it out, and the scale and opacity to draw it with. Lay a button out whole and scale it
+about its middle, and its label is never cut.
 
 `release` answers with a `SwipeReleaseResult`: the `GlassSwipeSide` it was on and a `SwipeRelease`.
 
@@ -300,17 +303,19 @@ finger is in the list, `touchX`, and how wide the list is, `listWidth`. Draw the
 | | |
 | --- | --- |
 | The row starts to move after | 25 points |
+| It follows the finger | on a spring of 0.18 s, so a little behind it |
+| A button scales in | from 40 points into its place to 20 past it, and shows from a scale of 0.3 on |
 | A release goes by its direction above | 50 points a second, and by half the strip below |
 | A full swipe commits at | 52.5 % of the row, and at least 20 points past the buttons |
-| One that deletes commits | about 86 points short of the row's width, 51 on the leading side, and at least 20 points past the buttons |
+| One that deletes commits | 29 points short of the row's width, 64 on the leading side, and at least 20 points past the buttons |
 | Near the far edge of the list it commits | from two thirds of that, half in a list 414 points wide or more, and past the buttons |
 | A row taken open commits | at the same place, so on a shorter pull |
-| The row settles | on a spring of 0.49 s without overshoot |
+| The row settles | on a spring of 0.49 s without overshoot, its buttons on one with a little |
 
 Past the last button a row without a full swipe follows by the power 0.7 of the excess: 10 points of finger
-give 5 of row. Past the commit of a full swipe the row follows the same way. An action that deletes takes it 50
-points on as it commits, on a spring, and the finger has to go back as far to undo that. On the trailing side
-the row then follows the finger again.
+give 5 of row, and its buttons grow with it by up to a tenth. Past the commit of a full swipe the row follows the
+same way. Near the far edge an action that deletes takes the row to where it commits at once, and the row keeps
+that lead for the rest of the touch. A finger that moves back from there undoes the commit.
 
 ## Pick a page, a row or a day
 

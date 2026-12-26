@@ -8,6 +8,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/swipe_rows.dart';
+
 const _spring = Spring.response(0.4);
 
 class const _Notes({
@@ -321,6 +323,8 @@ void main() {
       await gesture.moveBy(const Offset(-12, 0));
       await tester.pump(glassPumpStep);
     }
+    // The row comes up with a finger that rests.
+    await tester.pump(swipeCatchUp);
     expect(_left(tester, 'a'), lessThan(left - 80));
     await gesture.up();
     await tester.settleMotion();

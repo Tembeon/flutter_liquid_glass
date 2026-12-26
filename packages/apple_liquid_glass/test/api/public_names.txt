@@ -838,6 +838,7 @@ SplitViewMotion
 Spring
 StackedSearchMotion
 SwipeActionsMotion
+SwipeButtonPlacement
 SwipeGroup
 SwipeRelease
 SwipeReleaseResult

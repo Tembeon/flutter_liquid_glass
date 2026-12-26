@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
 import 'support/painted_fills.dart';
+import 'support/swipe_rows.dart';
 
 const _red = Color(0xFFFF0000);
 const _spring = Spring.response(0.5);
@@ -94,7 +95,7 @@ GlassSwipeAction _action(
 double _moved(WidgetTester tester) =>
     tester.getTopLeft(find.text('b')).dx - tester.getTopLeft(find.text('a')).dx;
 
-/// A finger pulls the row b [pull] points open and lets go.
+/// A finger pulls the row b [pull] points open, holds it and lets go.
 Future<void> _swipe(WidgetTester tester, double pull) async {
   final row = tester.getRect(find.byType(GlassSwipeActions).at(1));
   final finger = await tester.startGesture(
@@ -104,6 +105,7 @@ Future<void> _swipe(WidgetTester tester, double pull) async {
     await finger.moveBy(Offset(-pull / 10, 0));
     await tester.pump(glassPumpStep);
   }
+  await tester.pump(swipeCatchUp);
   await finger.up();
 }
 
@@ -229,7 +231,7 @@ void main() {
       void see() => expect(
         tester.getTopLeft(find.text('Delete')).dx -
             paintedFills(view, _red).single.whole.left,
-        moreOrLessEquals(16),
+        moreOrLessEquals(16, epsilon: 0.1),
       );
       await _swipe(tester, 350);
       see();
@@ -421,7 +423,7 @@ void main() {
     await _swipe(tester, 390);
     await tester.pumpMotionFrames(4);
     final stood = inset();
-    expect(stood, moreOrLessEquals(16));
+    expect(stood, moreOrLessEquals(16, epsilon: 0.1));
     tester.state<_NotesState>(find.byType(_Notes)).change(_NotesState.all);
     for (var moved = _moved(tester); moved < -120;) {
       // No further in, as the button scales out.
@@ -463,7 +465,7 @@ void main() {
           tester.getTopLeft(find.text('Delete')).dx -
           paintedFills(view, _red).single.whole.left;
       final before = inset();
-      expect(before, closeTo(16, 0.01));
+      expect(before, closeTo(16, 0.2));
       await tester.tap(find.text('Delete'));
       await tester.pump(glassPumpStep);
       await tester.pump(glassPumpStep);

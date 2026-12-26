@@ -252,14 +252,10 @@ class _RenderSwipedRow({
   }
 }
 
-/// How the actions are drawn over their widths, a scale for each from the
-/// outermost, and how far from their edge they and the ground under them
-/// reach: to the row, or below all of a swiped one, which covers them.
-typedef _Presence = ({
-  List<double> scales,
-  double opacity,
-  double ground,
-});
+/// How each action of the open side shows, from the outermost, and how far from
+/// their edge they and the ground under them reach: to the row, or below all of
+/// a swiped one, which covers them.
+typedef _Presence = ({List<SwipeLook> looks, double ground});
 
 /// The actions of a row, the trailing ones first, as wide as the row: it lays
 /// out those of the open side at the widths and places [SwipeActionsMotion]
@@ -461,7 +457,7 @@ class _RenderActionStrip({
         null => null,
       };
 
-  // Button [index] of a side in [strip], or null while it does not show.
+  // Button [index] of a side in [strip], or null while nothing of it shows.
   static SwipeButton? _buttonOf(
     SwipeStrip strip,
     int index, {
@@ -469,7 +465,7 @@ class _RenderActionStrip({
   }) {
     if (leading != (strip.side == GlassSwipeSide.leading)) return null;
     final button = strip.buttons.elementAtOrNull(index);
-    return button == null || button.width == 0 ? null : button;
+    return button != null && button.shows ? button : null;
   }
 
   Rect _placeOf(SwipeButton button, {required bool leading}) => Rect.fromCenter(
@@ -523,8 +519,11 @@ class _RenderActionStrip({
       final leading = i >= _trailingCount;
       final index = leading ? i - _trailingCount : i;
       final button = _buttonOf(strip, index, leading: leading);
+      final whole = (leading
+          ? motion.leadingButtons
+          : motion.trailingButtons)[index];
       action.layout(
-        BoxConstraints.tightFor(width: button?.width ?? 0, height: room),
+        BoxConstraints.tightFor(width: button?.width ?? whole, height: room),
       );
       (action.parentData! as _ActionParentData).rect = button == null
           ? null
@@ -572,36 +571,14 @@ class _RenderActionStrip({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final (:scales, :opacity, :ground) = _presence.value;
-    void paintActions(PaintingContext context, Offset offset) {
-      for (final (i, action) in _actions.indexed) {
-        final rect = _rectOf(action);
-        final scale = _scaleOf(scales, i);
-        if (rect == null || scale <= 0) continue;
-        void paintAction(PaintingContext context, Offset offset) =>
-            context.paintChild(action, offset + rect.topLeft);
-        if (scale == 1) {
-          paintAction(context, offset);
-        } else {
-          context.pushTransform(
-            needsCompositing,
-            offset,
-            _scaled(rect, scale),
-            paintAction,
-          );
-        }
-      }
-    }
-
+    final (:looks, :ground) = _presence.value;
     void paintStrip(PaintingContext context, Offset offset) {
       if (_revealColor case final reveal?) {
         context.canvas.drawRect(offset & size, Paint()..color = reveal);
       }
-      if (scales.every((scale) => scale <= 0)) return;
-      if (opacity >= 1) {
-        paintActions(context, offset);
-      } else {
-        context.pushOpacity(offset, (opacity * 255).round(), paintActions);
+      // The first lies under the others, which fade over it as it stretches.
+      for (final (i, action) in _actions.indexed) {
+        _paintAction(context, offset, action, _lookOf(looks, i));
       }
     }
 
@@ -619,9 +596,34 @@ class _RenderActionStrip({
     );
   }
 
-  // The scale of action child [i] in [scales], which hold those of one side.
-  double _scaleOf(List<double> scales, int i) =>
-      scales.elementAtOrNull(i < _trailingCount ? i : i - _trailingCount) ?? 0;
+  static void _paintAction(
+    PaintingContext context,
+    Offset offset,
+    RenderBox action,
+    SwipeLook look,
+  ) {
+    final rect = _rectOf(action);
+    final (:scale, :opacity) = look;
+    if (rect == null || scale <= 0 || opacity <= 0) return;
+    void paintWhole(PaintingContext context, Offset offset) =>
+        context.paintChild(action, offset + rect.topLeft);
+    void paintScaled(PaintingContext context, Offset offset) => scale == 1
+        ? paintWhole(context, offset)
+        : context.pushTransform(
+            action.needsCompositing,
+            offset,
+            _scaled(rect, scale),
+            paintWhole,
+          );
+    opacity >= 1
+        ? paintScaled(context, offset)
+        : context.pushOpacity(offset, (opacity * 255).round(), paintScaled);
+  }
+
+  // How action child [i] of the open side shows, whose looks [looks] holds.
+  SwipeLook _lookOf(List<SwipeLook> looks, int i) =>
+      looks.elementAtOrNull(i < _trailingCount ? i : i - _trailingCount) ??
+      (scale: 0, opacity: 0);
 
   // [scale] about the center of [rect].
   static Matrix4 _scaled(Rect rect, double scale) =>
@@ -630,10 +632,20 @@ class _RenderActionStrip({
         ..translateByDouble(-rect.center.dx, -rect.center.dy, 0, 1);
 
   @override
+  bool paintsChild(RenderBox child) => _rectOf(child) != null;
+
+  @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     final rect = _rectOf(child);
-    if (rect == null) return;
-    final scale = _scaleOf(_presence.value.scales, _actions.indexOf(child));
+    // An action that does not show takes no room, as one scaled to nothing.
+    if (rect == null) {
+      transform.scaleByDouble(0, 0, 1, 1);
+      return;
+    }
+    final (:scale, opacity: _) = _lookOf(
+      _presence.value.looks,
+      _actions.indexOf(child),
+    );
     transform
       ..multiply(_scaled(rect, math.max(0, scale)))
       ..translateByDouble(rect.left, rect.top, 0, 1);
