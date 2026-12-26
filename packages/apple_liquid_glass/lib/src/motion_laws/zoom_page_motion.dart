@@ -466,6 +466,8 @@ final class ZoomPageMotion({
     _look.snap(t, 1);
     final landing = _landing;
     _landing = null;
+    // One whose page has gone stands at the time it went: by now it rests.
+    landing?.advance(t);
     if (landing != null && _takes(landing)) return _takeOver(t, landing);
     if (_started) _set(t, _source);
     _fade.snap(t, 0);
@@ -483,7 +485,6 @@ final class ZoomPageMotion({
   // Zooms back as [from] does, from where it is drawn, until [start].
   void _takeOver(double t, ZoomPageMotion from) {
     _goesOn = true;
-    from.advance(t);
     final velocities = [
       for (final part in from._zoomed) part.velocityAt(t),
     ];

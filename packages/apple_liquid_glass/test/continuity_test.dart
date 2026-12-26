@@ -2670,6 +2670,70 @@ void main() {
     });
   }
 
+  testWidgets('a page opened again grows out of its photo where that is now, '
+      'its last way back into it cut short by a TickerMode', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final runs = ValueNotifier(true);
+    addTearDown(runs.dispose);
+    final photo = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        builder: (context, child) => ValueListenableBuilder(
+          valueListenable: runs,
+          child: child,
+          builder: (context, runs, child) =>
+              TickerMode(enabled: runs, child: child!),
+        ),
+        home: ListView(
+          controller: scroll,
+          padding: const EdgeInsets.symmetric(vertical: 400),
+          children: [
+            Center(
+              child: GlassZoomSource(
+                source: photo,
+                child: const SizedBox.square(
+                  dimension: 128,
+                  child: ColoredBox(
+                    color: Color(0xFF204060),
+                    child: Center(child: Text('photo')),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 1000),
+          ],
+        ),
+      ),
+    );
+    void open() => unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: photo,
+          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      ),
+    );
+    open();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    // As a tab that is left and come back to.
+    runs.value = false;
+    await tester.pump(glassPumpStep);
+    runs.value = true;
+    await tester.settleMotion();
+    scroll.jumpTo(200);
+    final probe = await _atRest(tester);
+    open();
+    await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the content of an island that leaves the union it has just '
       'joined goes on from where it is drawn', (tester) async {
     final row = ValueNotifier((ids: const ['c', 'd'], united: false));
