@@ -560,32 +560,53 @@ extension MotionInternal on Motion {
   /// Keeps the root on the clock while [listener] hears each step it
   /// publishes: for an owner that places the motion in its own phase,
   /// on a clock that may not frame on its own.
-  void hold(VoidCallback listener) => _root._stepper.addListener(listener);
+  void hold(VoidCallback listener) => _root._stepper.addHolder(listener);
 
   /// Ends a [hold] of [listener].
-  void release(VoidCallback listener) =>
-      _root._stepper.removeListener(listener);
+  void release(VoidCallback listener) => _root._stepper.removeHolder(listener);
 }
 
 final class _RootStepper(final Motion motion)
     implements MotionStepped, SettledListenable {
+  // Selections, which look at the motion once they are told of a change.
   final List<VoidCallback> _listeners = [];
+  // Owners that place the motion themselves (`MotionInternal.hold`), told of
+  // each change: nothing says when they looked.
+  final List<VoidCallback> _holders = [];
+  // Whether every selection knows of a change none of them has looked at. Each
+  // part of a motion that changes tells it, and each may have a selection of
+  // its own, as each item of a layout does.
+  bool _told = false;
 
   @override
   bool get isSettled => motion.isSettled;
 
-  bool get hasListeners => _listeners.isNotEmpty;
+  @override
+  void looked() => _told = false;
+
+  bool get hasListeners => _listeners.isNotEmpty || _holders.isNotEmpty;
 
   @override
   void addListener(VoidCallback listener) {
-    final first = _listeners.isEmpty;
-    _listeners.add(listener);
+    _told = false;
+    _add(listener, _listeners);
+  }
+
+  void addHolder(VoidCallback holder) => _add(holder, _holders);
+
+  void _add(VoidCallback listener, List<VoidCallback> to) {
+    final first = !hasListeners;
+    to.add(listener);
     if (first && motion._attached) motion.clock.stepShown(this);
   }
 
   @override
-  void removeListener(VoidCallback listener) {
-    _listeners.remove(listener);
+  void removeListener(VoidCallback listener) => _remove(listener, _listeners);
+
+  void removeHolder(VoidCallback holder) => _remove(holder, _holders);
+
+  void _remove(VoidCallback listener, List<VoidCallback> from) {
+    from.remove(listener);
     if (!motion._attached) motion.clock.stopStepping(this);
   }
 
@@ -616,6 +637,11 @@ final class _RootStepper(final Motion motion)
 
   // A selection hears its root as an input: it recomputes on its next read
   // and publishes in the coming publish phase.
-  void invalidate() =>
+  void invalidate() {
+    if (!_told) {
+      _told = true;
       notifyGuarded(_listeners, 'while notifying a selection of a Motion');
+    }
+    notifyGuarded(_holders, 'while notifying the owner of a Motion');
+  }
 }

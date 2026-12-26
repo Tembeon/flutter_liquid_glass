@@ -91,6 +91,16 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   }
 
   void _evaluate() {
+    try {
+      _work();
+    } finally {
+      for (final input in _inputs) {
+        if (input is SettledListenable) input.looked();
+      }
+    }
+  }
+
+  void _work() {
     final source = _source;
     if (source != null) {
       _value = ReadTracker.untracked(_computed);
@@ -291,6 +301,10 @@ class _Published<T>() {
 abstract interface class SettledListenable() implements Listenable {
   /// Whether it is at rest now, with nothing due.
   bool get isSettled;
+
+  /// Has it tell of its next change again: it tells once however often it
+  /// changes, until something that follows it looks at it.
+  void looked();
 }
 
 /// Whether [input] rests now: a selection when what it follows rests, a
