@@ -65,6 +65,9 @@ Windows and Linux, with fake glass on the web.
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
   while it is up is a widget that rebuilds.
+- Toasts stand under the navigation bar of the page or sheet in sight, and at the
+  bottom over its toolbar or tab bar, where they covered its buttons: a toaster
+  of yours that made room for a bar no longer has to.
 - `showGlassAlert`, `showGlassActionSheet` and their routes answer with the
   `value` of the action chosen, and with null when cancelled, in place of the
   action: give each `GlassAlertAction` a `value` and compare the answer with it,
