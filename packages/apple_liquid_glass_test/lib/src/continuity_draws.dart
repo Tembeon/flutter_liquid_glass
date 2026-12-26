@@ -301,11 +301,17 @@ class _Draws() extends ClipContext implements PaintingContext {
     required Rect? held,
     required Object? picture,
   }) {
+    // What a shader blends into the draws under it, a glint on glass or one
+    // pass of a bent picture, is a part of how those look.
+    if (paint case Paint(shader: _?, :final blendMode)
+        when blendMode != BlendMode.srcOver) {
+      return;
+    }
     final transform = _now.transform;
     final at = MatrixUtils.transformRect(transform, bounds);
     final shown = at.intersect(_now.clip);
     final plain = paint == null || paint.shader != null;
-    final color = plain ? null : paint.color;
+    final color = plain ? null : _shownOf(paint);
     final alpha = _now.alpha * (color?.a ?? 1);
     final scale = MatrixUtils.transformRect(
       transform,
@@ -329,6 +335,7 @@ class _Draws() extends ClipContext implements PaintingContext {
         picture: picture,
         solid: solid && alpha > 0.99 && _now.blur == 0,
         veils: solid && _now.blur == 0,
+        shaded: paint?.shader is ui.FragmentShader,
         values: [
           place.left,
           place.top,
@@ -343,6 +350,22 @@ class _Draws() extends ClipContext implements PaintingContext {
           color?.b ?? 0,
         ],
       ),
+    );
+  }
+
+  // The color [paint] shows and how much of it: a light that adds to what is
+  // under it, as the wash of a touch on fake glass, shows as much as it is
+  // bright.
+  static Color _shownOf(Paint paint) {
+    final color = paint.color;
+    if (paint.blendMode != BlendMode.plus) return color;
+    final bright = math.max(color.r, math.max(color.g, color.b));
+    if (bright == 0) return const Color(0x00FFFFFF);
+    return Color.from(
+      alpha: color.a * bright,
+      red: color.r / bright,
+      green: color.g / bright,
+      blue: color.b / bright,
     );
   }
 

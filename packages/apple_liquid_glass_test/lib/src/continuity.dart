@@ -763,6 +763,9 @@ class _Item({
 
   /// Whether it hides what lies under it as far as it is opaque itself.
   required final bool veils,
+
+  /// Whether a shader alone knows how much of it shows.
+  required final bool shaded,
   required final double scrolls,
   required final Object? scroller,
 
@@ -928,13 +931,15 @@ class _Item({
   /// Whether something came to it or left it at once: not the edge of a
   /// scroll view, others that draw it in its place, one that draws the same
   /// there beside it or under it, or a cover that takes most of it in its
-  /// [frame] or took it in the [other] one.
+  /// [frame] or took it in the [other] one. Nothing here reads how strong a
+  /// shader draws it.
   bool cutIn(
     List<_Item> frame,
     List<_Item> other,
     _Item? Function(_Item) linked,
   ) =>
       shows &&
+      !shaded &&
       comesThrough &&
       scrolls == 0 &&
       _in > 0.3 &&

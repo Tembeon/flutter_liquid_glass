@@ -2267,6 +2267,65 @@ void main() {
       [(3, 'c')],
     );
   });
+
+  testWidgets('leaves alone a press on fake glass, whose shaders say how much '
+      'of it shows, and names a button that jumps', (tester) async {
+    Widget button(double left) => GlassTestApp(
+      renderer: const FakeGlassRenderer(),
+      home: Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: 100,
+            child: GlassButton(onPressed: () {}, child: const Text('Save')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(button(40));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(GlassButton)),
+    );
+    await probe.pump(20);
+    await finger.up();
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(button(90));
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value),
+      containsAll(['left', 'right']),
+    );
+  });
+
+  testWidgets('takes a light for as much of it as is bright', (tester) async {
+    Future<Set<String>> lit(List<double> levels) async => {
+      for (final jump in await run(tester, [
+        for (final level in levels) CustomPaint(painter: _Light(level)),
+      ]))
+        jump.value,
+    };
+    expect(await lit([for (var i = 0; i < 12; i++) i * 0.05]), isEmpty);
+    expect(await lit([0, 0, 0, 0.6, 0.6, 0.6]), {'opacity'});
+  });
+}
+
+/// Adds a white of [level] to what is under it.
+class _Light(final double level) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    const Rect.fromLTWH(40, 40, 80, 40),
+    Paint()
+      ..color = Color.from(alpha: 1, red: level, green: level, blue: level)
+      ..blendMode = BlendMode.plus,
+  );
+
+  @override
+  bool shouldRepaint(_Light old) => level != old.level;
 }
 
 /// A row of boxes, each at its own of [lefts].
