@@ -80,23 +80,28 @@ class _AlertPageState() extends State<AlertPage> {
     _watered = false;
   });
 
+  // An alert outlives the page it was asked on, and answers it as both go.
+  void _say(String answer) {
+    if (mounted) setState(() => _answer = answer);
+  }
+
   Future<void> _show(_Level level) async {
     final keep = GlassAlertCommand(
       isDefaultAction: true,
       child: const Text('Keep'),
-      onPressed: () => setState(() => _answer = 'Kept'),
+      onPressed: () => _say('Kept'),
     );
     final compost = GlassAlertCommand.destructive(
       child: const Text('Compost'),
-      onPressed: () => setState(() => _answer = 'Composted'),
+      onPressed: () => _say('Composted'),
     );
     final give = GlassAlertCommand(
       child: const Text('Give away'),
-      onPressed: () => setState(() => _answer = 'Given away'),
+      onPressed: () => _say('Given away'),
     );
     final cancel = GlassAlertCancel(
       child: const Text('Cancel'),
-      onPressed: () => setState(() => _answer = 'Cancelled'),
+      onPressed: () => _say('Cancelled'),
     );
     const title = Text('The fern has dried out');
     final message = _message
@@ -117,8 +122,7 @@ class _AlertPageState() extends State<AlertPage> {
             isDefaultAction: true,
             enabledListenable: _named,
             child: const Text('Save'),
-            onPressed: () =>
-                setState(() => _answer = 'Renamed ${_name.text.trim()}'),
+            onPressed: () => _say('Renamed ${_name.text.trim()}'),
           ),
         ],
       );

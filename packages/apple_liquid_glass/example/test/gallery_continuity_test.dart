@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/components/alert_page.dart';
 import 'package:apple_liquid_glass_example/components/sheet_page.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
@@ -345,6 +346,17 @@ void main() {
     await probe.tap(find.text('Search plants'));
     await probe.pump(60);
     expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('an alert that goes with the page it was asked on leaves that '
+      'alone', (tester) async {
+    await _open(tester, const AlertPage());
+    await tester.tap(find.text('Ask'));
+    await tester.pumpMotionFrames(60);
+    expect(find.text('Cancel'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpMotionFrames(3);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("a bench's panel stays in place whatever its level's note says", (
