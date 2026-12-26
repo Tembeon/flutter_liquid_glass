@@ -293,6 +293,13 @@ final class GlassContinuityProbe(
             )) {
           continue;
         }
+        // A far step of a finger takes a fade that had set off to its end.
+        if (name == 'opacity' &&
+            to < from &&
+            frame.driven > _still &&
+            (was.was?.alpha ?? from) - from > 0.05) {
+          continue;
+        }
         // One of two draws of an object that was drawn once goes out of the
         // other.
         if (name == 'opacity' && to < from && was.copied) continue;
@@ -582,8 +589,16 @@ class _Frame(
           0,
           (sum, part) => sum + part.bounds.width * part.bounds.height,
         );
-        if ((all.width - whole.bounds.width).abs() > 12 ||
-            (all.height - whole.bounds.height).abs() > 12 ||
+        // As large as it was, or, where they fill it side by side, as it would
+        // be had it grown on.
+        final size = whole.bounds.size;
+        final last = whole.was?.bounds.size ?? size;
+        final tiles = (area / (all.width * all.height) - 1).abs() < 0.1;
+        bool asLarge(double now, double was, double before) =>
+            (now - was).abs() <= 12 ||
+            tiles && (now - 2 * was + before).abs() <= 12;
+        if (!asLarge(all.width, size.width, last.width) ||
+            !asLarge(all.height, size.height, last.height) ||
             area < 0.9 * whole.bounds.width * whole.bounds.height) {
           continue;
         }

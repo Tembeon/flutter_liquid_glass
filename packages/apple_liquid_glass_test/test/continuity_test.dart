@@ -407,6 +407,24 @@ void main() {
           if (gone) 'vanishes',
         ]);
       }
+      // All but its end: a field that folds away under the finger.
+      for (final (opacity, driven, named) in [
+        (0.85, 12.0, false),
+        (1.0, 12.0, true),
+        (0.85, 0.0, true),
+      ]) {
+        final probe = GlassContinuityProbe(tester);
+        for (final (i, at) in [1.0, 1.0, opacity, 0.02, 0.0, 0.0].indexed) {
+          await tester.pumpWidget(
+            _label(0, opacity: at),
+            duration: glassPumpStep,
+          );
+          probe.sample(driven: i > 1 ? driven : 0);
+        }
+        expect(probe.takeJumps().map((jump) => jump.value), [
+          if (named) 'opacity',
+        ]);
+      }
     },
   );
 
@@ -747,6 +765,37 @@ void main() {
     ];
     expect(await moving(apart: 0), isEmpty);
     expect(await moving(apart: 100), contains('appears'));
+    // Growing by 7 points a frame at one end and 4 at the other, into two that
+    // go on.
+    Future<Iterable<String>> growing({required double by}) async => [
+      for (final jump in await run(tester, [
+        for (final rect in const [
+          Rect.fromLTWH(71, 63, 60, 48),
+          Rect.fromLTWH(69.4, 62.8, 62.6, 48.4),
+          Rect.fromLTWH(65.2, 62.3, 69.8, 49.3),
+          Rect.fromLTWH(58.7, 61.6, 80.3, 50.7),
+        ])
+          boxes([('a', rect)]),
+        for (final (one, other) in const [
+          (
+            Rect.fromLTWH(50.9, 60.9, 75.1, 52.3),
+            Rect.fromLTWH(126, 60.9, 17.9, 52.3),
+          ),
+          (
+            Rect.fromLTWH(50.2, 60.9, 75.7, 52.2),
+            Rect.fromLTWH(126.1, 60.9, 18.7, 52.2),
+          ),
+          (
+            Rect.fromLTWH(48.3, 61, 77.4, 52),
+            Rect.fromLTWH(126.3, 61, 20.7, 52),
+          ),
+        ])
+          boxes([('b', one), ('c', other.shift(Offset(by, 0)))]),
+      ]))
+        jump.value,
+    ];
+    expect(await growing(by: 0), isEmpty);
+    expect(await growing(by: 80), contains('appears'));
     // On its way in, by 0.08 a frame, into two that go on.
     Future<Iterable<String>> fading({required double by}) async => [
       for (final jump in await run(tester, [
