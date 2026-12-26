@@ -1091,8 +1091,15 @@ final class ZoomPageMotion({
 
   /// How far the container's frame has come from the source toward the
   /// page: the mean of its width's and its height's share, 0
-  /// at the source and 1 at the page.
-  double get reach => followed(ZoomFrame.reach(rect, _source.size, _page.size));
+  /// at the source and 1 at the page ([ZoomFrame.reach]).
+  double get reach => followed(
+    ZoomFrame.reach(
+      rect,
+      _source.size,
+      _page.size,
+      course: _inPlace ? 1 : dimming,
+    ),
+  );
 
   /// The container's corner radius, from the source's to [displayRadius]
   /// by [reach].
