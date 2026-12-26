@@ -403,6 +403,56 @@ void main() {
     }
   });
 
+  testWidgets('a bare change after a rest slides the glass from where it '
+      'stands, however long the rest and whatever moved the island before '
+      'it', (tester) async {
+    final height = ValueNotifier<double>(44);
+    addTearDown(height.dispose);
+    for (final (rest, spring) in [
+      (
+        const Duration(milliseconds: 200),
+        GlassContainerVariant.standard.spring,
+      ),
+      (const Duration(seconds: 20), GlassContainerVariant.standard.spring),
+      (const Duration(seconds: 20), Spring.immediate),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      height.value = 44;
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            variant: GlassContainerVariant(spring: spring),
+            child: ValueListenableBuilder(
+              valueListenable: height,
+              builder: (context, height, _) => Align(
+                alignment: Alignment.topCenter,
+                child: GlassIsland(
+                  key: const ValueKey('grows'),
+                  id: 'grows',
+                  child: SizedBox(width: 200, height: height),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      withoutAnimation(() => height.value = 164);
+      await tester.pump(glassPumpStep);
+      expect(_drawnOf(tester, 'grows'), _boxOf(tester, 'grows'));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      height.value = 300;
+      await tester.pump(rest);
+      expect(
+        _drawnOf(tester, 'grows').height,
+        moreOrLessEquals(spring.isImmediate ? 300 : 164),
+        reason: '$rest, $spring',
+      );
+      await tester.pumpAndSettle();
+      expect(_drawnOf(tester, 'grows'), _boxOf(tester, 'grows'));
+    }
+  });
+
   testWidgets('a layout move its controller carries moves islands in flight, '
       'and their union, on their courses: none slides again', (tester) async {
     final controller = GlassContainerController();

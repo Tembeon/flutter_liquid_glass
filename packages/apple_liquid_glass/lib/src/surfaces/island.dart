@@ -946,7 +946,8 @@ typedef _Drawn = Map<_UnionSlot, Map<_GlassIslandState, Rect>>;
 /// laid out. So the first such frame slides the glass, and from the second on
 /// it goes along no faster than it can pick speed up ([along]) and slides the
 /// rest of the way: the glass of an animation hardly trails it, and that of a
-/// change is not in its new box at once.
+/// change is not in its new box at once. One that comes after a rest is a first
+/// frame again.
 @immutable
 final class const _Carry({
   required final double at,
@@ -962,9 +963,16 @@ final class const _Carry({
   static const double _atOnce = 400;
   static const double _doubles = 1 / 60;
 
+  // How long after a frame the next is still the one after it, however late: a
+  // container that nothing moves draws none, and what layout moves after such a
+  // rest is a change of its own. Longer than a frame an app drops, and shorter
+  // than two things a person does.
+  static const double _rests = 0.1;
+
   // How far of [step] the glass goes along in the frame at [t].
   double along(double step, double t) {
     final dt = t - at;
+    if (dt > _rests) return 0;
     final speed = math.max(_atOnce, this.speed * math.pow(2, dt / _doubles));
     return math.min(step, speed * dt);
   }
@@ -972,6 +980,10 @@ final class const _Carry({
   // The frame at [t] took the glass [distance] along.
   _Carry went(double distance, double t) =>
       t > at ? _Carry(at: t, speed: distance / (t - at)) : this;
+
+  // A change of its own moved the island in the frame at [t]: a layout that
+  // animates meanwhile goes on after it.
+  _Carry past(double t) => _Carry(at: t, speed: t - at > _rests ? 0 : speed);
 }
 
 /// What a frame left of a container's islands, as the next one finds it: a
@@ -3687,14 +3699,14 @@ class _GlassContainerState()
       _recordAfterFrame();
       final step = _farthest(was, laidOut);
       final last = frame.last.moving[island] ?? _Carry(at: now);
-      if (island._motion.flies) {
-        frame.moved[island] = last.went(step, now);
-        continue;
-      }
-      final went = changed ? 0.0 : last.along(step, now);
-      frame.moved[island] = changed
-          ? _Carry(at: now, speed: last.speed)
-          : last.went(went, now);
+      final flies = island._motion.flies;
+      final went = changed
+          ? 0.0
+          : flies
+          ? step
+          : last.along(step, now);
+      frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+      if (flies) continue;
       final along = Rect.lerp(was, laidOut, went / step)!;
       island._motion.resized(now, from: was.size, to: along.size);
       if (went == step) continue;
