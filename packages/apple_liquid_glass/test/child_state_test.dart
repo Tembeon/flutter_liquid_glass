@@ -384,6 +384,20 @@ final Map<String, Map<String, _Change>> _changes = {
       child: _child,
     ),
   },
+  'MotionContentTransition': {
+    'transition': ({required on}) => MotionContentTransition(
+      transition: on
+          ? const ContentTransition.scale()
+          : const ContentTransition.blurReplace(),
+      child: _child,
+    ),
+  },
+  'MotionDriven': {
+    'what its template returns': ({required on}) => MotionDriven(
+      template: () => Padding(padding: EdgeInsets.all(on ? 8 : 0)),
+      child: _child,
+    ),
+  },
   'MotionHapticScope': {
     'enabled': ({required on}) => MotionHapticScope(enabled: on, child: _child),
   },
@@ -624,6 +638,7 @@ final heldSplit = GlassSplitViewController();
 final heldRefresh = GlassRefreshController();
 final heldSelection = GlassListSelectionController<Object>();
 final heldNamespace = MotionNamespace();
+final heldParticipant = MatchedParticipant();
 const heldKeyframes = MotionKeyframes<MotionPose>(
   duration: 1,
   stops: [
@@ -704,6 +719,7 @@ const Map<String, String> _hosts = {
 };
 
 const Map<String, String> _given = {
+  'Matched.borderRadius': 'const BorderRadius.all(Radius.circular(8))',
   'MotionLayout.still': "{const ValueKey('a')}",
   'GlassFloatingTabBar.tabBar!':
       'const GlassTabBar(destinations: '

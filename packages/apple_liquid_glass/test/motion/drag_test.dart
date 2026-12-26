@@ -874,6 +874,55 @@ void main() {
     });
   }
 
+  for (final reduceMotion in [false, true]) {
+    testWidgets('a thing that goes into a tab its list is in, and stays in the '
+        'list, has its place there again and fades in from nothing'
+        '${reduceMotion ? ', under Reduce Motion' : ''}', (tester) async {
+      final state = await board(
+        tester,
+        around: (board) => MotionTraitsOverride(
+          reduceMotion: reduceMotion,
+          child: Column(
+            children: [
+              Expanded(child: board),
+              MotionDropTarget<String>(
+                onDrop: (_) {},
+                child: const SizedBox(
+                  height: 80,
+                  width: double.infinity,
+                  child: Text('tab'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final gesture = await liftThing(tester, find.text('b'));
+      await carryThing(tester, gesture, tester.getCenter(find.text('tab')));
+      await tester.pumpAndSettle(dragFrame);
+      final home = dragPlaces(tester).homes
+          .firstWhere((home) => home.item == 'b')
+          .box!;
+      expect(home.size.height, 0);
+
+      await gesture.up();
+      final seen = <double>[];
+      do {
+        await tester.pump(dragFrame);
+        if (home.size.height == 0 || home.away != null) continue;
+        seen.add(home.fadesIn?.value ?? 1);
+      } while (tester.binding.hasScheduledFrame);
+      expect(seen.first, lessThan(0.05));
+      for (var i = 1; i < seen.length; i++) {
+        expect(seen[i] - seen[i - 1], inInclusiveRange(0, 0.3), reason: '$i');
+      }
+      expect(seen.last, 1);
+      expect(state.columns['To do'], ['a', 'b', 'c']);
+      expect(_drawn(tester, 'b').center.dy, 90);
+      expectRest(tester);
+    });
+  }
+
   testWidgets('a finger plays the lift, each new place and the drop; a key '
       'plays nothing', (tester) async {
     final recorder = MotionHapticRecorder();
