@@ -350,20 +350,17 @@ final class GlassContinuityProbe(
           around = was.alpha / (last.time / 2);
           known = true;
         }
-        // What rides on content that scrolls, as a page on its way back into a
-        // photo there does, goes as the scroll does, which stands still for a
+        // A page on its way back into a photo rides on what the photo scrolls
+        // with, and is jolted as that is: Flutter's scroll stands still for a
         // frame as a finger lets go of it. The content itself is held.
-        for (final MapEntry(key: view, value: by) in frame.scrolled.entries) {
-          if (i > 3 || (step - by).abs() > 1) continue;
-          around = [
-            around,
-            for (final beside in [
-              last,
-              if (at >= 2) _frames[at - 2],
-              if (at + 1 < _frames.length) _frames[at + 1],
-            ])
-              (beside.scrolled[view] ?? 0) / math.max(beside.time, 1),
-          ].reduce(math.max);
+        if (i < 4 && item.name.contains('_ZoomBox')) {
+          for (final MapEntry(key: view, value: by) in frame.scrolled.entries) {
+            around = math.max(
+              around,
+              (by - (last.scrolled[view] ?? by)).abs() /
+                  math.max(frame.time, 1),
+            );
+          }
         }
         if (at >= 2) near(was.was, was, last.time);
         if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
@@ -512,7 +509,8 @@ class _Frame(
           // Another object may go on from where this one was: a body of glass
           // that leaves in a slot of its own as one comes in its place.
           if (made[i].apart(had[i]) < 8 + 0.05 * had[i].bounds.longestSide ||
-              !_takenOver(had[i], made[i], before)) {
+              !_takenOver(had[i], made[i], before) &&
+                  !_takesOver(made[i], last, now)) {
             made[i].follow(had[i]);
           }
         }
@@ -667,6 +665,23 @@ class _Frame(
                     (made.bounds.center - old.bounds.center))
                 .distance <
             1,
+  );
+
+  // Whether [made] goes on from where another object was that draws no more in
+  // [now], and not from where it was itself: the one that stays of two copies,
+  // which fades out as the other shows.
+  bool _takesOver(
+    _Item made,
+    _Frame last,
+    Map<(Object, String, Object?), List<_Item>> now,
+  ) => last.items.any(
+    (item) =>
+        item.owner != made.owner &&
+        item.kind == made.kind &&
+        item.text == made.text &&
+        made.likeIn(item) &&
+        made.apart(item) < 2 &&
+        !now.containsKey((item.owner, item.kind, item.picture)),
   );
 
   static void _pair(List<_Item> made, List<_Item> had, double within) {

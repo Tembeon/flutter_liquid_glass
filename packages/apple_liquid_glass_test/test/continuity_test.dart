@@ -26,6 +26,12 @@ class const _Bodies({required final Widget child}) extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+// Named as what draws a page on its way out of a photo or back.
+class const _ZoomBox({required final Widget child}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 // Named as what lights a row of a list up.
 class const GlassListRowBody({required final Widget child, super.key})
     extends StatelessWidget {
@@ -1202,6 +1208,47 @@ void main() {
   });
 
   testWidgets(
+    'leaves alone the copy that stays as the other one goes, and names '
+    'one that shows at once',
+    (tester) async {
+      Widget copies({required double stays, double? goes}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            for (final (key, opacity) in [('stays', stays), ('goes', goes)])
+              if (opacity != null)
+                Positioned(
+                  key: ValueKey(key),
+                  left: 40,
+                  top: 40,
+                  child: CustomPaint(
+                    painter: _Glyphs([(0, opacity)]),
+                    size: const Size.square(20),
+                  ),
+                ),
+          ],
+        ),
+      );
+      expect(
+        await run(tester, [
+          copies(stays: 0.02, goes: 0.93),
+          copies(stays: 0.01, goes: 0.94),
+          copies(stays: 0.95),
+          copies(stays: 0.96),
+          copies(stays: 0.97),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (final at in [0.02, 0.01, 0.95, 0.96, 0.97]) copies(stays: at),
+        ]),
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
     'leaves alone a line that a scroll takes past the edge as it sets '
     'off, and names one that is gone where it stood',
     (tester) async {
@@ -1239,8 +1286,8 @@ void main() {
   );
 
   testWidgets(
-    'leaves alone what rides on a scroll that stands for a frame as a '
-    'finger lets go, and names it where nothing scrolls',
+    'leaves alone a zoom that rides on a scroll that stands for a frame '
+    'as a finger lets go, and names it where the scroll does not',
     (tester) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
@@ -1252,7 +1299,10 @@ void main() {
               controller: scroll,
               children: const [SizedBox(height: 2000)],
             ),
-            Positioned(top: top, child: const Text('rides')),
+            Positioned(
+              top: top,
+              child: const _ZoomBox(child: Text('rides')),
+            ),
           ],
         ),
       );
@@ -1268,6 +1318,7 @@ void main() {
       }
 
       expect(await way([0, 6, 12, 12, 22, 24]), isEmpty);
+      expect(await way([0, 6, 12, 18, 24, 30]), isNotEmpty);
       expect(await way([0, 0, 0, 0, 0, 0]), isNotEmpty);
     },
   );
