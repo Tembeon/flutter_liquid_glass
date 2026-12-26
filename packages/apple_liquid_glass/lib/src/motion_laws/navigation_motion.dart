@@ -425,9 +425,7 @@ extension PageSlideMotionInternal on PageSlideMotion {
       _slideTo(t, from, 1);
       leaving._slide.snap(t, 0);
     }
-    leaving
-      .._held = false
-      ..changed();
+    leaving._gaveUp();
     return true;
   }
 }
@@ -625,6 +623,12 @@ final class PageSlideMotion({
     }
     if (_fades) _slide.snap(t, from);
     _slideTo(t, from, to);
+  }
+
+  // Another slide took over what this one had of the page: no finger has it.
+  void _gaveUp() {
+    _held = false;
+    changed();
   }
 
   void _slideTo(double t, double from, double to) {

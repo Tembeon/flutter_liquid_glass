@@ -29,7 +29,7 @@ void main() {
       .state<ScrollableState>(
         find
             .descendant(
-              of: find.byType(ListView),
+              of: find.byType(CustomScrollView),
               matching: find.byType(Scrollable),
             )
             .first,
@@ -94,7 +94,7 @@ void main() {
     expect(after(tester), 0);
     expect(find.bySemanticsLabel('To the end'), findsNothing);
 
-    await tester.drag(find.byType(ListView), const Offset(0, 300));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
     await tester.pump();
     await tester.settleMotion();
     final offset = after(tester);
