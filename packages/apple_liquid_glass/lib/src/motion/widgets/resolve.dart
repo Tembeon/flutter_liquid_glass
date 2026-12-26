@@ -390,9 +390,9 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       ], 'while resolving a layout motion');
       _view.flushLayout();
     }
-    for (final host in _hosts) {
-      guardMotion(host.didResolve, 'while ending the resolve phase');
-    }
+    notifyGuarded([
+      for (final host in _hosts) host.didResolve,
+    ], 'while ending the resolve phase');
     _view.flushCompositingBits();
   }
 }
