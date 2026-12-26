@@ -365,6 +365,9 @@ Windows and Linux, with fake glass on the web.
   and one of the same identity in the page, the full-screen page or the sheet
   that zooms out of it are one part, which goes with the zoom, under a finger
   too. `MatchedZoom` does it for a presentation of your own.
+- **A second build of a source:** `MotionCopy` around what a presentation of
+  your own draws a second time keeps the sources and identities in it where the
+  first one stands, as a context menu with a `previewBuilder` does.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

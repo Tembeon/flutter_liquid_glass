@@ -216,6 +216,30 @@ Widget build(BuildContext context) => GlassContextMenu(
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
 
+### Open a page from an item
+
+An item can open a page or a sheet that grows out of the same view. Put a `GlassZoomSource` in the child and hand its
+`source` to the route:
+
+```dart
+GlassContextMenu(
+  previewBuilder: (context) => const LakePreview(),
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Show Lake',
+      onPressed: () => Navigator.of(context).push(
+        GlassPageRoute<void>(source: source, builder: (_) => const LakePage()),
+      ),
+    ),
+  ],
+  child: GlassZoomSource(source: source, child: const LakeRow()),
+)
+```
+
+The page grows out of the lifted view. With a `previewBuilder` it grows out of the child in its place on the page, as
+the preview closes. For one that grows out of the preview, put a `GlassZoomSource` with the same `source` around what
+`previewBuilder` returns too. What iOS does here was not measured.
+
 ## Give a whole list one menu
 
 `GlassListContextMenu` goes around a list instead of a row. `menuBuilder` gets the ids of the rows
