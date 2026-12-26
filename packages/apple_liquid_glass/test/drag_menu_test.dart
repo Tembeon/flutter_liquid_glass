@@ -279,6 +279,16 @@ void main() {
     expect(chosen, ['c']);
   });
 
+  // Where row 3 stands in its swipe actions.
+  double swiped(WidgetTester tester) {
+    final row = find.text('row 3').first;
+    final actions = find.ancestor(
+      of: row,
+      matching: find.byType(GlassSwipeActions),
+    );
+    return tester.getTopLeft(row).dx - tester.getTopLeft(actions.first).dx;
+  }
+
   // How a finger goes, how many frames it rests first, and what it means.
   final ways = <String, (int, List<Offset>, String)>{
     'quick across': (0, List.filled(12, const Offset(-8, 0)), 'swipe'),
@@ -316,6 +326,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));
         await tester.settleMotion();
+        final at = swiped(tester);
         final finger = await tester.startGesture(
           tester.getCenter(find.text('row 3')) + const Offset(100, 0),
         );
@@ -327,7 +338,7 @@ void main() {
         expect(
           [
             if (held(tester) != null) 'lift',
-            if (find.text('Delete').evaluate().isNotEmpty) 'swipe',
+            if (swiped(tester) != at) 'swipe',
             if (scrolled(tester) != 0) 'scroll',
             if (find.text('Copy').evaluate().isNotEmpty) 'menu',
           ],

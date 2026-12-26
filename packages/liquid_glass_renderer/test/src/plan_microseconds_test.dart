@@ -55,13 +55,19 @@ Widget _page(int boundaries, ValueNotifier<double> at) => Directionality(
   ),
 );
 
+// How many bare walks of a page's layers a plan of it may take.
+const _budget = 24;
+
 // The fewest microseconds the view's planner takes a frame over a page of
 // [boundaries], the filter moving each frame, after frames that warm it up,
 // and the fewest a bare walk of the same layers takes, one walk after each of
 // those frames: every frame plans the same work, the fastest is the one no
 // other process on the machine slowed down, and a walk taken between the same
 // frames meets the same machine. Two hundred frames, as a busy machine slowed
-// each of forty in a row, while the compiler still worked on the plan's code.
+// each of forty in a row, while the compiler still worked on the plan's code,
+// and up to two thousand while the plan is over its [_budget], as a CI runner
+// had not compiled it by the end of two hundred: a plan that costs too much
+// stays over it however long it runs.
 Future<({int plan, int walk})> _planMicroseconds(
   WidgetTester tester,
   int boundaries,
@@ -75,7 +81,8 @@ Future<({int plan, int walk})> _planMicroseconds(
   final root = tester.binding.renderViews.single.debugLayer!;
   final plans = <int>[];
   final walks = <int>[];
-  for (var frame = 0; frame < 210; frame++) {
+  bool over() => plans.reduce(min) >= _budget * walks.reduce(min);
+  for (var frame = 0; frame < 210 || (frame < 2010 && over()); frame++) {
     final before = census.planMicroseconds;
     at.value = (frame % 7) * 0.5;
     await tester.pump();
@@ -156,13 +163,13 @@ void main() {
   // shared CI runner slows both alike: an M-series Mac plans this frame in
   // about seven walks (251 to 267 us against 38 to 41, 2026-12-14), where a
   // fixed quarter of a microsecond a layer failed once in a runner's 1870 us.
-  testWidgets('the composer plans a frame of 6000 layers in under 24 bare '
-      'walks of them', (tester) async {
+  testWidgets('the composer plans a frame of 6000 layers in under $_budget '
+      'bare walks of them', (tester) async {
     await _planMicroseconds(tester, 3000);
     final (:plan, :walk) = await _planMicroseconds(tester, 3000);
     expect(
       plan,
-      lessThan(24 * max(walk, 1)),
+      lessThan(_budget * max(walk, 1)),
       reason: 'planned in $plan us, walked in $walk us',
     );
   }, tags: 'composer');
