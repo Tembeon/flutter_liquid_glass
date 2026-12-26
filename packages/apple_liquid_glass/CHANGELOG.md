@@ -61,6 +61,13 @@ Windows and Linux, with fake glass on the web.
   `GlassLocalizations` itself have to give it.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
+- `PointerDownInput.contested` answers for the touch as it goes on, no longer
+  for its down alone, and what makes one passes `contestedAxes`, the axes along
+  which gestures around may still take the touch: `contestedAxes: () => {}` in
+  place of `contested: true`, for a hold, and `() => {Axis.vertical}` for a sheet.
+- A gesture of your own that has `contendsWithControls` and gives its touch up on
+  a move says for which in `Interaction.contendsAt`, or a control inside waits
+  until it has.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes

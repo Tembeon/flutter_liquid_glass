@@ -401,6 +401,24 @@ abstract class PointerLine<P extends InputTarget>() {
   /// Whether the line follows the touch of [pointer].
   bool follows(int pointer) => _touches.containsKey(pointer);
 
+  /// The axes along which [target] may still take the touch of [pointer] from
+  /// the controls inside it, or null once it may not: it never heard the touch
+  /// or gave it up, or does on the move being dispatched, which reaches the
+  /// controls first.
+  Set<Axis>? contest(InputTarget target, int pointer) {
+    final touch = _touches[pointer];
+    if (touch == null || !touch.competes(target)) return null;
+    return target.session.contest(pointer, _unheard(touch, target));
+  }
+
+  // The move being dispatched, which the pointer's route has not brought
+  // [target] yet.
+  PointerMoveInput? _unheard(_Touch<P> touch, InputTarget target) =>
+      switch (touch.routed) {
+        final PointerMoveInput move => target.local(move) as PointerMoveInput,
+        _ => null,
+      };
+
   /// Takes an event of a touch that came to no box, in global coordinates
   /// on a [screen] of that size: a down starts a touch the line follows
   /// outside the gesture arena, as one handed on through a [port], and the
@@ -565,7 +583,13 @@ abstract class PointerLine<P extends InputTarget>() {
       final box? => _scrollAxesUnder(box, position, kind),
       null => const {},
     },
-    contested: origin is! _Captured && ContestScope.of(context, listen: false),
+    contestedAxes: origin is _Captured
+        ? null
+        : () => mounted
+              ? ContestScope.contestAround(
+                  context,
+                )?.call(pointer, landing: !follows(pointer))
+              : null,
     waitsForGestureAround: origin is _Captured
         ? null
         : ContestScope.goesFirstAround(context),
@@ -813,9 +837,11 @@ abstract class PointerLine<P extends InputTarget>() {
   void _lost(int pointer) {
     final touch = _touches[pointer];
     if (touch == null || touch.member == null) return;
-    _leave(touch);
     final base = touch.base;
     final part = touch.part;
+    final toBase = base == null ? null : _unheard(touch, base);
+    final toPart = part == null ? null : _unheard(touch, part);
+    _leave(touch);
     touch.baseSeat?.competes = false;
     touch.partSeat?.competes = false;
     // Observers keep hearing a touch another gesture took.
@@ -823,6 +849,10 @@ abstract class PointerLine<P extends InputTarget>() {
     if (part != null && !part.session.observes(pointer)) touch.partSeat = null;
     if (touch.base == null && touch.part == null) _touches.remove(pointer);
     final time = clock.now;
+    // A hold whose finger strays on the move that a control inside took the
+    // touch on gave it up by itself.
+    if (toBase != null) base?.answer(base.session.concede(toBase));
+    if (toPart != null) part?.answer(part.session.concede(toPart));
     base?.answer(base.session.lost(time, pointer));
     part?.answer(part.session.lost(time, pointer));
   }

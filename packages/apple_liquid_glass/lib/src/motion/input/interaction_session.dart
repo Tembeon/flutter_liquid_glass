@@ -54,11 +54,12 @@ final class const SessionOutput({
 /// that a scroll takes while held back never reaches content; one already
 /// delivered is cancelled. When an interaction recognizes its gesture, the
 /// others are cancelled for the rest of the touch. Claims of content are
-/// ignored. A second pointer during a touch is rejected, unless an
-/// interaction takes several ([InputKind.pinch]), which alone hears it.
-/// Timed deliveries
-/// come due at [nextDue] and run in [advance], so scroll timing replays from
-/// recorded input.
+/// ignored, and those of a control wait while an interaction around the region
+/// contends with it ([PointerDownInput.contestedAxes]). A second pointer during
+/// a touch is rejected, unless an interaction takes several
+/// ([InputKind.pinch]), which alone hears it. Timed deliveries come due at
+/// [nextDue] and run in [advance], so scroll timing replays from recorded
+/// input.
 /// Observers ([InteractionRole.observer]) hear every pointer they accept
 /// at once, beside all of this, and are not cancelled when another gesture
 /// takes the touch.
@@ -119,6 +120,8 @@ final class InteractionSession(List<Interaction> interactions) {
   PointerDownInput? _down;
   PointerMoveInput? _latest;
   bool _claimed = false;
+  // The controls whose claims wait for the interactions around to give up.
+  final Set<Interaction> _waiting = {};
   bool _panLocked = false;
 
   // The fingers beside the touch of [_down], each with the interactions that
@@ -212,20 +215,10 @@ final class InteractionSession(List<Interaction> interactions) {
   SessionOutput _dragging(SessionOutput before, PointerMoveInput move) {
     final down = _down;
     if (down == null || _held.isEmpty) return before;
-    final travel = move.position - down.position;
-    bool dragsAlong(Axis axis) {
-      if (down.scrollAxes.contains(axis)) return false;
-      final (along, across) = switch (axis) {
-        Axis.horizontal => (travel.dx.abs(), travel.dy.abs()),
-        Axis.vertical => (travel.dy.abs(), travel.dx.abs()),
-      };
-      return along >= panHysteresis && along > across;
-    }
-
     var output = before;
     for (final interaction in _held.keys.toList()) {
       if (!_held.containsKey(interaction) ||
-          !interaction.dragAxes.any(dragsAlong)) {
+          !_drags(interaction, move, taken: down.scrollAxes)) {
         continue;
       }
       _held.remove(interaction);
@@ -233,6 +226,48 @@ final class InteractionSession(List<Interaction> interactions) {
         output,
         interaction,
         _hear(interaction, down.continued(time: move.time)),
+      );
+    }
+    return output;
+  }
+
+  // Whether the finger drags along an axis that [interaction] follows and
+  // nothing else takes it along.
+  bool _drags(
+    Interaction interaction,
+    PointerMoveInput move, {
+    required Set<Axis> taken,
+  }) {
+    final travel = move.position - _down!.position;
+    return interaction.dragAxes.any((axis) {
+      if (taken.contains(axis)) return false;
+      final (along, across) = switch (axis) {
+        Axis.horizontal => (travel.dx.abs(), travel.dy.abs()),
+        Axis.vertical => (travel.dy.abs(), travel.dx.abs()),
+      };
+      return along >= panHysteresis && along > across;
+    });
+  }
+
+  // Whether the claim of [control] holds the touch now.
+  bool _claims(Interaction control) {
+    final contested = _down?.contestedAxes;
+    if (contested == null) return true;
+    final move = _latest;
+    return move != null && _drags(control, move, taken: contested);
+  }
+
+  // The claims that waited hold the touch from the move on that leaves nothing
+  // around to take it.
+  SessionOutput _claimWaiting(SessionOutput before) {
+    var output = before;
+    for (final control in _waiting.toList()) {
+      if (_claimed) break;
+      if (_failed.contains(control) || _cancelled.contains(control)) continue;
+      output = _apply(
+        output,
+        control,
+        const InteractionUpdate(verdict: .claimed),
       );
     }
     return output;
@@ -333,16 +368,20 @@ final class InteractionSession(List<Interaction> interactions) {
         events: [...output.events, ...update.events],
       );
     }
-    final holds = switch (interaction.role) {
-      InteractionRole.gesture => true,
-      InteractionRole.control =>
-        !(_down?.contested ?? false) || update.recognizes,
-      InteractionRole.content || InteractionRole.observer => false,
-    };
     // One that takes several fingers takes each of them, whatever claimed the
     // first.
     final several = update.recognizes && interaction.takesSeveral;
-    final claim = holds && update.claims && (!_claimed || several);
+    final asks = update.claims && (!_claimed || several);
+    final claim =
+        asks &&
+        switch (interaction.role) {
+          InteractionRole.gesture => true,
+          InteractionRole.control => update.recognizes || _claims(interaction),
+          InteractionRole.content || InteractionRole.observer => false,
+        };
+    if (asks && !claim && interaction.role == InteractionRole.control) {
+      _waiting.add(interaction);
+    }
     if (claim) _claimed = true;
     final others = {
       ...output.others,
@@ -454,6 +493,7 @@ final class InteractionSession(List<Interaction> interactions) {
     _latest = null;
     _held.clear();
     _ended.clear();
+    _waiting.clear();
     if (_others.isEmpty) _cancelled.clear();
   }
 }
@@ -518,6 +558,51 @@ extension InteractionSessionInternal on InteractionSession {
     return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
   }
 
+  /// The axes along which the interactions that contend with the controls
+  /// inside the region ([Interaction.contendsWithControls]) still may take the
+  /// touch of [pointer] from them once it makes [move], which the session has
+  /// not heard yet: none for those that only hold it, and null once each has
+  /// given it up.
+  Set<Axis>? contest(int pointer, PointerMoveInput? move) {
+    final hearing = _down?.pointer == pointer ? _accepting : _others[pointer];
+    Set<Axis>? axes;
+    for (final interaction in hearing ?? const <Interaction>[]) {
+      if (!interaction.contendsWithControls ||
+          _failed.contains(interaction) ||
+          _cancelled.contains(interaction) ||
+          move != null && _givesUpAt(interaction, move)) {
+        continue;
+      }
+      (axes ??= {}).addAll(interaction.dragAxes);
+    }
+    return axes;
+  }
+
+  // One due by then is recognized first.
+  bool _givesUpAt(Interaction interaction, PointerMoveInput move) {
+    final due = interaction.nextDue;
+    return (due == null || due > move.time) && !interaction.contendsAt(move);
+  }
+
+  /// Hands [move], on which a control inside the region took the touch, to the
+  /// interactions that give it up there of themselves: they fail as they would
+  /// have on hearing it, before [lost] cancels the others.
+  SessionOutput concede(PointerMoveInput move) {
+    var output = SessionOutput.none;
+    if (_down?.pointer != move.pointer) return output;
+    for (final interaction in _accepting) {
+      if (!interaction.contendsWithControls ||
+          _held.containsKey(interaction) ||
+          _failed.contains(interaction) ||
+          _cancelled.contains(interaction) ||
+          !_givesUpAt(interaction, move)) {
+        continue;
+      }
+      output = _apply(output, interaction, _hear(interaction, move));
+    }
+    return output;
+  }
+
   /// Answers a stamped input for every interaction but the observers: what
   /// an input host hands on where the gesture arena's members hear the
   /// event.
@@ -545,6 +630,7 @@ extension InteractionSessionInternal on InteractionSession {
         _failed.clear();
         _cancelled.clear();
         _held.clear();
+        _waiting.clear();
         _claimed = false;
         _panLocked = false;
         _scrolledInside = input.isTrackpadPan
@@ -584,9 +670,11 @@ extension InteractionSessionInternal on InteractionSession {
         }
         if (_down?.pointer != input.pointer) return SessionOutput.none;
         _latest = input;
-        return _deliver(
-          _dragging(_lockPan(advance(input.time), input), input),
-          input,
+        return _claimWaiting(
+          _deliver(
+            _dragging(_lockPan(advance(input.time), input), input),
+            input,
+          ),
         );
       case PointerUpInput() || PointerCancelInput()
           when _others.containsKey((input as TouchInput).pointer):

@@ -190,14 +190,25 @@ abstract class InputTarget(
         states,
       );
 
-  /// Whether the touches of the controls inside the target start contested
-  /// ([PointerDownInput.contested]): a host around contends with them, or an
-  /// interaction of the target does.
-  ///
-  /// Read in a build, it makes [context] depend on the host around.
-  bool get contestsBelow =>
-      ContestScope.of(context) ||
-      _interactions.any((i) => i.contendsWithControls);
+  /// The axes along which the target, or a host around it, may still take the
+  /// touch of [pointer] from the controls inside it
+  /// ([PointerDownInput.contestedAxes]): a [TouchContest].
+  Set<Axis>? contest(int pointer, {required bool landing}) {
+    final own = landing ? _contends : line.contest(this, pointer);
+    final around = mounted
+        ? ContestScope.contestAround(context)?.call(pointer, landing: landing)
+        : null;
+    return own == null || around == null ? own ?? around : {...own, ...around};
+  }
+
+  Set<Axis>? get _contends {
+    Set<Axis>? axes;
+    for (final interaction in _interactions) {
+      if (!interaction.contendsWithControls) continue;
+      (axes ??= {}).addAll(interaction.dragAxes);
+    }
+    return axes;
+  }
 
   /// Whether an interaction of the target, or of a host around it, goes before
   /// the drags inside it now ([Interaction.goesBeforeDrags]).

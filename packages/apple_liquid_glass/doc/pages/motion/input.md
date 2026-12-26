@@ -188,6 +188,8 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A drag along the axis of a scroll view inside its region | The scroll view, where the finger lands on it. Beside it the drag starts at 10 points. A [`ScrollHandoffController`](motion/scroll#let-a-list-pull-what-holds-it) hands the finger back at the content's start. |
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
+| A switch or a slider inside a region with such a drag along the other axis | The control, once the finger has gone 10 points along it. A sheet that goes up and down leaves a slider to a finger that goes sideways. |
+| A control inside a hold with `contendsWithControls`, as in a context menu | The hold, if the finger rests until it is due. The control, once the finger drags it or strays from the hold, whatever scrolls or slides around them. |
 | A drag or a pinch that fills a page, and the page's swipe back | On the page's edge the swipe, unless the finger goes along the edge or a second one lands. Anywhere else the drag. An interaction with the `control` role keeps its finger on the edge too. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
 | A Flutter `GestureDetector` around a press | The press, because it claims the touch as soon as it hears it. |
@@ -351,7 +353,12 @@ next thing that happens without input, and `Interaction.advance` runs it. That i
 the finger lies still. `Interaction.pressed` and `Interaction.dragged` put the region in those states.
 A control that follows a finger along one axis names it in `Interaction.dragAxes`. Inside a scroll view
 that goes the other way, it then hears the touch after 10 points of travel and doesn't wait out the
-0.15 s.
+0.15 s. Inside a gesture that has `contendsWithControls` and doesn't go along that axis, its claim holds the
+touch after the same 10 points.
+
+A gesture of your own that takes the finger from the controls inside its region overrides
+`Interaction.contendsWithControls`. If it can give the finger up on a move, it says for which in
+`Interaction.contendsAt`, since the controls inside hear the move first.
 
 A gesture of your own that fills a page should leave the page's edge to the swipe back. Before it
 recognizes, it asks `PointerDownInput.waitsForGestureAround` of the down it was given, and waits while that

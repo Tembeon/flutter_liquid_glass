@@ -115,11 +115,26 @@ abstract base class Interaction({
   bool get dragged => false;
 
   /// Whether this interaction takes touches from the controls inside its
-  /// region: below it, a control's claims do not hold a touch
-  /// ([PointerDownInput.contested]), so this one can take the touch once the
-  /// finger travels, as a sheet's pan does from a button, unless the control
-  /// recognizes its gesture first.
+  /// region: below it, a control's claim waits
+  /// ([PointerDownInput.contestedAxes]), so this one can take the touch once
+  /// the finger travels, as a sheet's pan does from a button, or rests, as a
+  /// context menu's hold does, unless the control recognizes its gesture first.
+  ///
+  /// It contends along its [dragAxes]: a finger that drags a control along
+  /// another axis is the control's, as a sheet that goes up and down leaves a
+  /// segmented control its lens.
   bool get contendsWithControls => false;
+
+  /// Whether this interaction still contends for the touch it follows once the
+  /// finger makes [move]; by default as long as it [contendsWithControls].
+  ///
+  /// The controls below ask before they hear the move themselves, and one that
+  /// has claimed the touch holds it from the first move on that leaves nothing
+  /// around it to contend. So an interaction that gives the touch up on a move
+  /// ([InteractionUpdate.fails]) says so here, as a `LongPressInteraction` does
+  /// of a finger that strays: a swipe around it would otherwise take the touch
+  /// on that very move.
+  bool contendsAt(PointerMoveInput move) => contendsWithControls;
 
   /// Whether this interaction, before it has recognized its gesture, goes
   /// before the drags inside its region in the touch it follows now: a

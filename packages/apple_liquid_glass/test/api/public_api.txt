@@ -8587,6 +8587,7 @@ abstract base class Interaction
   Interaction({InteractionRole role = ...})
   bool accepts(PointerDownInput down)
   InteractionUpdate advance(double time)
+  bool contendsAt(PointerMoveInput move)
   bool get contendsWithControls
   Set<Axis> get dragAxes
   bool get dragged
@@ -8785,7 +8786,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsWithControls, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9541,7 +9542,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
-    bool contested = ...,
+    Set<Axis>? Function()? contestedAxes,
     bool Function()? waitsForGestureAround,
     DeviceGestureSettings? gestureSettings,
     TextDirection textDirection = ...,
@@ -9549,7 +9550,8 @@ final class PointerDownInput extends TouchInput
   double get arenaSlop
   final int buttons
   final double contactTime
-  final bool contested
+  bool get contested
+  Set<Axis>? get contestedAxes
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   Set<Axis> get innerScrollAxes

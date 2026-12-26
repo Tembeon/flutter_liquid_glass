@@ -147,7 +147,8 @@ keeps to the way it set out, so a list scrolls at once under a sideways drag, an
 
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
-The button still shows its press and still takes a short tap.
+The button still shows its press and still takes a short tap. A slider or a switch keeps a finger that drags it
+along an axis the card doesn't go.
 
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `axis`: `Axis?`. The axis the drag follows, or null for any direction.
@@ -515,7 +516,7 @@ no long press, so offer what the hold does a second way.
 - `duration`: `double`, by default `0.5`. How long the press is held, from contact, in seconds.
 - `allowableMovement`: `TravelLimit`, by default `const TravelLimit.distance(10)`. How far the finger may travel from where it touched down before the press fails.
 - `armAfter`: `double?`. When the press arms, in seconds from contact, or null for a press without that stage.
-- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims do not hold a touch below it, so the press holds it once it arms or is recognized, unless a control recognizes its gesture first.
+- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims wait below it, so the press holds the touch once it arms or is recognized, unless a control recognizes its gesture first, the finger drags the control, or it travels beyond `allowableMovement`.
 - `onArmed`: `void Function(double t)?`. Called when the press arms, at its due time: `armAfter` after contact.
 - `onStart`: `void Function(double t)?`. Called when the press is recognized: at its due time, `duration` after contact, or at the release of an armed press.
 - `onCommit`: `void Function(double t)?`. Called on the release after the press was recognized, also when the release recognized it.

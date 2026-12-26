@@ -472,7 +472,7 @@ class _InputRegionState() extends State<InputRegion> {
       skipTraversal: widget.focusNode == null ? target.skipsTraversal : null,
       onFocusChange: _focusChanged,
       child: ContestScope(
-        contested: target.contestsBelow,
+        contest: target.contest,
         goesFirst: target.goesFirst,
         child: widget.child,
       ),

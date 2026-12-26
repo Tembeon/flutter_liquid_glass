@@ -32,6 +32,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
       a.contendsWithControls || b.contendsWithControls;
 
   @override
+  bool contendsAt(PointerMoveInput move) =>
+      !_aFailed && a.contendsAt(move) || b.contendsAt(move);
+
+  @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
 
   @override
@@ -185,6 +189,11 @@ final class _Sequenced(final Interaction a, final Interaction b)
   @override
   bool get contendsWithControls =>
       a.contendsWithControls || b.contendsWithControls;
+
+  @override
+  bool contendsAt(PointerMoveInput move) => _handedOn || !a.contendsWithControls
+      ? contendsWithControls
+      : a.contendsAt(move);
 
   @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
