@@ -258,8 +258,8 @@ class RenderSoftEdge(var LiquidGlassFrostBand _band, var double _ratio)
 }
 ```
 
-A band is an effect of the layer and not of the widget, because someone has to paint its fade. The
-render object above does all of it:
+A band is an effect of the layer and not of the widget, because someone has to paint its fade. Both are in
+`rendering.dart`. The render object above does all of it:
 
 1. It mixes in `LiquidGlassBackdropFilterHost` and returns its layer from
    `LiquidGlassBackdropFilterHost.backdropFilterLayer`. Without the mixin nothing plans
