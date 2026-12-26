@@ -35,6 +35,7 @@ platforms:
   linux:
 
 dependencies:
+  crypto: ^3.0.6
   flutter:
     sdk: flutter
   flutter_gpu:

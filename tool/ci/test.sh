@@ -2,10 +2,12 @@
 # Tests the package in the working directory: `flutter test` with Impeller, Flutter GPU and the
 # arguments given.
 #
-# With TEST_SHARD, such as 2/3, it runs that shard of the package's test files: every third, from
-# the second on, in the order of their paths, so the files of a folder, which cost alike, are
-# spread over the shards. (`flutter test --total-shards` cuts the tests of each file instead, and
-# every shard compiles and loads every file.)
+# With TEST_FILES it tests those files of the package, one a line, and starts them in that order
+# (test_job.sh). By hand, TEST_SHARD, such as 2/3, takes every third from the second on, for a
+# package too long to test in one go. (`flutter test --total-shards` cuts the tests of each file
+# instead, and every shard compiles and loads every file.)
+#
+# With TEST_RESULTS, a folder, it leaves a report there for bin/report.dart.
 #
 # On GitHub it reports as `expanded` does, which names the failed tests in the last lines of the
 # log; the reporter `flutter test` takes there ends on their count alone, after every test that
@@ -14,17 +16,27 @@
 # of 180 to 202, and no less with four at once. Coverage keeps to two, for the memory it takes.
 set -euo pipefail
 
-on_github=()
+options=()
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
-  on_github+=(--reporter=expanded)
+  options+=(--reporter=expanded)
   cores=$(getconf _NPROCESSORS_ONLN)
   if [ "$(uname)" = Linux ] && ((cores > 2)) && [[ " $* " != *" --coverage "* ]]; then
-    on_github+=(--concurrency=$((cores - 1)))
+    options+=(--concurrency=$((cores - 1)))
   fi
 fi
 
+if [ -n "${TEST_RESULTS:-}" ]; then
+  mkdir -p "$TEST_RESULTS"
+  package=${PWD#"${MELOS_ROOT_PATH:?}/"}
+  options+=("--file-reporter=json:$TEST_RESULTS/${package//\//%2F}.json")
+fi
+
 files=()
-if [ -n "${TEST_SHARD:-}" ]; then
+if [ -n "${TEST_FILES:-}" ]; then
+  while IFS= read -r file; do
+    files+=("$file")
+  done <<<"$TEST_FILES"
+elif [ -n "${TEST_SHARD:-}" ]; then
   if ! [[ $TEST_SHARD =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] ||
     ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
     echo "TEST_SHARD is \"$TEST_SHARD\", which names no shard of a count, such as 2/3." >&2
@@ -43,4 +55,4 @@ if [ -n "${TEST_SHARD:-}" ]; then
 fi
 
 exec flutter test --enable-impeller --enable-flutter-gpu \
-  ${on_github[@]+"${on_github[@]}"} "$@" ${files[@]+"${files[@]}"}
+  ${options[@]+"${options[@]}"} "$@" ${files[@]+"${files[@]}"}

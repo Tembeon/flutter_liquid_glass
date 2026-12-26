@@ -989,6 +989,7 @@ final Map<String, ChangedControl> changedControls = {
       'leadingSupplementsBackButton',
       'previousPageTitle',
       'backButtonDisplayMode',
+      'backButtonTooltip',
     },
   ),
   'GlassNavigationBar, a large title': ChangedControl(
