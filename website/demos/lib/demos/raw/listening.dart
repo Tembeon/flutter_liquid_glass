@@ -45,7 +45,9 @@ class _LevelState() extends State<Level> {
               painter: _Bars(
                 details.thumb,
                 color: GlassDynamicColor.resolve(GlassColors.label, context),
-                onPaint: () => _painted.value++,
+                onPaint: () {
+                  if (mounted) _painted.value++;
+                },
               ),
             ),
           ),
