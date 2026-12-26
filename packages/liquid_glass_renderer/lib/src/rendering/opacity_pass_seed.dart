@@ -132,7 +132,8 @@ class OpacityPassSeed {
 /// The layer around a glass's layers that seeds a fractional opacity pass
 /// ([OpacityPassSeed]) and, while the glass reads its backdrop, adds the
 /// shaped clips above it again around all the glass draws ([HeldClip]): its
-/// read, and what it draws after the read restarts the pass.
+/// read, and what it draws after the read restarts the pass. A
+/// [HeldClipsLayer] does around what others draw after it.
 @internal
 class OpacitySeedLayer extends BackdropFilterLayer {
   /// Creates a seed that reads the backdrop [rig] reads.
@@ -194,6 +195,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
       _held = held;
       markNeedsAddToScene();
     }
+    HeldClipsLayer.standAfter(this, held);
     super.updateSubtreeNeedsAddToScene();
   }
 
