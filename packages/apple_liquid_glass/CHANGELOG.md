@@ -89,6 +89,10 @@ Windows and Linux, with fake glass on the web.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
+- Collapsed, the button back to the primary column on the first page of a
+  `Navigator` in the secondary one is that page's back button, with its name and
+  its hint, and `automaticallyImplyLeading: false` hides it. It still stands
+  beside the page's own `leading`.
 - `WiggleSymbolEffect` takes a `direction`, a `WiggleDirection`, in place of
   `horizontal`, which `dart fix` turns into one where it is `true` or `false`.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where

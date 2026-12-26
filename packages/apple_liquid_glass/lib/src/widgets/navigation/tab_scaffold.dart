@@ -491,10 +491,10 @@ class const _RouteBack({
     final outer = GlassBarSupplement.maybeOf(context);
     final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return GlassBarSupplement(
-      leading: outer?.leading,
       trailing: outer?.trailing,
       beforeBack: outer?.beforeBack,
       back: pushed ? onLeave : outer?.back,
+      backStays: outer?.backStays ?? false,
       child: child,
     );
   }
