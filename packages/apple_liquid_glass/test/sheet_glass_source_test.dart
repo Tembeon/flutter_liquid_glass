@@ -193,6 +193,7 @@ void _cases() {
     MenuFusion.debugPrefetch = true;
     addTearDown(() {
       MenuFusion.debugPrefetch = null;
+      MenuFusion.debugReset();
       FusionWorker.reset();
     });
     GlassTestWindows.iPhone.apply(tester);
@@ -218,9 +219,11 @@ void _cases() {
       await open(page, link);
       for (var i = 0; i < 40; i++) {
         await tester.pump(glassPumpStep);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
+        await tester.runAsync(() async {
+          while (!FusionWorker.debugIsIdle) {
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+          }
+        });
       }
       return (
         served: MenuFusion.debugServedAhead - served,
@@ -231,19 +234,25 @@ void _cases() {
     final still = await fusions((page, link) async {
       _show(page, link);
     });
-    final tapped = await fusions((page, link) async {
-      final finger = await tester.startGesture(_button.center);
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
-      await finger.up();
-    });
     expect(still.served, greaterThan(20), reason: '$still');
-    expect(
-      tapped.served,
-      greaterThanOrEqualTo(still.served - 4),
-      reason: '$tapped after a tap, $still without one',
-    );
+    for (final (held, roll) in const [
+      (0, Offset.zero),
+      (1, Offset.zero),
+      (3, Offset(1.5, -1)),
+      (12, Offset.zero),
+      (12, Offset(-2, 1)),
+    ]) {
+      final tapped = await fusions((page, link) async {
+        final finger = await tester.startGesture(_button.center);
+        for (var i = 0; i < held; i++) {
+          await tester.pump(glassPumpStep);
+        }
+        await finger.moveBy(roll);
+        await finger.up();
+      });
+      expect(tapped.here, 0, reason: '$tapped after $held frames and $roll');
+      expect(tapped.served, greaterThan(20), reason: '$tapped');
+    }
   });
 
   testWidgets('a sheet dragged down from its large detent shrinks into the '

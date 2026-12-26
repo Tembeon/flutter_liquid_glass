@@ -126,6 +126,24 @@ ValueListenableBuilder<LiquidGlassSupport>(
 - `gles`: Impeller's OpenGL ES fallback on an Android device without a usable Vulkan driver. Full glass costs more frame time there than on Vulkan, and such devices usually have little to spare.
 - `appleBeforeA13`: An Apple GPU before the A13.
 
+That is what the device can do. Which renderer draws at a place also depends on the policy and on the
+system's wish for less, and `GlassRendererScope.pickOf` puts them together:
+
+```dart
+class FeedCaption extends StatelessWidget {
+  const FeedCaption({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      GlassRendererScope.pickOf(context) is LiquidGlassRenderer
+      ? const Text('Liquid glass')
+      : const Text('Simple glass');
+}
+```
+
+The widget that asks builds again when the answer may have changed. `pickOf` names the renderer and not
+what comes out of it: a `LiquidGlassRenderer` still draws fake glass while its shaders load.
+
 ## Name one yourself
 
 Give the scope a renderer to take the choice away:
@@ -179,8 +197,9 @@ Widget build(BuildContext context) => GlassRendererScope(
 much glass for its worth, such as a grid of cards that scrolls, and leave the bars above it liquid.
 A sheet or a menu shown from that part uses its renderer too.
 
-`GlassRendererScope.of` gives you the renderer at a place. With no scope at all it is the flat one,
-which is why a control tested by itself draws flat.
+`GlassRendererScope.of` gives you the renderer that was set for a place, an adaptive one as itself;
+[`pickOf`](#what-this-device-can-do) gives you the one it picked. With no scope at all both are the flat
+one, which is why a control tested by itself draws flat.
 
 - `renderer`: `GlassRenderer`. The renderer of the glass below.
 - `child`: `Widget`. The widget below this widget in the tree.

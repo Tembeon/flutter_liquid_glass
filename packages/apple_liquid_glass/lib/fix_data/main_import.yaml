@@ -85,17 +85,6 @@ transforms:
     date: 2026-12-24
     element:
       uris: ['apple_liquid_glass.dart']
-      class: 'GlassDateBounds'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassDateBounds'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
       typedef: 'GlassDatePickerArrowBuilder'
     changes:
       - kind: 'replacedBy'
@@ -217,17 +206,6 @@ transforms:
     date: 2026-12-24
     element:
       uris: ['apple_liquid_glass.dart']
-      enum: 'GlassKeyboardPhase'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['foundation.dart']
-          enum: 'GlassKeyboardPhase'
-
-  - title: "Import 'foundation.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
       class: 'GlassKeyboardReader'
     changes:
       - kind: 'replacedBy'
@@ -267,17 +245,6 @@ transforms:
         newElement:
           uris: ['liquid.dart']
           class: 'GlassLensContentLaw'
-
-  - title: "Import 'foundation.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      enum: 'GlassLensKind'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['foundation.dart']
-          enum: 'GlassLensKind'
 
   - title: "Import 'liquid.dart'"
     date: 2026-12-24
@@ -360,17 +327,6 @@ transforms:
     date: 2026-12-24
     element:
       uris: ['apple_liquid_glass.dart']
-      class: 'GlassPageControlPose'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassPageControlPose'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
       class: 'GlassPickerCylinder'
     changes:
       - kind: 'replacedBy'
@@ -410,17 +366,6 @@ transforms:
         newElement:
           uris: ['raw.dart']
           typedef: 'GlassRefreshCallback'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassRefreshSpin'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassRefreshSpin'
 
   - title: "Import 'surfaces.dart'"
     date: 2026-12-24
@@ -481,56 +426,12 @@ transforms:
     date: 2026-12-24
     element:
       uris: ['apple_liquid_glass.dart']
-      typedef: 'GlassSectionIndexBuilder'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          typedef: 'GlassSectionIndexBuilder'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassSectionIndexDetails'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassSectionIndexDetails'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
       class: 'GlassSectionIndexMetrics'
     changes:
       - kind: 'replacedBy'
         newElement:
           uris: ['raw.dart']
           class: 'GlassSectionIndexMetrics'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      typedef: 'GlassSectionIndexTitleBuilder'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          typedef: 'GlassSectionIndexTitleBuilder'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassSectionIndexTitleDetails'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'GlassSectionIndexTitleDetails'
 
   - title: "Import 'raw.dart'"
     date: 2026-12-24
@@ -740,17 +641,6 @@ transforms:
         newElement:
           uris: ['raw.dart']
           typedef: 'GlassTextLoupeBuilder'
-
-  - title: "Import 'foundation.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'GlassTextMeasure'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['foundation.dart']
-          class: 'GlassTextMeasure'
 
   - title: "Import 'foundation.dart'"
     date: 2026-12-24
@@ -993,17 +883,6 @@ transforms:
         newElement:
           uris: ['raw.dart']
           class: 'PopoverMotion'
-
-  - title: "Import 'raw.dart'"
-    date: 2026-12-24
-    element:
-      uris: ['apple_liquid_glass.dart']
-      class: 'PopoverShape'
-    changes:
-      - kind: 'replacedBy'
-        newElement:
-          uris: ['raw.dart']
-          class: 'PopoverShape'
 
   - title: "Import 'motion.dart'"
     date: 2026-12-24
