@@ -324,12 +324,15 @@ final class _SheetTouch(final _SheetFingers fingers) extends Interaction {
 // A touch that lands on the page above the sheet, heard through the
 // sheet's capture: it picks the sheet up once the finger crosses the
 // sheet's top edge, from where the top follows the finger and lets go as a
-// drag on the sheet does.
+// drag on the sheet does. An edge that comes over the finger, as that of a
+// sheet still coming in, picks nothing up.
 final class _ExteriorPan(final _SheetFingers fingers) extends Interaction {
   this : super(role: InteractionRole.observer);
 
   int? _pointer;
   bool _picked = false;
+  // Where the finger was before the event.
+  double _from = 0;
 
   @override
   InteractionUpdate handle(InteractionInput input) {
@@ -338,13 +341,16 @@ final class _ExteriorPan(final _SheetFingers fingers) extends Interaction {
         if (_pointer == null && fingers._mayPickUpFrom(globalPosition)) {
           _pointer = pointer;
           _picked = false;
+          _from = globalPosition.dy;
         }
       case PointerMoveInput(:final pointer, :final time, :final globalPosition)
           when pointer == _pointer:
         if (!_picked) {
           final top = fingers._drawnTop;
+          final from = _from;
+          _from = globalPosition.dy;
           if (top == null || globalPosition.dy < top) break;
-          _picked = fingers._pickUp(time, top, globalPosition.dy);
+          _picked = from < top && fingers._pickUp(time, top, globalPosition.dy);
           if (!_picked) _pointer = null;
         } else {
           fingers._drag(_SheetPull.exterior, time, globalPosition.dy);

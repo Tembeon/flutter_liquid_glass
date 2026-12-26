@@ -966,6 +966,41 @@ void main() {
     );
   }
 
+  testWidgets('a sheet comes in past a finger that rests on the page', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    unawaited(
+      showGlassSheet<void>(
+        context: page,
+        detents: const [GlassSheetDetent.medium],
+        builder: (_) => const Center(child: Text('sheet')),
+      ),
+    );
+    await _frames(tester, probe, 1);
+    final finger = await tester.startGesture(const Offset(300, 830));
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(Offset.zero);
+      await _frames(tester, probe, 1);
+    }
+    await finger.up();
+    await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+    expect(find.text('sheet'), findsOneWidget);
+  });
+
   testWidgets("a bar's capsule that goes back into the one it came out of "
       'shrinks from the swell it still has', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
