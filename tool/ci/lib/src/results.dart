@@ -1,0 +1,85 @@
+import 'dart:convert';
+
+/// A test that failed, and what it said.
+class const Failure(final String file, final String test, final String error);
+
+/// What a run of `flutter test --file-reporter=json:` tells.
+class Results {
+  /// Reads the [lines] of a report on the package in the folder [path].
+  factory Results.read(Iterable<String> lines, {required String path}) {
+    final results = Results._();
+    final suites = <int, String>{};
+    final tests = <int, ({String name, String file, int start, int groups})>{};
+    final errors = <int, StringBuffer>{};
+    for (final line in lines) {
+      if (!line.startsWith('{')) continue;
+      final event = jsonDecode(line) as Map<String, Object?>;
+      switch (event) {
+        case {
+          'type': 'suite',
+          'suite': {'id': final int id, 'path': final String file},
+        }:
+          final at = file.indexOf('/$path/');
+          suites[id] = at < 0 ? '$path/$file' : file.substring(at + 1);
+        case {
+          'type': 'testStart',
+          'time': final int time,
+          'test': {
+            'id': final int id,
+            'name': final String name,
+            'suiteID': final int suite,
+            'groupIDs': final List<Object?> groups,
+          },
+        }:
+          tests[id] = (
+            name: name,
+            file: suites[suite] ?? '',
+            start: time,
+            groups: groups.length,
+          );
+        case {
+          'type': 'error',
+          'testID': final int id,
+          'error': final String error,
+        }:
+          (errors[id] ??= StringBuffer()).writeln(error.trimRight());
+        case {
+          'type': 'testDone',
+          'testID': final int id,
+          'time': final int time,
+          'result': final String result,
+          'skipped': final bool skipped,
+        }:
+          final test = tests.remove(id)!;
+          final seconds = (time - test.start) / 1000;
+          results.seconds.update(
+            test.file,
+            (all) => all + seconds,
+            ifAbsent: () => seconds,
+          );
+          // The runner opens a file as a test of no group.
+          if (test.groups > 0) skipped ? results.skipped++ : results.ran++;
+          if (result != 'success') {
+            results.failures.add(
+              Failure(test.file, test.name, '${errors[id] ?? result}'),
+            );
+          }
+      }
+    }
+    for (final test in tests.values) {
+      results.failures.add(
+        Failure(test.file, test.name, 'The run ended before the test did.'),
+      );
+    }
+    return results;
+  }
+
+  Results._();
+
+  /// How long each file took by itself, by its path from the root.
+  final Map<String, double> seconds = {};
+
+  final List<Failure> failures = [];
+  int ran = 0;
+  int skipped = 0;
+}

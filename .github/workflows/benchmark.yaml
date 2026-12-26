@@ -9,62 +9,16 @@ on:
   pull_request:
     branches:
       - main
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+      - beta
+    types: [labeled, synchronize, reopened]
     paths:
       - 'packages/liquid_glass_renderer/**'
 
-# CI covers Metal only; Pixel/Android benchmark runs are manual.
+# By hand, and on a PR while it carries the `performance` label: a run holds
+# one of the few macOS 27 runners. That the benchmark still runs, full.yaml
+# checks every night. CI covers Metal only; Pixel/Android benchmark runs are
+# manual.
 jobs:
-  benchmark-smoke:
-    if: >-
-      github.event_name == 'pull_request' &&
-      !contains(github.event.pull_request.labels.*.name, 'performance')
-    name: Run Benchmark Sanity Check
-    runs-on: xcode-27
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - name: 📚 Checkout
-        uses: actions/checkout@v4
-
-      - name: 🐦 Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Enable macOS desktop support
-        run: |
-          flutter config --enable-macos-desktop
-          flutter config --no-enable-swift-package-manager
-
-      - name: 🔧 Get dependencies
-        working-directory: packages/liquid_glass_renderer/example
-        run: flutter pub get
-
-      - name: 🏃 Run compact benchmark
-        working-directory: packages/liquid_glass_renderer/example
-        env:
-          LIQUID_GLASS_BENCHMARK_CAPTURE_NATIVE_TRACE: 'false'
-          LIQUID_GLASS_BENCHMARK_ENFORCE: 'false'
-          LIQUID_GLASS_BENCHMARK_MEASURE_SECONDS: '2'
-          LIQUID_GLASS_BENCHMARK_REPETITIONS: '1'
-          LIQUID_GLASS_BENCHMARK_SCENARIOS: >-
-            staticSingle grouped4Motion independent4Motion fakeStatic
-          LIQUID_GLASS_BENCHMARK_WARMUP_SECONDS: '1'
-        run: |
-          chmod +x tool/benchmark.sh
-          ./tool/benchmark.sh
-
-      - name: 📤 Upload benchmark artifacts
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: benchmark-smoke-${{ github.run_id }}
-          path: packages/liquid_glass_renderer/example/build/benchmark/
-          retention-days: 7
-
   benchmark:
     if: >-
       github.event_name == 'workflow_dispatch' ||
