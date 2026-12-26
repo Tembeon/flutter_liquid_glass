@@ -19,7 +19,7 @@ import 'package:flutter/foundation.dart';
 /// final gone = _carry.along(to - from, t);
 /// _carry = _carry.went(gone, t);
 /// _place.shift(from, from + gone);
-/// if (from + gone != to) _place.animate(t, to);
+/// if (from + gone != to) _place.retarget(t, to);
 /// ```
 ///
 /// `MotionSize` goes along with its child by it.
