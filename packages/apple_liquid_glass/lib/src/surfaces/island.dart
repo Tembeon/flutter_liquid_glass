@@ -4801,6 +4801,9 @@ class const GlassIsland._({
 
   /// Drives the island's press from outside and reads where its body
   /// stands, or null for the island's own.
+  ///
+  /// The press of a body with a [frame] of its own is in that frame: the
+  /// controller only reads such an island.
   final GlassIslandController? controller,
 
   /// The body as its owner moves it, in the island's box, or null for a body
@@ -4874,6 +4877,11 @@ class const GlassIsland._({
   ///   child: const Icon(CupertinoIcons.square_pencil),
   /// )
   /// ```
+  ///
+  /// While the island comes, goes or slides, its glass is not where [frame] has
+  /// it: a panel that takes the [id] of a bar's line grows from that line into
+  /// its own frame. [GlassIslandController.frame] of [controller] is the glass
+  /// as it is drawn, for what rides it all the way.
   const GlassIsland.live({
     required MotionSelection<GlassFrame> frame,
     required Widget child,
@@ -4883,6 +4891,7 @@ class const GlassIsland._({
     Glass glass = const Glass.regular(),
     ValueListenable<Set<WidgetState>>? statesListenable,
     bool carriesChild = true,
+    GlassIslandController? controller,
     GlassIslandTransition transition = GlassIslandTransition.matched,
     Key? key,
   }) : this._(
@@ -4894,6 +4903,7 @@ class const GlassIsland._({
          glass: glass,
          statesListenable: statesListenable,
          carriesChild: carriesChild,
+         controller: controller,
          transition: transition,
          key: key,
        );
@@ -5193,8 +5203,11 @@ class _GlassIslandState() extends State<GlassIsland> {
     _liftBy(null, box: Size.zero);
   }
 
-  _BodyPress get _bodyPress =>
-      _container?._drawingUnion(this)?.press ?? _ownPress;
+  // The press of the body the island draws, or null where the body's owner
+  // moves it with its press.
+  _BodyPress? get _bodyPress => widget.frame != null
+      ? null
+      : _container?._drawingUnion(this)?.press ?? _ownPress;
 
   // From the screen into the island's box, and the box's size.
   (Matrix4, Size)? _place() {
@@ -6019,6 +6032,9 @@ final class GlassIslandController() {
   /// follows one pointer at a time, whichever region it came through: a
   /// second finger is not heard until the first lifts, as one region hears
   /// one ([FollowInteraction]).
+  ///
+  /// A touch moves nothing on an island with a frame of its own
+  /// ([GlassIsland.live]), whose owner has the press in that frame.
   PointerFollower get press => _press;
 
   /// Where the body the island draws stands now, in global coordinates, as

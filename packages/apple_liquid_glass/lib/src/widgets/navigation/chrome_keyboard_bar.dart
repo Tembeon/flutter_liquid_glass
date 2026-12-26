@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -158,7 +159,10 @@ class const GlassKeyboardBar({
           data: media.removePadding(removeTop: true, removeBottom: true),
           height: 0,
           restHeight: 0,
-          child: TextFieldTapRegion(child: bar),
+          child: ClearOfToasts(
+            edge: AxisDirection.down,
+            child: TextFieldTapRegion(child: bar),
+          ),
         ),
       ),
       content: (context, room) => clearOfBar(
