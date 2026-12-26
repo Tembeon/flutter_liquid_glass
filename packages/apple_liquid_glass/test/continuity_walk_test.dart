@@ -554,7 +554,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         }
         // No hand takes a page back within a frame or two of asking for it.
         if (RegExp(
-          '^(push|pop|pages .*|no pages|secondary|primary|'
+          r'^(push|open \d+|pop|pages .*|no pages|secondary|primary|'
           r'hide primary)$',
         ).hasMatch(name)) {
           if (probe.frame - turnedAt < 3) uncut = probe.frame + 4;
