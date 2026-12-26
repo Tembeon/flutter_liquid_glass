@@ -16,10 +16,17 @@ enum GlassSheetSizing() {
   /// below it (UIKit's form sheet, the style of a view controller UIKit
   /// presents without one set).
   ///
-  /// With a detent other than the large one, in a tablet's window regular
-  /// across and down, it is a column the card's width that floats on the
-  /// window's bottom safe area at its detents, where [GlassSheetPlacement] puts
-  /// it.
+  /// With [GlassSheetDetent.fitted] alone the card is as tall as its content, up
+  /// to the window's safe area, and grows and shrinks with it about its middle
+  /// (SwiftUI `presentationSizing(.form.fitted(horizontal: false, vertical:
+  /// true))`; UIKit's form sheet of a `preferredContentSize`). Where it is too
+  /// tall to clear the keyboard it keeps its height until the keyboard goes.
+  /// NEAR: no such card has been measured, neither as it grows nor over a
+  /// keyboard.
+  ///
+  /// With other detents, or at a [GlassSheetPlacement] the app names, in a
+  /// tablet's window regular across and down, it is a column the card's width
+  /// that floats on the window's bottom safe area at its detents.
   form,
 }
 
@@ -31,11 +38,14 @@ enum GlassSheetSizing() {
 /// On a phone and in a narrow window every sheet hangs across the bottom and
 /// the placement does nothing; in a wide one a form sheet with detents stands
 /// 25 points in from the window's leading or trailing side, or in its middle.
+/// One of the large detent alone is a card, wherever it is placed.
 ///
 /// Measured on the iOS 27.2 simulator, on an iPad Pro 11 inch (sheets passport,
 /// "Laws").
 enum GlassSheetPlacement() {
-  /// The system's choice: the middle.
+  /// The system's choice: the middle, where a sheet of
+  /// [GlassSheetDetent.fitted] alone is a card ([GlassSheetSizing.form]). Any
+  /// other placement stands it on the window's bottom safe area.
   automatic,
 
   /// 25 points in from the window's leading side.
@@ -66,6 +76,9 @@ typedef _SheetPlace = ({
   bool insetBothSides,
   // The radius the sheet was given for its corners.
   double? cornerRadius,
+  // The most room a card that fits its content has for it, or null for any
+  // other sheet, whose detents have theirs.
+  double? cardRoom,
 });
 
 extension on _SheetPlace {
@@ -92,13 +105,15 @@ EdgeInsets _safeAreaOf(BuildContext context) {
 
 /// The place of [sheet] at [context]: with a detent other than the large one
 /// when [detented], over a keyboard [keyboard] tall, on a docked sheet when
-/// [overDocked].
+/// [overDocked]. A form sheet's card is [cardHeight] tall where it fits its
+/// content.
 _SheetPlace _placeOf(
   BuildContext context,
   RawGlassSheet sheet, {
   required bool detented,
   required double keyboard,
   required bool overDocked,
+  required double? cardHeight,
 }) {
   final padding = _safeAreaOf(context);
   final environment = GlassEnvironment.of(context);
@@ -110,13 +125,14 @@ _SheetPlace _placeOf(
   );
   // Over a docked sheet, a stacked one leaves a band of it showing above.
   final band = overDocked ? topOffset : 0.0;
+  final size = sheet.formSize ?? SheetStance.formSize(_screenOf(context));
   final stance = _stanceAt(
     context,
     sizing: sheet.sizing,
     placement: sheet.placement,
     detented: detented,
     keyboard: keyboard,
-    formSize: sheet.formSize,
+    formSize: Size(size.width, cardHeight ?? size.height),
   );
   return (
     stance: stance,
@@ -139,20 +155,27 @@ _SheetPlace _placeOf(
     banded: band > 0,
     insetBothSides: padding.left > 0 && padding.right > 0,
     cornerRadius: sheet.cornerRadius,
+    cardRoom: cardHeight != null && stance is FormSheetStance
+        ? SheetStance.formFrame(
+            MediaQuery.sizeOf(context),
+            padding,
+            Size(size.width, double.infinity),
+          ).height
+        : null,
   );
 }
 
 /// Where a sheet shown at [context] stands, asking for [sizing], over a
 /// keyboard [keyboard] tall; a sheet [detented] below the large detent
 /// asking for the form sizing stands at [placement] in a tablet's regular
-/// window, as wide as [formSize] or UIKit's form sheet.
+/// window, as wide as [formSize], the size of a form sheet's card.
 SheetStance _stanceAt(
   BuildContext context, {
-  GlassSheetSizing sizing = GlassSheetSizing.page,
-  GlassSheetPlacement placement = GlassSheetPlacement.automatic,
-  bool detented = false,
-  double keyboard = 0,
-  Size? formSize,
+  required GlassSheetSizing sizing,
+  required GlassSheetPlacement placement,
+  required bool detented,
+  required double keyboard,
+  required Size formSize,
 }) {
   final window = MediaQuery.sizeOf(context);
   final padding = _safeAreaOf(context);
@@ -163,10 +186,7 @@ SheetStance _stanceAt(
       environment.isRegularWidth &&
       environment.isRegularHeight) {
     final room = window.width - padding.horizontal;
-    final width = math.min(
-      (formSize ?? SheetStance.formSize(_screenOf(context))).width,
-      room,
-    );
+    final width = math.min(formSize.width, room);
     // A card that fills its room, as on one half of a foldable, has less to
     // stand off the side.
     final margin = math.min(SheetLayout.detachedWindowMargin, room - width);
@@ -196,7 +216,6 @@ SheetStance _stanceAt(
     regularHeight: environment.isRegularHeight,
     phone: environment.formFactor == GlassFormFactor.phone,
     form: sizing == GlassSheetSizing.form,
-    screen: _screenOf(context),
     keyboard: keyboard,
     cardSize: formSize,
   );

@@ -168,6 +168,10 @@ Windows and Linux, with fake glass on the web.
 - Under Increase Contrast and Reduce Transparency, a `GlassButton.clear` writes
   in white on real and fake glass, which these turn dark. A renderer of your own
   says whether its clear glass is, with `GlassRenderer.darkensClearGlass`.
+- In a tablet's or a desktop's window, a `GlassSheetSizing.form` sheet whose only
+  detent is `GlassSheetDetent.fitted` is a card as tall as its content in the
+  middle of the window, where it was a column at the bottom. For the column, name
+  its place: `placement: GlassSheetPlacement.center`.
 
 ### New
 

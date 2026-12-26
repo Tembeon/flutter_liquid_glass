@@ -206,7 +206,9 @@ class const RawGlassSheet({
   /// How the sheet sizes in a tablet's regular window.
   final GlassSheetSizing sizing = GlassSheetSizing.page,
 
-  /// Where a form sheet with detents stands in a tablet's regular window.
+  /// Where a form sheet with detents stands in a tablet's regular window: one
+  /// that fits its content is a card in the middle, but where this names a
+  /// placement.
   final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
 
   /// What the sheet dims a sheet it stacks on with, at its full strength,
@@ -221,7 +223,8 @@ class const RawGlassSheet({
   final double? cornerRadius,
 
   /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's
-  /// regular window; null for the measured card.
+  /// regular window; null for the measured card. A sheet that fits its content
+  /// takes its width alone.
   final Size? formSize,
 
   /// Builds the sheet's background; null draws none.

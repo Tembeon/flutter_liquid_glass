@@ -41,6 +41,7 @@ const _detents = [
   [GlassSheetDetent.height(120), GlassSheetDetent.medium],
   [GlassSheetDetent.height(200), GlassSheetDetent.fraction(0.7)],
   [GlassSheetDetent.fitted, GlassSheetDetent.large],
+  [GlassSheetDetent.fitted],
 ];
 
 /// One sheet of the walk, as the app last asked it to be.
