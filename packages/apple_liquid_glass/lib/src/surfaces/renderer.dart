@@ -38,8 +38,8 @@ abstract base class const GlassRenderer() {
   this;
 
   /// The renderer this one hands its glass to at [context], as
-  /// `AdaptiveGlassRenderer` hands it to one of two, or null, the default,
-  /// where it draws itself.
+  /// `AdaptiveGlassRenderer` hands it to one of two; null, the default, or
+  /// itself where it draws itself.
   ///
   /// `GlassRendererScope.pickOf` asks. A renderer that picks reads what its
   /// pick depends on at [context] as a build does, and names the rest in

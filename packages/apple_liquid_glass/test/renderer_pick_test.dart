@@ -50,6 +50,16 @@ final class const _Daylight(final ValueNotifier<bool> night)
       );
 }
 
+/// A renderer of an app's own that names itself as what draws its glass.
+final class const _Itself() extends GlassRenderer {
+  @override
+  GlassRenderer pickAt(BuildContext context) => this;
+
+  @override
+  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
+      const FlatGlassRenderer().buildSurface(context, details);
+}
+
 class _Night(super.value) extends ValueNotifier<bool> {
   bool get heard => hasListeners;
 }
@@ -68,11 +78,13 @@ void main() {
 
   tearDown(() => debugOverrideLiquidGlassSupport(null));
 
-  testWidgets('a renderer that draws itself is the pick', (tester) async {
+  testWidgets('a renderer that draws itself is the pick, one that names itself '
+      'too', (tester) async {
     for (final renderer in const [
       LiquidGlassRenderer(),
       FakeGlassRenderer(),
       FlatGlassRenderer(),
+      _Itself(),
     ]) {
       final asker = _Asker(GlassRendererScope.pickOf);
       await tester.pumpWidget(

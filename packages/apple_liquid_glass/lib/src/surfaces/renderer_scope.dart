@@ -72,12 +72,9 @@ class const GlassRendererScope({
         );
     if (scope == null) debugTellNoScope(context);
     var drawing = scope?.renderer ?? const FlatGlassRenderer();
-    for (
-      var pick = drawing.pickAt(context);
-      pick != null;
-      pick = pick.pickAt(context)
-    ) {
-      drawing = pick;
+    final asked = <GlassRenderer>{};
+    while (asked.add(drawing)) {
+      drawing = drawing.pickAt(context) ?? drawing;
     }
     return drawing;
   }
