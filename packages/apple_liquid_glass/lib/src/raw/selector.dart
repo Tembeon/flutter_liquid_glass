@@ -904,7 +904,6 @@ class _RawGlassSelectorState()
               ),
       ),
     );
-    if (widget.largeContentBuilder == null) return control;
     return _largeContent.over(control);
   }
 }

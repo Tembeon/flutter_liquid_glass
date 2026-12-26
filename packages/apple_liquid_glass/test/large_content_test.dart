@@ -1,0 +1,1079 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/tab_bar.dart';
+
+const _largest = TextScaler.linear(53 / 17);
+const _xxxLarge = TextScaler.linear(23 / 17);
+
+Widget _app(
+  Widget page, {
+  TextScaler textScaler = _largest,
+  GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
+  TextDirection direction = TextDirection.ltr,
+  EdgeInsets keyboard = EdgeInsets.zero,
+  GlobalKey<NavigatorState>? navigatorKey,
+  Key? key,
+}) => GlassTestApp(
+  key: key,
+  navigatorKey: navigatorKey,
+  traits: traits,
+  textDirection: direction,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(
+      context,
+    ).copyWith(textScaler: textScaler, viewInsets: keyboard),
+    child: child!,
+  ),
+  home: page,
+);
+
+const _names = ['Home', 'Mail', 'More'];
+
+class const _Tabs({
+  final bool Function(int index)? enabled,
+  final GlassTabBarSearch? search,
+  final GlassTabBarAction? action,
+  final bool prominentLast = false,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassTabScaffold(
+    search: search,
+    searchBuilder: search == null ? null : (_) => const SizedBox.expand(),
+    action: action,
+    tabs: [
+      for (final (index, name) in _names.indexed)
+        GlassTab(
+          id: name,
+          icon: SizedBox.square(key: Key('glyph $name'), dimension: 24),
+          label: Text(name),
+          enabled: enabled?.call(index) ?? true,
+          prominent: prominentLast && index == _names.length - 1,
+          builder: (context) => const SizedBox.expand(),
+        ),
+    ],
+  );
+}
+
+Finder get _card => find.byType(LargeContentCard);
+
+String? _shown(WidgetTester tester) => switch (_card.evaluate().toList()) {
+  [final element] => (element.widget as LargeContentCard).title,
+  _ => null,
+};
+
+Rect _cardRect(WidgetTester tester) => tester.getRect(
+  find.descendant(of: _card, matching: find.byType(DecoratedBox)).first,
+);
+
+double _opacity(WidgetTester tester) => tester
+    .widget<MotionTransition>(
+      find.ancestor(of: _card, matching: find.byType(MotionTransition)).first,
+    )
+    .opacity!
+    .value;
+
+Offset _tab(WidgetTester tester, String name) => tester.getCenter(
+  find.descendant(
+    of: find.byType(RawGlassSelector),
+    matching: find.text(name),
+  ),
+);
+
+Future<void> _frames(WidgetTester tester, double seconds) =>
+    tester.pumpMotionFrames(
+      (seconds * Duration.microsecondsPerSecond / glassPumpStep.inMicroseconds)
+          .ceil(),
+    );
+
+Future<TestGesture> _hold(
+  WidgetTester tester,
+  Offset at, {
+  double seconds = 1,
+}) async {
+  final finger = await tester.startGesture(at);
+  await _frames(tester, seconds);
+  return finger;
+}
+
+Future<void> _slide(
+  WidgetTester tester,
+  TestGesture finger,
+  Offset from,
+  Offset to,
+) async {
+  for (var step = 1; step <= 10; step++) {
+    await finger.moveTo(Offset.lerp(from, to, step / 10)!);
+    await tester.pump(glassPumpStep);
+  }
+}
+
+String _selectedTab(WidgetTester tester) =>
+    _names[tester
+        .widget<RawGlassSelector>(find.byType(RawGlassSelector))
+        .selectedIndex!];
+
+void main() {
+  group('tabs', () {
+    testWidgets('a tab held at the largest text size shows its glyph over its '
+        'title in a card in the middle of the window, as measured', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(const _Tabs()));
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+
+      final finger = await _hold(tester, _tab(tester, 'Mail'));
+      expect(_shown(tester), 'Mail');
+      expect(_opacity(tester), 1);
+      final card = _cardRect(tester);
+      expect(card.center, const Offset(201, 437));
+      final title = tester.getRect(
+        find.descendant(of: _card, matching: find.text('Mail')),
+      );
+      // The title's text takes its own width, 4 letters of 58 points in the
+      // test font, 16 clear of each edge.
+      expect(card.width, 4 * 58 + 32);
+      expect(card.height, card.width);
+      expect(card.bottom - title.bottom, 29);
+      final glyph = tester.getRect(
+        find.descendant(
+          of: _card,
+          matching: find.byKey(const Key('glyph Mail')),
+        ),
+      );
+      expect(glyph.size, const Size.square(68));
+      expect(glyph.center.dx, 201);
+      expect(glyph.center.dy, closeTo((card.top + 21 + title.top) / 2, 0.01));
+
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(_selectedTab(tester), 'Mail');
+    });
+
+    testWidgets('the card shows after half a second and fades both ways', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(const _Tabs()));
+      await tester.settleMotion();
+      final finger = await _hold(tester, _tab(tester, 'Mail'), seconds: 0.45);
+      expect(_card, findsNothing);
+      await _frames(tester, 0.12);
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+      await _frames(tester, 0.3);
+      expect(_opacity(tester), 1);
+      await finger.up();
+      await _frames(tester, 0.1);
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+      await _frames(tester, 0.2);
+      expect(_card, findsNothing);
+    });
+
+    testWidgets('a held tab shows nothing below the accessibility sizes', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final scaler in [TextScaler.noScaling, _xxxLarge]) {
+        await tester.pumpWidget(_app(const _Tabs(), textScaler: scaler));
+        await tester.settleMotion();
+        final finger = await _hold(tester, _tab(tester, 'Mail'));
+        expect(_card, findsNothing, reason: '$scaler');
+        await finger.up();
+        await tester.settleMotion();
+      }
+    });
+
+    testWidgets('a quick tap at the largest size shows nothing', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(const _Tabs()));
+      await tester.settleMotion();
+      await tester.tapAt(_tab(tester, 'Mail'));
+      await _frames(tester, 1);
+      expect(_card, findsNothing);
+      expect(_selectedTab(tester), 'Mail');
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('the card follows the finger along the bar, and the lift '
+          'selects the tab it shows, ${direction.name}', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        await tester.pumpWidget(_app(const _Tabs(), direction: direction));
+        await tester.settleMotion();
+        final [home, mail, more] = [
+          for (final name in _names) _tab(tester, name),
+        ];
+        expect(home.dx < more.dx, direction == TextDirection.ltr);
+        final finger = await _hold(tester, home);
+        expect(_shown(tester), 'Home');
+        await _slide(tester, finger, home, mail);
+        expect(_shown(tester), 'Mail');
+        await _slide(tester, finger, mail, more);
+        expect(_shown(tester), 'More');
+        await finger.up();
+        await tester.settleMotion();
+        expect(_card, findsNothing);
+        expect(_selectedTab(tester), 'More');
+      });
+    }
+
+    testWidgets('a disabled tab shows nothing, and the next one does', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(_Tabs(enabled: (index) => index != 1)),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(tester, _tab(tester, 'Mail'));
+      expect(_card, findsNothing);
+      await finger.up();
+      await tester.settleMotion();
+      final next = await _hold(tester, _tab(tester, 'More'));
+      expect(_shown(tester), 'More');
+      await next.up();
+      await tester.settleMotion();
+    });
+
+    testWidgets('a bar collapsed into a circle shows the tab in it', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassTabScaffold(
+            minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+            tabs: [
+              for (final name in _names)
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(name),
+                  builder: (context) => GlassPageScaffold(
+                    child: GlassContentScroll(
+                      child: ListView(
+                        children: const [SizedBox(height: 4000)],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await dragContentUp(tester, 400);
+      final circle = tabBarBody(tester);
+      expect(circle.width, lessThan(80));
+      final finger = await _hold(tester, circle.center);
+      expect(_shown(tester), 'Home');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(tabBarBody(tester).width, greaterThan(200));
+    });
+
+    testWidgets('the circles beside the tabs show theirs', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(
+        _app(_Tabs(search: GlassTabBarSearch(controller: search))),
+      );
+      await tester.settleMotion();
+      final circle = tester.getCenter(
+        find.descendant(
+          of: find.byType(GlassTabBar),
+          matching: find.byType(GlassLargeContentViewer),
+        ),
+      );
+      var finger = await _hold(tester, circle);
+      expect(_shown(tester), 'Search');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(search.isOpen, isTrue);
+
+      var pressed = 0;
+      await tester.pumpWidget(
+        _app(
+          key: UniqueKey(),
+          _Tabs(
+            action: GlassTabBarAction(
+              icon: const SizedBox.square(dimension: 24),
+              semanticLabel: 'New letter',
+              onPressed: () => pressed++,
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      finger = await _hold(
+        tester,
+        tester.getCenter(find.byType(GlassLargeContentViewer)),
+      );
+      expect(_shown(tester), 'New letter');
+      await finger.up();
+      await tester.settleMotion();
+      expect(pressed, 1);
+
+      await tester.pumpWidget(
+        _app(key: UniqueKey(), const _Tabs(prominentLast: true)),
+      );
+      await tester.settleMotion();
+      finger = await _hold(
+        tester,
+        tester.getCenter(find.byType(GlassLargeContentViewer)),
+      );
+      expect(_shown(tester), 'More');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+    });
+  });
+
+  group('bars', () {
+    late List<String> log;
+    setUp(() => log = []);
+
+    GlassBarItem item(String name, {bool enabled = true}) => GlassBarItem(
+      icon: SizedBox.square(key: Key('glyph $name'), dimension: 24),
+      semanticLabel: name,
+      onPressed: enabled ? () => log.add(name) : null,
+    );
+
+    Offset glyph(WidgetTester tester, String name) =>
+        tester.getCenter(find.byKey(Key('glyph $name')).first);
+
+    GlassBarItem menu() => GlassBarItem(
+      icon: const SizedBox.square(key: Key('glyph Sort'), dimension: 24),
+      semanticLabel: 'Sort',
+      onPressed: () => log.add('Sort'),
+      menuChildren: const [
+        GlassMenuItem(title: 'By name'),
+        GlassMenuItem(title: 'By date'),
+      ],
+    );
+
+    for (final (name, page) in [
+      (
+        'navigation bar',
+        (List<GlassBarItem> items) => GlassPageScaffold(
+          navigationBar: GlassNavigationBar(trailing: items),
+          child: const SizedBox.expand(),
+        ),
+      ),
+      (
+        'toolbar',
+        (List<GlassBarItem> items) => GlassPageScaffold(
+          toolbar: GlassToolbar(items: items),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    ]) {
+      testWidgets('a button held in the $name shows its card and answers the '
+          'lift once', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        await tester.pumpWidget(_app(page([item('Share'), item('Flag')])));
+        await tester.settleMotion();
+        final finger = await _hold(tester, glyph(tester, 'Share'));
+        expect(_shown(tester), 'Share');
+        expect(_cardRect(tester).center, const Offset(201, 437));
+        expect(log, isEmpty);
+        await finger.up();
+        await tester.settleMotion();
+        expect(_card, findsNothing);
+        expect(log, ['Share']);
+      });
+
+      testWidgets('a finger that slides to another button of the $name lifts '
+          'from that one', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        await tester.pumpWidget(_app(page([item('Share'), item('Flag')])));
+        await tester.settleMotion();
+        final (share, flag) = (glyph(tester, 'Share'), glyph(tester, 'Flag'));
+        final finger = await _hold(tester, share);
+        await _slide(tester, finger, share, flag);
+        expect(_shown(tester), 'Flag');
+        await finger.up();
+        await tester.settleMotion();
+        expect(_card, findsNothing);
+        expect(log, ['Flag']);
+      });
+
+      testWidgets('a finger that leaves the buttons of the $name hides the '
+          'card and activates nothing', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        await tester.pumpWidget(_app(page([item('Share'), item('Flag')])));
+        await tester.settleMotion();
+        final (share, flag) = (glyph(tester, 'Share'), glyph(tester, 'Flag'));
+        for (final slides in [false, true]) {
+          final finger = await _hold(tester, share);
+          if (slides) await _slide(tester, finger, share, flag);
+          await _slide(
+            tester,
+            finger,
+            slides ? flag : share,
+            const Offset(201, 437),
+          );
+          await _frames(tester, 0.3);
+          expect(_card, findsNothing);
+          await finger.up();
+          await tester.settleMotion();
+          expect(log, isEmpty);
+        }
+      });
+
+      testWidgets('a hold in the $name opens its menu once the card was up, '
+          'and a lift before runs the action', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        await tester.pumpWidget(_app(page([item('Share'), menu()])));
+        await tester.settleMotion();
+        var finger = await _hold(tester, glyph(tester, 'Sort'), seconds: 1.4);
+        expect(_shown(tester), 'Sort');
+        expect(find.text('By name'), findsNothing);
+        await finger.up();
+        await tester.settleMotion();
+        expect(log, ['Sort']);
+        expect(find.text('By name'), findsNothing);
+
+        finger = await _hold(tester, glyph(tester, 'Sort'), seconds: 1.6);
+        expect(find.text('By name'), findsOneWidget);
+        await _frames(tester, 0.5);
+        expect(_card, findsNothing);
+        await finger.up();
+        await tester.settleMotion();
+        expect(log, ['Sort']);
+        expect(find.text('By name'), findsOneWidget);
+      });
+
+      testWidgets('a disabled button of the $name shows nothing', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        await tester.pumpWidget(
+          _app(page([item('Share', enabled: false), item('Flag')])),
+        );
+        await tester.settleMotion();
+        final finger = await _hold(tester, glyph(tester, 'Share'));
+        expect(_card, findsNothing);
+        await finger.up();
+        await tester.settleMotion();
+        expect(log, isEmpty);
+      });
+    }
+
+    testWidgets('the button of the overflow menu shows its card and opens the '
+        'menu', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                for (var index = 0; index < 12; index++) item('Item $index'),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(
+        tester,
+        tester.getCenter(find.bySemanticsLabel('More')),
+      );
+      expect(_shown(tester), 'More');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(find.text('Item 11'), findsOneWidget);
+    });
+
+    testWidgets("an app's own control in a bar shows the card it is given", (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                GlassBarItem.custom(
+                  child: GlassLargeContentViewer(
+                    title: 'Day',
+                    child: GestureDetector(
+                      onTap: () => log.add('Day'),
+                      child: const ColoredBox(
+                        key: Key('day'),
+                        color: Color(0xFF3478F6),
+                        child: SizedBox.square(dimension: 44),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(
+        tester,
+        tester.getCenter(find.byKey(const Key('day'))),
+      );
+      expect(_shown(tester), 'Day');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(log, ['Day']);
+    });
+
+    testWidgets('a text button shows its text alone', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(tester, tester.getCenter(find.text('Edit')));
+      expect(_shown(tester), 'Edit');
+      final card = _cardRect(tester);
+      final title = tester.getRect(
+        find.descendant(of: _card, matching: find.text('Edit')),
+      );
+      expect(title.center, card.center);
+      await finger.up();
+      await tester.settleMotion();
+    });
+
+    testWidgets('the back button shows its chevron and what is read for it, '
+        'and its lift goes back', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        _app(
+          navigatorKey: navigator,
+          const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Inbox')),
+            child: Text('First'),
+          ),
+        ),
+      );
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (context) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Letter')),
+            child: Text('Second'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(
+        tester,
+        tester.getCenter(find.backButton()),
+      );
+      expect(_shown(tester), 'Inbox');
+      expect(
+        find.descendant(of: _card, matching: find.byType(GlassBackChevron)),
+        findsOneWidget,
+      );
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(find.text('First'), findsOneWidget);
+      expect(find.text('Second'), findsNothing);
+    });
+
+    testWidgets('a bar whose page goes while its card is up takes the card '
+        'with it', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(trailing: [item('Share')]),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(tester, glyph(tester, 'Share'));
+      expect(_shown(tester), 'Share');
+      await tester.pumpWidget(_app(const SizedBox.expand()));
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      await finger.up();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('segments', () {
+    var picked = <int>[];
+    setUp(() => picked = []);
+
+    Widget segments({
+      bool momentary = false,
+      List<GlassSegment<int>> items = const [
+        GlassSegment(value: 0, label: Text('Day')),
+        GlassSegment(value: 1, label: Text('Week')),
+        GlassSegment(
+          value: 2,
+          label: SizedBox.square(key: Key('glyph Year'), dimension: 20),
+          semanticLabel: 'Year',
+        ),
+      ],
+    }) {
+      var value = 0;
+      return StatefulBuilder(
+        builder: (context, setState) => Center(
+          child: SizedBox(
+            width: 300,
+            child: GlassSegmentedControl<int>(
+              value: momentary ? null : value,
+              onChanged: (next) {
+                picked.add(next);
+                setState(() => value = next);
+              },
+              segments: items,
+            ),
+          ),
+        ),
+      );
+    }
+
+    Offset segment(WidgetTester tester, int index) {
+      final rect = tester.getRect(find.byType(GlassSegmentedControl<int>));
+      return Offset(
+        rect.left + rect.width * (index + 0.5) / 3,
+        rect.center.dy,
+      );
+    }
+
+    testWidgets('a held segment shows its text or its glyph, and the card '
+        'follows the finger', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(segments()));
+      await tester.settleMotion();
+      final finger = await _hold(tester, segment(tester, 0));
+      expect(_shown(tester), 'Day');
+      await _slide(tester, finger, segment(tester, 0), segment(tester, 1));
+      expect(_shown(tester), 'Week');
+      await _slide(tester, finger, segment(tester, 1), segment(tester, 2));
+      expect(_shown(tester), 'Year');
+      expect(
+        find.descendant(
+          of: _card,
+          matching: find.byKey(const Key('glyph Year')),
+        ),
+        findsOneWidget,
+      );
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(picked, [2]);
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('the lift selects the segment the card shows, wherever the '
+          'touch began, ${direction.name}', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        for (var from = 0; from < 3; from++) {
+          for (var to = 0; to < 3; to++) {
+            picked.clear();
+            await tester.pumpWidget(
+              _app(key: UniqueKey(), segments(), direction: direction),
+            );
+            await tester.settleMotion();
+            final [start, end] = [
+              for (final index in [from, to])
+                segment(
+                  tester,
+                  direction == TextDirection.ltr ? index : 2 - index,
+                ),
+            ];
+            final finger = await _hold(tester, start);
+            await _slide(tester, finger, start, end);
+            expect(_shown(tester), ['Day', 'Week', 'Year'][to]);
+            await finger.up();
+            await tester.settleMotion();
+            expect(_card, findsNothing);
+            expect(picked, to == 0 ? isEmpty : [to], reason: '$from to $to');
+          }
+        }
+      });
+    }
+
+    testWidgets('a segment that selects nothing shows its card too', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(segments(momentary: true)));
+      await tester.settleMotion();
+      final finger = await _hold(tester, segment(tester, 1));
+      expect(_shown(tester), 'Week');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(picked, [1]);
+    });
+
+    testWidgets('a finger past the press reach hides the card', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(segments()));
+      await tester.settleMotion();
+      final at = segment(tester, 1);
+      final finger = await _hold(tester, at);
+      expect(_shown(tester), 'Week');
+      await _slide(tester, finger, at, at + const Offset(0, 200));
+      await _frames(tester, 0.3);
+      expect(_card, findsNothing);
+      await finger.up();
+      await tester.settleMotion();
+      expect(picked, isEmpty);
+    });
+
+    testWidgets('a list that scrolls under the finger shows nothing', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          ListView(
+            children: [
+              const SizedBox(height: 300),
+              segments(),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final at = segment(tester, 1);
+      final finger = await tester.startGesture(at);
+      await _slide(tester, finger, at, at - const Offset(0, 80));
+      await _frames(tester, 1);
+      expect(_card, findsNothing);
+      await finger.up();
+      await tester.settleMotion();
+      expect(picked, isEmpty);
+    });
+  });
+
+  group('GlassLargeContentViewer', () {
+    testWidgets('shows its card while its child is held, and the child '
+        'answers the lift', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      var pressed = 0;
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: GlassLargeContentViewer(
+              title: 'Day',
+              child: GlassButton(
+                onPressed: () => pressed++,
+                child: const Text('12'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(tester, tester.getCenter(find.text('12')));
+      expect(_shown(tester), 'Day');
+      expect(pressed, 0);
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(pressed, 1);
+    });
+
+    testWidgets('keeps a menu that a hold opens closed until the card was up', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          const Center(
+            child: GlassLargeContentViewer(
+              title: 'Sort',
+              child: GlassMenuAnchor(
+                semanticLabel: 'Sort',
+                menuChildren: [GlassMenuItem(title: 'By name')],
+                child: SizedBox.square(key: Key('source'), dimension: 60),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await _hold(
+        tester,
+        tester.getCenter(find.byKey(const Key('source'))),
+        seconds: 1.4,
+      );
+      expect(_shown(tester), 'Sort');
+      expect(find.text('By name'), findsNothing);
+      await _frames(tester, 0.7);
+      expect(find.text('By name'), findsOneWidget);
+      expect(_card, findsNothing);
+      await finger.up();
+      await tester.settleMotion();
+    });
+
+    testWidgets('a button of Flutter inside keeps its tap', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      var taps = 0;
+      await tester.pumpWidget(
+        _app(
+          Center(
+            child: GlassLargeContentViewer(
+              title: 'Day',
+              child: GestureDetector(
+                onTap: () => taps++,
+                child: const ColoredBox(
+                  key: Key('own'),
+                  color: Color(0xFF3478F6),
+                  child: SizedBox.square(dimension: 60),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final at = tester.getCenter(find.byKey(const Key('own')));
+      await tester.tapAt(at);
+      await tester.settleMotion();
+      expect(taps, 1);
+      final finger = await _hold(tester, at);
+      expect(_shown(tester), 'Day');
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      expect(taps, 2);
+    });
+
+    testWidgets('shows nothing without an overlay above', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassTestScope(
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: _largest),
+                child: const Center(
+                  child: GlassLargeContentViewer(
+                    title: 'Day',
+                    child: SizedBox.square(key: Key('own'), dimension: 60),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final finger = await _hold(
+        tester,
+        tester.getCenter(find.byKey(const Key('own'))),
+      );
+      expect(_card, findsNothing);
+      await finger.up();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('needs a title or an icon', (tester) async {
+      expect(
+        () => GlassLargeContentViewer(
+          icon: tester.view.physicalSize.isEmpty ? const SizedBox() : null,
+          child: const SizedBox(),
+        ),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('the card', () {
+    Widget viewer({String? title = 'Day', Widget? icon}) => Center(
+      child: GlassLargeContentViewer(
+        title: title,
+        icon: icon,
+        child: const SizedBox.square(key: Key('own'), dimension: 60),
+      ),
+    );
+
+    Future<TestGesture> hold(WidgetTester tester) => _hold(
+      tester,
+      tester.getCenter(find.byKey(const Key('own'))),
+    );
+
+    testWidgets('a short title keeps the smallest card', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(viewer(title: 'A')));
+      final finger = await hold(tester);
+      expect(_cardRect(tester).size, const Size.square(217));
+      await finger.up();
+      await tester.settleMotion();
+    });
+
+    testWidgets('a long title wraps in the window, and what still does not fit '
+        'shrinks', (tester) async {
+      for (final window in [
+        GlassTestWindows.iPhone,
+        GlassTestWindows.iPhoneLandscape,
+      ]) {
+        window.apply(tester);
+        await tester.pumpWidget(
+          _app(
+            viewer(
+              title: 'Mark every letter of the thread as read',
+              icon: const SizedBox.square(dimension: 24),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final finger = await hold(tester);
+        final card = _cardRect(tester);
+        final area = Offset.zero & window.size;
+        expect(area.deflate(16).contains(card.topLeft), isTrue);
+        expect(card.right, lessThanOrEqualTo(area.right - 16));
+        expect(card.bottom, lessThanOrEqualTo(area.bottom - 16));
+        expect(tester.takeException(), isNull);
+        await finger.up();
+        await tester.settleMotion();
+      }
+    });
+
+    testWidgets('stands clear of the keyboard', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(viewer(), keyboard: const EdgeInsets.only(bottom: 336)),
+      );
+      final finger = await hold(tester);
+      expect(_cardRect(tester).center, const Offset(201, (874 - 336) / 2));
+      await finger.up();
+      await tester.settleMotion();
+    });
+
+    testWidgets('is neither read nor hit, and at rest draws no frames', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(viewer(title: 'Only in the card')));
+      await tester.settleMotion();
+      final finger = await hold(tester);
+      expect(_card, findsOneWidget);
+      expect(find.bySemanticsLabel('Only in the card'), findsNothing);
+      expect(_card.hitTestable(), findsNothing);
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await finger.up();
+      await tester.settleMotion();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      semantics.dispose();
+    });
+
+    testWidgets('takes the appearance, and Increase Contrast', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final seen = <(Color, Color)>{};
+      for (final brightness in Brightness.values) {
+        for (final contrast in [false, true]) {
+          await tester.pumpWidget(
+            _app(
+              viewer(),
+              traits: GlassTraitsOverrideData(
+                brightness: brightness,
+                highContrast: contrast,
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          final finger = await hold(tester);
+          final fill = tester.widget<DecoratedBox>(
+            find.descendant(of: _card, matching: find.byType(DecoratedBox)),
+          );
+          final (background, text) = (
+            (fill.decoration as ShapeDecoration).color!,
+            tester
+                .widget<Text>(
+                  find.descendant(of: _card, matching: find.text('Day')),
+                )
+                .style!
+                .color!,
+          );
+          if (brightness == Brightness.light && !contrast) {
+            expect(background.toARGB32(), 0xFFF5F6F5);
+            expect(text.toARGB32(), 0xFF6B6D6B);
+          }
+          final (light, dark) = (
+            background.computeLuminance(),
+            text.computeLuminance(),
+          );
+          expect(light > dark, brightness == Brightness.light);
+          final ratio =
+              (0.05 + (light > dark ? light : dark)) /
+              (0.05 + (light > dark ? dark : light));
+          expect(ratio, greaterThan(contrast ? 7 : 4.5));
+          seen.add((background, text));
+          await finger.up();
+          await tester.settleMotion();
+        }
+      }
+      expect(seen, hasLength(4));
+    });
+
+    testWidgets('fades under Reduce Motion as well', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          viewer(),
+          traits: const GlassTraitsOverrideData(reduceMotion: true),
+        ),
+      );
+      final finger = await hold(tester);
+      expect(_opacity(tester), 1);
+      await finger.up();
+      await _frames(tester, 0.1);
+      expect(_opacity(tester), inExclusiveRange(0, 1));
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+    });
+
+    testWidgets('goes with the text size that shows it', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(viewer()));
+      final finger = await hold(tester);
+      expect(_card, findsOneWidget);
+      await tester.pumpWidget(_app(viewer(), textScaler: TextScaler.noScaling));
+      await finger.up();
+      await tester.settleMotion();
+      expect(_card, findsNothing);
+      final again = await hold(tester);
+      expect(_card, findsNothing);
+      await again.up();
+      await tester.settleMotion();
+    });
+  });
+}

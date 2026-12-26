@@ -613,7 +613,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
                 child: const SizedBox.expand(),
               ),
             ),
-          if (_largeContent.isActive) _largeContent.over(null),
+          _largeContent.over(null),
           // The bar builds again as another page's slot takes it.
           if (bar.host.painter.value case final page?
               when bar.kind == GlassBarKind.navigation)
