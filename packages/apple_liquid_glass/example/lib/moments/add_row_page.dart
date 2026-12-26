@@ -191,7 +191,11 @@ class _TaskListState() extends State<_TaskList> {
     motion: _layout,
     onLayout: _laidOut,
     raised: ValueKey(_next - 1),
-    layoutBuilder: (context, children) => Column(children: children),
+    // As wide with no row left, or the last one would leave from another edge.
+    layoutBuilder: (context, children) => SizedBox(
+      width: double.infinity,
+      child: Column(children: children),
+    ),
     children: [
       for (var i = 0; i <= _rows.length; i++) ...[
         if (i == _gap)

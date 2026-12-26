@@ -17,12 +17,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Opens [page] drawn flat, and returns a probe that has read it at rest.
-Future<GlassContinuityProbe> _open(WidgetTester tester, Widget page) async {
+Future<GlassContinuityProbe> _open(
+  WidgetTester tester,
+  Widget page, {
+  TextDirection direction = TextDirection.ltr,
+}) async {
   GlassTestWindows.iPhone.apply(tester);
   await tester.pumpWidget(
     GalleryApp(
       settings: const GallerySettings(renderer: GalleryRenderer.flat),
-      home: page,
+      home: Directionality(textDirection: direction, child: page),
     ),
   );
   await tester.pumpMotionFrames(60);
@@ -52,6 +56,23 @@ void main() {
     await probe.pump(60);
     expect(probe.takeJumps(), isEmpty);
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('each row that is done fades where it stands, the last too '
+        '(${direction.name})', (tester) async {
+      final probe = await _open(
+        tester,
+        const AddRowPage(),
+        direction: direction,
+      );
+      for (var i = 0; i < 4; i++) {
+        await probe.tap(find.bySemanticsLabel(RegExp('^Done')).first);
+        await probe.pump(60);
+      }
+      expect(find.bySemanticsLabel(RegExp('^Done')), findsNothing);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
 
   testWidgets('the buttons under a status island stay in place as one turns '
       'from Start to End', (tester) async {
