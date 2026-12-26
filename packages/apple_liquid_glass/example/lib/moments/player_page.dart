@@ -131,7 +131,8 @@ final class PlayerMotion({
     final speed = velocity / _home.top;
     final closes = Projection.fast.landing(1 - progress, speed) > 0.4;
     _open
-      ..setVelocity(t, -speed)
+      // Past its end it hardly moves under the finger, and goes back as slowly.
+      ..setVelocity(t, progress > 1 ? 0 : -speed)
       ..turn(t, shown: !closes);
   }
 

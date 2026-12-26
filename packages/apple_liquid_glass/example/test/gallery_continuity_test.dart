@@ -1,6 +1,8 @@
 // Jumps the walk of gallery_walk_test.dart found in the pages of the gallery,
 // each cut down to the touch that made it.
 
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
@@ -73,6 +75,39 @@ void main() {
       expect(probe.takeJumps(), isEmpty);
     });
   }
+
+  testWidgets('a player pulled past its end goes back from where it is let '
+      'go of', (tester) async {
+    await _open(tester, const PlayerPage());
+    // As on a device, a touch has the time of the frames.
+    Duration now() => Duration(
+      microseconds: tester.binding.clock.now().microsecondsSinceEpoch,
+    );
+    MotionClock.debugEngineNow = now;
+    MotionClock.debugPointerClockOffset = () => Duration.zero;
+    addTearDown(() {
+      MotionClock.debugEngineNow = null;
+      MotionClock.debugPointerClockOffset = null;
+    });
+    final finger = await tester.createGesture();
+    await finger.down(const Offset(200, 810), timeStamp: now());
+    for (var i = 1; i <= 64; i++) {
+      await finger.moveBy(const Offset(0, -14), timeStamp: now());
+      await tester.pump(glassPumpStep);
+    }
+    // Above that of the capsule it came out of.
+    double name() => [
+      for (final name in find.text('Harbors').evaluate())
+        tester.getTopLeft(find.byWidget(name.widget)).dy,
+    ].reduce(math.min);
+    final last = name();
+    expect(last, lessThan(700), reason: 'it is open');
+    await finger.up(timeStamp: now());
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(glassPumpStep);
+      expect(name(), greaterThan(last - 0.5), reason: 'frame $i');
+    }
+  });
 
   testWidgets('the buttons under a status island stay in place as one turns '
       'from Start to End', (tester) async {
