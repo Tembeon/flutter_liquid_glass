@@ -70,16 +70,16 @@ final class const GlassPopUpButtonDetails({
 /// The menu is any menu of [menuChildren]: its [GlassPopUpItem]s stand for
 /// values of [T], at the top or in sections, submenus and deferred groups,
 /// beside any other entry. The button shows the title of the first option
-/// holding [value] and, 4 points after it, UIKit's up and down chevrons,
-/// 12.33 by 14.67: two strokes 8.67 wide, 5 tall, in the label's color. An
-/// option inside a [GlassMenuDeferred] gives its title once the menu has
-/// loaded it; until then the label is empty. The button keeps that answer
-/// under the group's [GlassMenuDeferred.cacheKey], as the menu's cache does,
-/// so a group whose `load` is a closure made in every build needs an `id`
-/// for the label to outlast the next build. A tap opens a [GlassMenuAnchor]
-/// menu with the option of [value] checked, and an option chosen calls
-/// [onChanged]. [builder] gives the button, a glass [GlassButton] by
-/// default; the sample above builds UIKit's gray one. A null [onChanged]
+/// holding [value], on as many lines as it takes, and, 4 points after it,
+/// UIKit's up and down chevrons, 12.33 by 14.67: two strokes 8.67 wide, 5 tall,
+/// in the label's color. An option inside a [GlassMenuDeferred] gives its title
+/// once the menu has loaded it; until then the label is empty. The button keeps
+/// that answer under the group's [GlassMenuDeferred.cacheKey], as the menu's
+/// cache does, so a group whose `load` is a closure made in every build needs
+/// an `id` for the label to outlast the next build. A tap opens a
+/// [GlassMenuAnchor] menu with the option of [value] checked, and an option
+/// chosen calls [onChanged]. [builder] gives the button, a glass [GlassButton]
+/// by default; the sample above builds UIKit's gray one. A null [onChanged]
 /// disables it.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the chevrons' box, ink and
@@ -308,7 +308,12 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(child: Text(title ?? '', maxLines: 1)),
+        Flexible(
+          child: Text(
+            title ?? '',
+            textWidthBasis: TextWidthBasis.longestLine,
+          ),
+        ),
         const SizedBox(width: _PopUpChevrons.gap),
         const _PopUpChevrons(),
       ],
