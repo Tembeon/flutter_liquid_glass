@@ -806,10 +806,13 @@ final class BarItemMotion({
 
   /// How much of [item] the bar draws while it changes hands ([handOver]), a
   /// menu's look the rest, or null where one of the two draws all of it.
-  double? handedOf(Object item) => _handed[item]?.valueAt(now).clamp(0.0, 1.0);
+  double? handedOf(Object item) {
+    final t = now;
+    return _handed[item]?.valueAt(t).clamp(0.0, 1.0);
+  }
 
   /// The items that change hands now ([handOver]).
-  Iterable<Object> get handed => _handed.keys;
+  Iterable<Object> get handed => followed(_handed.keys);
 
   /// The menu let go of what it held, or took hold of it: nothing changes hands
   /// any longer.
