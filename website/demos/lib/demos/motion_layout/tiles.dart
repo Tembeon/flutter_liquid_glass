@@ -11,9 +11,9 @@ class const DayTiles({super.key}) extends StatefulWidget {
 
 class _DayTilesState() extends State<DayTiles> {
   static const _tiles = {
-    'Heart': (icon: CupertinoIcons.heart_fill, says: '62 beats a minute'),
-    'Sleep': (icon: CupertinoIcons.moon_fill, says: '7 hours, 41 minutes'),
-    'Steps': (icon: CupertinoIcons.flame_fill, says: '8,412 of 10,000'),
+    'Heart': (icon: CupertinoIcons.heart_fill, says: '62 a minute'),
+    'Sleep': (icon: CupertinoIcons.moon_fill, says: '7 h 41 min'),
+    'Steps': (icon: CupertinoIcons.flame_fill, says: '8,412 today'),
   };
 
   final _wide = {'Heart'};
@@ -27,6 +27,7 @@ class _DayTilesState() extends State<DayTiles> {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 320,
+    height: 248,
     child: MotionLayout(
       layoutBuilder: (context, children) =>
           Wrap(spacing: 10, runSpacing: 10, children: children),

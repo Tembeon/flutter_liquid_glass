@@ -12,7 +12,7 @@ const _text =
 
 final script = Script(
   seconds: 9,
-  still: 3.4,
+  still: 2.8,
   fade: 0.4,
   steps: [
     Tap(0.5, find.byType(GlassTextField), at: const Alignment(-0.1, 0.9)),

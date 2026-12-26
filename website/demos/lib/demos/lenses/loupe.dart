@@ -19,7 +19,8 @@ class _TideChartState() extends State<TideChart> {
   late final List<Interaction> _interactions = [
     FollowInteraction.callbacks(
       onMoved: (t, position) {
-        _at.target = position;
+        // The loupe slides along the curve, wherever the finger is over it.
+        _at.target = Offset(position.dx, _heightAt(position.dx));
         withSpring(Spring.snappy, () => _open.target = 1);
       },
       onLeft: (t) => withSpring(Spring.snappy, () => _open.target = 0),
@@ -34,12 +35,22 @@ class _TideChartState() extends State<TideChart> {
       at: _at,
       open: _open,
       child: CustomPaint(
-        size: const Size(320, 180),
+        size: _chart,
         painter: _Tide(GlassTheme.tintOf(context)),
       ),
     ),
   );
   // #enddocregion loupe
+}
+
+const _chart = Size(320, 180);
+
+double _heightAt(double x) {
+  final level =
+      math.sin(x / 26) * 0.6 +
+      math.sin(x / 9) * 0.12 +
+      math.sin(x / 2.5) * 0.05;
+  return _chart.height * (0.5 - 0.42 * level);
 }
 
 class _Tide(final Color tint) extends CustomPainter {
@@ -51,11 +62,7 @@ class _Tide(final Color tint) extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final path = Path();
     for (var x = 0.0; x <= size.width; x++) {
-      final level =
-          math.sin(x / 26) * 0.6 +
-          math.sin(x / 9) * 0.12 +
-          math.sin(x / 2.5) * 0.05;
-      final y = size.height * (0.5 - 0.42 * level);
+      final y = _heightAt(x);
       x == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
       if (x % 40 == 20) {
         canvas.drawCircle(Offset(x, y), 3, Paint()..color = tint);

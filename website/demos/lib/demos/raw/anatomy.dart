@@ -86,7 +86,7 @@ class _Lines(final GlassSliderDetails details) extends CustomPainter {
     }
 
     note(
-      'thumb.rect ${thumb.width.toStringAsFixed(1)} x '
+      'thumb.rect ${thumb.width.toStringAsFixed(1)} × '
       '${thumb.height.toStringAsFixed(1)}   lift ${lift.toStringAsFixed(2)}',
       thumb.topCenter - const Offset(0, 14),
       _amber,
@@ -98,7 +98,7 @@ class _Lines(final GlassSliderDetails details) extends CustomPainter {
       _white,
     );
     note(
-      'track.rect ${track.rect!.width.toStringAsFixed(1)} x '
+      'track.rect ${track.rect!.width.toStringAsFixed(1)} × '
       '${track.rect!.height.toStringAsFixed(1)}',
       Offset(size.width - 88, size.height + 5),
       _white,

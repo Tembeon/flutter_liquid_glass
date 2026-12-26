@@ -5,6 +5,7 @@ import 'package:glass_docs_demos/script.dart';
 final script = Script(
   seconds: 5.4,
   still: 2,
+  fade: 0.4,
   steps: [
     Tap(0.6, find.byType(GlassTextField)),
     Drag(

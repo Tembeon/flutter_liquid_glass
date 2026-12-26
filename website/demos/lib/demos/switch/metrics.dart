@@ -30,4 +30,4 @@ class _LargeSwitchState() extends State<LargeSwitch> {
 }
 // #enddocregion
 
-const demo = Demo(child: LargeSwitch(), height: 240, zoom: 2);
+const demo = Demo(child: LargeSwitch(), height: 300, zoom: 3);

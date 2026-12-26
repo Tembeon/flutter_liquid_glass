@@ -3,7 +3,7 @@ import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 5.6,
-  still: 1.6,
+  still: 2.9,
   steps: [
     Tap(0.5, find.byType(GlassButton)),
     Tap(3.5, find.byType(GlassButton)),

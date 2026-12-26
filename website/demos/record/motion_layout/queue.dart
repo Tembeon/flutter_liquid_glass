@@ -7,7 +7,7 @@ final script = Script(
   steps: [
     Tap(0.5, find.text('Neon Rain')),
     Tap(1.5, find.text('Ranunculus')),
-    Tap(1.75, find.text('Long Shadow')),
+    Tap(2.2, find.text('Long Shadow')),
     Tap(3, find.text('Shuffle')),
     Tap(4, find.text('Shuffle')),
   ],

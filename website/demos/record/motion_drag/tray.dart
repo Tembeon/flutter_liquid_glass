@@ -10,7 +10,7 @@ final script = Script(
       0.4,
       1.9,
       find.text('Ginger'),
-      by: const Offset(-40, 110),
+      by: const Offset(20, 110),
       lift: 0.7,
     ),
     Drag(

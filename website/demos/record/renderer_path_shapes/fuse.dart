@@ -4,7 +4,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 final script = Script(
   seconds: 5,
-  still: 1.5,
+  still: 2.1,
   steps: [
     Drag(
       0.5,
