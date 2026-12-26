@@ -573,7 +573,7 @@ extension InteractionSessionInternal on InteractionSession {
           move != null && _givesUpAt(interaction, move)) {
         continue;
       }
-      (axes ??= {}).addAll(interaction.dragAxes);
+      (axes ??= {}).addAll(interaction.contestedAxes);
     }
     return axes;
   }

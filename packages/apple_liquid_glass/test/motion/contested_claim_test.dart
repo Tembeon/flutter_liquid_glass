@@ -31,6 +31,15 @@ final class _Thumb(final Axis axis) extends PressInteraction {
   Set<Axis> get dragAxes => {axis};
 }
 
+/// A drag that takes the controls inside its region and names no axis it
+/// follows.
+final class _AnyWay({super.onStart}) extends DragInteraction {
+  this : super(slop: 4, contendsWithControls: true);
+
+  @override
+  Set<Axis> get dragAxes => const {};
+}
+
 Widget _region(List<Interaction> interactions, Widget child) =>
     InputRegion(interactions: interactions, child: child);
 
@@ -238,6 +247,63 @@ void main() {
       await finger.up();
       expect(heard, isEmpty);
     });
+
+    testWidgets('one that names no axis it follows takes a dragged control at '
+        'any speed', (tester) async {
+      for (final step in [3.0, 10.0, 30.0]) {
+        for (final way in const [Offset(1, 0), Offset(0, 1)]) {
+          var dragged = false;
+          await tester.pumpWidget(
+            _page(
+              _region(
+                [_AnyWay(onStart: (_) => dragged = true)],
+                _region([
+                  _Thumb(Axis.horizontal),
+                ], SizedBox.expand(key: UniqueKey())),
+              ),
+            ),
+          );
+          final finger = await drag(tester, way * step, travel: 60);
+          expect(dragged, isTrue, reason: '$way by $step');
+          await finger.up();
+        }
+      }
+    });
+  });
+
+  test('contestedAxes: the axes a drag follows, both where it names none, and '
+      'none for a hold or a pinch of two fingers', () {
+    const both = {Axis.horizontal, Axis.vertical};
+    LongPressInteraction hold({bool contends = true}) =>
+        LongPressInteraction(contendsWithControls: contends);
+    DragInteraction drag({bool contends = true}) =>
+        DragInteraction(axis: Axis.vertical, contendsWithControls: contends);
+    for (final (name, interaction, axes) in [
+      ('a drag along an axis', drag(), const {Axis.vertical}),
+      ('a drag any way', DragInteraction(contendsWithControls: true), both),
+      ('one that names no axis', _AnyWay(), both),
+      ('a hold', hold(), const <Axis>{}),
+      ('a pinch', PinchInteraction(), const <Axis>{}),
+      (
+        'a pinch that one finger moves',
+        PinchInteraction(movesWithOneFinger: () => true),
+        both,
+      ),
+      ('a hold or a drag', hold().exclusively(drag()), const {Axis.vertical}),
+      (
+        'a hold or a drag that does not contend',
+        hold().exclusively(drag(contends: false)),
+        const <Axis>{},
+      ),
+      ('a hold, then a drag', hold().sequenced(drag()), const <Axis>{}),
+      (
+        'a hold that does not contend, then a drag',
+        hold(contends: false).sequenced(drag()),
+        const {Axis.vertical},
+      ),
+    ]) {
+      expect(interaction.contestedAxes, axes, reason: name);
+    }
   });
 
   group('contendsAt', () {

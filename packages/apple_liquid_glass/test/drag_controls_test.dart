@@ -87,4 +87,52 @@ void main() {
       expect(find.text('Delete'), findsOneWidget);
     });
   }
+
+  testWidgets('a mouse that drags from a segmented control does the same '
+      'however far apart its moves come', (tester) async {
+    for (final way in const [Offset(1, 0), Offset(0, 1)]) {
+      final ends = <double, ({bool lifted, List<int> values})>{};
+      for (final step in [3.0, 10.0, 30.0]) {
+        final values = <int>[];
+        await tester.pumpWidget(
+          GlassTestApp(
+            key: UniqueKey(),
+            home: MotionDragSource<String>(
+              item: 'card',
+              child: Center(
+                child: GlassSegmentedControl<int>(
+                  segments: const [
+                    GlassSegment(value: 0, label: Text('A')),
+                    GlassSegment(value: 1, label: Text('B')),
+                    GlassSegment(value: 2, label: Text('C')),
+                  ],
+                  value: 0,
+                  onChanged: values.add,
+                ),
+              ),
+            ),
+          ),
+        );
+        final mouse = await tester.startGesture(
+          tester.getCenter(find.text('A')),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump(glassPumpStep);
+        for (var gone = 0.0; gone < 180; gone += step) {
+          await mouse.moveBy(way * step);
+          await tester.pump(glassPumpStep);
+        }
+        final lifted = DragPlaces.of(tester.view).held != null;
+        await mouse.up();
+        await tester.settleMotion();
+        ends[step] = (lifted: lifted, values: values);
+      }
+      final slow = ends[3.0]!;
+      expect(slow.lifted || slow.values.isNotEmpty, isTrue, reason: '$way');
+      for (final MapEntry(key: step, value: end) in ends.entries) {
+        expect(end.lifted, slow.lifted, reason: '$way by $step');
+        expect(end.values, slow.values, reason: '$way by $step');
+      }
+    }
+  });
 }

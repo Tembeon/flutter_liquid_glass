@@ -67,7 +67,9 @@ Windows and Linux, with fake glass on the web.
   place of `contested: true`, for a hold, and `() => {Axis.vertical}` for a sheet.
 - A gesture of your own that has `contendsWithControls` and gives its touch up on
   a move says for which in `Interaction.contendsAt`, or a control inside waits
-  until it has.
+  until it has. It leaves a control inside the drags along an axis that is not
+  among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
+  names none, both: one that takes a finger that rests answers with none there.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes

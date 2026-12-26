@@ -118,12 +118,21 @@ abstract base class Interaction({
   /// region: below it, a control's claim waits
   /// ([PointerDownInput.contestedAxes]), so this one can take the touch once
   /// the finger travels, as a sheet's pan does from a button, or rests, as a
-  /// context menu's hold does, unless the control recognizes its gesture first.
-  ///
-  /// It contends along its [dragAxes]: a finger that drags a control along
-  /// another axis is the control's, as a sheet that goes up and down leaves a
-  /// segmented control its lens.
+  /// context menu's hold does, unless the control recognizes its gesture first
+  /// or the finger drags it along an axis that is not among [contestedAxes].
   bool get contendsWithControls => false;
+
+  /// The axes along which this interaction, where it [contendsWithControls],
+  /// takes a dragging finger from the controls inside its region: its
+  /// [dragAxes], or both where it names none.
+  ///
+  /// A finger that drags a control along another axis is the control's, as a
+  /// sheet that goes up and down leaves a segmented control its lens. An
+  /// interaction that no travel brings the touch, as a hold, contends along
+  /// none: the empty set.
+  Set<Axis> get contestedAxes => dragAxes.isEmpty
+      ? const {Axis.horizontal, Axis.vertical}
+      : dragAxes;
 
   /// Whether this interaction still contends for the touch it follows once the
   /// finger makes [move]; by default as long as it [contendsWithControls].

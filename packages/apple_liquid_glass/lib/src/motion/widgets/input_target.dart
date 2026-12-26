@@ -205,7 +205,7 @@ abstract class InputTarget(
     Set<Axis>? axes;
     for (final interaction in _interactions) {
       if (!interaction.contendsWithControls) continue;
-      (axes ??= {}).addAll(interaction.dragAxes);
+      (axes ??= {}).addAll(interaction.contestedAxes);
     }
     return axes;
   }

@@ -8589,6 +8589,7 @@ abstract base class Interaction
   InteractionUpdate advance(double time)
   bool contendsAt(PointerMoveInput move)
   bool get contendsWithControls
+  Set<Axis> get contestedAxes
   Set<Axis> get dragAxes
   bool get dragged
   Interaction exclusively(Interaction other)
@@ -8786,7 +8787,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsAt, contendsWithControls, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, contestedAxes, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9460,7 +9461,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   final bool wheelZooms
-  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
+  overrides: advance, contendsWithControls, contestedAxes, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
     required double time,

@@ -259,7 +259,9 @@ that goes the other way, it then hears the touch after 10 points of travel and d
 touch after the same 10 points.
 
 A gesture of your own that takes the finger from the controls inside its region overrides
-`Interaction.contendsWithControls`. If it can give the finger up on a move, it says for which in
+`Interaction.contendsWithControls`. A control inside keeps a drag along an axis that isn't among its
+`Interaction.contestedAxes`: those of `dragAxes`, or both when it names none. A gesture that waits for the
+finger to rest answers with an empty set there. If it can give the finger up on a move, it says for which in
 `Interaction.contendsAt`, since the controls inside hear the move first.
 
 A gesture of your own that fills a page should leave the page's edge to the swipe back. Before it

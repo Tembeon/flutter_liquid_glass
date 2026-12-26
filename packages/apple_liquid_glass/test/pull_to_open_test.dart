@@ -726,4 +726,41 @@ void main() {
     expect(find.text('Now Playing'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
   });
+
+  testWidgets('a source that no finger pulls leaves a button in it the touch, '
+      'and a swipe around it none', (tester) async {
+    final source = MotionSource();
+    const button = Key('button');
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassSwipeActions(
+            trailing: [GlassSwipeAction(title: 'Delete', onPressed: () {})],
+            child: GlassZoomSource(
+              source: source,
+              openRoute: () => _player(source),
+              child: Align(
+                heightFactor: 1,
+                child: GlassButton(
+                  key: button,
+                  onPressed: () {},
+                  child: const SizedBox(width: 200, child: Text('Play')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final left = tester.getTopLeft(find.byKey(button)).dx;
+    final finger = await _Finger.down(
+      tester,
+      tester.getCenter(find.byKey(button)),
+    );
+    await finger.drag(const Offset(-90, 0));
+    expect(tester.getTopLeft(find.byKey(button)).dx, moreOrLessEquals(left));
+    await finger.up();
+    await tester.settleMotion();
+  });
 }
