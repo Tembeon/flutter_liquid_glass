@@ -199,7 +199,7 @@ final class LensMotion._({
   void _travelTo(double t, LensSlot slot) {
     if (_slides) {
       _travel.retarget(t, slot.center, spring: _tuning.travelSpring);
-      _width.retarget(t, slot.width);
+      _width.retarget(t, slot.width, spring: _tuning.liftSpring);
     } else {
       _travel.snap(t, slot.center);
       _width.snap(t, slot.width);
@@ -677,7 +677,7 @@ final class LensMotion._({
     _travel.retarget(t, target, spring: _tuning.followSpring);
     final under = slotAt(_travel.valueAt(t)).clamp(low, high);
     if (_slots[under].width != _width.target) {
-      _width.retarget(t, _slots[under].width);
+      _width.retarget(t, _slots[under].width, spring: _tuning.liftSpring);
       _restWidth = _slots[under].width;
     }
   }
