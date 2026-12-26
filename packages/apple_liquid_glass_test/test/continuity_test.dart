@@ -1565,6 +1565,44 @@ void main() {
   );
 
   testWidgets(
+    'leaves alone the last row of a list that sets off over the edge with it, '
+    'and names one that goes from a list that stays',
+    (tester) async {
+      Widget list(double top, {int rows = 5}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 432 + top,
+              height: 168 - top,
+              child: ListView(
+                itemExtent: 40,
+                padding: EdgeInsets.zero,
+                children: [for (var i = 0; i < rows; i++) Text('row $i')],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        await run(tester, [
+          for (final top in [0.0, 0.0, 0.0, 24.0, 60.0, 96.0, 130.0, 160.0])
+            list(top),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (final rows in [5, 5, 5, 4, 4, 4]) list(0, rows: rows),
+        ]),
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
     'leaves alone a zoom that rides on a scroll that stands for a frame '
     'as a finger lets go, and names it where the scroll does not',
     (tester) async {

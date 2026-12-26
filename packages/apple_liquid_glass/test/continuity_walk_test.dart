@@ -8,33 +8,80 @@
 // CONTINUITY_SCENE. Not every jump such a
 // walk names is one to fix: a jump small beside what moves, or two changes in
 // the frames of one another, takes a look at what was drawn:
-// CONTINUITY_TRACE=240-250 prints that of those frames.
+// CONTINUITY_TRACE=240-250 prints that of those frames, and all that was done.
+// The environment takes the same names, where nothing is compiled again.
+//
+// From seed 1000000 on, each step of a walk draws its own numbers, so that a
+// failure can be cut down: with CONTINUITY_CUT set, a walk that found a jump
+// is walked again and again with fewer steps, and prints those the jump needs.
+// Set to a part of what a jump prints, it cuts down to that jump, or else to
+// the first. CONTINUITY_ONLY=19,20 walks those steps alone.
 
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/widgets.dart' show GlassListRow;
+import 'package:apple_liquid_glass/motion.dart' show MotionClock;
+import 'package:apple_liquid_glass/widgets.dart'
+    show GlassListRow, GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show globalRect;
 import 'support/continuity_scenes.dart';
 import 'support/device_time.dart';
 import 'support/screen_at_rest.dart';
 
-const _seeds = int.fromEnvironment('CONTINUITY_SEEDS');
-const _from = int.fromEnvironment('CONTINUITY_FROM');
-const _list = String.fromEnvironment('CONTINUITY_LIST');
-const _only = String.fromEnvironment('CONTINUITY_SCENE');
-const _steps = int.fromEnvironment('CONTINUITY_STEPS', defaultValue: 40);
-const _out = String.fromEnvironment('CONTINUITY_OUT');
+String _set(String name, String defined) =>
+    Platform.environment[name] ?? defined;
+
+final int _seeds = int.parse(
+  _set(
+    'CONTINUITY_SEEDS',
+    const String.fromEnvironment('CONTINUITY_SEEDS', defaultValue: '0'),
+  ),
+);
+final int _from = int.parse(
+  _set(
+    'CONTINUITY_FROM',
+    const String.fromEnvironment('CONTINUITY_FROM', defaultValue: '0'),
+  ),
+);
+final String _list = _set(
+  'CONTINUITY_LIST',
+  const String.fromEnvironment('CONTINUITY_LIST'),
+);
+final String _only = _set(
+  'CONTINUITY_SCENE',
+  const String.fromEnvironment('CONTINUITY_SCENE'),
+);
+final int _steps = int.parse(
+  _set(
+    'CONTINUITY_STEPS',
+    const String.fromEnvironment('CONTINUITY_STEPS', defaultValue: '40'),
+  ),
+);
+final String _out = _set(
+  'CONTINUITY_OUT',
+  const String.fromEnvironment('CONTINUITY_OUT'),
+);
+final String _cut = _set(
+  'CONTINUITY_CUT',
+  const String.fromEnvironment('CONTINUITY_CUT'),
+);
+final String _alone = _set(
+  'CONTINUITY_ONLY',
+  const String.fromEnvironment('CONTINUITY_ONLY'),
+);
 final _trace = [
-  for (final frame in const String.fromEnvironment(
+  for (final frame in _set(
     'CONTINUITY_TRACE',
+    const String.fromEnvironment('CONTINUITY_TRACE'),
   ).split('-'))
     ?int.tryParse(frame),
 ];
@@ -90,12 +137,26 @@ const _endAsTheyBegan = {
   'a map under a sheet',
 };
 
-class _Walk(final WidgetTester tester, final Scene scene, int seed) {
-  final random = math.Random(seed);
+// The first seed whose steps draw numbers of their own.
+const _stepped = 1000000;
+
+class _Walk(
+  final WidgetTester tester,
+  final Scene scene,
+  final int seed, {
+
+  /// The steps it takes, or null for all of them.
+  final Set<int>? only,
+
+  /// The frame after which it takes no more of them, nor comes to rest.
+  final int? until,
+}) {
+  late math.Random random = math.Random(seed);
   final stage = Stage();
   final keyboard = GlassTestKeyboard();
   final List<(int, String)> log = [];
   final List<String> found = [];
+  final List<int> steps = [];
   late final probe = GlassContinuityProbe(tester)
     // What a popover holds stands there at once under Reduce Motion
     // (`RawGlassPopover`).
@@ -250,6 +311,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   FocusNode? _focused;
   String _stacked = '';
   (String?, bool)? front;
+  late (bool?, bool) _room = (stage.tabs.sidebarShown, stage.on('pinned'));
   late final Duration Function() now = pinDeviceTime(tester);
   Size size = GlassTestWindows.iPhone.size;
   double raised = 0;
@@ -335,6 +397,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (front != this.front && scene.name.contains('tabs')) {
       uncut = probe.frame + 4;
     }
+    // A page takes the room of a sidebar at once (`GlassTabScaffold`), and the
+    // rows of an open menu that of the mark one of them gets.
+    final room = (stage.tabs.sidebarShown, stage.on('pinned'));
+    if (room != _room) {
+      _room = room;
+      uncut = probe.frame + 4;
+    }
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
     if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
@@ -387,10 +456,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     movedUnseen = unseen;
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
-    final error = tester.takeException();
+    final Object? error = tester.takeException();
     if (error != null) {
-      log.add((probe.frame, 'ERROR $error'.split('\n').take(6).join(' ')));
-      found.add('$error at\n${_told(probe.frame)}');
+      log.add((probe.frame, 'ERROR $error'.split('\n').first));
+      found.add(
+        'frame ${probe.frame}: throws: $error\n${_thrownIn(error)}\n'
+        '${_told(probe.frame)}',
+      );
     }
     probe.sample(step: step, cut: cut, driven: driven);
     cut = false;
@@ -431,9 +503,22 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
 
   // What gives a bar other buttons.
   static final _changesBar = RegExp(
-    '^(push|pop|pages .*|no pages|extra item|swapped item|!?toolbar|count|'
+    '^(push|pop|pages .*|no pages|extra item|swapped item|'
+    'leading item|!?toolbar|count|'
     r'tool|!?search opens|!?search closes|secondary|primary|hide primary)$',
   );
+
+  static const _asksForSheet = {
+    'over',
+    'show',
+    'open medium',
+    'open fitted',
+    'open zoomed',
+    'low',
+    'half',
+    'medium',
+    'large',
+  };
 
   bool get _movesUnseen {
     // The app's own animation of an anchor, half a second long.
@@ -577,7 +662,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         // No hand asks for a sheet and for another over it in the next frame,
         // one where the other was, nor for a detent and for another before the
         // sheet has set out.
-        if (const {'over', 'low', 'half', 'medium', 'large'}.contains(name)) {
+        if (_asksForSheet.contains(name)) {
           if (probe.frame - sheetAskedAt < 3) uncut = probe.frame + 6;
           sheetAskedAt = probe.frame;
         }
@@ -681,6 +766,32 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
               : Offset(random.nextDouble() * 40 - 20, 0),
           moves: 6 + random.nextInt(16),
         );
+      case Deed.tap:
+        final target = _answering(SemanticsAction.tap);
+        if (target == null) return;
+        log.add((probe.frame, 'taps ${target.$1} at ${target.$2}'));
+        final finger = await _touch(target.$2);
+        ringed = probe.frame + 3;
+        await frames(1 + random.nextInt(5));
+        await finger.up(timeStamp: now());
+      case Deed.press:
+        await _press();
+      case Deed.back:
+        await _dragBack();
+      case Deed.pull:
+        final sources = find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is GlassZoomSource && widget.pullToOpen != null,
+            )
+            .hitTestable()
+            .evaluate();
+        if (sources.isEmpty) return;
+        await _drag(
+          tester.getCenter(find.byWidget(sources.first.widget).first),
+          Offset(random.nextDouble() * 6 - 3, -2 - random.nextDouble() * 28),
+          moves: 4 + random.nextInt(22),
+        );
       case Deed.resize:
         uncut = probe.frame + 3;
         size = scene.sizes[random.nextInt(scene.sizes.length)];
@@ -707,6 +818,75 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     return texts.isEmpty ? null : texts[random.nextInt(texts.length)];
   }
 
+  // What on the screen answers [action]: what a reader calls it, and where a
+  // finger goes to it. In their order on the screen, which no node says.
+  (String, Offset)? _answering(SemanticsAction action) {
+    final window =
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    final targets =
+        [
+          for (final node in find.semantics.byAction(action).evaluate())
+            if (globalRect(tester, node).intersect(window) case final shown
+                when shown.width > 8 && shown.height > 8)
+              (node.label.replaceAll('\n', ' '), shown.center),
+        ]..sort((a, b) {
+          final down = a.$2.dy.compareTo(b.$2.dy);
+          if (down != 0) return down;
+          final across = a.$2.dx.compareTo(b.$2.dx);
+          return across != 0 ? across : a.$1.compareTo(b.$1);
+        });
+    return targets.isEmpty ? null : targets[random.nextInt(targets.length)];
+  }
+
+  // With the time stamp of the touch, as its moves and its end have theirs: a
+  // press whose down is stamped zero ends before it began.
+  Future<TestGesture> _touch(Offset at) async {
+    final finger = await tester.createGesture();
+    await finger.down(at, timeStamp: now());
+    return finger;
+  }
+
+  Future<void> _press() async {
+    final target =
+        (random.nextInt(4) == 0
+            ? null
+            : _answering(SemanticsAction.longPress)) ??
+        _answering(SemanticsAction.tap);
+    if (target == null) return;
+    at = target.$2;
+    log.add((probe.frame, 'holds ${target.$1} at $at'));
+    final finger = await _touch(at);
+    ringed = probe.frame + 3;
+    await frames(10 + random.nextInt(60));
+    for (var i = random.nextInt(4); i > 0; i--) {
+      final to = random.nextInt(4) == 0
+          ? _anywhere()
+          : _answering(SemanticsAction.tap)?.$2 ?? _anywhere();
+      await _glide(finger, to, 6 + random.nextInt(20));
+      log.add((probe.frame, 'rests at $at'));
+      await frames(random.nextInt(3) == 0 ? 50 : random.nextInt(10));
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'lifts'));
+  }
+
+  Future<void> _dragBack() async {
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final from = Offset(
+      stage.rtl ? window.width - 3 : 3,
+      window.height * (0.2 + 0.6 * random.nextDouble()),
+    );
+    final by = Offset(
+      4 + random.nextDouble() * 24,
+      random.nextDouble() * 4 - 2,
+    );
+    await _drag(
+      from,
+      stage.rtl ? by.scale(-1, 1) : by,
+      moves: 4 + random.nextInt(16),
+    );
+  }
+
   // In [count] frames to [to], each as far as the last but for the first ones.
   Future<void> _glide(TestGesture pointer, Offset to, int count) async {
     final step = (to - at) / count.toDouble();
@@ -722,7 +902,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     if (letter == null) return;
     at = tester.getCenter(letter);
     log.add((probe.frame, 'carries ${letter.evaluate().first.widget}'));
-    final finger = await tester.startGesture(at);
+    final finger = await _touch(at);
     await frames(40);
     for (var i = 0; i < 1 + random.nextInt(3); i++) {
       final to = _text();
@@ -825,7 +1005,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     int held = 0,
   }) async {
     log.add((probe.frame, 'at $from by $by'));
-    final gesture = await tester.startGesture(from);
+    final gesture = await _touch(from);
     ringed = probe.frame + 3;
     await frames(held);
     for (var i = 0; i < moves; i++) {
@@ -842,7 +1022,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       window.width * (0.05 + 0.9 * random.nextDouble()),
       window.height * (0.05 + 0.93 * random.nextDouble()),
     );
-    final gesture = await tester.startGesture(from);
+    final gesture = await _touch(from);
     ringed = probe.frame + 3;
     final by = switch (random.nextInt(4)) {
       0 || 1 => Offset.zero,
@@ -963,8 +1143,18 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
 
   Future<void> run() async {
     final semantics = tester.ensureSemantics();
+    if (_trace.isNotEmpty) {
+      addTearDown(
+        () =>
+            debugPrint([for (final (at, what) in log) '$at: $what'].join('\n')),
+      );
+    }
     await start();
     for (var step = 0; step < _steps; step++) {
+      if (!(only?.contains(step) ?? true)) continue;
+      if (until case final until? when probe.frame > until) break;
+      if (seed >= _stepped) random = math.Random(seed * 100 + step);
+      steps.add(step);
       await act();
       await frames(1 + random.nextInt(24));
       if (random.nextInt(6) == 0) {
@@ -972,14 +1162,80 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         await frames(60);
       }
     }
-    await frames(90);
+    await frames(until == null ? 90 : 4);
     collect();
-    await _compare();
+    if (until == null) await _compare();
     await tester.pumpWidget(const SizedBox());
     await tester.settleMotion();
     await tester.pump(const Duration(seconds: 10));
     semantics.dispose();
   }
+}
+
+// What a line of [_Walk.found] names, whichever frame it was in.
+String _named(String found) => switch (found.split('\n').first.split(': ')) {
+  [_, final value, final widget, ...] => '$value: $widget',
+  final parts => parts.join(': '),
+}.replaceAll(RegExp(r'#[0-9a-f]{5}|\d+'), '#');
+
+// Where in the library [error] came from.
+String _thrownIn(Object error) => [
+  if (error is Error)
+    for (final line in '${error.stackTrace}'.split('\n'))
+      if (line.contains('package:') && !line.contains('package:flutter'))
+        '    $line',
+].take(8).join('\n');
+
+// The fewest steps of the walk of [seed] that still find what [_cut] names, or
+// what it found first: half of them go, then a quarter, down to each alone.
+Future<String> _cutDown(WidgetTester tester, Scene scene, _Walk whole) async {
+  final first = whole.found.firstWhere(
+    (found) => found.contains(_cut),
+    orElse: () => whole.found.first,
+  );
+  final jump = _named(first);
+  int? frameOf(_Walk walk) => switch (walk.found
+      .firstWhere((found) => _named(found) == jump)
+      .split(' ')) {
+    ['frame', final frame, ...] => int.parse(frame.replaceAll(':', '')),
+    _ => null,
+  };
+  Future<_Walk?> without(_Walk walk, Iterable<int> gone) async {
+    MotionClock.debugReset();
+    tester.platformDispatcher.clearAllTestValues();
+    tester.view.reset();
+    final less = _Walk(
+      tester,
+      scene,
+      whole.seed,
+      only: walk.steps.toSet().difference(gone.toSet()),
+      until: frameOf(walk),
+    );
+    await less.run();
+    return less.found.any((found) => _named(found) == jump) ? less : null;
+  }
+
+  var walk = await without(whole, const []) ?? whole;
+  for (var many = walk.steps.length ~/ 2; many > 0; many ~/= 2) {
+    for (var at = walk.steps.length - many; at > -many; at -= many) {
+      final gone = walk.steps
+          .skip(math.max(at, 0))
+          .take(many + math.min(at, 0));
+      if (gone.length == walk.steps.length) continue;
+      walk = await without(walk, gone) ?? walk;
+    }
+  }
+  // What only two steps undo together, such as a setting turned on and off.
+  for (var i = 0; walk.steps.length < 12 && i < walk.steps.length; i++) {
+    for (var j = i + 1; j < walk.steps.length; j++) {
+      walk = await without(walk, [walk.steps[i], walk.steps[j]]) ?? walk;
+    }
+  }
+  return [
+    'steps ${walk.steps.join(',')} of $jump',
+    for (final (at, what) in walk.log) '  $at: $what',
+    ...walk.found.where((found) => _named(found) == jump),
+  ].join('\n');
 }
 
 void main() {
@@ -992,7 +1248,14 @@ void main() {
             ? [for (var i = 0; i < _seeds; i++) _from + i]
             : _walked[scene.name] ?? const <int>[]) {
       testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
-        final walk = _Walk(tester, scene, seed);
+        final walk = _Walk(
+          tester,
+          scene,
+          seed,
+          only: _alone.isEmpty
+              ? null
+              : _alone.split(',').map(int.parse).toSet(),
+        );
         await walk.run();
         if (_out.isNotEmpty) {
           File(_out).writeAsStringSync(
@@ -1001,6 +1264,9 @@ void main() {
           );
         }
         if (walk.found.isNotEmpty) {
+          if (_cut.isNotEmpty && seed >= _stepped) {
+            debugPrint(await _cutDown(tester, scene, walk));
+          }
           fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
         }
       }, variant: TargetPlatformVariant.only(scene.platform));

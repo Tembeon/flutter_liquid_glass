@@ -455,6 +455,7 @@ final class GlassContinuityProbe(
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster) &&
           !item.scrolledOut(frame.scrolled[item.scroller] ?? 0) &&
+          !item.carriedOut(last.items) &&
           // A long frame, or a far step of a finger, ends any fade that had set
           // off before it.
           !((frame.time > 2 || frame.driven > _still) &&
@@ -931,6 +932,19 @@ class _Item({
         clip.right - bounds.left,
         clip.bottom - bounds.top,
       ].any((room) => room <= by);
+
+  /// Whether its scroll view went over an edge with it, as a sheet that sets
+  /// off down takes its lowest row out of the window: the others of [frame] say
+  /// how far that went, along with what clips them.
+  bool carriedOut(List<_Item> frame) =>
+      scroller != null &&
+      frame.any((other) {
+        final next = other.next;
+        if (next == null || !identical(other.scroller, scroller)) return false;
+        final by = next.clip.topLeft - other.clip.topLeft;
+        return (by - next.went).distance < GlassContinuityProbe._still &&
+            passes(by, 0);
+      });
 
   /// Which way its middle went from the frame before.
   Offset get went =>
