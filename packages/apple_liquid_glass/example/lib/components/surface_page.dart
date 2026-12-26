@@ -228,7 +228,7 @@ class _SurfacePageState() extends State<SurfacePage> {
         'Surfaces of one GlassGroup draw a neck between them once they stand '
             'closer than its merge spacing, 30 points here.',
         icon: CupertinoIcons.link,
-        action: _gap > _touching ? 'Bring them together' : 'Part them',
+        action: _gap > _touching ? 'Join them' : 'Part them',
         onAction: () => setState(() {
           _fuses = true;
           _gap = _gap > _touching ? _touching : _apart;

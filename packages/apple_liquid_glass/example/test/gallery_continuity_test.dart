@@ -338,6 +338,11 @@ void main() {
       await tester.tap(_label(level));
       await tester.settleMotion();
       expect(knobs(), at, reason: level);
+      // A screen reader finds the note of that level alone.
+      expect(
+        find.bySemanticsLabel(RegExp('^Glass.*, over a sky')),
+        level == 'Built as Parts' ? findsOneWidget : findsNothing,
+      );
     }
   });
 }
