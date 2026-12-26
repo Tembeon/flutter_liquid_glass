@@ -41,7 +41,10 @@ List<Do> _carry(double start, double end, String text, String folder) {
           Offset.lerp(from, to, Curves.easeInOut.transform(i / moves))!,
         ),
       ),
-    Do(end + 0.2, (_) => mouse.up()),
+    Do(end + 0.2, (_) async {
+      await mouse.up();
+      await mouse.removePointer();
+    }),
   ];
 }
 
