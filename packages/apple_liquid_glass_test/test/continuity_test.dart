@@ -60,6 +60,13 @@ class const GlassHighlightPaint({required final Widget child, super.key})
   Widget build(BuildContext context) => child;
 }
 
+// Named as what holds a handle of a selection.
+class const _SelectionHandleOverlay({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 // Named as what draws the spinner of a refresh.
 class const _RefreshLook({required final Widget child})
     extends StatelessWidget {
@@ -2495,6 +2502,196 @@ void main() {
       probe.takeJumps();
     }
   });
+
+  testWidgets("leaves alone a selection's handle that goes to another letter, "
+      'and names one that leaves its line', (tester) async {
+    Widget handle(double left, {double top = 0}) => Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: EdgeInsets.only(left: left, top: top),
+        child: const _SelectionHandleOverlay(
+          child: ColoredBox(
+            color: Color(0xFF0088FF),
+            child: SizedBox(width: 12, height: 24),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(handle(40));
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    for (final left in [52.0, 98.0]) {
+      await tester.pumpWidget(handle(left));
+      probe.sample();
+      await probe.pump(3);
+    }
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(handle(98, top: 40));
+    probe.sample();
+    await probe.pump(3);
+    expect(probe.takeJumps().map((jump) => jump.value), contains('top'));
+  });
+
+  testWidgets('leaves alone a lens that sets off and turns into glass, and '
+      'names one that is carried away', (tester) async {
+    Widget control(int value, {double top = 100}) => GlassTestApp(
+      home: GlassRendererScope(
+        renderer: const LiquidGlassRenderer(),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 40,
+              top: top,
+              width: 260,
+              child: GlassSegmentedControl<int>(
+                value: value,
+                segments: const [
+                  GlassSegment(value: 0, label: Text('One')),
+                  GlassSegment(value: 1, label: Text('Two')),
+                  GlassSegment(value: 2, label: Text('Three')),
+                ],
+                onChanged: (_) {},
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester);
+    // Wherever in a frame it sets off.
+    for (var late = 0; late < 16; late++) {
+      await tester.pumpWidget(control(2));
+      await tester.settleMotion();
+      await tester.pump(Duration(milliseconds: late));
+      probe.sample(cut: true);
+      await probe.pump(3);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('One').first),
+      );
+      await probe.pump(4);
+      await finger.up();
+      await tester.pumpWidget(
+        control(0),
+        duration: Duration(milliseconds: late),
+      );
+      probe.sample();
+      await probe.pump(12);
+      expect(probe.takeJumps(), isEmpty, reason: '$late ms late');
+    }
+    await tester.settleMotion();
+    probe.sample(cut: true);
+    await probe.pump(3);
+    await tester.pumpWidget(control(0, top: 160));
+    probe.sample();
+    await probe.pump(3);
+    expect(
+      probe.takeJumps().where((jump) => jump.widget.contains('SelectorLens')),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('reads what a follower holds on to where it stands', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 70, top: 50),
+            child: CompositedTransformTarget(
+              link: LayerLink(),
+              child: const RepaintBoundary(child: Text('field')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester)..sample();
+    expect(
+      probe.drawn.singleWhere((line) => line.contains('field')),
+      contains(': 70.0, 50.0, '),
+    );
+  });
+
+  testWidgets('reads what changes once a frame is over in the next one', (
+    tester,
+  ) async {
+    final left = ValueNotifier<double>(10);
+    addTearDown(left.dispose);
+    await tester.pumpWidget(
+      Align(
+        alignment: Alignment.topLeft,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: const Size(300, 40),
+            painter: _MovedMark(left),
+          ),
+        ),
+      ),
+    );
+    final probe = GlassContinuityProbe(tester)..sample();
+    tester.binding
+      ..addPostFrameCallback((_) => left.value = 90)
+      ..scheduleFrame();
+    await probe.pump(1);
+    expect(probe.drawn.single, contains(': 10.0, 0.0, '));
+    await probe.pump(1);
+    expect(probe.drawn.single, contains(': 90.0, 0.0, '));
+
+    // Painted in the frame too, and marked again after it: it stands where the
+    // frame has it.
+    left.value = 110;
+    tester.binding.addPostFrameCallback(
+      (_) => tester.renderObject(find.byType(CustomPaint)).markNeedsPaint(),
+    );
+    await probe.pump(1);
+    expect(probe.drawn.single, contains(': 110.0, 0.0, '));
+
+    // So it is where what is marked hides it: the next frame does.
+    left.value = 120;
+    tester.binding.addPostFrameCallback((_) => left.value = -1);
+    await probe.pump(1);
+    expect(probe.drawn, hasLength(1));
+    await probe.pump(1);
+    expect(probe.drawn, isEmpty);
+  });
+
+  testWidgets('leaves alone what a clip uncovers as it opens, and names what '
+      'appears in one that stands', (tester) async {
+    Widget hole(double radius, {bool shown = true}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ClipRect(
+          clipper: _Around(radius),
+          child: SizedBox(
+            width: 400,
+            height: 400,
+            child: Center(child: shown ? const Text('X') : null),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    final probe = GlassContinuityProbe(tester)..sample();
+    await probe.pump(3);
+    for (final radius in [14.0, 38.0, 75.0, 120.0, 160.0]) {
+      await tester.pumpWidget(hole(radius));
+      probe.sample();
+    }
+    await probe.pump(3);
+    expect(probe.takeJumps(), isEmpty);
+
+    await tester.pumpWidget(hole(160, shown: false));
+    probe.sample(cut: true);
+    await probe.pump(3);
+    await tester.pumpWidget(hole(160));
+    probe.sample();
+    await probe.pump(3);
+    expect(probe.takeJumps().single.value, 'appears');
+  });
 }
 
 /// Adds a white of [level] to what is under it.
@@ -2602,4 +2799,31 @@ class _Images(final List<(Image, double, double)> images)
 
   @override
   bool shouldRepaint(_Images oldDelegate) => true;
+}
+
+/// A mark at [left], none where that is negative.
+class _MovedMark(final ValueNotifier<double> left) extends CustomPainter {
+  this : super(repaint: left);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (left.value < 0) return;
+    canvas.drawRect(
+      Rect.fromLTWH(left.value, 0, 30, 30),
+      Paint()..color = const Color(0xFF008800),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MovedMark old) => old.left != left;
+}
+
+/// As far as [radius] around the middle.
+class _Around(final double radius) extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromCircle(center: size.center(Offset.zero), radius: radius);
+
+  @override
+  bool shouldReclip(_Around old) => old.radius != radius;
 }

@@ -247,6 +247,7 @@ final class GlassContinuityProbe(
               (next?.went ?? Offset.zero) * -_faster,
               frame.driven,
             ) &&
+            !item.uncovered &&
             (next == null ||
                 item.weight / math.max(frame.time / 2, 1) >
                         (next.weight - item.weight).abs() * _faster &&
@@ -942,6 +943,22 @@ class _Item({
       shown.right - clip.left < math.max(-by.dx, any) ||
       clip.bottom - shown.top < math.max(by.dy, any) ||
       shown.bottom - clip.top < math.max(-by.dy, any);
+
+  /// Whether the clip over it opens onto it: an edge that goes on in the next
+  /// frame had little of it in view a step before.
+  bool get uncovered {
+    final then = next?.clip;
+    if (then == null) return false;
+    double back(double now, double next) =>
+        now - (next - now) * GlassContinuityProbe._faster;
+    final before = Rect.fromLTRB(
+      math.max(clip.left, back(clip.left, then.left)),
+      math.max(clip.top, back(clip.top, then.top)),
+      math.min(clip.right, back(clip.right, then.right)),
+      math.min(clip.bottom, back(clip.bottom, then.bottom)),
+    );
+    return _part(before) < 0.3;
+  }
 
   /// The side the words it draws end at.
   String get ends => switch (owner) {

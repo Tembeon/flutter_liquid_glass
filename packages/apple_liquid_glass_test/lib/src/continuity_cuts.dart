@@ -62,6 +62,10 @@ bool _packageCuts(
       of('GlassDatePickerArrowChevron') && what == 'opacity' ||
       // The handles of a selection go with it at once.
       of('_SelectionHandleOverlay') && what == 'vanishes' ||
+      // Each stands where the selection ends, between two letters:
+      // along the line it steps from one to the next under a
+      // finger, and to another word as that is selected.
+      of('_SelectionHandleOverlay') && const {'left', 'right'}.contains(what) ||
       // "The bottom accessory takes its new place at once as the bar minimizes
       // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
       // (`TabBarMinimizeMotion.crossFades`).
@@ -79,6 +83,15 @@ bool _packageCuts(
       // "It goes within two frames of the start and comes back as late", as a
       // tab bar minimizes (`TabBarMinimizeMotion.lensGoneAt`).
       of('GlassSelectorLens') && of('_TabBarNode') && what == 'opacity' ||
+      // The platter of a lens that lifts turns into the glass over it
+      // (`_LiquidLens`), two frames after the lens sets off: a spring from
+      // rest, of which it shows the first 12 points at most. How it goes on
+      // the glass shows, which nothing here reads.
+      of('_LiquidLens') &&
+          fades &&
+          (what == 'opacity' ||
+              const {'left', 'right'}.contains(what) &&
+                  jump.size < 20 * math.max(1, time)) ||
       // "There is no motion" (`RawGlassStepper`).
       of('GlassStepperSign') && what == 'opacity' ||
       // "It appears at full strength, without a fade. A scroll that takes the

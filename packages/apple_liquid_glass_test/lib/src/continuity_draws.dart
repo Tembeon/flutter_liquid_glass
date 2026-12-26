@@ -63,12 +63,23 @@ class _Kept() {
     }
   }
 
-  /// Whether the layer of [boundary] still shows it. One that waits to be
-  /// painted after the frame lies under something no frame draws.
+  /// Whether the layer of [boundary] still shows it: one that waits to be
+  /// painted too, if it was marked once the frame was over ([_isLate]).
   bool isIn(RenderObject boundary) =>
       _held.isNotEmpty &&
-      !boundary.debugNeedsPaint &&
+      (!boundary.debugNeedsPaint || _isLate(boundary)) &&
       listEquals(_heldBy(boundary.debugLayer!), _held);
+
+  /// Whether [boundary] was painted in a frame and marked again once that was
+  /// over, as by a source that a presentation hides, and holds no other: what
+  /// it drew before may show in that frame though it draws no more.
+  bool mayShowIn(RenderObject boundary) =>
+      _held.isNotEmpty && parts.isEmpty && _isLate(boundary);
+
+  // One that waits to be painted after the frame was marked late, or lies under
+  // something no frame draws: then its layer is out of the scene.
+  static bool _isLate(RenderObject boundary) =>
+      boundary.debugNeedsPaint && boundary.debugLayer!.attached;
 }
 
 /// Paints a tree, frame by frame, into a list of what it draws.
@@ -182,6 +193,10 @@ class _Draws() extends ClipContext implements PaintingContext {
         by
           ..translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1)
           ..multiply(layer.transform ?? Matrix4.identity());
+      case LeaderLayer():
+        by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
+      case FollowerLayer():
+        by.multiply(layer.getLastTransform() ?? Matrix4.identity());
       case OffsetLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
     }
@@ -214,11 +229,26 @@ class _Draws() extends ClipContext implements PaintingContext {
         }
         return;
       }
+      final before = _kept[boundary];
       final kept = _keeping = _kept[boundary] = _Kept();
       // ignore: invalid_use_of_protected_member, as a repaint boundary paints
       boundary.paint(this, Offset.zero);
       _keeping = null;
       kept.keep(boundary);
+      if (before != null && before.mayShowIn(boundary)) {
+        final now = _items.length;
+        final drawing = {
+          for (final item in _items.getRange(from, now)) item.owner,
+        };
+        for (final draw in before.draws) {
+          draw();
+        }
+        final gone = [
+          for (final item in _items.getRange(now, _items.length))
+            if (!drawing.contains(item.owner)) item,
+        ];
+        _items.replaceRange(now, _items.length, gone);
+      }
     });
     _leave(boundary);
     _drawnBy[boundary] = (from, _items.length);
