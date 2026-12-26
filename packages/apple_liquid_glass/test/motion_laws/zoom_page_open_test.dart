@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,6 +82,69 @@ void main() {
       final top = drawn.value.top;
       move(2.1, moved);
       expect(drawn.value.top, greaterThan(top + 1));
+    }
+  });
+
+  SheetMotion presented() => SheetMotion.presented(clock: ManualMotionClock())
+    ..sourceMoved(0, source)
+    ..layout(
+      0,
+      const SheetLayout(
+        size: Size(402, 874),
+        detents: [GlassSheetDetent.medium],
+        selected: GlassSheetDetent.medium,
+      ),
+    )
+    ..open(0);
+
+  // How fast the center of what [drawn] reads goes over the millisecond after
+  // [t].
+  Offset speed(double t, Motion motion, Rect Function() drawn) {
+    final from = drawn().center;
+    motion.advance(t + 0.001);
+    return (drawn().center - from) / 0.001;
+  }
+
+  test('a page and a sheet opened again as they zoom back into a source that '
+      'has moved go on as fast as they were drawn', () {
+    final moved = SourceGeometry(
+      rect: source.rect.shift(const Offset(200, 500)),
+    );
+    final page = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(2)
+      ..leave(2)
+      ..sourceMoved(2, moved)
+      ..advance(2.1);
+    var before = speed(2.1, page, () => page.rect);
+    final again =
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: page.clock,
+          )
+          ..landing = page
+          ..sourceMoved(2.101, moved)
+          ..open(2.101);
+    expect(
+      (speed(2.101, again, () => again.rect) - before).distance,
+      lessThan(0.05 * before.distance),
+    );
+
+    for (final glass in [null, const ZoomGlass()]) {
+      final sheet = presented()..glassSource = () => glass;
+      sheet
+        ..advance(2)
+        ..leave(2)
+        ..sourceMoved(2, moved)
+        ..advance(2.1);
+      Rect drawn() => sheet.liquid?.rect ?? sheet.zoom!.rect;
+      before = speed(2.1, sheet, drawn);
+      sheet.open(2.101);
+      expect(
+        (speed(2.101, sheet, drawn) - before).distance,
+        lessThan(0.05 * before.distance),
+        reason: '$glass',
+      );
     }
   });
 }

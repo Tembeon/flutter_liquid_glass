@@ -522,6 +522,9 @@ final class ZoomPageMotion({
     final velocities = [
       for (final part in from._zoomed) part.velocityAt(t),
     ];
+    final carried = from._carriedVelocity(t);
+    velocities[0] += carried.dx;
+    velocities[1] += carried.dy;
     _set(t, from.rect);
     _fade.snap(t, from._fade.valueAt(t));
     _dim.snap(t, from._dim.valueAt(t));
@@ -1052,15 +1055,30 @@ final class ZoomPageMotion({
     _h.snap(t, r.height);
   }
 
+  // Where the springs have the container.
+  Rect get _sprung => Rect.fromCenter(
+    center: Offset(_cx.valueAt(now), _cy.valueAt(now)),
+    width: math.max(0, _w.valueAt(now)),
+    height: math.max(0, _h.valueAt(now)),
+  );
+
+  // How fast the container moves along with its source, beside its springs.
+  Offset _carriedVelocity(double t) => switch (_closeSource) {
+    final from? => ZoomFrame.carriedVelocity(
+      _sprung,
+      Size(_w.velocityAt(t), _h.velocityAt(t)),
+      from,
+      _source,
+      _size,
+    ),
+    null => Offset.zero,
+  };
+
   /// The container's frame.
   Rect get rect {
     final _ = now;
     if (_standsOnSource) return _source;
-    final at = Rect.fromCenter(
-      center: Offset(_cx.valueAt(now), _cy.valueAt(now)),
-      width: math.max(0, _w.valueAt(now)),
-      height: math.max(0, _h.valueAt(now)),
-    );
+    final at = _sprung;
     return switch (_closeSource) {
       final from? => at.shift(ZoomFrame.carried(at, from, _source, _size)),
       null => at,

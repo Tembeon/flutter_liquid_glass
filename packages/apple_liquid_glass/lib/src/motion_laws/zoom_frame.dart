@@ -187,6 +187,26 @@ abstract final class ZoomFrame() {
   static Offset carried(Rect frame, Rect from, Rect source, Size far) =>
       (source.center - from.center) * (1 - reach(frame, source.size, far));
 
+  /// How fast [carried] moves a frame whose size changes by [growth] a second,
+  /// with the source where it is.
+  static Offset carriedVelocity(
+    Rect frame,
+    Size growth,
+    Rect from,
+    Rect source,
+    Size far,
+  ) {
+    const step = 1e-4;
+    final next = Rect.fromCenter(
+      center: frame.center,
+      width: frame.width + growth.width * step,
+      height: frame.height + growth.height * step,
+    );
+    return (carried(next, from, source, far) -
+            carried(frame, from, source, far)) /
+        step;
+  }
+
   /// The container's corner radius at [reach], from the source's [from] to
   /// [to].
   static double radius(double from, double to, double reach) =>

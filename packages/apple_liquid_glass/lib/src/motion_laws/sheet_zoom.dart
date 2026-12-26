@@ -418,17 +418,28 @@ final class _SheetZoom(
     _ => Offset.zero,
   };
 
-  // The close ends where the sheet is drawn: its course takes the move it
-  // was drawn with.
+  // The close ends where the sheet is drawn, and as fast: its course takes the
+  // move it was drawn with.
   void _endCarry(double t) {
+    final from = _closeSource;
+    if (from == null) return;
     final zoom = _rect.valueAt(t);
     final carried = _carried(zoom);
     _closeSource = null;
     if (carried == Offset.zero) return;
-    _rect.shift(zoom, zoom.shift(carried));
-    if (_liquid) {
-      final drop = _drop.valueAt(t);
-      _drop.shift(drop, drop.shift(carried));
+    final along = ZoomFrame.carriedVelocity(
+      zoom,
+      _rect.velocityAt(t).size,
+      from,
+      _sourceRect,
+      _far.size,
+    );
+    for (final part in [_rect, if (_liquid) _drop]) {
+      final at = part.valueAt(t);
+      final RectVelocity(:center, :size) = part.velocityAt(t);
+      part
+        ..shift(at, at.shift(carried))
+        ..setVelocity(t, RectVelocity(center: center + along, size: size));
     }
   }
 
