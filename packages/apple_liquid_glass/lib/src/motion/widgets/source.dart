@@ -32,6 +32,7 @@ final class MotionSource({
 
   final List<MotionSourceView> _views = [];
   int _leases = 0;
+  int _presentations = 0;
   // While [pullOpen] presents: the way of the pull, and the motion a shell
   // gave the finger to.
   AxisDirection? _pull;
@@ -97,6 +98,16 @@ extension MotionSourceInternal on MotionSource {
     };
   }
 
+  /// A presentation grows out of the source from here on, until
+  /// [presentationEnded], whether or not it hides the source ([lease]).
+  void presentationStarted() {
+    _debugTellHolders();
+    _presentations++;
+  }
+
+  /// A presentation that grew out of the source has gone.
+  void presentationEnded() => _presentations--;
+
   /// Gives the finger that pulls the source open, if one does, to [motion],
   /// which a shell commits at [t].
   void givePull(double t, Presented motion) {
@@ -109,13 +120,18 @@ extension MotionSourceInternal on MotionSource {
   @visibleForTesting
   int get debugViewCount => _views.length;
 
-  /// Prints, once, that several widgets hold this source in different places
-  /// as a presentation grows out of it: only the last of them is the one.
-  void debugTellHolders() {
+  // Prints, once, that several widgets hold this source in different places
+  // as a presentation grows out of it: only the last of them is the one.
+  //
+  // One inside the source of a presentation that shows is not one more of
+  // them: that presentation may draw it again, as a context menu does what it
+  // holds.
+  void _debugTellHolders() {
     if (!kDebugMode || (_debugTold[this] ?? false)) return;
     final places = {
       for (final view in _views)
-        if (view.geometry case final geometry?) geometry.rect,
+        if (view is! _BoxView || !view.isPresented)
+          if (view.geometry case final geometry?) geometry.rect,
     };
     if (places.length < 2) return;
     _debugTold[this] = true;
@@ -309,6 +325,16 @@ final class _BoxView(final RenderMotionSourceBox box, {required super.source})
           box.measureBorderRadius?.call(box) ?? box.borderRadius,
         )
       : null;
+
+  // Whether the box lies in a source a presentation grows out of.
+  bool get isPresented {
+    for (var at = box.parent; at != null; at = at.parent) {
+      if (at is RenderMotionSourceBox && at.source._presentations > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   @override
   void leaseChanged() => box.markNeedsPaint();
