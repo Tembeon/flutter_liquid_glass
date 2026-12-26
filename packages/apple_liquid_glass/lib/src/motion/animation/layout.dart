@@ -97,14 +97,25 @@ final class LayoutMotion({
     _debugAsked.clear();
   }
 
+  // The item [id] for someone who asks about it: a selection that asks follows
+  // the motion ([now]), or it would miss a layout that moves where the item
+  // belongs while the item is still drawn where it was.
+  _Slot? _asked(Object id) {
+    final _ = now;
+    return _slots[id];
+  }
+
   /// The keys of the items drawn, those leaving included.
-  Iterable<Object> get ids => _slots.keys;
+  Iterable<Object> get ids {
+    final _ = now;
+    return _slots.keys;
+  }
 
   /// Whether [id] is drawn.
-  bool contains(Object id) => _slots.containsKey(id);
+  bool contains(Object id) => _asked(id) != null;
 
   /// Whether [id] left the layout and is drawn until its leave ends.
-  bool isLeaving(Object id) => _slots[id]?.leaving ?? false;
+  bool isLeaving(Object id) => _asked(id)?.leaving ?? false;
 
   /// Where layout put [id], or null before its first layout.
   ///
@@ -127,12 +138,12 @@ final class LayoutMotion({
 
   /// How present [id] is as its animation has it, overshoot included: 0 for
   /// an item that enters or has gone, 1 for one that is there.
-  double presence(Object id) => _slots[id]?.presence.valueAt(now) ?? 0;
+  double presence(Object id) => _asked(id)?.presence.valueAt(now) ?? 0;
 
   /// Whether [id]'s presence rests where it heads, within
   /// [MotionRest.opacity].
   bool presenceRests(Object id) {
-    final presence = _slots[id]?.presence;
+    final presence = _asked(id)?.presence;
     return presence == null || presence.settledAt(now);
   }
 
@@ -186,7 +197,7 @@ final class LayoutMotion({
   }
 
   /// Whether [id] is held by [holdItem].
-  bool isHeld(Object id) => _slots[id]?.held ?? false;
+  bool isHeld(Object id) => _asked(id)?.held ?? false;
 
   /// Lets go of [id] at [t]: it moves from where it is drawn to where the
   /// layout put it on [animation], or jumps there when [animation] is null.
@@ -216,17 +227,18 @@ final class LayoutMotion({
 
   /// Whether [id] rests where it is drawn.
   bool itemRests(Object id) {
-    final slot = _slots[id];
+    final slot = _asked(id);
     if (slot == null) return true;
     return slot.frame.settledAt(now) && slot.presence.settledAt(now);
   }
 
   /// The union of the rects where the items that do not leave are drawn.
   Rect get bounds {
+    final t = now;
     Rect? union;
     for (final slot in _slots.values) {
       if (slot.leaving) continue;
-      final rect = slot.frame.valueAt(now);
+      final rect = slot.frame.valueAt(t);
       union = union == null ? rect : union.expandToInclude(rect);
     }
     return union ?? Rect.zero;
@@ -665,7 +677,7 @@ extension LayoutMotionHosting on LayoutMotion {
 
   /// [laidOut] without the check, for a host that asks about children its
   /// layouts may leave out, such as rows scrolled out of a sliver.
-  Rect? hostLaidOut(Object id) => _slots[id]?.model;
+  Rect? hostLaidOut(Object id) => _asked(id)?.model;
 
   /// Whether [id], once it leaves, stays until its host ends the leave
   /// rather than when its own leave ends: from [holds] true until false.
@@ -681,7 +693,7 @@ extension LayoutMotionHosting on LayoutMotion {
 
   /// [item] without the check, as [hostLaidOut].
   LayoutItem hostItem(Object id) {
-    final slot = _slots[id];
+    final slot = _asked(id);
     if (slot == null) return const LayoutItem(rect: Rect.zero);
     final rect = slot.frame.valueAt(now);
     final mask = slot.mask != null && !slot.frame.settledAt(now)

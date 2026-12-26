@@ -517,6 +517,44 @@ void main() {
       await tester.settleMotion();
     });
 
+    // A frame that draws a row where it is to be, before the row sets out from
+    // where it was, shows as a flash.
+    testWidgets('a row that makes room never jumps, whichever way it goes', (
+      tester,
+    ) async {
+      await _open(tester, const AddRowPage());
+      const names = [
+        'Water the basil',
+        'Order seed trays',
+        'Turn the compost',
+        'Call the nursery',
+      ];
+      List<double> middles() => [
+        for (final name in names) tester.getCenter(find.text(name)).dy,
+      ];
+      final button = tester.getCenter(_label('Add a row'));
+      final finger = await tester.startGesture(button);
+      var last = middles();
+      final way = last.first - button.dy;
+      for (final (by, frames) in [(way, 60), (-way, 60)]) {
+        for (var i = 0; i < frames; i++) {
+          await finger.moveBy(Offset(0, by / frames));
+          await tester.pump(_frame);
+          final now = middles();
+          for (final (at, name) in names.indexed) {
+            expect(
+              (now[at] - last[at]).abs(),
+              lessThan(20),
+              reason: '$name went from ${last[at]} to ${now[at]} in a frame',
+            );
+          }
+          last = now;
+        }
+      }
+      await finger.up();
+      await tester.settleMotion();
+    });
+
     testWidgets('let go beside the list it flies home and adds nothing', (
       tester,
     ) async {

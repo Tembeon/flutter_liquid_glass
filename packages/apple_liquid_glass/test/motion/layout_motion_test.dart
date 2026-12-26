@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,6 +150,70 @@ void main() {
       expect(motion.laidOut('b'), isNull);
       motion.layout(0.2, {'a': _a});
       expect(reported, isEmpty);
+    });
+  });
+
+  group('a selection that asks a layout', () {
+    late ManualMotionClock clock;
+    late LayoutMotion motion;
+    setUp(() {
+      clock = ManualMotionClock();
+      motion = LayoutMotion(clock: clock)..layout(0, {'a': _a});
+    });
+
+    // The answers of [ask] that a selection of its own tells a renderer.
+    List<T> heardOf<T>(T Function() ask) {
+      final selection = MotionSelection(ask, clock: clock);
+      final heard = <T>[];
+      selection.addRenderListener(() => heard.add(selection.value));
+      return heard;
+    }
+
+    test('hears where an item belongs as soon as a layout moves it, while the '
+        'item is still drawn where it was', () {
+      final item = motion.select((motion) => motion.item('a').rect);
+      final heard = heardOf(
+        () => item.value.topLeft - motion.laidOut('a')!.topLeft,
+      );
+      motion.layout(0, {'a': _far}, animation: _spring);
+      clock.advanceTo(0);
+      expect(heard, [_a.topLeft - _far.topLeft]);
+    });
+
+    test('hears an item it asked about before there was one', () {
+      final there = heardOf(() => motion.contains('b'));
+      final drawn = heardOf(() => motion.item('b').rect);
+      final presence = heardOf(() => motion.presence('b'));
+      final ids = heardOf(() => motion.ids.length);
+      motion.layout(0, {'a': _a, 'b': _b});
+      clock.advanceTo(0);
+      expect(
+        [there, drawn, presence, ids],
+        [
+          [true],
+          [_b],
+          [1.0],
+          [2],
+        ],
+      );
+    });
+
+    test('hears an item leave, held and at rest', () {
+      final leaving = heardOf(() => motion.isLeaving('a'));
+      final held = heardOf(() => motion.isHeld('a'));
+      motion.holdItem(0, 'a', _far);
+      clock.advanceTo(0.01);
+      motion
+        ..releaseItem(0.01, 'a')
+        ..layout(0.01, {}, animation: _spring);
+      clock.advanceTo(0.02);
+      expect(
+        [leaving, held],
+        [
+          [true],
+          [true, false],
+        ],
+      );
     });
   });
 
