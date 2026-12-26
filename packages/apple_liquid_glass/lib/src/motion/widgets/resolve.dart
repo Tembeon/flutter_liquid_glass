@@ -67,7 +67,10 @@ mixin MotionResolveHost on RenderObject {
   /// has to know when the frame's layout reaches it.
   ///
   /// It is asked at the end of a frame, for the next one, and asks for no
-  /// frames. As after any layout, what it paints into is painted again.
+  /// frames. As after any layout, what it paints into is painted again. A frame
+  /// held back from the engine ([RendererBinding.deferFirstFrame]) whose
+  /// semantics are still to be gathered asks nothing: the one after it lays out
+  /// what was marked.
   bool get laysOutEveryFrame => false;
 
   /// Called on every host of the view once the rounds of a frame are over, if
@@ -267,10 +270,7 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   @override
   void flushPaint() {
     super.flushPaint();
-    if (_view.semanticsOwner == null ||
-        !RendererBinding.instance.sendFramesToEngine) {
-      _markForNextFrame();
-    }
+    if (_view.semanticsOwner == null) _markForNextFrame();
     if (_held.isEmpty) return;
     final now = _frameTime;
     final more = SchedulerBinding.instance.hasScheduledFrame;

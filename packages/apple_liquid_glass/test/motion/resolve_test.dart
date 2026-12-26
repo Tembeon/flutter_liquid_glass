@@ -247,6 +247,36 @@ void main() {
     }
   });
 
+  testWidgets('a box that lays out in every frame leaves the semantics of a '
+      'frame held back from the engine to be gathered after it', (
+    tester,
+  ) async {
+    final binding = tester.binding
+      ..resetFirstFrameSent()
+      ..deferFirstFrame();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            const _EveryFrame(),
+            Semantics(
+              label: 'beside it',
+              child: const SizedBox.square(dimension: 10),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(binding.sendFramesToEngine, isFalse);
+    binding.rootPipelineOwner.flushSemantics();
+    expect(find.semantics.byLabel('beside it'), findsOne);
+    binding.allowFirstFrame();
+    _log.clear();
+    await tester.pump(frame);
+    expect(_log, ['layout every frame']);
+  });
+
   testWidgets('a box placed by where it sits on screen is placed in its '
       'first frame and follows a move in the same frame', (tester) async {
     Widget at(double left) => Directionality(
