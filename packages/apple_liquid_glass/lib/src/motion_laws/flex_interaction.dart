@@ -352,6 +352,14 @@ final class FlexChannels(
     driftY: _driftY.valueAt(t),
   );
 
+  /// Puts every channel at rest at time [t].
+  void snap(double t) {
+    _scaleX.snap(t, FlexInteraction.rest.scaleX);
+    _scaleY.snap(t, FlexInteraction.rest.scaleY);
+    _driftX.snap(t, FlexInteraction.rest.driftX);
+    _driftY.snap(t, FlexInteraction.rest.driftY);
+  }
+
   /// Puts every channel where [other] has it at time [t], at its speed.
   void startFrom(double t, FlexChannels other) {
     for (final (own, from) in [
