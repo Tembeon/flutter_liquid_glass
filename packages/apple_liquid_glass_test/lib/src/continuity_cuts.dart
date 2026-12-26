@@ -167,8 +167,10 @@ bool _packageCuts(
           const {'appears', 'vanishes'}.contains(what) ||
       // The bar's titles are gone two frames into its morph into a search.
       of('_TabTitle') ||
-      // A title cut to less room or more is other text at its end.
-      of('GlassBarTitleNode') && what == ends ||
+      // A title cut to less room or more is other text at its end, and so is the
+      // hint of a search field, cut once for the room it comes to rest with
+      // (`SearchFieldGrowth`).
+      (of('GlassBarTitleNode') || of('_RestingRoom')) && what == ends ||
       // Under a page that covers the screen a zoom draws the page's own ground,
       // which nobody sees, and as the page goes the dim over the page below.
       of('_RenderZoom') && jump.from == 1 ||
