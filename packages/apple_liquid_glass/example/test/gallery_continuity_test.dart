@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
 import 'package:apple_liquid_glass_example/moments/player_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
+import 'package:apple_liquid_glass_example/scenes/lens_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -84,6 +85,24 @@ void main() {
     await probe.tap(_label('Add a drop'));
     await probe.pump(40);
     await probe.tap(_label('Take a drop'));
+    await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('a lens goes from outline to outline, and a second one comes '
+      'and goes', (tester) async {
+    final probe = await _open(tester, const LensPage());
+    for (final target in [
+      find.text('Capsule'),
+      find.text('Squircle'),
+      _label('Add a lens'),
+      find.text('Circle'),
+      _label('Remove the second lens'),
+    ]) {
+      await probe.tap(target);
+      // Before the last has come to rest.
+      await probe.pump(12);
+    }
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });

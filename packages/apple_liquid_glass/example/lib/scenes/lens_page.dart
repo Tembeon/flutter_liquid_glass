@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/gallery_bar.dart';
@@ -41,6 +43,8 @@ class _LensPageState() extends State<LensPage> {
   var _tint = 0;
   var _clear = true;
   var _two = false;
+  // While the second lens shrinks away.
+  var _goes = false;
 
   @override
   void dispose() {
@@ -56,10 +60,9 @@ class _LensPageState() extends State<LensPage> {
     _ => Size.square(size),
   };
 
-  LiquidShape _shapeOf(double size) => switch (_outline) {
-    _Outline.circle => const LiquidOval(),
-    _Outline.capsule => LiquidShape.capsule,
-    _Outline.squircle => LiquidRoundedSuperellipse(radius: size * 0.28),
+  double _radiusOf(double size) => switch (_outline) {
+    _Outline.squircle => size * 0.28,
+    _ => _lensOf(size).shortestSide / 2,
   };
 
   @override
@@ -93,17 +96,22 @@ class _LensPageState() extends State<LensPage> {
                           builder: (context, size, _) => Stack(
                             fit: StackFit.expand,
                             children: [
-                              for (final center
-                                  in _two ? _centers : [_centers[0]])
-                                _Lens(
-                                  center: center,
-                                  area: constraints.biggest,
-                                  size: _lensOf(size),
-                                  shape: _shapeOf(size),
-                                  glass: _clear
-                                      ? Glass.clear(tint: _tints[_tint])
-                                      : Glass.regular(tint: _tints[_tint]),
-                                ),
+                              for (final (index, center) in _centers.indexed)
+                                if (index == 0 || _two || _goes)
+                                  _Lens(
+                                    key: ValueKey(index),
+                                    center: center,
+                                    area: constraints.biggest,
+                                    grows: index == 1,
+                                    goes: index == 1 && _goes,
+                                    onGone: () => setState(() => _goes = false),
+                                    outline: _outline,
+                                    size: _lensOf(size),
+                                    radius: _radiusOf(size),
+                                    glass: _clear
+                                        ? Glass.clear(tint: _tints[_tint])
+                                        : Glass.regular(tint: _tints[_tint]),
+                                  ),
                             ],
                           ),
                         ),
@@ -184,7 +192,10 @@ class _LensPageState() extends State<LensPage> {
             ),
             const SizedBox(width: 10),
             GlassButton(
-              onPressed: () => setState(() => _two = !_two),
+              onPressed: () => setState(() {
+                _goes = _two;
+                _two = !_two;
+              }),
               semanticLabel: _two ? 'Remove the second lens' : 'Add a lens',
               child: Icon(_two ? CupertinoIcons.minus : CupertinoIcons.plus),
             ),
@@ -196,14 +207,109 @@ class _LensPageState() extends State<LensPage> {
 }
 
 /// One lens: a glass body the finger drags about the page.
+///
+/// It is where the finger and the slider have it, at once. Another outline has
+/// another size: how far the lens is drawn from that yet is three values that
+/// spring to nothing, so a finger may take it on the way.
 class const _Lens({
   required final ValueNotifier<Alignment> center,
   required final Size area,
+
+  /// Whether it grows into the page as it comes.
+  required final bool grows,
+
+  required final _Outline outline,
   required final Size size,
-  required final LiquidShape shape,
+  required final double radius,
   required final Glass glass,
-}) extends StatelessWidget {
+
+  /// Whether it shrinks out of it, until [onGone].
+  final bool goes = false,
+  final VoidCallback? onGone,
+  super.key,
+}) extends StatefulWidget {
+  /// Its middle, in the area.
+  Offset get middle => center.value.inscribe(size, Offset.zero & area).center;
+
+  @override
+  State<_Lens> createState() => _LensState();
+}
+
+class _LensState() extends State<_Lens> {
+  late final _there = MotionValue<double>(widget.grows ? 0 : 1);
+  final _aside = MotionValue(Offset.zero);
+  final _larger = MotionValue(Offset.zero);
+  final _rounder = MotionValue<double>(0);
+
+  // Made anew with each size, so that it draws the lens in the box of the same
+  // frame.
+  late MotionSelection<GlassFrame> _frame = _drawn();
+
+  MotionSelection<GlassFrame> _drawn() {
+    final _Lens(:size, :radius) = widget;
+    return MotionSelection(() {
+      final there = _there.value.clamp(0.0, 1.2);
+      final drawn = (size + _larger.value) * there;
+      return GlassFrame(
+        rect: Rect.fromCenter(
+          center: size.center(_aside.value),
+          width: drawn.width,
+          height: drawn.height,
+        ),
+        shape: LiquidRoundedSuperellipse(
+          radius: math.max(0, (radius + _rounder.value) * there),
+        ),
+        opacity: there.clamp(0.0, 1.0),
+      );
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.grows) withSpring(Spring.bouncy, () => _there.target = 1);
+  }
+
+  @override
+  void didUpdateWidget(_Lens oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.outline != oldWidget.outline) _turnFrom(oldWidget);
+    if (widget.size != oldWidget.size || widget.radius != oldWidget.radius) {
+      _frame = _drawn();
+    }
+    if (widget.goes == oldWidget.goes) return;
+    if (!widget.goes) {
+      withSpring(Spring.bouncy, () => _there.target = 1);
+      return;
+    }
+    withAnimation(
+      Spring.snappy,
+      () => _there.target = 0,
+      onComplete: (finished) {
+        if (finished) widget.onGone?.call();
+      },
+    );
+  }
+
+  void _turnFrom(_Lens old) {
+    final by = Offset(
+      old.size.width - widget.size.width,
+      old.size.height - widget.size.height,
+    );
+    withoutAnimation(() {
+      _aside.target = _aside.value + old.middle - widget.middle;
+      _larger.target = _larger.value + by;
+      _rounder.target = _rounder.value + old.radius - widget.radius;
+    });
+    withSpring(Spring.snappy, () {
+      _aside.target = Offset.zero;
+      _larger.target = Offset.zero;
+      _rounder.target = 0;
+    });
+  }
+
   void _drag(DragUpdateDetails details) {
+    final _Lens(:area, :size, :center) = widget;
     final reach = Size(
       (area.width - size.width) / 2,
       (area.height - size.height) / 2,
@@ -217,16 +323,16 @@ class const _Lens({
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: center,
+    valueListenable: widget.center,
     builder: (context, at, child) => Align(alignment: at, child: child),
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onPanUpdate: _drag,
       child: SizedBox.fromSize(
-        size: size,
-        child: GlassSurface(
-          shape: shape,
-          glass: glass,
+        size: widget.size,
+        child: GlassSurface.live(
+          frame: _frame,
+          glass: widget.glass,
           child: const SizedBox.expand(),
         ),
       ),
