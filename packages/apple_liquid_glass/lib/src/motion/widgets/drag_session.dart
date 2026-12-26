@@ -1077,14 +1077,13 @@ final class DragSession._({
     // What finds no place of its own goes into the site, and is seen no more.
     final goesIn =
         item.way == .into || item.way == .place && item.place?.place == null;
-    // Under Reduce Motion nothing flies: it fades here as it comes there.
-    if (motion.traits.reduceMotion) {
-      if (first) {
-        item.target = end;
-        (item.way == .place ? item.place : item.home)?.appear(item);
-        if (item.way == .into) item.home?.appear(item);
-        _fade(item, t);
-      }
+    // Under Reduce Motion nothing flies: it fades here as it comes there. What
+    // was on its way as the setting went on goes on to its place.
+    if (first && motion.traits.reduceMotion) {
+      item.target = end;
+      (item.way == .place ? item.place : item.home)?.appear(item);
+      if (item.way == .into) item.home?.appear(item);
+      _fade(item, t);
       return;
     }
     if (first || laidOut != item._laidOut) {

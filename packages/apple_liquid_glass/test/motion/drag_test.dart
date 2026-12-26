@@ -761,6 +761,50 @@ void main() {
     expectRest(tester);
   });
 
+  testWidgets('one on its way as Reduce Motion goes on lands where its place '
+      'has moved to', (tester) async {
+    final down = ValueNotifier<double>(0);
+    addTearDown(down.dispose);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    await board(
+      tester,
+      around: (board) => ValueListenableBuilder(
+        valueListenable: down,
+        child: board,
+        builder: (context, down, child) => Padding(
+          padding: EdgeInsets.only(top: down),
+          child: child,
+        ),
+      ),
+    );
+    final gesture = await liftThing(tester, find.text('b'));
+    await carryThing(tester, gesture, const Offset(600, 92));
+    await gesture.up();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(dragFrame);
+    }
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await tester.pump(dragFrame);
+    down.value = 40;
+    await tester.pump(dragFrame);
+    // Built in both columns until it lands, and drawn as one.
+    double height() => tester.getCenter(find.text('b').last).dy;
+    var (at, frames) = (height(), 0);
+    for (; dragPlaces(tester).running.isNotEmpty; frames++) {
+      await tester.pump(dragFrame);
+      final now = height();
+      expect((now - at).abs(), lessThan(8), reason: 'frame $frames');
+      at = now;
+    }
+    expect(frames, greaterThan(3));
+    await tester.pumpAndSettle(dragFrame);
+    expect(_drawn(tester, 'b').center, const Offset(600, 130));
+    expectRest(tester);
+  });
+
   for (final reduceMotion in [false, true]) {
     testWidgets('its row slides with those around it while the thing itself '
         '${reduceMotion ? 'fades in the hand' : 'goes into a tab'}', (
