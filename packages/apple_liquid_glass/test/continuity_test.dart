@@ -1452,6 +1452,52 @@ void main() {
     }
   }
 
+  testWidgets('an island that comes into a union whose last one went elsewhere '
+      'as its layout keeps it comes in as into a new one', (tester) async {
+    // Each a key, an id and the union.
+    final row = ValueNotifier(const [('first', 'a', 'one')]);
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: row,
+              builder: (_, row, _) => MotionLayout(
+                layoutBuilder: (_, children) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 40,
+                  children: children,
+                ),
+                children: [
+                  for (final (key, id, union) in row)
+                    GlassIsland(
+                      key: ValueKey(key),
+                      id: id,
+                      union: union,
+                      child: const SizedBox(width: 60, height: 48),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    withGlassContainerAnimation(
+      () => row.value = const [('second', 'a', 'two')],
+    );
+    await _frames(tester, probe, 6);
+    // Held here is what comes next, not how an id goes to another union.
+    probe.takeJumps();
+    withGlassContainerAnimation(
+      () => row.value = const [('second', 'a', 'two'), ('third', 'b', 'one')],
+    );
+    await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('an island a union is left to keeps the swell of its body', (
     tester,
   ) async {

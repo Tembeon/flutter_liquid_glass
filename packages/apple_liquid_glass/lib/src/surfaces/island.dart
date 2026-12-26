@@ -2569,9 +2569,13 @@ class _GlassContainerState()
           continue;
         }
         // A member that comes in the frame that ends the leave hides until
-        // the one that left lets go of their identity, after the frame.
+        // the one that left lets go of their identity, after the frame. One
+        // that has drawn nothing for a frame goes too, however its members
+        // went: the next to come would find its body standing.
         if (!slot.members.any(_islands.contains) &&
-            (slot.leaving || _heirsOf(slot, was).isNotEmpty)) {
+            (slot.leaving ||
+                previous.isEmpty ||
+                _heirsOf(slot, was).isNotEmpty)) {
           gone.add(key);
         }
         slot.frame.value = const GlassFrame(rect: Rect.zero, opacity: 0);
