@@ -702,6 +702,18 @@ class _RenderAccessoryRow(
   // squeezes it.
   double _laidWidth(double room) => math.max(room, _leading);
 
+  // The leading slot and the gap after it as last laid out: an image wider
+  // than the slot's least makes it wider than [leading].
+  double get _slotWidth => switch (_text) {
+    RenderPadding(
+      child: RenderFlex(
+        firstChild: RenderProxyBox(child: final _RenderLeadingSlot slot),
+      ),
+    ) =>
+      slot.laidWidth + _Metrics.leadingGap,
+    _ => 0,
+  };
+
   // The accessories' widths in [width], laid out again with the text's
   // floor where they leave the text less than half the row.
   List<double> _fit(
@@ -764,14 +776,12 @@ class _RenderAccessoryRow(
     final sizes = [for (final child in _accessories) laid[child]!];
     final textWidth = _textWidth(width, widths);
     final laidWidth = _laidWidth(textWidth);
-    final text = layout(
+    Size layText(double width) => layout(
       _text,
-      BoxConstraints(
-        minWidth: laidWidth,
-        maxWidth: laidWidth,
-        maxHeight: maxHeight,
-      ),
+      BoxConstraints.tightFor(width: width).copyWith(maxHeight: maxHeight),
     );
+    var text = layText(laidWidth);
+    if (_slotWidth > laidWidth) text = layText(_slotWidth);
     final height = sizes.fold(text.height, (h, s) => math.max(h, s.height));
     final size = constraints.constrain(Size(extent, height));
     final ltr = _direction == TextDirection.ltr;
@@ -907,11 +917,15 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
   double computeMaxIntrinsicWidth(double height) =>
       math.max(_width, child?.getMaxIntrinsicWidth(height) ?? 0);
 
+  /// The width of the last layout, for the row, which is no parent of it.
+  double laidWidth = 0;
+
   @override
   void performLayout() {
     final child = this.child;
     if (child == null) {
       size = constraints.constrain(Size(_width, 0));
+      laidWidth = size.width;
       return;
     }
     child.layout(constraints.loosen(), parentUsesSize: true);
@@ -921,6 +935,7 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
         child.size.height,
       ),
     );
+    laidWidth = size.width;
     (child.parentData! as BoxParentData).offset = Offset(
       (size.width - child.size.width) / 2,
       (size.height - child.size.height) / 2,
