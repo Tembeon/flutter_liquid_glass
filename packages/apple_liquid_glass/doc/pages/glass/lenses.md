@@ -34,11 +34,14 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
-A lens is a glass body with two states. At rest it is an opaque platter, like the white thumb of a
-switch. Lifted, it is clear glass that bends what lies under it. `GlassFrame.lift` takes it from one
-to the other: 0 rests, 1 is lifted, and a spring may run past either end. Only the loupe has no rest:
-keep its `lift` at 1, because at 0 it is a white platter over your text, and open it with
+A lens is a glass body with two states. At rest it is a platter, like the white thumb of a switch.
+Lifted, it is clear glass that bends what lies under it. `GlassFrame.lift` takes it from one to the
+other: 0 rests, 1 is lifted, and a spring may run past either end. Only the loupe has no rest: keep
+its `lift` at 1, because at 0 it is a white platter over your text, and open it with
 `GlassFrame.opacity`.
+
+The platter takes the tint of its glass. Without one it is white, and that of a selection is a
+translucent gray in dark, as in UIKit.
 
 Bending takes liquid glass. Fake glass draws a lifted lens clear and lit, and flat glass as a
 see-through platter with a rim, so a lens has to make sense by its place alone.

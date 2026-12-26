@@ -341,6 +341,7 @@ FormNode _nodeOf(Layer layer) {
     // Its type argument leaves no one type to compare it with.
     case AnnotatedRegionLayer() ||
         SeededOpacityLayer() ||
+        HeldClipsLayer() ||
         IdleBackdropFilterLayer():
       return PlainNode(layer as ContainerLayer);
   }
