@@ -29,8 +29,9 @@ double _settlingPhase(double z) {
 /// The duration UIKit is given a spring by its damping ratio [z] > 0 for,
 /// times the natural frequency it solves.
 ///
-/// NEAR below a ratio of 0.2, where UIKit was not read: under e / 1000 its
-/// equation has no spring to give, and the phase goes on as 1 / z.
+/// NEAR below a ratio of 0.2, which was not measured. Under e / 1000 the law
+/// that fits the rest gives softer springs again, so there the phase goes on
+/// as 1 / z.
 double _solvedPhase(double z) => isUnderdamped(z)
     ? math.log(math.max(math.e, 1000 * _swing(z))) / z
     : _criticalPhase;
