@@ -5,7 +5,12 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
-    show AnnotatedRegionLayer, ClipRRectLayer, Layer, OpacityLayer;
+    show
+        AnnotatedRegionLayer,
+        ClipRRectLayer,
+        Layer,
+        OpacityLayer,
+        RenderProxyBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -623,6 +628,50 @@ void _cases() {
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(find.byKey(const Key('new')), findsOneWidget);
+  });
+
+  testWidgets('a page out of a glass button looks for its glass as the zoom '
+      'starts and turns, and not in every frame', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    var asked = 0;
+    await tester.pumpWidget(
+      WidgetsApp(
+        navigatorKey: navigator,
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: _renderer, child: child!),
+        home: Center(
+          child: GlassZoomSource(
+            source: link,
+            child: _Asked(
+              onAsked: () => asked++,
+              child: GlassButton(onPressed: () {}, child: const Text('Open')),
+            ),
+          ),
+        ),
+      ),
+    );
+    // What follows the source asks where it is three or four times a frame, and
+    // for the corners of its glass each time.
+    Future<void> zooms(String way) async {
+      await tester.pump(glassPumpStep);
+      for (var i = 0; i < 12; i++) {
+        asked = 0;
+        await tester.pump(glassPumpStep);
+        expect(asked, inInclusiveRange(1, 4), reason: '$way, frame $i');
+      }
+      await tester.settleMotion();
+    }
+
+    await tester.settleMotion();
+    unawaited(navigator.currentState!.push(_route(link)));
+    await zooms('out');
+    navigator.currentState!.pop();
+    await zooms('back');
   });
 
   testWidgets('a page out of a glass button starts as its capsule and lands '
@@ -1317,4 +1366,21 @@ void _cases() {
     await tester.settleMotion();
     expect(link.isHidden, isTrue);
   });
+}
+
+/// Tells of each time anything asks where [child], or a box in it, is on the
+/// screen.
+class const _Asked({required final VoidCallback onAsked, super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAsked(onAsked);
+}
+
+class _RenderAsked(final VoidCallback onAsked) extends RenderProxyBox {
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {
+    onAsked();
+    super.applyPaintTransform(child, transform);
+  }
 }

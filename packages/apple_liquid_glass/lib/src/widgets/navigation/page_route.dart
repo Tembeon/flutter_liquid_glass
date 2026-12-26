@@ -14,6 +14,8 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
+import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart'
+    show ZoomFrame;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
     show ZoomPageMotionInternal, ZoomPageTuning;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
@@ -772,34 +774,61 @@ _GlassBody? _glassBodyIn(
   );
 }
 
-// Where a press draws what [source] shows, in parts of the place it rests in:
-// from 0, 0 to 1, 1 at rest, and for a source that is no glass control.
-Rect _pressOf(MotionSource source) {
-  const rest = Rect.fromLTWH(0, 0, 1, 1);
-  final found = _glassBodyOf(source);
-  if (found == null) return rest;
-  final (:glass, :outer, :inner, body: _, content: _) = found;
-  final part = drawnPartOf(glass);
-  if (part == rest) return rest;
-  // The body lies in the source, which goes along with it as a whole.
-  double x(double at) =>
-      (inner.left +
-          part.left * inner.width +
-          (at - inner.left) * part.width -
-          outer.left) /
-      outer.width;
-  double y(double at) =>
-      (inner.top +
-          part.top * inner.height +
-          (at - inner.top) * part.height -
-          outer.top) /
-      outer.height;
-  return Rect.fromLTRB(
-    x(outer.left),
-    y(outer.top),
-    x(outer.right),
-    y(outer.bottom),
-  );
+// Where a press draws what [source] shows, for a zoom that asks in every frame.
+// The glass control there is looked for as the zoom starts and as it turns, and
+// where another shows the source since: that asks boxes where they are and
+// climbs the tree, and nothing but the press moves the glass in its source.
+class _SourcePress(final MotionSource source) {
+  bool? _shown;
+  Element? _body;
+  _GlassBody? _found;
+
+  // In parts of the place the source rests in ([ZoomFrame.pressed]), all of it
+  // for a source that is no glass control. The zoom has its page [shown], or
+  // takes it back.
+  Rect part({required bool shown}) {
+    final found = _look(shown: shown);
+    if (found == null) return ZoomFrame.unpressed;
+    final (:glass, :outer, :inner, body: _, content: _) = found;
+    final part = drawnPartOf(glass);
+    if (part == ZoomFrame.unpressed) return part;
+    // The body lies in the source, which goes along with it as a whole.
+    double x(double at) =>
+        (inner.left +
+            part.left * inner.width +
+            (at - inner.left) * part.width -
+            outer.left) /
+        outer.width;
+    double y(double at) =>
+        (inner.top +
+            part.top * inner.height +
+            (at - inner.top) * part.height -
+            outer.top) /
+        outer.height;
+    return Rect.fromLTRB(
+      x(outer.left),
+      y(outer.top),
+      x(outer.right),
+      y(outer.bottom),
+    );
+  }
+
+  _GlassBody? _look({required bool shown}) {
+    final state = _zoomSources[source]?.state;
+    if (state == null || !state.mounted) return null;
+    final body = describedUnder(state._body);
+    if (body == null) return null;
+    if (shown == _shown &&
+        identical(body, _body) &&
+        (_found?.glass.mounted ?? true)) {
+      return _found;
+    }
+    final outer = source.geometry?.rect;
+    if (outer == null) return null;
+    _shown = shown;
+    _body = body;
+    return _found = _glassBodyIn(state._body, outer);
+  }
 }
 
 /// The glass of what [source] shows now, where it is a glass control that

@@ -19,10 +19,12 @@ class _ZoomState() extends State<_Zoom> {
   late final _scroll = ScrollHandoffController(_handoff);
   bool _phone = true;
   double _portraitWidth = 402;
+  late final _press = _SourcePress(host.source);
   late final _pose = motion.select((m) {
-    final rests = m.isShown && m.isSettled;
+    final shown = m.isShown;
+    final rests = shown && m.isSettled;
     final at = m.drawnOn(
-      rests ? const Rect.fromLTWH(0, 0, 1, 1) : _pressOf(host.source),
+      rests ? ZoomFrame.unpressed : _press.part(shown: shown),
     );
     return (
       rect: at.rect,
