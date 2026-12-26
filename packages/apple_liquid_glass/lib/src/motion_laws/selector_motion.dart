@@ -332,7 +332,7 @@ final class const SelectorGeometry._({
         room -= set;
       } else {
         free++;
-        claimed += metrics.claim(items[i]);
+        if (proportional) claimed += metrics.claim(items[i]);
       }
     }
     // Whole points, as UIKit lays segments out: each takes the floor of its

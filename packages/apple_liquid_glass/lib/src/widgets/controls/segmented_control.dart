@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
@@ -9,7 +7,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
@@ -504,18 +501,20 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   }
 }
 
-/// A segment's label in its style, as wide as the wider of its regular and
-/// selected looks.
+/// A segment's label in its style. The row builds one regular and one selected
+/// and gives the segment the wider one's width, so it keeps its width as it is
+/// selected.
 class const _SegmentLabel({
   required final GlassSegment<Object?> segment,
   required final GlassSegmentedControlStyle look,
   required final Set<WidgetState> states,
 }) extends StatelessWidget {
-  Widget _styled(
-    BuildContext context,
-    GlassTextScale scale,
-    Set<WidgetState> states,
-  ) {
+  @override
+  Widget build(BuildContext context) {
+    final states = segment.enabled
+        ? this.states.difference({WidgetState.disabled})
+        : this.states;
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final color = StateColors(context, states)(look.foregroundColor);
     var iconColor = color;
     if (!segment.enabled) {
@@ -525,34 +524,18 @@ class const _SegmentLabel({
       )(look.foregroundColor);
       iconColor = enabled.withValues(alpha: enabled.a * 0.5);
     }
-    return IconTheme.merge(
-      data: IconThemeData(color: iconColor),
-      child: DefaultTextStyle.merge(
-        style: scale.resolve(
-          look.textStyle!.resolve(states)!.copyWith(color: color),
-        ),
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        child: segment.label,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final states = segment.enabled
-        ? this.states.difference({WidgetState.disabled})
-        : this.states;
-    final selected = states.contains(WidgetState.selected);
-    final other = selected
-        ? states.difference({WidgetState.selected})
-        : {...states, WidgetState.selected};
-    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final label = scale.apply(
-      _WiderOf(
-        shown: _styled(context, scale, states),
-        other: _styled(context, scale, other),
+      IconTheme.merge(
+        data: IconThemeData(color: iconColor),
+        child: DefaultTextStyle.merge(
+          style: scale.resolve(
+            look.textStyle!.resolve(states)!.copyWith(color: color),
+          ),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          child: segment.label,
+        ),
       ),
     );
     return GlassHighlightPaint.held(
@@ -573,137 +556,4 @@ class const _SegmentLabel({
           : SizedBox.expand(child: Center(child: label)),
     );
   }
-}
-
-enum _Look() {
-  shown,
-  other,
-}
-
-/// A label as wide as the wider of two looks, showing one of them, so a
-/// segment keeps its width as it is selected.
-class const _WiderOf({
-  required final Widget shown,
-  required final Widget other,
-}) extends SlottedMultiChildRenderObjectWidget<_Look, RenderBox> {
-  @override
-  Iterable<_Look> get slots => _Look.values;
-
-  @override
-  Widget childForSlot(_Look slot) => switch (slot) {
-    _Look.shown => shown,
-    _Look.other => other,
-  };
-
-  @override
-  _RenderWiderOf createRenderObject(BuildContext context) => _RenderWiderOf();
-
-  @override
-  _WiderOfElement createElement() => _WiderOfElement(this);
-}
-
-// The look that does not show is offstage to finders, as an IndexedStack's
-// hidden children are.
-class _WiderOfElement(_WiderOf super.widget)
-    extends SlottedRenderObjectElement<_Look, RenderBox> {
-  @override
-  void debugVisitOnstageChildren(ElementVisitor visitor) {
-    final shown = (widget as _WiderOf).shown;
-    visitChildren((child) {
-      if (identical(child.widget, shown)) visitor(child);
-    });
-  }
-}
-
-class _RenderWiderOf()
-    extends RenderBox
-    with SlottedContainerRenderObjectMixin<_Look, RenderBox> {
-  RenderBox get _shown => childForSlot(_Look.shown)!;
-
-  double _larger(double Function(RenderBox child) of) =>
-      children.map(of).reduce(math.max);
-
-  Size _sizeFor(
-    BoxConstraints constraints,
-    Size Function(RenderBox child, BoxConstraints constraints) sizeOf,
-  ) {
-    final loose = constraints.loosen();
-    var wider = Size.zero;
-    for (final child in children) {
-      final size = sizeOf(child, loose);
-      wider = Size(
-        math.max(wider.width, size.width),
-        math.max(wider.height, size.height),
-      );
-    }
-    return constraints.constrain(wider);
-  }
-
-  static Offset _centered(Size child, Size within) =>
-      Alignment.center.alongOffset(within - child as Offset);
-
-  @override
-  double computeMinIntrinsicWidth(double height) =>
-      _larger((child) => child.getMinIntrinsicWidth(height));
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _larger((child) => child.getMaxIntrinsicWidth(height));
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      _larger((child) => child.getMinIntrinsicHeight(width));
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _larger((child) => child.getMaxIntrinsicHeight(width));
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _sizeFor(constraints, ChildLayoutHelper.dryLayoutChild);
-
-  @override
-  double? computeDryBaseline(
-    BoxConstraints constraints,
-    TextBaseline baseline,
-  ) {
-    final loose = constraints.loosen();
-    final own = _shown.getDryBaseline(loose, baseline);
-    if (own == null) return null;
-    return own +
-        _centered(_shown.getDryLayout(loose), getDryLayout(constraints)).dy;
-  }
-
-  @override
-  double? computeDistanceToActualBaseline(TextBaseline baseline) {
-    final own = _shown.getDistanceToActualBaseline(baseline);
-    if (own == null) return null;
-    return own + (_shown.parentData! as BoxParentData).offset.dy;
-  }
-
-  @override
-  void performLayout() {
-    size = _sizeFor(constraints, ChildLayoutHelper.layoutChild);
-    for (final child in children) {
-      (child.parentData! as BoxParentData).offset = _centered(child.size, size);
-    }
-  }
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      result.addWithPaintOffset(
-        offset: (_shown.parentData! as BoxParentData).offset,
-        position: position,
-        hitTest: (result, at) => _shown.hitTest(result, position: at),
-      );
-
-  @override
-  void paint(PaintingContext context, Offset offset) => context.paintChild(
-    _shown,
-    offset + (_shown.parentData! as BoxParentData).offset,
-  );
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
-      visitor(_shown);
 }

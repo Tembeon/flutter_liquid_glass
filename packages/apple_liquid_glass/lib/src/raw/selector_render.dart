@@ -202,16 +202,16 @@ class _RenderSelectorRow({
   }
 
   // UIKit sizes a tab by its regular title, not its bolder selected one.
-  List<double> _itemExtents(double height) => [
+  List<double> _itemExtents(double height) => _ItemExtents([
     for (final (regular, selected) in _live)
       if (_selectorLayout is TabBarSelectorLayout)
-        regular.getMaxIntrinsicWidth(height)
+        () => regular.getMaxIntrinsicWidth(height)
       else
-        math.max(
+        () => math.max(
           regular.getMaxIntrinsicWidth(height),
           selected.getMaxIntrinsicWidth(height),
         ),
-  ];
+  ]);
 
   // Read only under a collapse, which only a tab bar takes.
   GlassTabBarMetrics get _tabBarMetrics => switch (_selectorLayout) {
@@ -757,4 +757,25 @@ final class _KeptLayers<T extends Layer>() {
     _handles.clear();
     _pushed.clear();
   }
+}
+
+/// The items' natural widths, each measured as a layout first reads it: a
+/// segmented control that shares the width it is given equally reads none, and
+/// measuring a label lays its text out once more.
+final class _ItemExtents(final List<double Function()> _measures)
+    extends ListBase<double> {
+  late final List<double?> _measured = List.filled(_measures.length, null);
+
+  @override
+  int get length => _measures.length;
+
+  @override
+  set length(int value) => throw UnsupportedError('The items are measured.');
+
+  @override
+  double operator [](int index) => _measured[index] ??= _measures[index]();
+
+  @override
+  void operator []=(int index, double value) =>
+      throw UnsupportedError('The items are measured.');
 }
