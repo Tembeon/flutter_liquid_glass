@@ -1106,6 +1106,10 @@ final class _Asks() {
   // The islands whose tint changed alone.
   final retints = <_GlassIslandState>{};
 
+  // The outline each island drew, and at which size, before a build gave it
+  // another shape.
+  final reshapes = <_GlassIslandState, (LiquidShape, Size)>{};
+
   // The content of each island that someone else draws from this frame on, as
   // it joins a union, leaves one or leaves the container with content that no
   // glass carries.
@@ -1117,6 +1121,7 @@ final class _Asks() {
       returning.isEmpty &&
       matches.isEmpty &&
       retints.isEmpty &&
+      reshapes.isEmpty &&
       handed.isEmpty;
 }
 
@@ -2394,6 +2399,7 @@ class _GlassContainerState()
     _resolveMoves(host);
     _resolveStanding(host);
     _resolveTints(asks.retints);
+    _resolveShapes(asks.reshapes);
     _resolveUnions(host);
     _react(asks.matches);
     _carryContents(host, asks.handed);
@@ -2572,6 +2578,7 @@ class _GlassContainerState()
         continue;
       }
       final first = shown.keys.first;
+      final shape = slot.shape;
       slot.shape = first.widget.shape;
       if (!_drawsAlike(first.widget.glass, slot.glass)) {
         slot.glass = first.widget.glass;
@@ -2630,6 +2637,16 @@ class _GlassContainerState()
           appearance: appearance,
           goesOn: widget.controller?._turnsUnions ?? false,
           animation: change.animation,
+          delay: change.wait,
+        );
+      }
+      if (shape != slot.shape) {
+        final change = _change();
+        slot.motion.reshape(
+          now,
+          from: shape,
+          to: (slot.shape, bounds.size),
+          animation: change.animation?.center,
           delay: change.wait,
         );
       }
@@ -3763,6 +3780,32 @@ class _GlassContainerState()
           delay: change.wait,
         );
       }
+    }
+  }
+
+  void _reshape(_GlassIslandState island, LiquidShape shape, Size size) {
+    _asks.reshapes.putIfAbsent(island, () => (shape, size));
+    _host?.scheduleResolve();
+  }
+
+  // In the frame's resolve phase: an outline that changed turns on the change's
+  // spring, as the size it goes with does.
+  void _resolveShapes(Map<_GlassIslandState, (LiquidShape, Size)> reshapes) {
+    if (reshapes.isEmpty) return;
+    final change = _change();
+    final animation = change.animation?.center;
+    if (animation == null || animation.isImmediate) return;
+    final now = _clock.now;
+    for (final MapEntry(key: island, value: (from, size)) in reshapes.entries) {
+      final box = island.mounted ? island._box : null;
+      if (box == null || island._isMember) continue;
+      island._motion.reshape(
+        now,
+        from: (from, size),
+        size: box,
+        animation: animation,
+        delay: change.wait,
+      );
     }
   }
 
@@ -5360,6 +5403,10 @@ class _GlassIslandState() extends State<GlassIsland> {
     _tintMixes =
         oldWidget.glass.tint != widget.glass.tint &&
         oldWidget.glass.isClear == widget.glass.isClear;
+    if (widget.shape != oldWidget.shape && widget.frame == null && !_isMember) {
+      final size = _motion.frame.rect?.size ?? _box;
+      if (size != null) _container?._reshape(this, _shapeOf(oldWidget), size);
+    }
     _motion.shape = widget.shape;
     if (!identical(widget.frame, _driver.value)) {
       _driver.write(_clock.now, widget.frame);
@@ -5467,6 +5514,12 @@ class _GlassIslandState() extends State<GlassIsland> {
   Rect _laidOutFrom(Rect rect, RenderObject host) => rect.shift(
     scrollOffsetOf(context.findRenderObject()!, ancestor: host),
   );
+
+  // The size its last layout gave it.
+  Size? get _box => switch (context.findRenderObject()) {
+    RenderBox(hasSize: true, :final size) => size,
+    _ => null,
+  };
 
   // Where the island's box is laid out in [ancestor]'s coordinates, the
   // screen's when null.
@@ -5723,7 +5776,9 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   late final _participant = _IslandParticipant(this);
 
-  LiquidShape get _shape =>
+  LiquidShape get _shape => _shapeOf(widget);
+
+  LiquidShape _shapeOf(GlassIsland widget) =>
       _motion.turningShape ?? widget.frame?.value.shape ?? widget.shape;
 
   Widget _body(Widget child) => GlassSurface.live(

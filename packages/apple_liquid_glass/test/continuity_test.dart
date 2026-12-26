@@ -268,6 +268,45 @@ void main() {
     );
   });
 
+  for (final union in [null, 'one']) {
+    testWidgets("an island's corners go with its size to another shape"
+        '${union == null ? '' : ', in a union too'}', (tester) async {
+      final open = ValueNotifier(false);
+      addTearDown(open.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassContainer(
+              child: ValueListenableBuilder(
+                valueListenable: open,
+                builder: (_, open, _) => GlassIsland(
+                  id: 'a',
+                  union: union,
+                  shape: LiquidRoundedSuperellipse(radius: open ? 30 : 100),
+                  child: SizedBox(
+                    width: open ? 340 : 168,
+                    height: open ? 96 : 60,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (final next in [true, false]) {
+        withGlassContainerAnimation(() => open.value = next);
+        await _frames(tester, probe, 4);
+        // Turned round on its way.
+        withGlassContainerAnimation(() => open.value = !next);
+        await _frames(tester, probe, 4);
+        withGlassContainerAnimation(() => open.value = next);
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty, reason: '$next');
+      }
+    });
+  }
+
   for (final direction in TextDirection.values) {
     testWidgets('a title that other items of its bar leave no room fades away '
         'and back with them (${direction.name})', (tester) async {

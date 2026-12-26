@@ -1443,6 +1443,23 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     delay: delay,
   );
 
+  /// Turns the outline [from], the shape the body drew and the size it had,
+  /// into its own at [size] on [animation] from [t], [delay] seconds later: an
+  /// island that changes its shape with its size draws the corners between.
+  void reshape(
+    double t, {
+    required (LiquidShape, Size) from,
+    required Size size,
+    required MotionAnimation animation,
+    double delay = 0,
+  }) => _outline.turn(
+    t,
+    from: from,
+    to: (_shape, size),
+    animation: animation,
+    delay: delay,
+  );
+
   void _turnTint(
     double t,
     GlassHandOver glass,
@@ -2979,6 +2996,26 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       delay: delay,
     );
     _tint.to(t, tint, animation: animation, delay: delay);
+  }
+
+  /// Turns the outline the body draws, [from] once it rests, into the shape
+  /// and size [to] on [animation] at [t], after [delay] seconds, or at once
+  /// without one: as [GlassIslandMotion.reshape] does.
+  void reshape(
+    double t, {
+    required LiquidShape from,
+    required (LiquidShape, Size) to,
+    required MotionAnimation? animation,
+    double delay = 0,
+  }) {
+    if (!_placed || animation == null || animation.isImmediate) return;
+    _outline.turn(
+      t,
+      from: (_outline.turningAt(t) ?? from, _bounds.valueAt(t).size),
+      to: to,
+      animation: animation,
+      delay: delay,
+    );
   }
 
   /// Moves the bounds by [offset] at once, where they head included,
