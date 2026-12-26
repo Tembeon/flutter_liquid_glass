@@ -52,7 +52,10 @@ class _TaskListState() extends State<_TaskList> {
   var _next = 4;
   int? _gap;
 
-  final _layout = LayoutMotion();
+  // A new row is the button at first, all there from the start.
+  final _layout = LayoutMotion(
+    planner: const LayoutPlanner.flip(insert: MotionPose.identity),
+  );
   final _list = MotionSource(debugLabel: 'list');
   final _button = MotionSource(debugLabel: 'button');
 

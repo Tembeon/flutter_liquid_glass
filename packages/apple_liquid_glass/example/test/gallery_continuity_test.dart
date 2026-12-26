@@ -1,0 +1,48 @@
+// Jumps the walk of gallery_walk_test.dart found in the pages of the gallery,
+// each cut down to the touch that made it.
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
+import 'package:apple_liquid_glass_example/settings.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Opens [page] drawn flat, and returns a probe that has read it at rest.
+Future<GlassContinuityProbe> _open(WidgetTester tester, Widget page) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(
+    GalleryApp(
+      settings: const GallerySettings(renderer: GalleryRenderer.flat),
+      home: page,
+    ),
+  );
+  await tester.pumpMotionFrames(60);
+  final probe = GlassContinuityProbe(tester);
+  await probe.pump(3);
+  return probe;
+}
+
+extension on GlassContinuityProbe {
+  Future<void> tap(Finder target) async {
+    final finger = await tester.startGesture(tester.getCenter(target));
+    await pump(3);
+    await finger.up();
+  }
+}
+
+Finder _label(String label) => find.bySemanticsLabel(label).first;
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets('a tapped button that becomes a row is seen all the way', (
+    tester,
+  ) async {
+    final probe = await _open(tester, const AddRowPage());
+    await probe.tap(_label('Add a row'));
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+}
