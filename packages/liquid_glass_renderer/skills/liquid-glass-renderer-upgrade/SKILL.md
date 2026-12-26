@@ -75,20 +75,25 @@ its outline and tint.
 - `tintAmount` becomes the theme's `sliderPosition`, and `brightness` the
   theme's `brightness`. Set both with `LiquidGlassTheme.merge(...)` above the
   glass.
-- `LiquidGlassSettings` has no getters and no `copyWith`. Read and copy custom
-  glass through `LiquidGlassCustomSettings`.
+- `LiquidGlassSettings` has no getters and no `copyWith`. Custom glass has them
+  once cast, in a `const` too:
+  `LiquidGlassSettings.custom(...) as LiquidGlassCustomSettings`.
   `LiquidGlassSettings.ios27Regular().copyWith(frost: 0)` becomes
   `LiquidGlassSettings.custom(colorModel: LiquidGlassColorModel.ios27Regular(), blur: 0)`.
 - `LiquidGlassAppearance`, `LiquidGlassLayer.defaultAppearance` and
   `LiquidGlass.appearance` are gone:
-  - A tint is `LiquidGlass(tint: ...)`, a brightness the theme's.
-  - The color model goes into the layer's settings. Shapes that wore other
-    color models go on layers of their own.
+  - A tint is `LiquidGlass(tint: ...)`, a brightness the theme's above the
+    layer. A theme between a layer and its shape does nothing, with no error.
+  - The color model goes into the layer's settings.
+  - Shapes that wore another color model or brightness go on a layer of their
+    own, under their own theme. Shapes of two layers do not fuse.
   - A shape's visibility is a `LiquidGlassVisibility` around it, or
     `visibility` on its live frame.
 - `LiquidGlass.shadows` is gone. Regular glass casts its own, so delete a soft
   shadow you gave it. Custom glass lists `LiquidGlassShadow`s.
   `ios27Regular(castsShadow: false)` keeps regular glass without a shadow.
+  Clear glass takes none: paint it under the glass with
+  `LiquidGlassSilhouette.shape(shape, rect).paintShadows(canvas, shadows)`.
 - `LiquidGlassLayer(fake: true)` becomes
   `LiquidGlassTheme.merge(fallback: LiquidGlassFallback.always)` above the
   layer. `FakeGlass` and `FakeGlass.inLayer` are gone. Use a `LiquidGlass` in

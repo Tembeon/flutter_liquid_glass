@@ -194,16 +194,19 @@ Settings that changed none of these numbers need no custom glass. Leave `setting
 | `LiquidGlassSettings(...)` | `LiquidGlassSettings.custom(colorModel: ...)`. `refractionHeight`, `refractionAmount` and `refractionFitsShape` keep their names |
 | `frost:`, `ios27RegularFrost()`, `ios27ClearFrost()` | `blur:` of custom glass, the same number. The iOS 27 kinds blur by themselves and take none |
 | `backdropShrink:`, `dispersion:` | `LiquidGlassLens(shrink: ..., dispersion: ...)` in `lens:` |
-| `highlight:` | `glintStrength:` of `LiquidGlassColorModel.direct` |
+| `highlight:` | `glintStrength:` of `LiquidGlassColorModel.direct`. The model has no `copyWith`, so to change one strength build it again |
 | `contourStrength:`, `contourDirectionality:`, `bevelShadowStrength:` | the same names on `LiquidGlassColorModel.direct` |
 | `tintAmount:` | `LiquidGlassThemeData.sliderPosition` |
 | `brightness:` | `LiquidGlassThemeData.brightness`, or nothing: glass follows the platform |
 | `LiquidGlassAppearance(...)`, `appearance:`, `defaultAppearance:` | the tint goes to `LiquidGlass.tint`, the brightness to the theme, [the color model](#the-face-it-wore) to the layer's settings, the visibility to a `LiquidGlassVisibility` |
 | `LiquidGlassColorModel(parameters)` | one of its named constructors. The parameter types are gone |
-| `LiquidGlass(shadows: ...)` | `LiquidGlassShadow` values in the `shadows` of custom glass, with the fields your `BoxShadow` had |
-| `settings.copyWith(...)`, `settings.frost` | only `LiquidGlassCustomSettings` has fields and a `copyWith`. `ios27Regular().copyWith(frost: 0)` becomes `custom(colorModel: LiquidGlassColorModel.ios27Regular(), blur: 0)` |
+| `LiquidGlass(shadows: ...)` | `LiquidGlassShadow` values in the `shadows` of custom glass, with the fields your `BoxShadow` had. Clear glass takes none: [paint them under it](renderer/light#cast-the-same-shadow-without-glass) |
+| `settings.copyWith(...)`, `settings.frost` | only `LiquidGlassCustomSettings` has fields and a `copyWith`, and [a cast gets you there](renderer/settings#read-and-copy-it). `ios27Regular().copyWith(frost: 0)` becomes `custom(colorModel: LiquidGlassColorModel.ios27Regular(), blur: 0)` |
 
-Shapes that wore different color models go on layers of their own.
+A layer has one color model and one brightness. Shapes that wore another go on a layer of their own, a dark one
+under its own `LiquidGlassTheme.merge(brightness: ...)`. Put the theme above that layer: between a layer and its
+shape it changes nothing, and no error says so. Shapes of two layers don't fuse, so a
+`LiquidGlassBlendGroup` that melted light glass into dark can't be carried over.
 
 ### Widgets
 

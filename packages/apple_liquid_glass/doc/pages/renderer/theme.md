@@ -133,6 +133,9 @@ The whole demo: [`renderer_theme/over_photo.dart`](https://github.com/Tembeon/fl
 
 [`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
+The layer reads the theme, for all of its shapes. A theme between a layer and a shape changes nothing, so
+dark glass beside light glass takes two layers, each under a theme of its own.
+
 `LiquidGlassTheme` without `merge` replaces the theme above it as a whole. What you leave out goes back
 to its default, the slider to 0 and Reduce Transparency to off. Use it at the root of an app, and
 `merge` below.

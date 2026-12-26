@@ -75,7 +75,7 @@ glass, falling to nothing `pullDepth` further in. The middle keeps its place and
 
 `shrink` stops at 0.75 and has no negative side. Enlarging what the glass read would only show its
 pixels. A magnifier draws the page a second time, larger, and puts the glass over it: the
-[example loupe](https://github.com/whynotmake-it/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
+[example loupe](https://github.com/Tembeon/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
 is one file to copy.
 
 All glass of a layer shrinks and pulls about one middle, and `pull` takes it for one capsule: on a

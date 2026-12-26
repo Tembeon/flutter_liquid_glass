@@ -122,7 +122,7 @@ for the two thumbs, and `pulls`.
 `LiquidGlassSettings.ios27Loupe` is only the glass. It wears the look of its open size, 85 points
 high, however small it is while it opens, so write `open` from 0 to 1 along with its size. It does
 not magnify, because no glass here does: draw the text larger under it yourself, as the
-[example loupe](https://github.com/whynotmake-it/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
+[example loupe](https://github.com/Tembeon/flutter_liquid_glass/blob/main/packages/liquid_glass_renderer/example/lib/loupe/liquid_glass_loupe.dart)
 does. Reduce Motion takes away its bend and its parted colors, Reduce Transparency only the bend. It
 is a `LiquidGlassIos27LoupeSettings`, measured on the iOS 27.2 simulator.
 
@@ -161,8 +161,23 @@ follows the size and the slider and adds the milky fill of regular glass. A numb
 To compare: where regular glass is drawn with one Gaussian blur, as fake glass is, a shape 94 points
 across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 1.
 
-`LiquidGlassCustomSettings.copyWith` changes some of the values and keeps the rest. It cannot set
-`blur` back to null.
+### Read and copy it
+
+`LiquidGlassSettings.custom` hands you a `LiquidGlassSettings`, which has no fields to read. Cast it to a
+`LiquidGlassCustomSettings` and it has them, along with a `copyWith`:
+
+```dart
+const panel =
+    LiquidGlassSettings.custom(
+          colorModel: LiquidGlassColorModel.ios27Regular(),
+          refractionHeight: 12,
+        )
+        as LiquidGlassCustomSettings;
+
+final sharp = panel.copyWith(blur: 0);
+```
+
+`LiquidGlassCustomSettings.copyWith` keeps what you leave out. It cannot set `blur` back to null.
 
 ## Reference
 

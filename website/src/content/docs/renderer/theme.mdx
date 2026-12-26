@@ -73,6 +73,9 @@ dark look in a light app too:
   alt="A mountain photo with dark glass buttons on it beside a light page of notes with the same buttons in light glass."
 />
 
+The layer reads the theme, for all of its shapes. A theme between a layer and a shape changes nothing, so
+dark glass beside light glass takes two layers, each under a theme of its own.
+
 `LiquidGlassTheme` without `merge` replaces the theme above it as a whole. What you leave out goes back
 to its default, the slider to 0 and Reduce Transparency to off. Use it at the root of an app, and
 `merge` below.
