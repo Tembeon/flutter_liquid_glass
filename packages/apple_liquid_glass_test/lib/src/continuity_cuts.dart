@@ -4,14 +4,15 @@ part of 'continuity.dart';
 // documentation says so, under Reduce Motion where [reduced]; [ends] is the
 // side its words end at, [fades] whether less of it shows than before,
 // [switches] whether Reduce Motion has just been switched, and [seen] in how
-// many frames it has been drawn; [menu] whether a menu's glass is drawn in that
-// frame or the one before.
+// many frames it has been drawn; [time] is how long its frame took, in frames,
+// and [menu] whether a menu's glass is drawn in that frame or the one before.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
   required String ends,
   required bool fades,
   required bool switches,
+  required double time,
   required int seen,
   required bool menu,
 }) {
@@ -139,11 +140,12 @@ bool _packageCuts(
       // A menu that closes is struck at 1450 points a second and more, and its
       // rows go with it the farther the lower they stand
       // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
-      // last of seven by 42 points, one of a sixteenth of that by 5.
+      // last of seven by 42 points, one of a sixteenth of that by 5, and a long
+      // frame has it go on for as long.
       (of('_MenuElement') || of('_KeptReading')) &&
           fades &&
           const {'left', 'top', 'right', 'bottom'}.contains(what) &&
-          jump.size < 50 ||
+          jump.size < 50 * math.max(1, time) ||
       // "How a badge appears, changes and leaves is not reproduced"
       // (`GlassBadge`).
       of('GlassBadge') ||

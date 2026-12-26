@@ -1333,12 +1333,17 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      for (final jumps in [false, true]) {
+      for (final (:jumps, :step) in const [
+        (jumps: false, step: glassPumpStep),
+        (jumps: false, step: Duration(milliseconds: 48)),
+        (jumps: true, step: glassPumpStep),
+      ]) {
         final probe = GlassContinuityProbe(tester);
         menu.open();
         await probe.pump(18);
         if (!jumps) menu.close();
-        await probe.pump(2);
+        await probe.pump(1, step: step);
+        await probe.pump(1);
         if (jumps) aside.value = 40;
         await probe.pump(40);
         expect(

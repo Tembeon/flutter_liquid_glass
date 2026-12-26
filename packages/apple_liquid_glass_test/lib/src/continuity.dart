@@ -224,6 +224,7 @@ final class GlassContinuityProbe(
         ends: item.ends,
         fades: item.alpha < (item.was?.alpha ?? 0),
         switches: found.frame - _switched < 3,
+        time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
       )) {
