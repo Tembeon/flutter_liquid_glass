@@ -238,7 +238,8 @@ final class GlassContinuityProbe(
         // The first step of a fade is no longer than those after it, but for a
         // long frame's.
         final next = item.next;
-        if (item.cutIn(frame.items, last.items, (item) => item.was) &&
+        if (!item.taken &&
+            item.cutIn(frame.items, last.items, (item) => item.was) &&
             !item.passes(
               (next?.went ?? Offset.zero) * -_faster,
               frame.driven,
@@ -424,6 +425,7 @@ final class GlassContinuityProbe(
     for (final item in last.items) {
       final before = item.was;
       if (item.next == null &&
+          !item.given &&
           item.cutIn(last.items, frame.items, (item) => item.next) &&
           !item.passes(item.went * _faster, frame.driven) &&
           (before == null ||
@@ -579,9 +581,12 @@ class _Frame(
             area < 0.9 * whole.bounds.width * whole.bounds.height) {
           continue;
         }
-        whole.handed = true;
-        for (final part in into) {
-          part.handed = true;
+        for (final item in [whole, ...into]) {
+          if (identical(parts, items) == identical(item, whole)) {
+            item.given = true;
+          } else {
+            item.taken = true;
+          }
         }
       }
     }
@@ -589,11 +594,11 @@ class _Frame(
     _pair(
       [
         for (final item in items)
-          if (item.was == null && !item.handed) item,
+          if (item.was == null && !item.taken) item,
       ],
       [
         for (final item in last.items)
-          if (item.next == null && !item.handed) item,
+          if (item.next == null && !item.given) item,
       ],
       8,
     );
@@ -616,7 +621,9 @@ class _Frame(
                   .contains(item.bounds.center) &&
               ((image.alpha - item.alpha).abs() < 0.2 ||
                   snaps && image.alpha > item.alpha)) {
-            item.handed = image.handed = true;
+            final came = identical(images, items);
+            (came ? image : item).taken = true;
+            (came ? item : image).given = true;
           }
         }
       }
@@ -627,7 +634,7 @@ class _Frame(
       final had = [
         for (final old in last.items)
           if (old.next == null &&
-              !old.handed &&
+              !old.given &&
               old.shows &&
               old.text == item.text)
             old,
@@ -764,8 +771,10 @@ class _Item({
   /// Whether what draws it draws more of it in the next frame.
   bool copied = false;
 
-  /// Whether others of another make take over from it, or it from them.
-  bool handed = false;
+  /// Whether it takes over from others of another make in the frame before,
+  /// and whether such others take over from it in the next.
+  bool taken = false;
+  bool given = false;
 
   /// In how many frames one after another it has been drawn.
   int seen = 1;
@@ -879,7 +888,6 @@ class _Item({
       comesThrough &&
       scrolls == 0 &&
       _in > 0.3 &&
-      !handed &&
       !reworded &&
       !other.any(
         (cover) =>

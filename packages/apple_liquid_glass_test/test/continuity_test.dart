@@ -927,6 +927,45 @@ void main() {
     expect(await way(0.3), containsAll(['appears', 'vanishes']));
   });
 
+  testWidgets('follows a body whose content came back from an image as another '
+      'object draws it on, and names a jump of it', (tester) async {
+    final recorder = PictureRecorder();
+    Canvas(recorder).drawPaint(Paint());
+    final picture = recorder.endRecording();
+    addTearDown(picture.dispose);
+    final image = picture.toImageSync(40, 20);
+    addTearDown(image.dispose);
+    Widget body(int i, {double off = 0}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(i < 5),
+            left: 4.0 * i + (i < 5 ? 0 : off),
+            child: SizedBox(
+              width: 100,
+              height: 40,
+              child: ColoredBox(
+                color: const Color(0xE0204060),
+                child: Center(
+                  child: i < 4 ? RawImage(image: image) : const Text('ab'),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way(double off) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 9; i++) body(i, off: off),
+      ]))
+        if (jump.widget.startsWith('fill')) jump.value,
+    ];
+    expect(await way(0), isEmpty);
+    expect(await way(120), containsAll(['appears', 'vanishes']));
+  });
+
   testWidgets('follows a glyph of two strokes that another object draws on, '
       'and names a stroke that goes', (tester) async {
     // A search field's icon: a ring, and its handle beside it.

@@ -2957,9 +2957,9 @@ class _GlassContainerState()
   // draws into their own on the frame's change: the body parts between them,
   // or goes on whole as the one island it is left to. One the body has not
   // reached yet splits off it, or goes on in the glass it still stands in
-  // elsewhere; where it has reached none of the others, as layout moved them all
-  // away from it, it parts as it would over them. NEAR, ours: iOS's own way out
-  // of a union that is no more is not measured.
+  // elsewhere; where it has reached none of the others, as layout moved them
+  // all away from it, it parts as it would over them. NEAR, ours: iOS's own way
+  // out of a union that is no more is not measured.
   void _dissolve(
     _UnionSlot union,
     List<_GlassIslandState> freed,
