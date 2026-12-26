@@ -43,14 +43,14 @@ final _trace = [
 /// and one of the scene that never did.
 const _walked = {
   'letters dragged to tabs': [1, 403, 82001],
-  'letters dragged between lists': [1, 4],
+  'letters dragged between lists': [1, 4, 120020],
   'letters chosen by mouse and keys': [2, 3],
   'submenus under a mouse': [1, 2],
   'an editor and its inspector': [1, 95013],
   'reactions in shapes of their own': [1],
   'a map under a sheet': [1, 300, 302],
   'a letter written in a bar': [1],
-  'a photo caught by a finger': [1, 82007, 82050, 82057],
+  'a photo caught by a finger': [1, 82007, 82050, 82057, 98001, 120005, 120010],
   'tabs': [6],
   'bars': [9],
   'a menu': [3, 8],
@@ -63,9 +63,9 @@ const _walked = {
   'a layout of islands': [6, 8, 10, 11, 16, 107, 113, 123, 71001, 71008, 71047],
   'a split view': [13],
   'a chat': [10, 95014, 110005],
-  'a form': [0],
+  'a form': [0, 99002, 130018],
   'swipe rows': [1, 92126],
-  'rows changed at once': [0, 92129],
+  'rows changed at once': [0, 92129, 130006],
   'a resized split view': [6, 120037],
   'a page list': [1, 3, 7, 12],
 };
@@ -115,6 +115,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         stage.on('minimizes') &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains('_Accessory') ||
+        // A photo that its page has zoomed back into lies in the page below
+        // again, whose edge cuts it where that recedes under the next page.
+        pushed &&
+            scene.name == 'a photo caught by a finger' &&
+            jump.value == 'reveal' &&
+            jump.widget.contains('GlassZoomSource') ||
         // The handles of a selection go with it at once.
         jump.value == 'vanishes' &&
             jump.widget.contains('_SelectionHandleOverlay') ||
@@ -892,8 +898,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
       await tester.settleMotion();
     }
     // A field asked to take the focus while a list had none of it takes it as
-    // the list builds it.
+    // the list builds it, and with it a caret.
     FocusManager.instance.primaryFocus?.unfocus();
+    await tester.settleMotion();
+    for (final text in [stage.field, stage.notes]) {
+      text.selection = const TextSelection.collapsed(offset: -1);
+    }
     await tester.settleMotion();
   }
 
