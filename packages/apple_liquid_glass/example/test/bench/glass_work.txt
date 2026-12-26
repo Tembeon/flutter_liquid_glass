@@ -37,7 +37,7 @@ component_slider_low      frames 171  passes  1  copy 37k  levels 27k/175k  glas
 component_panel           frames 171  passes  5  copy 74k  levels 228k/729k  glass 472k  finished 1688k/1688k
 component_menu            frames 172  passes  4  copy 74k  levels 178k/697k  glass 1354k  finished 2036k/2036k
 spinners_still            frames  11  passes  0  finished 1389k/1389k
-lava_still                frames  30  passes  7  copy 1849k  levels 220k/358k  glass 2107k
+lava_still                frames  30  passes  7  copy 1848k  levels 220k/358k  glass 2106k
 rows_scroll               frames 259  passes  9  copy 502k  levels 1245k/1907k  glass 1959k  finished 278k/278k
 video_still               frames  30  passes  6  copy 156k  levels 467k/1697k  glass 624k  finished 782k/782k
 feed_scroll               frames 287  passes  8  copy 146k  levels 550k/1563k  halving 4k/4k  glass 687k  finished 268k/268k
