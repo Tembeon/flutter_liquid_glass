@@ -430,7 +430,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final overlayBox = overlay.context.findRenderObject()! as RenderBox;
     final source = _sourceNow(overlayBox);
     final padding = _paddingFor(overlayBox, source);
-    _layIn(_measured(overlayBox.size.width - padding.horizontal));
+    _layIn(_measured(padding.deflateSize(overlayBox.size)));
     _content.beginSession();
     final MenuMotion motion;
     // A style of other springs takes a new motion, but not under a touch the
@@ -477,8 +477,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   void _layAnew(MenuMotion motion, RenderBox overlayBox) {
     final source = _sourceNow(overlayBox);
-    final room = _paddingFor(overlayBox, source).horizontal;
-    _layIn(_measured(overlayBox.size.width - room));
+    final padding = _paddingFor(overlayBox, source);
+    _layIn(_measured(padding.deflateSize(overlayBox.size)));
     _placeAgain(motion, overlayBox, source);
   }
 
@@ -494,8 +494,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   _MenuMeasure _measuredIn(MenuMotion motion, RenderBox overlayBox) =>
       _measured(
-        overlayBox.size.width -
-            _paddingFor(overlayBox, motion.source).horizontal,
+        _paddingFor(overlayBox, motion.source).deflateSize(overlayBox.size),
       );
 
   // The rows are laid out in [measured], and in the text size, the reading
@@ -508,12 +507,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         context,
       ).scaler.scale(GlassTextRole.body.size)
       ..texts = measured.texts
-      ..metrics = measured.metrics;
+      ..metrics = measured.metrics
+      ..roomHeight = measured.roomHeight;
   }
 
   /// What the rows are measured in, as the text size and Bold Text stand
-  /// where the source is, in a room [availableWidth] wide.
-  _MenuMeasure _measured(double availableWidth) {
+  /// where the source is, in [room].
+  _MenuMeasure _measured(Size room) {
     final title = (
       style: _said.style.textStyle!,
       scale: GlassTextScale.of(context, role: MenuLook.titleRole),
@@ -523,13 +523,21 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
     );
     return (
-      texts: (title: title, subtitle: subtitle),
+      texts: (
+        title: title,
+        subtitle: subtitle,
+        header: (
+          style: MenuLook.headerStyle(title.style),
+          scale: GlassTextScale.of(context, role: MenuLook.headerRole),
+        ),
+      ),
       metrics: _said.style.metrics!.scaled(
         titleSize: title.scale.scaler.scale(title.style.fontSize!),
-        availableWidth: availableWidth,
+        availableWidth: room.width,
         titleLine: title.scale.readerLineHeight(title.style),
         subtitleLine: subtitle.scale.readerLineHeight(subtitle.style),
       ),
+      roomHeight: room.height,
     );
   }
 
@@ -999,8 +1007,9 @@ typedef _MenuKept = ({
 
 /// What a menu's rows are measured in.
 typedef _MenuMeasure = ({
-  ({MenuText title, MenuText subtitle}) texts,
+  MenuTexts texts,
   GlassMenuMetrics metrics,
+  double roomHeight,
 });
 
 /// The room an open menu is laid out in: the overlay's size and the safe
