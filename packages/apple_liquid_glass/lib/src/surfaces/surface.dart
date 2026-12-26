@@ -348,7 +348,10 @@ class _GlassSurfaceState() extends State<GlassSurface> {
     );
   }
 
+  ValueListenable<GlassFrame>? _frame;
+
   Widget _drawn(BuildContext context, ValueListenable<GlassFrame> frame) {
+    _frame = frame;
     final body = GlassRendererScope.of(context).buildSurface(
       context,
       GlassSurfaceDetails(
@@ -373,6 +376,28 @@ class _GlassSurfaceState() extends State<GlassSurface> {
       child: body,
     );
   }
+}
+
+/// Where the [GlassSurface] of [element] draws its body now, in parts of its
+/// box: from 0, 0 to 1, 1 for a body that fills it at rest.
+@internal
+Rect drawnPartOf(Element element) {
+  const whole = Rect.fromLTWH(0, 0, 1, 1);
+  if (!element.mounted) return whole;
+  final frame =
+      ((element as StatefulElement).state as _GlassSurfaceState)._frame?.value;
+  final box = element.renderObject;
+  if (frame == null || box is! RenderBox || !box.hasSize || box.size.isEmpty) {
+    return whole;
+  }
+  final Size(:width, :height) = box.size;
+  final body = GlassBody.of(frame, box.size).drawnRect;
+  return Rect.fromLTRB(
+    body.left / width,
+    body.top / height,
+    body.right / width,
+    body.bottom / height,
+  );
 }
 
 /// A frame that never changes.

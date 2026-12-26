@@ -58,9 +58,32 @@ final class const ZoomGlass({
 
   /// The color of the body's glass at rest, or null for untinted glass.
   final Color? tint,
+
+  /// Where a press draws the body now, in parts of the place it rests in: from
+  /// 0, 0 to 1, 1 at rest. Null for a body that no press moves.
+  final ValueGetter<Rect>? pressed,
 }) {
   /// Describes the glass body of a source.
   this;
+
+  // [glass] where the press draws it: a finger that opens the sheet lets go of
+  // a body that is lifted still, and one may press it as the sheet goes back.
+  RRect _pressed(RRect glass) {
+    final part = pressed?.call();
+    if (part == null || part == const Rect.fromLTWH(0, 0, 1, 1)) return glass;
+    final at = Rect.fromLTRB(
+      glass.left + part.left * glass.width,
+      glass.top + part.top * glass.height,
+      glass.left + part.right * glass.width,
+      glass.top + part.bottom * glass.height,
+    );
+    return RRect.fromRectAndRadius(
+      at,
+      Radius.circular(
+        glass.tlRadiusX * math.min(part.width, part.height),
+      ),
+    );
+  }
 }
 
 /// A frame of a sheet's liquid zoom out of a glass source
@@ -75,7 +98,8 @@ final class LiquidZoom._({
   /// [LiquidZoomTuning.virtualRadius] toward the sheet's own, 0 to 1.
   required final double rounding,
 
-  /// The source's glass.
+  /// The source's glass, at rest: what a press does to it, its content does
+  /// too, and [outline] draws.
   required final RRect drop,
 
   /// Where the source is.
@@ -124,7 +148,11 @@ final class LiquidZoom._({
     _zoom
       .._restingTop = top
       .._restingBottom = bottom;
-    return _zoom._fusion.silhouette(sheet(top, bottom), drop, fusion);
+    return _zoom._fusion.silhouette(
+      sheet(top, bottom),
+      glass._pressed(drop),
+      fusion,
+    );
   }
 }
 
@@ -335,7 +363,7 @@ final class _SheetZoom(
       final zoom = _liquidAt(ahead);
       _fusion.prefetch(
         zoom.sheet(_restingTop, _restingBottom),
-        zoom.drop,
+        zoom.glass._pressed(zoom.drop),
         radius,
       );
     }

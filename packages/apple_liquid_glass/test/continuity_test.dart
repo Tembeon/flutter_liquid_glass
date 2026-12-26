@@ -899,6 +899,51 @@ void main() {
     );
   });
 
+  testWidgets('a glass button pressed as a sheet zooms out of it or back into '
+      'it keeps its glass as large as the press has it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final source = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassZoomSource(
+            source: source,
+            child: Builder(
+              builder: (context) => GlassButton(
+                onPressed: () => unawaited(
+                  showGlassSheet<void>(
+                    context: context,
+                    source: source,
+                    detents: const [GlassSheetDetent.medium],
+                    builder: (_) => const Text('sheet'),
+                  ),
+                ),
+                child: const Text('Anchor'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    final button = tester.getCenter(find.text('Anchor'));
+    final opens = await tester.startGesture(button);
+    await _frames(tester, probe, 12);
+    await opens.up();
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+
+    Navigator.of(tester.element(find.text('sheet'))).pop();
+    await _frames(tester, probe, 30);
+    expect(source.isHidden, isTrue);
+    final holds = await tester.startGesture(button);
+    await _frames(tester, probe, 60);
+    expect(source.isHidden, isFalse);
+    expect(probe.takeJumps(), isEmpty);
+    await holds.cancel();
+    await tester.settleMotion();
+  });
+
   testWidgets("a bar's capsule that goes back into the one it came out of "
       'shrinks from the swell it still has', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

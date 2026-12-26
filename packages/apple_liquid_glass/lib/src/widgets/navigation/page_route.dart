@@ -21,6 +21,7 @@ import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
+import 'package:apple_liquid_glass/src/surfaces/surface.dart' show drawnPartOf;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
@@ -640,13 +641,23 @@ double _scaleOf(MotionSource source) {
 @internal
 bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 
+// A glass control that is a source: its body, its glass, what it draws on that,
+// and where the source and the body stand on the screen.
+typedef _GlassBody = ({
+  GlassSource body,
+  Element glass,
+  Element content,
+  Rect outer,
+  Rect inner,
+});
+
 // The glass control [source] shows: a body its [GlassSource] describes,
 // with glass ([GlassSurface]) around what it draws on it
 // ([GlassSourceContent]), that holds the source's center and covers at
 // least half its width and height, so that a small control inside a larger
 // source, as a button on a card, leaves the source a card. Read from what
 // the control registered as it built, and upward from its content.
-({GlassSource body, Element content, Rect outer, Rect inner})? _glassBodyOf(
+_GlassBody? _glassBodyOf(
   MotionSource source,
 ) {
   final state = _zoomSources[source]?.state;
@@ -657,7 +668,7 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 
 // [_glassBodyOf] for the source that stands at [outer] on the screen, whose
 // glass control shows [shown].
-({GlassSource body, Element content, Rect outer, Rect inner})? _glassBodyIn(
+_GlassBody? _glassBodyIn(
   MotionSource shown,
   Rect outer,
 ) {
@@ -670,19 +681,22 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
       inner.height * 2 < outer.height) {
     return null;
   }
-  var glass = false;
+  Element? glass;
   var inBody = false;
   content.visitAncestorElements((element) {
     if (identical(element, body)) {
       inBody = true;
       return false;
     }
-    if (element.widget is GlassSurface) glass = true;
+    if (element.widget is GlassSurface) glass = element;
     return true;
   });
-  if (!glass || !inBody) return null;
+  if (!inBody) return null;
+  final surface = glass;
+  if (surface == null) return null;
   return (
     body: body.widget as GlassSource,
+    glass: surface,
     content: content,
     outer: outer,
     inner: inner,
@@ -700,7 +714,7 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 ) {
   final found = _glassBodyOf(source);
   if (found == null) return null;
-  final (:body, :content, :outer, :inner) = found;
+  final (:body, :glass, :content, :outer, :inner) = found;
   final description = body.description;
   final shape = description.shape;
   return (
@@ -715,6 +729,7 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
           ? null
           : glassCornerRadii(shape, inner.size).top,
       tint: description.tint,
+      pressed: () => drawnPartOf(glass),
     ),
     content: () {
       final box = content.renderObject;
