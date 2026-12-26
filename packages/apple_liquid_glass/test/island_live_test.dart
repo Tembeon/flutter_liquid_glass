@@ -1,8 +1,12 @@
 // An island on the body of a control: what the control's own motion does to
 // the body, and what the container's changes do to the island, together.
 
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +81,7 @@ class const _Control({
   required final String id,
   required final Rect body,
   required final bool carriesChild,
+  final GlassIslandController? controller,
 }) extends StatefulWidget {
   @override
   State<_Control> createState() => _ControlState();
@@ -97,6 +102,7 @@ class _ControlState() extends State<_Control> {
     id: widget.id,
     frame: _body,
     carriesChild: widget.carriesChild,
+    controller: widget.controller,
     child: const SizedBox.expand(),
   );
 }
@@ -254,5 +260,100 @@ void main() {
       drawn(tester).single.rect,
       rectMoreOrLessEquals(rest.shift(const Offset(5, 0)), epsilon: 1e-3),
     );
+  });
+
+  testWidgets('a controller reads the glass of an island on a body of its '
+      "owner's as it is drawn: where it grows out of a line of a bar, as the "
+      'owner moves it, and back into the line; a touch it is fed moves '
+      'nothing', (tester) async {
+    const line = Rect.fromLTWH(20, 500, 360, 62);
+    const panel = Rect.fromLTWH(8, 200, 384, 390);
+    const body = Rect.fromLTWH(4, 10, 376, 376);
+    final controller = GlassIslandController();
+    var heard = 0;
+    controller.frame.addListener(() => heard++);
+    Widget page({required bool open}) => scenarioApp(
+      GlassContainer(
+        key: _container,
+        child: SizedBox.expand(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: InputRegion(
+                  interactions: [FollowInteraction(controller.press)],
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              Positioned.fromRect(
+                key: ValueKey(open),
+                rect: open ? panel : line,
+                child: open
+                    ? _Control(
+                        id: 'line',
+                        body: body,
+                        carriesChild: false,
+                        controller: controller,
+                      )
+                    : const GlassIsland(id: 'line', child: SizedBox.expand()),
+              ),
+            ],
+          ),
+        ),
+      ),
+      prefersCrossFade: false,
+    );
+    void agrees(String when) {
+      final shown = drawn(tester).single.rect;
+      expect(controller.bodyRect(), shown, reason: when);
+      final GlassFrame(:rect!, :scaleX, :scaleY) = controller.frame.value;
+      expect(
+        Rect.fromCenter(
+          center: rect.center,
+          width: rect.width * scaleX,
+          height: rect.height * scaleY,
+        ).shift(panel.topLeft),
+        rectMoreOrLessEquals(shown, epsilon: 1e-6),
+        reason: when,
+      );
+    }
+
+    await tester.pumpWidget(page(open: false));
+    await tester.settleMotion();
+    expect(controller.bodyRect(), isNull);
+    await tester.pumpWidget(page(open: true));
+    final rest = body.shift(panel.topLeft);
+    var furthest = 0.0;
+    for (var i = 0; i < 40; i++) {
+      agrees('frame $i');
+      furthest = math.max(furthest, controller.bodyRect()!.top - rest.top);
+      await tester.pump(glassPumpStep);
+    }
+    expect(furthest, greaterThan(200), reason: 'it did not grow from the line');
+    expect(heard, greaterThan(20));
+
+    await tester.settleMotion();
+    expect(controller.bodyRect(), rectMoreOrLessEquals(rest));
+    final control = tester.state<_ControlState>(find.byType(_Control));
+    control.frame.write(
+      control.frame.clock.now,
+      GlassFrame(rect: body.translate(0, 30)),
+    );
+    await tester.pump(glassPumpStep);
+    expect(
+      controller.bodyRect(),
+      rectMoreOrLessEquals(rest.translate(0, 30)),
+    );
+    agrees('its owner moved it');
+
+    final before = controller.frame.value;
+    final touch = await tester.startGesture(rest.center);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(controller.frame.value, before);
+    await touch.up();
+
+    await tester.pumpWidget(page(open: false));
+    expect(controller.bodyRect(), isNull);
+    expect(controller.frame.value.opacity, 0);
+    await tester.settleMotion();
   });
 }

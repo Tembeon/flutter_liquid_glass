@@ -946,8 +946,8 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
     return zone != null && zone.takesInput ? zone : null;
   }
 
-  void _pointer(PointerEvent event) {
-    if (event is! PointerHoverEvent) return _line.pointer(event);
+  void _pointer(PointerEvent event, LineHitTestEntry hit) {
+    if (event is! PointerHoverEvent) return _line.pointer(event, hit);
     if (_base.takes.contains(InputKind.pointer)) {
       _base.hover(
         event.localPosition,

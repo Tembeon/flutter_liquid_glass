@@ -55,8 +55,9 @@ _Edit _editOf(
     // another width does.
     _ when previous.regularWidth != declaration.regularWidth => _Edit.glass,
     _Edit.none || _Edit.callbacks
-        when titleFolds &&
-            !identical(previous.titleMenu, declaration.titleMenu) =>
+        when previous.backButtonTooltip != declaration.backButtonTooltip ||
+            titleFolds &&
+                !identical(previous.titleMenu, declaration.titleMenu) =>
       _Edit.drawing,
     _ => edit,
   };

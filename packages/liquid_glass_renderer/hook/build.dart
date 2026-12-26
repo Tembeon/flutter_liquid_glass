@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_gpu_shaders/build.dart';
 import 'package:flutter_gpu_shaders/environment.dart';
 import 'package:hooks/hooks.dart';
@@ -10,140 +12,170 @@ final _flutterTool = {
     if (program.compiler == ShaderCompiler.flutterTool) '${program.stem}.frag',
 };
 
+const _bundle = '$geometryBundleName.shaderbundle';
+
+/// Compiles the shaders the Flutter tool does not build to [shaderBundles]:
+/// the Flutter GPU bundle, and each program of [shaderSources] to
+/// `<name>.iplr`, an Impeller runtime-effect library covering every backend
+/// but SkSL ([ShaderCompiler.hook]).
+///
+/// Every build that draws this glass runs the hook on the same folder: an
+/// app's once for each architecture, its tests', another app's from the same
+/// pub cache. So they take turns, and [_Stamp] tells the next one that the
+/// shaders it would compile are there.
 void main(List<String> args) async {
   await build(args, (input, output) async {
-    await buildShaderBundleJson(
+    final root = input.packageRoot;
+    final folder = Directory.fromUri(root.resolve(shaderBundles));
+    await folder.create(recursive: true);
+    final sources = _sourcesIn(root);
+    final impellerc = await findImpellerC();
+    final stamp = _Stamp(folder, File.fromUri(root.resolve(_stampName)));
+
+    final turn = await File.fromUri(
+      root.resolve('build/shaderbundles.lock'),
+    ).open(mode: FileMode.write);
+    await turn.lock(FileLock.blockingExclusive);
+    try {
+      final from = _digestOf(root, [...sources, File.fromUri(impellerc)]);
+      if (!stamp.tells(from)) {
+        stamp.remove();
+        final compiled = await _compile(root, folder.uri, impellerc);
+        for (final file in folder.listSync()) {
+          if (!compiled.contains(file.uri.pathSegments.last)) {
+            file.deleteSync(recursive: true);
+          }
+        }
+        stamp.write(from);
+      }
+    } finally {
+      await turn.unlock();
+      await turn.close();
+    }
+
+    output.dependencies.addAll([
+      for (final source in sources) source.uri,
+      // A shader added or removed changes the listing.
+      root.resolve(shaderSources),
+      // `impellerc` ships in lockstep with the engine, so what it compiled is
+      // valid for its SDK alone.
+      impellerc,
+      stamp.file.uri,
+    ]);
+    registerShaderBundleDataAsset(
       buildInput: input,
       buildOutput: output,
-      manifestFileName: '$geometryBundleName.shaderbundle.json',
-      includeDirectories: [
-        input.packageRoot.resolve('${shaderSources}gpu/'),
-        input.packageRoot.resolve(shaderSources),
-      ],
-      glesLanguageVersion: 300,
+      outputBundleFile: folder.uri.resolve(_bundle),
+      legacyAssetKey: '$shaderBundles$_bundle',
       assetMode: ShaderBundleAssetMode.dataAssetsIfAvailable,
     );
-    await _buildRuntimeEffects(input, output);
   });
 }
 
-/// Compiles each program of [shaderSources] the Flutter tool does not build
-/// to `<name>.iplr` in [shaderBundles], an Impeller runtime-effect library
-/// covering every backend but SkSL ([ShaderCompiler.hook]).
-Future<void> _buildRuntimeEffects(
-  BuildInput input,
-  BuildOutputBuilder output,
-) async {
-  final packageRoot = input.packageRoot;
-  final shadersDirectory = packageRoot.resolve(shaderSources);
-  final outputDirectory = Directory.fromUri(
-    packageRoot.resolve(shaderBundles),
-  );
-  await outputDirectory.create(recursive: true);
+const _stampName = 'build/shaderbundles.json';
 
-  final impellercExec = await findImpellerC();
-  final help = Process.runSync(impellercExec.toFilePath(), ['--help']);
-  final supportsDepfile =
-      help.exitCode == 0 && impellerCHelpSupportsDepfile(help.stdout as String);
-  final shaderLibDirectory = impellercExec.resolve('./shader_lib');
+/// What the shaders in [folder] were compiled from, and what they are: a build
+/// of other sources, or one stopped halfway, leaves shaders it does not tell
+/// of.
+class const _Stamp(final Directory folder, final File file) {
+  bool tells(String from) =>
+      file.existsSync() && file.readAsStringSync() == _contents(from);
 
-  final names = [
-    for (final file in Directory.fromUri(shadersDirectory).listSync())
+  void remove() {
+    if (file.existsSync()) file.deleteSync();
+  }
+
+  void write(String from) {
+    file.writeAsStringSync(_contents(from));
+    try {
+      // The hook's runner takes a dependency modified during a build for one
+      // that changed since, and tells a change by the contents alone.
+      file.setLastModifiedSync(DateTime.utc(2000));
+    } on FileSystemException {
+      // Then the next build runs the hook once more, which compiles nothing.
+    }
+  }
+
+  String _contents(String from) => jsonEncode({
+    'from': from,
+    'shaders': _digestOf(folder.uri, folder.listSync().whereType<File>()),
+  });
+}
+
+String _digestOf(Uri root, Iterable<File> files) {
+  String line(File file) {
+    final path = file.path.replaceFirst(root.toFilePath(), '');
+    final contents = sha256.convert(file.readAsBytesSync());
+    return '${path.replaceAll(r'\', '/')} $contents';
+  }
+
+  final lines = files.map(line).toList()..sort();
+  return sha256.convert(utf8.encode(lines.join('\n'))).toString();
+}
+
+/// Everything the shaders are compiled from but the compiler, this hook's
+/// arguments to it among them.
+List<File> _sourcesIn(Uri root) => [
+  File.fromUri(root.resolve('hook/build.dart')),
+  File.fromUri(root.resolve('$_bundle.json')),
+  ...Directory.fromUri(
+    root.resolve(shaderSources),
+  ).listSync(recursive: true).whereType<File>(),
+];
+
+/// The names of the files compiled to [outputs].
+Future<Set<String>> _compile(Uri root, Uri outputs, Uri impellerc) async {
+  final shaders = root.resolve(shaderSources);
+  final manifest = File.fromUri(root.resolve('$_bundle.json'));
+  final includes = [
+    '--include=${shaders.toFilePath()}',
+    '--include=${impellerc.resolve('./shader_lib').toFilePath()}',
+  ];
+  final jobs = {
+    // The longest, so it starts first.
+    _bundle: [
+      '--shader-bundle=${jsonEncode(jsonDecode(manifest.readAsStringSync()))}',
+      '--gles-language-version=300',
+      '--include=${shaders.resolve('gpu/').toFilePath()}',
+      ...includes,
+    ],
+    for (final file in Directory.fromUri(shaders).listSync())
       if (file.uri.pathSegments.last case final name
-          when file is File &&
-              name.endsWith('.frag') &&
-              !_flutterTool.contains(name))
-        name.substring(0, name.length - '.frag'.length),
-  ]..sort();
-  // A shader added or removed changes the listing.
-  output.dependencies.add(shadersDirectory);
-  // The program of a source that went would stay among the assets.
-  final built = {for (final name in names) '$name.iplr'};
-  for (final file in outputDirectory.listSync()) {
-    if (file is File &&
-        file.path.endsWith('.iplr') &&
-        !built.contains(file.uri.pathSegments.last)) {
-      file.deleteSync();
-    }
-  }
-  // A file the shaders include: impellerc names the ones a shader read only
-  // where it writes a depfile, and the bundle's shaders name none. An edit
-  // to one compiles everything again.
-  for (final file in Directory.fromUri(
-    shadersDirectory,
-  ).listSync(recursive: true)) {
-    if (file is File && file.path.endsWith('.glsl')) {
-      output.dependencies.add(file.uri);
-    }
-  }
-  Future<List<Uri>> compile(String name) async {
-    final source = shadersDirectory.resolve('$name.frag');
-    final outFile = outputDirectory.uri.resolve('$name.iplr');
-    final spirv = File('${outFile.toFilePath()}.spirv');
-    final depfile = File('${outFile.toFilePath()}.d');
+          when name.endsWith('.frag') && !_flutterTool.contains(name))
+        '${name.substring(0, name.length - '.frag'.length)}.iplr': [
+          '--runtime-stage-metal',
+          '--runtime-stage-gles',
+          '--runtime-stage-gles3',
+          '--runtime-stage-vulkan',
+          '--iplr',
+          '--input=${file.path}',
+          '--input-type=frag',
+          ...includes,
+        ],
+  };
 
-    final result = await Process.run(impellercExec.toFilePath(), [
-      '--runtime-stage-metal',
-      '--runtime-stage-gles',
-      '--runtime-stage-gles3',
-      '--runtime-stage-vulkan',
-      '--iplr',
-      '--input=${source.toFilePath()}',
-      '--input-type=frag',
-      '--sl=${outFile.toFilePath()}',
-      '--spirv=${spirv.path}',
-      '--include=${shadersDirectory.toFilePath()}',
-      '--include=${shaderLibDirectory.toFilePath()}',
-      if (supportsDepfile) '--depfile=${depfile.path}',
-    ], workingDirectory: packageRoot.toFilePath());
-    if (result.exitCode != 0) {
-      throw Exception(
-        'Failed to compile runtime-effect shader "$name": '
-        '${result.stderr}\n${result.stdout}',
-      );
-    }
-
-    final read = [source];
-    if (depfile.existsSync()) {
-      read.addAll(
-        parseImpellerCDepfileDependencies(
-          depfile.readAsStringSync(),
-          relativeTo: packageRoot,
-        ),
-      );
-      depfile.deleteSync();
-    }
-    spirv.deleteSync();
-    return read;
-  }
-
-  final readBy = <String, List<Uri>>{};
-  final waiting = names.iterator;
+  final waiting = jobs.entries.iterator;
   Future<void> compileWaiting() async {
     while (waiting.moveNext()) {
-      final name = waiting.current;
-      readBy[name] = await compile(name);
+      final MapEntry(key: name, value: arguments) = waiting.current;
+      final path = outputs.resolve(name).toFilePath();
+      final spirv = File('$path.spirv');
+      final result = await Process.run(impellerc.toFilePath(), [
+        ...arguments,
+        '--sl=$path',
+        if (name != _bundle) '--spirv=${spirv.path}',
+      ], workingDirectory: root.toFilePath());
+      if (result.exitCode != 0) {
+        throw Exception(
+          'Failed to compile "$name": ${result.stderr}\n${result.stdout}',
+        );
+      }
+      if (name != _bundle) spirv.deleteSync();
     }
   }
 
   await Future.wait([
     for (var i = 0; i < Platform.numberOfProcessors; i++) compileWaiting(),
   ]);
-  for (final name in names) {
-    output.dependencies.addAll(readBy[name]!);
-  }
-
-  // `impellerc` ships in lockstep with the engine, so the produced files are
-  // only valid for the SDK that compiled them. Declaring the compiler (and a
-  // stamp of it) as a dependency reruns this hook when a different SDK rewrote
-  // the shared `build/` output.
-  output.dependencies.add(impellercExec);
-  final stampUri = outputDirectory.uri.resolve(
-    'runtime_effects.engine_stamp.json',
-  );
-  await writeEngineStampIfChanged(
-    stampUri: stampUri,
-    impellercExec: impellercExec,
-  );
-  output.dependencies.add(stampUri);
+  return jobs.keys.toSet();
 }

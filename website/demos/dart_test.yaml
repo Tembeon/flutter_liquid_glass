@@ -1,0 +1,5 @@
+tags:
+  light:
+    description: "A demo and its script played in light"
+  dark:
+    description: "The same in dark, where they draw what they do in light; CI leaves them out"

@@ -24,8 +24,7 @@ MotionNumericText(
 
 `MotionNumericText` takes a string. When you build it with another one, it finds what the two have in
 common, keeps that and rolls the rest. A plain `setState` is enough: like everything on this page
-that swaps one thing for another, it has a spring of its own. All of it comes with
-`package:apple_liquid_glass/motion.dart`.
+that swaps one thing for another, it has a spring of its own.
 
 ## Roll a number
 

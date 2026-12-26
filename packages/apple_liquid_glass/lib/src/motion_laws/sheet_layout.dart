@@ -133,6 +133,12 @@ final class const SheetLayout({
   /// Measured.
   static const double detachedWindowMargin = 25;
 
+  /// The radius of the top corners of a sheet that hangs from the window's
+  /// bottom edge ([edgeAttached]), at every detent but a capsule's.
+  ///
+  /// Measured (sheets passport, "Spec - corners").
+  static const double attachedTopRadius = 38;
+
   /// The radius of every corner of a detached sheet.
   ///
   /// Measured on a form sheet on the iOS 27.2 simulator (sheets passport,
