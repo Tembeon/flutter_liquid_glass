@@ -37,7 +37,7 @@ class _ListsState() extends State<_Lists> {
   final Map<String, int> builds = {};
 
   GlassListDrag<String> _drag(String name) => GlassListDrag<String>(
-    label: name,
+    semanticLabel: name,
     onDrop: (drop) => setState(() {
       lists = {
         for (final MapEntry(:key, :value) in lists.entries)

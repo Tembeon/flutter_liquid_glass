@@ -4985,7 +4985,7 @@ final Map<String, Map<String, _Change>> _written = {
     ),
     'label': ({required on}) => MotionDropTarget(
       child: _child,
-      label: on ? 'other' : null,
+      semanticLabel: on ? 'other' : null,
     ),
     'accepts': ({required on}) => MotionDropTarget(
       child: _child,

@@ -76,7 +76,7 @@ class const SliverMotionDragList<T extends Object>({
 
   /// Its name, such as "Done": a screen reader offers "Move to Done" on
   /// everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether it takes these things; it takes all of its type when null.
   ///
@@ -133,7 +133,7 @@ class const SliverMotionDragList<T extends Object>({
     _describe<T>(
       properties,
       items: items,
-      label: label,
+      semanticLabel: semanticLabel,
       onDrop: onDrop,
       operations: operations,
     );
@@ -218,7 +218,7 @@ class const MotionDragLayout<T extends Object>({
 
   /// Its name, such as "Favorites": a screen reader offers "Move to Favorites"
   /// on everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether it takes these things; it takes all of its type when null.
   ///
@@ -260,7 +260,7 @@ class const MotionDragLayout<T extends Object>({
     _describe<T>(
       properties,
       items: items,
-      label: label,
+      semanticLabel: semanticLabel,
       onDrop: onDrop,
       operations: operations,
     );
@@ -270,12 +270,12 @@ class const MotionDragLayout<T extends Object>({
 void _describe<T extends Object>(
   DiagnosticPropertiesBuilder properties, {
   required List<T> items,
-  required String? label,
+  required String? semanticLabel,
   required ValueChanged<MotionDrop<T>>? onDrop,
   required Set<MotionDragOperation> operations,
 }) => properties
   ..add(IterableProperty<T>('items', items, level: DiagnosticLevel.fine))
-  ..add(StringProperty('label', label, defaultValue: null))
+  ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
   ..add(ObjectFlagProperty<ValueChanged<MotionDrop<T>>>.has('onDrop', onDrop))
   ..add(IterableProperty<MotionDragOperation>('operations', operations));
 
@@ -963,7 +963,7 @@ class _SliverMotionDragListState<T extends Object>()
   ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
 
   @override
-  String? get label => widget.label;
+  String? get semanticLabel => widget.semanticLabel;
 
   @override
   bool Function(List<T> items)? get accepts => widget.accepts;
@@ -1034,7 +1034,7 @@ class _SliverMotionDragListState<T extends Object>()
   void didUpdateWidget(SliverMotionDragList<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     _given(oldWidget.items);
-    if (oldWidget.label != widget.label) places.changed();
+    if (oldWidget.semanticLabel != widget.semanticLabel) places.changed();
   }
 
   MotionDragRows _shown(
@@ -1152,7 +1152,7 @@ class _MotionDragLayoutState<T extends Object>()
   ValueChanged<MotionDrop<T>>? get onDrop => widget.onDrop;
 
   @override
-  String? get label => widget.label;
+  String? get semanticLabel => widget.semanticLabel;
 
   @override
   bool Function(List<T> items)? get accepts => widget.accepts;
@@ -1186,7 +1186,7 @@ class _MotionDragLayoutState<T extends Object>()
   void didUpdateWidget(MotionDragLayout<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     _given(oldWidget.items);
-    if (oldWidget.label != widget.label) places.changed();
+    if (oldWidget.semanticLabel != widget.semanticLabel) places.changed();
   }
 
   @override

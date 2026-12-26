@@ -3142,3 +3142,108 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'FlatGlassMagnifier'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassListDrag'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'GlassListDrag'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'SliverMotionDragList'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'SliverMotionDragList'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDragLayout'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'MotionDragLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabDrop'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'GlassTabDrop'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'

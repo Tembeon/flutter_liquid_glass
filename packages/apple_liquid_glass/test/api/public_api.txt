@@ -2359,7 +2359,7 @@ class GlassListContextMenu<T extends Object?> extends StatelessWidget
 final class GlassListDrag<T extends Object>
   const GlassListDrag({
     required void Function(MotionDrop<T>)? onDrop,
-    String? label,
+    String? semanticLabel,
     bool Function(List<T>)? accepts,
     List<T> Function(T)? carries,
     Set<MotionDragOperation> operations = ...,
@@ -2368,9 +2368,9 @@ final class GlassListDrag<T extends Object>
   final bool Function(List<T>)? accepts
   final bool Function(T)? canLift
   final List<T> Function(T)? carries
-  final String? label
   final void Function(MotionDrop<T>)? onDrop
   final Set<MotionDragOperation> operations
+  final String? semanticLabel
 class GlassListEditing<T extends Object?> extends StatelessWidget
   const GlassListEditing({
     required bool editing,
@@ -5813,11 +5813,11 @@ final class GlassTabDrop<T extends Object>
   const GlassTabDrop({
     required void Function(MotionDrop<T>) onDrop,
     bool Function(List<T>)? accepts,
-    String? label,
+    String? semanticLabel,
   })
   final bool Function(List<T>)? accepts
-  final String? label
   final void Function(MotionDrop<T>) onDrop
+  final String? semanticLabel
 final class GlassTabLayout
   const GlassTabLayout.bottom({
     GlassSplitViewMode list = ...,
@@ -7191,7 +7191,7 @@ class MotionDragLayout<T extends Object> extends StatefulWidget
     required Widget Function(BuildContext, T) itemBuilder,
     required Widget Function(BuildContext, List<Widget>) layoutBuilder,
     void Function(MotionDrop<T>)? onDrop,
-    String? label,
+    String? semanticLabel,
     bool Function(List<T>)? accepts,
     List<T> Function(T)? carries,
     Set<MotionDragOperation> operations = ...,
@@ -7207,12 +7207,12 @@ class MotionDragLayout<T extends Object> extends StatefulWidget
   final List<T> Function(T)? carries
   final Widget Function(BuildContext, T) itemBuilder
   final List<T> items
-  final String? label
   final Widget Function(BuildContext, List<Widget>) layoutBuilder
   final void Function(MotionDrop<T>)? onDrop
   final Set<MotionDragOperation> operations
   final LayoutPlanner planner
   final Widget Function(BuildContext, T)? previewBuilder
+  final String? semanticLabel
   overrides: createState, debugFillProperties
 enum MotionDragOperation
   move,
@@ -7273,7 +7273,7 @@ class MotionDropTarget<T extends Object> extends StatefulWidget
   const MotionDropTarget({
     Widget child = ...,
     void Function(MotionDrop<T>)? onDrop,
-    String? label,
+    String? semanticLabel,
     bool Function(List<T>)? accepts,
     void Function()? onSpringLoad,
     Widget Function(BuildContext, MotionDropPhase, Widget)? builder,
@@ -7285,10 +7285,10 @@ class MotionDropTarget<T extends Object> extends StatefulWidget
   final BorderRadiusGeometry borderRadius
   final Widget Function(BuildContext, MotionDropPhase, Widget)? builder
   final Widget child
-  final String? label
   final void Function(MotionDrop<T>)? onDrop
   final void Function()? onSpringLoad
   final EdgeInsets reach
+  final String? semanticLabel
   overrides: createState, debugFillProperties
 enum MotionHaptic
   selection,
@@ -7902,7 +7902,7 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
     required List<T> items,
     required Widget Function(BuildContext, T) itemBuilder,
     void Function(MotionDrop<T>)? onDrop,
-    String? label,
+    String? semanticLabel,
     bool Function(List<T>)? accepts,
     List<T> Function(T)? carries,
     Set<MotionDragOperation> operations = ...,
@@ -7921,7 +7921,6 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
   final List<T> Function(T)? carries
   final Widget Function(BuildContext, T) itemBuilder
   final List<T> items
-  final String? label
   final EdgeInsetsGeometry margin
   final LayoutMotion? motion
   final void Function(MotionDrop<T>)? onDrop
@@ -7929,6 +7928,7 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
   final LayoutPlanner planner
   final Widget Function(BuildContext, T)? previewBuilder
   final Widget Function(BuildContext, MotionDragRows)? rowsBuilder
+  final String? semanticLabel
   overrides: createState, debugFillProperties
 class SliverMotionList<T extends Object> extends StatefulWidget
   const SliverMotionList({

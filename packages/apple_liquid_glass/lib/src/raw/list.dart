@@ -29,7 +29,7 @@ export 'package:apple_liquid_glass/motion/widgets.dart'
 ///   itemCount: today.length,
 ///   itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
 ///   drag: GlassListDrag<Task>(
-///     label: 'Today',
+///     semanticLabel: 'Today',
 ///     onDrop: (drop) => setState(() {
 ///       later = drop.outOf(later);
 ///       today = drop.into(today);
@@ -59,7 +59,7 @@ final class const GlassListDrag<T extends Object>({
 
   /// The list's name, such as "Today": a screen reader offers "Move to Today"
   /// on everything that can be dropped here. Null offers nothing.
-  final String? label,
+  final String? semanticLabel,
 
   /// Whether the list takes these things; it takes every [T] when null.
   final bool Function(List<T> items)? accepts,
@@ -105,7 +105,7 @@ final class const GlassListDrag<T extends Object>({
     },
     itemBuilder: list._buildRow,
     onDrop: onDrop,
-    label: label,
+    semanticLabel: semanticLabel,
     accepts: accepts,
     carries: carries,
     operations: operations,

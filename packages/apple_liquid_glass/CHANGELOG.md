@@ -100,7 +100,10 @@ Windows and Linux, with fake glass on the web.
   sidebar's row, `isPreview` of a `GlassZoomSource`, `previewBuilder` of a
   `MotionDragSource`, the `semanticLabel` of a `Presentation`, a `MotionText` and
   a `MotionNumericText`, `Presentation.onDismissAttempt`, which was `onVeto`, and
-  `min` and `max` of a `GlassDimensionRange`.
+  `min` and `max` of a `GlassDimensionRange`. The name a screen reader has for
+  a place to drop is a `semanticLabel` too: `GlassListDrag`, `GlassTabDrop`,
+  `SliverMotionDragList`, `MotionDragLayout` and `MotionDropTarget` called it
+  `label`.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
