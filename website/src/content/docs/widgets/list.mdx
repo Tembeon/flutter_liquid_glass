@@ -136,7 +136,9 @@ A row with no callback is plain content. It takes no touch and does not dim.
 
 `GlassTextFieldRow` lines a [text field](/widgets/text-field/) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. `GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
+the field's. A field also works as the `title` of a `GlassListRow`, for a row that needs a `detail`, a
+`subtitle` or `accessories` beside it. `GlassSwitchRow` is a title with
+[a switch](/widgets/switch/#put-it-in-a-list) that it names.
 Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then

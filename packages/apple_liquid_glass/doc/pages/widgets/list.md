@@ -317,7 +317,9 @@ GlassTextFieldRow(
 
 `GlassTextFieldRow` lines a [text field](widgets/text-field) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. `GlassSwitchRow` is a title with [a switch](widgets/switch#put-it-in-a-list) that it names.
+the field's. A field also works as the `title` of a `GlassListRow`, for a row that needs a `detail`, a
+`subtitle` or `accessories` beside it. `GlassSwitchRow` is a title with
+[a switch](widgets/switch#put-it-in-a-list) that it names.
 Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then
@@ -906,7 +908,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 
 ### GlassListRow
 
-- `title`: `Widget?`. The primary text, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
+- `title`: `Widget?`. The primary text, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html), or a text field where the row shows a `detail`, a `subtitle` or `accessories` with it.
 - `subtitle`: `Widget?`. The secondary line below `title`.
 - `detail`: `Widget?`. The value in the secondary color: at the trailing edge, or under the text when the two do not fit side by side.
 - `leading`: `Widget?`. The symbol or image before the text, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html); 22 points in the icon color unless it sets its own.
