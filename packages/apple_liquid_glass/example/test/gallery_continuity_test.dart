@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
 import 'package:apple_liquid_glass_example/moments/player_page.dart';
+import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -74,6 +75,15 @@ void main() {
       probe.sample(driven: 6);
     }
     await finger.up();
+    await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('a drop of the lamp grows and shrinks away', (tester) async {
+    final probe = await _open(tester, const LavaPage());
+    await probe.tap(_label('Add a drop'));
+    await probe.pump(40);
+    await probe.tap(_label('Take a drop'));
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });
