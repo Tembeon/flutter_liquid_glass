@@ -489,7 +489,16 @@ final class PageControlMotion({
   /// A finger touched the control at [x], measured from the start of the
   /// dots; a [precise] pointer (a mouse or a trackpad) picks the indicator
   /// it lifts over, as UIKit's pointer touches do.
-  void pointerDown(double t, double x, {bool precise = false}) {
+  ///
+  /// In a scroll view the control hears of a touch that began before, at
+  /// [contact] (`PointerDownInput.contactTime`): the scrub and the platter
+  /// come as long after that as they do after any touch.
+  void pointerDown(
+    double t,
+    double x, {
+    double? contact,
+    bool precise = false,
+  }) {
     advance(t);
     if (count == 0) return;
     _touched = true;
@@ -497,13 +506,14 @@ final class PageControlMotion({
     _scrubbing = false;
     _lastX = x;
     changed();
+    final began = contact ?? t;
     at(
-      t + PageControlTuning.platterDelay,
+      began + PageControlTuning.platterDelay,
       (s) => _platter.retarget(s, 1, spring: PageControlTuning.platterInSpring),
       slot: _platterSlot,
     );
     if (!scrubs) return;
-    final due = t + PageControlTuning.scrubDelay;
+    final due = began + PageControlTuning.scrubDelay;
     _scrubsAt = due;
     at(due, (s) {
       _scrubsAt = null;

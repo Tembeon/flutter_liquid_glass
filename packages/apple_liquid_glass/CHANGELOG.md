@@ -23,6 +23,10 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
+  `contact`. A control of yours that feeds one gives it
+  `PointerDownInput.contactTime`, so that in a scroll view the motion counts
+  the finger's rest from the touch.
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window

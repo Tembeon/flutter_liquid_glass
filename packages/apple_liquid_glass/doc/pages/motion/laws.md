@@ -28,7 +28,11 @@ final class SkyInput(final SwitchMotion motion) extends PressInteraction {
         motion.setValue(input.time, value: !motion.value);
         return InteractionUpdate.activated(input);
       case PointerDownInput() when accepts(input):
-        motion.pointerDown(input.time, -input.position.dy);
+        motion.pointerDown(
+          input.time,
+          -input.position.dy,
+          contact: input.contactTime,
+        );
       case PointerMoveInput() when input.pointer == pointer:
         motion.pointerMove(input.time, -input.position.dy);
       case PointerUpInput() when input.pointer == pointer:
@@ -214,7 +218,11 @@ final class SkyInput(final SwitchMotion motion) extends PressInteraction {
         motion.setValue(input.time, value: !motion.value);
         return InteractionUpdate.activated(input);
       case PointerDownInput() when accepts(input):
-        motion.pointerDown(input.time, -input.position.dy);
+        motion.pointerDown(
+          input.time,
+          -input.position.dy,
+          contact: input.contactTime,
+        );
       case PointerMoveInput() when input.pointer == pointer:
         motion.pointerMove(input.time, -input.position.dy);
       case PointerUpInput() when input.pointer == pointer:
@@ -229,7 +237,8 @@ final class SkyInput(final SwitchMotion motion) extends PressInteraction {
 ```
 
 `ActivateInput` is the space bar or a screen reader. No finger travels there, and `SwitchMotion.setValue`
-moves the thumb without lifting it.
+moves the thumb without lifting it. In a scroll view the switch hears of a touch 0.15 s late: `contact`
+says when it began, for a law that times the finger.
 
 **Read it.** Select what you draw. A `GlassFrame` takes the place, the size and the lift:
 

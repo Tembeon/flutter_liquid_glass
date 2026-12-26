@@ -333,6 +333,42 @@ void main() {
     await tester.settleMotion();
   });
 
+  testWidgets('a thumb held longer than a tenth of a second follows a small '
+      'drag at once, in a scroll view as outside one', (tester) async {
+    Future<double> dragged({required bool scrolls}) async {
+      final probe = _Probe();
+      final control = Center(
+        child: RawGlassSwitch(
+          value: false,
+          onChanged: (_) {},
+          builder: probe.build,
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          scrolls
+              ? ListView(children: [control, const SizedBox(height: 2000)])
+              : control,
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassSwitch)),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      final rest = probe.thumb!.value.rect!.center.dx;
+      await finger.moveBy(const Offset(4, 0));
+      await tester.settleMotion();
+      final moved = probe.thumb!.value.rect!.center.dx - rest;
+      await finger.cancel();
+      await tester.settleMotion();
+      await tester.pumpWidget(const SizedBox());
+      return moved;
+    }
+
+    expect(await dragged(scrolls: false), closeTo(4, 0.1));
+    expect(await dragged(scrolls: true), closeTo(4, 0.1));
+  });
+
   testWidgets('right to left, on is to the left', (tester) async {
     final probe = _Probe();
     await tester.pumpWidget(

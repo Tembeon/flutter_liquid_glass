@@ -11695,7 +11695,7 @@ final class PageControlMotion extends Motion
   bool get platterless
   set platterless(bool value)
   void pointerCancel(double t)
-  void pointerDown(double t, double x, {bool precise = ...})
+  void pointerDown(double t, double x, {double? contact, bool precise = ...})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void resumeTimer(double t)
@@ -12405,7 +12405,7 @@ final class SwitchMotion extends Motion
   set metrics(GlassSwitchMetrics value)
   final void Function(SwitchEvent)? onEvent
   void pointerCancel(double t)
-  void pointerDown(double t, double x)
+  void pointerDown(double t, double x, {double? contact})
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void setValue(double t, {required bool value})
