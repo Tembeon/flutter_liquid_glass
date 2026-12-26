@@ -271,7 +271,7 @@ final class SheetMotion extends Motion
   // rests: the bottom safe area, or below a form sheet's card. It moves by
   // the height's rules ([layout]): on the keyboard spring where UIKit
   // announces the keyboard, at once where the keyboard comes unannounced,
-  // otherwise on the spring it last moved on.
+  // otherwise on the sheet's own spring.
   late final MotionValue<double> _bottomLift = own(
     MotionValue<double>(
       0,
@@ -968,7 +968,7 @@ final class SheetMotion extends Motion
       _bottomLift.retarget(
         t,
         lift,
-        spring: keyboardMoved ? keyboardSpring : null,
+        spring: keyboardMoved ? keyboardSpring : _spring,
       );
     }
     final raised = layout.raised;
@@ -1066,6 +1066,7 @@ final class SheetMotion extends Motion
   /// or is still on its way to one, goes on there on its own spring, and only
   /// what its height there changed by comes at once, and as much as leaves it
   /// no lower than [least].
+  /// One on its way whose height stays what it was goes on as it did.
   void relayout(
     double t,
     List<double> heights,
@@ -1323,7 +1324,11 @@ final class SheetMotion extends Motion
     if (atOnce || opening) {
       _height.snap(t, _heights[index]);
     } else {
-      _height.retarget(t, _heights[index], spring: spring);
+      final to = _heights[index];
+      // One that heads there already goes on as it does, off a fling or with
+      // the keyboard.
+      final goesOn = to == _height.target;
+      _height.retarget(t, to, spring: spring ?? (goesOn ? null : _spring));
     }
     if (_zoom.draws) _zoom.layAt(t, _heights[index]);
     if (opening) _zoom.land(t);
