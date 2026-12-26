@@ -2956,9 +2956,10 @@ class _GlassContainerState()
   // with no member each go on with the part of its body beside them, which
   // draws into their own on the frame's change: the body parts between them,
   // or goes on whole as the one island it is left to. One the body has not
-  // reached yet splits off it; where it has reached none, as layout moved them
-  // all away from it, it parts as it would over them. NEAR, ours: iOS's own way
-  // out of a union that is no more is not measured.
+  // reached yet splits off it, or goes on in the glass it still stands in
+  // elsewhere; where it has reached none of the others, as layout moved them all
+  // away from it, it parts as it would over them. NEAR, ours: iOS's own way out
+  // of a union that is no more is not measured.
   void _dissolve(
     _UnionSlot union,
     List<_GlassIslandState> freed,
@@ -2968,13 +2969,24 @@ class _GlassContainerState()
   ) {
     final change = _change();
     final animation = change.animation;
-    if (animation == null || freed.isEmpty) return;
+    if (animation == null) return;
+    final now = _clock.now;
     final parts = <_GlassIslandState, Rect>{};
-    final boxes = [for (final member in freed) _frame.last.boxOf(member)!];
+    final heirs = <_GlassIslandState>[];
+    for (final member in freed) {
+      final standing = _standingOf(member)?.motion.rectAt(now);
+      if (standing == null || standing.overlaps(stood)) {
+        heirs.add(member);
+      } else {
+        _splitOff(member, stood, animation, change, appearance);
+      }
+    }
+    if (heirs.isEmpty) return;
+    final boxes = [for (final member in heirs) _frame.last.boxOf(member)!];
     final away = boxes.any((box) => box.overlaps(stood))
         ? Offset.zero
         : stood.center - _boundsOf(boxes)!.center;
-    for (final (i, member) in freed.indexed) {
+    for (final (i, member) in heirs.indexed) {
       final box = boxes[i].shift(away);
       if (box.overlaps(stood)) {
         parts[member] = box;
@@ -2982,7 +2994,6 @@ class _GlassContainerState()
         _splitOff(member, stood, animation, change, appearance);
       }
     }
-    final now = _clock.now;
     final alone = parts.length == 1;
     final glass = union.motion.handOverAt(now, union.shape);
     // One island takes the body's swell over; several part it as swollen.

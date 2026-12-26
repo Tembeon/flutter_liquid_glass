@@ -2519,6 +2519,58 @@ void main() {
     });
   }
 
+  for (final frames in const [1, 2, 4, 8]) {
+    testWidgets('under Reduce Motion islands still sliding to their places go '
+        'on from the glass each has where their union ends $frames frames '
+        'after it formed', (tester) async {
+      final row = ValueNotifier((ids: const ['a', 'b', 'c'], united: false));
+      addTearDown(row.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: Center(
+              child: GlassContainer(
+                spacing: 16,
+                child: ValueListenableBuilder(
+                  valueListenable: row,
+                  builder: (_, row, _) => Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final id in row.ids)
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const EdgeInsets.all(4),
+                          child: GlassIsland(
+                            id: id,
+                            union: row.united && id != 'b' ? 'one' : null,
+                            child: SizedBox(
+                              width: id == 'b' ? 100 : 60,
+                              height: 48,
+                              child: Center(child: Text(id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      const ids = ['c', 'a', 'b'];
+      row.value = (ids: ids, united: false);
+      await _frames(tester, probe, 3);
+      row.value = (ids: ids, united: true);
+      await _frames(tester, probe, frames);
+      row.value = (ids: ids, united: false);
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('under Reduce Motion the glass of an island that joins a union '
       'goes along as its row closes up before the body is there', (
     tester,
