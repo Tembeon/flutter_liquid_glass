@@ -4247,6 +4247,10 @@ final Map<String, Map<String, _Change>> _written = {
           ? GlassClearButtonMode.values.last
           : GlassClearButtonMode.values.first,
     ),
+    'clearSemanticLabel': ({required on}) => GlassTextField(
+      prefix: _child,
+      clearSemanticLabel: on ? 'other' : null,
+    ),
     'obscureText': ({required on}) => GlassTextField(
       prefix: _child,
       obscureText: on,
@@ -4474,6 +4478,10 @@ final Map<String, Map<String, _Change>> _written = {
       clearButtonMode: on
           ? GlassClearButtonMode.values.last
           : GlassClearButtonMode.values.first,
+    ),
+    'clearSemanticLabel': ({required on}) => GlassTextField(
+      suffix: _child,
+      clearSemanticLabel: on ? 'other' : null,
     ),
     'obscureText': ({required on}) => GlassTextField(
       suffix: _child,
@@ -4966,7 +4974,7 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
       onDrop: on ? (_) {} : null,
     ),
-    'label': ({required on}) => MotionDropTarget(
+    'semanticLabel': ({required on}) => MotionDropTarget(
       child: _child,
       semanticLabel: on ? 'other' : null,
     ),
