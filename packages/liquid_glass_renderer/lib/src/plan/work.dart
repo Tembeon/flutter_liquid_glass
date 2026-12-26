@@ -51,8 +51,9 @@ LiquidGlassPassWork impellerBlurOver(Size size) => LiquidGlassPassWork(
 /// pixel that writes no cell reads one texel, a cell of a level its tent's
 /// pairs, a pair of texels read between them once. A tent that weighs its
 /// pixels by how much of them lies inside the copy ([LevelStrip.covers])
-/// reads none past it. A fill level the strip reads as rows
-/// (`LevelStrip.fillRows`) is read so where [rows], else whole.
+/// reads none past it but the last of the pairs it reads at a time. A fill
+/// level the strip reads as rows (`LevelStrip.fillRows`) is read so where
+/// [rows], else whole.
 @internal
 LiquidGlassPassWork levelPassesWork(
   LevelStrip strip,
@@ -115,20 +116,22 @@ LiquidGlassPassWork levelPassesWork(
     final columns = cells.right - cells.left + 1;
     final cellRows = cells.bottom - cells.top + 1;
     const source = 1 << coarseSourceLevel;
+    final readsRows = rows && (band ? strip.bandFillRows : strip.fillRows);
     final (:pairsAcross, :pairsDown) = _tentPairs(
       strip,
       cells,
       stride: stride,
       reach: levelReach,
       source: source,
+      atOnceAcross: readsRows ? 4 : 2,
     );
-    final readsRows = rows && (band ? strip.bandFillRows : strip.fillRows);
     written += columns * cellRows;
     if (!readsRows) {
       tent += pairsAcross * pairsDown;
       return;
     }
-    tent += columns * pairsDown;
+    // Each row twice: a loop that reads four texels takes two of a column.
+    tent += columns * pairsDown * 2;
     final sourceRows =
         strip.cellsOf(coarseSourceLevel).height.toInt() + 2 * levelRing;
     final side = levelReach * stride ~/ source;
@@ -147,17 +150,28 @@ LiquidGlassPassWork levelPassesWork(
 
 // The pairs the tents of [cells] of a level of [stride] copy pixels a cell,
 // each tent reaching [reach] of them, read along each axis of a level of
-// [source] copy pixels a cell, all the cells' added up.
+// [source] copy pixels a cell, two at a time down and [atOnceAcross] across,
+// all the cells' added up.
 ({int pairsAcross, int pairsDown}) _tentPairs(
   LevelStrip strip,
   FillCells cells, {
   required int stride,
   required int reach,
   required int source,
+  int atOnceAcross = 2,
 }) {
   final side = reach * stride ~/ source;
-  int along(int from, int to, double grid, double start, double end) {
-    if (!strip.covers || source == 1) return (to - from + 1) * side;
+  int along(
+    int from,
+    int to,
+    double grid,
+    double start,
+    double end, {
+    int atOnce = 2,
+  }) {
+    if (!strip.covers || source == 1) {
+      return (to - from + 1) * (side / atOnce).ceil() * atOnce;
+    }
     final zero = (grid / stride).floor() * stride;
     final first = ((grid + start) / source).floor();
     var pairs = 0;
@@ -166,7 +180,7 @@ LiquidGlassPassWork levelPassesWork(
       final reads =
           min(middle + side - 0.5, (grid + end) / source) -
           max((middle - side - 0.5).floor() + 1, first);
-      pairs += max((reads / 2).ceil(), 1);
+      pairs += max((reads / 2 / atOnce).ceil(), 1) * atOnce;
     }
     return pairs;
   }
@@ -180,6 +194,7 @@ LiquidGlassPassWork levelPassesWork(
       grid.dx,
       within.left,
       within.right,
+      atOnce: atOnceAcross,
     ),
     pairsDown: along(
       cells.top,

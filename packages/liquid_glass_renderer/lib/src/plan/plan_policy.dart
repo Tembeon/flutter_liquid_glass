@@ -196,6 +196,9 @@ final class PlanPolicy {
   /// edge's 30 pt fill at half size (484 pairs) took 1.1 to 1.5 ms where a
   /// pass that draws no fill took 0.13 to 0.23. A glass's 15.5 pt fill at
   /// half size (144 pairs) stays whole.
+  ///
+  /// NEAR: measured while a step of the loop read one pair; it reads four
+  /// now, so a level may be worth reading whole up to more pairs than these.
   static const int fillRowPairs = 400;
 
   /// This policy with the given decisions replaced.
