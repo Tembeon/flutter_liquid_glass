@@ -73,6 +73,10 @@ final class _Item(var _Capsule capsule) {
 
   _Dip? dip;
   _Rest? rest;
+
+  // Its box where it ends as it leaves: what it wears ([rest]) may outlast that
+  // way, as of one that had barely come and goes again.
+  Rect? left;
 }
 
 // What a change makes of a capsule, which its items go by.
@@ -208,6 +212,27 @@ final class BarItemMotion({
 
   Iterable<_Capsule> get _all => _capsules.ids.cast<_Capsule>();
 
+  // The items the bar draws: those of its layouts, and those whose way out of
+  // them is over while they still wear some of what they were drawn with, or
+  // while their capsule still carries them out.
+  Iterable<Object> get _drawnIds => _items.ids.followedBy(
+    _known.keys.where((id) => !_items.contains(id) && _stands(id)),
+  );
+
+  bool _stands(Object id) =>
+      _items.contains(id) ||
+      switch (_known[id]) {
+        _Item(:final rest?, left: _?) when !rest.left.settledAt(now) => true,
+        _Item(:final capsule, left: _?) =>
+          capsule.part == _Part.carries && _capsules.contains(capsule),
+        _ => false,
+      };
+
+  bool _goes(Object id) => !_items.contains(id) || _items.isLeaving(id);
+
+  Rect _boxOf(Object id) =>
+      _items.contains(id) ? _items.item(id).rect : _known[id]!.left!;
+
   @override
   void didAdvance(double t) {
     for (final c in _all) {
@@ -219,11 +244,11 @@ final class BarItemMotion({
       final there = _items.contains(id);
       if (!there || !item.capsule.apart) item.dip = null;
       if (item.rest case final rest?
-          when !there || !rest.still && rest.left.settledAt(t)) {
+          when (!there || !rest.still) && rest.left.settledAt(t)) {
         _dropRest(item);
       }
     }
-    _dropHanded((id, share) => !_items.contains(id) || share.settledAt(t));
+    _dropHanded((id, share) => !_stands(id) || share.settledAt(t));
     final gone = [
       for (final c in _pulses.keys)
         if (!_capsules.contains(c)) c,
@@ -542,6 +567,9 @@ final class BarItemMotion({
         _items.shiftItem(t, id, offsetOf(c.segment));
       }
     }
+    for (final item in _known.values) {
+      item.left = item.left?.shift(offsetOf(item.capsule.segment));
+    }
     changed();
   }
 
@@ -568,7 +596,7 @@ final class BarItemMotion({
     _spec = traits.reduceMotion ? spec.reduced : spec;
     advance(t);
     _known.removeWhere((id, item) {
-      if (_items.contains(id)) return false;
+      if (_stands(id)) return false;
       _dropRest(item);
       return true;
     });
@@ -596,7 +624,7 @@ final class BarItemMotion({
           for (final item in layout[k].items) item.id,
     };
     final drawn = {
-      for (final id in _items.ids) id: ?_frameOf(id),
+      for (final id in _drawnIds) id: ?_frameOf(id),
     };
     final leaving = [
       for (final c in _all)
@@ -711,10 +739,11 @@ final class BarItemMotion({
         continue;
       }
       _dropRest(item);
-      if (!_items.contains(id)) continue;
+      final gone = !_items.contains(id);
+      if (gone && item.left == null) continue;
       final capsule = item.capsule;
       final now = _frameOf(id)!;
-      final leaving = _items.isLeaving(id);
+      final leaving = _goes(id);
       // Whether it comes or goes as its capsule does, where that stands.
       final along =
           capsule.apart &&
@@ -817,8 +846,7 @@ final class BarItemMotion({
     for (final MapEntry(key: k, value: capsule) in paired.entries) {
       final before = [
         for (final MapEntry(key: id, value: item) in _known.entries)
-          if (item.capsule == capsule && !_items.isLeaving(id))
-            (id, _items.laidOut(id)!),
+          if (item.capsule == capsule && !_goes(id)) (id, _items.laidOut(id)!),
       ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
       final after = [
         for (final item in layout[k].items) (item.id, item.rect),
@@ -1004,14 +1032,16 @@ final class BarItemMotion({
                       _ => pass.layoutOf[c]?.rect.center,
                     } ??
                     shown.center;
+          final left = Rect.fromCenter(
+            center: end,
+            width: from.width,
+            height: from.height,
+          );
+          _known[id]?.left = left;
           plans[id] = LayoutPlan(
             animation: animation,
             delay: delay,
-            destination: Rect.fromCenter(
-              center: end,
-              width: from.width,
-              height: from.height,
-            ),
+            destination: left,
           );
         case LayoutEntering(:final to, shown: null):
           final way = pass.ways[pass.capsuleOf[id]];
@@ -1141,7 +1171,7 @@ final class BarItemMotion({
 
   /// The items at the current time, leaving ones included.
   List<BarItemFrame> get items => [
-    for (final id in _items.ids)
+    for (final id in _drawnIds)
       if (itemFrame(id) case final frame?) frame,
   ];
 
@@ -1151,13 +1181,13 @@ final class BarItemMotion({
     final capsule = item.capsule;
     final present = _capsules.contains(capsule);
     final rest = item.rest;
-    final leaving = _items.isLeaving(id);
+    final leaving = _goes(id);
+    final box = _boxOf(id);
     final riding = present && !_capsules.isLeaving(capsule);
     final p = _items.presence(id);
     final look = item.look ?? _spec;
     var center =
-        _items.item(id).rect.center +
-        (riding && !leaving ? _driftOf(capsule) : Offset.zero);
+        box.center + (riding && !leaving ? _driftOf(capsule) : Offset.zero);
     var scale =
         lerpDouble(look.appearScale, 1, p)! *
         (present ? _pulseAt(capsule).height : 1);
@@ -1198,8 +1228,8 @@ final class BarItemMotion({
     final frame = BarItemFrame(
       id,
       center: center,
-      size: _items.laidOut(id)!.size,
-      drawn: _items.item(id).rect.size,
+      size: (_items.laidOut(id) ?? box).size,
+      drawn: box.size,
       scale: math.max(0, scale),
       presence: presence,
       blur: blur,
@@ -1231,21 +1261,21 @@ final class BarItemMotion({
       _items.presence(id),
       capsule.apart ? _capsules.presence(capsule) : 1.0,
     );
-    if (progress == 1 && !_items.isLeaving(id)) return null;
+    if (progress == 1 && !_goes(id)) return null;
     final present = _capsules.contains(capsule);
     return (
       progress: progress,
       comes: comes,
       place:
-          _items.item(id).rect.center +
-          (present && !_items.isLeaving(id) ? _driftOf(capsule) : Offset.zero),
+          _boxOf(id).center +
+          (present && !_goes(id) ? _driftOf(capsule) : Offset.zero),
       swell: present ? _pulseAt(capsule).height : 1,
     );
   }
 
   /// The frame of the item [id], or null when it is not in the bar.
   BarItemFrame? itemFrame(Object id) {
-    if (!_items.contains(id)) return null;
+    if (!_stands(id)) return null;
     final item = _known[id];
     // One that has gone with its capsule is no longer in the bar.
     if (item == null ||

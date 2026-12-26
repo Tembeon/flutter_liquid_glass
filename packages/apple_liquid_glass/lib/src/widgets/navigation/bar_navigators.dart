@@ -180,8 +180,8 @@ class _RenderMovableSubtree() extends RenderProxyBox {
 }
 
 /// A subtree kept while it does not show, [hidden] as what excludes its
-/// semantics does: a tab's under an [Offstage] while its scaffold shows another,
-/// a split view's primary column under an [ExcludeSemantics].
+/// semantics does: a tab's under an [Offstage] while its scaffold shows
+/// another, a split view's primary column under an [ExcludeSemantics].
 ///
 /// It lets its semantics go as it hides. The framework does not read what is
 /// excluded, but keeps its nodes: where the subtree builds and lays out again

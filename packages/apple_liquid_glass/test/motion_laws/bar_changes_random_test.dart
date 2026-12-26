@@ -3,10 +3,6 @@
 // capsules and the moments they change at.
 //
 // BarTransition.toolbarPop is left out, whose items show at once as iOS's do.
-// So are cross-fades among other changes: an item that was going on a shorter
-// way as one came may go with a part of its fade left. Where a search or a zoom
-// takes an item out within a few frames of its coming, a fifth of it may go
-// at once too (seeds 1667 and 2721, 2 of 4,000).
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -19,6 +15,12 @@ import 'support/bar_capsules.dart';
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 400);
 const _from = int.fromEnvironment('FROM');
+
+// And those past them that found what was wrong once: an item that went with a
+// part of its fade left.
+const _found = [1667, 2721, 8576, 8625, 10461, 16537];
+
+final _walked = [for (var i = 0; i < _seeds; i++) _from + i, ..._found];
 
 const _step = 1 / 240;
 
@@ -181,13 +183,22 @@ void main() {
       },
     ),
     ('as pages cross-fade', {'crossFade': BarTransition.crossFade}),
+    (
+      'with cross-fades among the changes',
+      {
+        'standard': BarTransition.standard,
+        'navigation': BarTransition.navigation,
+        'zoom': BarTransition.zoom,
+        'search': BarTransition.search,
+        'crossFade': BarTransition.crossFade,
+      },
+    ),
   ]) {
     test(
       'no item of a bar jumps however soon the next change comes, $name',
       () {
         final jumps = [
-          for (var seed = _from; seed < _from + _seeds; seed++)
-            ..._jumps(seed, transitions),
+          for (final seed in _walked) ..._jumps(seed, transitions),
         ];
         expect(jumps, isEmpty, reason: jumps.join('\n'));
       },
@@ -197,7 +208,7 @@ void main() {
   test('every item of a bar comes to rest in its place, whatever changes '
       'came before', () {
     final lost = [
-      for (var seed = _from; seed < _from + _seeds; seed++)
+      for (final seed in _walked)
         ..._jumps(seed, const {
           'standard': BarTransition.standard,
           'navigation': BarTransition.navigation,
