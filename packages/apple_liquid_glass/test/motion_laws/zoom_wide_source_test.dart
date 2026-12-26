@@ -1,8 +1,6 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
-import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

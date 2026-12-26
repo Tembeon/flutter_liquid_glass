@@ -196,7 +196,7 @@ abstract final class ZoomFrame() {
       (frame.height, source.height, target.height),
     ]) {
       if (a == b) continue;
-      final weight = math.min(1.0, (b - a).abs() / _tellingChange);
+      final weight = math.min(1, (b - a).abs() / _tellingChange);
       told += weight;
       come += weight * ((v - a) / (b - a)).clamp(0.0, 1.0);
     }
