@@ -202,6 +202,11 @@ RawGlassButton(
 )
 ```
 
+The frames say where the glass belongs. On its way there it is somewhere else: a panel with the `id`
+of a line in a bar grows out of that line. Give the island a `controller`, and
+`GlassIslandController.frame` is the glass as it is drawn in every frame, for what has to stay on it.
+`GlassIslandController.press` does nothing here, because the press is already in the frames.
+
 ## Trade places with the tab bar
 
 A page that covers the tab bar can take over its glass. The bar parts into the page's islands as the

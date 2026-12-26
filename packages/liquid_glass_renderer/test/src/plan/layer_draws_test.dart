@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
@@ -73,6 +74,7 @@ void main() {
       blendMode: BlendMode.dstIn,
     ),
     'a seeded mask of no fades': LiquidGlassSeededMaskLayer.new,
+    'what follows a read': HeldClipsLayer.new,
     for (final behavior in behaviors) ...{
       if (behavior != Clip.none)
         'a rect clip, $behavior': () =>
