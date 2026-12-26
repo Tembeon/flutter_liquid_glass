@@ -301,7 +301,7 @@ final class ZoomPageMotion({
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
   // How much is left to see of a page that goes back while nothing shows its
-  // source any more, or null while it never did.
+  // source any more, or whose look has yet to come, or null while neither was.
   MotionValue<double>? _remains;
   bool _hasSource = true;
   final Offset _origin;
@@ -443,14 +443,15 @@ final class ZoomPageMotion({
     }
   }
 
+  MotionValue<double> get _left => _remains ??= own(
+    MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
+
   // Fades a page out that has no source to go back into, and in again where the
   // source is back.
   void _fadeOut(double t) {
     if (_hasSource && _remains == null) return;
-    final remains = _remains ??= own(
-      MotionValue<double>(1, converter: MotionConverter.opacity),
-    );
-    remains.retarget(
+    _left.retarget(
       t,
       _hasSource ? 1 : 0,
       spring: ZoomPageTuning.closeSpring,
@@ -740,6 +741,9 @@ final class ZoomPageMotion({
       _fade.retarget(t, 0, spring: ZoomPageTuning.reducedCloseSpring);
       return true;
     }
+    // A page in its place shows nothing of its source's look: taken on its way
+    // in, it has the look come from there.
+    if (_inPlace && fade < 1) _left.snap(t, 0);
     _inPlace = false;
     _closeSource = _source;
     _fadeOut(t);

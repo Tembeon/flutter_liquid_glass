@@ -3049,6 +3049,56 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('a page a finger dismisses while it still fades in under Reduce '
+      'Motion fades into its photo', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final navigator = GlobalKey<NavigatorState>();
+    final photo = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: Center(
+          child: GlassZoomSource(
+            source: photo,
+            child: const SizedBox.square(
+              dimension: 128,
+              child: Center(child: Text('photo')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: photo,
+          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      ),
+    );
+    await _frames(tester, probe, 4);
+    final finger = await tester.startGesture(const Offset(200, 300));
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(
+        const Offset(0, 40),
+        timeStamp: Duration(
+          milliseconds: 16 * i,
+        ),
+      );
+      await _frames(tester, probe, 1);
+    }
+    await finger.up(timeStamp: const Duration(milliseconds: 64));
+    await _frames(tester, probe, 60);
+    expect(
+      probe.takeJumps().where((jump) => jump.value == 'appears'),
+      isEmpty,
+    );
+  });
+
   testWidgets('a page whose photo the app has scrolled out of its grid fades '
       'out on its way back', (tester) async {
     final navigator = GlobalKey<NavigatorState>();
