@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
@@ -250,6 +252,64 @@ void main() {
       expect(motion.height, closeTo(large, 1e-9));
       motion.advance(t + 4);
       expect(motion.height, closeTo(medium, 1e-9));
+    });
+
+    group('the content gives room to', () {
+      SheetLayout over(double keyboard, {required double fitted}) =>
+          SheetLayout(
+            size: _layout.size,
+            padding: _layout.padding,
+            detents: const [GlassSheetDetent.fitted],
+            selected: GlassSheetDetent.fitted,
+            fittedHeight: fitted,
+            keyboard: keyboard,
+          );
+      SheetMotion shown() => SheetMotion.presented()
+        ..open(0)
+        ..layout(0, over(0, fitted: 500))
+        ..advance(3);
+
+      for (final springs in [false, true]) {
+        test('leaves the sheet as tall as it was in every frame '
+            '(${springs ? 'announced' : 'frame by frame'})', () {
+          final motion = shown();
+          final rest = motion.height;
+          var live = 0.0;
+          for (var i = 0; i <= 30; i++) {
+            final t = 3 + i / 60;
+            final now = springs
+                ? 300 * criticalStep(0.2667, i / 60)
+                : math.min<double>(300, i * 15);
+            final keyboard = springs ? 300.0 : now;
+            motion
+              ..layout(
+                t,
+                over(keyboard, fitted: 500 - live),
+                keyboardSprings: springs,
+              )
+              ..layout(
+                t,
+                over(keyboard, fitted: 500 - now),
+                keyboardSprings: springs,
+                fittedOver: now,
+              );
+            live = now;
+            expect(motion.height, closeTo(rest, 0.5), reason: 'frame $i');
+          }
+        });
+      }
+
+      test('takes the sheet no further than the content went, nor against '
+          'it', () {
+        final motion = shown();
+        final rest = motion.height;
+        motion
+          ..layout(3, over(100, fitted: 500))
+          ..layout(3, over(100, fitted: 460), fittedOver: 100);
+        expect(motion.height, closeTo(rest + 60, 1e-9));
+        motion.layout(3, over(100, fitted: 480), fittedOver: 0);
+        expect(motion.height, closeTo(rest + 60, 1e-9));
+      });
     });
 
     test('raises a sheet that turns out of the full screen under it', () {

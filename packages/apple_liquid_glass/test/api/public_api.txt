@@ -12161,6 +12161,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
     SheetLayout layout, {
     bool resolve = ...,
     bool keyboardSprings = ...,
+    double? fittedOver,
   })
   double get offset
   final void Function(SheetEvent)? onEvent
