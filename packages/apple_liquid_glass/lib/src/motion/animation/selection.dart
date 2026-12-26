@@ -57,7 +57,9 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   final bool Function()? _settled;
   final List<VoidCallback> _listeners = [];
   final List<VoidCallback> _renderListeners = [];
-  final _RestListenable _rest = _RestListenable();
+  late final _RestListenable _rest = _RestListenable(
+    () => _rested = isSettled,
+  );
   bool _rested = true;
   double? _leftAt;
   Set<Listenable> _inputs = {};
@@ -155,6 +157,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
     if (_dirty) _evaluate();
     _publish(_toRender, _renderListeners);
     if (widgets) _publish(_toWidgets, _listeners);
+    if (!_rest.isHeard) return;
     final rests = isSettled;
     if (rests && !_rested) _rest.tell();
     _rested = rests;
@@ -168,7 +171,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
 
   void _start() {
     _evaluate();
-    _rested = isSettled;
+    if (_rest.isHeard) _rested = isSettled;
     if (_leftAt == clock.frameTime) {
       if (!_told(_toRender) || !_told(_toWidgets)) clock.markDirty(_derived);
       return;
@@ -248,14 +251,21 @@ MotionSelection<T> createMotionSelectionOf<T>(
   equals: equals,
 );
 
-class _RestListenable() implements Listenable {
+// Whether a selection rests takes asking all it follows, so it is worked out
+// only while someone hears it: [_begin] starts from what holds then.
+class _RestListenable(final VoidCallback _begin) implements Listenable {
   final List<VoidCallback> _listeners = [];
+
+  bool get isHeard => _listeners.isNotEmpty;
 
   void tell() =>
       notifyGuarded(_listeners, 'while telling that a MotionSelection rests');
 
   @override
-  void addListener(VoidCallback listener) => _listeners.add(listener);
+  void addListener(VoidCallback listener) {
+    _listeners.add(listener);
+    if (_listeners.length == 1) _begin();
+  }
 
   @override
   void removeListener(VoidCallback listener) => _listeners.remove(listener);

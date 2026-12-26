@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart'
     show LayoutMotionHosting;
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
+    show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
     show restOf;
 import 'package:apple_liquid_glass/src/motion/widgets/carrier.dart';
@@ -22,9 +24,14 @@ final class LayoutItemEntry(
   final Object id,
 ) {
   /// Follows [id] of the motion.
-  this : item = _motion.select((m) => m.hostItem(id));
+  this
+    : item = _motion.selectPiece(
+        () => _motion.hostItem(id),
+        settled: () => _motion.itemRests(id),
+      );
 
-  /// Where the item is drawn.
+  /// Where the item is drawn, settled once the item rests, whatever the others
+  /// do.
   final MotionSelection<LayoutItem> item;
 
   /// The probe's key, which keeps the item's element through moves.
