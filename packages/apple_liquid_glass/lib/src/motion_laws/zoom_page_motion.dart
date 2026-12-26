@@ -534,6 +534,12 @@ final class ZoomPageMotion({
     _zoomTo(t, _source, ZoomPageTuning.closeSpring);
     _fade.retarget(t, 0, spring: ZoomPageTuning.closeFadeSpring);
     _dim.retarget(t, 0, spring: ZoomPageTuning.closeDimmingSpring);
+    if (from._remains case final left?) {
+      _left
+        ..snap(t, left.valueAt(t))
+        ..setVelocity(t, left.velocityAt(t))
+        ..retarget(t, 1, spring: ZoomPageTuning.closeSpring);
+    }
     from._give(t);
   }
 

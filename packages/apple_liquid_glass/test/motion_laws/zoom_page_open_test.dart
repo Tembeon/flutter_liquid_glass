@@ -148,6 +148,32 @@ void main() {
     }
   });
 
+  test('a page pushed again as the one before it fades out with a source that '
+      'had gone shows as much of its look, and comes back from there', () {
+    final page = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(2)
+      ..leave(2)
+      ..sourceMoved(2.02, null)
+      ..advance(2.25)
+      // The source is back, as in a list that was scrolled past it.
+      ..sourceMoved(2.25, source)
+      ..advance(2.27);
+    final left = page.lookOpacity;
+    expect(left, inExclusiveRange(0.02, 0.5));
+    final again =
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: page.clock,
+          )
+          ..landing = page
+          ..sourceMoved(2.271, source)
+          ..open(2.271);
+    expect(again.lookOpacity, closeTo(left, 0.05));
+    again.advance(3);
+    expect(again.lookOpacity, closeTo(1, 0.01));
+  });
+
   test('a sheet that leaves on its way out of its source goes back into it '
       'though Reduce Motion was turned on meanwhile', () {
     final sheet = presented()..advance(0.2);
