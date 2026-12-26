@@ -166,6 +166,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
+
+  /// The page that gives each of [buttons].
+  final Map<Object, GlassPageBarLink> pageOf = {};
   // Whether each prominent capsule's button has an action, by the
   // capsule's layout identity.
   final Map<Object, bool> prominent = {};
@@ -1274,6 +1277,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     (epoch, item) => math.min(epoch, epochOf(item.id)),
   );
 
+  /// When the bar's change of this frame started, or null where it has none.
+  double? changedAt;
+
   // The items and the islands head to [layout] on [change], or stand there at
   // once with no spec; the islands stood in [before], at [slicesBefore]. A
   // change that moves no island cuts what it does change, a capsule's tint
@@ -1303,7 +1309,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       leans: _navigation && host._swiped != null,
     );
     final spec = change.spec;
-    if (spec != null) _handOver(time);
+    if (spec != null) {
+      _handOver(time);
+      changedAt = time;
+      // After the frame: a flag reset, the items' content turned in its layout.
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => changedAt = null,
+        debugLabel: 'GlassBar.changedAt',
+      );
+    }
     if (fromEmpty && spec != null) {
       // What the bar shows comes in anew: the glass of a page that one which
       // is not a glass page covers stood under that.

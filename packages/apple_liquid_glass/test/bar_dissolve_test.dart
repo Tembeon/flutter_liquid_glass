@@ -1,0 +1,328 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/bar_items.dart';
+import 'support/capturing_view.dart';
+
+const _red = Color(0xFFFF0000);
+const _green = Color(0xFF00FF00);
+const _screen = ValueKey('screen');
+const _key = ValueKey('subject');
+
+// The middle of the title item's capsule on every page here.
+const _middle = Offset(201, 84);
+
+Widget _box(Color color) => SizedBox(
+  width: 60,
+  height: 20,
+  child: ColoredBox(color: color),
+);
+
+GlassBarItem _custom(Color color) => GlassBarItem.custom(
+  key: _key,
+  child: Center(child: _box(color)),
+);
+
+GlassBarItem _button(Color color) => GlassBarItem(
+  key: _key,
+  icon: _box(color),
+  semanticLabel: 'Subject',
+  onPressed: () {},
+);
+
+Widget _page(
+  GlassBarItem titleItem, {
+  List<GlassBarEntry> trailing = const [],
+}) => GlassPageScaffold(
+  navigationBar: GlassNavigationBar(
+    title: const Text('Thread'),
+    titleItem: titleItem,
+    trailing: trailing,
+  ),
+  child: const ColoredBox(color: Color(0xFFFFFFFF)),
+);
+
+final class _Screen(final WidgetTester tester) {
+  final navigator = GlobalKey<NavigatorState>();
+
+  Future<void> pump(
+    Widget home, {
+    TextDirection textDirection = TextDirection.ltr,
+    GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
+    GlassRenderer renderer = const FlatGlassRenderer(),
+  }) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _screen,
+        child: GlassTestApp(
+          navigatorKey: navigator,
+          textDirection: textDirection,
+          traits: traits,
+          renderer: renderer,
+          home: home,
+        ),
+      ),
+    );
+    await tester.settleMotion();
+  }
+
+  void push(Widget page) => unawaited(
+    navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
+  );
+
+  void replace(Widget page) => unawaited(
+    navigator.currentState!.pushReplacement(
+      GlassPageRoute<void>(builder: (_) => page),
+    ),
+  );
+
+  Future<({int r, int g, int b, int a})> at(Offset point) =>
+      boundaryPixelAt(tester, find.byKey(_screen), point);
+
+  // The shares of red and green at the middle of the item, frame by frame.
+  Future<List<({double red, double green})>> course(int frames) async => [
+    for (var i = 0; i < frames; i++)
+      await () async {
+        await tester.pump(glassPumpStep);
+        final (:r, :g, :b, a: _) = await at(_middle);
+        // Neither the capsule nor the page shows through the two.
+        expect(b, lessThan(4), reason: 'frame $i');
+        expect(r + g, inInclusiveRange(250, 260), reason: 'frame $i');
+        return (red: r / 255, green: g / 255);
+      }(),
+  ];
+}
+
+void main() {
+  for (final (name, first, next) in [
+    ('custom content', _custom(_red), _custom(_green)),
+    ('custom content and a button', _custom(_red), _button(_green)),
+    ('a button and custom content', _button(_red), _custom(_green)),
+    ('a button', _button(_red), _button(_green)),
+  ]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('what a title item shows on one page dissolves into what it '
+          'shows on the next, on a push and a pop: $name '
+          '(${direction.name})', (tester) async {
+        final screen = _Screen(tester);
+        await screen.pump(_page(first), textDirection: direction);
+        screen.push(_page(next));
+        await tester.pump();
+        final pushed = await screen.course(30);
+        expect(pushed.first.red, greaterThan(0.95));
+        expect(pushed.last.green, greaterThan(0.99));
+        for (var i = 1; i < pushed.length; i++) {
+          final step = pushed[i].green - pushed[i - 1].green;
+          expect(step, inInclusiveRange(-0.01, 0.2), reason: 'frame $i');
+        }
+        await tester.settleMotion();
+
+        screen.navigator.currentState!.pop();
+        await tester.pump();
+        final popped = await screen.course(30);
+        expect(popped.first.green, greaterThan(0.95));
+        expect(popped.last.red, greaterThan(0.99));
+        for (var i = 1; i < popped.length; i++) {
+          final step = popped[i].red - popped[i - 1].red;
+          expect(step, inInclusiveRange(-0.01, 0.2), reason: 'frame $i');
+        }
+      });
+    }
+  }
+
+  for (final (name, renderer) in const [
+    ('simplified', FakeGlassRenderer()),
+    ('full', LiquidGlassRenderer()),
+  ]) {
+    testWidgets('it dissolves on $name glass too', (tester) async {
+      final screen = _Screen(tester);
+      await screen.pump(_page(_custom(_red)), renderer: renderer);
+      await loadGlass(tester);
+      screen.push(_page(_button(_green)));
+      await tester.pump();
+      final course = await screen.course(30);
+      expect(course.first.red, greaterThan(0.95));
+      expect(course.last.green, greaterThan(0.99));
+      expect(course.where((at) => at.red > 0.1 && at.green > 0.1), isNotEmpty);
+    }, skip: skipWithoutCopies);
+  }
+
+  testWidgets('an item that changes its place under Reduce Motion fades out '
+      'there with what it showed, and in where it goes with what it shows', (
+    tester,
+  ) async {
+    final screen = _Screen(tester);
+    await screen.pump(
+      _page(_custom(_red)),
+      traits: const GlassTraitsOverrideData(reduceMotion: true),
+    );
+    screen.push(_page(_button(_green)));
+    await tester.pump();
+    var (red, green) = (255, 0);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(glassPumpStep);
+      final (:r, :g, :b, a: _) = await screen.at(_middle);
+      // The capsule's white shows through the item.
+      expect(math.min(r - b, g - b), lessThan(3), reason: 'frame $i');
+      expect(r - b, inInclusiveRange(red - 50, red + 2), reason: 'frame $i');
+      expect(g - b, inInclusiveRange(green - 2, green + 50));
+      (red, green) = (r - b, g - b);
+    }
+    expect((red, green), (0, 255));
+  });
+
+  testWidgets('it dissolves under Reduce Motion where it stands', (
+    tester,
+  ) async {
+    final screen = _Screen(tester);
+    await screen.pump(
+      _page(_custom(_red)),
+      traits: const GlassTraitsOverrideData(reduceMotion: true),
+    );
+    screen.replace(_page(_button(_green)));
+    await tester.pump();
+    final course = await screen.course(40);
+    expect(course.first.red, greaterThan(0.95));
+    expect(course.where((at) => at.red > 0.1 && at.green > 0.1), isNotEmpty);
+    expect(course.last.green, greaterThan(0.99));
+  });
+
+  testWidgets('a pop that turns a push back dissolves from what the item shows '
+      'by then', (tester) async {
+    final screen = _Screen(tester);
+    await screen.pump(_page(_custom(_red)));
+    screen.push(_page(_button(_green)));
+    await tester.pump();
+    final there = await screen.course(9);
+    expect(there.last.green, inInclusiveRange(0.3, 0.8));
+    screen.navigator.currentState!.pop();
+    await tester.pump();
+    final back = await screen.course(40);
+    expect(back.first.green, closeTo(there.last.green, 0.2));
+    for (var i = 1; i < back.length; i++) {
+      expect(back[i].red - back[i - 1].red, inInclusiveRange(-0.01, 0.2));
+    }
+    expect(back.last.red, greaterThan(0.99));
+  });
+
+  testWidgets('it dissolves where the next page takes the place of the one '
+      'before and nothing of the bar moves', (tester) async {
+    final screen = _Screen(tester);
+    await screen.pump(_page(_custom(_red)));
+    screen.replace(_page(_button(_green)));
+    await tester.pump();
+    final course = await screen.course(40);
+    expect(course.first.red, greaterThan(0.95));
+    expect(course.where((at) => at.red > 0.1 && at.green > 0.1), isNotEmpty);
+    expect(course.last.green, greaterThan(0.99));
+  });
+
+  for (final completes in [true, false]) {
+    testWidgets('a swipe back that ${completes ? 'pops' : 'lets go'} never '
+        'shows the item go over at once', (tester) async {
+      final screen = _Screen(tester);
+      await screen.pump(_page(_custom(_red)));
+      screen.push(_page(_button(_green)));
+      await tester.settleMotion();
+      final seen = [(red: 0.0, green: 1.0)];
+      final finger = await tester.startGesture(const Offset(3, 500));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(Offset(completes ? 24 : 8, 0));
+        seen.addAll(await screen.course(1));
+      }
+      if (!completes) {
+        for (var i = 0; i < 6; i++) {
+          await finger.moveBy(const Offset(-10, 0));
+          seen.addAll(await screen.course(1));
+        }
+      }
+      await finger.up();
+      seen.addAll(await screen.course(40));
+      for (var i = 1; i < seen.length; i++) {
+        expect(
+          (seen[i].red - seen[i - 1].red).abs(),
+          lessThan(0.2),
+          reason: 'frame $i',
+        );
+      }
+      expect(completes ? seen.last.red : seen.last.green, greaterThan(0.99));
+    });
+  }
+
+  testWidgets('what both pages draw alike stands still, and a page that '
+      'changes its own item changes it at once', (tester) async {
+    final screen = _Screen(tester);
+    await screen.pump(_page(_custom(_red)));
+    screen.push(_page(_button(_red)));
+    await tester.pump();
+    for (final at in await screen.course(30)) {
+      expect(at.red, greaterThan(0.98));
+    }
+    await tester.settleMotion();
+
+    final color = ValueNotifier(_red);
+    addTearDown(color.dispose);
+    screen.push(
+      ValueListenableBuilder(
+        valueListenable: color,
+        builder: (context, color, _) => _page(_custom(color)),
+      ),
+    );
+    await tester.settleMotion();
+    color.value = _green;
+    await tester.pump();
+    expect((await screen.course(1)).single.green, greaterThan(0.99));
+  });
+
+  testWidgets('what the item showed stays where it stood as its capsule '
+      'changes its width, and within the capsule', (tester) async {
+    GlassBarItem edges(Color start, Color end) => GlassBarItem.custom(
+      key: _key,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (final color in [start, end])
+            SizedBox.square(dimension: 20, child: ColoredBox(color: color)),
+        ],
+      ),
+    );
+    final screen = _Screen(tester);
+    await screen.pump(_page(edges(_red, _red)));
+    const start = Offset(36, 84);
+    expect((await screen.at(start)).g, lessThan(4));
+    screen.push(_page(edges(_green, _green), trailing: [barIcon('a')]));
+    await tester.pump();
+    await tester.pump(glassPumpStep);
+    expect((await screen.at(start)).g, lessThan(16));
+    await tester.settleMotion();
+
+    final capsule = tester
+        .probeGlassContainers()
+        .expand((probe) => probe.unions)
+        .where((body) => body.isShown)
+        .map((body) => body.scaledRect)
+        .firstWhere((rect) => rect.contains(_middle));
+    final outside = Offset(capsule.left - 6, 84);
+    screen.navigator.currentState!.pop();
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(glassPumpStep);
+      final (:r, :g, :b, a: _) = await screen.at(outside);
+      expect((r - g).abs(), lessThan(8), reason: 'frame $i: $r $g $b');
+    }
+  });
+
+  testWidgets('a bar whose item has dissolved rests', (tester) async {
+    final screen = _Screen(tester);
+    await screen.pump(_page(_custom(_red)));
+    screen.push(_page(_button(_green)));
+    await tester.settleMotion();
+    await tester.expectFramesRest();
+  });
+}
