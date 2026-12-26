@@ -19,19 +19,23 @@ class _ZoomState() extends State<_Zoom> {
   late final _scroll = ScrollHandoffController(_handoff);
   bool _phone = true;
   double _portraitWidth = 402;
-  late final _pose = motion.select(
-    (m) => (
-      rect: m.rect,
-      radius: m.radius,
+  late final _pose = motion.select((m) {
+    final rests = m.isShown && m.isSettled;
+    final at = m.drawnOn(
+      rests ? const Rect.fromLTWH(0, 0, 1, 1) : _pressOf(host.source),
+    );
+    return (
+      rect: at.rect,
+      radius: at.radius,
       fade: m.fade,
       look: m.lookOpacity,
-      content: m.contentPlacement,
-      lookAt: m.lookPlacement,
+      content: at.content,
+      lookAt: at.look,
       dimming: m.dimming,
       covers: m.coversBackdrop,
-      rests: m.isShown && m.isSettled,
-    ),
-  );
+      rests: rests,
+    );
+  });
   late final _lookSize = motion.select((m) => m.source.size);
   late final _shared = MatchedZoom(progress: motion.select((m) => m.reach));
 

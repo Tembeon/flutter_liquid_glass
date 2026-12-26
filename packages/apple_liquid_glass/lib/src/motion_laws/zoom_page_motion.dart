@@ -1077,8 +1077,8 @@ final class ZoomPageMotion({
   /// [contentPlacement] is.
   ZoomPlacement get lookPlacement => _placed(_source.size);
 
-  ZoomPlacement _placed(Size size) {
-    final r = rect;
+  ZoomPlacement _placed(Size size, [Rect? at]) {
+    final r = at ?? rect;
     if (!_committing || size.width <= 0 || size.height <= 0) {
       return ZoomFrame.placement(r, size);
     }
@@ -1126,4 +1126,31 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
   /// The zoom that last left the same source: this one goes on from it as it
   /// opens, where that still zooms back then.
   set landing(ZoomPageMotion? value) => _landing = value;
+
+  /// The container and what it shows, on a source that a press draws at
+  /// [press], in parts of the place it rests in: from 0, 0 to 1, 1 at rest.
+  ///
+  /// A finger that opens the page lets go of a glass button that is lifted
+  /// still, and one may press it as the page goes back: the container takes as
+  /// much of the press as it has not come to the page.
+  ({Rect rect, double radius, ZoomPlacement content, ZoomPlacement look})
+  drawnOn(Rect press) {
+    const rest = Rect.fromLTWH(0, 0, 1, 1);
+    final at = rect;
+    final part = Rect.lerp(press, rest, reach.clamp(0.0, 1.0))!;
+    final drawn = part == rest
+        ? at
+        : Rect.fromLTRB(
+            at.left + part.left * at.width,
+            at.top + part.top * at.height,
+            at.left + part.right * at.width,
+            at.top + part.bottom * at.height,
+          );
+    return (
+      rect: drawn,
+      radius: radius * math.min(part.width, part.height),
+      content: _placed(_size, drawn),
+      look: _placed(_source.size, drawn),
+    );
+  }
 }

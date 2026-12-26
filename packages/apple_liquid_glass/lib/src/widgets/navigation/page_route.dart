@@ -703,6 +703,36 @@ _GlassBody? _glassBodyIn(
   );
 }
 
+// Where a press draws what [source] shows, in parts of the place it rests in:
+// from 0, 0 to 1, 1 at rest, and for a source that is no glass control.
+Rect _pressOf(MotionSource source) {
+  const rest = Rect.fromLTWH(0, 0, 1, 1);
+  final found = _glassBodyOf(source);
+  if (found == null) return rest;
+  final (:glass, :outer, :inner, body: _, content: _) = found;
+  final part = drawnPartOf(glass);
+  if (part == rest) return rest;
+  // The body lies in the source, which goes along with it as a whole.
+  double x(double at) =>
+      (inner.left +
+          part.left * inner.width +
+          (at - inner.left) * part.width -
+          outer.left) /
+      outer.width;
+  double y(double at) =>
+      (inner.top +
+          part.top * inner.height +
+          (at - inner.top) * part.height -
+          outer.top) /
+      outer.height;
+  return Rect.fromLTRB(
+    x(outer.left),
+    y(outer.top),
+    x(outer.right),
+    y(outer.bottom),
+  );
+}
+
 /// The glass of what [source] shows now, where it is a glass control that
 /// is the source ([zoomsFromGlass]): the body's place in the source and its
 /// look, and what the control draws on its glass ([GlassSourceContent]),
