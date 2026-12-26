@@ -13712,7 +13712,7 @@ final class RawGlassTooltipScope extends InheritedWidget
   final ValueNotifier<int> claims
   static RawGlassTooltipScope? maybeOf(BuildContext context)
   final String message
-  overrides: updateShouldNotify
+  overrides: debugFillProperties, updateShouldNotify
 class RawGlassWheel extends StatefulWidget
   const RawGlassWheel({
     required int itemCount,

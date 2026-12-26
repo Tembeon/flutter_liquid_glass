@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The message a tooltip names its child with, for a control under it that
@@ -33,6 +34,14 @@ final class const RawGlassTooltipScope({
   @override
   bool updateShouldNotify(RawGlassTooltipScope oldWidget) =>
       message != oldWidget.message || !identical(claims, oldWidget.claims);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('message', message))
+      ..add(DiagnosticsProperty<ValueListenable<int>>('claims', claims));
+  }
 }
 
 /// Takes the message of the [RawGlassTooltipScope] around a control as its own,
