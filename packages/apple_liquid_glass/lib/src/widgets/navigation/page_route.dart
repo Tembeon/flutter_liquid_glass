@@ -592,8 +592,11 @@ Widget glassZoomedPage({
   required Widget child,
 }) => _Zoom(host: host, motion: motion, child: child);
 
-// What a source was last shown as, told on as another control shows it.
-class _ShownSource() extends ChangeNotifier {
+// What a source was last shown as, told on as another control shows it. It
+// lives as long as its source, which nothing disposes.
+class _ShownSource() implements Listenable {
+  final _listeners = HashedObserverList<VoidCallback>();
+
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
@@ -620,8 +623,19 @@ class _ShownSource() extends ChangeNotifier {
       ..state = state;
     if (this.by == by || identical(picture, before)) return;
     this.by = by;
-    if (hasListeners) tellApp(notifyListeners);
+    if (_listeners.isEmpty) return;
+    tellApp(() {
+      for (final listener in _listeners.toList()) {
+        if (_listeners.contains(listener)) listener();
+      }
+    });
   }
+
+  @override
+  void addListener(VoidCallback listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _listeners.remove(listener);
 }
 
 final _zoomSources = Expando<_ShownSource>('GlassZoomSource');
