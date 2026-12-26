@@ -13885,6 +13885,7 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   double get devicePixelRatio
   set devicePixelRatio(double value)
   @protected void dropBand()
+  @protected double fadeAt(double presence)
   @protected void paintBand(
     PaintingContext context,
     Offset offset,
@@ -13898,7 +13899,15 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
 class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderScrollEdgeMasked({required GlassScrollEdgeMask? mask})
+  RenderScrollEdgeMasked({
+    required GlassScrollEdgeMask? mask,
+    ValueListenable<double>? above,
+    ValueListenable<double>? below,
+  })
+  ValueListenable<double>? get above
+  set above(ValueListenable<double>? value)
+  ValueListenable<double>? get below
+  set below(ValueListenable<double>? value)
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint
@@ -13915,9 +13924,13 @@ class ScrollEdgeBand extends StatelessWidget
 class ScrollEdgeMasked extends SingleChildRenderObjectWidget
   const ScrollEdgeMasked({
     required GlassScrollEdgeMask? mask,
+    ValueListenable<double>? above,
+    ValueListenable<double>? below,
     Widget? child,
     Key? key,
   })
+  final ValueListenable<double>? above
+  final ValueListenable<double>? below
   final GlassScrollEdgeMask? mask
   overrides: createRenderObject, updateRenderObject
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
