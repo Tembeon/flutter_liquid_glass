@@ -966,6 +966,80 @@ void main() {
     );
   }
 
+  for (final (what, show)
+      in <(String, void Function(BuildContext, MotionSource))>[
+        (
+          'an alert',
+          (context, _) => unawaited(
+            showGlassAlert(
+              context: context,
+              title: const Text('shown'),
+              actions: const [GlassAlertAction(value: 0, child: Text('OK'))],
+            ),
+          ),
+        ),
+        (
+          'a popover',
+          (context, source) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.source(source),
+              adaptation: GlassPopoverAdaptation.none,
+              builder: (_) => const SizedBox(
+                width: 200,
+                height: 160,
+                child: Center(child: Text('shown')),
+              ),
+            ),
+          ),
+        ),
+      ]) {
+    testWidgets('$what goes on as it set out as Reduce Motion is turned on or '
+        'off on its way in and out', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final reduced = ValueNotifier(false);
+      addTearDown(reduced.dispose);
+      final source = MotionSource();
+      late BuildContext page;
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: reduced,
+          builder: (_, reduced, _) => GlassTestApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+              child: child!,
+            ),
+            home: Center(
+              child: GlassZoomSource(
+                source: source,
+                child: Builder(
+                  builder: (context) {
+                    page = context;
+                    return const SizedBox(width: 90, height: 44);
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (var way = 0; way < 2; way++) {
+        show(page, source);
+        await _frames(tester, probe, 5);
+        reduced.value = !reduced.value;
+        await _frames(tester, probe, 90);
+        Navigator.of(tester.element(find.text('shown'))).pop();
+        await _frames(tester, probe, 5);
+        reduced.value = !reduced.value;
+        await _frames(tester, probe, 60);
+        reduced.value = true;
+        await _frames(tester, probe, 3);
+      }
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets('a sheet comes in past a finger that rests on the page', (
     tester,
   ) async {

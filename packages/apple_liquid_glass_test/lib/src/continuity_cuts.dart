@@ -2,14 +2,16 @@ part of 'continuity.dart';
 
 // Whether [jump] is one the package makes on purpose, each where its law or its
 // documentation says so, under Reduce Motion where [reduced]; [ends] is the
-// side its words end at, [fades] whether less of it shows than before, and
-// [seen] in how many frames it has been drawn; [menu] whether a menu's glass is
-// drawn in that frame or the one before.
+// side its words end at, [fades] whether less of it shows than before,
+// [switches] whether Reduce Motion has just been switched, and [seen] in how
+// many frames it has been drawn; [menu] whether a menu's glass is drawn in that
+// frame or the one before.
 bool _packageCuts(
   GlassJump jump, {
   required bool reduced,
   required String ends,
   required bool fades,
+  required bool switches,
   required int seen,
   required bool menu,
 }) {
@@ -157,6 +159,9 @@ bool _packageCuts(
           !of('_BarIslands') &&
           what == 'opacity' &&
           jump.to > jump.from ||
-      // "Under Reduce Motion it stands there at once" (`RawGlassPopover`).
-      reduced && (of('RawGlassPopover') || of('_AlertButton'));
+      // "Under Reduce Motion it stands there at once" (`RawGlassPopover`): on
+      // another side or as large as other content. The switch itself moves
+      // nothing: one on its way goes on as it set out.
+      reduced && of('RawGlassPopover') && !switches ||
+      reduced && of('_AlertButton');
 }

@@ -321,7 +321,7 @@ final class FullScreenMotion extends PresentedProgress
     MotionAnimation? openAnimation,
     MotionClock? clock,
   })
-  overrides: needsFullFrameRate
+  overrides: didAdvance, needsFullFrameRate
 final class FullScreenSheetStance extends SheetStance
   const FullScreenSheetStance()
   overrides: ==, hashCode, toString
@@ -10576,7 +10576,7 @@ final class AlertMotion extends PresentedProgress
   final MotionPose Function(double)? look
   final MotionAnimation openAnimation
   MotionPose get pose
-  overrides: needsFullFrameRate, open
+  overrides: didAdvance, needsFullFrameRate, open
 final class ColumnFold
   ColumnFold(
     List<ColumnForm> forms, {
@@ -11768,6 +11768,7 @@ final class PopoverMotion extends PresentedProgress
   static const double margin
   static const double maxContentExtent
   MotionPose get pose
+  overrides: didAdvance
 final class PopoverPlacement
   const PopoverPlacement({
     required Rect content,

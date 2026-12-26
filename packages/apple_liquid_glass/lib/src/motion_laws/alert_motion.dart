@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/alert_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/set_out_traits.dart';
 import 'package:flutter/foundation.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
@@ -78,6 +79,11 @@ final class AlertMotion({
   @override
   bool get needsFullFrameRate => true;
 
+  late final _setOut = SetOutTraits(this);
+
+  @override
+  void didAdvance(double t) => _setOut.advanced();
+
   double _dimOpacity = 0;
 
   void _dimTo(double opacity) {
@@ -111,13 +117,13 @@ final class AlertMotion({
   double get dimming => opacity;
 
   /// The look the alert wears: its scale and its opacity, or its [look]; under
-  /// Reduce Motion its opacity alone.
+  /// Reduce Motion, as the alert set out with it, its opacity alone.
   MotionPose get pose => switch (look) {
-    final look? when !traits.reduceMotion => look(progress),
+    final look? when !_setOut.reduceMotion => look(progress),
     _ => MotionPose(
       scale: _scale.valueAt(now),
       opacity: opacity,
-    ).wornUnder(traits),
+    ).wornUnder(_setOut.worn),
   };
 }
 

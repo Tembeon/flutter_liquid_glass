@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/popover_arrow_direction.dart';
+import 'package:apple_liquid_glass/src/motion_laws/set_out_traits.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
@@ -202,14 +203,20 @@ final class PopoverMotion({
 
   static const double _hiddenScale = PopoverTuning.hiddenScale;
 
+  late final _setOut = SetOutTraits(this);
+
+  @override
+  void didAdvance(double t) => _setOut.advanced();
+
   /// The look the popover wears about its arrow tip: its scale and its
-  /// opacity, or its [look]; under Reduce Motion its opacity alone.
+  /// opacity, or its [look]; under Reduce Motion, as the popover set
+  /// out with it, its opacity alone.
   MotionPose get pose => switch (look) {
-    final look? when !traits.reduceMotion => look(progress),
+    final look? when !_setOut.reduceMotion => look(progress),
     _ => MotionPose(
       scale: math.max(0, _hiddenScale + (1 - _hiddenScale) * progress),
       opacity: opacity,
-    ).wornUnder(traits),
+    ).wornUnder(_setOut.worn),
   };
 }
 

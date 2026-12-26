@@ -70,6 +70,16 @@ const _walked = {
   'a page list': [1, 3, 7, 12],
 };
 
+/// The scenes of what ends its way as it set out where Reduce Motion is
+/// switched in the middle of it (`SetOutTraits`), with nothing cut.
+const _endAsTheyBegan = {
+  'a menu',
+  'submenus under a mouse',
+  'a sheet',
+  'a popover',
+  'a map under a sheet',
+};
+
 class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   final random = math.Random(seed);
   final stage = Stage();
@@ -82,7 +92,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     ..cuts = (jump) =>
         jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
         islands.explains(jump) ||
-        jump.frame < switchedUntil ||
+        jump.frame < switchedUntil && !_endAsTheyBegan.contains(scene.name) ||
         // A popover that its side squeezes stands back from its source as more
         // of it is missing: "A step of the source moves its edges by twice
         // that" (`popover_motion.dart`).

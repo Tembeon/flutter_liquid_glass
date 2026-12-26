@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/motion_laws/full_screen_motion.dart'
+    show FullScreenMotionInternal;
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
@@ -275,7 +277,7 @@ final class const _ContentPageTransition(
     final direction = Directionality.of(context);
     return MotionTransition(
       pose: motion.select(
-        (m) => m.traits.reduceMotion
+        (m) => m.wearsReduced
             ? MotionPose(opacity: m.opacity)
             : transition.wornAt(m.progress, direction: direction),
       ),
