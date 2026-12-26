@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
 import 'package:apple_liquid_glass_example/home.dart';
+import 'package:apple_liquid_glass_example/moments/island_page.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/motion/own_control.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
@@ -512,5 +513,22 @@ void main() {
       const Center(child: SizedBox(width: 84, child: GreenhouseCard())),
     );
     expect(tester.takeException(), isNull);
+  }, variant: _ios);
+
+  testWidgets('the street stands still under a keyboard, which it has no text '
+      'for', (tester) async {
+    await _open(
+      tester,
+      const IslandPage(),
+      window: GlassTestWindows.iPhoneLandscape,
+    );
+    final timer = find.byType(GlassButton).first;
+    final stood = tester.getRect(timer);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 201 * tester.view.devicePixelRatio,
+    );
+    await tester.pumpMotionFrames(60);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(timer), stood);
   }, variant: _ios);
 }

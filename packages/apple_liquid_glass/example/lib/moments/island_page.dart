@@ -33,6 +33,8 @@ class const IslandPage({super.key}) extends StatelessWidget {
     data: const GlassTraitsOverrideData(brightness: Brightness.dark),
     child: GlassPageScaffold(
       hidesTabBar: true,
+      // A page with no text to type stands still under a keyboard.
+      resizeToAvoidBottomInset: false,
       navigationBar: GlassNavigationBar(
         title: const Text('Status island'),
         trailing: galleryItems(context),
