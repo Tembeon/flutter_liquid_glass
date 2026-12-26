@@ -30,16 +30,37 @@ bool _packageCuts(
       // "A switch each way, as iOS switches the color of a label's text"
       // (`GlassTintDimming`).
       const {'red', 'green', 'blue'}.contains(what) &&
-          (item.startsWith('"') || drawn.contains('Glass')) ||
+          (item.startsWith('"') ||
+              drawn.contains('Glass') ||
+              item.startsWith('stroke') && of('_BarItem')) ||
       // The tint of a prominent button too, "dimmed at 0.8 of its alpha" while
       // a presentation is over it.
-      (of('_Bodies') || of('RawGlassButton')) &&
+      (of('_Bodies') ||
+              of('RawGlassButton') ||
+              drawn.contains('RenderFlatGlass')) &&
           what == 'opacity' &&
           ((jump.from / jump.to - 0.8).abs() < 0.01 ||
               (jump.to / jump.from - 0.8).abs() < 0.01) ||
       // "Which dims at once under a new touch and fades where a finger lifts"
       // (`_PressedFill`).
       drawn.contains('_PressedFill') && fades && what == 'opacity' ||
+      // "A touch dims the fill and the label to 0.75 of their alpha at once",
+      // "The label also returns at once" (`GlassButton`), and so does the fill
+      // of an alert's button, "at pressedFillOpacity of itself while pressed".
+      what == 'opacity' &&
+          (of('GlassButtonFill') || of('_PopUpChevrons')) &&
+          (math.min(jump.from, jump.to) / math.max(jump.from, jump.to) - 0.75)
+                  .abs() <
+              0.01 ||
+      what == 'opacity' &&
+          of('_AlertButton') &&
+          (math.min(jump.from, jump.to) - 0.4).abs() < 0.01 ||
+      // A calendar marks the day that is picked at once, and its arrows show at
+      // once whether a month lies there.
+      of('_RenderDayCell') && const {'appears', 'vanishes'}.contains(what) ||
+      of('GlassDatePickerArrowChevron') && what == 'opacity' ||
+      // The handles of a selection go with it at once.
+      of('_SelectionHandleOverlay') && what == 'vanishes' ||
       // "The bottom accessory takes its new place at once as the bar minimizes
       // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
       // (`TabBarMinimizeMotion.crossFades`).
@@ -58,7 +79,9 @@ bool _packageCuts(
       of('GlassStepperSign') && what == 'opacity' ||
       // "It appears at full strength, without a fade. A scroll that takes the
       // touch removes it at once" (`ListRowHighlightMotion`).
-      of('GlassHighlightPaint < GlassListRowBody') &&
+      (of('GlassHighlightPaint < GlassListRowBody') ||
+              drawn.contains('RenderGlassHighlightPaint') &&
+                  of('RawGlassListRow')) &&
           const {'appears', 'vanishes', 'opacity'}.contains(what) ||
       // A row held by its grip is lifted at once, and what lies under it shows
       // through its fill, at 0.8 (`RawGlassList`).
@@ -71,7 +94,10 @@ bool _packageCuts(
       item.startsWith('fill (_RenderSwipedRow') &&
           const {'appears', 'vanishes'}.contains(what) ||
       // Typed text stands there with its placeholder gone.
-      (item.contains('(RenderEditable <') || of('_TextFieldLook')) &&
+      (item.contains('(RenderEditable <') ||
+              of('_TextFieldLook') ||
+              of('_SearchFieldLook') ||
+              of('_VisibilityScope') && of('RawGlassTextField')) &&
           const {'appears', 'vanishes'}.contains(what) ||
       // The menu's glass takes over from that of its button, and the ring of
       // the focus around it, and hands both back.
@@ -141,6 +167,8 @@ bool _packageCuts(
           const {'appears', 'vanishes'}.contains(what) ||
       // Spokes light up one after another, a step at a time.
       of('_RenderSpokes') ||
+      // So does the spinner of a refresh, whose spokes lie within 30 points.
+      of('_RefreshLook') && (jump.to - jump.from).abs() < 30 ||
       // "A page change is instant, as UIKit's is" (`PageControlMotion`).
       of('GlassPageControlIndicators') && what == 'opacity' ||
       // "Under Reduce Motion it switches at once" (`PartPresence`), and "that

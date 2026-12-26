@@ -39,6 +39,13 @@ class const GlassHighlightPaint({required final Widget child, super.key})
   Widget build(BuildContext context) => child;
 }
 
+// Named as what draws the spinner of a refresh.
+class const _RefreshLook({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 class _Filled(final Path path) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) =>
@@ -1787,6 +1794,105 @@ void main() {
     final jump = probe.takeJumps().single;
     expect((jump.value, jump.size), ('red', 1));
     expect(jump.widget, contains('ColoredBox'));
+  });
+
+  testWidgets('a press that dims a button at once is no jump, a label that '
+      'vanishes or a button that moves is', (tester) async {
+    Widget button({double left = 40, bool shown = true}) => GlassTestApp(
+      home: Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: 100,
+            child: GlassButton.tinted(
+              onPressed: () {},
+              child: shown ? const Text('Save') : const SizedBox(width: 40),
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(button());
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(GlassButton)),
+    );
+    await probe.pump(8);
+    await finger.up();
+    await probe.pump(30);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(button(left: 90));
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value),
+      containsAll(['left', 'right']),
+    );
+    await tester.pumpWidget(button(left: 90, shown: false));
+    probe.sample();
+    await probe.pump(4);
+    expect(probe.takeJumps().map((jump) => jump.value), contains('vanishes'));
+  });
+
+  testWidgets('a day marked at once is no jump, a calendar that moves is', (
+    tester,
+  ) async {
+    Widget calendar(DateTime day, {double top = 40}) => GlassTestApp(
+      home: Stack(
+        children: [
+          Positioned(
+            left: 20,
+            top: top,
+            width: 340,
+            child: GlassDatePicker(
+              value: day,
+              onChanged: (_) {},
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(calendar(DateTime(2026, 5, 12)));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    await tester.pumpWidget(calendar(DateTime(2026, 5, 20)));
+    probe.sample();
+    await probe.pump(4);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(calendar(DateTime(2026, 5, 20), top: 90));
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().where((jump) => jump.widget.contains('DayCell')),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('a spoke that lights up beside another is no jump, a spinner '
+      'that moves away is', (tester) async {
+    Widget spinner(double left) => Center(
+      child: SizedBox(
+        width: 300,
+        height: 40,
+        child: _RefreshLook(
+          child: CustomPaint(painter: _Glyphs([(left, 1)])),
+        ),
+      ),
+    );
+    await tester.pumpWidget(spinner(40));
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    await tester.pumpWidget(spinner(54));
+    probe.sample();
+    await probe.pump(3);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(spinner(120));
+    probe.sample();
+    await probe.pump(3);
+    expect(probe.takeJumps().map((jump) => jump.value), contains('left'));
   });
 }
 
