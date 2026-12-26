@@ -435,6 +435,8 @@ final class ZoomPageMotion({
     } else if (!_started) {
       if (_goesOn) _retarget(t, _source);
     } else if (!_shown && !_leavesAfterPush) {
+      // It is drawn moved along, whatever its springs head to.
+      changed();
       _retarget(
         t,
         Rect.fromCenter(

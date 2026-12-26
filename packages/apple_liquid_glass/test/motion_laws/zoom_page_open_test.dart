@@ -47,4 +47,39 @@ void main() {
       expect(scrolled.top - stood.top, inInclusiveRange(0, 1));
     },
   );
+
+  test('a page and a sheet that zoom back tell at once that their source has '
+      'moved, which moves them', () {
+    final moved = SourceGeometry(
+      rect: source.rect.shift(const Offset(0, 300)),
+    );
+    final page = opened(reduceMotion: false)
+      ..start(0)
+      ..advance(2)
+      ..leave(2)
+      ..advance(2.1);
+    final sheet = SheetMotion.presented(clock: ManualMotionClock())
+      ..sourceMoved(0, source)
+      ..layout(
+        0,
+        const SheetLayout(
+          size: Size(402, 874),
+          detents: [GlassSheetDetent.medium],
+          selected: GlassSheetDetent.medium,
+        ),
+      )
+      ..open(0)
+      ..advance(2)
+      ..leave(2)
+      ..advance(2.1);
+    for (final (drawn, move) in [
+      (page.select((m) => m.rect), page.sourceMoved),
+      (sheet.select((m) => m.zoom!.rect), sheet.sourceMoved),
+    ]) {
+      drawn.addListener(() {});
+      final top = drawn.value.top;
+      move(2.1, moved);
+      expect(drawn.value.top, greaterThan(top + 1));
+    }
+  });
 }

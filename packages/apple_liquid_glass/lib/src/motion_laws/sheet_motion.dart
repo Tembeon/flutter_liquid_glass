@@ -407,6 +407,8 @@ final class SheetMotion extends Motion
     changed();
   }
 
+  void _sourceCarried() => changed();
+
   @override
   bool pullStarted(double t, AxisDirection direction) {
     if (traits.reduceMotion || isLaidOut) return false;

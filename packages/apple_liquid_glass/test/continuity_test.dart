@@ -1146,6 +1146,45 @@ void main() {
     });
   }
 
+  testWidgets('a full screen goes back into a source that the window turned '
+      'under it has moved', (tester) async {
+    pinDeviceTime(tester);
+    GlassTestWindows.iPhone.apply(tester);
+    final source = MotionSource();
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassZoomSource(
+            source: source,
+            child: Builder(
+              builder: (context) {
+                page = context;
+                return const SizedBox(width: 120, height: 30);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      showGlassFullScreen<void>(
+        context: page,
+        source: source,
+        builder: (_) => const ColoredBox(
+          color: Color(0xFFFFFFFF),
+          child: Center(child: Text('shown')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    final probe = await _atRest(tester);
+    Navigator.of(tester.element(find.text('shown'))).pop();
+    await _frames(tester, probe, 60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('a sheet comes in past a finger that rests on the page', (
     tester,
   ) async {
