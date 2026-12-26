@@ -33,12 +33,13 @@ bool _packageCuts(
           (item.startsWith('"') || drawn.contains('Glass')) ||
       // The tint of a prominent button too, "dimmed at 0.8 of its alpha" while
       // a presentation is over it.
-      of('_Bodies') &&
+      (of('_Bodies') || of('RawGlassButton')) &&
           what == 'opacity' &&
-          (jump.from / jump.to - 0.8).abs() < 0.01 ||
-      of('_Bodies') &&
-          what == 'opacity' &&
-          (jump.to / jump.from - 0.8).abs() < 0.01 ||
+          ((jump.from / jump.to - 0.8).abs() < 0.01 ||
+              (jump.to / jump.from - 0.8).abs() < 0.01) ||
+      // "Which dims at once under a new touch and fades where a finger lifts"
+      // (`_PressedFill`).
+      drawn.contains('_PressedFill') && fades && what == 'opacity' ||
       // "The bottom accessory takes its new place at once as the bar minimizes
       // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
       // (`TabBarMinimizeMotion.crossFades`).

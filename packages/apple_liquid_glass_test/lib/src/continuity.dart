@@ -646,9 +646,27 @@ class _Frame(
         item.text == old.text &&
         item.kind == 'fill' &&
         item.apart(old) < 8 &&
+        !_alongWith(made, old, item, before) &&
         !(before[(item.owner, item.kind, item.picture)] ?? const []).any(
           (own) => item.apart(own) <= item.apart(old),
         ),
+  );
+
+  // Whether [item] went as far from where it was itself as [made] would from
+  // [old]: of a row that slides by as much as its pitch each comes to stand
+  // where the next one was, and none takes over from another.
+  static bool _alongWith(
+    _Item made,
+    _Item old,
+    _Item item,
+    Map<(Object, String, Object?), List<_Item>> before,
+  ) => (before[(item.owner, item.kind, item.picture)] ?? const []).any(
+    (own) =>
+        own.sameSize(item) &&
+        ((item.bounds.center - own.bounds.center) -
+                    (made.bounds.center - old.bounds.center))
+                .distance <
+            1,
   );
 
   static void _pair(List<_Item> made, List<_Item> had, double within) {
