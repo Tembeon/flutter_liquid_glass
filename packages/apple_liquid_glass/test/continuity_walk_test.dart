@@ -273,7 +273,7 @@ class _Walk(
             (const {'appears', 'opacity'}.contains(jump.value) ||
                 jump.value == 'vanishes' && scene.name != 'bars') &&
             (jump.widget.contains('_BarIslands') ||
-                jump.widget.contains('_BarItem') ||
+                jump.widget.contains(RegExp('_BarItem|_ItemSource')) ||
                 jump.widget.contains('GlassSearchField'));
   late final TurnedIslands islands;
   int reducedUntil = 0;
@@ -282,6 +282,7 @@ class _Walk(
   int switchedUntil = 0;
   int _pagesMoving = 0;
   bool pushed = false;
+  bool _drawn = false;
   Object? top;
   List<String> _list = const [];
 
@@ -410,13 +411,16 @@ class _Walk(
       uncut = probe.frame + 4;
     }
     this.front = front;
-    final pushed = stage.navigator.currentState?.canPop() ?? false;
+    // A finger that draws a page back starts the pop before the page is gone.
+    final navigator = stage.navigator.currentState;
+    final pushed = navigator?.canPop() ?? false;
+    final drawn = navigator?.userGestureInProgress ?? false;
     Object? top = stage.pages;
     stage.nested.currentState?.popUntil((route) {
       top = (route, stage.pages);
       return true;
     });
-    if (this.pushed != pushed || top != this.top) {
+    if (this.pushed != pushed || drawn != _drawn || top != this.top) {
       poppedUntil = probe.frame + 4;
     }
     // Of a list that changes by more than its last page the navigator moves
@@ -448,6 +452,7 @@ class _Walk(
     }
     this
       ..pushed = pushed
+      .._drawn = drawn
       ..top = top;
     // What the app moves on under a page that covers it is where it would be
     // two frames after it is back, as every muted animation is.
@@ -864,7 +869,9 @@ class _Walk(
           : _answering(SemanticsAction.tap)?.$2 ?? _anywhere();
       await _glide(finger, to, 6 + random.nextInt(20));
       log.add((probe.frame, 'rests at $at'));
-      await frames(random.nextInt(3) == 0 ? 50 : random.nextInt(10));
+      // One that stands for up to three frames still flings what it holds.
+      final rest = random.nextInt(3) == 0 ? 50 : random.nextInt(10);
+      await frames(rest < 4 ? 0 : rest);
     }
     await finger.up(timeStamp: now());
     log.add((probe.frame, 'lifts'));

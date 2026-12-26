@@ -528,7 +528,7 @@ final List<Scene> _touchScenes = [
     {
       for (var i = 0; i < 3; i++)
         '!tab $i': (s) => s.tabs.selectedTab = 'Tab $i',
-      'badge': (s) => s.turn('badge'),
+      '!badge': (s) => s.turn('badge'),
       '!acts': (s) => s.turn('acts'),
       '!accessory': (s) => s.turn('accessory'),
       ..._scrolls,
