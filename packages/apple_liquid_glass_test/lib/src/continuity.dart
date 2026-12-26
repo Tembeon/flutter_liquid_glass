@@ -223,7 +223,11 @@ final class GlassContinuityProbe(
         reduced: found.frame < _reducedUntil,
         ends: item.ends,
         fades: item.alpha < (item.was?.alpha ?? 0),
-        switches: found.frame - _switched < 3,
+        // It may be switched again before the frame is judged.
+        switches: switch (found.frame - _switched) {
+          >= 0 && < 3 => true,
+          _ => false,
+        },
         time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
