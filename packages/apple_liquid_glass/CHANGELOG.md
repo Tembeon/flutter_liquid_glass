@@ -268,6 +268,8 @@ Windows and Linux, with fake glass on the web.
   tab bar can turn its glass into a line of the page's own, such as a chat's
   message field and send button (`GlassTabBar.maybeSlotOf`): the tabs become
   the field and the circle beside them the button.
+- `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
+  its row in a sidebar, for the one thing an app is about.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.

@@ -5497,12 +5497,23 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
+  const GlassTabBarAction.prominent({
+    required Widget icon,
+    required String semanticLabel,
+    required void Function()? onPressed,
+    Color? tint,
+    bool atSidebarStart = ...,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+  })
   final bool atSidebarStart
   final FocusNode? focusNode
   final Widget icon
   final void Function()? onPressed
+  final bool prominent
   final String semanticLabel
   final WidgetStatesController? statesController
+  final Color? tint
 final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
   const GlassTabBarCustomTrailing(
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
@@ -5930,7 +5941,9 @@ final class GlassTabSidebarRowDetails
     required double open,
     required double openWidth,
     GlassTabSidebarStyle style = ...,
+    GlassTabBarAction? action,
   })
+  final GlassTabBarAction? action
   final GlassTabDestination destination
   final int? index
   final bool isSelected

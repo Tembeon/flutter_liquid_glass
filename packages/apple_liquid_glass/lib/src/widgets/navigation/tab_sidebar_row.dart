@@ -48,6 +48,10 @@ final class const GlassTabSidebarRowDetails({
   /// The sidebar's style, its own over the theme's and the defaults, which
   /// a [GlassTabSidebarRow] draws the row in.
   final GlassTabSidebarStyle style = const GlassTabSidebarStyle(),
+
+  /// The action the row runs ([GlassTabSidebar.action]), or null on a tab's
+  /// row.
+  final GlassTabBarAction? action,
 }) {
   /// Describes a row.
   this;
@@ -114,9 +118,10 @@ final class const GlassTabSidebarStyle({
   /// The wash over a row under a finger, a pointer or the focus, resolved
   /// with [WidgetState.pressed], [WidgetState.hovered] or
   /// [WidgetState.focused], as `ButtonStyle.overlayColor` is: UIKit's quiet
-  /// gray by default, which reads on the page's ground; a row drawn on a
-  /// fill of its own, such as an action on a capsule of the accent, gives
-  /// one that reads there.
+  /// gray by default, which reads on the page's ground, and on the pill of a
+  /// prominent action ([GlassTabBarAction.prominent]) a quarter of the color
+  /// that reads there. A row drawn on a fill of an app's own gives one that
+  /// reads on it.
   final WidgetStateProperty<Color?>? overlayColor,
 
   /// The text style of a row's title: the theme's body style, 17 points,
@@ -228,6 +233,11 @@ extension on GlassTabSidebarStyle {
 /// Accessibility reads the row from the sidebar, so the row excludes what
 /// it draws from semantics.
 ///
+/// The row of a prominent action ([GlassTabBarAction.prominent]) stands on a
+/// pill of the action's tint as a selected row stands on the accent's, its
+/// content in the color that reads on it whatever the sidebar's style gives
+/// the other rows; the colors of [style] still win.
+///
 /// The title follows the text size setting as a list row's does, with no
 /// cap, and the row grows past [GlassTabSidebarStyle.rowHeight] point for
 /// point with the body text's line, its pill a capsule of the height it
@@ -240,7 +250,8 @@ extension on GlassTabSidebarStyle {
 ///
 /// Fidelity. NEAR: at the larger text sizes, the accessibility sizes among
 /// them, the row grows as a UIKit list cell does, inferred and not measured
-/// on the sidebar (tab sidebar passport).
+/// on the sidebar (tab sidebar passport). UIKit's sidebar has no row for an
+/// action, so a prominent one's look is the package's own.
 ///
 /// See also:
 ///
@@ -296,20 +307,31 @@ class const GlassTabSidebarRow({
     final fill = !selected || pill == null
         ? null
         : GlassDynamicColor.resolve(pill, context);
-    final onFill = fill != null && !quiet && fill.a == 1
-        ? GlassTheme.contentColorOf(context)(fill)
-        : null;
+    final action = details.action;
+    final actionFill = action?.fillIn(context);
+    final onFill =
+        action?.contentIn(context) ??
+        (fill != null && !quiet && fill.a == 1
+            ? GlassTheme.contentColorOf(context)(fill)
+            : null);
+    // The sidebar's colors are for rows on its own ground.
+    final colors = actionFill == null ? look : style;
+    final overlay = actionFill == null
+        ? look.overlayColor
+        : style?.overlayColor ?? _overlayOn(onFill!);
     const role = GlassTextRole.body;
     final scale = GlassTextScale.of(context, role: role);
-    final text = GlassTheme.textStyleOf(
-      context,
-      role,
-    ).merge(look.textStyle?.resolve(states));
+    final text = GlassTheme.textStyleOf(context, role).merge(
+      look.textStyle?.resolve({
+        ...states,
+        if (actionFill != null) WidgetState.selected,
+      }),
+    );
     final titleStyle = scale
         .resolve(text)
         .copyWith(
           color: GlassDynamicColor.resolve(
-            look.foregroundColor?.resolve(states) ??
+            colors?.foregroundColor?.resolve(states) ??
                 onFill ??
                 text.color ??
                 GlassTheme.colorsOf(context).label,
@@ -317,7 +339,7 @@ class const GlassTabSidebarRow({
           ),
         );
     final glyphColor = GlassDynamicColor.resolve(
-      look.iconColor?.resolve(states) ?? onFill ?? tint,
+      colors?.iconColor?.resolve(states) ?? onFill ?? tint,
       context,
     );
     final icon = destination.glyphOf(selected: selected);
@@ -333,95 +355,95 @@ class const GlassTabSidebarRow({
         borderRadius: BorderRadius.circular(radius),
         SizedBox(
           height: height,
-          child: GlassHighlightPaint(
-            statesListenable: details.statesListenable,
-            pressColor: look.overlayColor?.resolve({
-              ...states,
-              WidgetState.pressed,
-            }),
-            hoverColor: look.overlayColor?.resolve({
-              ...states,
-              WidgetState.hovered,
-            }),
-            focusColor: look.overlayColor?.resolve({
-              ...states,
-              WidgetState.focused,
-            }),
-            shape: LiquidRoundedSuperellipse(radius: radius),
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: fill,
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(radius),
-                ),
-              ),
-              child: ClipRect(
-                child: CustomMultiChildLayout(
-                  delegate: _RowLayout(
-                    open: open,
-                    openWidth: details.openWidth,
-                    direction: Directionality.of(context),
-                    look: look,
-                  ),
-                  children: [
-                    LayoutId(
-                      id: _RowPart.glyph,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        fit: StackFit.expand,
-                        children: [
-                          Center(
-                            child: IconTheme.merge(
-                              data: IconThemeData(
-                                color: glyphColor,
-                                size: look.glyph,
-                              ),
-                              child: icon,
-                            ),
-                          ),
-                          if (badge != null && open < 1)
-                            CustomSingleChildLayout(
-                              delegate: _RailBadgeLayout(
-                                reach: radius * math.sqrt1_2,
-                                direction: Directionality.of(context),
-                              ),
-                              child: Opacity(
-                                opacity: 1 - open,
-                                child: GlassTheme(
-                                  data: _railBadges,
-                                  child: badge,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+          child: _onPill(
+            actionFill,
+            radius: radius,
+            child: GlassHighlightPaint(
+              statesListenable: details.statesListenable,
+              pressColor: overlay?.resolve({
+                ...states,
+                WidgetState.pressed,
+              }),
+              hoverColor: overlay?.resolve({
+                ...states,
+                WidgetState.hovered,
+              }),
+              focusColor: overlay?.resolve({
+                ...states,
+                WidgetState.focused,
+              }),
+              tint: actionFill,
+              shape: LiquidRoundedSuperellipse(radius: radius),
+              child: DecoratedBox(
+                decoration: _pill(fill, radius),
+                child: ClipRect(
+                  child: CustomMultiChildLayout(
+                    delegate: _RowLayout(
+                      open: open,
+                      openWidth: details.openWidth,
+                      direction: Directionality.of(context),
+                      look: look,
                     ),
-                    if (open > 0)
+                    children: [
                       LayoutId(
-                        id: _RowPart.title,
-                        child: Opacity(
-                          opacity: open,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: scale.apply(
-                                  DefaultTextStyle(
-                                    style: titleStyle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    child: destination.label,
+                        id: _RowPart.glyph,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          fit: StackFit.expand,
+                          children: [
+                            Center(
+                              child: IconTheme.merge(
+                                data: IconThemeData(
+                                  color: glyphColor,
+                                  size: look.glyph,
+                                ),
+                                child: icon,
+                              ),
+                            ),
+                            if (badge != null && open < 1)
+                              CustomSingleChildLayout(
+                                delegate: _RailBadgeLayout(
+                                  reach: radius * math.sqrt1_2,
+                                  direction: Directionality.of(context),
+                                ),
+                                child: Opacity(
+                                  opacity: 1 - open,
+                                  child: GlassTheme(
+                                    data: _railBadges,
+                                    child: badge,
                                   ),
                                 ),
                               ),
-                              if (badge != null) ...[
-                                badge,
-                                const SizedBox(width: _Regular.rowEnd),
-                              ],
-                            ],
-                          ),
+                          ],
                         ),
                       ),
-                  ],
+                      if (open > 0)
+                        LayoutId(
+                          id: _RowPart.title,
+                          child: Opacity(
+                            opacity: open,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: scale.apply(
+                                    DefaultTextStyle(
+                                      style: titleStyle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      child: destination.label,
+                                    ),
+                                  ),
+                                ),
+                                if (badge != null) ...[
+                                  badge,
+                                  const SizedBox(width: _Regular.rowEnd),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -430,6 +452,28 @@ class const GlassTabSidebarRow({
       ),
     );
   }
+
+  static Decoration _pill(Color? color, double radius) => ShapeDecoration(
+    color: color,
+    shape: RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(radius),
+    ),
+  );
+
+  static Widget _onPill(
+    Color? color, {
+    required double radius,
+    required Widget child,
+  }) => color == null
+      ? child
+      : DecoratedBox(decoration: _pill(color, radius), child: child);
+
+  // A press takes a quarter off a filled button (button passport); on a pill
+  // over the sidebar's glass it lays that much of [content] over the pill.
+  static WidgetStateProperty<Color?> _overlayOn(Color content) =>
+      WidgetStateMapper<Color?>({
+        WidgetState.pressed: content.withValues(alpha: content.a / 4),
+      });
 }
 
 enum _RowPart() {

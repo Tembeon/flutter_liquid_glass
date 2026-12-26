@@ -543,6 +543,10 @@ late int tab;
 late List<Photo> favorites;
 void setState(VoidCallback fn) {}
 
+# lib/src/widgets/navigation/tab_bar_action.dart
+late List<GlassTab> tabs;
+void send() {}
+
 # lib/src/widgets/navigation/tab_scaffold.dart
 class HomePage extends _AppPage {
   const HomePage();

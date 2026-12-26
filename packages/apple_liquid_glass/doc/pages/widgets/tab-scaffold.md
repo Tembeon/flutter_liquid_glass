@@ -368,7 +368,7 @@ GlassTabScaffold(
 - `quietIndicatorColor`: `Color?`. The pill of the selected row while the selection is quiet (`GlassTabSidebar.quietSelection`); UIKit's gray by default.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a row's title: the label of `GlassTheme.colorsOf` by default, and on an opaque pill of the selected row the color that reads on it.
 - `iconColor`: `WidgetStateProperty<Color?>?`. The color of a row's glyph: the accent by default, and on an opaque pill of the selected row the color that reads on it.
-- `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is: UIKit's quiet gray by default, which reads on the page's ground; a row drawn on a fill of its own, such as an action on a capsule of the accent, gives one that reads there.
+- `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is: UIKit's quiet gray by default, which reads on the page's ground, and on the pill of a prominent action (`GlassTabBarAction.prominent`) a quarter of the color that reads there. A row drawn on a fill of an app's own gives one that reads on it.
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a row's title: the theme's body style, 17 points, medium on the selected row, by default.
 - `iconSize`: `double?`. The size of a row's glyph: 24 by default.
 - `rowHeight`: `double?`. The height of a row at the default text size, which a `GlassTabSidebarRow` grows past with its text, and the width of its circle on the rail: 44 by default.
@@ -385,9 +385,11 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 - `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minWidth` up, and between them while a fold springs the sidebar's width.
 - `openWidth`: `double`. The row's width at the narrowest sidebar with titles: content laid out at it and clipped by the row folds into the rail without reflowing, as the default row's title does.
 - `style`: `GlassTabSidebarStyle`. The sidebar's style, its own over the theme's and the defaults, which a `GlassTabSidebarRow` draws the row in.
+- `action`: `GlassTabBarAction?`. The action the row runs (`GlassTabSidebar.action`), or null on a tab's row.
 
 `open` goes from 0 on the rail to 1, so fade and shrink by it what the rail has no room for. The
 stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or stack something over it.
+A row of the scaffold's `action` has that action in `action` and no `index`.
 
 ### A sidebar without the scaffold
 

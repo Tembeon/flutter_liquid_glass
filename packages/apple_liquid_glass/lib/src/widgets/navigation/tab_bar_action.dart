@@ -7,50 +7,123 @@ part of 'tab_bar.dart';
 /// Space and Enter press it, and it shows the focus ring and the hover on its
 /// glass. A tab sidebar shows the same action as a row of its own.
 ///
+/// [GlassTabBarAction.prominent] is the main action of an app: its circle's
+/// glass is tinted, and its row in a sidebar stands on a pill of the same
+/// color.
+///
+/// ```dart
+/// GlassTabScaffold(
+///   action: GlassTabBarAction.prominent(
+///     icon: const Icon(CupertinoIcons.paperplane_fill),
+///     semanticLabel: 'Send',
+///     onPressed: send,
+///   ),
+///   tabs: tabs,
+/// )
+/// ```
+///
 /// UIKit has no public counterpart; the nearest is `UISearchTab`'s circle.
 /// Measured: the circle's place and size, a search tab's (search tab bar
 /// passport, "Spec"). Not measured: UIKit has no such circle, so its glyph's
-/// size and color are a tab's.
+/// size and color are a tab's, and a prominent one's colors are those of a
+/// prominent glass button (`GlassButton.prominent`).
 ///
 /// See also:
 ///
 ///  * [GlassTabBarSearch], a search tab's circle in the same place.
+///  * [GlassTabDestination.prominent], a tab in the same place.
 ///  * `GlassTabSidebar.action`, the action's row in a sidebar.
 @immutable
-final class const GlassTabBarAction({
+final class GlassTabBarAction extends GlassTabBarTrailing {
+  /// Creates an action showing [icon] that calls [onPressed].
+  const GlassTabBarAction({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+    this.atSidebarStart = false,
+    this.statesController,
+    this.focusNode,
+  }) : prominent = false,
+       tint = null;
+
+  /// Creates an action on glass tinted with [tint], else the theme's primary
+  /// color, its glyph in the color that reads on it.
+  const GlassTabBarAction.prominent({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+    this.tint,
+    this.atSidebarStart = false,
+    this.statesController,
+    this.focusNode,
+  }) : prominent = true;
+
   /// The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and
-  /// in the label color by default.
+  /// in the label color by default, or on a [prominent] action the color that
+  /// reads on its tint.
   ///
   /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
   /// passport, "Landscape on the iPhone"). NEAR, ours: the 24, not
   /// measured.
-  required final Widget icon,
+  final Widget icon;
 
   /// What accessibility reads for the circle.
-  required final String semanticLabel,
+  final String semanticLabel;
 
   /// Called when the circle is pressed; null disables it.
-  required final VoidCallback? onPressed,
+  final VoidCallback? onPressed;
+
+  /// Whether the action stands out: the circle on tinted glass and the
+  /// sidebar's row on a pill of the same color; [GlassTabBarAction.prominent]
+  /// makes one.
+  final bool prominent;
+
+  /// The color of a [prominent] action's glass and of its row's pill, or null
+  /// for the theme's primary color.
+  ///
+  /// A disabled one turns [GlassColors.systemGray4] whatever this is, as a
+  /// prominent glass button does.
+  final Color? tint;
 
   /// Whether a tab sidebar stands the action's row first, above the tabs, as a
   /// compose row stands; false stands it after the tabs.
   ///
   /// A tab bar keeps the action in its circle.
-  final bool atSidebarStart = false,
+  final bool atSidebarStart;
 
   /// Where the circle, or the sidebar's row, writes its states, or null for
   /// its own.
   ///
   /// The bar's circle and the sidebar's row never show at once, so one
   /// controller serves both.
-  final WidgetStatesController? statesController,
+  final WidgetStatesController? statesController;
 
   /// The focus node of the circle, or of the sidebar's row, or null for its
   /// own.
-  final FocusNode? focusNode,
-}) extends GlassTabBarTrailing {
-  /// Creates an action showing [icon] that calls [onPressed].
-  this;
+  final FocusNode? focusNode;
+}
+
+/// The colors of an action, the same in a bar's circle and a sidebar's row.
+@internal
+extension GlassTabBarActionLook on GlassTabBarAction {
+  /// What a prominent action stands on, or null for a plain one.
+  Color? fillIn(BuildContext context) => switch (this) {
+    GlassTabBarAction(prominent: false) => null,
+    GlassTabBarAction(onPressed: null) => GlassDynamicColor.resolve(
+      GlassColors.systemGray4,
+      context,
+    ),
+    _ => GlassTheme.tintOf(context, color: tint),
+  };
+
+  /// What the action's glyph and title are drawn in, or null for the colors of
+  /// the place it stands in.
+  Color? contentIn(BuildContext context) => onPressed == null
+      ? GlassTheme.colorsOf(context).tertiaryLabel
+      : switch (fillIn(context)) {
+          final fill? => GlassTheme.contentColorOf(context)(fill),
+          null => null,
+        };
 }
 
 /// The islands of a tab bar.
@@ -281,39 +354,29 @@ class const _ActionCircle({
   required final GlassTabBarMetrics metrics,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final colors = GlassTheme.colorsOf(context);
-    return RawGlassButton(
-      onPressed: action.onPressed,
-      semanticLabel: action.semanticLabel,
-      statesController: action.statesController,
-      focusNode: action.focusNode,
-      builder: (context, details) => GlassIsland.live(
-        id: _BarIsland.circle,
-        frame: details.body,
-        statesListenable: details.statesListenable,
-        child: details.label,
-      ),
-      child: Builder(
-        builder: (context) => IconTheme.merge(
-          data: IconThemeData(
-            size: metrics.glyphSize,
-            color:
-                StateColors(
-                  context,
-                  {if (action.onPressed == null) WidgetState.disabled},
-                )(
-                  WidgetStateMapper<Color?>({
-                    WidgetState.disabled: colors.tertiaryLabel,
-                    WidgetState.any: colors.label,
-                  }),
-                ),
-          ),
-          child: Center(child: action.icon),
+  Widget build(BuildContext context) => RawGlassButton(
+    onPressed: action.onPressed,
+    semanticLabel: action.semanticLabel,
+    statesController: action.statesController,
+    focusNode: action.focusNode,
+    builder: (context, details) => GlassIsland.live(
+      id: _BarIsland.circle,
+      glass: Glass.regular(tint: action.fillIn(context)),
+      frame: details.body,
+      statesListenable: details.statesListenable,
+      child: details.label,
+    ),
+    child: Builder(
+      builder: (context) => IconTheme.merge(
+        data: IconThemeData(
+          size: metrics.glyphSize,
+          color:
+              action.contentIn(context) ?? GlassTheme.colorsOf(context).label,
         ),
+        child: Center(child: action.icon),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// A prominent tab's glass circle: a glass button with the tab's glyph,
