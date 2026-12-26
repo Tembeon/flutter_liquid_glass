@@ -375,8 +375,6 @@ final class _SheetZoom(
     final size = _source?.rect.size;
     _source = geometry;
     if (phase != _ZoomPhase.closing) return;
-    // It is drawn moved along, whatever its springs head to.
-    _sheet._sourceCarried();
     if (geometry.rect.size == size) return;
     final source = Rect.fromCenter(
       center: _closeSource!.center,
