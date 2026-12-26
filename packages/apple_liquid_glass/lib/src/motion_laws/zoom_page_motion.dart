@@ -306,8 +306,24 @@ final class ZoomPageMotion({
       converter: MotionConverter.opacity,
     ),
   );
+  late final _reach = own(
+    MotionValue<double>(
+      1,
+      spring: ZoomPageTuning.openDimmingSpring,
+      converter: MotionConverter.opacity,
+    ),
+  );
   late final _look = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
+  // How much of the way out the fingers that drag the page have it: what a
+  // drag shrinks the page by, in parts of what it does over its reach.
+  late final _drawnOut = own(
+    MotionValue<double>(
+      0,
+      spring: ZoomTuning.dragSpring,
+      converter: MotionConverter.opacity,
+    ),
   );
   // How much is left to see of a page that goes back while nothing shows its
   // source any more, or whose look has yet to come, or null while neither was.
@@ -411,8 +427,18 @@ final class ZoomPageMotion({
   PresenceStatus get presence =>
       followed(PresenceStatus.of(shown: _shown, settled: isSettled));
 
+  /// The zoom's [reach], and while a finger drags the page what that leaves of
+  /// it, by which the shared bar goes.
+  ///
+  /// Measured on iOS: the bar goes by the finger, while the dimming and the
+  /// page below stay as they are until it lifts. NEAR: a pinch counts as the
+  /// drag that shows the page as small.
   @override
-  double get progress => followed(_inPlace ? fade : reach);
+  double get progress => followed(
+    _inPlace
+        ? fade
+        : math.min(reach, 1 - _drawnOut.valueAt(now).clamp(0.0, 1.0)),
+  );
 
   @override
   bool get hidesSource =>
@@ -511,6 +537,7 @@ final class ZoomPageMotion({
     _closeSource = null;
     changed();
     _look.snap(t, 1);
+    _drawnOut.snap(t, 0);
     _remains?.snap(t, 1);
     final landing = _landing;
     _landing = null;
@@ -518,6 +545,7 @@ final class ZoomPageMotion({
     if (_started) _set(t, _source);
     _fade.snap(t, 0);
     _dim.snap(t, 0);
+    _reach.snap(t, 0);
   }
 
   bool _takes(ZoomPageMotion from) =>
@@ -543,6 +571,7 @@ final class ZoomPageMotion({
     final (seen, change) = from._seenOfPage(t);
     _fade.snap(t, seen);
     _dim.snap(t, from._dim.valueAt(t));
+    _reach.snap(t, from._reach.valueAt(t));
     for (final (i, part) in _zoomed.indexed) {
       part.setVelocity(t, velocities[i]);
     }
@@ -550,6 +579,7 @@ final class ZoomPageMotion({
     _zoomTo(t, _source, ZoomPageTuning.closeSpring);
     _fade.retarget(t, 0, spring: ZoomPageTuning.closeFadeSpring);
     _dim.retarget(t, 0, spring: ZoomPageTuning.closeDimmingSpring);
+    _reach.retarget(t, 0, spring: ZoomPageTuning.closeDimmingSpring);
     if (from._remains case final left?) {
       _left
         ..snap(t, left.valueAt(t))
@@ -568,7 +598,15 @@ final class ZoomPageMotion({
     return (fade * (1 - look), speed * (1 - look) - fade * _look.velocityAt(t));
   }
 
-  List<MotionValue<double>> get _zoomed => [_cx, _cy, _w, _h, _fade, _dim];
+  List<MotionValue<double>> get _zoomed => [
+    _cx,
+    _cy,
+    _w,
+    _h,
+    _fade,
+    _dim,
+    _reach,
+  ];
 
   void _give(double t) {
     _given = true;
@@ -576,6 +614,7 @@ final class ZoomPageMotion({
     _look.snap(t, 0);
     _fade.snap(t, 0);
     _dim.snap(t, 0);
+    _reach.snap(t, 0);
     changed();
   }
 
@@ -618,6 +657,7 @@ final class ZoomPageMotion({
       (_fade, ZoomPull.contentAt(_pulledBy)),
       (_look, ZoomPull.lookAt(_pulledBy)),
       (_dim, law.shareAt(_pulledBy)),
+      (_reach, law.shareAt(_pulledBy)),
     ]) {
       value.retarget(
         t,
@@ -642,6 +682,7 @@ final class ZoomPageMotion({
     _fade.retarget(t, 1, spring: ZoomTuning.returnSpring);
     _look.retarget(t, 0, spring: ZoomTuning.returnSpring);
     _dim.retarget(t, 1, spring: ZoomTuning.returnSpring);
+    _reach.retarget(t, 1, spring: ZoomTuning.returnSpring);
     changed();
   }
 
@@ -661,6 +702,7 @@ final class ZoomPageMotion({
     if (_reduced) {
       _inPlace = true;
       _set(t, _page);
+      _reach.snap(t, 1);
       _fade.retarget(t, 1, spring: ZoomPageTuning.reducedOpenSpring);
       return;
     }
@@ -671,6 +713,7 @@ final class ZoomPageMotion({
       height: ZoomPageTuning.openHeightSpring,
     );
     _dim.retarget(t, 1, spring: ZoomPageTuning.openDimmingSpring);
+    _reach.retarget(t, 1, spring: ZoomPageTuning.openDimmingSpring);
     _fade.retarget(
       t,
       1,
@@ -683,7 +726,11 @@ final class ZoomPageMotion({
     final page = _page;
     _cx.retarget(t, page.center.dx, spring: _commitMove);
     _cy.retarget(t, page.center.dy, spring: _commitMove);
-    for (final (value, to) in [(_w, page.width), (_h, page.height)]) {
+    for (final (value, to) in [
+      (_w, page.width),
+      (_h, page.height),
+      (_reach, 1.0),
+    ]) {
       value.setVelocity(t, _commitKick * (to - value.valueAt(t)));
       value.retarget(t, to, spring: _commitSize);
     }
@@ -704,6 +751,7 @@ final class ZoomPageMotion({
     _set(t, _page);
     _fade.snap(t, 1);
     _dim.snap(t, 1);
+    _reach.snap(t, 1);
     _leaveIfQueued(t);
   }
 
@@ -725,7 +773,7 @@ final class ZoomPageMotion({
       return;
     }
     var end = double.negativeInfinity;
-    for (final part in [_cx, _cy, _w, _h, _fade, _dim, _look]) {
+    for (final part in [..._zoomed, _look]) {
       // Read, a part takes the delayed change that came due.
       part.valueAt(now);
       final rest = part.restTime();
@@ -767,6 +815,7 @@ final class ZoomPageMotion({
     final held = _dragFrom != null || _pull != null;
     if (held) {
       _set(t, rect);
+      _drawnOut.snap(t, _drawnOut.valueAt(t));
       _dragFrom = null;
       _pull = null;
     }
@@ -806,13 +855,15 @@ final class ZoomPageMotion({
       spring: ZoomPageTuning.closeFadeSpring,
       delay: lookOnTop ? ZoomPageTuning.closeFadeHold : 0,
     );
-    _dim.retarget(
-      t,
-      0,
-      spring: held
-          ? ZoomPageTuning.dismissDimmingSpring
-          : ZoomPageTuning.closeDimmingSpring,
-    );
+    for (final part in [_dim, _reach]) {
+      part.retarget(
+        t,
+        0,
+        spring: held
+            ? ZoomPageTuning.dismissDimmingSpring
+            : ZoomPageTuning.closeDimmingSpring,
+      );
+    }
     return true;
   }
 
@@ -883,7 +934,7 @@ final class ZoomPageMotion({
       _began = true;
       return;
     }
-    _follow(t, pinchFrame(_page, from, scale, focal - from));
+    _drawOut(t, pinchFrame(_page, from, scale, focal - from));
   }
 
   /// The dragging finger is at [position] at time [t].
@@ -905,7 +956,7 @@ final class ZoomPageMotion({
       _begin(position - from, begin: begin);
       return;
     }
-    _follow(t, dragFrame(_page, _anchor, _translation, direction: _direction));
+    _drawOut(t, dragFrame(_page, _anchor, _translation, direction: _direction));
   }
 
   void _begin(Offset travel, {required bool begin}) {
@@ -943,6 +994,19 @@ final class ZoomPageMotion({
     AxisDirection.right => v.dx,
     _ => v.dy,
   };
+
+  // The fingers that drag the page have it at [to].
+  void _drawOut(double t, Rect to) {
+    final tracking = _followed;
+    _follow(t, to);
+    final shrunk = _size.width > 0 ? 1 - to.width / _size.width : 0.0;
+    _drawnOut.retarget(
+      t,
+      math.max(0, shrunk / (1 - ZoomTuning.dragMinimumScale)),
+      spring: ZoomTuning.dragSpring,
+      tracking: tracking,
+    );
+  }
 
   void _follow(double t, Rect to) {
     final tracking = _followed;
@@ -1012,6 +1076,7 @@ final class ZoomPageMotion({
     _pinch = null;
     _edgeFrom = null;
     _zoomTo(t, _page, ZoomTuning.returnSpring);
+    _drawnOut.retarget(t, 0, spring: ZoomTuning.returnSpring);
     changed();
   }
 
@@ -1102,11 +1167,10 @@ final class ZoomPageMotion({
   // How fast the container moves along with its source, beside its springs.
   Offset _carriedVelocity(double t) => switch (_closeSource) {
     final from? => ZoomFrame.carriedVelocity(
-      _sprung,
-      Size(_w.velocityAt(t), _h.velocityAt(t)),
       from,
       _source,
-      _size,
+      _reach.valueAt(t),
+      _reach.velocityAt(t),
     ),
     null => Offset.zero,
   };
@@ -1117,29 +1181,36 @@ final class ZoomPageMotion({
     if (_standsOnSource) return _source;
     final at = _sprung;
     return switch (_closeSource) {
-      final from? => at.shift(ZoomFrame.carried(at, from, _source, _size)),
+      final from? => at.shift(
+        ZoomFrame.carried(from, _source, _reach.valueAt(now)),
+      ),
       null => at,
     };
   }
 
-  /// How far the container's frame has come from the source toward the
-  /// page: the mean of its width's and its height's share, 0
-  /// at the source and 1 at the page ([ZoomFrame.reach]).
-  double get reach => followed(
-    ZoomFrame.reach(
-      rect,
-      _source.size,
-      _page.size,
-      course: _inPlace ? 1 : dimming,
-    ),
-  );
+  /// How far the page has come out of its source, 0 there and 1 in: the zoom's
+  /// own course, which a finger that holds the page small leaves at 1.
+  double get reach => _reach.valueAt(now).clamp(0.0, 1.0);
 
   /// The container's corner radius, from the source's to [displayRadius]
-  /// by [reach].
+  /// by [reach], as the page's own corners are at the scale it is drawn at;
+  /// between the two as they are while the page commits, which fills the
+  /// container.
   ///
-  /// NEAR: 0.6 points off the device along its pushes.
-  double get radius =>
-      followed(ZoomFrame.radius(_sourceRadius, displayRadius, reach));
+  /// NEAR: out of a card within 1.4 points of the mean of the width's and the
+  /// height's shares of the way, which is 0.6 points off the device along its
+  /// pushes; out of a round source it is not captured.
+  double get radius => followed(
+    _committing || _size.width <= 0
+        ? lerpDouble(_sourceRadius, displayRadius, reach)!
+        : ZoomFrame.radius(
+            _sourceRadius,
+            displayRadius,
+            reach,
+            scale: rect.width / _size.width,
+            sourceScale: _source.width / _size.width,
+          ),
+  );
 
   /// Where the page's content is drawn in the container, as a uniform
   /// scale and the shift of its top left: the container's width over the
