@@ -5,6 +5,7 @@ import 'dart:ui' show Path, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
@@ -63,7 +64,7 @@ final class _Shape {
 
   double get distanceScale => min(stretchX, stretchY);
 
-  List<double> get row => ShapeSet.row(
+  List<double> get row => ShapeRow.floatsOf(
     type: type,
     width: width,
     height: height,

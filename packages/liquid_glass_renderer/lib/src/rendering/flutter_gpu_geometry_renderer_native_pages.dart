@@ -561,8 +561,8 @@ final class _Pages {
     final near = outward + shapes.smoothingOf(members) + 2 * coarseTexel;
     final floats = _uniformFloats;
     final count = members.length;
-    final shapeFloats = ShapeSet.rowFloats;
-    final squircleFloats = ShapeSet.squircleFloats;
+    final shapeFloats = ShapeRow.shapeFloats;
+    final squircleFloats = ShapeRow.squircleFloats;
     final shapeAt = _offsets.shapeData ~/ 4 + base * shapeFloats;
     final rseAt = _offsets.rseData ~/ 4 + base * squircleFloats;
     // A pair's bottom half sits in the second half of uRseData.

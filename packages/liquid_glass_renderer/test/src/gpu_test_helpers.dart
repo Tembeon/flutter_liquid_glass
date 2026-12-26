@@ -5,6 +5,7 @@ import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
@@ -38,7 +39,7 @@ const testReach = GlassReach(inward: 12, outward: 2);
 /// A 20 x 30 rounded rectangle with corners of 4, centered at ([centerX],
 /// 32).
 ShapeSet testRectangle({double centerX = 16}) => ShapeSet.rows(
-  shapes: ShapeSet.row(
+  shapes: ShapeRow.floatsOf(
     type: RawShapeType.roundedRectangle,
     width: 20,
     height: 30,

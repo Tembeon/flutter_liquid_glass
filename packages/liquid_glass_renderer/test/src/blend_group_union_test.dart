@@ -3,6 +3,7 @@ import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
@@ -73,7 +74,7 @@ void main() {
   Future<_Mask> render(List<_Shape> shapes, {double blend = _blend}) async {
     final shapeData = <double>[
       for (final (index, shape) in shapes.indexed)
-        ...ShapeSet.row(
+        ...ShapeRow.floatsOf(
           type: shape.type,
           width: shape.width,
           height: shape.height,
