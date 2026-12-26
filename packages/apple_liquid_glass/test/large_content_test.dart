@@ -807,6 +807,36 @@ void main() {
       expect(pressed, 1);
     });
 
+    testWidgets('leaves a small control its 44 points', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final scaler in [TextScaler.noScaling, _largest]) {
+        var taps = 0;
+        await tester.pumpWidget(
+          _app(
+            textScaler: scaler,
+            Center(
+              child: GlassLargeContentViewer(
+                title: 'Day',
+                child: RawGlassButton(
+                  onPressed: () => taps++,
+                  builder: (context, details) => details.label,
+                  child: const SizedBox.square(key: Key('own'), dimension: 20),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final box = tester.getRect(find.byKey(const Key('own')));
+        await tester.tapAt(box.topCenter - const Offset(0, 11));
+        await tester.settleMotion();
+        expect(taps, 1);
+        await tester.tapAt(box.topCenter - const Offset(0, 13));
+        await tester.settleMotion();
+        expect(taps, 1);
+      }
+    });
+
     testWidgets('keeps a menu that a hold opens closed until the card was up', (
       tester,
     ) async {

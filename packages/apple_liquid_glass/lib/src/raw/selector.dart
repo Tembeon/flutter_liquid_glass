@@ -876,6 +876,7 @@ class _RawGlassSelectorState()
         ),
       ),
     );
+    _largeContent.follow(context);
     // The lens drag lies above the look, so its 44 point target reaches
     // past the look's box and hands an item the nearest point of it; it
     // takes no key, so the focused item keeps Space and Enter.
@@ -885,10 +886,9 @@ class _RawGlassSelectorState()
       isFocused: _itemFocused,
       statesController: widgetStates,
       reach: glassButtonReach,
-      child: look,
+      child: _largeContent.over(look),
     );
-    _largeContent.follow(context);
-    final control = MotionScope(
+    return MotionScope(
       motion: _motion,
       child: _SelectorBox(
         frame: _segmented ? null : _frames.body,
@@ -904,6 +904,5 @@ class _RawGlassSelectorState()
               ),
       ),
     );
-    return _largeContent.over(control);
   }
 }

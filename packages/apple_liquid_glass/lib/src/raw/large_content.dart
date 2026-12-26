@@ -236,6 +236,9 @@ final class LargeContentStage<T extends Object>(
   }
 
   /// [child] with the content over the window.
+  ///
+  /// It lies inside the region of the press: an `OverlayPortal` takes no hits
+  /// past its box, where a small control's region does.
   Widget over(Widget? child) => OverlayPortal(
     controller: _portal,
     overlayLocation: OverlayChildLocation.rootOverlay,

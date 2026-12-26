@@ -104,11 +104,11 @@ class _GlassLargeContentViewerState() extends State<GlassLargeContentViewer> {
   @override
   Widget build(BuildContext context) {
     _stage.follow(context);
-    return _stage.over(
-      InputRegion(
-        interactions: _interactions,
-        reach: glassButtonReach,
-        child: LargeContentScope(shows: _stage.isActive, child: widget.child),
+    return InputRegion(
+      interactions: _interactions,
+      reach: glassButtonReach,
+      child: _stage.over(
+        LargeContentScope(shows: _stage.isActive, child: widget.child),
       ),
     );
   }
