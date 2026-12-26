@@ -4,6 +4,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
+import 'package:apple_liquid_glass_example/moments/island_page.dart';
 import 'package:apple_liquid_glass_example/moments/player_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -44,6 +45,14 @@ void main() {
     final probe = await _open(tester, const AddRowPage());
     await probe.tap(_label('Add a row'));
     await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('the buttons under a status island stay in place as one turns '
+      'from Start to End', (tester) async {
+    final probe = await _open(tester, const IslandPage());
+    await probe.tap(find.text('Start timer'));
+    await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });
 

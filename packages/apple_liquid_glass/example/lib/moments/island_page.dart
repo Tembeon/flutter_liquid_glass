@@ -254,6 +254,12 @@ class _StreetState() extends State<_Street> {
             child: _Touch(
               label: wide.title,
               expanded: _isOpen,
+              size: _isOpen
+                  ? Size(
+                      math.min(MediaQuery.sizeOf(context).width - 40, 380),
+                      96,
+                    )
+                  : const Size(168, 36),
               onTap: () => _change(() => _isOpen = !_isOpen),
               child: _isOpen ? _open(wide) : _compact(wide),
             ),
@@ -266,73 +272,63 @@ class _StreetState() extends State<_Street> {
             child: _Touch(
               label: round.title,
               expanded: false,
+              size: const Size.square(36),
               onTap: () => _change(() {
                 _live
                   ..remove(round)
                   ..add(round);
                 _isOpen = true;
               }),
-              child: SizedBox.square(
-                dimension: 36,
-                child: Icon(round.icon, color: round.color, size: 20),
-              ),
+              child: Icon(round.icon, color: round.color, size: 20),
             ),
           ),
       ],
     );
   }
 
-  Widget _compact(_Activity activity) => SizedBox(
-    width: 168,
-    height: 36,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: [
-          Icon(activity.icon, color: activity.color, size: 20),
-          const Spacer(),
-          _value(activity, size: 15),
-        ],
-      ),
+  Widget _compact(_Activity activity) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Row(
+      children: [
+        Icon(activity.icon, color: activity.color, size: 20),
+        const Spacer(),
+        _value(activity, size: 15),
+      ],
     ),
   );
 
-  Widget _open(_Activity activity) => SizedBox(
-    width: math.min(MediaQuery.sizeOf(context).width - 40, 380),
-    height: 96,
-    child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 20, 0),
-      child: Row(
-        spacing: 16,
-        children: [
-          Icon(activity.icon, color: activity.color, size: 38),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Text(
-                  activity.title,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    color: _white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+  Widget _open(_Activity activity) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 20, 0),
+    child: Row(
+      spacing: 16,
+      children: [
+        Icon(activity.icon, color: activity.color, size: 38),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(
+                activity.title,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: _white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
-                _value(activity, size: 30),
-              ],
-            ),
+              ),
+              _value(activity, size: 30),
+            ],
           ),
-          if (activity != _Activity.download)
-            GlassButton.tinted(
-              onPressed: () => _end(activity),
-              semanticLabel: 'End',
-              child: const Icon(CupertinoIcons.xmark, color: _white),
-            ),
-        ],
-      ),
+        ),
+        if (activity != _Activity.download)
+          GlassButton.tinted(
+            onPressed: () => _end(activity),
+            semanticLabel: 'End',
+            child: const Icon(CupertinoIcons.xmark, color: _white),
+          ),
+      ],
     ),
   );
 
@@ -383,8 +379,16 @@ class _StreetState() extends State<_Street> {
         GlassButton(
           onPressed: () =>
               _live.contains(activity) ? _end(activity) : _start(activity),
-          child: Text(
-            '${_live.contains(activity) ? 'End' : 'Start'} ${activity.name}',
+          // As wide for either word, or both buttons would move at the tap.
+          child: IndexedStack(
+            alignment: Alignment.center,
+            children: [
+              for (final verb
+                  in _live.contains(activity)
+                      ? const ['End', 'Start']
+                      : const ['Start', 'End'])
+                Text('$verb ${activity.name}'),
+            ],
           ),
         ),
     ],
@@ -395,6 +399,7 @@ class _StreetState() extends State<_Street> {
 class const _Touch({
   required final String label,
   required final bool expanded,
+  required final Size size,
   required final VoidCallback onTap,
   required final Widget child,
 }) extends StatefulWidget {
@@ -415,13 +420,20 @@ class _TouchState() extends State<_Touch> {
       label: widget.label,
       expanded: widget.expanded,
     ),
-    // What the island holds comes in as the glass takes its new shape.
-    child: MotionPosed(
-      key: ValueKey(widget.expanded),
-      from: const MotionPose(opacity: 0),
-      pose: MotionPose.identity,
-      animation: const Spring(duration: 0.35),
-      child: widget.child,
+    // What the island holds goes over into what it holds next as the glass
+    // takes its new shape. What leaves keeps the room it had.
+    child: SizedBox.fromSize(
+      size: widget.size,
+      child: MotionContentTransition(
+        child: OverflowBox(
+          key: ValueKey(widget.expanded),
+          minWidth: widget.size.width,
+          maxWidth: widget.size.width,
+          minHeight: widget.size.height,
+          maxHeight: widget.size.height,
+          child: widget.child,
+        ),
+      ),
     ),
   );
 }
