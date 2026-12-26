@@ -1318,6 +1318,15 @@ class _RenderSliverHost(
       lag = this.lag;
     }
     _scrollBack?.settle(this);
+    final spare = _scrollBack?.spareFor(this, _spare) ?? 0;
+    if (spare != _spare) {
+      state.motion.aimEnd(
+        state.motion.clock.now,
+        constraints.offsetOf(_spare - spare),
+      );
+      _spare = spare;
+      lag = this.lag;
+    }
     _layOutRows(lag);
     laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) _goAlong(_rowsShifted);
@@ -1480,14 +1489,16 @@ class _RenderSliverHost(
   double _seen = 0;
   List<Object>? _ids;
 
-  // The way back of the scroll over the list, where it has one.
+  // The way back of the scroll over the list, where it has one, and how much
+  // longer than its rows that holds the list.
   ScrollBack? _scrollBack;
+  double _spare = 0;
 
   @override
   double get length => _length;
 
   @override
-  double get lag => _along(state.motion.endLag);
+  double get lag => _along(state.motion.endLag) + _spare;
 
   @override
   double get scrollLag => _along(state.motion.scrollLag);
