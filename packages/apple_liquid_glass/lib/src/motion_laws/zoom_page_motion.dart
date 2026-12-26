@@ -335,6 +335,7 @@ final class ZoomPageMotion({
   bool _reduced = false;
   Rect _source = Rect.zero;
   double _sourceRadius = 0;
+  Size _lookSize = Size.zero;
   // Where the fingers touched the page, null while none drags it.
   Offset? _dragFrom;
   Offset _finger = Offset.zero;
@@ -374,6 +375,10 @@ final class ZoomPageMotion({
 
   /// The source frame the motion zooms out of and back into.
   Rect get source => followed(_source);
+
+  /// The size the source's look is laid out at: the source's own, however large
+  /// it shows ([SourceGeometry.laidOutSize]).
+  Size get lookSize => followed(_lookSize);
 
   @override
   bool get isShown => followed(_shown);
@@ -430,9 +435,11 @@ final class ZoomPageMotion({
     if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
-    if (source != _source || radius != _sourceRadius) {
+    final lookSize = geometry.laidOutSize;
+    if (source != _source || radius != _sourceRadius || lookSize != _lookSize) {
       _source = source;
       _sourceRadius = radius;
+      _lookSize = lookSize;
       // No spring says so where only the place is new: the frame is moved along
       // with it.
       changed();
@@ -1140,9 +1147,9 @@ final class ZoomPageMotion({
   /// while the page commits.
   ZoomPlacement get contentPlacement => followed(_placed(_size));
 
-  /// Where the source's look is drawn in the container, as
-  /// [contentPlacement] is.
-  ZoomPlacement get lookPlacement => followed(_placed(_source.size));
+  /// Where the source's look, laid out at [lookSize], is drawn in the
+  /// container, as [contentPlacement] is.
+  ZoomPlacement get lookPlacement => followed(_placed(_lookSize));
 
   ZoomPlacement _placed(Size size, [Rect? at]) {
     final r = at ?? rect;
@@ -1226,7 +1233,7 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
       rect: drawn.rect,
       radius: drawn.radius,
       content: _placed(_size, drawn.rect),
-      look: _placed(_source.size, drawn.rect),
+      look: _placed(_lookSize, drawn.rect),
     );
   }
 

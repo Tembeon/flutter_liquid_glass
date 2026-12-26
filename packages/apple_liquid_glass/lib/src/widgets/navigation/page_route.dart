@@ -612,14 +612,19 @@ class _ShownSource() implements Listenable {
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
-  // The look's background, as it is where the source stands.
+  // The look's background, as it is where [state] stands.
   Color? background;
 
   // The first control that showed it so.
   Object? by;
 
-  // The state of the GlassZoomSource that built it, null for a look a control
-  // gave ([giveZoomLook]).
+  // The GlassZoomSources in the tree that show it, in the order they came, as
+  // the source's views stand: the last one is where the source is
+  // ([MotionSource.geometry]).
+  final _sources = <_GlassZoomSourceState>[];
+
+  // The one of them that shows it; null for a look a control gave
+  // ([giveZoomLook]), and once none is left.
   _GlassZoomSourceState? state;
 
   // What a presentation draws of it a second time, so without the key by which
@@ -629,18 +634,34 @@ class _ShownSource() implements Listenable {
     final child => child,
   };
 
+  // A [source] in the tree shows it, or shows another look. One that a later
+  // one covers, as the held view under a context menu's copy of it, waits for
+  // that one to go.
+  void showIn(_GlassZoomSourceState source) {
+    if (!_sources.contains(source)) _sources.add(source);
+    if (state != null && !identical(source, _sources.last)) return;
+    _show(source.widget, source, source);
+  }
+
+  // [source] no longer shows it: the one that came before it does, and where
+  // none is left the look stays as the last one had it.
+  void leave(_GlassZoomSourceState source) {
+    _sources.remove(source);
+    if (!identical(source, state)) return;
+    state = null;
+    if (_sources.lastOrNull case final left?) showIn(left);
+  }
+
+  // A control gave [look] ([giveZoomLook]).
+  void give(GlassZoomSource look, Object by) => _show(look, by, null);
+
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
-  void show(
-    GlassZoomSource look,
-    Object by, {
-    Color? background,
-    _GlassZoomSourceState? state,
-  }) {
+  void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
     final before = picture;
     this
       ..look = look
-      ..background = background
+      ..background = state?.background
       ..state = state;
     if (this.by == by || identical(picture, before)) return;
     this.by = by;
@@ -704,21 +725,9 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
 /// `GlassBarButton.zoomSource`. A build gives it, as a [GlassZoomSource] does.
 @internal
 void giveZoomLook(MotionSource source, Widget look, {required Object by}) =>
-    _shownAs(source).show(GlassZoomSource(source: source, child: look), by);
+    _shownAs(source).give(GlassZoomSource(source: source, child: look), by);
 
 Color? _backgroundOf(MotionSource source) => _zoomSources[source]?.background;
-
-// What the page of the [GlassZoomSource] of [source] scales it by on the
-// screen now, as a page that recedes does; 1 where none shows it.
-double _scaleOf(MotionSource source) {
-  final state = _zoomSources[source]?.state;
-  if (state == null || !state.mounted) return 1;
-  final box = state.context.findRenderObject();
-  if (box == null || !box.attached) return 1;
-  final across = box.getTransformTo(null).getColumn(0);
-  final scale = Offset(across.x, across.y).distance;
-  return scale > 0 ? scale : 1;
-}
 
 /// Whether [source] shows a glass control that is the source itself, as a
 /// `GlassButton` given as one is: a presentation zooming out of [source]
@@ -748,7 +757,7 @@ _GlassBody? _glassBodyOf(
 ) {
   final state = _zoomSources[source]?.state;
   final outer = source.geometry?.rect;
-  if (state == null || !state.mounted || outer == null) return null;
+  if (state == null || outer == null) return null;
   return _glassBodyIn(state._body, outer);
 }
 
@@ -830,7 +839,7 @@ class _SourcePress(final MotionSource source) {
 
   _GlassBody? _look({required bool shown}) {
     final state = _zoomSources[source]?.state;
-    if (state == null || !state.mounted) return null;
+    if (state == null) return null;
     final body = describedUnder(state._body);
     if (body == null) return null;
     if (shown == _shown &&
@@ -1035,6 +1044,9 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   // Keeps the child as the source turns into a button and back.
   final _kept = GlobalKey(debugLabel: 'GlassZoomSource.child');
+
+  // [GlassZoomSource.backgroundColor] as it resolves where this stands.
+  Color? background;
   WidgetStatesController? _states;
   late final List<Interaction> _interactions = [
     TapInteraction(onTap: (_) => _open()),
@@ -1073,6 +1085,19 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   }
 
   @override
+  void didUpdateWidget(GlassZoomSource old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.source, widget.source)) _shownAs(old.source).leave(this);
+  }
+
+  // One moved elsewhere by its key builds again there.
+  @override
+  void deactivate() {
+    _shownAs(widget.source).leave(this);
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _states?.dispose();
     super.dispose();
@@ -1095,15 +1120,11 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   @override
   Widget build(BuildContext context) {
-    _shownAs(widget.source).show(
-      widget,
-      this,
-      background: GlassDynamicColor.maybeResolve(
-        widget.backgroundColor,
-        context,
-      ),
-      state: this,
+    background = GlassDynamicColor.maybeResolve(
+      widget.backgroundColor,
+      context,
     );
+    _shownAs(widget.source).showIn(this);
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,

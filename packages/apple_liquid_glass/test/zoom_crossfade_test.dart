@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -102,6 +103,24 @@ Future<int?> _leastGreen(WidgetTester tester) async {
   }
 }
 
+Future<Color> _pixel(WidgetTester tester, Offset at) async {
+  final strip =
+      tester
+              .renderObject<RenderRepaintBoundary>(find.byKey(_boundary))
+              .debugLayer!
+          as OffsetLayer;
+  final image = await imageNextTask(
+    tester,
+    () => strip.toImage(at & const Size(1, 1)),
+  );
+  try {
+    final (:r, :g, :b, a: _) = (await readPixels(tester, image)).rgbaAt(0, 0);
+    return Color.fromARGB(255, r, g, b);
+  } finally {
+    image.dispose();
+  }
+}
+
 // The least green the container shows from now until the zoom is over.
 Future<int> _watch(WidgetTester tester) async {
   var least = 255;
@@ -183,4 +202,66 @@ void main() {
       expect(find.byKey(_page), findsNothing);
     });
   }
+
+  testWidgets('the page grows on the background of the source that shows the '
+      'look now: of the one below again once the one over it has gone', (
+    tester,
+  ) async {
+    const below = Color(0xFF30B050);
+    const over = Color(0xFF3050D0);
+    GlassTestWindows.iPhone.apply(tester);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(402, 874);
+    final navigator = GlobalKey<NavigatorState>();
+    final source = MotionSource();
+    final covered = ValueNotifier(true);
+    addTearDown(covered.dispose);
+    Widget card(Color background) => GlassZoomSource(
+      source: source,
+      backgroundColor: background,
+      child: SizedBox.fromSize(size: _card),
+    );
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: GlassTestApp(
+          navigatorKey: navigator,
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: covered,
+              builder: (context, covered, _) => Stack(
+                children: [card(below), if (covered) card(over)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<Color> grownOn() async {
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: source,
+            builder: (_) => const SizedBox.expand(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(_step);
+      }
+      final container = tester.layers
+          .whereType<ClipRRectLayer>()
+          .map((layer) => layer.clipRRect!)
+          .single;
+      final color = await _pixel(tester, container.center);
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+      return color;
+    }
+
+    expect(await grownOn(), over);
+    covered.value = false;
+    await tester.settleMotion();
+    expect(await grownOn(), below);
+  });
 }
