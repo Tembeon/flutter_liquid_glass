@@ -14,12 +14,18 @@ final class _ItemInput(final Object id) {
   /// Drives the item's island: a touch on the item lifts its capsule's body.
   final island = GlassIslandController();
 
+  /// Brings up the large content of the item, and of those the finger slides on
+  /// to, on the stage of the band that shows the item.
+  final largeContent = LargeContentPress<Object>();
+
   late final List<Interaction> press = [
+    largeContent,
     PressInteraction(onTap: (_) => onPressed?.call()),
     FollowInteraction(island.press),
   ];
 
   late final List<Interaction> menuSource = [
+    largeContent,
     CommandInteraction(onActivate: (_) => (onPressed ?? menu.open)()),
     FollowInteraction(island.press),
   ];

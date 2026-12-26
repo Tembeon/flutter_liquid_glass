@@ -398,6 +398,13 @@ class const _Band({required final _Bar bar, final double bottom = 0})
 
 class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   final _zones = InputZonesController<Object>();
+  late final _largeContent = LargeContentStage<Object>(
+    this,
+    itemAt: _itemUnder,
+    contentOf: _largeContentOf,
+    onLift: _lift,
+  );
+  Map<Object, _Button> _roster = const {};
 
   _Bar get bar => widget.bar;
 
@@ -411,7 +418,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   void didUpdateWidget(_Band oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.bar, bar)) return;
-    oldWidget.bar.letGo(_zones, leaves: false);
+    oldWidget.bar.letGo(_zones, _largeContent, leaves: false);
     bar.zones = _zones;
     _islands = _islandsOf(bar);
   }
@@ -430,8 +437,9 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
 
   @override
   void dispose() {
-    bar.letGo(_zones);
+    bar.letGo(_zones, _largeContent);
     _zones.dispose();
+    _largeContent.dispose();
     super.dispose();
   }
 
@@ -450,6 +458,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       selected: selected,
     );
     input.zoomFrom(bar, item is GlassBarButton ? item.zoomSource : null);
+    input.largeContent.stage = _largeContent;
     return InputZone<Object>(
       id: id,
       interactions: menu ? input.menuSource : input.press,
@@ -495,6 +504,30 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     GlassBarCustomItem() || GlassBarSearchItem() => null,
   };
 
+  Object? _itemUnder(LargeContentTouch touch) {
+    final box = context.findRenderObject()! as RenderBox;
+    final id = _zones.zoneAt(box.globalToLocal(touch.globalPosition));
+    return id == null || bar.menuShows(id) ? null : id;
+  }
+
+  Widget? _largeContentOf(BuildContext context, Object id) =>
+      switch (_roster[id]) {
+        _Button(:final back?) => LargeContentCard(
+          title: back.labelIn(context),
+          icon: const GlassBackChevron(),
+        ),
+        _Button(item: final GlassBarButton item) => switch (item.icon) {
+          final icon? => LargeContentCard(title: _labelOf(item), icon: icon),
+          null => LargeContentCard.of(item.label, title: _labelOf(item)),
+        },
+        _ => null,
+      };
+
+  void _lift(Object id) {
+    final input = bar.inputOf(id);
+    tellApp(input.onPressed ?? input.menu.open);
+  }
+
   // What the hint of [button] says, or null for no hint.
   static String? _hintOf(_Button button) => switch (button) {
     _Button(:final tooltip?) => tooltip,
@@ -532,8 +565,9 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       final localizations = GlassLocalizations.of(context);
       bar.moreLabel = localizations.moreLabel;
       bar.closeLabel = localizations.closeButtonLabel;
-      final roster = bar.roster();
+      final roster = _roster = bar.roster();
       bar.keepInputs(roster.keys);
+      _largeContent.follow(context);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
         // which also keeps a hidden zone's stale semantics out of a bar
@@ -579,6 +613,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
                 child: const SizedBox.expand(),
               ),
             ),
+          if (_largeContent.isActive) _largeContent.over(null),
           // The bar builds again as another page's slot takes it.
           if (bar.host.painter.value case final page?
               when bar.kind == GlassBarKind.navigation)
@@ -1165,18 +1200,21 @@ class const _BarItem({
         child: ExcludeFocusTraversal(
           child: MenuControlRead(
             controller: bar.inputOf(id).menu,
-            child: GlassMenuAnchor(
-              menuChildren: menu,
-              menuOrder: action.order,
-              semanticLabel: _BandState._labelOf(item!),
-              controller: bar.inputOf(id).menu,
-              scalesOnTouch: false,
-              sourceOf: (overlay) => bar.menuSource(id, overlay),
-              heldSource: zones.sourceOf(id),
-              sourceLook: _capsuleLook(context, id),
-              child: _ItemSource(
-                onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
-                child: glyph,
+            child: LargeContentScope(
+              shows: GlassTextScaleInternal.isAccessibilitySizeAt(context),
+              child: GlassMenuAnchor(
+                menuChildren: menu,
+                menuOrder: action.order,
+                semanticLabel: _BandState._labelOf(item!),
+                controller: bar.inputOf(id).menu,
+                scalesOnTouch: false,
+                sourceOf: (overlay) => bar.menuSource(id, overlay),
+                heldSource: zones.sourceOf(id),
+                sourceLook: _capsuleLook(context, id),
+                child: _ItemSource(
+                  onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
+                  child: glyph,
+                ),
               ),
             ),
           ),
