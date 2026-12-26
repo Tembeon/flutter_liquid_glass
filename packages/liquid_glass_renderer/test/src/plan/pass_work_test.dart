@@ -53,8 +53,8 @@ void main() {
     );
   });
 
-  test('a fill read as rows reads one pair a cell down its column, after a '
-      'pass that reads the rows across', () {
+  test('a fill read as rows reads its cells down their column, after a pass '
+      'that reads the rows across', () {
     final strip = _strip(const CopyLevels(fill: 60));
     expect(strip.fillRows, isTrue);
     final rows = levelPassesWork(
