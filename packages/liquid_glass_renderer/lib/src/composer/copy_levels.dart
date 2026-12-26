@@ -348,9 +348,9 @@ List<LevelPass> levelPassesOf(
   final grid = strip.grid;
   // The tents weigh by whole and half pixels.
   assert(
-    _isWhole(grid) && _isWhole(at),
-    'A copy with levels lies on whole pixels of the grid, not at $grid, and '
-    'of its layer, not at $at.',
+    _isWhole(grid - at) && _isWhole(corner),
+    'Levels lie on whole pixels of their layer, not at $corner, and average '
+    "whole pixels of the screen's grid, not from ${grid - at}.",
   );
   final within = strip.within;
   final rowsAt = corner.dx + strip.rowsAt;

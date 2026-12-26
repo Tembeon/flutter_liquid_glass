@@ -802,19 +802,31 @@ final class LevelStrip {
       (1 + 2 * levelRing) * (k - first) +
       levelRing;
 
-  /// The row, from the copy's top, the strip starts at.
-  double get top => switch (side) {
-    StripSide.below => copy.height,
-    StripSide.above => -rows.toDouble(),
-    StripSide.right || StripSide.left => 0,
-  };
+  // From the copy's top left to the texture's next whole pixel: nothing, but
+  // for a copy coarser than the screen that the edge of its page's ground
+  // ends inside a pixel. [grid] lies as far from a whole one.
+  Offset get _toPixel =>
+      Offset(grid.dx.ceil() - grid.dx, grid.dy.ceil() - grid.dy);
 
-  /// The column, from the copy's left, the strip starts at.
-  double get left => switch (side) {
-    StripSide.right => copy.width,
-    StripSide.left => -columns.toDouble(),
-    StripSide.below || StripSide.above => 0,
-  };
+  /// The row, from the copy's top, the strip starts at: a whole row of the
+  /// texture, whatever pixel of it the copy starts in, as every level's cell
+  /// is one of its pixels.
+  double get top =>
+      _toPixel.dy +
+      switch (side) {
+        StripSide.below => copy.height,
+        StripSide.above => -rows.toDouble(),
+        StripSide.right || StripSide.left => 0,
+      };
+
+  /// The column, from the copy's left, the strip starts at, as [top].
+  double get left =>
+      _toPixel.dx +
+      switch (side) {
+        StripSide.right => copy.width,
+        StripSide.left => -columns.toDouble(),
+        StripSide.below || StripSide.above => 0,
+      };
 
   /// The row, from the copy's top, every level's cells start at, past their
   /// ring.
@@ -891,16 +903,10 @@ final class LevelStrip {
   /// The size of what the copy and its strip take from the copy's top left:
   /// the copy alone, where the strip lies over it or left of it.
   Size get size => switch (side) {
-    StripSide.below => Size(
-      max(copy.width, across.toDouble()),
-      copy.height + rows,
-    ),
-    StripSide.above => Size(max(copy.width, across.toDouble()), copy.height),
-    StripSide.right => Size(
-      copy.width + columns,
-      max(copy.height, rows.toDouble()),
-    ),
-    StripSide.left => Size(copy.width, max(copy.height, rows.toDouble())),
+    StripSide.below => Size(max(copy.width, left + across), top + rows),
+    StripSide.above => Size(max(copy.width, left + across), copy.height),
+    StripSide.right => Size(left + columns, max(copy.height, top + rows)),
+    StripSide.left => Size(copy.width, max(copy.height, top + rows)),
   };
 
   /// The passes that draw the levels: one for the levels up to

@@ -29,12 +29,14 @@ ui.Picture _noise(Size size) {
 
 typedef _Pixels = ({Uint8List bytes, int width});
 
-Future<_Pixels> _drawn(LevelStrip strip) async {
-  final size = strip.size;
-  final passes = CopyLevelPasses.of(strip, Offset.zero)!;
+// The layer of a copy that lies at [origin] of it, with the levels [strip]
+// beside it.
+Future<_Pixels> _drawn(LevelStrip strip, Offset origin) async {
+  final size = strip.size + origin;
+  final passes = CopyLevelPasses.of(strip, origin)!;
   final builder = ui.SceneBuilder();
   passes.push(builder, Offset.zero, size);
-  builder.addPicture(Offset.zero, _noise(strip.copy));
+  builder.addPicture(Offset.zero, _noise(strip.copy + origin));
   passes.pop(builder);
   final scene = builder.build();
   final image = scene.toImageSync(size.width.ceil(), size.height.ceil());
@@ -47,12 +49,13 @@ Future<_Pixels> _drawn(LevelStrip strip) async {
 
 // The weights, by its pixel, of a tent reaching [reach] around [middle] of an
 // axis, each pixel by as much of it as lies from [from] to [to] and, past
-// [first] and [last], added to the pixel there.
+// [first] and [last], added to the pixel there; none where it reaches past
+// an end that lies inside a pixel.
 Map<int, double> _tent(
   double middle,
   double reach, {
-  required int first,
-  required int last,
+  required double first,
+  required double last,
   double from = double.negativeInfinity,
   double to = double.infinity,
 }) {
@@ -61,8 +64,9 @@ Map<int, double> _tent(
     final weight =
         max<double>(1 - (pixel + 0.5 - middle).abs() / reach, 0) *
         clampDouble(min(pixel + 1.0, to) - max(pixel.toDouble(), from), 0, 1);
-    final at = pixel.clamp(first, last);
-    if (weight > 0) weights[at] = (weights[at] ?? 0) + weight;
+    final at = clampDouble(pixel.toDouble(), first, last);
+    if (weight > 0 && at != at.floorToDouble()) return const {};
+    if (weight > 0) weights[at.toInt()] = (weights[at.toInt()] ?? 0) + weight;
   }
   return weights;
 }
@@ -123,7 +127,12 @@ void main() {
         const Rect.fromLTRB(3, 5, 82, 48),
       ),
     ]) {
-      for (final grid in const [Offset.zero, Offset(37, -213)]) {
+      for (final (origin, grid) in const [
+        (Offset.zero, Offset.zero),
+        (Offset.zero, Offset(37, -213)),
+        (Offset(1.5, 0), Offset(5.5, 12)),
+        (Offset(2, 0.5), Offset(38, -213.5)),
+      ]) {
         final strip = LevelStrip(
           levels,
           devicePixelRatio: 1,
@@ -132,19 +141,26 @@ void main() {
           grid: grid,
           band: band,
         );
-        final pixels = (await tester.runAsync(() => _drawn(strip)))!;
+        final corner = origin.translate(strip.left, strip.top);
+        expect(
+          (corner.dx % 1, corner.dy % 1),
+          (0, 0),
+          reason: 'the cells of $name at $origin lie on whole pixels',
+        );
+        final pixels = (await tester.runAsync(() => _drawn(strip, origin)))!;
         final within = strip.band ?? Offset.zero & strip.copy;
-        final top = strip.cellsTop.toInt();
+        final left = corner.dx.toInt();
+        final top = (origin.dy + strip.cellsTop).toInt();
         const source = 1 << coarseSourceLevel;
-        final sourceLeft = strip.columnOf(coarseSourceLevel);
+        final sourceLeft = left + strip.columnOf(coarseSourceLevel);
         final sourceCells = strip.cellsOf(coarseSourceLevel);
 
         var worst = 0.0;
-        // Holds the cells of [stride] from column [left], [reach] of their
+        // Holds the cells of [stride] from column [first], [reach] of their
         // strides either side of each averaged from the copy, or [coarse]
         // from level 2 beside it.
         void hold(
-          int left,
+          int first,
           int across,
           int down,
           int stride,
@@ -153,16 +169,17 @@ void main() {
         }) {
           Map<int, double> weights(int cell, int cells, {required bool x}) {
             final at = x ? grid.dx : grid.dy;
+            final start = x ? origin.dx : origin.dy;
             final (from, to) = x
                 ? (within.left, within.right)
                 : (within.top, within.bottom);
             if (!coarse) {
               final held = cell.clamp(0, cells - 1);
               return _tent(
-                ((at / stride).floor() + held + 0.5) * stride - at,
+                ((at / stride).floor() + held + 0.5) * stride - at + start,
                 (reach * stride).toDouble(),
-                first: from.toInt(),
-                last: to.toInt() - 1,
+                first: start + from,
+                last: start + to - 1,
               );
             }
             final held = strip.covers ? cell : cell.clamp(0, cells - 1);
@@ -172,8 +189,8 @@ void main() {
             return _tent(
               ((at / stride).floor() + held + 0.5) * stride / source - zero,
               reach * stride / source,
-              first: base - levelRing,
-              last: base + last - 1 + levelRing,
+              first: (base - levelRing).toDouble(),
+              last: (base + last - 1 + levelRing).toDouble(),
               from: strip.covers ? (at + from) / source - zero : -1e6,
               to: strip.covers ? (at + to) / source - zero : 1e6,
             );
@@ -183,7 +200,7 @@ void main() {
             for (var x = -levelRing; x < across + levelRing; x++) {
               final off = _off(
                 pixels,
-                left + x,
+                first + x,
                 top + y,
                 weights(x, across, x: true),
                 weights(y, down, x: false),
@@ -196,7 +213,7 @@ void main() {
         for (var k = strip.first; k <= strip.last; k++) {
           final cells = strip.cellsOf(k);
           hold(
-            strip.columnOf(k),
+            left + strip.columnOf(k),
             cells.width.toInt(),
             cells.height.toInt(),
             1 << k,
@@ -210,10 +227,17 @@ void main() {
         ]) {
           if (stride == 0) continue;
           final (across, down) = strip.fillCellsOf(band: isBand);
-          hold(at.dx.toInt(), across, down, stride, levelReach, coarse: true);
+          hold(
+            (origin.dx + at.dx).toInt(),
+            across,
+            down,
+            stride,
+            levelReach,
+            coarse: true,
+          );
         }
         // Half a level of rounding, and once more where the rows round too.
-        expect(worst, lessThan(1), reason: '$name at $grid');
+        expect(worst, lessThan(1), reason: '$name at $origin, $grid');
       }
     }
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
