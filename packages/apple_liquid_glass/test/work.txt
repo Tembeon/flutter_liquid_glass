@@ -22,17 +22,17 @@ GlassSwipeActions swipe settle 2 4 19 23 0 48
 showGlassFullScreen zoom close 115 22 112 68 0 39
 showGlassFullScreen zoom drag 78 22 112 64 0 12
 showGlassFullScreen zoom drag return 63 9 70 64 0 33
-showGlassFullScreen zoom open 360 145 148 68 0 45
+showGlassFullScreen zoom open 365 147 150 68 0 45
 showGlassSheet drag dragging 10 64 68 71 0 30
 showGlassSheet drag rest 0 0 0 59 0 1
 showGlassSheet drag settle 7 66 71 77 0 34
-showGlassSheet liquid close 92 20 104 67 1 47
-showGlassSheet liquid close docked 92 20 89 90 1 50
-showGlassSheet liquid open 388 256 153 67 1 44
+showGlassSheet liquid close 92 22 104 67 1 47
+showGlassSheet liquid close docked 92 22 89 90 1 50
+showGlassSheet liquid open 393 260 153 67 1 44
 showGlassSheet pull dragging 0 0 12 33 0 15
 showGlassSheet pull rest 0 0 0 33 0 1
 showGlassSheet pull settle 0 0 12 33 0 41
-showGlassSheet zoom close 92 6 84 61 0 30
-showGlassSheet zoom open 324 200 159 61 0 38
-showGlassSheet zoom scrub 0 2 32 59 0 12
-showGlassSheet zoom scrub return 0 2 32 59 0 32
+showGlassSheet zoom close 92 8 84 61 0 30
+showGlassSheet zoom open 329 204 161 61 0 38
+showGlassSheet zoom scrub 0 4 32 59 0 12
+showGlassSheet zoom scrub return 0 4 32 59 0 32
