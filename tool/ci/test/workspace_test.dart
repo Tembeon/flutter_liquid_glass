@@ -25,14 +25,20 @@ void main() {
   final everything = {for (final it in _workspace.packages) it.path};
 
   test('the packages, and what depends on them, are the ones melos lists', () {
-    List<Object?> melos(List<String> arguments) => jsonDecode(
-      Process.runSync('melos', [
-            'list',
-            '--json',
-            ...arguments,
-          ], workingDirectory: '../..').stdout
-          as String,
-    ) as List<Object?>;
+    // test_job.sh names the package it tests in MELOS_PACKAGES, and `melos
+    // list` would list that one alone.
+    final environment = {...Platform.environment}..remove('MELOS_PACKAGES');
+    List<Object?> melos(List<String> arguments) {
+      final listed = Process.runSync(
+        'melos',
+        ['list', '--json', ...arguments],
+        workingDirectory: '../..',
+        environment: environment,
+        includeParentEnvironment: false,
+      );
+      return jsonDecode(listed.stdout as String) as List<Object?>;
+    }
+
     String nameOf(Object? listed) =>
         (listed! as Map<String, Object?>)['name']! as String;
 
