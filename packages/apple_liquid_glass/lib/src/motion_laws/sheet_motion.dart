@@ -915,11 +915,20 @@ final class SheetMotion extends Motion
   /// its size: a large sheet stays below its top in every frame, as the page
   /// under it stays in it. Any other change moves it on its own spring, a form
   /// sheet's card included; the first layout puts it in place at once.
+  ///
+  /// [fittedOver] is the height of the keyboard in this frame, where it is what
+  /// the content changed its [SheetLayout.fittedHeight] for, as content that
+  /// folds under the keyboard or pads for it does. The sheet then goes at once
+  /// toward the height it needs over that keyboard, by no more than the content
+  /// changed, and the rest of the way on its spring: content that gives the
+  /// keyboard its room leaves the sheet where it stands. Left null, the change
+  /// of the content moves the sheet on its spring alone.
   void layout(
     double t,
     SheetLayout layout, {
     bool resolve = false,
     bool keyboardSprings = false,
+    double? fittedOver,
   }) {
     final last = _layout;
     if (!resolve &&
@@ -936,6 +945,10 @@ final class SheetMotion extends Motion
     final short = at < 0
         ? 0.0
         : math.max<double>(0, _heights[at] - _height.valueAt(t));
+    final refit = last != null && layout.fittedHeight != last.fittedHeight;
+    if (fittedOver != null && refit && isLaidOut && !isDragging) {
+      _followContent(t, last, layout, fittedOver);
+    }
     _layout = layout;
     _fullScreen = layout.fullScreen;
     _attached = layout.edgeAttached;
@@ -989,7 +1002,7 @@ final class SheetMotion extends Motion
       // Under a finger the detent only takes its place among the new heights:
       // the release tells a change from it.
       index: raised != last.raised || !raised && isDragging ? index : null,
-      keyboardSprings: !resized && keyboardMoved && keyboardSprings,
+      keyboardSprings: !resized && (keyboardMoved || refit) && keyboardSprings,
       atOnce: resized || keyboardMoved && !keyboardSprings,
       least: raised
           ? heights[order.indexOf(
@@ -999,6 +1012,41 @@ final class SheetMotion extends Motion
           : null,
     );
     _holdLook(t, look!);
+  }
+
+  // The content takes its height in [layout] from the keyboard, which stands
+  // [keyboard] tall in this frame: the sheet goes with it toward the height its
+  // detent has over that keyboard, by no more than the content changes the
+  // detent by.
+  void _followContent(
+    double t,
+    SheetLayout last,
+    SheetLayout layout,
+    double keyboard,
+  ) {
+    final detent = _order[_index];
+    double? over(SheetLayout layout, double keyboard) {
+      final resolved = layout.copyWith(keyboard: keyboard).resolve();
+      final at = resolved.order.indexOf(detent);
+      return at < 0 ? null : resolved.heights[at];
+    }
+
+    final was = over(last, 0);
+    final by = over(layout, 0);
+    final needs = over(layout, keyboard);
+    if (was == null || by == null || needs == null) return;
+    final change = by - was;
+    final height = _height.valueAt(t);
+    final moved = (needs - height).clamp(
+      math.min<double>(change, 0),
+      math.max<double>(change, 0),
+    );
+    if (moved == 0) return;
+    _height.setPresentation(
+      t,
+      height + moved,
+      velocity: _height.velocityAt(t),
+    );
   }
 
   /// Replaces the detent [heights], the container [width] and the [fullHeight]

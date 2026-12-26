@@ -252,6 +252,9 @@ class _SheetViewState()
   double _liveKeyboard = 0;
   double _restKeyboard = 0;
   double _keyboardCover = 0;
+  // How far the keyboard went in the frame it last moved in, over the screen or
+  // over the content, whichever is more.
+  ({double at, double by}) _keyboardStep = (at: double.nan, by: 0);
   // This sheet as the presentation it stacks on reads it.
   late final _SheetPresence _presence = _SheetPresence(this);
   // What the sheet dims what lies under it with, alpha included.
@@ -316,7 +319,9 @@ class _SheetViewState()
     super.didChangeDependencies();
     _guide.read(context, jump: true);
     _readDimming();
-    _liveKeyboard = GlassKeyboard.heightOf(context);
+    final live = GlassKeyboard.heightOf(context);
+    _stepKeyboard(live - _liveKeyboard);
+    _liveKeyboard = live;
     _restKeyboard = GlassKeyboard.of(context).restHeight;
     _fingers.arm(context);
     widget.sheet.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
@@ -584,12 +589,33 @@ class _SheetViewState()
     _publish();
   }
 
-  // Unlike the container's, the content's size moves the sheet a frame
-  // later, as its spring publishes.
+  void _stepKeyboard(double by) {
+    if (by == 0) return;
+    final t = _frameTime;
+    final last = _keyboardStep;
+    _keyboardStep = (
+      at: t,
+      by: last.at == t ? math.max(last.by, by.abs()) : by.abs(),
+    );
+  }
+
+  // What the content's height changes by moves the sheet on its spring, but
+  // for as much as the keyboard moved in this frame: content that folds under
+  // it, or pads for it, changes with it, and the sheet too.
   void _fittedHeight(double t, Size size) {
-    if (!mounted || _fitted == size.height) return;
-    _fitted = size.height;
-    _layout(t, widget.sheet.motion.lastLayout?.size);
+    final was = _fitted;
+    final height = size.height;
+    if (!mounted || was == height) return;
+    final container = widget.sheet.motion.lastLayout?.size;
+    final step = _keyboardStep;
+    if (was != null && step.at == _frameTime) {
+      final by = height - was;
+      _fitted = by.abs() <= step.by ? height : was + step.by * by.sign;
+      _layout(t, container, fittedOver: _liveKeyboard);
+    }
+    if (_fitted == height) return;
+    _fitted = height;
+    _layout(t, container);
   }
 
   SheetLayout _layoutOf(
@@ -611,7 +637,12 @@ class _SheetViewState()
     verticalSizeClass: _place.verticalSizeClass,
   );
 
-  bool _layout(double t, Size? size, {bool resolve = false}) {
+  bool _layout(
+    double t,
+    Size? size, {
+    bool resolve = false,
+    double? fittedOver,
+  }) {
     if (size == null) return false;
     final motion = widget.sheet.motion;
     // A form sheet's card has the one detent, its frame.
@@ -663,7 +694,13 @@ class _SheetViewState()
     }
     final shown = _shownOf(resolved.heights, resolved.order);
     layout = layout.copyWith(selected: detents[shown]);
-    motion.layout(t, layout, resolve: resolve, keyboardSprings: _guide.springs);
+    motion.layout(
+      t,
+      layout,
+      resolve: resolve,
+      keyboardSprings: _guide.springs,
+      fittedOver: fittedOver,
+    );
     _laidOut.value = motion.lastLayout;
     // The law keeps its place among the heights, not its detent, when the
     // detents change or one turns inactive or active.
@@ -696,6 +733,9 @@ class _SheetViewState()
   void _publish() {
     final motion = _motion;
     if (motion == null) return;
+    // Read as it is drawn: a motion that is back where [_frames] told it last
+    // by the time the content is laid out is then told again.
+    final _ = _frames.value;
     final size = motion.lastLayout!.size;
     final h = motion.laidHeight;
     final drawn = motion.visibleRect(size.height);
@@ -1009,7 +1049,10 @@ class _SheetViewState()
     final media = MediaQuery.of(context);
     final content = _contentFor();
     final detached = _place.detached;
-    final keyboard = _keyboardCover = _coverOf(widget.sheet.motion);
+    final motion = widget.sheet.motion;
+    final keyboard = _coverOf(motion);
+    _stepKeyboard(keyboard - _keyboardCover);
+    _keyboardCover = keyboard;
     final inner = _sheetMedia(
       media,
       size: switch (detached) {
@@ -1030,7 +1073,7 @@ class _SheetViewState()
           ? EdgeInsets.zero
           : media.viewPadding.copyWith(top: 0),
       keyboard: keyboard,
-      restKeyboard: widget.sheet.motion.keyboardOverAtRest(_restKeyboard),
+      restKeyboard: motion.keyboardOverAtRest(_restKeyboard),
       compactWidth: _stance is FormSheetStance,
       // Most frames move the sheet and leave its content as it is: only the
       // chrome around it paints in them.
@@ -1084,10 +1127,7 @@ class _SheetViewState()
                             minHeight: 0,
                             maxHeight: math.max(
                               0,
-                              detached?.height ??
-                                  constraints.maxHeight -
-                                      media.padding.top -
-                                      media.padding.bottom,
+                              constraints.maxHeight - _place.padding.vertical,
                             ),
                             child: _mayFade(inner),
                           )
