@@ -236,7 +236,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int barred = -99;
   int anchored = 0;
   int movedAt = -9;
-  int overAt = -9;
+  int sheetAskedAt = -9;
   int wheeled = 0;
   int turnedAt = -9;
   int uncut = -1;
@@ -574,10 +574,11 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           cut = true;
         }
         // No hand asks for a sheet and for another over it in the next frame,
-        // one where the other was.
-        if (name == 'over') {
-          if (probe.frame - overAt < 3) uncut = probe.frame + 6;
-          overAt = probe.frame;
+        // one where the other was, nor for a detent and for another before the
+        // sheet has set out.
+        if (const {'over', 'low', 'half', 'medium', 'large'}.contains(name)) {
+          if (probe.frame - sheetAskedAt < 3) uncut = probe.frame + 6;
+          sheetAskedAt = probe.frame;
         }
         if (name == '!hour') wheeled = probe.frame + 120;
         if (name == 'anchor moves') {
