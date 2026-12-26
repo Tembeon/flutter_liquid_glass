@@ -20,6 +20,19 @@ Widget _label(double left, {double opacity = 1}) => Directionality(
   ),
 );
 
+// Named as the glass and the wash of a button.
+class const _RawGlassButton({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class const _PressedFill({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 // Named as what a container draws its leaving islands in.
 class const _Bodies({required final Widget child}) extends StatelessWidget {
   @override
@@ -1996,7 +2009,89 @@ void main() {
     await probe.pump(3);
     expect(probe.takeJumps().map((jump) => jump.value), contains('left'));
   });
+
+  testWidgets('leaves alone a row of draws that slides by its pitch, and names '
+      'the one of them that jumps', (tester) async {
+    Future<Set<String>> way(List<List<double>> course) async => {
+      for (final jump in await run(tester, [
+        for (final row in course) _row(row),
+      ]))
+        jump.value,
+    };
+    expect(
+      await way([
+        for (var i = 0; i < 8; i++)
+          [for (var j = 0; j < 5; j++) i * 40.0 + j * 40],
+      ]),
+      isEmpty,
+    );
+    expect(
+      await way([
+        for (var i = 0; i < 8; i++) [0, 40, if (i < 4) 80 else 230, 400],
+      ]),
+      isNotEmpty,
+    );
+  });
+
+  testWidgets('leaves alone a line pressed flat that goes, and names a whole '
+      'one', (tester) async {
+    Future<Set<String>> goes(double tall) async => {
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 4; i++)
+          Transform.scale(scaleY: tall, child: _label(100)),
+        for (var i = 0; i < 4; i++) const SizedBox(),
+      ]))
+        jump.value,
+    };
+    expect(await goes(0.115), isEmpty);
+    expect(await goes(1), {'vanishes'});
+  });
+
+  testWidgets("leaves alone a button's dim and the wash under a new touch, and "
+      'names another fade of either', (tester) async {
+    Future<Set<String>> fades(
+      Widget Function(Widget child) of,
+      double from,
+      double to,
+    ) async => {
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 8; i++)
+          of(
+            ColoredBox(
+              color: Color.fromRGBO(16, 32, 48, i < 4 ? from : to),
+              child: const SizedBox.square(dimension: 60),
+            ),
+          ),
+      ]))
+        jump.value,
+    };
+    Widget button(Widget child) => _RawGlassButton(child: child);
+    Widget wash(Widget child) => _PressedFill(child: child);
+    expect(await fades(button, 1, 0.8), isEmpty);
+    expect(await fades(button, 0.8, 1), isEmpty);
+    expect(await fades(button, 1, 0.4), {'opacity'});
+    expect(await fades(wash, 1, 0.3), isEmpty);
+    expect(await fades(wash, 0.3, 1), {'opacity'});
+  });
 }
+
+/// A row of boxes, each at its own of [lefts].
+Widget _row(List<double> lefts) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      for (final (i, left) in lefts.indexed)
+        Positioned(
+          key: ValueKey(i),
+          left: left,
+          child: const ColoredBox(
+            color: Color(0xFF102030),
+            child: SizedBox.square(dimension: 30),
+          ),
+        ),
+    ],
+  ),
+);
 
 /// Shows on, once its child is gone, the layer it was drawn in.
 class const _Kept({super.child}) extends SingleChildRenderObjectWidget {
