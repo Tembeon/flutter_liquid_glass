@@ -78,6 +78,9 @@ lists the changes that need a hand.
   `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
   parameter takes a `LiquidShape`.
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
+- **`LiquidGlassCustomSettings` and `LiquidGlassDirectColorModel`** are the
+  types behind `LiquidGlassSettings.custom` and
+  `LiquidGlassColorModel.direct`, with their fields and a `copyWith`.
 - **Fake glass fuses** the shapes of a `LiquidGlassBlendGroup` as full glass
   does, with the neck between them and their tints mixed across it.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
