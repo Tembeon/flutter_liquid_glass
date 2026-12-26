@@ -3,6 +3,7 @@
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
@@ -148,5 +149,20 @@ void main() {
     await probe.tap(_label('Close Light'));
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets("a bench's panel stays in place whatever its level's note says", (
+    tester,
+  ) async {
+    await _open(tester, const SwitchPage());
+    const GlassTestWindow('tall', size: Size(402, 1200)).apply(tester);
+    await tester.settleMotion();
+    double knobs() => tester.getTopLeft(find.text('Try it')).dy;
+    final at = knobs();
+    for (final level in ['Built as Style', 'Built as Parts', 'Built as iOS']) {
+      await tester.tap(_label(level));
+      await tester.settleMotion();
+      expect(knobs(), at, reason: level);
+    }
   });
 }

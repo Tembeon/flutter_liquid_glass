@@ -744,7 +744,17 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
           _level.note,
           (context) => Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: _Secondary(_level.note, size: 14),
+            // As tall for every level: what stands under it stays in place as
+            // another is tapped.
+            child: Stack(
+              children: [
+                for (final level in widget.levels)
+                  Visibility.maintain(
+                    visible: level == _level,
+                    child: _Secondary(level.note, size: 14),
+                  ),
+              ],
+            ),
           ),
         ),
       ],
