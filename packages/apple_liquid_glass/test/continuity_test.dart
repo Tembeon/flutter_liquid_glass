@@ -57,6 +57,8 @@ Widget _islands(ValueNotifier<({bool wide, List<String> ids})> row) =>
       ),
     );
 
+const _green = Color(0x9928B070);
+
 void main() {
   testWidgets("an island's glass follows a layout that shrinks or widens it "
       'by itself to the end of the way', (tester) async {
@@ -266,6 +268,35 @@ void main() {
       ),
       const Size(200, 140),
     );
+  });
+
+  testWidgets('glass loses its tint by and by as its island turns interactive '
+      'in the same change', (tester) async {
+    final open = ValueNotifier(true);
+    addTearDown(open.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: open,
+              builder: (_, open, _) => GlassIsland(
+                id: 'a',
+                interactive: !open,
+                glass: Glass.regular(tint: open ? _green : null),
+                child: const SizedBox(width: 200, height: 60),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    for (final next in [false, true]) {
+      withGlassContainerAnimation(() => open.value = next);
+      await _frames(tester, probe, 60);
+      expect(probe.takeJumps(), isEmpty, reason: '$next');
+    }
   });
 
   for (final union in [null, 'one']) {

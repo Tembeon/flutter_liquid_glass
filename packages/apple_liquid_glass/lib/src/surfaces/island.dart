@@ -5222,6 +5222,7 @@ class _GlassIslandState() extends State<GlassIsland> {
   };
   final _content = _ContentHandle();
   final _contentKey = GlobalKey(debugLabel: 'GlassIsland.content');
+  final _surfaceKey = GlobalKey(debugLabel: 'GlassIsland.surface');
   double _pixelRatio = 1;
   // Whether the MotionLayout item the island draws, between it and its
   // container, is leaving.
@@ -5833,6 +5834,9 @@ class _GlassIslandState() extends State<GlassIsland> {
                 _PlacedContent(frame: _overFrame, child: content),
             ],
           );
+    // The glass keeps its layers, and what it turns from, as the island turns
+    // interactive or no longer is.
+    final keyed = KeyedSubtree(key: _surfaceKey, child: surface);
     return _PaintMark(
       container: container,
       motion: _motion,
@@ -5845,8 +5849,8 @@ class _GlassIslandState() extends State<GlassIsland> {
         child: MotionScope(
           motion: _motion,
           child: widget.interactive
-              ? InputRegion(interactions: _follow, child: surface)
-              : surface,
+              ? InputRegion(interactions: _follow, child: keyed)
+              : keyed,
         ),
       ),
     );
