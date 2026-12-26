@@ -133,6 +133,9 @@ final class _AtlasQuads {
 ///
 /// [gpu.HostBuffer] also fails an emplacement that starts inside a block
 /// and runs past its end, which a variable number of quads does.
+///
+/// It holds as many buffers as the fullest run of passes the GPU had yet to
+/// run took, until some go unused ([dropUnused]).
 final class _GpuScratch {
   static const int _blockBytes = 1 << 17;
   static const int _texelBytes = 16;
@@ -160,13 +163,25 @@ final class _GpuScratch {
     if (!buffer.bytes.overwrite(bytes, destinationOffsetInBytes: offset)) {
       throw StateError('Could not write $length bytes for an atlas pass.');
     }
-    buffer.cursor = (offset + length + alignment - 1) ~/ alignment * alignment;
+    buffer
+      ..cursor = (offset + length + alignment - 1) ~/ alignment * alignment
+      ..writtenFrame = FlutterGpuGeometryRenderer._completedFrames;
     reads.add(buffer);
     return gpu.BufferView(
       buffer.bytes,
       offsetInBytes: offset,
       lengthInBytes: length,
     );
+  }
+
+  /// Drops the buffers no pass still to run reads that were last written in
+  /// [frame] or before.
+  void dropUnused(int frame) {
+    _buffers.removeWhere((buffer) {
+      if (buffer.readers > 0 || buffer.writtenFrame > frame) return false;
+      if (identical(buffer, _current)) _current = null;
+      return true;
+    });
   }
 
   // A buffer of [length] bytes or more that no pass still to run reads,
@@ -201,6 +216,9 @@ final class _ScratchBuffer {
 
   /// The writes into it that a pass still to run reads.
   int readers = 0;
+
+  /// The frame count at the last write into it.
+  int writtenFrame = 0;
 }
 
 /// The scratch buffers the pass being assembled reads.

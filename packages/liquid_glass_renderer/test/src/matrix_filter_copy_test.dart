@@ -60,15 +60,43 @@ Matrix4 _lens(Rect box, Offset focus) =>
       ..scaleByDouble(_zoom, _zoom, 1, 1)
       ..translateByDouble(-focus.dx, -focus.dy, 0, 1);
 
-Widget _scene() => Directionality(
+/// Where a filter stands: in the view's own layer, in a layer of its own that
+/// begins at its box, and in one whose clip cuts the box at its left and top.
+enum _Under { view, boundary, clip }
+
+Widget _placed(_Under under, Rect box, Widget child) => switch (under) {
+  _Under.view => Positioned.fromRect(rect: box, child: child),
+  _Under.boundary => Positioned.fromRect(
+    rect: box,
+    child: RepaintBoundary(child: child),
+  ),
+  _Under.clip => Positioned.fromRect(
+    rect: box,
+    child: ClipRect(
+      clipper: const _Inset(),
+      child: RepaintBoundary(child: child),
+    ),
+  ),
+};
+
+class const _Inset() extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => const Offset(4, 4) & size;
+
+  @override
+  bool shouldReclip(_Inset oldClipper) => false;
+}
+
+Widget _scene(_Under under) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     children: [
       Positioned.fill(child: CustomPaint(painter: _Coded())),
       for (final (:box, :focus) in _loupes)
-        Positioned.fromRect(
-          rect: box,
-          child: LiquidGlassBackdropFilter(
+        _placed(
+          under,
+          box,
+          LiquidGlassBackdropFilter(
             effect: LiquidGlassFilterEffect.image(
               ui.ImageFilter.matrix(_lens(box, focus).storage),
               reach: 60,
@@ -85,10 +113,17 @@ void main() {
 
   tearDown(() => debugLiquidGlassReadsCopies = false);
 
-  for (final copies in [false, true]) {
+  for (final (under, copies) in [
+    for (final under in _Under.values)
+      for (final copies in [false, true]) (under, copies),
+  ]) {
     testWidgets(
       'matrix filters in boxes off the view origin magnify in the '
-      "view's coordinates${copies ? ', drawn from an image' : ''}",
+      "view's coordinates${switch (under) {
+        _Under.view => '',
+        _Under.boundary => ', each in a layer of its own',
+        _Under.clip => ', each in a layer whose clip cuts it',
+      }}${copies ? ', drawn from an image' : ''}",
       (tester) async {
         debugLiquidGlassReadsCopies = copies;
         const dpr = 3.0;
@@ -96,7 +131,7 @@ void main() {
         binding
           ..captureWidth = (_view.width * dpr).round()
           ..captureHeight = (_view.height * dpr).round();
-        await tester.pumpWidget(_scene());
+        await tester.pumpWidget(_scene(under));
         final layers = tester.layers
             .whereType<LiquidGlassBackdropFilterLayer>()
             .toList();
@@ -140,6 +175,79 @@ void main() {
           expect(drawnFrom(outside).dx, closeTo(outside.dx, 2));
           expect(drawnFrom(outside).dy, closeTo(outside.dy, 2));
         }
+      },
+      skip: skipProperGlassTests,
+    );
+  }
+
+  for (final copies in [false, true]) {
+    testWidgets(
+      'a matrix filter shows the glass that lies beside it in what it magnifies'
+      "${copies ? ', drawn from an image' : ''}",
+      (tester) async {
+        debugLiquidGlassReadsCopies = copies;
+        await tester.runAsync(precacheLiquidGlass);
+        const dpr = 2.0;
+        const box = Rect.fromLTWH(110, 40, 80, 60);
+        const glass = Rect.fromLTWH(30, 130, 240, 44);
+        useView(tester, _view * dpr, pixelRatio: dpr);
+        binding
+          ..captureWidth = (_view.width * dpr).round()
+          ..captureHeight = (_view.height * dpr).round();
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Color(0xFF1E8C8C)),
+                ),
+                Positioned.fromRect(
+                  rect: glass,
+                  child: const LiquidGlassLayer(
+                    settings: LiquidGlassSettings.ios27Clear(),
+                    child: LiquidGlass(
+                      shape: LiquidRoundedSuperellipse(radius: 22),
+                      tint: Color(0xFF6B3FA0),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                ),
+                Positioned.fromRect(
+                  rect: box,
+                  child: LiquidGlassBackdropFilter(
+                    effect: LiquidGlassFilterEffect.image(
+                      ui.ImageFilter.matrix(_lens(box, glass.center).storage),
+                      reach: 90,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+        final pixels = await binding.nextFrameBytes(tester);
+        List<int> at(Offset p) {
+          final i =
+              ((p.dy * dpr).floor() * binding.captureWidth +
+                  (p.dx * dpr).floor()) *
+              4;
+          return pixels.sublist(i, i + 3);
+        }
+
+        final page = at(const Offset(10, 10));
+        for (final d in const [Offset.zero, Offset(-30, 12), Offset(30, -12)]) {
+          final shown = at(box.center + d);
+          final source = at(glass.center + d / _zoom);
+          expect(source, isNot(page), reason: 'the glass at $d');
+          for (var i = 0; i < 3; i++) {
+            expect(shown[i], closeTo(source[i], 6), reason: '$shown at $d');
+          }
+        }
+        // Past the glass's edge the page shows, enlarged too.
+        expect(at(box.center + const Offset(0, 28.5)), page);
       },
       skip: skipProperGlassTests,
     );

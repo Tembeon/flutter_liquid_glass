@@ -42,7 +42,9 @@ vec4 frostSixteen(
 // How much of a frost shows a share [t] of the way from where it is gone
 // (0) to where it is whole (1).
 float frostEase(float t) {
-    return t * t * t * (t * (t * kFrostEase.z + kFrostEase.y) + kFrostEase.x);
+    float u = 1.0 - t;
+    return t * t * t *
+        (kFrostEase.x + u * (kFrostEase.y + u * kFrostEase.z));
 }
 
 // How much of a frost shows at [row], between the row where it is whole

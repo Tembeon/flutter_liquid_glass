@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
@@ -27,6 +29,11 @@ final class TilingDrift {
 
   /// The layer-local bounds of the latest atlas's buffer.
   Rect get bounds => _bounds;
+
+  /// Whether the latest atlas leaves out the far end of a layer longer than
+  /// one atlas holds.
+  bool get cut => _cut;
+  bool _cut = false;
 
   /// Forgets the tiling: the layer's geometry is no atlas now.
   void reset() {
@@ -82,33 +89,52 @@ final class TilingDrift {
     } else if (slack > 0) {
       buffer = pixels.bufferOf(bounds, padding + slack / dpr);
     }
-    final (:width, :height) = pixels.pixelsOf(buffer.size);
-    final origin = buffer.topLeft * dpr;
     if (tiling == null) {
+      final origin = buffer.topLeft * dpr;
       final inBuffer = inLast != null && buffer == _bounds
           ? inLast
           : ShapeSet.join([(shapes, -origin)]);
-      tiling = switch (field) {
-        final field? => Tiling.field(
-          BufferField(
-            field,
-            layerToBuffer: (dpr, 0, 0, dpr, -origin.dx, -origin.dy),
+      Tiling tile(Size size) {
+        final (:width, :height) = pixels.pixelsOf(size);
+        return switch (field) {
+          final field? => Tiling.field(
+            BufferField(
+              field,
+              layerToBuffer: (dpr, 0, 0, dpr, -origin.dx, -origin.dy),
+            ),
+            width: width,
+            height: height,
+            reach: reach,
+            shapes: inBuffer,
+            looks: looks,
           ),
-          width: width,
-          height: height,
-          reach: reach,
-          shapes: inBuffer,
-          looks: looks,
-        ),
-        null => Tiling.shapes(
-          inBuffer,
-          width: width,
-          height: height,
-          reach: reach,
-          looks: looks,
-          slack: slack,
-        ),
-      };
+          null => Tiling.shapes(
+            inBuffer,
+            width: width,
+            height: height,
+            reach: reach,
+            looks: looks,
+            slack: slack,
+          ),
+        };
+      }
+
+      final whole = buffer.size;
+      final longest = Tiling.longestSide / dpr;
+      var size = Size(
+        min(whole.width, longest),
+        min(whole.height, longest),
+      );
+      var tiled = tile(size);
+      while (!tiled.fits) {
+        size = size.width > size.height
+            ? Size(pixels.whole(size / 2).width, size.height)
+            : Size(size.width, pixels.whole(size / 2).height);
+        tiled = tile(size);
+      }
+      tiling = tiled;
+      _cut = size != whole;
+      buffer = buffer.topLeft & size;
     }
     _tiling = tiling;
     _bounds = buffer;

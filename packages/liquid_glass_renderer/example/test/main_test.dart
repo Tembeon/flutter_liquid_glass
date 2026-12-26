@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer_example/main.dart';
@@ -29,5 +30,33 @@ void main() {
     expect(tester.getCenter(find.text('Row 0')).dy, lessThan(row.dy - 50));
     expect(find.byType(LiquidGlassLayer), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the short program stands on a white page, not on the black of '
+      'a bare window', (tester) async {
+    await tester.pumpWidget(const GlassExample());
+    final ground = find.ancestor(
+      of: find.byType(ListView),
+      matching: find.byType(ColoredBox),
+    );
+    expect(
+      tester.widgetList<ColoredBox>(ground).map((box) => box.color),
+      contains(const Color(0xFFFFFFFF)),
+    );
+    expect(
+      tester.getRect(ground.first),
+      Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio,
+    );
+  });
+
+  testWidgets('the glass of the short program stays light under its black '
+      'labels in the dark', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const GlassExample());
+    expect(
+      LiquidGlassTheme.of(tester.element(find.text('Glass'))).brightness,
+      Brightness.light,
+    );
   });
 }

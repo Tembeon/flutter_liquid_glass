@@ -136,19 +136,18 @@ vec4 bandColor(highp vec2 fragment) {
     highp float copyScale = 1.0 / fragmentsPerTexel();
     highp vec2 halfTexel = invSize * 0.5;
     highp vec2 copyUV = fragment * invSize * copyScale;
-    vec4 color = texture(
-        uBackgroundTexture,
-        clamp(copyUV, halfTexel * copyScale, vec2(1.0) - halfTexel)
-    );
     // The mask and the fade fall on one ease, with no slope at either end,
     // each down to its floor; the mask narrows the blur by the band's taper
     // and, for a soft band, its fill too.
     float eased = bandEased(fragment.y);
     float mask = mix(uBandFrostFloor, 1.0, eased);
     highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
-    if (uLevelCoarsest > 0.0) {
-        color = levelBlur(uBackgroundTexture, color, copyUV, sigma);
-    }
+    vec4 color = copyBlurAt(
+        uBackgroundTexture,
+        clamp(copyUV, halfTexel * copyScale, vec2(1.0) - halfTexel),
+        copyUV,
+        sigma
+    );
     return bandLined(
         fragment.y,
         bandOver(color, copyUV, eased, mask, sigma)
@@ -732,6 +731,15 @@ GLASS_MAIN {
         // sign.
         highp vec2 sourceOffset = backdropScaleOffset + displacement;
         highp vec2 refractedUV;
+        #if BLUR
+        highp float sigma = blurSigma(
+            signedEdgeDistance,
+            geometryTexel.w
+        ) / uLevelShare;
+        bool blurs = sigma > 0.0 && uLevelCoarsest > 0.0;
+        #else
+        const bool blurs = false;
+        #endif
         if (
             sourceOffset.x == 0.0 &&
             sourceOffset.y == 0.0 &&
@@ -742,36 +750,36 @@ GLASS_MAIN {
             // bilinear (whose fixed-point sub-texel weights are never exactly
             // zero at texel centres).
             refractedUV = (floor(fragCoord) + 0.5) * invUSize;
-            #ifdef IMPELLER_TARGET_OPENGLES
-            // The GLES runtime stages also emit GLSL ES 1.00, which has no
-            // texelFetch. The texel centre is exact under nearest sampling;
-            // bilinear can differ by a few LSB at hard edges.
-            refractColor = texture(uBackgroundTexture, refractedUV);
-            #else
-            refractColor = texelFetch(
-                uBackgroundTexture,
-                ivec2(floor(fragCoord)),
-                0
-            );
-            #endif
+            if (!blurs) {
+                #ifdef IMPELLER_TARGET_OPENGLES
+                // The GLES runtime stages also emit GLSL ES 1.00, which has
+                // no texelFetch. The texel centre is exact under nearest
+                // sampling; bilinear can differ by a few LSB at hard edges.
+                refractColor = texture(uBackgroundTexture, refractedUV);
+                #else
+                refractColor = texelFetch(
+                    uBackgroundTexture,
+                    ivec2(floor(fragCoord)),
+                    0
+                );
+                #endif
+            }
         } else {
             refractedUV = screenUV +
                 mirrorIntoBackdrop(sourceOffset, matteCoord) * invUSize;
-            refractColor = texture(
-                uBackgroundTexture,
-                mirrorBackgroundUV(refractedUV, invUSize)
-            );
+            if (!blurs) {
+                refractColor = texture(
+                    uBackgroundTexture,
+                    mirrorBackgroundUV(refractedUV, invUSize)
+                );
+            }
         }
         copyUV = mirrorBackgroundUV(refractedUV, invUSize);
         #if BLUR
-        highp float sigma = blurSigma(
-            signedEdgeDistance,
-            geometryTexel.w
-        ) / uLevelShare;
-        if (sigma > 0.0 && uLevelCoarsest > 0.0) {
-            refractColor = levelBlur(
+        if (blurs) {
+            refractColor = levelBlurAt(
                 uBackgroundTexture,
-                refractColor,
+                copyUV,
                 copyUV,
                 sigma
             );
@@ -917,10 +925,15 @@ GLASS_MAIN {
     float externalContourAlpha = 0.0;
     #if COLOR_MODELS != COLOR_MODELS_RECIPE
     if (directWeight > 0.0) {
-        vec3 transmittedColor = pow(
-            max(refractColor.rgb, vec3(0.0)),
-            vec3(max(uTransmissionGamma, 0.01))
-        ) * (1.0 - materialTint.a);
+        // Most glass transmits light as it is: three powers less a pixel. One
+        // color picked, not one bent after: that spills 16 bytes on a
+        // Mali-G52 in the variant of any tints.
+        vec3 transmittedColor = uTransmissionGamma != 1.0
+            ? pow(
+                max(refractColor.rgb, vec3(0.0)),
+                vec3(max(uTransmissionGamma, 0.01))
+            ) * (1.0 - materialTint.a)
+            : max(refractColor.rgb, vec3(0.0)) * (1.0 - materialTint.a);
         vec3 baseColor = applySaturation(
             materialTint.rgb * materialTint.a + transmittedColor,
             uSaturation
@@ -1011,22 +1024,21 @@ GLASS_MAIN {
             specularDarkening(refractColor);
     }
     #endif
-    #if GLOW_SLOTS > 0
-    // A glow lights the glass as it is drawn, its dark specular included.
     #if COLOR_MODELS != COLOR_MODELS_DIRECT
     if (specular > 0.0) {
         finalColor *= specularShade(finalColor, specular);
     }
     #endif
-    vec3 premultipliedColor = glowOf(finalColor) * visibleMaterialAlpha;
-    #else
-    vec3 premultipliedColor = finalColor * visibleMaterialAlpha;
-    #if COLOR_MODELS != COLOR_MODELS_DIRECT
-    if (specular > 0.0) {
-        premultipliedColor *= specularShade(finalColor, specular);
-    }
+    #if GLOW_SLOTS > 0
+    // A glow lights the glass as it is drawn, its dark specular included.
+    finalColor = glowOf(finalColor);
     #endif
-    #endif
+    // Light past white, or past a wide backdrop's own color, is lost at a
+    // pixel the glass covers whole. One it covers in part would carry it as
+    // more color than its coverage, which a page under it hides, but not an
+    // opacity the glass is faded by before it meets the page.
+    vec3 premultipliedColor =
+        min(finalColor, max(refractColor.rgb, 1.0)) * visibleMaterialAlpha;
 
     fragColor = vec4(premultipliedColor, alpha);
 #if FROST_BAND

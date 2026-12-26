@@ -5,9 +5,11 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
+import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 
 /// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
 /// lies under the fade.
@@ -22,6 +24,9 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.d
 /// does there; the composer's copies read past it. The seed reads the
 /// backdrop the glass's rig reads ([BackdropRig.keySeed]), so the glass
 /// reads that same backdrop rather than one inside the seed's.
+///
+/// Where the opacity itself starts on its backdrop ([debugSeedsOpacities])
+/// the glass finds it there, and nothing is seeded here.
 @internal
 class OpacityPassSeed {
   final _layer = LayerHandle<OpacitySeedLayer>();
@@ -29,6 +34,8 @@ class OpacityPassSeed {
   // Whether the owner paints inside a fractional opacity pass that a backdrop
   // read needs seeded, also while [suppressed] leaves it unseeded.
   bool _insideOpacityPass = false;
+
+  bool get _seeds => _insideOpacityPass && !_suppressed && !debugSeedsOpacities;
 
   /// Where on the screen, in logical pixels, the pass begins that the
   /// owner's backdrop reads run in: the one the seed opens, also while
@@ -48,7 +55,7 @@ class OpacityPassSeed {
     if (value == _suppressed) return;
     _suppressed = value;
     _layer.layer
-      ?..seeded = _insideOpacityPass && !value
+      ?..seeded = _seeds
       ..holdsClips = !value;
   }
 
@@ -59,56 +66,50 @@ class OpacityPassSeed {
     PaintingContext context,
     Offset offset,
     PaintingContextCallback painter, {
-    required RenderObject owner,
     required BackdropRig rig,
   }) {
     final layer = _layer.layer ??= OpacitySeedLayer(rig)
       ..filter = identityColorFilter;
-    syncOpacityPass(owner);
     context.pushLayer(layer, painter, offset);
   }
 
-  /// Runs from paint and while the frame is planned, before the update pass.
+  /// Runs while the frame is planned, once its layers are together and before
+  /// the update pass.
   ///
-  /// Seeds iff an ancestor between [owner] and the nearest enclosing
-  /// [LiquidGlassRenderObject] or backdrop filter of the app's has fractional
-  /// native opacity and none is fully transparent.
-  void syncOpacityPass(RenderObject owner) {
+  /// Seeds iff a layer between the owner's and the nearest enclosing glass or
+  /// backdrop filter of the app's has a fractional opacity and none is fully
+  /// transparent, whatever pushed it: an opacity widget, a sliver's, or a
+  /// render object's own [PaintingContext.pushOpacity], or a layer of a type
+  /// registered as one that fades ([layerDraws]).
+  ///
+  /// Where the glass reads its backdrop in a pass it does not seed, it has the
+  /// pass begin where [passOriginAt] says it does.
+  void syncOpacityPass(double devicePixelRatio) {
     final layer = _layer.layer;
     if (layer == null) return;
     var fractional = false;
     var blocked = false;
     // Glass nearby shares its path up, and a scroll polls all of it.
     final memo = FrameAncestors.current;
-    List<RenderObject>? opaque;
+    List<Layer>? opaque;
+    // Enclosing glass lies in a seed of its own, a backdrop filter as well.
     for (
-      var ancestor = owner.parent;
-      ancestor != null;
-      ancestor = ancestor.parent
+      var above = layer.parent;
+      above != null && above is! BackdropFilterLayer;
+      above = above.parent
     ) {
-      if (ancestor is LiquidGlassRenderObject ||
-          ancestor is RenderBackdropFilter && ancestor.enabled) {
-        break;
-      }
-      final opacity = switch (ancestor) {
-        RenderOpacity() => ancestor.opacity,
-        RenderAnimatedOpacity() => ancestor.opacity.value,
-        _ => null,
-      };
-      if (opacity != null) {
-        final alpha = ui.Color.getAlphaFromOpacity(opacity);
+      final LayerDraws(:alpha) = layerDraws(above);
+      if (alpha < 255) {
         if (alpha == 0) {
           blocked = true;
           break;
         }
-        if (alpha < 255) {
-          fractional = true;
-          opaque?.clear();
-        }
+        fractional = true;
+        opaque?.clear();
       }
-      if (memo != null && ancestor.isRepaintBoundary) {
-        if (memo.opaqueAbove(ancestor)) break;
-        (opaque ??= []).add(ancestor);
+      if (memo != null && above is OffsetLayer) {
+        if (memo.opaqueAbove(above)) break;
+        (opaque ??= []).add(above);
       }
     }
     if (memo != null && opaque != null && !blocked) {
@@ -116,8 +117,12 @@ class OpacityPassSeed {
     }
     _insideOpacityPass = fractional && !blocked;
     layer
-      ..seeded = _insideOpacityPass && !_suppressed
-      ..holdsClips = !_suppressed;
+      ..seeded = _seeds
+      ..holdsClips = !_suppressed
+      ..passCorner = _suppressed || _insideOpacityPass
+          ? null
+          : passCornerAround(layer, devicePixelRatio)
+      ..pinPass(devicePixelRatio);
   }
 
   /// Releases the retained seed layer.
@@ -155,6 +160,29 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     markNeedsAddToScene();
   }
 
+  /// Where the pass the glass reads its backdrop in has to begin, if in one
+  /// ([passCornerAround]).
+  Offset? get passCorner => _passCorner;
+  Offset? _passCorner;
+  set passCorner(Offset? value) {
+    if (value == _passCorner) return;
+    _passCorner = value;
+    markNeedsAddToScene();
+  }
+
+  final _pin = PassCornerPin();
+
+  /// Has that pass begin there also where a clip inside it cuts off what this
+  /// layer draws ([PassCornerPin]).
+  void pinPass(double devicePixelRatio) =>
+      _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
+
+  @override
+  void detach() {
+    _pin.release();
+    super.detach();
+  }
+
   List<HeldClip> _held = const [];
 
   @override
@@ -171,6 +199,9 @@ class OpacitySeedLayer extends BackdropFilterLayer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
+    if (_passCorner case final corner?) {
+      builder.addPicture(corner, passCornerPicture);
+    }
     final (:pushed, :outermost) = pushHeldClips(builder, _held);
     if (_seeded) {
       rig.keySeed(this);
@@ -187,4 +218,145 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     }
     if (outermost != null) engineLayer = outermost;
   }
+}
+
+/// Whether an opacity over glass starts on a copy of what lies under it
+/// ([SeededOpacityLayer]): on Skia, which the web draws with. On Impeller an
+/// `OpacityPassSeed` or a copy reads past the opacity by itself.
+@internal
+bool debugSeedsOpacities = !FullGlass.shaderFilters;
+
+/// Stands between an [OpacityLayer] that holds glass and its parent, and
+/// draws the opacity in its place.
+///
+/// The web's engine draws an opacity into a pass of its own, which starts
+/// transparent, so glass in it finds nothing to blur: it would show its
+/// surface alone over the sharp page, and its body all at once when the fade
+/// ends. The pass this layer opens starts on a copy of what lies under it,
+/// and keeps the opacity's share of all it holds: the same as an opacity
+/// where what lies under is opaque.
+///
+/// The layer stays while its opacity does, and adds the opacity as it is
+/// where that is whole or nothing in it reads its backdrop.
+@internal
+final class SeededOpacityLayer extends ContainerLayer {
+  SeededOpacityLayer._();
+
+  ui.Picture? _erase;
+  int? _erases;
+
+  /// Has each opacity above [layer] that is part way start on its backdrop.
+  /// Runs between paint and the scene, which a paint above an opacity takes
+  /// this layer out for.
+  static void seedAbove(Layer layer) {
+    for (var above = layer.parent; above != null; above = above.parent) {
+      if (above.runtimeType != OpacityLayer) continue;
+      final fade = above as OpacityLayer;
+      final parent = fade.parent;
+      if (parent == null || parent is SeededOpacityLayer || !_isPart(fade)) {
+        continue;
+      }
+      _standIn(parent, fade);
+    }
+  }
+
+  static bool _isPart(OpacityLayer fade) => switch (fade.alpha) {
+    null || 0 || 255 => false,
+    _ => true,
+  };
+
+  static void _standIn(ContainerLayer parent, OpacityLayer fade) {
+    // A parent only appends, and a layer no handle holds goes as it is
+    // removed.
+    final moved = [
+      for (Layer? at = fade; at != null; at = at.nextSibling)
+        LayerHandle<Layer>(at),
+    ];
+    for (final handle in moved) {
+      handle.layer!.remove();
+    }
+    parent.append(SeededOpacityLayer._()..append(fade));
+    for (final handle in moved.skip(1)) {
+      parent.append(handle.layer!);
+    }
+    for (final handle in moved) {
+      handle.layer = null;
+    }
+  }
+
+  // Whether something under [layer] reads its backdrop, and nothing is a
+  // platform view, which only the engine's own opacity fades.
+  static bool _needsSeed(ContainerLayer layer) {
+    var reads = false;
+    bool walk(ContainerLayer layer) {
+      for (var at = layer.firstChild; at != null; at = at.nextSibling) {
+        if (at is PlatformViewLayer) return false;
+        reads = reads || layerDraws(at).readsBackdrop;
+        if (at is ContainerLayer && !walk(at)) return false;
+      }
+      return true;
+    }
+
+    return walk(layer) && reads;
+  }
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    final fade = firstChild;
+    if (fade is! OpacityLayer || !_isPart(fade) || !_needsSeed(fade)) {
+      _dropErase();
+      addChildrenToScene(builder);
+      return;
+    }
+    final alpha = fade.alpha!;
+    final offset = fade.offset;
+    builder
+      ..pushBackdropFilter(passSeedFilter)
+      ..pushOffset(offset.dx, offset.dy);
+    fade.addChildrenToScene(builder);
+    // Kept until the next one: the web draws the scene's own picture.
+    if (alpha != _erases) {
+      _dropErase();
+      _erase = _recordErase(alpha);
+      _erases = alpha;
+    }
+    builder
+      ..pop()
+      ..addPicture(Offset.zero, _erase!)
+      ..pop();
+  }
+
+  static ui.Picture _recordErase(int alpha) {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawColor(
+      Color.fromARGB(255 - alpha, 0, 0, 0),
+      BlendMode.dstOut,
+    );
+    return recorder.endRecording();
+  }
+
+  void _dropErase() {
+    _erase?.dispose();
+    _erase = null;
+    _erases = null;
+  }
+
+  @override
+  void dispose() {
+    _dropErase();
+    super.dispose();
+  }
+}
+
+/// Whether something under [layer] reads the backdrop: a backdrop filter of
+/// the app's, or glass or a filter of the package's that reads its own.
+@internal
+bool readsBackdropUnder(ContainerLayer layer) {
+  for (var at = layer.firstChild; at != null; at = at.nextSibling) {
+    if (layerDraws(at).readsBackdrop ||
+        at is ContainerLayer && readsBackdropUnder(at)) {
+      return true;
+    }
+  }
+  return false;
 }

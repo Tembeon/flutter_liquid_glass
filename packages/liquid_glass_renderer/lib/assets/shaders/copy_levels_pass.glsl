@@ -217,12 +217,14 @@ void main() {
 #endif
         k = uLevels.z;
         start = fills;
+        // 2^k to the last bit, as copy_levels.glsl reads it.
+        stride = floor(exp2(k) + 0.5);
         for (int i = 0; i < LEVEL_MOST_DEEP; i++) {
-            stride = exp2(k);
             columns = uLevels.x / stride + 1.0 + 2.0 * kLevelRing;
             if (local.x < start + columns || k >= uLevels.w) break;
             start += columns;
             k += 1.0;
+            stride *= 2.0;
         }
     }
     // Cells along each side, their ring aside.

@@ -27,14 +27,14 @@ final class FrameAncestors {
   ClipAbove clipAbove(RenderObject boundary, ClipAbove Function() find) =>
       _clips[boundary] ??= find();
 
-  final Set<RenderObject> _opaqueAbove = Set.identity();
+  final Set<Layer> _opaqueAbove = Set.identity();
 
-  /// Whether no fractional or zero opacity lies strictly above [boundary], up
-  /// to the glass enclosing it.
-  bool opaqueAbove(RenderObject boundary) => _opaqueAbove.contains(boundary);
+  /// Whether no fractional or zero opacity lies strictly above [layer], up to
+  /// the glass enclosing it.
+  bool opaqueAbove(Layer layer) => _opaqueAbove.contains(layer);
 
-  /// Remembers that no such opacity lies above [boundary].
-  void noteOpaqueAbove(RenderObject boundary) => _opaqueAbove.add(boundary);
+  /// Remembers that no such opacity lies above [layer].
+  void noteOpaqueAbove(Layer layer) => _opaqueAbove.add(layer);
 }
 
 /// [node]'s transform to [ancestor], or to the screen in logical pixels when
@@ -145,10 +145,11 @@ Matrix4 layerToScreenNow(Layer layer, double devicePixelRatio) {
   );
 }
 
-/// The transform from [layer]'s coordinates to those of [ancestor], one of
-/// the layers above it, as each layer between them adds itself this frame.
+/// The transform from [layer]'s coordinates to those of [ancestor], [layer]
+/// itself or one of the layers above it, as each layer between them adds itself
+/// this frame.
 @internal
-Matrix4 layerToAncestorNow(Layer layer, ContainerLayer ancestor) {
+Matrix4 layerToAncestorNow(Layer layer, Layer ancestor) {
   final chain = <Layer>[];
   for (Layer? node = layer; node != null; node = node.parent) {
     chain.add(node);

@@ -81,9 +81,7 @@ final class PaintedInkWalk {
       _steps.add(_placeOf(at, above));
       if (!_began) {
         if (_ownPaint(above, _ownPaintOf) == OwnPaint.any) return null;
-        final siblings = _childrenOf(above);
-        final before = siblings.indexOf(at);
-        _collectLast(above, siblings.take(before), Matrix4.identity());
+        _collectLast(above, Matrix4.identity(), before: at);
         if (_unsure) return null;
       }
       if (above.isRepaintBoundary) {
@@ -110,11 +108,33 @@ final class PaintedInkWalk {
     return placed;
   }
 
-  static List<RenderObject> _childrenOf(RenderObject object) {
+  // The children of [parent] from the last back, or from the one painted
+  // before [before] on.
+  //
+  // Flutter's own boxes visit their children as their links have them, and a
+  // walk along the links meets only those near the glass, not the thousand
+  // rows of a long column. What another type visits only visiting it tells.
+  Iterable<RenderObject> _childrenBack(
+    RenderObject parent,
+    RenderObject? before,
+  ) sync* {
+    if (parent is ContainerRenderObjectMixin &&
+        _ownPaint(parent, _ownPaintOf) == OwnPaint.none) {
+      var child = before == null ? parent.lastChild : _linkedBefore(before);
+      while (child != null) {
+        yield child;
+        child = _linkedBefore(child);
+      }
+      return;
+    }
     final children = <RenderObject>[];
-    object.visitChildren(children.add);
-    return children;
+    parent.visitChildren(children.add);
+    if (before != null) children.length = children.indexOf(before);
+    yield* children.reversed;
   }
+
+  static RenderObject? _linkedBefore(RenderObject child) =>
+      (child.parentData! as ContainerParentDataMixin).previousSibling;
 
   static Matrix4 _placeOf(RenderObject child, RenderObject parent) {
     final place = Matrix4.identity();
@@ -123,14 +143,14 @@ final class PaintedInkWalk {
     return place;
   }
 
-  // Reads the [children] of [parent] from the last back, to the one the
-  // picture began after.
+  // Reads the children of [parent] painted before [before], or all of them,
+  // from the last back to the one the picture began after.
   void _collectLast(
     RenderObject parent,
-    Iterable<RenderObject> children,
-    Matrix4 place,
-  ) {
-    for (final child in children.toList().reversed) {
+    Matrix4 place, {
+    RenderObject? before,
+  }) {
+    for (final child in _childrenBack(parent, before)) {
       if (!parent.paintsChild(child)) continue;
       final inner = place.clone();
       parent.applyPaintTransform(child, inner);
@@ -160,7 +180,7 @@ final class PaintedInkWalk {
       }
       _add(place, _boundsOf(object));
     }
-    _collectLast(object, _childrenOf(object), place);
+    _collectLast(object, place);
     _began |= layered;
   }
 
@@ -185,49 +205,73 @@ Map<Layer, RenderObject> boundariesUnder(
   return found;
 }
 
-/// The render objects [paintedPast] reads before it gives up.
-const int _mostInBoundary = 512;
-
-/// What the render objects of [boundary] say it paints past its bounds, which
-/// are the bounds of its pictures, as a rect in its coordinates that holds
-/// all it paints; null where it stays inside them, or holds more than
-/// [_mostInBoundary] that may not.
+/// What the render objects of a repaint boundary say it paints past its bounds,
+/// which are the bounds of its pictures.
 ///
 /// A shadow, a badge hung over a corner or a child moved by a transform
 /// paints there. A painter that draws past its own size does so untold.
 @internal
-Rect? paintedPast(
-  RenderObject boundary,
-  OwnPaint Function(RenderObject object) ownPaintOf,
-) {
-  final canvas = boundary.paintBounds;
-  final held = canvas.inflate(precisionErrorTolerance);
-  var painted = canvas;
-  var read = 0;
-  void visit(RenderObject object, Matrix4 place, Rect? clip) {
-    if (++read > _mostInBoundary || !_isLaidOut(object)) return;
-    if (_ownPaint(object, ownPaintOf) != OwnPaint.none) {
-      final own = MatrixUtils.transformRect(place, _boundsOf(object));
-      final shown = clip == null ? own : own.intersect(clip);
-      if (!shown.isEmpty) painted = painted.expandToInclude(shown);
-    }
-    object.visitChildren((child) {
-      if (read > _mostInBoundary) return;
-      if (child.isRepaintBoundary || !object.paintsChild(child)) return;
-      var shown = clip;
-      if (object.describeApproximatePaintClip(child) case final cut?) {
-        final here = MatrixUtils.transformRect(place, cut);
-        shown = clip == null ? here : here.intersect(clip);
-        if (shown.isEmpty || encloses(held, shown)) return;
+final class PaintedPast {
+  /// Asks what [_boundary] holds.
+  PaintedPast(this._boundary, this._ownPaintOf);
+
+  final RenderObject _boundary;
+  final OwnPaint Function(RenderObject object) _ownPaintOf;
+
+  // The render objects a walk reads before it gives up.
+  static const int _most = 512;
+
+  // The render objects a walk that gave up had read, each after what holds it:
+  // while they stand where they stood, the next walk would give up as well.
+  final _tooMany = <(RenderObject, RenderObject)>[];
+
+  /// A rect in the boundary's coordinates that holds all it paints; null
+  /// where it stays inside its bounds, or holds more than [_most] render
+  /// objects that may not.
+  Rect? read() {
+    if (_holdsTooMany()) return null;
+    final canvas = _boundary.paintBounds;
+    final held = canvas.inflate(precisionErrorTolerance);
+    var painted = canvas;
+    void visit(RenderObject object, Matrix4 place, Rect? clip) {
+      if (!_isLaidOut(object)) return;
+      if (_ownPaint(object, _ownPaintOf) != OwnPaint.none) {
+        final own = MatrixUtils.transformRect(place, _boundsOf(object));
+        final shown = clip == null ? own : own.intersect(clip);
+        if (!shown.isEmpty) painted = painted.expandToInclude(shown);
       }
-      final inner = place.clone();
-      object.applyPaintTransform(child, inner);
-      visit(child, inner, shown);
-    });
+      object.visitChildren((child) {
+        if (_tooMany.length == _most) return;
+        if (child.isRepaintBoundary || !object.paintsChild(child)) return;
+        var shown = clip;
+        if (object.describeApproximatePaintClip(child) case final cut?) {
+          final here = MatrixUtils.transformRect(place, finiteRect(cut));
+          shown = clip == null ? here : here.intersect(clip);
+          if (shown.isEmpty || encloses(held, shown)) return;
+        }
+        _tooMany.add((object, child));
+        final inner = place.clone();
+        object.applyPaintTransform(child, inner);
+        visit(child, inner, shown);
+      });
+    }
+
+    visit(_boundary, Matrix4.identity(), null);
+    if (_tooMany.length == _most) return null;
+    _tooMany.clear();
+    return painted == canvas ? null : painted;
   }
 
-  visit(boundary, Matrix4.identity(), null);
-  return read > _mostInBoundary || painted == canvas ? null : painted;
+  bool _holdsTooMany() {
+    if (_tooMany.isEmpty) return false;
+    for (final (parent, child) in _tooMany) {
+      if (!identical(child.parent, parent) || !parent.paintsChild(child)) {
+        _tooMany.clear();
+        return false;
+      }
+    }
+    return true;
+  }
 }
 
 // What [object] paints of its own: a shape of glass and what follows a live

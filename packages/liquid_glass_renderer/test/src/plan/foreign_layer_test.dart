@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -111,6 +112,9 @@ void main() {
 
     testWidgets('draws the glass inside it, over the backdrop', (tester) async {
       await tester.runAsync(precacheLiquidGlass);
+      // The first frame of a type reads the backdrop under all glass, a case
+      // of its own below: this one starts with the type seen.
+      await _screen(tester, _page(foreign: _box()));
       await _screen(tester, _page(foreign: _glass()));
       final report = await expectGlassBudget(tester, backdropReads: 1);
       expect(report.reads, hasLength(2));
@@ -146,9 +150,73 @@ void main() {
       }
     }, skip: skipProperGlassTests);
   });
+
+  group("a subclass of one of Flutter's layers, which may draw more than its "
+      'fields say,', () {
+    testWidgets('makes glass over what it holds read the backdrop', (
+      tester,
+    ) async {
+      await _screen(tester, _tinted());
+      await expectGlassBudget(tester, backdropReads: 1);
+    }, skip: skipProperGlassTests);
+
+    testWidgets('is copied as it is registered', (tester) async {
+      addTearDown(LiquidGlassUnderlay.unregisterLayer<_TintedTransform>);
+      LiquidGlassUnderlay.registerLayer<_TintedTransform>(
+        (layer) => LiquidGlassUnderlayEffects(transform: layer.transform!),
+      );
+      await _screen(tester, _tinted());
+      await expectGlassBudget(tester, backdropReads: 0);
+    }, skip: skipProperGlassTests);
+  });
+
+  test("Flutter's own layers need no registration", () {
+    final root = ContainerLayer();
+    final own = <ContainerLayer>[
+      ContainerLayer(),
+      OffsetLayer(),
+      TransformLayer(transform: Matrix4.identity()),
+      OpacityLayer(alpha: 100),
+      ImageFilterLayer(),
+      ColorFilterLayer(),
+      ShaderMaskLayer(),
+      ClipRectLayer(clipRect: Rect.zero),
+      ClipRRectLayer(clipRRect: RRect.zero),
+      ClipRSuperellipseLayer(clipRSuperellipse: RSuperellipse.zero),
+      ClipPathLayer(clipPath: Path()),
+      LeaderLayer(link: LayerLink()),
+      FollowerLayer(link: LayerLink()),
+      AnnotatedRegionLayer<int>(1),
+    ]..forEach(root.append);
+    final form = GlassForm()..lower(root, 1, const Rect.fromLTWH(0, 0, 9, 9));
+    expect(form.length, own.length + 1);
+    for (var i = 0; i < form.length; i++) {
+      expect(form.nodeAt(i), isNot(isA<ForeignNode>()));
+    }
+  });
 }
 
-enum _Type { atPaint, firstSeen, atScene }
+Widget _tinted() => _page(
+  foreign: _box(),
+  at: const Offset(30, 690),
+  type: _Type.tinted,
+);
+
+enum _Type { atPaint, firstSeen, atScene, tinted }
+
+// Tints what it holds, which no field of its parent's says.
+class _TintedTransform extends TransformLayer {
+  _TintedTransform() : super(transform: Matrix4.identity());
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    builder.pushColorFilter(
+      const ColorFilter.mode(Color(0xFFFF0000), BlendMode.srcIn),
+    );
+    super.addToScene(builder);
+    builder.pop();
+  }
+}
 
 // Places its children by an offset it holds, as a package's leader does.
 class _AtPaintLayer extends ContainerLayer {
@@ -206,10 +274,18 @@ class _RenderForeign extends RenderProxyBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (type == _Type.tinted) {
+      context.pushLayer(
+        this.layer = (this.layer as _TintedTransform?) ?? _TintedTransform(),
+        super.paint,
+        offset,
+      );
+      return;
+    }
     final layer =
         ((this.layer as _AtPaintLayer?) ??
               switch (type) {
-                _Type.atPaint => _AtPaintLayer(),
+                _Type.atPaint || _Type.tinted => _AtPaintLayer(),
                 _Type.firstSeen => _FirstSeenLayer(),
                 _Type.atScene => _AtSceneLayer(),
               })

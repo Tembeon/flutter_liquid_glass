@@ -27,6 +27,7 @@ final class LiquidGlassPlace {
   const LiquidGlassPlace._({
     required this._place,
     required this._optics,
+    required this._lens,
     required this._defaultAppearance,
     required this._shadows,
     required this._fake,
@@ -35,6 +36,7 @@ final class LiquidGlassPlace {
 
   final DrawnPlace _place;
   final GlassOptics _optics;
+  final GlassOpticsLaw? _lens;
   final GlassAppearance _defaultAppearance;
   final List<ShapeShadow> _shadows;
   final bool _fake;
@@ -50,6 +52,7 @@ final class LiquidGlassPlace {
     return LiquidGlassPlace._(
       place: place,
       optics: scope.settings,
+      lens: scope.lens,
       defaultAppearance: scope.defaultAppearance,
       shadows: scope.shadows,
       fake: scope.fake,
@@ -62,6 +65,7 @@ final class LiquidGlassPlace {
     final settings = _settings;
     return LiquidGlassRenderScope(
       settings: _optics,
+      lens: _lens,
       defaultAppearance: _defaultAppearance,
       shadows: _shadows,
       fake: _fake,
@@ -79,6 +83,7 @@ final class LiquidGlassPlace {
       other is LiquidGlassPlace &&
       other._place == _place &&
       other._optics == _optics &&
+      other._lens == _lens &&
       other._defaultAppearance == _defaultAppearance &&
       listEquals(other._shadows, _shadows) &&
       other._fake == _fake &&
@@ -88,6 +93,7 @@ final class LiquidGlassPlace {
   int get hashCode => Object.hash(
     _place,
     _optics,
+    _lens,
     _defaultAppearance,
     Object.hashAll(_shadows),
     _fake,

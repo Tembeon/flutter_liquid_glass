@@ -44,11 +44,13 @@ enum AtlasTarget {
   final String suffix;
 }
 
-/// What an atlas pass draws: shapes (tile_shapes_fragment.glsl) or a
-/// fused body (tile_field_fragment.glsl).
+/// What an atlas pass draws: shapes (tile_shapes_fragment.glsl), shapes with
+/// paths among them (tile_paths_fragment.glsl) or a fused body
+/// (tile_field_fragment.glsl).
 @internal
 enum AtlasBody {
   shapes('Shapes'),
+  paths('Paths'),
   field('Field');
 
   const AtlasBody(this.suffix);
@@ -79,6 +81,10 @@ final class AtlasShader {
   /// The name of the vertex shader of every atlas pass.
   static const String vertex = 'TileVertex';
 
+  /// The name of the shader that names the backend it was compiled for
+  /// (backend_fragment.glsl), which no pass draws.
+  static const String backend = 'BackendFragment';
+
   /// Every atlas fragment shader: each body with each looks, then with each
   /// target alone.
   static final List<AtlasShader> all = [
@@ -90,10 +96,14 @@ final class AtlasShader {
   ];
 
   /// The geometry shader bundle's manifest,
-  /// liquid_glass_renderer.shaderbundle.json: [vertex], then [all].
+  /// liquid_glass_renderer.shaderbundle.json: [vertex], [backend], then [all].
   static String get bundle {
     final manifest = {
       vertex: {'type': 'vertex', 'file': '${_folder}tile_vertex.glsl'},
+      backend: {
+        'type': 'fragment',
+        'file': '${_folder}backend_fragment.glsl',
+      },
       for (final shader in all)
         shader.name: {'type': 'fragment', 'file': shader.file},
     };

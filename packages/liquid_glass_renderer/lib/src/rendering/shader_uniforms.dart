@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -5,8 +6,16 @@ import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
 /// The float index of the uniform [name] of [shader]'s program.
+///
+/// Asked of the engine once a shader: each `getUniformFloat` searches the
+/// program's uniforms and leaves a slot on the shader, and the next one sweeps
+/// every slot the garbage collector has not taken yet.
 int uniformAt(ui.FragmentShader shader, String name) =>
-    shader.getUniformFloat(name).shaderIndex;
+    (_indices[shader] ??= {})[name] ??= shader
+        .getUniformFloat(name)
+        .shaderIndex;
+
+final _indices = Expando<Map<String, int>>();
 
 /// Writes [floats] into the uniform [name] of [shader].
 void putUniform(ui.FragmentShader shader, String name, List<double> floats) =>
@@ -15,6 +24,13 @@ void putUniform(ui.FragmentShader shader, String name, List<double> floats) =>
 /// Writes [floats] into [shader] from float [at] on, and returns the float
 /// after them.
 int putFloats(ui.FragmentShader shader, int at, List<double> floats) {
+  // A block of lanes is read unboxed.
+  if (floats is Float64List) {
+    for (var i = 0; i < floats.length; i++) {
+      shader.setFloat(at + i, floats[i]);
+    }
+    return at + floats.length;
+  }
   for (var i = 0; i < floats.length; i++) {
     shader.setFloat(at + i, floats[i]);
   }
@@ -64,7 +80,17 @@ int putLanes<L extends UniformLane>(
   int at,
   List<L> lanes,
   Map<L, List<double>> values,
-) => putFloats(shader, at, laneBlock(lanes, values));
+) {
+  assert(values.length == lanes.length, 'every lane of the block, once');
+  var to = at;
+  for (final lane in lanes) {
+    final floats = values[lane]!;
+    assert(floats.length == lane.width, '$lane takes ${lane.width} floats');
+    to = putFloats(shader, to, floats);
+  }
+  // The floats that fill the last vec4 up are 0 in a shader never written.
+  return at + laneBlockFloats(lanes);
+}
 
 /// The quad a shader-filled draw of [local] covers on [canvas]: [local]
 /// grown to whole device pixels, or [local] where the canvas turns it.

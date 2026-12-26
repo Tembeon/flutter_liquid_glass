@@ -15,7 +15,10 @@
 // more than 32 for most glass shaders: the count there is held so that it
 // does not grow unseen, not because it was brought under the limit.
 //
-// Needs `malioc` (Arm Performance Studio) on the path, and skips without it.
+// Needs `malioc` (Arm Performance Studio, on macOS, Linux and Windows) on the
+// path, and skips without it; the nightly run (.github/workflows/full.yaml)
+// downloads it. Version 2026.7 counted what the file holds; another may count
+// otherwise.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';

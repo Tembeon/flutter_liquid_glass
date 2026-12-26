@@ -26,10 +26,9 @@ float glintProfile(float inward, float width) {
 }
 
 float rimGlint(float intensity, vec2 normal, float profile) {
-    float lobe = pow(
-        max(1.0 - lightAxisTangency(normal), 0.0),
-        exp2(2.0 - 4.0 * kGlintWrap)
-    );
+    // Measured on iOS 27: the glint fades linearly with the part of the
+    // normal that lies across the light.
+    float lobe = max(1.0 - lightAxisTangency(normal), 0.0);
     float returnWeight = lightFacing(normal) >= 0.0
         ? 1.0
         : kGlintOppositeStrength;

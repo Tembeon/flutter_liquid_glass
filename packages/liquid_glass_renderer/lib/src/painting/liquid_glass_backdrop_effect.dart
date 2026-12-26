@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
@@ -264,16 +265,10 @@ final _frostFilters = Expando<ui.ImageFilter>('frost filters');
 ui.ImageFilter _frostFilter(LiquidGlassFrostFilterEffect frost) =>
     _frostFilters[frost] ??= () {
       if (!kReleaseMode) GlassWork.filters++;
-      final blur = ui.ImageFilter.blur(
-        sigmaX: frost.sigma,
-        sigmaY: frost.sigma,
+      return frostBackdropFilter(
+        frost.sigma,
+        matrix: frost.colorMatrix,
         tileMode: frost._tileMode,
-      );
-      final matrix = frost.colorMatrix;
-      if (matrix == null) return blur;
-      return ui.ImageFilter.compose(
-        outer: ui.ColorFilter.matrix(matrix),
-        inner: blur,
       );
     }();
 
@@ -283,7 +278,7 @@ ui.ImageFilter _frostFilter(LiquidGlassFrostFilterEffect frost) =>
 ResolvedBackdropFilter? resolveFilterEffect(LiquidGlassFilterEffect effect) =>
     switch (effect) {
       LiquidGlassImageFilterEffect(:final filter, :final reach) => (
-        filter: filter,
+        filter: filter is ui.ColorFilter ? colorBackdropFilter(filter) : filter,
         frost: null,
         color: filter is ui.ColorFilter ? filter : null,
         reach: reach,
@@ -331,7 +326,11 @@ ui.ImageFilter? narrowBackdropFilterOf(
 }) {
   final sigma = band.sigma * share;
   final matrix = band.colorMatrix;
-  if (sigma <= 0) return matrix == null ? null : ui.ColorFilter.matrix(matrix);
+  if (sigma <= 0) {
+    return matrix == null
+        ? null
+        : colorBackdropFilter(ui.ColorFilter.matrix(matrix));
+  }
   return _boundedFrost(sigma, matrix, devicePixelRatio, bounds);
 }
 
@@ -392,7 +391,9 @@ ResolvedBackdropFilter? resolveBackdropEffect(
   )) {
     final frost? => resolveFilterEffect(frost),
     null => (
-      filter: ui.ColorFilter.matrix(band.colorMatrix ?? identityColorMatrix),
+      filter: colorBackdropFilter(
+        ui.ColorFilter.matrix(band.colorMatrix ?? identityColorMatrix),
+      ),
       frost: null,
       color: null,
       reach: 0,
@@ -904,8 +905,18 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
 
   /// The band a layer scaled by [scale] draws: its blur and its fill's
   /// [scale] times as wide.
-  LiquidGlassFrostBand scaledBy(double scale) {
-    if (scale == 1) return this;
+  LiquidGlassFrostBand scaledBy(double scale) =>
+      scale == 1 ? this : _drawnAt(scale: scale, presence: presence);
+
+  /// The band with all of it showing, whatever its
+  /// [LiquidGlassFrostBand.presence].
+  LiquidGlassFrostBand get whole =>
+      presence == 1 ? this : _drawnAt(scale: 1, presence: 1);
+
+  LiquidGlassFrostBand _drawnAt({
+    required double scale,
+    required double presence,
+  }) {
     final fill = LiquidGlassFrostFill(
       sigma: this.fill.sigma * scale,
       lighten: this.fill.lighten,
@@ -951,6 +962,13 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
   /// hard band's holds all across.
   bool get fillFollowsMask => this is LiquidGlassSoftFrostBand;
 
+  /// The amounts of the band's fill, each kept within 0 and 1.
+  ({double lighten, double darken, double cover}) get drawnFill => (
+    lighten: clampDouble(fill.lighten, 0, 1),
+    darken: clampDouble(fill.darken, 0, 1),
+    cover: clampDouble(fill.cover, 0, 1),
+  );
+
   /// How much of its fill the band mixes in where its mask is at [mask].
   double fillAt(double mask) => fillFollowsMask ? clampDouble(mask, 0, 1) : 1;
 
@@ -960,9 +978,10 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
   /// it times the one the difference's sign picks.
   (double, double) fillWeightsAt(double mask) {
     final g = fillAt(mask);
-    final cover = fill.cover * g;
-    double moved(double by) => by * g + cover - by * g * cover;
-    return (moved(fill.lighten), moved(fill.darken));
+    final (:lighten, :darken, :cover) = drawnFill;
+    final covered = cover * g;
+    double moved(double by) => by * g + covered - by * g * covered;
+    return (moved(lighten), moved(darken));
   }
 
   /// The saturation of what lies under the band.

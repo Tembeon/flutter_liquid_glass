@@ -23,7 +23,7 @@ void runIndependentOpacityPaintOrderTests(SubmittedSceneCapture binding) {
     for (final clipped in [false, true]) {
       testWidgets(
         'glass under a fading Opacity draws, from the first frame, the blend '
-        'of opaque glass and the page, and keeps its atlas '
+        'of opaque glass and the page, and keeps its atlas until it is gone '
         '(fake=$fake, clipped=$clipped)',
         (tester) async {
           final oldSize = (binding.captureWidth, binding.captureHeight);
@@ -121,7 +121,10 @@ void runIndependentOpacityPaintOrderTests(SubmittedSceneCapture binding) {
           );
           expect(opaquePixels, isNot(orderedEquals(backgroundPixels)));
           final failures = <String>[];
-          final originalWork = FlutterGpuGeometryRenderer.debugTotalRenderCount;
+          var drawn = FlutterGpuGeometryRenderer.debugTotalRenderCount;
+          // Glass faded out in full is out of the scene and gives its atlas
+          // back; it draws one as it comes back, and keeps it as it fades.
+          var gone = true;
           for (final opacity in [
             254 / 255,
             .99931,
@@ -167,10 +170,12 @@ void runIndependentOpacityPaintOrderTests(SubmittedSceneCapture binding) {
               );
             }
             if (!fake) {
+              if (gone && opacity > 0) drawn++;
+              gone = opacity == 0;
               expect(
                 FlutterGpuGeometryRenderer.debugTotalRenderCount,
-                originalWork,
-                reason: 'Outer fade must reuse its full atlas.',
+                drawn,
+                reason: 'Outer fade must reuse its full atlas, at $opacity.',
               );
             }
           }

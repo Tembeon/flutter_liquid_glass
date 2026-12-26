@@ -2,14 +2,38 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 
-/// One fade of a [LiquidGlassSeededMaskLayer]: its shader, placed at the top
-/// left of its rect, erases what the layer holds inside the rect as far as
+/// One fade of a [LiquidGlassSeededMaskLayer]: its [shader], placed at the top
+/// left of its [rect], erases what the layer holds inside the rect as far as
 /// the shader's alpha reaches, as a [ShaderMaskLayer] in [BlendMode.dstOut]
 /// does.
-typedef LiquidGlassMaskFade = ({Rect rect, Shader shader});
+@immutable
+final class const LiquidGlassMaskFade({
+  /// Where the fade erases, in the layer's coordinates.
+  required final Rect rect,
+
+  /// What it erases, by its alpha.
+  required final Shader shader,
+}) {
+  /// Creates a fade.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidGlassMaskFade &&
+      other.rect == rect &&
+      other.shader == shader;
+
+  @override
+  int get hashCode => Object.hash(rect, shader);
+
+  @override
+  String toString() => 'LiquidGlassMaskFade($rect, $shader)';
+}
 
 /// Fades what it holds by its [fades], and keeps the fill of what reads the
 /// backdrop inside it.
@@ -30,7 +54,8 @@ typedef LiquidGlassMaskFade = ({Rect rect, Shader shader});
 /// inside draws from copies, and draws its masks while copies of what lies
 /// under them serve them all, as copies read past the mask's pass. A copy of
 /// what lies under glass over the layer replays its masks, never its seed.
-/// Without a composer, the layer seeds.
+/// Without a composer, the layer seeds. On the web, where no frame is planned,
+/// it seeds while something inside reads its backdrop.
 ///
 /// The seed's pass takes the place of the masks' passes, and adds a read of
 /// the backdrop under [seedClip] (Measured on a Pixel 6a, under a floating
@@ -89,13 +114,24 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     markNeedsAddToScene();
   }
 
-  bool get _seeds => _seeded && _fades.isNotEmpty;
+  // Whether something inside reads its backdrop, where no plan tells
+  // ([debugReadsApart]).
+  bool _holdsReads = true;
+
+  bool get _seeds => _seeded && _holdsReads && _fades.isNotEmpty;
 
   ui.Picture? _erase;
   List<HeldClip> _held = const [];
 
   @override
   void updateSubtreeNeedsAddToScene() {
+    if (debugReadsApart && _fades.isNotEmpty) {
+      final holds = readsBackdropUnder(this);
+      if (holds != _holdsReads) {
+        _holdsReads = holds;
+        markNeedsAddToScene();
+      }
+    }
     final held = _seeds ? heldClipsAround(this, parent) : const <HeldClip>[];
     if (!listEquals(held, _held)) {
       _held = held;
@@ -130,7 +166,7 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer {
     }
     final (:pushed, :outermost) = pushHeldClips(builder, _held);
     final clip = builder.pushClipRect(_seedClip);
-    builder.pushBackdropFilter(identityColorFilter);
+    builder.pushBackdropFilter(passSeedFilter);
     addChildrenToScene(builder);
     builder
       ..addPicture(Offset.zero, _erase ??= _recordErase())

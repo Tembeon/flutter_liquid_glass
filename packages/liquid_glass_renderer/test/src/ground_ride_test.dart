@@ -353,13 +353,14 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
     double finishedShare = 1,
     ReadForce? force,
     Widget Function(_Look look) page = _plainPage,
+    double devicePixelRatio = _dpr,
     void Function(int frame)? after,
   }) async {
     debugGlassPolicy = PlanPolicy(
       finishedShare: finishedShare,
       forceSource: force == null ? null : (_, _) => force,
     );
-    binding.captureView(tester, _view, devicePixelRatio: _dpr);
+    binding.captureView(tester, _view, devicePixelRatio: devicePixelRatio);
     await tester.pumpWidget(const SizedBox());
     final frames = <Uint8List>[];
     for (final (index, look) in looks.indexed) {
@@ -399,16 +400,29 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
   // Long enough that the smaller glass is finished too.
   final still = List.filled(80, const _Look());
 
-  for (final (on, page) in [
-    ('glass', _plainPage),
-    ('glass over glass', _nestedPage),
-    ('glass of every kind', _kindsPage),
+  // The frames of [still] a reference draws: glass drawn anew in every frame
+  // shows the same from its fifth at rest on, so the last stands for the rest.
+  const restDrawn = 8;
+
+  // Where the look of [index] lies in a reference that drew [restDrawn] frames
+  // of [still] and every look after them.
+  int inReference(int index) => index < restDrawn
+      ? index
+      : max(restDrawn - 1, index - still.length + restDrawn);
+
+  for (final (on, page, dpr) in [
+    ('glass', _plainPage, _dpr),
+    ('glass over glass', _nestedPage, _dpr),
+    ('glass of every kind', _kindsPage, _dpr),
+    // Its copy holds 2 x 2 of the screen's pixels a pixel, which an odd step
+    // takes off the screen's grid.
+    ('glass over a coarser copy', _plainPage, 3.0),
   ]) {
     testWidgets('$on rides along with its page as it was drawn', (
       tester,
     ) async {
       final ride = [
-        for (var i = 1; i <= 12; i++) _Look(x: i * 8.5, y: i * 3),
+        for (var i = 1; i <= 12; i++) _Look(x: i * 17 / dpr, y: i * 6 / dpr),
       ];
       final shaded = <int>[];
       final passes = <int>[];
@@ -416,6 +430,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
         tester,
         [...still, ...ride],
         page: page,
+        devicePixelRatio: dpr,
         after: (_) {
           shaded.add(pixelsOf(LiquidGlassPassKind.glass));
           passes.add(reports.last.passes);
@@ -438,14 +453,16 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
           apartWhenMoved(
             frames[still.length + index],
             frames[still.length - 1],
-            x: (look.x * _dpr).round(),
-            y: (look.y * _dpr).round(),
+            x: (look.x * dpr).round(),
+            y: (look.y * dpr).round(),
           ),
       ];
-      // NEAR: Metal blends an image moved along a level apart.
+      // NEAR: Metal blends an image moved along a level apart, and so does any
+      // host one moved by thirds of a logical pixel.
+      final exact = binding.isFlutterTester && dpr == _dpr;
       expect(
         apart,
-        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 0 : 1)),
+        everyElement(lessThanOrEqualTo(exact ? 0 : 1)),
         reason: '$apart',
       );
     }, skip: skipProperGlassTests);
@@ -470,7 +487,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
         final reference = await drawn(
           tester,
           [
-            for (final look in looks)
+            for (final look in looks.skip(still.length - restDrawn))
               _Look(
                 x: look.x,
                 color: look.color,
@@ -486,7 +503,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
         final frames = await drawn(tester, looks, page: page);
         final apart = [
           for (final (index, frame) in frames.indexed)
-            largestDifference(frame, reference[index]),
+            largestDifference(frame, reference[inReference(index)]),
         ];
         // NEAR: Metal's finished glass, as in finished_glass_test.dart.
         expect(
@@ -522,7 +539,8 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
     final reference = await drawn(
       tester,
       [
-        for (final (index, look) in looks.indexed)
+        for (final (index, look)
+            in looks.skip(still.length - restDrawn).indexed)
           _Look(y: look.y, mark: look.mark, fresh: index),
       ],
       finishedShare: 0,
@@ -531,7 +549,7 @@ void runGroundRideTests(SubmittedSceneCapture binding) {
     );
     final apart = [
       for (final (index, frame) in frames.indexed)
-        largestDifference(frame, reference[index]),
+        largestDifference(frame, reference[inReference(index)]),
     ];
     // NEAR: as glass whose page changes under it, above.
     expect(

@@ -1,12 +1,10 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
-import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
-import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:meta/meta.dart';
 
 /// A clip of a layer above a backdrop read, added again around the read:
@@ -36,18 +34,18 @@ typedef HeldClip = ({
 @internal
 List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   List<HeldClip>? held;
-  for (var above = from; above != null; above = above.parent) {
-    if (opensPass(above)) break;
-    final (clip, behavior) = clipOfLayer(above);
-    if (behavior == Clip.none) continue;
-    final shape = shapeOfLayerClip(clip);
+  var below = layer;
+  for (var above = from; above != null; below = above, above = above.parent) {
+    final draws = layerDraws(above);
+    if (draws.opensPass) break;
+    final shape = draws.shape;
     if (shape == null || shape is RectClip) continue;
-    final toClip = layerToAncestorNow(layer, above);
-    final toLayer = Matrix4.tryInvert(toClip);
+    final toClip = layerToAncestorNow(layer, below);
+    final toLayer = invertPlane(toClip);
     if (toLayer == null) continue;
     (held ??= []).add((
       shape: shape,
-      behavior: behavior,
+      behavior: draws.behavior,
       toClip: toClip,
       toLayer: toLayer,
     ));
@@ -75,17 +73,3 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   }
   return (pushed: pushed, outermost: outermost);
 }
-
-/// Whether [layer] draws its children in a pass of their own.
-@internal
-bool opensPass(ContainerLayer layer) => switch (layer) {
-  OpacityLayer(:final alpha) => alpha != 255,
-  final OpacitySeedLayer seed => seed.seeded,
-  LiquidGlassSeededMaskLayer(:final fades) => fades.isNotEmpty,
-  ImageFilterLayer _ ||
-  ColorFilterLayer _ ||
-  ShaderMaskLayer _ ||
-  BackdropFilterLayer _ => true,
-  LiquidGlassBackdropFilterLayer(:final drawsInOwnPass) => drawsInOwnPass,
-  _ => clipOfLayer(layer).$2 == Clip.antiAliasWithSaveLayer,
-};

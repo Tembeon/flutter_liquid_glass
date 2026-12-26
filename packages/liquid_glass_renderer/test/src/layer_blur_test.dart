@@ -81,7 +81,7 @@ Widget _scene(
                   Positioned.fromRect(
                     rect: const Rect.fromLTWH(60, 100, 140, 80),
                     child: const LiquidGlass(
-                      shape: LiquidRoundedSuperellipse.capsule,
+                      shape: LiquidShape.capsule,
                       child: Center(
                         child: SizedBox.square(
                           dimension: 20,

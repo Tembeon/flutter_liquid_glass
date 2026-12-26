@@ -24,6 +24,8 @@ SiteAsk _ask({
   Object? paints = 'paints',
   Rect? clip = const Rect.fromLTWH(0, 0, 200, 200),
   LiquidGlassBackdropCause? backdropOnly,
+  bool pointwise = false,
+  bool displaces = false,
   int glows = 1,
   List<Rect> parts = const [Rect.fromLTWH(10, 20, 40, 40)],
 }) => SiteAsk(
@@ -45,6 +47,8 @@ SiteAsk _ask({
   paints: paints,
   clip: clip,
   backdropOnly: backdropOnly,
+  pointwise: pointwise,
+  displaces: displaces,
   glows: glows,
   parts: [...parts],
 );
@@ -68,6 +72,8 @@ void main() {
       'paints': _ask(paints: 'other'),
       'clip': _ask(clip: const Rect.fromLTWH(0, 0, 201, 200)),
       'backdropOnly': _ask(backdropOnly: LiquidGlassBackdropCause.turned),
+      'pointwise': _ask(pointwise: true),
+      'displaces': _ask(displaces: true),
       'glows': _ask(glows: 2),
       'parts': _ask(parts: const [Rect.fromLTWH(10, 20, 41, 40)]),
     };

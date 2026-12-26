@@ -345,6 +345,74 @@ void main() {
     expect(layer.debugBackdropFilterLayer, isNull);
   });
 
+  testWidgets('a mirrored shape blurs where it lies over another too', (
+    tester,
+  ) async {
+    Widget glass(LiquidShape shape) => RawGlass(
+      shape: shape,
+      child: const SizedBox(width: 80, height: 60),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: RawGlassLayer(
+            fake: true,
+            settings: settings,
+            defaultAppearance: appearance,
+            child: SizedBox(
+              width: 200,
+              height: 60,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    child: glass(
+                      const LiquidRoundedSuperellipse.vertical(
+                        top: 20,
+                        bottom: 4,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 60,
+                    child: Transform.flip(
+                      flipX: true,
+                      child: glass(const LiquidRoundedRectangle(radius: 16)),
+                    ),
+                  ),
+                  Positioned(
+                    left: 120,
+                    child: Transform.flip(
+                      flipY: true,
+                      child: glass(
+                        const LiquidRoundedSuperellipse.vertical(
+                          top: 30,
+                          bottom: 0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final layer = tester.renderObject<RenderConsolidatedFakeGlassLayer>(
+      find.byType(ConsolidatedFakeGlassLayer).last,
+    );
+    final clip = layer.debugClipPath!;
+    for (var x = 20.0; x < 180; x += 5) {
+      expect(clip.contains(Offset(x, 30)), isTrue, reason: 'at $x');
+    }
+    // Upside down, the last shape has its sharp corners on top.
+    expect(clip.contains(const Offset(199, 1)), isTrue);
+    expect(clip.contains(const Offset(199, 59)), isFalse);
+  });
+
   testWidgets(
     'a shape appearance the shared transfer cannot serve gets its own pass',
     (tester) async {
