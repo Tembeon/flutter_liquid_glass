@@ -106,6 +106,7 @@ class _Draws() extends ClipContext implements PaintingContext {
   }) {
     this.window = window;
     _items = [];
+    _drawnBy.clear();
     scrolled = {};
     _now = _State(
       Matrix4.identity(),
@@ -114,6 +115,7 @@ class _Draws() extends ClipContext implements PaintingContext {
       0,
     );
     if (root != null) paintChild(root, Offset.zero);
+    _items.removeWhere((item) => item.lifted);
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
       final over = _items[i]..order = i;
@@ -186,11 +188,22 @@ class _Draws() extends ClipContext implements PaintingContext {
     return _State(_moved(by), clip, alpha, blur);
   }
 
-  // Paints [boundary] in the layer it has, or draws again what that holds.
+  // Where the draws of each boundary lie among those of the frame.
+  final _drawnBy = <RenderObject, (int, int)>{};
+
+  // Paints [boundary] in the layer it has, or draws again what that holds. One
+  // painted twice in a frame has one layer, which goes where it was last: a
+  // host lifts a child so above those it painted it among.
   void _paintBoundary(RenderObject boundary) {
     final layer = boundary.debugLayer!;
     final keeping = _keeping;
     _keeping = null;
+    if (_drawnBy[boundary] case (final from, final to)) {
+      for (final item in _items.getRange(from, to)) {
+        item.lifted = true;
+      }
+    }
+    final from = _items.length;
     _enter(boundary);
     _within(() => _under(layer), () {
       if (_kept[boundary] case final kept? when kept.isIn(boundary)) {
@@ -208,6 +221,7 @@ class _Draws() extends ClipContext implements PaintingContext {
       kept.keep(boundary);
     });
     _leave(boundary);
+    _drawnBy[boundary] = (from, _items.length);
     _keeping = keeping;
   }
 

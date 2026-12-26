@@ -746,6 +746,10 @@ class _Item({
   _Item? next;
   bool covered = false;
 
+  /// Whether the layer it is drawn in was painted again in its frame, and lies
+  /// where that put it.
+  bool lifted = false;
+
   /// How much of it comes through what lies over all of it.
   double through = 1;
 

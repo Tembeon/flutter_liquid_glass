@@ -150,6 +150,39 @@ void main() {
     }
   });
 
+  testWidgets('reads what a host paints twice to lift it once, where it was '
+      'painted last', (tester) async {
+    Widget at(double left) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        raised: const ValueKey('raised'),
+        layoutBuilder: (context, children) => Stack(children: children),
+        children: [
+          Padding(
+            key: const ValueKey('raised'),
+            padding: EdgeInsets.only(left: left),
+            child: const ColoredBox(
+              color: Color(0xFF102030),
+              child: SizedBox.square(dimension: 40),
+            ),
+          ),
+        ],
+      ),
+    );
+    final probe = GlassContinuityProbe(tester);
+    await tester.pumpWidget(at(100));
+    probe.sample();
+    expect(probe.drawn, hasLength(1));
+    await probe.pump(3);
+    await tester.pumpWidget(at(200), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(3);
+    expect(probe.takeJumps().map((jump) => jump.value).toSet(), {
+      'left',
+      'right',
+    });
+  });
+
   testWidgets('a number that rolls is no jump, and one put elsewhere is', (
     tester,
   ) async {
