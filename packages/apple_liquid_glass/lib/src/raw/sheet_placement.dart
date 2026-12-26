@@ -75,11 +75,14 @@ extension on _SheetPlace {
     FloatingSheetStance(:final frame) || FormSheetStance(:final frame) => frame,
     EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
   };
+}
 
-  // The top corners' radius: the sheet's own, else UIKit's 38.
-  double get topRadius =>
-      cornerRadius ??
-      (detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
+/// The safe area of the window at [context], which a keyboard leaves as it is,
+/// as UIKit's: Flutter takes what the keyboard covers out of the padding, and
+/// the sheet's detents would shift by it as the keyboard comes and goes.
+EdgeInsets _safeAreaOf(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return media.padding.copyWith(bottom: media.bottomPaddingWithoutKeyboard);
 }
 
 /// The place of [sheet] at [context]: with a detent other than the large one
@@ -92,7 +95,7 @@ _SheetPlace _placeOf(
   required double keyboard,
   required bool overDocked,
 }) {
-  final padding = MediaQuery.paddingOf(context);
+  final padding = _safeAreaOf(context);
   final environment = GlassEnvironment.of(context);
   final topOffset = SheetLayout.topOffsetFor(
     phone: environment.formFactor == GlassFormFactor.phone,
@@ -147,7 +150,7 @@ SheetStance _stanceAt(
   Size? formSize,
 }) {
   final window = MediaQuery.sizeOf(context);
-  final padding = MediaQuery.paddingOf(context);
+  final padding = _safeAreaOf(context);
   final environment = GlassEnvironment.of(context);
   if (detented &&
       sizing == GlassSheetSizing.form &&

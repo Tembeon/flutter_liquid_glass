@@ -103,7 +103,8 @@ final class const GlassTabSidebarStyle({
   final Color? indicatorColor,
 
   /// The pill of the selected row while the selection is quiet
-  /// ([GlassTabSidebar.quietSelection]); UIKit's gray by default.
+  /// ([GlassTabSidebar.quietSelection]); [GlassColors.quaternarySystemFill],
+  /// UIKit's gray, by default.
   final Color? quietIndicatorColor,
 
   /// The color of a row's title: the label of [GlassTheme.colorsOf] by
@@ -117,11 +118,11 @@ final class const GlassTabSidebarStyle({
 
   /// The wash over a row under a finger, a pointer or the focus, resolved
   /// with [WidgetState.pressed], [WidgetState.hovered] or
-  /// [WidgetState.focused], as `ButtonStyle.overlayColor` is: UIKit's quiet
-  /// gray by default, which reads on the page's ground, and on the pill of a
-  /// prominent action ([GlassTabBarAction.prominent]) a quarter of the color
-  /// that reads there. A row drawn on a fill of an app's own gives one that
-  /// reads on it.
+  /// [WidgetState.focused], as `ButtonStyle.overlayColor` is: the gray of
+  /// [quietIndicatorColor] by default, which reads on the page's ground, and on
+  /// the pill of a prominent action ([GlassTabBarAction.prominent]) a quarter
+  /// of the color that reads there. A row drawn on a fill of an app's own gives
+  /// one that reads on it.
   final WidgetStateProperty<Color?>? overlayColor,
 
   /// The text style of a row's title: the theme's body style, 17 points,
