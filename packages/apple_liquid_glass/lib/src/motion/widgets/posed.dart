@@ -1,10 +1,13 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/value_motion.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transition.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
@@ -38,6 +41,18 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// is built anew and enters again; for a list's rows give a `MotionLayout` or
 /// a `SliverMotionList` a planner that has them appear
 /// (`LayoutPlanner.appears`).
+///
+/// [onEnd] hears that the child came to rest, for one that leaves the tree once
+/// it has faded out:
+///
+/// ```dart
+/// if (_there)
+///   MotionPosed(
+///     pose: _shown ? MotionPose.identity : const MotionPose(opacity: 0),
+///     onEnd: () => setState(() => _there = _shown),
+///     child: hint,
+///   ),
+/// ```
 ///
 /// Under Reduce Motion the child stands in the new pose at once and only its
 /// opacity changes on the way, so a state the pose shows, such as a chevron
@@ -77,6 +92,13 @@ class const MotionPosed({
   /// rests.
   final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
 
+  /// Called each time [child] has come to rest in [pose], the entrance
+  /// included, at the end of that frame.
+  ///
+  /// A change that another one takes over on the way has no end of its own.
+  /// One that nothing moves on, as inside `withoutAnimation`, ends at once.
+  final VoidCallback? onEnd,
+
   /// The widget below this widget in the tree.
   final Widget? child,
   super.key,
@@ -115,7 +137,8 @@ class const MotionPosed({
           semanticsPolicy,
           defaultValue: MotionSemanticsPolicy.atRest,
         ),
-      );
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onEnd', onEnd));
   }
 }
 
@@ -143,6 +166,10 @@ class const _Pose({
 }
 
 class _PoseState() extends State<_Pose> {
+  // Hears the change under way for the look's onEnd, and nothing at rest.
+  final MotionFollow _way = MotionFollow.widget(following: false)..attach();
+  bool _awaited = false;
+
   @override
   void initState() {
     super.initState();
@@ -150,9 +177,49 @@ class _PoseState() extends State<_Pose> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _way.following = followsMotion(context);
+  }
+
+  @override
   void didUpdateWidget(_Pose oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.look.pose != oldWidget.look.pose) _move();
+    if (widget.look.pose != oldWidget.look.pose) {
+      _move();
+    } else if (oldWidget.look.onEnd == null && !_rests) {
+      _awaitRest();
+    }
+  }
+
+  @override
+  void dispose() {
+    _way.detach();
+    super.dispose();
+  }
+
+  bool get _rests => widget.motion.value.settledAt(widget.motion.clock.now);
+
+  void _awaitRest() {
+    if (widget.look.onEnd == null) return;
+    _awaited = true;
+    _way.hear([(widget.motion.value, _checkRest)]);
+    _checkRest();
+  }
+
+  void _checkRest() {
+    if (!_rests) return;
+    final scheduler = SchedulerBinding.instance;
+    // After the frame: its build may yet send the child on.
+    scheduler.addPostFrameCallback((_) => _tellRest());
+    scheduler.ensureVisualUpdate();
+  }
+
+  void _tellRest() {
+    if (!mounted || !_awaited || !_rests) return;
+    _awaited = false;
+    _way.hear(const []);
+    tellApp(() => widget.look.onEnd?.call());
   }
 
   void _move() {
@@ -170,6 +237,7 @@ class _PoseState() extends State<_Pose> {
       animation: MotionTransaction.layoutAnimation ?? look.animation,
       delay: look.delay + MotionTransaction.layoutWait(motion.clock),
     );
+    _awaitRest();
   }
 
   @override
