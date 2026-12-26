@@ -122,26 +122,48 @@ void main() {
     expect(motion.presence, PresenceStatus.hidden);
   });
 
-  test('what waited for a cross-fade goes once, as a slide where Reduce Motion '
-      'went off meanwhile, and the page can be popped after it', () {
+  test('a pop during a cross-fade waits for its end and cross-fades too though '
+      'Reduce Motion went off meanwhile', () {
     final motion = _pushed(crossFades: true)
-      ..advance(1)
-      ..leave(1)
-      ..advance(1.1)
-      ..open(1.1)
-      ..start(1.1)
-      ..traits = const MotionTraits();
-    for (var t = 1.1; t < 4; t += 1 / 60) {
+      ..advance(0.12)
+      ..traits = const MotionTraits()
+      ..leave(0.12);
+    final same = _pushed(crossFades: true)
+      ..advance(0.12)
+      ..leave(0.12);
+    expect(motion.crossFades, isTrue);
+    for (var t = 0.12; t < 1.2; t += 1 / 60) {
       motion.advance(t);
+      same.advance(t);
+      expect(motion.crossFade, same.crossFade, reason: '$t');
     }
-    expect(motion.progress, moreOrLessEquals(1, epsilon: 1e-3));
-    motion.leave(4);
-    for (var t = 4.0; t < 6; t += 1 / 60) {
-      motion.advance(t);
-    }
-    expect(motion.progress, moreOrLessEquals(0, epsilon: 1e-3));
     expect(motion.presence, PresenceStatus.hidden);
+    expect(motion.crossFades, isFalse);
   });
+
+  test(
+    'what waited for a cross-fade goes once, by a cross-fade too where Reduce '
+    'Motion went off meanwhile, and the page can be popped after it',
+    () {
+      final motion = _pushed(crossFades: true)
+        ..advance(1)
+        ..leave(1)
+        ..advance(1.1)
+        ..open(1.1)
+        ..start(1.1)
+        ..traits = const MotionTraits();
+      for (var t = 1.1; t < 4; t += 1 / 60) {
+        motion.advance(t);
+      }
+      expect(motion.progress, moreOrLessEquals(1, epsilon: 1e-3));
+      motion.leave(4);
+      for (var t = 4.0; t < 6; t += 1 / 60) {
+        motion.advance(t);
+      }
+      expect(motion.progress, moreOrLessEquals(0, epsilon: 1e-3));
+      expect(motion.presence, PresenceStatus.hidden);
+    },
+  );
 
   test('a page put back in its fade-out and popped again in it fades out at '
       'its pace, once', () {

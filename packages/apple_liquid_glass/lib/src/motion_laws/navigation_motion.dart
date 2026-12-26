@@ -469,9 +469,11 @@ final class PageSlideMotion({
   /// Whether a push or pop without a finger cross-fades: under Prefer
   /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits),
   /// and under Reduce Motion with [fadesUnderReduceMotion]. One that a finger
-  /// has or let go of slides on from where it is. Not measured.
+  /// has or let go of slides on from where it is, and one asked for during a
+  /// cross-fade cross-fades as well, once that has ended. Not measured.
   bool get crossFades {
     final t = now;
+    if (_isFadingAt(t)) return true;
     final slides = !_fades && (_held || !_slide.restsAt(t));
     return !slides &&
         (traits.prefersCrossFade ||
@@ -613,23 +615,27 @@ final class PageSlideMotion({
     return true;
   }
 
+  // A cross-fade is not turned around: what comes during it waits for its end,
+  // and what turns back meanwhile lets it run.
+  bool _isFadingAt(double t) => _fades && !_fade.restsAt(t);
+
   void _move(double t, double to) {
-    final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
-    if (crossFades) {
-      // A cross-fade is not turned around: what comes during it waits for
-      // its end, and what turns back meanwhile lets it run.
-      if (_fades && !_fade.restsAt(t)) {
-        _fadeNext = _fade.target == to ? null : to;
-        changed();
-        return;
-      }
-      _fadeNext = null;
-      _fades = true;
-      _fadeTo(t, from, to);
+    if (_isFadingAt(t)) {
+      _fadeNext = _fade.target == to ? null : to;
+      changed();
       return;
     }
+    if (crossFades) return _crossFadeTo(t, to);
+    final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
     if (_fades) _slide.snap(t, from);
     _slideTo(t, from, to);
+  }
+
+  void _crossFadeTo(double t, double to) {
+    final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
+    _fadeNext = null;
+    _fades = true;
+    _fadeTo(t, from, to);
   }
 
   // Another slide took over what this one had of the page: no finger has it.
@@ -725,6 +731,6 @@ final class PageSlideMotion({
 
   @override
   void didAdvance(double t) {
-    if (_fadeNext case final to? when _fade.restsAt(t)) _move(t, to);
+    if (_fadeNext case final to? when _fade.restsAt(t)) _crossFadeTo(t, to);
   }
 }

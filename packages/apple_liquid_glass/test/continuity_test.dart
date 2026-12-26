@@ -1981,6 +1981,46 @@ void main() {
     }
   });
 
+  testWidgets('a page popped in its cross-fade as Reduce Motion goes off fades '
+      'on with its bar', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final reduced = ValueNotifier(true);
+    addTearDown(reduced.dispose);
+    Widget page(String title) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(title)),
+      child: Center(child: Text('$title page')),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        builder: (context, child) => ValueListenableBuilder(
+          valueListenable: reduced,
+          builder: (context, reduced, child) =>
+              MotionTraitsOverride(reduceMotion: reduced, child: child!),
+          child: child,
+        ),
+        home: page('Home'),
+      ),
+    );
+    for (final frames in [4, 14, 24]) {
+      reduced.value = true;
+      final probe = await _atRest(tester);
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page('Photo')),
+        ),
+      );
+      await _frames(tester, probe, frames);
+      reduced.value = false;
+      await _frames(tester, probe, 1);
+      navigator.currentState!.pop();
+      await _frames(tester, probe, 80);
+      expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
+      expect(find.text('Photo page'), findsNothing);
+    }
+  });
+
   testWidgets('under Reduce Motion a page that another fades out over takes no '
       'swipe until it has gone', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
