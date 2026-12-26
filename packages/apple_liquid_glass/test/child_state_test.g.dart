@@ -1623,6 +1623,14 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: _child,
+        largeTitle: heldOther,
+        backButtonTooltip: on ? 'other' : null,
+      ),
+      child: heldOther,
+    ),
     'searchField': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: _child,
@@ -1749,6 +1757,15 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        subtitle: _child,
+        largeTitle: heldOther,
+        backButtonTooltip: on ? 'other' : null,
+      ),
+      child: heldOther,
+    ),
     'searchField': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: heldOther,
@@ -1856,6 +1873,14 @@ final Map<String, Map<String, _Change>> _written = {
         backButtonDisplayMode: on
             ? GlassBackButtonDisplayMode.values.last
             : GlassBackButtonDisplayMode.values.first,
+      ),
+      child: heldOther,
+    ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: _child,
+        backButtonTooltip: on ? 'other' : null,
       ),
       child: heldOther,
     ),
@@ -1974,6 +1999,15 @@ final Map<String, Map<String, _Change>> _written = {
         backButtonDisplayMode: on
             ? GlassBackButtonDisplayMode.values.last
             : GlassBackButtonDisplayMode.values.first,
+      ),
+      child: heldOther,
+    ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        largeSubtitle: _child,
+        backButtonTooltip: on ? 'other' : null,
       ),
       child: heldOther,
     ),
@@ -2110,6 +2144,15 @@ final Map<String, Map<String, _Change>> _written = {
         backButtonDisplayMode: on
             ? GlassBackButtonDisplayMode.values.last
             : GlassBackButtonDisplayMode.values.first,
+        searchField: _child,
+      ),
+      child: heldOther,
+    ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        backButtonTooltip: on ? 'other' : null,
         searchField: _child,
       ),
       child: heldOther,
