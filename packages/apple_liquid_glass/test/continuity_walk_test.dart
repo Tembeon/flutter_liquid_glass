@@ -44,7 +44,7 @@ final _trace = [
 const _walked = {
   'letters dragged to tabs': [1, 403, 82001],
   'letters dragged between lists': [1, 4, 120020],
-  'letters chosen by mouse and keys': [2, 3],
+  'letters chosen by mouse and keys': [2, 3, 91125],
   'submenus under a mouse': [1, 2],
   'an editor and its inspector': [1, 95013],
   'reactions in shapes of their own': [1],

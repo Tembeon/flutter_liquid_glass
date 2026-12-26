@@ -41,10 +41,11 @@ final class LayoutMotion({
   final Map<Object, _Slot> _slots = {};
   bool _laidOut = false;
 
-  // How far from the end of the layout its end is drawn, as the center of a
-  // rect that moves as the items' do, and whether it waits for the next
-  // [layout] to say how it goes there.
-  MotionRect? _end;
+  // How far from the end of the layout its end is drawn, and how far the scroll
+  // over the items stands from where it goes, each as the center of a rect that
+  // moves as theirs do. Held, they wait for the next [layout] to say how they
+  // go there.
+  ({MotionRect drawn, MotionRect scrolled})? _end;
   bool _endHeld = false;
 
   int _dropped = 0;
@@ -387,8 +388,20 @@ final class LayoutMotion({
 
   void _holdEnd(double t, Offset by) {
     advance(t);
-    (_end ??= own(MotionRect(Rect.zero))).shift(Rect.zero, Rect.zero.shift(by));
+    final (:drawn, scrolled: _) = _end ??= (
+      drawn: own(MotionRect(Rect.zero)),
+      scrolled: own(MotionRect(Rect.zero)),
+    );
+    drawn.shift(Rect.zero, Rect.zero.shift(by));
     _endHeld = true;
+  }
+
+  void _aimScroll(double t, Offset by) {
+    advance(t);
+    final scrolled = _end?.scrolled;
+    if (scrolled == null) return;
+    scrolled.shift(Rect.zero, Rect.zero.shift(by));
+    if (!_endHeld) scrolled.aim(t, Rect.zero);
   }
 
   void _endTo(
@@ -400,16 +413,18 @@ final class LayoutMotion({
     final end = _end;
     if (end == null || !_endHeld) return;
     _endHeld = false;
-    if (animation == null) {
-      end.snap(t, Rect.zero);
-      return;
+    for (final lag in [end.drawn, end.scrolled]) {
+      if (animation == null) {
+        lag.snap(t, Rect.zero);
+        continue;
+      }
+      lag.retarget(
+        t,
+        Rect.zero,
+        animation: rectAnimation ?? RectAnimation.all(animation),
+        delay: delay,
+      );
     }
-    end.retarget(
-      t,
-      Rect.zero,
-      animation: rectAnimation ?? RectAnimation.all(animation),
-      delay: delay,
-    );
   }
 
   // Whether the items of the next layout come into an empty one and the
@@ -605,7 +620,14 @@ extension LayoutMotionHosting on LayoutMotion {
   /// host whose length follows its items adds to it.
   Offset get endLag {
     final _ = now;
-    return _end?.valueAt(now).center ?? Offset.zero;
+    return _end?.drawn.valueAt(now).center ?? Offset.zero;
+  }
+
+  /// How far the scroll over the items stands from where it goes, since they
+  /// have become too few for it to stay: their host scrolls back by it.
+  Offset get scrollLag {
+    final _ = now;
+    return _end?.scrolled.valueAt(now).center ?? Offset.zero;
   }
 
   /// The end of the items stands [by] further from where it was drawn at
@@ -618,10 +640,15 @@ extension LayoutMotionHosting on LayoutMotion {
   /// it moves on.
   void aimEnd(double t, Offset by) {
     advance(t);
-    _end
+    _end?.drawn
       ?..shift(Rect.zero, Rect.zero.shift(by))
       ..aim(t, Rect.zero);
   }
+
+  /// The scroll over the items goes [by] further back from where it stands at
+  /// [t], with their end: held as [holdEnd] holds that, or on the springs it
+  /// moves on.
+  void aimScroll(double t, Offset by) => _aimScroll(t, by);
 
   /// Moves every item by [by] at [t], where layout put it and its whole
   /// course with it, as [LayoutMotion.shiftItem] moves one: for a host whose
