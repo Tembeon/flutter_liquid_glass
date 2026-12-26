@@ -194,6 +194,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
               devicePixelRatio: dpr,
             ),
       devicePixelRatio: dpr,
+      keepsOpaque: backdropEffectKeepsOpaque(layer.effect),
       paints: (filter, band, layer.blendMode),
     );
   }
