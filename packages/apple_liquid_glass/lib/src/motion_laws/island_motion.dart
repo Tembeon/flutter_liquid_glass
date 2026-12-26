@@ -851,10 +851,10 @@ final class GlassIslandMotion({
 
   LiquidShape get _drawnShape => turningShape ?? _shape;
 
-  /// The body as it draws now, pressed, or as it leaves once it turned to
-  /// leave ([leave]).
+  /// The body as it draws now, or as it leaves once it turned to leave
+  /// ([leave]), pressed.
   GlassFrame get frame => followed(
-    _left ? _leaving.frame : press.pressing(_partner.reacting(_body)),
+    press.pressing(_left ? _leaving.frame : _partner.reacting(_body)),
   );
 
   // The content of a member of a union as it joins or leaves the union.
@@ -1550,7 +1550,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   /// on its way out, as that body leaves ([takeContentAway]).
   GlassFrame get standingContent {
     final _ = now;
-    if (_left) return _leavingContent;
+    if (_left) return press.pressing(_leavingContent);
     final flown = _flown;
     return press.pressing(
       _content.isIdle
@@ -1659,6 +1659,9 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   GlassIslandAppearance? _matching;
   bool _active = false;
   bool _faded = false;
+  // The press that lifted the island as it turned to leave, which lets go of
+  // the body on its way.
+  GlassPressMotion? _press;
   // The size the body rested at as it turned to leave.
   Size _resting = Size.zero;
   // Where the body was as it turned to leave, and how present.
@@ -1680,6 +1683,11 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// its neighbours while it materializes out.
   GlassFrame get frame {
     final _ = now;
+    final body = _body;
+    return _press?.pressing(body) ?? body;
+  }
+
+  GlassFrame get _body {
     if (!_active) return const GlassFrame(rect: Rect.zero, opacity: 0);
     final t = now;
     final rect = _rect.valueAt(t);
@@ -1733,7 +1741,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// ([contentIn]).
   GlassFrame standingContentIn(Rect stood) {
     final _ = now;
-    final GlassFrame(:rect, :scaleX, :scaleY) = frame;
+    final GlassFrame(:rect, :scaleX, :scaleY) = _body;
     if (!_active || rect == null) return GlassFrame(shape: _shape);
     final away = _from.topLeft + stood.center - rect.center;
     return GlassFrame(
@@ -1753,8 +1761,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// Starts a body of [shape] and [tint], resolved, leaving at [t] from [from]
   /// as [plan] says, on [animation], looking as [appearance] has it, standing
   /// at [from] for [delay] seconds first. The body picks up the [momentum] of
-  /// the island that turned to leave, if any. The body rests at [resting], the
-  /// size of [from] when null.
+  /// the island that turned to leave, if any, and goes home from how a [press]
+  /// lifted it. The body rests at [resting], the size of [from] when null.
   void leave(
     double t, {
     required Rect from,
@@ -1764,12 +1772,19 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
+    GlassPressMotion? press,
     Size? resting,
     double delay = 0,
   }) {
     _shape = shape;
     _tint = tint;
     _faded = false;
+    if (_press case final last?) disown(last);
+    _press = press == null || press.isAtRest
+        ? null
+        : (own(GlassPressMotion(law: press.law))
+            ..size = from.size
+            ..takeOver(t, press));
     _resting = resting ?? from.size;
     _from = from;
     _full = 1;

@@ -1363,6 +1363,95 @@ void main() {
     });
   }
 
+  for (final kept in [false, true]) {
+    for (final beside in [false, true]) {
+      testWidgets('an island that goes as a tap on it still lifts it, '
+          '${beside ? 'into the one beside it' : 'alone'}, leaves from how it '
+          'is lifted${kept ? ', kept by its layout' : ''}', (tester) async {
+        final shown = ValueNotifier(true);
+        addTearDown(shown.dispose);
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: Center(
+              child: GlassContainer(
+                spacing: 16,
+                child: ValueListenableBuilder(
+                  valueListenable: shown,
+                  builder: (_, shown, _) {
+                    final islands = [
+                      for (final id in [if (beside) 'a', if (shown) 'b'])
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const EdgeInsets.all(4),
+                          child: GlassIsland(
+                            id: id,
+                            interactive: true,
+                            child: const SizedBox(
+                              width: 60,
+                              height: 48,
+                              child: Center(child: Text('ab')),
+                            ),
+                          ),
+                        ),
+                    ];
+                    return kept
+                        ? MotionLayout(
+                            layoutBuilder: (_, children) => Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: children,
+                            ),
+                            children: islands,
+                          )
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: islands,
+                          );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        final probe = await _atRest(tester);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('ab').last),
+        );
+        await _frames(tester, probe, 14);
+        await finger.up();
+        // The box the island's glass is drawn over.
+        Rect glass() {
+          final draw = probe.drawn.lastWhere(
+            (draw) =>
+                draw.startsWith('fill (RenderFlatGlass') &&
+                draw.contains(RegExp('opacity (1|0.[5-9])')),
+          );
+          final [left, top, width, height] = [
+            for (final number in RegExp(
+              r'-?[\d.]+',
+            ).allMatches(draw.split('): ').last).take(4))
+              double.parse(number[0]!),
+          ];
+          return Rect.fromLTWH(left, top, width, height);
+        }
+
+        await _frames(tester, probe, 3);
+        final before = glass();
+        await _frames(tester, probe, 1);
+        final last = glass();
+        shown.value = false;
+        await _frames(tester, probe, 1);
+        final now = glass();
+        expect(last.width, greaterThan(64));
+        expect(
+          (now.width - last.width).abs(),
+          lessThan(0.5 + 1.5 * (last.width - before.width).abs()),
+        );
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
+  }
+
   testWidgets('an island a union is left to keeps the swell of its body', (
     tester,
   ) async {

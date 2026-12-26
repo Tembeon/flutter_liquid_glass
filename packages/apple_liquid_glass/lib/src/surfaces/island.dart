@@ -4174,6 +4174,7 @@ class _GlassContainerState()
           appearance: appearance,
           tint: departure.tint,
           momentum: momentum,
+          press: island?._motion.press,
           delay: change.wait,
         );
       contentsBeside(departure, plan);
