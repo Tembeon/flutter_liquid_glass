@@ -398,7 +398,7 @@ final class _CardStack(final MenuMotion _motion) {
   // [center] down the menu's content.
   Rect _fromRow(MenuTarget source, double center) => Rect.fromCenter(
     center: Offset(_motion.menuWidth / 2, center),
-    width: _tuning.cardStartWidth,
+    width: math.max(0, _motion.menuWidth - 2 * _tuning.cardStartInset),
     height: source.rect.height,
   );
 
