@@ -14,12 +14,11 @@ import 'package:flutter/widgets.dart';
 /// UIKit: `UILargeContentViewerInteraction`. SwiftUI:
 /// `accessibilityShowsLargeContentViewer(_:)`. Flutter: no equivalent.
 ///
-/// The buttons of a `GlassNavigationBar` and a `GlassToolbar`, the tabs of a
-/// `GlassTabBar` with the circle beside them, and the segments of a
-/// `GlassSegmentedControl` keep their size at every text size, as on iOS, and
-/// show it by themselves: wrap a control of the app's own that does not grow
-/// either, such as one in a `GlassBarCustomItem` or beside the tabs
-/// (`GlassTabBarCustomTrailing`).
+/// The tabs of a `GlassTabBar` with the circle beside them, the segments of a
+/// `GlassSegmentedControl` and the buttons of a `GlassNavigationBar` and a
+/// `GlassToolbar` do so by themselves, as on iOS, where they stay small at
+/// every text size: wrap a control of the app's own that does too, such as one
+/// in a `GlassBarCustomItem` or beside the tabs (`GlassTabBarCustomTrailing`).
 ///
 /// ```dart
 /// GlassBarCustomItem(

@@ -1987,6 +1987,9 @@ const Map<String, String> nonInteractive = {
   'GlassToaster':
       'shows toasts over the app, which keeps its input; toast_test holds '
       'them',
+  'GlassLargeContentViewer':
+      'a card that shows large what a held child says; the child keeps its '
+      'touch, its focus and its node',
   'GlassTooltip':
       "a mouse's hint around a child that keeps its input; it takes no "
       'focus and no click',

@@ -869,6 +869,13 @@ final Map<String, Map<String, _Change>> _written = {
       data: on ? const MediaQueryData() : null,
     ),
   },
+  'GlassLargeContentViewer, child': {
+    'title': ({required on}) => GlassLargeContentViewer(
+      child: _child,
+      title: on ? 'other' : null,
+      icon: heldOther,
+    ),
+  },
   'GlassListBackground, child': {
     'color': ({required on}) => on
         ? GlassListBackground(

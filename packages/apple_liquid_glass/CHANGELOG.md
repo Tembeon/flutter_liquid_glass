@@ -263,6 +263,12 @@ Windows and Linux, with fake glass on the web.
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
   does so for a region of a tooltip of yours. A navigation bar's back button has
   its hint from `GlassNavigationBar.backButtonTooltip`.
+- At the accessibility text sizes a finger that rests on a tab, a segment or a
+  button of a bar brings it up large in the middle of the window, as iOS's large
+  content viewer does, and slides on to the next. `GlassLargeContentViewer` does
+  so for a control of yours that does not grow with the text, and
+  `RawGlassSelector.largeContentBuilder` for the items of a selector. A hold
+  opens a bar button's menu a second later then.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.

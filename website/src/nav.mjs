@@ -46,7 +46,7 @@ export const topics = [
           { slug: 'guide/typography', title: 'Typography', api: ['apple:foundation/typography.dart', 'apple:foundation/label_text.dart'] },
           { slug: 'guide/traits', title: 'Traits', api: ['apple:foundation/traits.dart'] },
           { slug: 'guide/environment', title: 'Windows and size classes', api: ['apple:foundation/environment.dart', 'apple:foundation/media.dart', 'apple:foundation/keyboard.dart', 'apple:raw/keyboard_guide.dart'] },
-          { slug: 'guide/accessibility', title: 'Accessibility' },
+          { slug: 'guide/accessibility', title: 'Accessibility', api: ['apple:widgets/presentations/large_content.dart'] },
           { slug: 'guide/localization', title: 'Localization', api: ['apple:foundation/localizations.dart'] },
           { slug: 'guide/performance', title: 'Keeping it fast' },
         ],
