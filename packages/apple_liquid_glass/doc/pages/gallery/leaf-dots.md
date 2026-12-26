@@ -78,7 +78,7 @@ class const LeafDots({
 
 class _LeafPainter(final GlassPageControlDetails details, final Color color)
     extends CustomPainter {
-  this : super(repaint: details.pose);
+  this : super(repaint: details.pose.inFrame);
 
   static final _leaf = Path()
     ..moveTo(0, 1)

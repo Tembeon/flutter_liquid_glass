@@ -549,7 +549,7 @@ The other parts have a builder in the style too, and a stock widget each to keep
 
 A label of your own still opens its picker, which grows out of whatever you draw:
 
-*Recording: A departure card with the date set as a large day number over its month. A tap opens the calendar out of it, and picking another day changes the number.*
+*Recording: The date set as a large day number over its month. A tap opens the calendar out of it, and picking another day changes the number.*
 
 ```dart
 static Widget _label(

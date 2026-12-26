@@ -213,7 +213,7 @@ stays on the glass while it moves, scales and stretches:
 
 ```dart
 class Seam(final ValueListenable<GlassFrame> frame) extends CustomPainter {
-  this : super(repaint: frame);
+  this : super(repaint: frame.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

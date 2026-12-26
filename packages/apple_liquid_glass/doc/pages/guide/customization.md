@@ -122,7 +122,7 @@ Widget build(BuildContext context) => RawGlassSelector(
 
 The raw one under a finger. Its lens is still the stock lens, in amber:
 
-*Recording: Three small photos in a row, each in another look. A finger taps the second, drags the amber frame to the third and taps the first. The large photo above changes with it.*
+*Recording: Three small photos in a row, each in another look. A finger taps the second, drags its frame, clear glass while it is held, to the third and taps the first. The large photo above changes with it.*
 
 ```dart
 Widget build(BuildContext context) => RawGlassSelector(

@@ -136,6 +136,8 @@ build per frame:
 - A `CustomPainter` with `repaint: value` paints it. Put a `RepaintBoundary` around the
   `CustomPaint`, so that only it paints again. A painter reads values and never sets them. A debug
   build throws when one does, as soon as something like a `MotionTransition` has been on the screen.
+  Where a layout moves the value, as it does a lens or a thumb, pass `value.inFrame`
+  ([why](#paint-what-the-layout-made-of-a-value)).
 - `asAnimation` makes an `Animation<double>` of a value of doubles, for `FadeTransition` and the
   like. Its status is `forward` while the value moves, in either direction, and `completed` at rest.
 
@@ -392,9 +394,33 @@ moves in that frame, and
 places its children itself. All three are kept for that one frame, and only while a `MotionLayout` or
 another `MotionResolveHost` is on the screen; without one `layoutValue` answers the default.
 
-A render object that paints a value should listen with `addRenderListener` in place of
-`addListener`. It then also hears a change made after layout, in time for the same frame's paint.
-`RenderListening` adds the method to every `Listenable`; `RenderListenable` is what a value is.
+## Paint what the layout made of a value
+
+Some values change after layout: the lens of a tab bar whose window has turned, the frame of a child
+that a `MotionLayout` moved. A painter given such a value as its `repaint` hears of it in the next frame
+and shows the old one until then. Give it the value's `inFrame`:
+
+```dart
+class LensRing(final ValueListenable<GlassFrame> lens) extends CustomPainter {
+  this : super(repaint: lens.inFrame);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    lens.value.rect ?? Rect.zero,
+    Paint()
+      ..color = const Color(0xFFFF9500)
+      ..style = PaintingStyle.stroke,
+  );
+
+  @override
+  bool shouldRepaint(LensRing oldDelegate) => lens != oldDelegate.lens;
+}
+```
+
+The `reclip` of a clipper and the `relayout` of a layout delegate take it too. For several values, merge
+the `inFrame` of each: `Listenable.merge([thumb.inFrame, progress.inFrame])`. A render object of your own
+listens with `addRenderListener` in place of `addListener`. `RenderListening` adds both to every
+`Listenable`, and one that is no motion stays as it is.
 
 ## Reference
 

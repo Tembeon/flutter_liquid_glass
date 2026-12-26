@@ -92,7 +92,7 @@ class SproutPainter([final GlassRefreshDetails? details])
     : super(
         repaint: details == null
             ? null
-            : Listenable.merge([details.reveal, details.spin]),
+            : Listenable.merge([details.reveal.inFrame, details.spin.inFrame]),
       );
 
   static const _stem = Color(0xFF3E9B4F);

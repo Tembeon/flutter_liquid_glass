@@ -108,7 +108,7 @@ class const LampSwitch({
 
 class _Halo(final MotionSelection<double> progress, final Color color)
     extends CustomPainter {
-  this : super(repaint: progress);
+  this : super(repaint: progress.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

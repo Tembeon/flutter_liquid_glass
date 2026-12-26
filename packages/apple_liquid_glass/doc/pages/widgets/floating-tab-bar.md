@@ -8,7 +8,7 @@ names: GlassFloatingTabBar
 
 Floats a tab bar over pages your app keeps itself, such as a page view or a router's shell. It also floats a bar you built.
 
-*Recording: Swipes turn full-screen photos of four places and the lens of the tab bar follows. A tap on the first tab runs back to the first place.*
+*Recording: Swipes turn full-screen photos of places and the lens of the tab bar follows. A tap on the first tab runs back to the first place.*
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';

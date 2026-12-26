@@ -126,7 +126,7 @@ class _BareMenuState() extends State<BareMenu> {
 }
 
 class MenuClip(final ValueListenable<RRect> body) extends CustomClipper<RRect> {
-  this : super(reclip: body);
+  this : super(reclip: body.inFrame);
 
   @override
   RRect getClip(Size size) => body.value;
@@ -543,7 +543,7 @@ lifts earlier opens nothing, and the view drops back. Under Reduce Motion the vi
 
 ## Point at something
 
-*Recording: A red glass pin on a map of the coast is dragged across the bay. Its note closes, and opens again where the pin lands: above it where there is room, below it near the top edge, with the arrow on the pin.*
+*Recording: A red glass pin on a map of the coast is dragged across the bay. Its note closes, and opens again where the pin lands: above it where there is room, beside it near the top edge, with the arrow on the pin.*
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';

@@ -23,19 +23,25 @@ class _AlbumActionsState() extends State<AlbumActions> {
   var _playing = false;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      GlassButton(
-        onPressed: () => setState(() => _playing = true),
-        child: const Text('Shuffle'),
-      ),
-      GlassButton.prominent(
-        onPressed: () => setState(() => _playing = !_playing),
-        child: Text(_playing ? 'Pause' : 'Play'),
-      ),
-    ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: GlassButton(
+            onPressed: () => setState(() => _playing = true),
+            child: const Text('Shuffle'),
+          ),
+        ),
+        Expanded(
+          child: GlassButton.prominent(
+            onPressed: () => setState(() => _playing = !_playing),
+            child: Text(_playing ? 'Pause' : 'Play'),
+          ),
+        ),
+      ],
+    ),
   );
 }
 ```
@@ -502,19 +508,25 @@ class _AlbumActionsState() extends State<AlbumActions> {
   var _playing = false;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      GlassButton(
-        onPressed: () => setState(() => _playing = true),
-        child: const Text('Shuffle'),
-      ),
-      GlassButton.prominent(
-        onPressed: () => setState(() => _playing = !_playing),
-        child: Text(_playing ? 'Pause' : 'Play'),
-      ),
-    ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: GlassButton(
+            onPressed: () => setState(() => _playing = true),
+            child: const Text('Shuffle'),
+          ),
+        ),
+        Expanded(
+          child: GlassButton.prominent(
+            onPressed: () => setState(() => _playing = !_playing),
+            child: Text(_playing ? 'Pause' : 'Play'),
+          ),
+        ),
+      ],
+    ),
   );
 }
 ```

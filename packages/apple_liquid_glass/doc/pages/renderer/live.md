@@ -154,7 +154,7 @@ Lay the glass out at its largest and let `LiquidGlassShapeFrame.rect` say how mu
 fills now. The child keeps the size it was laid out at, stays centered on the body and is clipped to
 it, so its text never wraps differently on the way:
 
-*Recording: A tap on a small glass capsule with a running time grows it into a panel with a title and three buttons. A second tap closes it.*
+*Recording: A tap on a small glass capsule with a time grows it into a panel with a title and three buttons. A second tap closes it.*
 
 ```dart
 static const _open = Size(320, 200);

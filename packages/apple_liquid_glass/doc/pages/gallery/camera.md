@@ -305,7 +305,7 @@ class _Wheel(
   required final double longest,
   required final TextStyle style,
 }) extends CustomPainter {
-  this : super(repaint: track);
+  this : super(repaint: track.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -446,7 +446,7 @@ class _Wheel(
   required final double longest,
   required final TextStyle style,
 }) extends CustomPainter {
-  this : super(repaint: track);
+  this : super(repaint: track.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

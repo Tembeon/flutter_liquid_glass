@@ -275,7 +275,7 @@ class const Ruler({
 }
 
 class _Scale(final GlassSliderDetails details) extends CustomPainter {
-  this : super(repaint: details.fill);
+  this : super(repaint: details.fill.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -454,7 +454,7 @@ width says where the scale stands:
 
 ```dart
 class _Scale(final GlassSliderDetails details) extends CustomPainter {
-  this : super(repaint: details.fill);
+  this : super(repaint: details.fill.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

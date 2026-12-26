@@ -236,7 +236,7 @@ of the same touch, starting with a down where the finger is.
 A hold opens a bar, and the finger that opened it slides on to an icon. The bar was not there when the
 finger came down, so Flutter would never send it that touch. An `InputPort` carries it across.
 
-*Recording: A finger holds a round glass heart. A bar with five icons opens above it, the finger slides along the icons, each growing as it passes, and lets go on the sun, which becomes the button's icon.*
+*Recording: A finger holds a round glass heart. A bar with five icons opens above it, the finger slides up to the sun, which grows under it, and lets go there, and the sun becomes the button's icon.*
 
 ```dart
 final _port = InputPort();

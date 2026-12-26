@@ -384,7 +384,7 @@ Flutter's `SliverFixedExtentList` knows each place exactly.
 A `PageView` turns one page at a throw. In a strip of days, photos or cards a hard throw should pass many, slow down
 as a list does, and still come to rest with one in its place:
 
-*Recording: A strip of days slides under a lens of clear glass that stands still. A throw sends a dozen past; they slow down and one comes to rest in the lens, larger than the others. A throw back does the same.*
+*Recording: A strip of days slides under a lens of clear glass that stands still. A throw sends a week past; they slow down and one comes to rest in the lens, larger than the others. A throw back does the same.*
 
 ```dart
 @override

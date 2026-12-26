@@ -174,7 +174,8 @@ final _open = MotionValue<double>(0);
 late final List<Interaction> _interactions = [
   FollowInteraction.callbacks(
     onMoved: (t, position) {
-      _at.target = position;
+      // The loupe slides along the curve, wherever the finger is over it.
+      _at.target = Offset(position.dx, _heightAt(position.dx));
       withSpring(Spring.snappy, () => _open.target = 1);
     },
     onLeft: (t) => withSpring(Spring.snappy, () => _open.target = 0),
@@ -189,7 +190,7 @@ Widget build(BuildContext context) => InputRegion(
     at: _at,
     open: _open,
     child: CustomPaint(
-      size: const Size(320, 180),
+      size: _chart,
       painter: _Tide(GlassTheme.tintOf(context)),
     ),
   ),

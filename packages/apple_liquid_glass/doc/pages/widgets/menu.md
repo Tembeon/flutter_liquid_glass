@@ -482,6 +482,7 @@ GlassMenuWidget(
       valueListenable: _light,
       builder: (context, light, _) => GlassSlider(
         value: light,
+        animated: true,
         semanticLabel: 'Brightness',
         onChanged: (light) => _light.value = light,
       ),
@@ -704,7 +705,7 @@ class Plate extends StatelessWidget {
 }
 
 class PlatePainter extends CustomPainter {
-  PlatePainter(this.place, this.color) : super(repaint: place);
+  PlatePainter(this.place, this.color) : super(repaint: place.inFrame);
 
   final ValueListenable<RRect?> place;
   final Color color;

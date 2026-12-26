@@ -185,13 +185,13 @@ GlassToolbar get _toolbar => GlassToolbar(
           GlassBarItem(
             icon: const Icon(CupertinoIcons.share),
             semanticLabel: 'Share',
-            onPressed: _picked.isEmpty ? null : () {},
+            onPressed: _picked.value.isEmpty ? null : () {},
           ),
           const GlassBarSpacer.flexible(),
           GlassBarItem.custom(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text('${_picked.length} selected'),
+              child: Text('${_picked.value.length} selected'),
             ),
           ),
           const GlassBarSpacer.flexible(),
@@ -199,7 +199,7 @@ GlassToolbar get _toolbar => GlassToolbar(
             icon: const Icon(CupertinoIcons.trash),
             semanticLabel: 'Delete',
             tint: GlassColors.systemRed,
-            onPressed: _picked.isEmpty ? null : () {},
+            onPressed: _picked.value.isEmpty ? null : () {},
           ),
         ]
       : [

@@ -257,7 +257,7 @@ typedef RangeLook = ({
 
 /// A bar for every step of the price, over the track.
 class PriceBars(final RangeLook look) extends CustomPainter {
-  this : super(repaint: Listenable.merge([look.from, look.to]));
+  this : super(repaint: Listenable.merge([look.from.inFrame, look.to.inFrame]));
 
   @override
   void paint(Canvas canvas, Size size) {

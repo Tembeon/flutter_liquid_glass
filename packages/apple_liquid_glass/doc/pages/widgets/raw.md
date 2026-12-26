@@ -294,7 +294,7 @@ class const TransitSelector({
 }
 
 class _Block(final MotionSelection<GlassFrame> lens) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -398,7 +398,7 @@ ways to do that:
 
 | What you draw with | How it listens |
 | --- | --- |
-| A `CustomPainter` | Pass the frame to `super(repaint: ...)` and read `.value` in `paint`. |
+| A `CustomPainter` | Pass the frame's `inFrame` to `super(repaint: ...)` and read `.value` in `paint`. |
 | A widget that moves, scales or fades | Give `MotionTransition` the values. It moves a layer and builds nothing. |
 | Glass | Give the frame to `GlassSurface.live`. |
 | Anything else | A `ValueListenableBuilder` around the smallest part that changes, with the rest as its `child`. |
@@ -432,7 +432,9 @@ Widget _look(BuildContext context, GlassSliderDetails details) {
             painter: _Bars(
               details.thumb,
               color: GlassDynamicColor.resolve(GlassColors.label, context),
-              onPaint: () => _painted.value++,
+              onPaint: () {
+                if (mounted) _painted.value++;
+              },
             ),
           ),
         ),
@@ -465,7 +467,7 @@ class _Bars(
   required final Color color,
   required final VoidCallback onPaint,
 }) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -728,7 +730,7 @@ class _LinePainter(
   final List<Offset> ticks,
   final MotionSelection<GlassFrame> thumb,
 ) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1260,7 +1262,7 @@ class const PencilSlider({
 }
 
 class _Pencil(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1338,7 +1340,7 @@ class _Pencil(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
 Here everything has weight. Light falls from above, keys sink, levers throw a shadow, and lamps glow
 behind dark glass.
 
-*Recording: An orange tape deck with turning reels, a red seven segment counter, a thumbwheel, a knob, four faders, eight drum pads and four piano keys. A finger pushes a fader up, turns the knob, lights two pads and slides from one key to the next, which sinks as the held one rises.*
+*Recording: An orange tape deck with turning reels, a red seven segment counter, a thumbwheel, a knob, four faders, eight drum pads and four transport keys. A finger pushes a fader up, turns the knob, lights two pads and slides from one key to the next, which sinks as the held one rises.*
 
 ```dart
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -1515,7 +1517,7 @@ class _KeysPainter(
   final MotionSelection<GlassFrame> lens,
   final TextDirection direction,
 ) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   static const _travel = 9.0;
 
@@ -1638,7 +1640,7 @@ class _KnobPainter(
   final MotionSelection<GlassFrame> fill,
   final MotionSelection<GlassFrame> track,
 ) extends CustomPainter {
-  this : super(repaint: Listenable.merge([fill, track]));
+  this : super(repaint: Listenable.merge([fill.inFrame, track.inFrame]));
 
   static const _sweep = 1.5 * math.pi;
 
@@ -1739,7 +1741,7 @@ class const Fader({
 
 class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
     extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -63,9 +63,12 @@ class _OfflineMapState() extends State<OfflineMap> {
               semanticLabel: 'Offline map',
             ),
           ),
-          GlassButton.prominent(
-            onPressed: _loaded == 0 ? _download : _remove,
-            child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+          SizedBox(
+            width: 90,
+            child: GlassButton.prominent(
+              onPressed: _loaded == 0 ? _download : _remove,
+              child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+            ),
           ),
         ],
       ),
@@ -292,9 +295,12 @@ class _OfflineMapState() extends State<OfflineMap> {
               semanticLabel: 'Offline map',
             ),
           ),
-          GlassButton.prominent(
-            onPressed: _loaded == 0 ? _download : _remove,
-            child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+          SizedBox(
+            width: 90,
+            child: GlassButton.prominent(
+              onPressed: _loaded == 0 ? _download : _remove,
+              child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+            ),
           ),
         ],
       ),
@@ -347,7 +353,12 @@ them to something that listens. For a painter that is `repaint`, as in the ring:
 ```dart
 class Fill extends CustomPainter {
   Fill(this.details, this.color)
-    : super(repaint: Listenable.merge([details.fraction, details.opacity]));
+    : super(
+        repaint: Listenable.merge([
+          details.fraction.inFrame,
+          details.opacity.inFrame,
+        ]),
+      );
 
   final GlassProgressViewDetails details;
   final Color color;

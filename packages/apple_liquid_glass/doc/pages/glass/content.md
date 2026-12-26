@@ -192,7 +192,6 @@ var _developed = 0.42;
 Widget build(BuildContext context) => LayoutBuilder(
   builder: (context, box) => GestureDetector(
     behavior: HitTestBehavior.opaque,
-    dragStartBehavior: DragStartBehavior.down,
     onHorizontalDragUpdate: (drag) => setState(() {
       final moved = _developed + drag.delta.dx / box.maxWidth;
       _developed = moved.clamp(0.1, 0.9);

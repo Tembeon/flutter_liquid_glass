@@ -61,22 +61,61 @@ class const LeafGauge({
   required final Widget child,
   final Glass glass = const Glass.clear(),
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   static const water = Color(0xFF1E9BF0);
+
+  @override
+  State<LeafGauge> createState() => _LeafGaugeState();
+}
+
+class _LeafGaugeState() extends State<LeafGauge> {
+  static const _calm = 3.0;
+
+  // How high the waves stand, on a spring of its own: the water rises at its
+  // full speed from the first frame of a pour, and waves do not.
+  final _swell = MotionValue<double>(_calm);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.level.addListener(_stir);
+  }
+
+  @override
+  void didUpdateWidget(LeafGauge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.level == oldWidget.level) return;
+    oldWidget.level.removeListener(_stir);
+    widget.level.addListener(_stir);
+  }
+
+  @override
+  void dispose() {
+    widget.level.removeListener(_stir);
+    super.dispose();
+  }
+
+  void _stir() {
+    final swell = math.min<double>(
+      _calm + widget.level.velocity.abs() * 16,
+      12,
+    );
+    withSpring(Spring.smooth, () => _swell.target = swell);
+  }
 
   @override
   Widget build(BuildContext context) => GlassSurface(
     outline: const GlassPathBorder(leafPath),
-    glass: glass,
+    glass: widget.glass,
     child: SizedBox.fromSize(
-      size: size,
+      size: widget.size,
       child: CustomPaint(
-        painter: _LeafPainter(level),
+        painter: _LeafPainter(widget.level, _swell),
         // The leaf's belly, clear of its outline.
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: size.width * 0.6),
-            child: child,
+            constraints: BoxConstraints(maxWidth: widget.size.width * 0.6),
+            child: widget.child,
           ),
         ),
       ),
@@ -84,8 +123,11 @@ class const LeafGauge({
   );
 }
 
-class _LeafPainter(final MotionValue<double> level) extends CustomPainter {
-  this : super(repaint: level);
+class _LeafPainter(
+  final MotionValue<double> level,
+  final MotionValue<double> swell,
+) extends CustomPainter {
+  this : super(repaint: Listenable.merge([level, swell]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -97,7 +139,7 @@ class _LeafPainter(final MotionValue<double> level) extends CustomPainter {
     final full = level.value;
     if (full <= 0.001) return;
     final top = size.height * (1 - full * 0.92);
-    final swell = math.min(3 + level.velocity.abs() * 16, 12);
+    final swell = this.swell.value;
     for (final (shift, alpha) in const [(1.9, 0.35), (0.0, 0.6)]) {
       final edge = Path()..moveTo(0, size.height);
       for (var x = 0.0; x <= size.width + 4; x += 4) {
@@ -161,7 +203,8 @@ class _LeafPainter(final MotionValue<double> level) extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LeafPainter oldDelegate) => level != oldDelegate.level;
+  bool shouldRepaint(_LeafPainter oldDelegate) =>
+      level != oldDelegate.level || swell != oldDelegate.swell;
 }
 ```
 
@@ -325,6 +368,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/gallery_bar.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
@@ -524,35 +568,47 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           minimum: const EdgeInsets.only(bottom: 16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            // A phone on its side has no height for the leaf over the
-            // controls: it stands beside them.
-            child: Flex(
-              direction: MediaQuery.sizeOf(context).height < 500
-                  ? Axis.horizontal
-                  : Axis.vertical,
-              crossAxisAlignment: MediaQuery.sizeOf(context).height < 500
-                  ? CrossAxisAlignment.end
-                  : CrossAxisAlignment.center,
-              children: [
-                Expanded(child: _gauge()),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _cares(),
-                      const SizedBox(height: 14),
-                      _actions(context),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            child: LayoutBuilder(builder: _leafAndControls),
           ),
         ),
       ],
     ),
   );
+
+  Widget _leafAndControls(BuildContext context, BoxConstraints box) {
+    // A phone on its side has no height for the leaf over the controls: it
+    // stands beside them.
+    final window = MediaQuery.sizeOf(context);
+    final beside = window.height < 500 && window.width > window.height;
+    return Flex(
+      direction: beside ? Axis.horizontal : Axis.vertical,
+      crossAxisAlignment: beside
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.center,
+      children: [
+        Expanded(child: _gauge()),
+        ConstrainedBox(
+          constraints: box.loosen(),
+          // A window lower than the controls has them smaller.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: math.min(420, box.maxWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _cares(),
+                  const SizedBox(height: 14),
+                  _actions(context),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _gauge() => LayoutBuilder(
     builder: (context, box) {
@@ -593,6 +649,23 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     },
   );
 
+  // What a pill or a card holds goes over into what it holds next. What leaves
+  // keeps the room it had, whatever the glass has by then.
+  Widget _changing(_Care care, Size room, Widget child) =>
+      MotionContentTransition(
+        child: OverflowBox(
+          key: ValueKey((
+            _open == care,
+            _open == null,
+          )),
+          minWidth: room.width,
+          maxWidth: room.width,
+          minHeight: room.height,
+          maxHeight: room.height,
+          child: child,
+        ),
+      );
+
   Widget _cares() => LayoutBuilder(
     builder: (context, box) {
       final width = box.maxWidth;
@@ -631,7 +704,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
                 Positioned.fromRect(
                   key: ValueKey(care),
                   rect: placeOf(care),
-                  child: _island(care),
+                  child: _island(care, placeOf(care).size),
                 ),
             ],
           ),
@@ -640,7 +713,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     },
   );
 
-  Widget _island(_Care care) {
+  Widget _island(_Care care, Size room) {
     final open = care == _open;
     return GlassIsland(
       id: care,
@@ -649,56 +722,60 @@ class _GreenhousePageState() extends State<GreenhousePage> {
         tint: care == _Care.heat && open ? _warmth(_degrees) : null,
       ),
       interactive: !open,
-      child: open
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _cardTitle(care),
-                  Expanded(
-                    child: switch (care) {
-                      _Care.light => _lightCard(),
-                      _Care.heat => _heatCard(),
-                      _Care.air => _airCard(),
-                    },
-                  ),
-                ],
-              ),
-            )
-          : Semantics(
-              button: true,
-              label: '${care.title}, ${_reading(care)}',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _show(care),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(care.icon, size: 20),
-                        if (_open == null) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              _reading(care),
-                              maxLines: 1,
-                              softWrap: false,
-                              textScaler: TextScaler.noScaling,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+      child: _changing(
+        care,
+        room,
+        open
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _cardTitle(care),
+                    Expanded(
+                      child: switch (care) {
+                        _Care.light => _lightCard(),
+                        _Care.heat => _heatCard(),
+                        _Care.air => _airCard(),
+                      },
+                    ),
+                  ],
+                ),
+              )
+            : Semantics(
+                button: true,
+                label: '${care.title}, ${_reading(care)}',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _show(care),
+                  child: ExcludeSemantics(
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(care.icon, size: 20),
+                          if (_open == null) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _reading(care),
+                                maxLines: 1,
+                                softWrap: false,
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 

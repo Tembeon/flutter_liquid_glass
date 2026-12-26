@@ -8,7 +8,7 @@ names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassToolti
 
 Names what a mouse rests on, with the keys that do the same, and names it for screen readers too.
 
-*Recording: A mouse rests on the pencil of a row of round glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C.*
+*Recording: A mouse rests on the pencil of a row of glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C.*
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -132,7 +132,7 @@ GlassTooltip(
 
 ## Change its look
 
-*Recording: A mouse rests on a round glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink.*
+*Recording: A mouse rests on a glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink.*
 
 ```dart
 @override

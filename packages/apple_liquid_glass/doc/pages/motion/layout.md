@@ -139,6 +139,7 @@ Widget _row() => MotionLayout(
   planner: _arrivals,
   layoutBuilder: (context, guests) => Wrap(
     alignment: WrapAlignment.center,
+    runAlignment: WrapAlignment.center,
     spacing: 8,
     runSpacing: 8,
     children: guests,
@@ -315,6 +316,7 @@ void _resize(String name) => withSpring(
 @override
 Widget build(BuildContext context) => SizedBox(
   width: 320,
+  height: 248,
   child: MotionLayout(
     layoutBuilder: (context, children) =>
         Wrap(spacing: 10, runSpacing: 10, children: children),
