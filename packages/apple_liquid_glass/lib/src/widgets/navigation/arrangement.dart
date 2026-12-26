@@ -162,10 +162,10 @@ class _GlassArrangementState() extends State<GlassArrangement> {
     return GlassOwnBars(
       own: own,
       child: GlassBarSupplement(
-        leading: own && pops ? null : around?.leading,
         trailing: own && (pops || !ends) ? null : around?.trailing,
         beforeBack: around?.beforeBack,
-        back: own && pops ? page.goBack : around?.back,
+        back: own && pops ? GlassWayBack.of(page) : around?.back,
+        backStays: !(own && pops) && (around?.backStays ?? false),
         child: GlassBarPlace(
           row: _row,
           at: state.placement.index,
