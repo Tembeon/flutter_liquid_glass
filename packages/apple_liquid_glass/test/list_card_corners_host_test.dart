@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,7 @@ const _window = Size(240, 400);
 class const _Card({
   required final List<String> ids,
   required final GlassListRowAnimation animation,
+  final GlassListDrag<String>? drag,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -34,7 +36,9 @@ class _CardState() extends State<_Card> {
           ids: ids,
           itemCount: ids.length,
           rowAnimation: widget.animation,
-          itemBuilder: (context, i) => const GlassListRow(title: SizedBox()),
+          drag: widget.drag,
+          itemBuilder: (context, i) =>
+              GlassListRow(key: ValueKey(ids[i]), title: const SizedBox()),
         ),
       ],
     ),
@@ -123,6 +127,74 @@ void main() {
       }
       expect(shown.length, greaterThan(5), reason: 'it moved');
       await tester.settleMotion();
+    });
+  }
+
+  for (final drags in [false, true]) {
+    testWidgets('a card is round at its end in each frame as rows leave a page '
+        'scrolled there until it is shorter than the window'
+        '${drags ? ', with one of them in the hand' : ''}', (tester) async {
+      tester.view
+        ..physicalSize = _window
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final boundary = GlobalKey();
+      final card = GlobalKey<_CardState>();
+      final ids = 'abcdefghij'.split('');
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: boundary,
+          child: GlassTestApp(
+            home: _Card(
+              key: card,
+              ids: ids,
+              animation: GlassListRowAnimation.automatic,
+              drag: drags ? GlassListDrag(onDrop: (_) {}) : null,
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final scroll = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position;
+      scroll.jumpTo(scroll.maxScrollExtent);
+      await tester.settleMotion();
+      final (_, still) = await _outline(tester, find.byKey(boundary));
+      final side = still.reduce(math.min);
+      final corner = still.reversed.takeWhile((inset) => inset > side).toList();
+      expect(corner.length, greaterThan(8));
+
+      if (drags) {
+        final hand = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('h'))),
+          kind: PointerDeviceKind.mouse,
+        );
+        addTearDown(hand.cancel);
+        await hand.moveBy(const Offset(0, -10));
+        await tester.pump();
+        await hand.moveTo(const Offset(120, 150));
+        await tester.settleMotion();
+      }
+      withSpring(
+        Spring.smooth,
+        () => card.currentState!.change(ids.sublist(7)),
+      );
+      for (var frame = 0; frame < 24; frame++) {
+        await tester.pump(glassPumpStep);
+        final (_, outline) = await _outline(tester, find.byKey(boundary));
+        for (var i = 2; i < corner.length; i++) {
+          int at(int line) => line < corner.length ? corner[line] : side;
+          expect(
+            outline[outline.length - 1 - i],
+            inInclusiveRange(at(i + 1) - 1, at(i - 1) + 1),
+            reason: 'line $i from the end in frame $frame',
+          );
+        }
+      }
+      expect(scroll.pixels, lessThan(20));
+      await tester.settleMotion();
+      expect(scroll.pixels, 0);
     });
   }
 
