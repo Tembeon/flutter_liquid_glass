@@ -286,9 +286,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   ({DrawnGlows inShader, List<FrameShape> painted})? _heldGlows;
 
   ({DrawnGlows inShader, List<FrameShape> painted}) get _glows =>
-      _heldGlows ??= _splitGlows();
+      _heldGlows ??= _splitGlows(besideBand: _besideBand);
 
-  ({DrawnGlows inShader, List<FrameShape> painted}) _splitGlows() {
+  bool get _anyGlows => frameShapes.drawn.any((drawn) => drawn.glow != null);
+
+  ({DrawnGlows inShader, List<FrameShape> painted}) _splitGlows({
+    required bool besideBand,
+  }) {
     final lit = [
       for (final drawn in frameShapes.drawn)
         if (drawn.glow != null) drawn,
@@ -296,7 +300,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     if (lit.isEmpty) return (inShader: DrawnGlows.none, painted: const []);
     final fenced = <FrameShape>[];
     final painted = <FrameShape>[];
-    final slots = _glowSlots;
+    final slots = _glowSlots(besideBand: besideBand);
     for (final drawn in lit) {
       (fenced.length < slots && !_glowsOverOthers(drawn) ? fenced : painted)
           .add(drawn);
@@ -333,24 +337,23 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   // How many glowing shapes the final shader lights: as many as every
-  // variant that may draw the glass has slots for, beside a band where it
-  // blurs nothing, and from a shared atlas where it may share a read.
-  int get _glowSlots {
+  // variant that may draw the glass has slots for, from a shared atlas where
+  // it may share a read, and [besideBand] those that draw a band with it.
+  int _glowSlots({required bool besideBand}) {
     if (!debugGlassGlowsInShader) return 0;
     final geometry = _geometry ?? AtlasGeometry.none;
     final shared = AtlasGeometry.none;
-    final banded = plannerReadsCopies && !_blurs;
     final joins = plannerReadsCopies && _maySharePlannedRead;
     var slots = FinalShaderVariant.all[_variant(geometry)].glowSlots;
     for (final variant in [
-      if (banded) ...[
+      if (besideBand) ...[
         _bandVariant(geometry),
         _bandVariant(geometry, under: true),
       ],
       if (joins) ...[
         _variant(shared),
         _variant(shared, groupTints: true),
-        if (banded) ...[
+        if (besideBand) ...[
           _bandVariant(shared),
           _bandVariant(shared, under: true),
         ],
@@ -391,9 +394,15 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   // The glows past the final shader's slots, painted over the glass and
-  // under its content.
+  // under its content. How many those are is the plan's to say, after paint
+  // ([_placeGlows]), so their slot stands wherever the glass glows.
+  final _glowsSlot = LayerHandle<ContainerLayer>();
   final _glowsPicture = LayerHandle<PictureLayer>();
   Offset _glowsOffset = Offset.zero;
+
+  // Whether the plan has the glass drawn with a scroll edge's band, by a
+  // variant that lights fewer glows than the others.
+  bool _besideBand = false;
 
   /// The picture of the glows the final shader does not light, if any.
   @visibleForTesting
@@ -401,13 +410,20 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   void _paintGlows(PaintingContext context, Offset offset) {
     _glowsOffset = offset;
-    final layer = _glowsPicture.layer = _recordGlows(null);
-    if (layer != null) context.addLayer(layer);
+    _glowsPicture.layer = null;
+    final slot = _glowsSlot.layer = _anyGlows ? ContainerLayer() : null;
+    if (slot == null) return;
+    context.addLayer(slot);
+    _recordGlows(slot);
   }
 
-  PictureLayer? _recordGlows(PictureLayer? layer) {
+  void _recordGlows(ContainerLayer slot) {
     final painted = _glows.painted;
-    if (painted.isEmpty) return null;
+    if (painted.isEmpty) {
+      _glowsPicture.layer?.remove();
+      _glowsPicture.layer = null;
+      return;
+    }
     final recorder = ui.PictureRecorder();
     paintShapeGlows(
       Canvas(recorder),
@@ -415,24 +431,33 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       _glowsOffset,
       body: field?.edge,
     );
-    return (layer ?? PictureLayer(effectPaintBounds.shift(_glowsOffset)))
-      ..picture = recorder.endRecording();
+    var layer = _glowsPicture.layer;
+    if (layer == null) {
+      layer = PictureLayer(effectPaintBounds.shift(_glowsOffset));
+      slot.append(_glowsPicture.layer = layer);
+    }
+    layer.picture = recorder.endRecording();
   }
 
-  /// Draws the painted glows anew into the picture the layer last painted
-  /// and schedules a frame to composite it; false where the layer has to
-  /// paint, as when a glow the shader has no slot for starts.
+  /// Draws the painted glows anew into the slot the layer last painted and
+  /// schedules a frame to composite it; false where the layer has to paint, as
+  /// when its glass starts to glow.
   bool _refreshGlows() {
-    final layer = _glowsPicture.layer;
-    if (layer == null) return _glows.painted.isEmpty;
-    if (!layer.attached || drawableEmpty) return false;
-    final next = _recordGlows(layer);
-    if (next == null) {
-      layer.remove();
-      _glowsPicture.layer = null;
-    }
+    final slot = _glowsSlot.layer;
+    if (slot == null) return !_anyGlows;
+    if (!slot.attached || drawableEmpty) return false;
+    _recordGlows(slot);
     SchedulerBinding.instance.ensureVisualUpdate();
     return true;
+  }
+
+  // Before the glass is drawn: a glow its variant has no slot for would light
+  // nothing.
+  void _placeGlows({required bool besideBand}) {
+    if (besideBand == _besideBand) return;
+    _besideBand = besideBand;
+    _heldGlows = null;
+    if (_glowsSlot.layer case final slot?) _recordGlows(slot);
   }
 
   @override
@@ -1139,6 +1164,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @override
   void dispose() {
     _glowsPicture.layer = null;
+    _glowsSlot.layer = null;
     _rig.clear();
     _clearGeometry();
     _gpuGeometryRenderer.dispose();
@@ -1380,6 +1406,11 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// The glows of its shapes the final shader lights, in its own matte.
   DrawnGlows get glows => _glows.inShader;
 
+  /// How many glows its final shader lights where it draws no band: what the
+  /// plan counts, which has yet to say whether it does.
+  int get glowCount =>
+      (_besideBand ? _splitGlows(besideBand: false) : _glows).inShader.count;
+
   /// The glass drawn over [binding], its fragments taken into the matte by
   /// [mapping], over what [reading] reads: beside [band] where it joins one,
   /// and over it where [bandUnder], in its material faded by its alpha where
@@ -1421,6 +1452,11 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
 
   /// Records the shadows whole under the glass, or cut outside it.
   void placeShadows({required bool under}) => _placeShadows(under: under);
+
+  /// Paints the glows over the glass that the variants [besideBand] have no
+  /// slots for, and lets its shader light the rest.
+  void placeGlows({required bool besideBand}) =>
+      _placeGlows(besideBand: besideBand);
 
   /// Whether the glass binds a backdrop filter.
   bool get bindsBackdropFilter => _bindsBackdropFilter;

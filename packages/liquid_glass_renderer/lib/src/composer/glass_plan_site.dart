@@ -197,7 +197,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         groupsBackdrop: hasGeometry,
         backdropOnly: LiquidGlassBackdropCause.turned,
         paints: paints,
-        glows: glass.glows.count,
+        glows: glass.glowCount,
       );
       return (answer, null);
     }
@@ -259,7 +259,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       noJoin: noJoin,
       groupsBackdrop: hasGeometry,
       paints: paints,
-      glows: glass.glows.count,
+      glows: glass.glowCount,
       parts: [
         for (final part in glass.materialParts)
           MatrixUtils.transformRect(screen, part),
@@ -304,6 +304,12 @@ final class GlassPlanSite extends TrackedPlanSite {
       FollowFate(:final read) => read.geometryKind is! SharedAtlas,
     };
     if (drawsOwnGeometry) glass.placeAtlas();
+    glass.placeGlows(
+      besideBand: switch (fate) {
+        FollowFate(:final read) => _bandOf(read) != null,
+        HiddenFate() || LeadFate() => false,
+      },
+    );
     final rig = glass.rig;
     if (!rig.hasSlot) {
       _painter.releaseShared();
