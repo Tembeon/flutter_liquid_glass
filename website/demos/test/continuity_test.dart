@@ -36,7 +36,8 @@ final List<int> _trace = [
 // by where they lie alone, and takes one for its neighbour.
 const _painted = 'RenderCustomPaint|_RenderInk';
 
-/// What a demo changes at once on purpose, as a pattern of what jumps.
+/// What a demo changes at once on purpose, as a pattern of what jumps: what of
+/// it does, and what draws it (`vanishes: "Places" (RenderParagraph < …`).
 const Map<String, String> _cuts = {
   // Painters of their own, of many strokes. What they draw on: a chart, a plot
   // that starts over, a keyboard, a machine.
@@ -96,6 +97,7 @@ const Map<String, String> _cuts = {
       'GlassListRow|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem',
   'first_app/theme': 'GlassListRow|_SectionLabel|_LiftShadow|_ScrollAway|_BarItem|GlassSwitch|_BarIslands|_SliverCardFill|GlassBarTitle',
   'guide_accessibility/settings': 'GlassSurface|GlassButton',
+  'home/app': '^vanishes: "Places" .*_CrampedTitleDrops',
   'list/layouts':
       'GlassListRow|_SectionLabel|_LiftShadow|_SliverRow|GlassListSection',
   'motion_layout/appear': '_Train',
@@ -200,7 +202,7 @@ void main() {
         final probe = GlassContinuityProbe(tester)
           ..cuts = ((jump) =>
               jump.widget.contains('TouchDots') ||
-              (cut?.hasMatch(jump.widget) ?? false))
+              (cut?.hasMatch('${jump.value}: ${jump.widget}') ?? false))
           ..sample();
         for (var frame = 0; frame <= script.seconds * _fps; frame++) {
           final before = {
