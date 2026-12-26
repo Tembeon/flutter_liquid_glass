@@ -127,7 +127,19 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     final cards = motion.cards;
     return MenuLayerStructure(
       layouts: [for (final card in cards) card.layout],
-      hidden: [for (final card in cards.skip(1)) card.source, null],
+      hidden: [
+        for (var i = 0; i < cards.length; i++)
+          motion.coveredTargets(motion.cardIdentity(i)),
+      ],
+      leaving: [
+        for (final identity in motion.leavingCards)
+          if (motion.leavingCard(identity) case (:final card, parent: _))
+            (
+              identity: identity,
+              layout: card.layout,
+              hidden: motion.coveredTargets(identity),
+            ),
+      ],
       open: motion.isOpen,
       scrolls: [
         for (final (i, card) in cards.indexed)
@@ -305,6 +317,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
               children: [
                 for (var i = 0; i < under; i++)
                   _cards.card(i, layouts[i], style),
+                for (final card in structure.leaving)
+                  _cards.leaving(card, style),
               ],
             ),
           ),
@@ -409,7 +423,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           _driven(
             (motion) => ClipRRect(
               clipper: MenuClip(
-                motion.cards.length < 2
+                motion.cards.length < 2 && motion.leavingCards.isEmpty
                     ? motion.menuBlob.rrect
                     : RRect.fromRectAndRadius(Rect.largest, Radius.zero),
               ),

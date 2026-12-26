@@ -1495,7 +1495,7 @@ final class MenuMotion._({
   void _end(double t) {
     _phase = _Phase.idle;
     _setHighlight(null, 0);
-    _stack.drop(0);
+    _stack.clear();
     _cardContainerActive = false;
     scrollOffset = 0;
     _kicks.rest();
@@ -1690,6 +1690,30 @@ extension MenuMotionInternal on MenuMotion {
   /// has its own.
   Object cardIdentity(int index) =>
       followed(index == 0 ? this : _stack.all[index - 1]);
+
+  /// The cards on their way back into rows that another opened beside before
+  /// they were there, by their identity ([cardIdentity]): only drawn, under the
+  /// open card.
+  List<Object> get leavingCards => List.unmodifiable(_stack.leaving);
+
+  /// The card of [identity], one of [leavingCards], and the card it goes back
+  /// into; null once it is there.
+  ({MenuCard card, MenuCard parent})? leavingCard(Object identity) =>
+      _frame.leaving[identity];
+
+  /// How far the rows of the card of [identity], one of [leavingCards], are
+  /// scrolled.
+  double leavingScroll(Object identity) => (identity as _Card).scroll;
+
+  /// The flex of the card of [identity], one of [leavingCards].
+  MenuFlexShape leavingFlex(Object identity) =>
+      _stack.flexOf(identity as _Card, menuRect, now);
+
+  /// The targets of the card of [identity], this for the root list, that cards
+  /// grown out of it stand in for.
+  Set<int> coveredTargets(Object identity) => _stack.sourcesOn(
+    identical(identity, this) ? null : identity as _Card,
+  );
 
   /// How tall card [index] of [cards] shows once it stands open: its rows
   /// scroll where they are taller.

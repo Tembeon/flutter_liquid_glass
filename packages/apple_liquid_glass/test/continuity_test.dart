@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -4042,6 +4043,97 @@ void main() {
       await _frames(tester, probe, 90);
       expect(probe.takeJumps(), isEmpty);
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    for (final (what, frames, then) in <(String, int, void Function())>[
+      ('beside one that still closes', 40, () {}),
+      ('beside one that still closes, and turns back to that', 6, () {}),
+      (
+        'beside one that still closes as the menu closes',
+        8,
+        () => menu.close(),
+      ),
+      (
+        'beside one that still closes as its rows change',
+        4,
+        () => state.value = (entries: 6, top: 60),
+      ),
+    ]) {
+      testWidgets('that opens a submenu $what goes on with both', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        menu = GlassMenuController();
+        state = ValueNotifier((entries: 2, top: 60));
+        addTearDown(state.dispose);
+        GlassSubmenu submenu(String name) => GlassSubmenu(
+          title: name,
+          children: [
+            for (var i = 0; i < 4; i++)
+              GlassMenuItem(title: '$name $i', onPressed: () {}),
+          ],
+        );
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: Align(
+              alignment: const Alignment(0, -0.8),
+              child: ValueListenableBuilder(
+                valueListenable: state,
+                builder: (context, state, _) => GlassMenuAnchor(
+                  controller: menu,
+                  menuChildren: [
+                    submenu('Open'),
+                    submenu('Share'),
+                    for (var i = 0; i < state.entries; i++)
+                      GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+                  ],
+                  builder: (context, menu, _) => GlassButton(
+                    onPressed: menu.open,
+                    child: const Text('Anchor'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        menu.open();
+        await tester.settleMotion();
+        await tester.tap(find.text('Open'));
+        final probe = await _atRest(tester);
+        // How strong the glass of the strongest card over the menu is, which
+        // the probe leaves to the laws of the menu.
+        double glass() {
+          final strengths = [
+            for (final draw in probe.drawn)
+              if (draw.contains('MenuLiveGlass') &&
+                  draw.endsWith('color 1.00 1.00 1.00'))
+                double.parse(RegExp(r'opacity ([\d.]+)').firstMatch(draw)![1]!),
+          ]..sort();
+          return strengths.length < 2 ? 0 : strengths[strengths.length - 2];
+        }
+
+        Future<void> run(int count) async {
+          for (var i = 0; i < count; i++) {
+            final was = glass();
+            await _frames(tester, probe, 1);
+            expect(was - glass(), lessThan(0.3), reason: '${probe.frame}');
+          }
+        }
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await run(4);
+        await tester.tap(find.text('Share').first, warnIfMissed: false);
+        await run(6 + frames);
+        if (what.contains('turns back')) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await run(3);
+          await tester.tap(find.text('Open').first, warnIfMissed: false);
+        }
+        then();
+        await run(what.contains('menu closes') ? 0 : 90);
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
 
     testWidgets('under Reduce Motion opens a submenu out of a row that still '
         'fades in', (tester) async {

@@ -31,7 +31,7 @@ class MenuLayerCards(
   /// and whose rows show [highlight].
   this;
 
-  final Map<MenuLayout, (int?, MenuCardHighlight, Widget)> _rows =
+  final Map<MenuLayout, (Set<int>, MenuCardHighlight, Widget)> _rows =
       Map.identity();
   GlassMenuStyle? _rowsStyle;
 
@@ -39,16 +39,21 @@ class MenuLayerCards(
 
   double get _width => _motion.menuWidth;
 
-  Widget _rowsOf(int card, MenuLayout layout, GlassMenuStyle style) {
+  // The rows of [card], or of one that leaves beside the open one, null.
+  Widget _rowsOf(
+    int? card,
+    MenuLayout layout,
+    GlassMenuStyle style,
+    Set<int> hidden,
+  ) {
     if (style != _rowsStyle) {
       _rows.clear();
       _rowsStyle = style;
     }
-    final hidden = _layer.built.hidden[card];
     final lit = highlight.cardOf(card);
     final cached = _rows[layout];
     if (cached case (final was, final heard, final rows)
-        when was == hidden && identical(heard, lit)) {
+        when setEquals(was, hidden) && identical(heard, lit)) {
       return rows;
     }
     final rows = RepaintBoundary(
@@ -82,7 +87,7 @@ class MenuLayerCards(
         clipBehavior: Clip.none,
         children: [
           highlight.of(layout, style, 0),
-          _rowsOf(0, layout, style),
+          _rowsOf(0, layout, style, _layer.built.hidden[0]),
         ],
       ),
     );
@@ -113,7 +118,8 @@ class MenuLayerCards(
   Widget card(int index, MenuLayout layout, GlassMenuStyle style) {
     final width = _width;
     if (index == 0) {
-      final locked = _layer.built.layouts.length > 1;
+      final built = _layer.built;
+      final locked = built.layouts.length > 1 || built.leaving.isNotEmpty;
       return _driven(
         key: const ValueKey<int>(0),
         (motion) {
@@ -136,61 +142,115 @@ class MenuLayerCards(
         child: _root(layout, style, locked: locked),
       );
     }
+    // The rows of a card taller than the menu scroll under its header.
+    final scrolls = _layer.built.scrolls[index];
+    return _submenu(
+      layout,
+      style,
+      index: index,
+      identity: _motion.cardIdentity(index),
+      hidden: _layer.built.hidden[index],
+      height: scrolls ? _motion.cardHeight(index) : layout.height,
+      now: () {
+        final cards = _motion.cards;
+        return index < cards.length
+            ? (card: cards[index], parent: cards[index - 1])
+            : null;
+      },
+      flex: () => _motion.cardFlex(index),
+      glow: () => _motion.cardGlow(index),
+      rowsIn: scrolls
+          ? (top, rows) => _scrolled(index, layout, style, top, rows)
+          : null,
+    );
+  }
+
+  /// [leaving], which goes back into its row under the card that opened beside
+  /// it: as it was, but for its touches.
+  Widget leaving(MenuLeavingCard leaving, GlassMenuStyle style) {
+    final (:identity, :layout, :hidden) = leaving;
+    final scroll = _motion.leavingScroll(identity);
+    return _submenu(
+      layout,
+      style,
+      index: null,
+      identity: identity,
+      hidden: hidden,
+      height: layout.height,
+      now: () => _motion.leavingCard(identity),
+      flex: () => _motion.leavingFlex(identity),
+      glow: () => null,
+      rowsIn: scroll == 0
+          ? null
+          : (top, rows) => Padding(
+              padding: EdgeInsets.only(top: top),
+              child: ClipRect(
+                child: Transform.translate(
+                  offset: Offset(0, -top - scroll),
+                  child: rows,
+                ),
+              ),
+            ),
+    );
+  }
+
+  // A submenu card on its glass, where [now] has it and the card it grew out
+  // of, null once it has gone. The rows of one that is scrolled stand in
+  // [rowsIn], from the bottom of its header on.
+  Widget _submenu(
+    MenuLayout layout,
+    GlassMenuStyle style, {
+    required int? index,
+    required Object identity,
+    required Set<int> hidden,
+    required double height,
+    required ({MenuCard card, MenuCard parent})? Function() now,
+    required ValueGetter<MenuFlexShape> flex,
+    required ValueGetter<GlassTouchGlow?> glow,
+    required Widget Function(double top, Widget rows)? rowsIn,
+  }) {
+    final width = _width;
     // A card that has just gone keeps its last frame until the layer
     // builds without it: the render objects hear the tick first.
-    var last = _motion.cards[index];
-    MenuCard card() {
-      final cards = _motion.cards;
-      if (index < cards.length) last = cards[index];
-      return last;
-    }
+    var last = now()!;
+    ({MenuCard card, MenuCard parent}) shown() => last = now() ?? last;
+    MenuCard card() => shown().card;
 
-    var lastShown = Rect.zero;
     MenuPlaced? header;
     for (final element in layout.elements) {
       if (element.kind == MenuPlacedKind.cardHeader) header = element;
     }
     double radius() => math.min(_motion.cornerRadius, card().rect.height / 2);
-    // The rows of a card taller than the menu scroll under its header.
-    final scrolls = _layer.built.scrolls[index];
-    final height = scrolls ? _motion.cardHeight(index) : layout.height;
-    final top = scrolls ? header?.rect.bottom ?? 0 : 0.0;
+    final top = header?.rect.bottom ?? 0;
     final rows = Stack(
       clipBehavior: Clip.none,
       children: [
         highlight.of(layout, style, index),
-        _rowsOf(index, layout, style),
+        _rowsOf(index, layout, style, hidden),
       ],
     );
     // A card moves in the layer's tree as another covers or uncovers it, and
     // takes its scroll and what its free-form rows hold along.
     return _driven(
-      key: GlobalObjectKey(_motion.cardIdentity(index)),
+      key: GlobalObjectKey(identity),
       (motion) {
-        if (index < motion.cards.length) {
-          lastShown = _menuCardShown(
-            motion.cards,
-            index,
-            width,
-            motion.visibleRootHeight,
-          );
-        }
-        final flex = motion.cardFlex(index);
-        final center = lastShown.center + flex.shift;
-        final now = card();
-        final size = now.rect.size;
-        final s = now.scale;
+        final at = card();
+        final frame = _menuCardShown(at, width);
+        final MenuFlexShape(:shift, width: wider, height: taller) = flex();
+        final center = frame.center + shift;
+        final size = at.rect.size;
+        final s = at.scale;
         return menuPlacement(
           Offset(
-                center.dx - (lastShown.width + flex.width) / 2,
-                center.dy - (lastShown.height + flex.height) / 2,
+                center.dx - (frame.width + wider) / 2,
+                center.dy - (frame.height + taller) / 2,
               ) &
               size,
           Transform(
             alignment: Alignment.topLeft,
             transform: Matrix4.diagonal3Values(
-              s + flex.width / size.width,
-              s + flex.height / size.height,
+              s + wider / size.width,
+              s + taller / size.height,
               1,
             ),
           ),
@@ -206,7 +266,7 @@ class MenuLayerCards(
               tint: style.backgroundColor,
               frameOf: () => GlassFrame(
                 shape: LiquidRoundedRectangle(radius: radius()),
-                glow: _motion.cardGlow(index),
+                glow: glow(),
                 opacity: card().platterOpacity * _motion.cardMaterialOpacity,
               ),
             ),
@@ -238,16 +298,11 @@ class MenuLayerCards(
                     children: [
                       _driven(
                         (_) => Opacity(opacity: card().shownRowsOpacity),
-                        child: scrolls
-                            ? _scrolled(index, layout, style, top, rows)
-                            : rows,
+                        child: rowsIn?.call(top, rows) ?? rows,
                       ),
                       if (header != null)
                         _driven(
-                          (_) {
-                            final now = card();
-                            return Opacity(opacity: now.shownHeaderOpacity);
-                          },
+                          (_) => Opacity(opacity: card().shownHeaderOpacity),
                           child: DefaultTextStyle(
                             style: GlassTextScale.of(
                               _layer.context,
@@ -259,13 +314,8 @@ class MenuLayerCards(
                                 MenuCardHeader(
                                   frames: _layer.frames,
                                   header: header,
-                                  placed: () => index < _motion.cards.length
-                                      ? _menuCardHeaderAt(
-                                          _motion.cards,
-                                          index,
-                                          header!,
-                                        )
-                                      : header!,
+                                  placed: () =>
+                                      _menuCardHeaderAt(shown(), header!),
                                   values: () {
                                     final now = card();
                                     return (
@@ -335,17 +385,10 @@ class MenuLayerCards(
   }) => menuDriven(_layer.frames, template, child: child, key: key);
 }
 
-/// The frame card [index] shows at in the menu's content, scale included,
-/// with the root list [visible] high in a menu [width] wide.
-Rect _menuCardShown(
-  List<MenuCard> cards,
-  int index,
-  double width,
-  double visible,
-) {
-  final card = cards[index];
-  final s = card.scale;
-  final rect = index == 0 ? Rect.fromLTWH(0, 0, width, visible) : card.rect;
+/// The frame [card] shows at in the menu's content, scale included, in a menu
+/// [width] wide.
+Rect _menuCardShown(MenuCard card, double width) {
+  final MenuCard(scale: s, :rect) = card;
   return Rect.fromLTWH(
     width / 2 + (rect.left - width / 2) * s,
     rect.top * s,
@@ -354,15 +397,13 @@ Rect _menuCardShown(
   );
 }
 
-/// Card [index]'s [header] now: its columns move from those of the row it
+/// The [header] of a card now: its columns move from those of the row it
 /// grew out of, scaled by the parent's scale, to its own.
 MenuPlaced _menuCardHeaderAt(
-  List<MenuCard> cards,
-  int index,
+  ({MenuCard card, MenuCard parent}) shown,
   MenuPlaced header,
 ) {
-  final card = cards[index];
-  final parent = cards[index - 1];
+  final (:card, :parent) = shown;
   final source = card.source;
   if (source == null || source >= parent.layout.targets.length) return header;
   final target = parent.layout.targets[source];
