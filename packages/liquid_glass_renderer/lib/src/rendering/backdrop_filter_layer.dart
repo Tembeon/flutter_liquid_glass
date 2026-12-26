@@ -3,15 +3,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
 /// A backdrop filter of [effect] over [clip], which reads its backdrop as a
@@ -131,7 +134,46 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       );
       return _shaderFilter.of(shader, _shaderRect!);
     }
-    return _resolved!.filter;
+    final filter = _resolved!.filter;
+    if (_matrixOrigin case final origin?) {
+      return _movedFilter ??= ui.ImageFilter.compose(
+        outer: ui.ImageFilter.matrix(
+          Matrix4.translationValues(-origin.dx, -origin.dy, 0).storage,
+        ),
+        inner: ui.ImageFilter.compose(
+          outer: filter,
+          inner: ui.ImageFilter.matrix(
+            Matrix4.translationValues(origin.dx, origin.dy, 0).storage,
+          ),
+        ),
+      );
+    }
+    return filter;
+  }
+
+  // Where on the screen, in logical pixels, the engine counts the matrix of
+  // an app's image filter from, or null where it counts it from the corner of
+  // the view. On a canvas that a layer above has moved, Impeller applies a
+  // backdrop filter's matrix about where the filter's pass begins
+  // (`HasTranslation` in its canvas picks the mode); carrying the filter there
+  // and back keeps the matrix in the view's coordinates, as it is where the
+  // filter draws from a copy.
+  Offset? _matrixOrigin;
+  ui.ImageFilter? _movedFilter;
+
+  void _placeMatrix([SiteWalk? walk]) {
+    Offset? origin;
+    if (_effect is LiquidGlassImageFilterEffect && _resolved!.color == null) {
+      final toScreen = siteToScreen(this, _devicePixelRatio, walk: walk);
+      final moved = MatrixUtils.getAsTranslation(toScreen);
+      if (moved != null && moved != Offset.zero) {
+        origin = passOriginIn(this, _devicePixelRatio);
+      }
+    }
+    if (origin == _matrixOrigin) return;
+    _matrixOrigin = origin;
+    _movedFilter = null;
+    markNeedsAddToScene();
   }
 
   // What [effect] comes to at this view's pixel ratio: the filter that reads
@@ -154,6 +196,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     final frost = backdropFrostOf(_effect, devicePixelRatio: dpr);
     if (frost != null && frost == _resolved?.frost) return false;
     _resolved = resolveBackdropEffect(_effect, devicePixelRatio: dpr);
+    _movedFilter = null;
     return true;
   }
 
@@ -220,20 +263,37 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       markNeedsAddToScene();
     }
     _placeShaderRect(walk);
+    _placeMatrix(walk);
   }
 
   void _placeShaderRect([SiteWalk? walk]) {
     if (_effect is! LiquidGlassShaderFilterEffect) {
       _shaderRect = null;
+      _passCorner = null;
+      _pin.release();
       return;
     }
     final dpr = _devicePixelRatio;
     final rect = _screenRectOf(
       siteToScreen(this, dpr, walk: walk),
     ).shift(-passOriginAround(this, dpr) * dpr);
-    if (rect == _shaderRect) return;
+    final corner = passCornerAround(this, dpr);
+    _pin.pin(this, dpr);
+    if (rect == _shaderRect && corner == _passCorner) return;
     _shaderRect = rect;
+    _passCorner = corner;
     markNeedsAddToScene();
+  }
+
+  // Where the pass has to begin that the shader reads the backdrop in, if in
+  // one ([passCornerAround]).
+  Offset? _passCorner;
+  final _pin = PassCornerPin();
+
+  @override
+  void detach() {
+    _pin.release();
+    super.detach();
   }
 
   @override
@@ -275,6 +335,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (!_filters) {
       addChildrenToScene(builder);
       return;
+    }
+    if (_passCorner case final corner?) {
+      builder.addPicture(corner, passCornerPicture);
     }
     final (:pushed, outermost: _) = pushHeldClips(builder, _heldClips);
     builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
@@ -326,6 +389,10 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   // lightens), then one that covers it, by the shares that move each
   // channel as `bandFillMix` does. Each reads nothing past the band's clip.
   // A read's filter is null where it would leave the backdrop as it is.
+  //
+  // They draw the band whole. Where only part of it shows, one read more lays
+  // the backdrop as it is over them by the rest: the reads lie over each
+  // other, so each at the band's presence would add up to more than it.
   List<_BandRead> get _bandReadsNow {
     final band = _band;
     final dissolve = _dissolve;
@@ -341,12 +408,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (key == _bandReadsKey) return _bandReads;
     _bandReadsKey = key;
     final dpr = _devicePixelRatio;
+    final whole = band.whole;
     final stops = dissolve.isNone ? const [1.0] : dissolve.blurStops();
     return _bandReads = [
       for (final (i, share) in stops.indexed)
         (
           filter: narrowBackdropFilterOf(
-            band,
+            whole,
             share,
             devicePixelRatio: dpr,
             bounds: _clip,
@@ -356,7 +424,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
               ? (_) => 1
               : (mask) => dissolve.blurShareAt(stops, i, mask),
         ),
-      if (band.fill.fills) ..._fillReads(band, dissolve),
+      if (whole.fill.fills) ..._fillReads(whole, dissolve),
+      if (band.presence < 1)
+        (
+          filter: identityColorFilter,
+          blendMode: BlendMode.srcOver,
+          kept: (_) => 1 - band.presence,
+        ),
     ];
   }
 
@@ -499,9 +573,12 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// The pixel ratio of the view the layer was last prepared in.
   double get devicePixelRatio => _devicePixelRatio;
 
-  /// Works out [shaderRect] again where the plan may have moved the pass the
-  /// layer draws in.
-  void placeShaderRect() => _placeShaderRect();
+  /// Works out where the layer's own read of the backdrop lies again, which
+  /// the plan may have moved: [shaderRect], and where a matrix counts from.
+  void placeRead() {
+    _placeShaderRect();
+    _placeMatrix();
+  }
 
   /// The clip on the screen, in device pixels, that an app's shader over the
   /// backdrop was last given as its rect, or null for any other effect.
@@ -536,7 +613,7 @@ typedef _BandRead = ({
 
 // The layer's read of the backdrop, kept out of the layer tree: it holds
 // what the layer adds in it.
-final class _BackdropRead extends BackdropFilterLayer {
+final class _BackdropRead extends NearBackdropFilterLayer {
   _BackdropRead(this._owner, {required this.stop});
 
   final LiquidGlassBackdropFilterLayer _owner;
@@ -565,4 +642,28 @@ final class _FilterSite implements FrameSite {
 
   @override
   void endFrame() {}
+}
+
+/// A [BackdropFilterLayer] that reads no more of the backdrop than its clip
+/// and its blur take where the engine would read all of it ([NearRead]).
+@internal
+class NearBackdropFilterLayer extends BackdropFilterLayer {
+  /// Creates the layer.
+  NearBackdropFilterLayer();
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    final near = nearReadOf(filter!);
+    if (near == null) return super.addToScene(builder);
+    final (:read, :color) = near;
+    engineLayer = builder.pushBackdropFilter(read, blendMode: blendMode);
+    if (color != null) {
+      // In place of what was read: over it, a backdrop part transparent
+      // would show twice.
+      builder.pushBackdropFilter(color, blendMode: BlendMode.src);
+    }
+    addChildrenToScene(builder);
+    if (color != null) builder.pop();
+    builder.pop();
+  }
 }

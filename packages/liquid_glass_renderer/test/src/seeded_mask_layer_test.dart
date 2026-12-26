@@ -4,7 +4,6 @@
 
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -39,57 +38,9 @@ Color _stripeColor(int index) => Color.fromARGB(
 
 Color _backdropAt(double y) => _stripeColor(y ~/ _stripe);
 
-final class _Masked extends SingleChildRenderObjectWidget {
-  const _Masked({required this.fades, super.child});
-
-  final List<LiquidGlassMaskFade> fades;
-
-  @override
-  _RenderMasked createRenderObject(BuildContext context) =>
-      _RenderMasked(fades);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMasked renderObject) {
-    renderObject.fades = fades;
-  }
-}
-
-final class _RenderMasked extends RenderProxyBox {
-  _RenderMasked(this._fades);
-
-  List<LiquidGlassMaskFade> _fades;
-  List<LiquidGlassMaskFade> get fades => _fades;
-  set fades(List<LiquidGlassMaskFade> value) {
-    _fades = value;
-    markNeedsPaint();
-  }
-
-  final _layer = LayerHandle<LiquidGlassSeededMaskLayer>();
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final layer = (_layer.layer ??= LiquidGlassSeededMaskLayer())
-      ..fades = [
-        for (final fade in _fades)
-          (rect: fade.rect.shift(offset), shader: fade.shader),
-      ]
-      ..seedClip = offset & size;
-    context.pushLayer(layer, super.paint, offset);
-  }
-
-  @override
-  void dispose() {
-    _layer.layer = null;
-    super.dispose();
-  }
-}
-
 // Erases all of what the mask holds in [_fade].
-final _erase = <LiquidGlassMaskFade>[
-  (
+final _erase = [
+  LiquidGlassMaskFade(
     rect: _fade,
     shader: ui.Gradient.linear(
       Offset.zero,
@@ -187,7 +138,7 @@ Widget _scene(
       _stripes(),
       ClipRRect(
         borderRadius: BorderRadius.circular(30),
-        child: _Masked(
+        child: SeededMasked(
           fades: fades ?? _erase,
           child: ListView(
             controller: controller,
@@ -205,6 +156,27 @@ LiquidGlassSeededMaskLayer _mask(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassSeededMaskLayer>().single;
 
 void main() {
+  test('a fade equals one of the same rect and shader, and the layer keeps the '
+      'list it has when it is given an equal one', () {
+    final shader = ui.Gradient.linear(Offset.zero, const Offset(0, 1), const [
+      Color(0xFF000000),
+      Color(0x00000000),
+    ]);
+    LiquidGlassMaskFade fade([double height = 10]) => LiquidGlassMaskFade(
+      rect: Rect.fromLTWH(0, 0, 10, height),
+      shader: shader,
+    );
+    expect(fade(), fade());
+    expect(fade().hashCode, fade().hashCode);
+    expect(fade(), isNot(fade(20)));
+    final layer = LiquidGlassSeededMaskLayer()..fades = [fade()];
+    final held = layer.fades;
+    layer.fades = [fade()];
+    expect(layer.fades, same(held));
+    layer.fades = [fade(20)];
+    expect(layer.fades, [fade(20)]);
+  });
+
   runSeededMaskTests(SubmittedSceneBinding());
 }
 
@@ -277,54 +249,50 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
     );
   }
 
-  testWidgets(
-    'fake glass inside a seeded mask draws what it '
-    'draws unmasked, wherever the rows are scrolled',
-    (tester) async {
-      Future<RgbaImage> frame(
-        List<LiquidGlassMaskFade> fades,
-        double offset,
-      ) async {
-        await captureNothing(tester);
-        final controller = ScrollController(initialScrollOffset: offset);
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _scene(controller, _fakeGlassRow(), fades: fades),
-        );
-        return binding.nextFramePixels(tester);
-      }
+  testWidgets('fake glass inside a seeded mask draws what it '
+      'draws unmasked, wherever the rows are scrolled', (tester) async {
+    Future<RgbaImage> frame(
+      List<LiquidGlassMaskFade> fades,
+      double offset,
+    ) async {
+      await captureNothing(tester);
+      final controller = ScrollController(initialScrollOffset: offset);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _scene(controller, _fakeGlassRow(), fades: fades),
+      );
+      return binding.nextFramePixels(tester);
+    }
 
-      for (var step = 0; step <= 3; step++) {
-        final unmasked = await frame(const [], step * 7.0);
-        final masked = await frame(_erase, step * 7.0);
-        expect(_mask(tester).seeded, isTrue);
-        for (final (x, y) in const [(100, 100), (300, 100), (200, 180)]) {
-          final drawn = unmasked.rgbaAt(x, y);
-          final backdrop = _backdropAt(y.toDouble());
-          expect(
-            (drawn.r - (backdrop.r * 255).round()).abs() +
-                (drawn.g - (backdrop.g * 255).round()).abs() +
-                (drawn.b - (backdrop.b * 255).round()).abs(),
-            greaterThan(3),
-            reason:
-                'the fake glass at ($x, $y) draws over the stripes, past '
-                'what rounding gives its three channels',
-          );
-          final kept = masked.rgbaAt(x, y);
-          expect(
-            [kept.r, kept.g, kept.b, kept.a],
-            pairwiseCompare<int, int>(
-              [drawn.r, drawn.g, drawn.b, drawn.a],
-              (a, b) => (a - b).abs() <= 1,
-              'within a level of',
-            ),
-            reason:
-                'the fake glass at ($x, $y), scrolled ${step * 7} points, '
-                'reads what lies under the mask',
-          );
-        }
+    for (var step = 0; step <= 3; step++) {
+      final unmasked = await frame(const [], step * 7.0);
+      final masked = await frame(_erase, step * 7.0);
+      expect(_mask(tester).seeded, isTrue);
+      for (final (x, y) in const [(100, 100), (300, 100), (200, 180)]) {
+        final drawn = unmasked.rgbaAt(x, y);
+        final backdrop = _backdropAt(y.toDouble());
+        expect(
+          (drawn.r - (backdrop.r * 255).round()).abs() +
+              (drawn.g - (backdrop.g * 255).round()).abs() +
+              (drawn.b - (backdrop.b * 255).round()).abs(),
+          greaterThan(3),
+          reason:
+              'the fake glass at ($x, $y) draws over the stripes, past '
+              'what rounding gives its three channels',
+        );
+        final kept = masked.rgbaAt(x, y);
+        expect(
+          [kept.r, kept.g, kept.b, kept.a],
+          pairwiseCompare<int, int>(
+            [drawn.r, drawn.g, drawn.b, drawn.a],
+            (a, b) => (a - b).abs() <= 1,
+            'within a level of',
+          ),
+          reason:
+              'the fake glass at ($x, $y), scrolled ${step * 7} points, '
+              'reads what lies under the mask',
+        );
       }
-    },
-    skip: skipProperGlassTests,
-  );
+    }
+  }, skip: skipProperGlassTests);
 }

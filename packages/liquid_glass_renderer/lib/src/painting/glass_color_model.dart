@@ -145,13 +145,9 @@ abstract base class GlassLook extends GlassColorModel {
 /// its tint following [tint].
 @internal
 final class FixedLook extends GlassLook {
-  /// Glass that draws [recipe], its tint following [tint], casting
-  /// [dropShadow].
-  const FixedLook(
-    this.recipe, {
-    required this.tint,
-    this.dropShadow = const DropShadowRecipe(radius: 0, opacity: 0),
-  });
+  /// Glass that draws [recipe], its tint following [tint], and casts no
+  /// shadow.
+  const FixedLook(this.recipe, {required this.tint});
 
   /// What glass of this look draws.
   final GlassRecipe recipe;
@@ -159,11 +155,9 @@ final class FixedLook extends GlassLook {
   /// The law its tint follows, a grey tint's too.
   final TintLaw tint;
 
-  /// The shadow it casts at every size.
-  final DropShadowRecipe dropShadow;
-
   @override
-  DropShadowRecipe dropShadowAt(double side) => dropShadow;
+  DropShadowRecipe dropShadowAt(double side) =>
+      const DropShadowRecipe(radius: 0, opacity: 0);
 
   @override
   GlassLook get blursAs => this;
@@ -198,13 +192,10 @@ final class FixedLook extends GlassLook {
 
   @override
   bool operator ==(Object other) =>
-      other is FixedLook &&
-      other.recipe == recipe &&
-      other.tint == tint &&
-      other.dropShadow == dropShadow;
+      other is FixedLook && other.recipe == recipe && other.tint == tint;
 
   @override
-  int get hashCode => Object.hash(recipe, tint, dropShadow);
+  int get hashCode => Object.hash(recipe, tint);
 }
 
 /// The [GlassColorModel] that applies its numbers directly

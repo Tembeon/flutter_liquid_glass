@@ -10,6 +10,8 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
+import 'value_contract.dart';
+
 // The radius iOS gives the shadow, back from the blur radius Flutter takes.
 double _radius(BoxShadow shadow) => shadow.blurSigma * math.sqrt2;
 
@@ -92,13 +94,10 @@ void main() {
   });
 
   test('shadows compare by what they cast', () {
-    expect(
-      const ShapeShadow(blurRadius: 2),
-      const ShapeShadow(blurRadius: 2),
-    );
-    expect(
-      const ShapeShadow(blurRadius: 2),
-      isNot(const ShapeShadow(blurRadius: 3)),
+    expectValue(
+      () => ShapeShadow(blurRadius: n(2)),
+      [ShapeShadow(blurRadius: n(3))],
+      prints: false,
     );
     expect(
       const ShapeShadow.look(Ios27RegularLook(brightness: Brightness.dark)),

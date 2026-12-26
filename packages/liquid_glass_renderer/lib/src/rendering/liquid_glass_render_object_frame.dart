@@ -22,6 +22,8 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
       if (geometry == null) continue;
       candidate.add(CommittedGeometry(geometryRo, geometry, transform));
       final geoBounds = MatrixUtils.transformRect(transform, geometry.bounds);
+      // Glass under no finite transform is not drawn (FrameShapes.commit).
+      if (!geoBounds.isFinite) continue;
       boundingBox = boundingBox == null
           ? geoBounds
           : boundingBox.expandToInclude(geoBounds);
@@ -35,7 +37,7 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
       ]),
       'Warns about an Opacity between a shape and its layer.',
     );
-    return boundingBox;
+    return boundingBox ?? (candidate.isEmpty ? null : Rect.zero);
   }
 
   /// Commits the collected [candidate] to the retained frame state without

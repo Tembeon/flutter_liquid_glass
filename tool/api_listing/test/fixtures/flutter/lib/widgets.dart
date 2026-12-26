@@ -1,6 +1,8 @@
 abstract class BuildContext {}
 
-abstract class StatefulWidget {}
+abstract class Widget {}
+
+abstract class StatefulWidget extends Widget {}
 
 abstract class State<T extends StatefulWidget> {
   BuildContext get context => throw UnimplementedError();

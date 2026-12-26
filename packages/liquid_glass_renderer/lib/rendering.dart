@@ -7,7 +7,8 @@
 /// rim, as a lifted iOS lens shows what it selects.
 /// `LiquidGlassSeededMaskLayer` fades what it holds as shader masks do, and
 /// keeps the fill of what reads the backdrop inside it.
-/// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass.
+/// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
+/// and `debugPlansImagesAsFrames` is for a test's image of the whole view.
 ///
 /// Every glass and every backdrop filter layer reads its own backdrop, as a
 /// `BackdropFilter` does. The backdrop glass shows is never a frame late.
@@ -17,6 +18,7 @@ export 'src/rendering/backdrop_filter_layer.dart'
     show LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer;
 export 'src/rendering/bent_content.dart' show LiquidGlassBentContent;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
+export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
 export 'src/rendering/render_backdrop_filter.dart'
     show RenderLiquidGlassBackdropFilter;
 export 'src/rendering/seeded_mask_layer.dart'

@@ -5,11 +5,13 @@ import 'package:liquid_glass_renderer_example/app.dart';
 import 'package:liquid_glass_renderer_example/bottom_bar/ios_bottom_bar.dart';
 import 'package:liquid_glass_renderer_example/loupe/liquid_glass_loupe.dart';
 import 'package:liquid_glass_renderer_example/playground/backdrops.dart';
+import 'package:liquid_glass_renderer_example/playground/inspector/capsule_segmented_control.dart';
 import 'package:liquid_glass_renderer_example/playground/inspector/grouped_list.dart';
 import 'package:liquid_glass_renderer_example/playground/inspector/inspector.dart';
 import 'package:liquid_glass_renderer_example/playground/inspector/material_sections.dart';
 import 'package:liquid_glass_renderer_example/playground/playground_state.dart';
 import 'package:liquid_glass_renderer_example/playground/presets.dart';
+import 'package:liquid_glass_renderer_example/playground/scenes/colors_scene.dart';
 import 'package:liquid_glass_renderer_example/playground/scenes/draggable_glass.dart';
 
 void main() {
@@ -83,6 +85,27 @@ void main() {
       );
       expect(reset.sliderPosition, 0.5);
     });
+  });
+
+  testWidgets('the label of plain glass reads in both appearances', (
+    tester,
+  ) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        CupertinoApp(
+          theme: CupertinoThemeData(brightness: brightness),
+          home: LiquidGlassLayer(
+            child: ColorsScene(blend: ValueNotifier(0)),
+          ),
+        ),
+      );
+      final ink = tester.widget<Text>(find.text('Plain')).style!.color!;
+      expect(
+        ink.computeLuminance(),
+        brightness == Brightness.dark ? 1 : 0,
+        reason: '$brightness',
+      );
+    }
   });
 
   test('settingsSource lists only fields that differ from the defaults', () {
@@ -174,6 +197,50 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the segment that is selected has the thumb under it right to '
+      'left too', (tester) async {
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        CupertinoApp(
+          home: Directionality(
+            textDirection: direction,
+            child: Center(
+              child: CapsuleSegmentedControl(
+                value: 1,
+                segments: const {1: 'One', 2: 'Two', 3: 'Three'},
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final thumb = find.descendant(
+        of: find.byType(PositionedDirectional),
+        matching: find.byType(DecoratedBox),
+      );
+      expect(
+        tester.getRect(thumb).contains(tester.getCenter(find.text('One'))),
+        isTrue,
+        reason: '$direction',
+      );
+    }
+  });
+
+  testWidgets('the bars and the settings keep their boxes at the largest '
+      'text', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 53 / 17;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const PlaygroundApp());
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the settings sheet opens on demand and closes again', (
     tester,

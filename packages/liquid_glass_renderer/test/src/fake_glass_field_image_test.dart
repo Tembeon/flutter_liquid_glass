@@ -75,6 +75,32 @@ void main() {
     expect(worst, lessThanOrEqualTo(1));
   });
 
+  test('an image of a grain holds the nodes at its top left and repeats the '
+      'outer ones past them', () async {
+    final field = _field();
+    final LiquidGlassField(columns: cols, :rows) = field;
+    final exact = FakeGlassFieldImage(grain: 1);
+    final grained = FakeGlassFieldImage(grain: 64);
+    addTearDown(exact.dispose);
+    addTearDown(grained.dispose);
+    final image = grained.of(field);
+    expect((image.width, image.height), (448, 256));
+    final nodes = (await exact.of(field).toByteData())!;
+    final bytes = (await image.toByteData())!;
+    var wrong = 0;
+    for (var j = 0; j < image.height; j++) {
+      for (var i = 0; i < image.width; i++) {
+        final node =
+            math.min<int>(j, rows - 1) * cols + math.min<int>(i, cols - 1);
+        if (bytes.getUint32((j * image.width + i) * 4) !=
+            nodes.getUint32(node * 4)) {
+          wrong++;
+        }
+      }
+    }
+    expect(wrong, 0);
+  });
+
   test('the image is drawn again only for other samples', () {
     final field = _field();
     final images = FakeGlassFieldImage();

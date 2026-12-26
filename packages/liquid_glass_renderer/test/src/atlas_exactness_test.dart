@@ -249,6 +249,39 @@ GlassReach _reachOf(_Scene scene) => GlassReach(
   outward: scene.contourExtent + 1,
 );
 
+// How deep (x, y) lies inside the oval of half size [a] x [b] about the
+// origin: to the nearest point of its outline, searched for along the
+// quarter the point lies in.
+double _ovalDepth(double x, double y, double a, double b) {
+  final px = x.abs();
+  final py = y.abs();
+  double squared(double angle) {
+    final dx = px - a * math.cos(angle);
+    final dy = py - b * math.sin(angle);
+    return dx * dx + dy * dy;
+  }
+
+  const steps = 256;
+  const step = math.pi / 2 / steps;
+  var nearest = 0;
+  for (var i = 1; i <= steps; i++) {
+    if (squared(i * step) < squared(nearest * step)) nearest = i;
+  }
+  var from = math.max(nearest - 1, 0) * step;
+  var to = math.min(nearest + 1, steps) * step;
+  for (var i = 0; i < 40; i++) {
+    final third = (to - from) / 3;
+    if (squared(from + third) < squared(to - third)) {
+      to -= third;
+    } else {
+      from += third;
+    }
+  }
+  final distance = math.sqrt(squared((from + to) / 2));
+  final inside = px * px / (a * a) + py * py / (b * b) < 1;
+  return inside ? distance : -distance;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -262,7 +295,7 @@ void main() {
         for (var y = 0; y < scene.height; y++) {
           for (var x = 0; x < scene.width; x++) {
             final inward = atlas.inwardAt(x, y);
-            expect(inward.isFinite, isTrue, reason: '${scene.name} $x, $y');
+            if (!inward.isFinite) fail('${scene.name} is $inward at $x, $y.');
             if (inward > 0) inside++;
           }
         }
@@ -295,6 +328,55 @@ void main() {
     expect(checked, greaterThan(10000));
     expect(worst, lessThan(0.05));
   }, skip: expectFlutterGpuFallback);
+
+  for (final (width, height) in const [
+    (560.0, 260.0),
+    (400.0, 40.0),
+    (600.0, 60.0),
+    (1200.0, 80.0),
+    (80.0, 1200.0),
+  ]) {
+    test("a $width x $height oval's atlas holds its exact distance near the "
+        'edge', () async {
+      final renderer = await createGeometryRenderer();
+      final scene = _Scene(
+        'oval',
+        width.toInt() + 40,
+        height.toInt() + 40,
+        [
+          _Shape(
+            RawShapeType.ellipse,
+            width,
+            height,
+            0,
+            width / 2 + 20,
+            height / 2 + 20,
+          ),
+        ],
+      );
+      final atlas = await _renderAtlas(renderer, scene);
+      final outward = _reachOf(scene).outward;
+      var checked = 0;
+      var worst = 0.0;
+      for (var y = 0; y < scene.height; y++) {
+        for (var x = 0; x < scene.width; x++) {
+          final inward = atlas.inwardAt(x, y);
+          // Far outside, the atlas holds a constant.
+          if (inward < -outward || inward > 12) continue;
+          final exact = _ovalDepth(
+            x + 0.5 - scene.width / 2,
+            y + 0.5 - scene.height / 2,
+            width / 2,
+            height / 2,
+          );
+          worst = math.max(worst, (inward - exact).abs());
+          checked++;
+        }
+      }
+      expect(checked, greaterThan(5000));
+      expect(worst, lessThan(0.05));
+    }, skip: expectFlutterGpuFallback);
+  }
 
   test('glass that reads its depth to the middle holds it past the reach: '
       'within half an interior texel of the exact depth, with half its '
@@ -341,7 +423,7 @@ void main() {
         if (inward < 66) continue;
         final (depth, _, _, half) = atlas.pixel(x, y);
         worst = math.max(worst, (depth - inward).abs());
-        expect(half, closeTo(w / 2, 0.5), reason: '$x, $y');
+        if ((half - w / 2).abs() > 0.5) fail('Half is $half at $x, $y.');
         checked++;
       }
     }

@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 /// Each member the library calls, on the web stub and on the native class.
 final libraryCalls = <(Object, Object)>[
   (web.GeometryBundle.load, native.GeometryBundle.load),
+  (() => web.GeometryBundle.hasContext, () => native.GeometryBundle.hasContext),
   (
     (web.GeometryBundle bundle) => bundle.deviceClass,
     (native.GeometryBundle bundle) => bundle.deviceClass,

@@ -8,7 +8,10 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
+
+import 'src/shared.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   isLocalTest = true;
@@ -29,8 +32,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     );
   }
   await precacheLiquidGlass();
-  // A golden is the same whichever tests ran before it.
-  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  await FlutterGpuGeometryRenderer.debugLearnPassOrder();
+  debugPlansImagesAsFrames = true;
+  startTestsFresh();
 
   await AlchemistConfig.runWithConfig(
     config: AlchemistConfig(

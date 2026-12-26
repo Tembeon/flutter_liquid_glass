@@ -58,7 +58,7 @@ void main() {
       around,
       push: 0.002 * around + 1e-3,
     )) {
-      expect(shape.contains(point), isFalse, reason: '$reason: $point');
+      if (shape.contains(point)) fail('$size, $reason holds $point.');
     }
     if (greatest > shorter) return;
     final corner = min(greatest, shorter);
@@ -68,7 +68,7 @@ void main() {
       hy - inset,
       min(corner, shorter - inset),
     )) {
-      expect(shape.contains(point), isTrue, reason: '$reason: $point');
+      if (!shape.contains(point)) fail('$size, $reason lacks $point.');
     }
   }
 
@@ -90,7 +90,7 @@ void main() {
               size,
               least: radius,
               greatest: radius,
-              reason: '$size, radius $radius',
+              reason: 'radius $radius',
             );
           }
         }
@@ -127,7 +127,7 @@ void main() {
             size,
             least: 0,
             greatest: max(top, drawn.blRadiusX),
-            reason: '$size, radii $top/$bottom',
+            reason: 'radii $top/$bottom',
           );
         }
       }

@@ -28,11 +28,16 @@ class LiquidGlassRenderScope extends InheritedModel<Object> {
     required this.defaultAppearance,
     required this.shadows,
     required super.child,
+    this.lens,
     this.fake = false,
     super.key,
   });
 
   final GlassOptics settings;
+
+  /// The law a lifted lens's optics follow at its short side, or null for
+  /// optics that are the same at every size.
+  final GlassOpticsLaw? lens;
 
   final GlassAppearance defaultAppearance;
 
@@ -74,6 +79,7 @@ class LiquidGlassRenderScope extends InheritedModel<Object> {
   @override
   bool updateShouldNotify(LiquidGlassRenderScope oldWidget) =>
       oldWidget.settings != settings ||
+      oldWidget.lens != lens ||
       oldWidget.defaultAppearance != defaultAppearance ||
       !listEquals(oldWidget.shadows, shadows) ||
       oldWidget.fake != fake;

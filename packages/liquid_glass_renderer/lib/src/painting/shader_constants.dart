@@ -1,12 +1,14 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
-/// A layer draws this many glass shapes in one cluster, the shapes whose
-/// edges reach the same 16-pixel tile of the layer, and any number of
-/// clusters; a field whose shapes carry their own appearances is one draw, so
-/// it holds this many in all. Shapes beyond it are not drawn and debug builds
-/// print a warning. Split the glass across several layers to draw more.
+/// A layer draws any number of glass shapes, and each 16-pixel tile of it from
+/// at most this many: where the edges of more reach one tile, the nearest of
+/// them. A field whose shapes carry their own appearances is one draw, so its
+/// body takes the looks of this many in all. Debug builds print a warning
+/// where shapes are left out. Split the glass across several layers to draw
+/// more.
 const int geometryMaxShapesPerDraw = 16;
 
 /// The edge distance of a geometry atlas's outside tile: past every
@@ -29,7 +31,11 @@ enum RawShapeType {
   /// A squircle whose two bottom corners have a different radius from its two
   /// top ones, drawn as two halves that meet on the split line (sdf.glsl's
   /// resolvePairHalf).
-  squirclePair(4);
+  squirclePair(4),
+
+  /// The outline of a path, read from its field: its row beside [ShapeLane]'s
+  /// holds [PathLane]s.
+  path(5);
 
   const RawShapeType(this.shaderIndex);
 
@@ -134,6 +140,37 @@ enum SquircleLane {
   rightRadius,
 }
 
+/// The floats of a path's row where any other shape has its [SquircleLane]s,
+/// in three vec4s: how its own axes cross its field's grid, the grid's nodes
+/// and where they lie in the texture of the draw's fields, and the size of the
+/// field's values and of that texture's texels.
+@internal
+enum PathLane {
+  /// The nodes one unit of the shape's own axes passes, and the node its
+  /// center lies at.
+  nodesPerUnit,
+  centerColumn,
+  centerRow,
+
+  /// The shape's units, device pixels before its transform, per logical pixel
+  /// of the field's distances.
+  unitsPerPixel,
+  columns,
+  rows,
+
+  /// The texel of node (0, 0), known once a page places the field.
+  textureX,
+  textureY,
+
+  /// Half the thickness of the body, in the shape's units.
+  halfThickness,
+
+  /// One texel of the texture as a share of it.
+  texelWidth,
+  texelHeight,
+  spare,
+}
+
 /// The glint's profile, which the final shader and fake glass draw and the
 /// reach of glass's geometry follows.
 ///
@@ -168,10 +205,6 @@ abstract final class GlassGlint {
 abstract final class GlassRim {
   /// Width of the glint line inward from the silhouette, in logical pixels.
   static const double glintWidth = 1.2;
-
-  /// Angular spread of the glint: `0.5`, measured on iOS 27, fades it
-  /// linearly with the normal's component perpendicular to the light axis.
-  static const double glintWrap = 0.5;
 
   /// Energy of the glint opposite the light-facing rim, relative to it.
   static const double glintOppositeStrength = 1;
@@ -230,38 +263,39 @@ abstract final class GlassShift {
 const double frostEightMost = 2.8;
 
 /// The offsets of `frostEight`'s taps (frost.glsl), in sigmas: centered and
-/// scaled to a variance of one.
+/// stretched to a variance of one along both axes and no covariance, so that a
+/// frost blurs a vertical edge as wide as a horizontal one.
 @internal
 const List<(double, double)> frostEightTaps = [
-  (0.48914, 0.12110),
-  (-0.36984, 0.56920),
-  (0.19721, -0.76661),
-  (0.79118, 0.99744),
-  (-1.18410, -0.10946),
-  (1.44405, -0.72160),
-  (-0.36967, 1.94006),
-  (-0.99796, -2.03012),
+  (0.57756, 0.07822),
+  (-0.47558, 0.52471),
+  (0.28084, -0.68898),
+  (0.88703, 0.83478),
+  (-1.40896, -0.02704),
+  (1.76859, -0.72258),
+  (-0.55604, 1.73599),
+  (-1.07344, -1.73508),
 ];
 
 /// The offsets of `frostSixteen`'s taps (frost.glsl), as [frostEightTaps].
 @internal
 const List<(double, double)> frostSixteenTaps = [
-  (0.29397, 0.08599),
-  (-0.29282, 0.38966),
-  (0.09030, -0.50235),
-  (0.47182, 0.65096),
-  (-0.77215, -0.05743),
-  (0.82330, -0.41313),
-  (-0.22990, 1.08504),
-  (-0.48656, -0.92531),
-  (1.21020, 0.51383),
-  (-1.21835, 0.60487),
-  (0.66623, -1.25508),
-  (0.52164, 1.62580),
-  (-1.48966, -0.79971),
-  (1.94532, -0.33318),
-  (-1.22920, 1.88940),
-  (-0.30413, -2.55934),
+  (0.32654, 0.08916),
+  (-0.30969, 0.35078),
+  (0.08298, -0.46164),
+  (0.54091, 0.61750),
+  (-0.85219, -0.07842),
+  (0.89310, -0.35511),
+  (-0.21762, 0.99597),
+  (-0.56613, -0.87172),
+  (1.34953, 0.51487),
+  (-1.32185, 0.51950),
+  (0.69254, -1.13894),
+  (0.62771, 1.52072),
+  (-1.66665, -0.78843),
+  (2.13131, -0.24440),
+  (-1.29171, 1.70714),
+  (-0.41878, -2.37698),
 ];
 
 /// How many sigmas out the farthest tap of any frost in frost.glsl lies.
@@ -381,10 +415,14 @@ const double levelSpanKnee =
     (1 << 2 * (coarseSourceLevel + 1)) + levelSourceSpan;
 
 /// The ease a frost dissolves by from where it is gone (0) to where it is
-/// whole (1), a smootherstep so neither end shows as a line: the
-/// coefficients of t^3, t^4 and t^5.
+/// whole (1), a smootherstep so neither end shows as a line:
+/// `t^3 (a + u (b + u c))` with `u = 1 - t`, by its coefficients a, b and c.
+///
+/// They add up. The powers of t alone, `10 t^3 - 15 t^4 + 6 t^5`, take terms
+/// of 9 from each other for a sum near 1, which in the 16-bit floats of a
+/// phone's mediump falls back by up to 3 of 255 levels where it should rise.
 @internal
-const frostEase = (10.0, -15.0, 6.0);
+const frostEase = (1.0, 3.0, 6.0);
 
 /// The mask below which a band that fades out gives way to what lies under
 /// it, all of it where the mask is gone, as iOS 27's soft scroll edge does
@@ -449,8 +487,11 @@ int laneOffset(List<UniformLane> lanes, UniformLane lane) {
 
 /// The floats [lanes] take in whole vec4s.
 @internal
-int laneBlockFloats(List<UniformLane> lanes) =>
+int laneBlockFloats(List<UniformLane> lanes) => _blockFloats[lanes] ??=
     (laneOffset(lanes, lanes.last) + lanes.last.width + 3) ~/ 4 * 4;
+
+// By the values of an enum, which are one list.
+final _blockFloats = Expando<int>();
 
 /// The floats of every lane of [lanes] from [values], which names each lane
 /// once, in whole vec4s: what a shader reads of the block.
@@ -460,14 +501,35 @@ List<double> laneBlock<L extends UniformLane>(
   Map<L, List<double>> values,
 ) {
   assert(values.length == lanes.length, 'every lane of the block, once');
-  final block = List<double>.filled(laneBlockFloats(lanes), 0);
-  var offset = 0;
+  final block = Float64List(laneBlockFloats(lanes));
+  var at = 0;
   for (final lane in lanes) {
     final floats = values[lane]!;
     assert(floats.length == lane.width, '$lane takes ${lane.width} floats');
-    block.setRange(offset, offset += lane.width, floats);
+    for (var i = 0; i < floats.length; i++) {
+      block[at++] = floats[i];
+    }
   }
-  return List.unmodifiable(block);
+  return block;
+}
+
+/// Whether [a] and [b] hold the same floats: two blocks of lanes are compared
+/// with no float boxed.
+@internal
+bool sameFloats(List<double> a, List<double> b) {
+  if (identical(a, b)) return true;
+  final length = a.length;
+  if (length != b.length) return false;
+  if (a is Float64List && b is Float64List) {
+    for (var i = 0; i < length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+  for (var i = 0; i < length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }
 
 /// The floats fake_glass_surface.frag reads after its size.
@@ -1194,6 +1256,7 @@ ${[for (final type in RawShapeType.values) '#define ${type._macro} ${_float(type
 
 ${_rows('SHAPE', ShapeLane.values, ['PRIMITIVE', 'INVERSE_BASIS', 'PLACEMENT'])}
 ${_rows('SQUIRCLE', SquircleLane.values, ['DEGREES_AND_SPANS', 'CIRCLE_CENTERS', 'AXES_AND_RADII'])}
+${_rows('PATH', PathLane.values, ['GRID', 'NODES', 'BODY'])}
 const float kOpticalCornerRadiusScale = ${_float(opticalCornerRadiusScale)};
 const float kRimLineBias = ${_float(1 / rimLightAmount - 2)};
 const float kSmoothUnionDepth = ${_float(smoothUnionDepth)};
@@ -1238,7 +1301,6 @@ $_colorModelWeights
 const float kLookModelStride = ${_float(lookModelStride)};
 const vec2 kLightDirection = vec2(${_float(lightDirection.$1)}, ${_float(lightDirection.$2)});
 const float kGlintWidth = ${_float(GlassRim.glintWidth)};
-const float kGlintWrap = ${_float(GlassRim.glintWrap)};
 const float kGlintOppositeStrength = ${_float(GlassRim.glintOppositeStrength)};
 const float kBevelShadowDepth = ${_float(GlassRim.bevelShadowDepth)};
 const float kBevelShadowOffset = ${_float(GlassRim.bevelShadowOffset)};

@@ -4,6 +4,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart';
 import 'package:liquid_glass_renderer/src/rendering/live_paint_size.dart';
@@ -205,7 +206,7 @@ class RenderLiquidGlass extends RenderLiquidGlassGeometry
       renderObject: this,
       shape: shape,
       appearance: appearanceOn(defaults.appearance),
-      shapeBounds: Offset.zero & paintSize,
+      shapeBounds: drawnBounds,
       restingSize: restingSize,
       shadows: castShadowsOn(defaults.shadows),
     );
@@ -252,7 +253,7 @@ class RenderLiveGlassFrame extends RenderProxyBox {
     }
     _placed = frame;
     markNeedsPaint();
-    markNeedsSemanticsUpdate();
+    GlassFrames.markSemanticsAtRest(this);
   }
 
   /// The move and scale of the child, or null when it draws where it was

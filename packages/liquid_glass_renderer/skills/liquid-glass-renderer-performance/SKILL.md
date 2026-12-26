@@ -18,7 +18,7 @@ The full page is
   Flutter's `BackdropFilter` does. One backdrop read anywhere makes
   Impeller render the whole frame offscreen. Every read splits the frame
   again.
-- Fake glass pays the same read and blur as full glass.
+- Fake glass pays for the same read and blur as full glass.
 
 ## Rules
 

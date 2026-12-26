@@ -108,7 +108,10 @@ One frame of glass:
    `PipelineOwner` of the view's owner, flushed after the view's paint and before any scene
    is built, where it asks its planner to plan. `DirectReads` prepares every site, so that
    it reads where it lies this frame; each glass and each backdrop filter layer reads its
-   own backdrop. The backdrop glass shows is never a frame late.
+   own backdrop. The backdrop glass shows is never a frame late. What glass asks of the
+   layers around it (does one clip, fade, draw in a pass of its own, read the backdrop) is
+   one row a type in `layerDraws` (`rendering/layer_draws.dart`), where a new layer type
+   goes; elsewhere the `layer-type` ban keeps code from asking a layer for its type.
 3. **Geometry** (`lib/src/rendering/geometry_tiling*.dart`,
    `flutter_gpu_geometry_renderer*.dart`, `gpu/tile_*_fragment.glsl`): a Flutter GPU atlas.
    `Tiling` cuts a layer's buffer into 16 x 16 tiles and draws only the tiles near an
@@ -130,7 +133,7 @@ One frame of glass:
 
 ### Key Components
 
-- **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle
+- **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle, and `LiquidPathShape` for any path (`liquid_path_shape.dart`): its field is measured once a size (`PathShapeBody`), wide enough around the outline for its group's blend, and its row among the shapes' (`ShapeSet.fields`, `PathLane`) says how to read it, so it tiles (`_PathBounds`), fuses and wears its look as every other shape. Only the strips a path reaches take the pipeline that samples fields (`tile_paths_fragment.glsl`), from one texture that holds all of a layer's (`_PathTexture`); no final shader knows of it
 - **Settings** (`lib/src/painting/liquid_glass_settings.dart`): the glass of a layer, one value; the optics it resolves to are `GlassOptics` (`glass_optics.dart`, with the blur laws)
 - **Theme** (`lib/src/widgets/liquid_glass_theme.dart`, `lib/src/painting/liquid_glass_theme_data.dart`): the system state and the fake-glass policy, the one owner of both
 - **Fake glass** (`lib/src/rendering/consolidated_fake_glass_layer.dart`): backdrop filters instead of the glass shader

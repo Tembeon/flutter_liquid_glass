@@ -70,7 +70,8 @@ its outline and tint.
   library on the renderer.
 - Remove `LiquidGlassCapture` and keep its child.
 - `LgrLogs` is gone, with the `logging` dependency.
-- `LiquidGlassBlendGroup.maxShapesPerLayer` is gone. The limit is still 16.
+- `LiquidGlassBlendGroup.maxShapesPerLayer` is gone. A group has any number of
+  shapes now, and one spot is drawn from the nearest 16.
 - `LiquidGlassLayer.existsIn(context)` becomes
   `LiquidGlassLayer.maybeSettingsOf(context) != null`.
 - `Offset.withResistance` is gone. Write

@@ -32,6 +32,7 @@ LiquidGlassLayer
 LiquidGlassLayerFrame
 LiquidGlassLens
 LiquidGlassMaskFade
+LiquidGlassOutlineRings
 LiquidGlassPassKind
 LiquidGlassPassWork
 LiquidGlassPathSilhouette
@@ -53,12 +54,14 @@ LiquidGlassThemeData
 LiquidGlassUnavailableSupport
 LiquidGlassVisibility
 LiquidOval
+LiquidPathShape
 LiquidRoundedRectangle
 LiquidRoundedSuperellipse
 LiquidShape
 RenderLiquidGlassBackdropFilter
 debugOverrideLiquidGlassSupport
 debugPaintLiquidGlassGeometry
+debugPlansImagesAsFrames
 liquidGlassLensOf
 liquidGlassSupport
 precacheLiquidGlass

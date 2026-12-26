@@ -141,9 +141,11 @@ void runOpacityTests(SubmittedSceneCapture binding) {
         final restored = await capture(1);
         expect(largestDifference(restored, full), lessThanOrEqualTo(3));
         if (renderer != null) {
+          // Faded out in full it leaves the scene and gives its atlas back, so
+          // it draws one as it returns, and none on the way out.
           expect(
             renderer.gpuGeometryRenderer.debugRenderCount,
-            geometryCount,
+            geometryCount! + 1,
           );
         }
         await tester.pumpWidget(scene(const SizedBox.shrink()));

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
@@ -27,6 +28,48 @@ Widget _page({required double height, List<Widget> glass = const []}) => Stack(
 );
 
 void main() {
+  testWidgets('an image of part of a view says once that its glass lies '
+      'elsewhere', (tester) async {
+    // As an app takes one.
+    debugPlansImagesAsFrames = false;
+    addTearDown(() => debugPlansImagesAsFrames = true);
+    // Another test may have had it said already.
+    GlassFrames.debugWarnedImage = false;
+    final said = <String?>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => said.add(message);
+    addTearDown(() => debugPrint = print);
+    useView(tester, const Size(400, 300));
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              top: 0,
+              width: _view.width,
+              height: _view.height,
+              child: RepaintBoundary(
+                key: _boundary,
+                child: _page(
+                  height: _view.height,
+                  glass: [glassButton(50, 50), glassButton(150, 105)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var i = 0; i < 2; i++) {
+      await boundaryImage(tester, find.byKey(_boundary));
+    }
+    debugPrint = print;
+    expect(said, [contains('debugPlansImagesAsFrames')]);
+  }, skip: skipProperGlassTests);
+
   group('a page drawn as a SnapshotWidget', () {
     Widget snapshot(
       SnapshotController controller, {
