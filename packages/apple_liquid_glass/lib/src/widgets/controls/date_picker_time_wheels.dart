@@ -7,6 +7,7 @@ class _TimeWheelsState()
   late int _minute = _rounded(_bounded(widget.value).minute);
   bool? _twentyFourShown;
   bool _meridiemSteps = false;
+  final _tabOrder = OrderedTraversalPolicy();
 
   bool get _twentyFour => use24HourFormatAt(context, widget.use24HourFormat);
   int get _hourCount => _twentyFour ? 24 : 12;
@@ -87,14 +88,27 @@ class _TimeWheelsState()
     setState(() => _hour = _hour % 12 + (pm ? 12 : 0));
   }
 
-  Widget _column(_WheelColumn column, Widget wheel, {double shift = 0}) =>
-      Positioned(
-        left: column.left + shift - _WheelMetrics.inset,
-        width: column.width,
-        top: 0,
-        bottom: 0,
+  // [order] is the wheel's place for a screen reader and for Tab: right to
+  // left the hours still stand left of the minutes, and come first.
+  Widget _column(
+    int order,
+    _WheelColumn column,
+    Widget wheel, {
+    double shift = 0,
+  }) => Positioned(
+    left: column.left + shift - _WheelMetrics.inset,
+    width: column.width,
+    top: 0,
+    bottom: 0,
+    child: Semantics(
+      container: true,
+      sortKey: OrdinalSortKey(order.toDouble()),
+      child: FocusTraversalOrder(
+        order: NumericFocusOrder(order.toDouble()),
         child: wheel,
-      );
+      ),
+    ),
+  );
 
   @override
   Widget _buildWheels(BuildContext context) {
@@ -125,82 +139,90 @@ class _TimeWheelsState()
           bandHeight: _WheelMetrics.band,
           bandInset: _WheelMetrics.bandInset,
           fade: geometry.fade,
-          child: Stack(
-            children: [
-              _column(
-                hour,
-                _wheel(
-                  geometry: geometry,
-                  look: wheelLook,
-                  count: _hourCount,
-                  text: (int i) => _hourText(loc, i),
-                  value: _hour % _hourCount,
-                  label: loc.hourLabel,
-                  alignment: twelve ? Alignment.centerRight : Alignment.center,
-                  padding: EdgeInsets.only(
-                    right: twelve ? _WheelMetrics.hour12End : 0,
-                  ),
-                  enabled: _enabled,
-                  onRowChanged: _hourArrived,
-                  part: parts[0],
-                  rowsKey: (_twentyFour, loc),
-                  context: context,
-                ),
-                shift: shift,
-              ),
-              _column(
-                minute,
-                _wheel(
-                  geometry: geometry,
-                  look: wheelLook,
-                  count: _minuteCount,
-                  text: (int i) =>
-                      loc.formatDigits(i * _step, minimumDigits: 2),
-                  value: _minute ~/ _step,
-                  label: loc.minuteLabel,
-                  enabled: _enabled,
-                  onRowChanged: _minuteArrived,
-                  part: parts[1],
-                  rowsKey: (_step, loc),
-                  context: context,
-                ),
-                shift: shift,
-              ),
-              if (twelve)
+          child: FocusTraversalGroup(
+            policy: _tabOrder,
+            child: Stack(
+              children: [
                 _column(
-                  rtl
-                      ? (
-                          left:
-                              DatePickerMotion.timeSize.width -
-                              meridiem.left -
-                              meridiem.width,
-                          width: meridiem.width,
-                        )
-                      : meridiem,
+                  0,
+                  hour,
                   _wheel(
                     geometry: geometry,
                     look: wheelLook,
-                    count: 2,
-                    looping: false,
-                    animated: _meridiemSteps,
-                    text: (int i) => i == 0
-                        ? loc.anteMeridiemAbbreviation
-                        : loc.postMeridiemAbbreviation,
-                    value: _pm ? 1 : 0,
-                    label: loc.dayPeriodLabel,
-                    alignment: AlignmentDirectional.centerStart,
-                    padding: const EdgeInsetsDirectional.only(
-                      start: _WheelMetrics.meridiemStart,
+                    count: _hourCount,
+                    text: (int i) => _hourText(loc, i),
+                    value: _hour % _hourCount,
+                    label: loc.hourLabel,
+                    alignment: twelve
+                        ? Alignment.centerRight
+                        : Alignment.center,
+                    padding: EdgeInsets.only(
+                      right: twelve ? _WheelMetrics.hour12End : 0,
                     ),
-                    highlightInset: _WheelMetrics.meridiemHighlightInset,
                     enabled: _enabled,
-                    onRowChanged: _meridiemArrived,
-                    part: parts[2],
-                    rowsKey: loc,
+                    onRowChanged: _hourArrived,
+                    part: parts[0],
+                    rowsKey: (_twentyFour, loc),
                     context: context,
                   ),
+                  shift: shift,
                 ),
-            ],
+                _column(
+                  1,
+                  minute,
+                  _wheel(
+                    geometry: geometry,
+                    look: wheelLook,
+                    count: _minuteCount,
+                    text: (int i) =>
+                        loc.formatDigits(i * _step, minimumDigits: 2),
+                    value: _minute ~/ _step,
+                    label: loc.minuteLabel,
+                    enabled: _enabled,
+                    onRowChanged: _minuteArrived,
+                    part: parts[1],
+                    rowsKey: (_step, loc),
+                    context: context,
+                  ),
+                  shift: shift,
+                ),
+                if (twelve)
+                  _column(
+                    2,
+                    rtl
+                        ? (
+                            left:
+                                DatePickerMotion.timeSize.width -
+                                meridiem.left -
+                                meridiem.width,
+                            width: meridiem.width,
+                          )
+                        : meridiem,
+                    _wheel(
+                      geometry: geometry,
+                      look: wheelLook,
+                      count: 2,
+                      looping: false,
+                      animated: _meridiemSteps,
+                      text: (int i) => i == 0
+                          ? loc.anteMeridiemAbbreviation
+                          : loc.postMeridiemAbbreviation,
+                      value: _pm ? 1 : 0,
+                      label: loc.dayPeriodLabel,
+                      alignment: AlignmentDirectional.centerStart,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: _WheelMetrics.meridiemStart,
+                      ),
+                      highlightInset: _WheelMetrics.meridiemHighlightInset,
+                      enabled: _enabled,
+                      onRowChanged: _meridiemArrived,
+                      part: parts[2],
+                      rowsKey: loc,
+                      context: context,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
