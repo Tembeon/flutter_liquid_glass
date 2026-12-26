@@ -299,31 +299,43 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     }
     _placeShaderRect(walk);
     _placeMatrix(walk);
+    _placePassCorner();
   }
 
   void _placeShaderRect([SiteWalk? walk]) {
     if (_effect is! LiquidGlassShaderFilterEffect) {
       _shaderRect = null;
-      _passCorner = null;
-      _pin.release();
       return;
     }
     final dpr = _devicePixelRatio;
     final rect = _screenRectOf(
       siteToScreen(this, dpr, walk: walk),
     ).shift(-passOriginAround(this, dpr) * dpr);
-    final corner = passCornerAround(this, dpr);
-    _pin.pin(this, dpr);
-    if (rect == _shaderRect && corner == _passCorner) return;
+    if (rect == _shaderRect) return;
     _shaderRect = rect;
-    _passCorner = corner;
     markNeedsAddToScene();
   }
 
-  // Where the pass has to begin that the shader reads the backdrop in, if in
-  // one ([passCornerAround]).
-  Offset? _passCorner;
+  // The pixel the read adds to the pass it runs in ([passCornerAround]).
+  PassCorner? _passCorner;
   final _pin = PassCornerPin();
+
+  void _placePassCorner() {
+    final counts = _effect is LiquidGlassShaderFilterEffect;
+    final corner = passCornerAround(
+      this,
+      _devicePixelRatio,
+      countsFromPass: counts,
+    );
+    if (counts) {
+      _pin.pin(this, _devicePixelRatio);
+    } else {
+      _pin.release();
+    }
+    if (corner == _passCorner) return;
+    _passCorner = corner;
+    markNeedsAddToScene();
+  }
 
   @override
   void detach() {
@@ -373,7 +385,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       return;
     }
     if (_passCorner case final corner?) {
-      builder.addPicture(corner, passCornerPicture);
+      builder.addPicture(corner.at, corner.picture);
     }
     final (:pushed, outermost: _) = pushHeldClips(builder, _heldClips);
     builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
@@ -615,10 +627,12 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   double get devicePixelRatio => _devicePixelRatio;
 
   /// Works out where the layer's own read of the backdrop lies again, which
-  /// the plan may have moved: [shaderRect], and where a matrix counts from.
+  /// the plan may have moved: [shaderRect], where a matrix counts from, and
+  /// the pixel it adds to its pass.
   void placeRead() {
     _placeShaderRect();
     _placeMatrix();
+    _placePassCorner();
   }
 
   /// The clip on the screen, in device pixels, that an app's shader over the
