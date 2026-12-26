@@ -126,6 +126,32 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('screen readers read the placeholder after the label, and one '
+      'that is the label once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final (field, label, hint) in const [
+      (GlassSearchField(), 'Search', ''),
+      (GlassSearchField(placeholder: 'Search'), 'Search', ''),
+      (
+        GlassSearchField(placeholder: 'Artists, songs'),
+        'Search',
+        'Artists, songs',
+      ),
+      (
+        GlassSearchField(semanticLabel: 'Music', placeholder: 'Artists, songs'),
+        'Music',
+        'Artists, songs',
+      ),
+    ]) {
+      await tester.pumpWidget(_app(field));
+      expect(
+        tester.getSemantics(find.byType(EditableText)),
+        isSemantics(label: label, hint: hint, isTextField: true),
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('the theme styles the text and the placeholder follows the '
       'focus', (tester) async {
     final focus = FocusNode();
