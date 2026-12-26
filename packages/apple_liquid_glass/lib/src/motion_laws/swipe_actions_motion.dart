@@ -971,6 +971,33 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   }
 }
 
+/// How far a destructive first action's content has gone to its edge toward the
+/// row, as a full swipe stretches the action ([turn]).
+///
+/// UIKit moves it inside the commit's animation. Not measured: the curve. NEAR:
+/// it goes there and back on the spring that has a first action that does not
+/// destroy cover the others at its commit.
+@internal
+final class SwipeContentMotion({super.clock}) extends Motion {
+  late final _edge = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
+
+  /// How far it has gone, from 0 at the middle to 1 at the edge.
+  double get atEdge => _edge.valueAt(now).clamp(0.0, 1.0);
+
+  /// The content stands at its edge, or not, at time [t].
+  void stand(double t, {required bool atEdge}) => _edge.snap(t, atEdge ? 1 : 0);
+
+  /// The content goes to its edge, or back to the middle, from time [t].
+  void turn(double t, {required bool atEdge}) {
+    final to = atEdge ? 1.0 : 0.0;
+    if (_edge.target == to) return;
+    advance(t);
+    _edge.retarget(t, to, spring: SwipeActionsMotion._trackSpring);
+  }
+}
+
 /// Where a button of a swiped row stands: how far its middle stands in from the
 /// edge of its side, how wide it is laid out, and whether anything of it shows.
 @internal

@@ -4,6 +4,8 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
+    show SwipeContentMotion;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -199,11 +201,11 @@ final class const GlassSwipeActionsMotionStyle({
 /// keeps the one below; on the iOS 27.3 simulator: how the actions come in and
 /// go. Fitted to the same frames: the springs. NEAR: the separators come back
 /// as the row starts home, with its own ground, a frame not measured; a
-/// stretched action's content moves to its edge in the commit's frame, where
-/// UIKit's moves inside the commit's animation, on a curve not read; in rows
-/// 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a title beneath
-/// 0.67 shorter than its room leaves (30.67 and 36.67 where this draws 31.33
-/// and 37.33), as if from the strip's whole points.
+/// stretched action's content goes to its edge from the commit on a spring of
+/// 0.18 s, where UIKit's moves inside the commit's animation, on a curve not
+/// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
+/// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
+/// draws 31.33 and 37.33), as if from the strip's whole points.
 ///
 /// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
 /// measured at Large and AX3; in between it grows with the body text, and past
@@ -425,7 +427,16 @@ class const GlassSwipeActionButton({
   static const double _stretchedIconInset = 32;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => details.action.destructive
+      ? _ContentAtEdge(
+          atEdge: details.fullSwiped,
+          builder: _button,
+        )
+      : _button(context, null);
+
+  // The button, its content gone to its edge toward the row by [atEdge], or
+  // always in the middle.
+  Widget _button(BuildContext context, ValueListenable<double>? atEdge) {
     final look = GlassTheme.resolveStyle(
       context,
       style,
@@ -483,6 +494,7 @@ class const GlassSwipeActionButton({
       fill: fill,
       squared: squared,
       inset: inset,
+      atEdge: atEdge,
       label: label,
     );
     final iconSize = GlassSwipeActions._iconGlyphAt(
@@ -507,7 +519,7 @@ class const GlassSwipeActionButton({
         (action) => _kindOf(action) == _ActionKind.iconAndTitle,
       ),
       compact: details.compact,
-      stretched: action.destructive ? details.fullSwiped : null,
+      stretched: atEdge,
       children: [
         if (kind != _ActionKind.icon)
           pill(
@@ -535,32 +547,28 @@ class const GlassSwipeActionButton({
     required Color fill,
     required bool squared,
     required double inset,
+    required ValueListenable<double>? atEdge,
     required Widget label,
   }) {
     final radius = BorderRadius.all(
       Radius.circular(squared ? 16 : GlassSwipeActions._capsule),
     );
     final leading = details.side == GlassSwipeSide.leading;
+    const middle = EdgeInsetsDirectional.symmetric(
+      horizontal: GlassSwipeActions._titlePadding,
+    );
+    final edge = leading
+        ? EdgeInsetsDirectional.only(end: inset)
+        : EdgeInsetsDirectional.only(start: inset);
     final placed = MotionDriven(
       template: () {
-        final towardRow =
-            details.action.destructive && details.fullSwiped.value;
+        final share = atEdge?.value ?? 0;
         return OverflowBox(
-          alignment: towardRow
-              ? leading
-                    ? AlignmentDirectional.centerEnd
-                    : AlignmentDirectional.centerStart
-              : Alignment.center,
+          alignment: AlignmentDirectional(leading ? share : -share, 0),
           minWidth: 0,
           maxWidth: double.infinity,
           child: Padding(
-            padding: !towardRow
-                ? const EdgeInsets.symmetric(
-                    horizontal: GlassSwipeActions._titlePadding,
-                  )
-                : leading
-                ? EdgeInsetsDirectional.only(end: inset)
-                : EdgeInsetsDirectional.only(start: inset),
+            padding: EdgeInsetsDirectional.lerp(middle, edge, share)!,
           ),
         );
       },
@@ -584,6 +592,63 @@ class const GlassSwipeActionButton({
   }
 }
 
+/// Has the content of a destructive action go to its edge toward the row as a
+/// full swipe stretches the action, and back ([SwipeContentMotion]).
+class const _ContentAtEdge({
+  required final ValueListenable<bool> atEdge,
+  required final Widget Function(
+    BuildContext context,
+    ValueListenable<double> share,
+  )
+  builder,
+}) extends StatefulWidget {
+  @override
+  State<_ContentAtEdge> createState() => _ContentAtEdgeState();
+}
+
+class _ContentAtEdgeState() extends State<_ContentAtEdge> {
+  late final _motion = SwipeContentMotion(clock: MotionClockScope.of(context));
+  late final _share = _motion.select((m) => m.atEdge);
+  bool _stood = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.atEdge.addListener(_turn);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_stood) return;
+    _stood = true;
+    _motion.stand(_motion.clock.now, atEdge: widget.atEdge.value);
+  }
+
+  @override
+  void didUpdateWidget(_ContentAtEdge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.atEdge, widget.atEdge)) return;
+    oldWidget.atEdge.removeListener(_turn);
+    widget.atEdge.addListener(_turn);
+    _turn();
+  }
+
+  @override
+  void dispose() {
+    widget.atEdge.removeListener(_turn);
+    super.dispose();
+  }
+
+  void _turn() => _motion.turn(_motion.clock.now, atEdge: widget.atEdge.value);
+
+  @override
+  Widget build(BuildContext context) => MotionScope(
+    motion: _motion,
+    child: Builder(builder: (context) => widget.builder(context, _share)),
+  );
+}
+
 /// Stands an action's button in its room as iOS 27.2 does: the button
 /// beside its title, as tall as the room up to [maxHeight] and centered on
 /// it; an icon alone 60 wide, or 50 once the button is capped at 50; the
@@ -604,10 +669,10 @@ class const _ActionLayout({
   required final bool stacks,
   required final ValueListenable<bool> compact,
 
-  /// Whether a full swipe stretches the action with its content at its
-  /// edge toward the row, a destructive one's: an icon over its title then
-  /// takes the room and the title hides.
-  required final ValueListenable<bool>? stretched,
+  /// How far a full swipe has taken the content of the action it stretches to
+  /// its edge toward the row, a destructive one's: an icon over its title takes
+  /// the room and the title fades with it.
+  required final ValueListenable<double>? stretched,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
@@ -660,7 +725,7 @@ class _RenderActionLayout({
   required var double _maxHeight,
   required var bool _stacks,
   required var ValueListenable<bool> _compact,
-  required var ValueListenable<bool>? _stretched,
+  required var ValueListenable<double>? _stretched,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ActionLayoutParentData>,
@@ -716,8 +781,8 @@ class _RenderActionLayout({
     markNeedsLayout();
   }
 
-  ValueListenable<bool>? get stretched => _stretched;
-  set stretched(ValueListenable<bool>? value) {
+  ValueListenable<double>? get stretched => _stretched;
+  set stretched(ValueListenable<double>? value) {
     if (identical(value, _stretched)) return;
     _stretched = value;
     _hear();
@@ -841,9 +906,11 @@ class _RenderActionLayout({
       final top = (room - column) / 2;
       button = _alone!;
       height = stacked;
-      width = _stretched?.value ?? false
-          ? size.width
-          : math.min(size.width, whole);
+      width = lerpDouble(
+        math.min(size.width, whole),
+        size.width,
+        _stretched?.value ?? 0,
+      )!;
       _at(
         title,
         Offset(
@@ -890,17 +957,20 @@ class _RenderActionLayout({
     if (button == null) return;
     context.paintChild(button, offset + _of(button));
     final title = _title;
-    if (!_stacked || title == null || (_stretched?.value ?? false)) return;
-    if (title.size.width <= size.width) {
-      context.paintChild(title, offset + _of(title));
-      return;
-    }
-    context.pushClipRect(
-      needsCompositing,
-      offset,
-      Offset.zero & size,
-      (context, offset) => context.paintChild(title, offset + _of(title)),
-    );
+    final left = 1 - (_stretched?.value ?? 0);
+    if (!_stacked || title == null || left <= 0) return;
+    void paintTitle(PaintingContext context, Offset offset) =>
+        title.size.width <= size.width
+        ? context.paintChild(title, offset + _of(title))
+        : context.pushClipRect(
+            needsCompositing,
+            offset,
+            Offset.zero & size,
+            (context, offset) => context.paintChild(title, offset + _of(title)),
+          );
+    left >= 1
+        ? paintTitle(context, offset)
+        : context.pushOpacity(offset, (left * 255).round(), paintTitle);
   }
 
   @override
