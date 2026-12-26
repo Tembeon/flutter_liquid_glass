@@ -15,6 +15,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.da
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -477,19 +478,23 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                 top: rowTop,
                 left: 0,
                 right: 0,
-                child: PageLift(
-                  lift: _lift,
-                  searching: _searching,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(0),
-                    child: capsule == null
-                        ? navigationBar
-                        : MotionTransition(
-                            translateY: capsule.bar,
-                            child: navigationBar,
-                          ),
+                child: ClearOfToasts(
+                  edge: AxisDirection.up,
+                  extent: _extent(navigationBar) - edges.scrolledUnderAfter,
+                  child: PageLift(
+                    lift: _lift,
+                    searching: _searching,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(0),
+                      child: capsule == null
+                          ? navigationBar
+                          : MotionTransition(
+                              translateY: capsule.bar,
+                              child: navigationBar,
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -498,19 +503,22 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                 left: 0,
                 right: 0,
                 bottom: floating ? 0 : media.padding.bottom,
-                child: PageLift(
-                  lift: _lift,
-                  searching: _searching,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(2),
-                    child: capsule == null
-                        ? toolbar
-                        : MotionTransition(
-                            translateY: capsule.toolbar,
-                            child: toolbar,
-                          ),
+                child: ClearOfToasts(
+                  edge: AxisDirection.down,
+                  child: PageLift(
+                    lift: _lift,
+                    searching: _searching,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(2),
+                      child: capsule == null
+                          ? toolbar
+                          : MotionTransition(
+                              translateY: capsule.toolbar,
+                              child: toolbar,
+                            ),
+                    ),
                   ),
                 ),
               ),

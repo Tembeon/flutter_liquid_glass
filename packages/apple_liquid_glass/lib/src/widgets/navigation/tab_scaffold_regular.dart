@@ -638,14 +638,21 @@ class _RegularChromeState() extends State<_RegularChrome> {
                   inset: _Regular.accessoryInset,
                 ),
                 height: _Regular.accessoryHeight,
-                child: CustomSingleChildLayout(
-                  delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _Regular.accessoryMargin,
+                child: ClearOfToasts(
+                  edge: AxisDirection.down,
+                  child: CustomSingleChildLayout(
+                    delegate: _InsetShift(
+                      _accessoryShift,
+                      settled: 0,
+                      rtl: rtl,
                     ),
-                    child: Center(
-                      child: _read(4, _RegularAccessory(child: accessory)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _Regular.accessoryMargin,
+                      ),
+                      child: Center(
+                        child: _read(4, _RegularAccessory(child: accessory)),
+                      ),
                     ),
                   ),
                 ),

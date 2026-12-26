@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -170,11 +171,14 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
             sortKey: OrdinalSortKey(top ? 0 : 2),
             child: MotionTransition(
               translateY: _rise,
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: true,
-                removeBottom: true,
-                child: widget.bar,
+              child: ClearOfToasts(
+                edge: widget.edge,
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  removeBottom: true,
+                  child: widget.bar,
+                ),
               ),
             ),
           ),

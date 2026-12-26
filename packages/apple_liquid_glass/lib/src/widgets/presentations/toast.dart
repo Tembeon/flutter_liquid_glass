@@ -12,9 +12,11 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/toast.style.g.dart';
@@ -146,9 +148,16 @@ GlassToastEntry showGlassToast({
 /// shows or leaves in the next frame drawn. A State's own context finds no
 /// toaster any more in its dispose, so a toast is not shown there.
 ///
+/// The stack stands clear of the bars in sight at its edge: a page's
+/// navigation bar (its row, not the large title that scrolls away) or toolbar,
+/// a `GlassSafeAreaBar`, a tab bar and a `GlassKeyboardBar`, on a page as in a
+/// sheet. As pages, tabs and sheets come and go it moves on its spring. A bar
+/// of the app's own counts in a `GlassPageScaffold`, a `GlassSafeAreaBar` or a
+/// `GlassFloatingTabBar`.
+///
 /// The stack keeps the theme's [GlassToastMetrics.margin] from the safe
-/// area's edges and its [GlassToastMetrics.gap] between two toasts, and a
-/// toast grows at most to its [GlassToastMetrics.maxWidth]: the
+/// area's edges and the bars, and its [GlassToastMetrics.gap] between two
+/// toasts, and a toast grows at most to its [GlassToastMetrics.maxWidth]: the
 /// [GlassToastStyle] of the `GlassTheme` above the toaster places them, and
 /// a toast's own style does not. On a view a hinge or a fold splits it stands
 /// on one part, the left or the lower one, as an alert does.
@@ -205,8 +214,13 @@ class const GlassToaster({
 
 class _GlassToasterState() extends State<GlassToaster> {
   final _entries = <GlassToastEntry>[];
+  final _bars = ToastBars();
   FocusScopeNode? _routesScope;
   bool _rebuildQueued = false;
+
+  // How far the stack stands in from its place for the bars under it.
+  EdgeInsets _clear = EdgeInsets.zero;
+  bool _watchesBars = false;
 
   GlassToastEntry _show(
     BuildContext context,
@@ -251,9 +265,46 @@ class _GlassToasterState() extends State<GlassToaster> {
     // running task, before the next frame draws.
     scheduleMicrotask(() {
       _rebuildQueued = false;
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(_readBars);
+      _watchBars();
     });
   }
+
+  // The bars move with their pages and sheets, and this hears nothing of it: a
+  // toaster that shows toasts looks after each frame that is drawn, and moves
+  // them in the next.
+  void _watchBars() {
+    if (_watchesBars || _entries.isEmpty) return;
+    _watchesBars = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _watchesBars = false;
+      if (!mounted) return;
+      final was = _clear;
+      _readBars();
+      if (_clear != was) setState(() {});
+      _watchBars();
+    });
+  }
+
+  void _readBars() {
+    final box = context.findRenderObject();
+    if (_entries.isEmpty || box is! RenderBox || !box.hasSize) return;
+    final GlassToastMetrics(:margin, :maxWidth, :cornerRadius) = _metrics;
+    final room = _roomOf(context, margin).deflateRect(Offset.zero & box.size);
+    _clear = _bars.clearOf(
+      box,
+      stack: widget.alignment
+          .resolve(Directionality.maybeOf(context))
+          .inscribe(Size(math.min(room.width, maxWidth), room.height), room),
+      margin: margin,
+      least: 2 * cornerRadius,
+    );
+  }
+
+  GlassToastMetrics get _metrics =>
+      GlassTheme.styleOf<GlassToastStyle>(context)?.metrics ??
+      const GlassToastMetrics();
 
   @override
   void dispose() {
@@ -266,14 +317,12 @@ class _GlassToasterState() extends State<GlassToaster> {
   @override
   Widget build(BuildContext context) {
     final routes = _routesScope;
-    final style = GlassTheme.styleOf<GlassToastStyle>(context);
-    final metrics = style?.metrics ?? const GlassToastMetrics();
     return _ToasterScope(
       state: this,
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          widget.child,
+          ToastBarsScope(bars: _bars, child: widget.child),
           Positioned.fill(
             child: Focus(
               parentNode: (routes?.context?.mounted ?? false) ? routes : null,
@@ -283,8 +332,9 @@ class _GlassToasterState() extends State<GlassToaster> {
               child: _ToastStack(
                 entries: List.of(_entries),
                 alignment: widget.alignment,
-                metrics: metrics,
-                motion: style?.motion,
+                metrics: _metrics,
+                clear: _clear,
+                motion: GlassTheme.styleOf<GlassToastStyle>(context)?.motion,
               ),
             ),
           ),
@@ -345,17 +395,22 @@ final class const _ToastPlanner(
   int get hashCode => Object.hash(style, direction);
 }
 
+// The insets of the box the toasts of the toaster at [context] stand in.
+EdgeInsets _roomOf(BuildContext context, double margin) =>
+    GlassInsets.overlayPaddingOf(context) + EdgeInsets.all(margin);
+
 class const _ToastStack({
   required final List<GlassToastEntry> entries,
   required final GlassPresentationMotionStyle? motion,
   required final AlignmentGeometry alignment,
   required final GlassToastMetrics metrics,
+  required final EdgeInsets clear,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GlassToastMetrics(:margin, :gap, :maxWidth) = metrics;
     return Padding(
-      padding: GlassInsets.overlayPaddingOf(context) + EdgeInsets.all(margin),
+      padding: _roomOf(context, margin),
       child: Align(
         alignment: alignment,
         child: ConstrainedBox(
@@ -373,16 +428,20 @@ class const _ToastStack({
               },
               // The oldest toasts run past a room too low for them all, as
               // a keyboard leaves on a phone in landscape, until newer ones
-              // leave.
-              layoutBuilder: (context, children) => Align(
-                alignment: alignment,
-                child: OverflowBox(
-                  alignment: Alignment.topCenter,
-                  maxHeight: double.infinity,
-                  fit: OverflowBoxFit.deferToChild,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: children,
+              // leave. The bars push the toasts in from inside it, so they
+              // move there on their spring.
+              layoutBuilder: (context, children) => Padding(
+                padding: clear,
+                child: Align(
+                  alignment: alignment,
+                  child: OverflowBox(
+                    alignment: Alignment.topCenter,
+                    maxHeight: double.infinity,
+                    fit: OverflowBoxFit.deferToChild,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: children,
+                    ),
                   ),
                 ),
               ),
@@ -600,7 +659,8 @@ final class const GlassToastMetrics({
   /// The space after the text of a toast without an action, 20 by default.
   final double trailingInset = 20,
 
-  /// The space between the safe area's edges and the stack, 8 by default.
+  /// The space between the safe area's edges, or the bars there, and the stack,
+  /// 8 by default.
   final double margin = 8,
 
   /// The space between two toasts of the stack, 8 by default.
