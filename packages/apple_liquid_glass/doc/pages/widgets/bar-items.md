@@ -254,6 +254,10 @@ A matched item glides to its new place with its glass. An unmatched one fades in
 that both have a pencil share it with no work on your side, and an item whose icon changes needs a
 `key` to stay itself. Keys, icons and labels count across pages. A place counts only within one.
 
+If the next page shows something else in a matched item, the old look dissolves into the new one while
+the glass moves. A change your page makes to its own item shows at once, so animate it inside the
+item if you want it to.
+
 ## When the room runs out
 
 *Recording: A tap on Edit fills a letter's bar with tools. Some stay, the rest wait behind an ellipsis, and a tap opens them as a menu.*

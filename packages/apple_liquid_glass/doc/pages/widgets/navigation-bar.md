@@ -284,6 +284,9 @@ navigationBar: GlassNavigationBar(
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
 
+Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
+takes the new width and the content dissolves.
+
 ## Search in the bar
 
 *Recording: A tap on the search field under a large title moves the field to the top of the page. Typing filters the list, and the close button brings the title back.*
