@@ -75,15 +75,18 @@ class _WaterPainter(final GlassProgressViewDetails details)
             ],
           ).createShader(bounds),
       );
-    final bubble = Paint()
-      ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.5 * opacity);
     for (final (index, at) in _bubbles.indexed) {
       final x = at * size.width;
-      if (x > filled - front) break;
+      // A bubble rises as the water passes it.
+      final risen = ((filled - front - x) / 12).clamp(0.0, 1.0);
+      if (risen == 0) break;
       canvas.drawCircle(
         Offset(x, size.height * (index.isEven ? 0.34 : 0.62)),
-        index.isEven ? 1.6 : 2.4,
-        bubble,
+        (index.isEven ? 1.6 : 2.4) * risen,
+        Paint()
+          ..color = const Color(
+            0xFFFFFFFF,
+          ).withValues(alpha: 0.5 * opacity * risen),
       );
     }
   }
