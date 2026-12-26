@@ -772,7 +772,7 @@ transforms:
   - title: "Rename to 'arrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'PopoverShape'
     changes:
@@ -783,7 +783,7 @@ transforms:
   - title: "Rename to 'arrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       getter: 'direction'
       inClass: 'PopoverShape'
     changes:
@@ -3058,7 +3058,7 @@ transforms:
   - title: "Rename to 'min'"
     date: 2026-12-24
     element:
-      uris: ['motion_laws.dart']
+      uris: ['motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'GlassDimensionRange'
     changes:
@@ -3069,7 +3069,7 @@ transforms:
   - title: "Rename to 'min'"
     date: 2026-12-24
     element:
-      uris: ['motion_laws.dart']
+      uris: ['motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       field: 'minimum'
       inClass: 'GlassDimensionRange'
     changes:
@@ -3079,7 +3079,7 @@ transforms:
   - title: "Rename to 'max'"
     date: 2026-12-24
     element:
-      uris: ['motion_laws.dart']
+      uris: ['motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'GlassDimensionRange'
     changes:
@@ -3090,7 +3090,7 @@ transforms:
   - title: "Rename to 'max'"
     date: 2026-12-24
     element:
-      uris: ['motion_laws.dart']
+      uris: ['motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       field: 'maximum'
       inClass: 'GlassDimensionRange'
     changes:
