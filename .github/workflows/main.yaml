@@ -15,6 +15,10 @@ name: CI
 # What waits: a runtime difference on 3.47 or latest stable waits for tier 3
 # (at most a night), pixels for tier 4. Pixel and iPhone behaviour is never
 # CI's.
+#
+# A draft gets the title, Analyze and the check of the workflows alone. The
+# rest runs once it is ready for review: the machines are shared by every pull
+# request, and a draft's next push would throw a full run away.
 
 # A push to a PR stops the run before it. A push to a branch waits for that
 # run and takes the place of one that waits already: where merges come faster
@@ -33,7 +37,7 @@ on:
     branches:
       - main
       - beta
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 jobs:
   semantic_pull_request:
@@ -106,7 +110,7 @@ jobs:
     # and warnings fail it: its older linter reports infos the pinned one
     # does not (it asks for docs on empty primary constructors, for one).
     needs: changes
-    if: needs.changes.outputs.packages != ''
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.packages != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -130,7 +134,7 @@ jobs:
     # (tool/ci/bin/plan.dart). A job tests one package after another: they
     # write the same shader bundle.
     needs: changes
-    if: needs.changes.outputs.tests != '[]'
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.tests != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -205,7 +209,7 @@ jobs:
     # on the web too, so an app's previews of our widgets depend on it. The
     # liquid glass shaders are bundled by the build hook as .iplr instead.
     needs: changes
-    if: needs.changes.outputs.web != '[]'
+    if: ${{ !github.event.pull_request.draft && needs.changes.outputs.web != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -266,7 +270,7 @@ jobs:
       - test
       - web
       - workflows
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
