@@ -983,6 +983,7 @@ class _SheetViewState()
         interactions: _detentInput,
         semantics: SemanticsProperties(
           label: GlassLocalizations.of(context).sheetDragHandleLabel,
+          sortKey: const OrdinalSortKey(0),
         ),
         adjustRange: _range,
         child: _DetentValue(
@@ -1095,14 +1096,7 @@ class _SheetViewState()
                         if (!_fullScreen &&
                             _stance is! FormSheetStance &&
                             (_spec.showDragHandle || detents.length > 1))
-                          Semantics(
-                            container: true,
-                            explicitChildNodes: true,
-                            sortKey: const OrdinalSortKey(0),
-                            child: _mayFade(
-                              _dragHandle(context, _dragHandleFor()),
-                            ),
-                          ),
+                          _mayFade(_dragHandle(context, _dragHandleFor())),
                         if (_spec.sourceLook case final look?)
                           ExcludeSemantics(
                             child: _ZoomLook(look: _look, child: look),
