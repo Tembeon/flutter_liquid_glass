@@ -504,10 +504,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // Lifted from the size it has in its page, which may still grow to it; at
   // the pointer nothing is.
   MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) {
-    final lifted = _compactAt == null ? _liftedSize(_heldSize) : Size.zero;
+    final own = widget.previewBuilder == null ? null : _ownPreview;
     return MenuMotionInternal.attachmentTo(
       held,
-      preferred: widget.previewBuilder == null ? lifted : _ownPreview ?? lifted,
+      preferred: _compactAt == null ? own ?? _liftedSize(_heldSize) : Size.zero,
       bounds: bounds,
       padding: padding,
     );
