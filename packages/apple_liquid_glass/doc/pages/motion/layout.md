@@ -289,6 +289,10 @@ from rest there.
 `alignment` is the edge the content is held at while the two sizes differ, the top unless you say so. A
 box that is anchored at the bottom, such as a message field, wants `Alignment.bottomCenter`.
 
+What you put in may move its size by itself, on a spring of its own: another `MotionSize`, a
+`MotionTransition` with a `height`, an `AnimatedContainer`. The box then goes along with it, from the third
+frame in a row in which the content has another size, and doesn't travel after it on a second spring.
+
 A new size that comes from outside, as when the phone is turned and the text wraps in other places, is
 there at once.
 

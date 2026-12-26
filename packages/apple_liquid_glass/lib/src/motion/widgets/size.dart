@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/value_motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
@@ -25,6 +27,11 @@ import 'package:flutter/widgets.dart';
 /// `withSpring` it was made in, not at all inside `withoutAnimation`, and on
 /// [animation] outside one, so a bare `setState` is enough. One that comes on
 /// the way carries on from the size shown, at the speed it has.
+///
+/// A [child] whose size moves by itself, on a spring of its own or under a
+/// finger, takes this widget along: from the third frame in a row in which
+/// the child has another size, both have the same. What the app changes in the
+/// middle of that still travels.
 ///
 /// The size is there at once where nothing in the app changed it: in the
 /// first layout, when the constraints change, as on a turned phone, and
@@ -169,20 +176,43 @@ class _RenderMotionSize({
 
   static double _atLeastZero(double extent) => extent < 0 ? 0 : extent;
 
+  final _OwnMotion _own = _OwnMotion();
+
+  // Whether the box stood as the child set off.
+  bool _stood = false;
+
+  @override
+  bool get resolvesEveryFrame => _own.mayGoOn;
+
   @override
   void resolve() {
     final to = _childSize;
+    final from = _size.target;
     final jumps = _placedUnder != constraints || !following;
     _placedUnder = constraints;
-    if (to == _size.target) return;
     final t = motion.clock.now;
     if (jumps) {
+      _own.end();
+      if (to == from) return;
       _size.snap(t, to);
+      markNeedsLayout();
+      return;
+    }
+    _own.startFrame(t);
+    if (to == from) return;
+    final step = Offset(to.width - from.width, to.height - from.height);
+    final goesAlong = _own.takes(step.distance);
+    if (_own.setsOut) _stood = _size.settledAt(t);
+    if (goesAlong) {
+      _own.isTold && _stood ? _size.snap(t, to) : _size.shift(from, to);
     } else {
+      final animation = MotionTransaction.layoutAnimation ?? this.animation;
+      // It is there in one frame, and asks for none before the next change.
+      if (animation.isImmediate) _own.end();
       _size.animate(
         t,
         to,
-        animation: MotionTransaction.layoutAnimation ?? animation,
+        animation: animation,
         delay: MotionTransaction.layoutWait(motion.clock),
       );
     }
@@ -231,5 +261,75 @@ class _RenderMotionSize({
     properties
       ..add(DiagnosticsProperty<Size>('heading for', _size.target))
       ..add(EnumProperty<Clip>('clipBehavior', _clipBehavior));
+  }
+}
+
+/// Tells a child whose size moves by itself, on a spring or under a finger,
+/// from one the app gives another size.
+///
+/// The first takes a step in each frame, and none much faster than the ones
+/// before it. Two steps in a row may still be two changes of the app.
+class _OwnMotion() {
+  static const _told = 3;
+  static const _faster = 3;
+
+  double _time = double.negativeInfinity;
+  double _frame = 0;
+
+  // The frames in a row with a step, how long it is in this one, and how fast
+  // the motion's own went in the two before it.
+  int _frames = 0;
+  double _step = 0;
+  double _last = 0;
+  double _beforeLast = 0;
+
+  // Whether the app took this frame's step for the child, and the last one's.
+  bool _isApps = false;
+  bool _wasApps = false;
+
+  double get _expected => math.max(_last, _beforeLast) * _frame;
+
+  /// Whether a step in the next frame would go on from this one's.
+  bool get mayGoOn => _frames > 0;
+
+  /// Whether this frame's step is the first.
+  bool get setsOut => _frames == 1;
+
+  /// Whether this frame told the motion, and all of its steps are the
+  /// motion's: a change of the app before it is longer than it sets out.
+  bool get isTold => _frames == _told && _expected <= 2 * _step;
+
+  /// Forgets the steps so far.
+  void end() {
+    _frames = 0;
+    _step = _last = _beforeLast = 0;
+    _isApps = _wasApps = false;
+  }
+
+  /// Starts the frame at [t], if it is not the one of the last call.
+  void startFrame(double t) {
+    if (t == _time) return;
+    final frame = t - _time;
+    // One long step is the app's. Another one after it is how fast it goes.
+    if (!_isApps || _wasApps) {
+      _beforeLast = _last;
+      // The frame before the first step is not known: nothing may have moved.
+      _last = _step / (setsOut ? frame : _frame);
+    }
+    _wasApps = _isApps;
+    _frame = frame;
+    _time = t;
+    _step == 0 ? end() : _step = 0;
+  }
+
+  /// Takes a step of [length] in this frame, and returns whether it is one of
+  /// a motion.
+  bool takes(double length) {
+    if (_step == 0) _frames++;
+    _step += length;
+    if (_frames < _told) return false;
+    // As it comes to rest it takes what counts as rest at once.
+    _isApps = _step > _faster * _expected + MotionRest.length;
+    return !_isApps;
   }
 }
