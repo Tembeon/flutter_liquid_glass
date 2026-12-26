@@ -789,6 +789,7 @@ final class GlassIslandMotion({
   set size(Size value) {
     _size = value;
     _partner.boxed(value);
+    press.fit(value);
   }
 
   // Where the identity's flight draws the body, or null at rest; and whether

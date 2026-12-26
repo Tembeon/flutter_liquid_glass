@@ -89,6 +89,22 @@ void main() {
     });
   }
 
+  test('a body that a press leans fills the box as layout resizes it', () {
+    final clock = ManualMotionClock();
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+      ..size = const Size(114, 52);
+    motion.press
+      ..size = const Size(114, 52)
+      ..pointerDown(0, const Offset(57, 26))
+      ..pointerMove(0.1, const Offset(97, 26));
+    clock.advanceTo(0.3);
+    motion
+      ..advance(0.3)
+      ..size = const Size(300, 176);
+    expect(motion.press.lean, isNot(Offset.zero));
+    expect(motion.frame.rect!.size, const Size(300, 176));
+  });
+
   test('content that turns to leave on its way leaves from where, how large '
       'and how opaque it is drawn, at the speed it has', () {
     final clock = ManualMotionClock();
