@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +118,189 @@ void main() {
     expect(_belowAt(tester), closeTo(140, 0.2));
     expect(_layouts, 1);
   });
+
+  group('a child whose size moves by itself', () {
+    const inner = Key('inner');
+    double heightOf(WidgetTester tester) =>
+        tester.getSize(find.byKey(inner)).height;
+
+    Widget over(Widget child) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 200,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MotionSize(child: child),
+              const SizedBox(key: _below, height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // The box is never further than [within] behind its child on the way.
+    Future<void> trails(
+      WidgetTester tester,
+      double to, {
+      required double within,
+    }) async {
+      var behind = 0.0;
+      var moved = 0;
+      for (var i = 0; i < 90; i++) {
+        final child = heightOf(tester);
+        await tester.pump(frame);
+        if (heightOf(tester) != child) moved++;
+        behind = math.max(behind, (heightOf(tester) - _belowAt(tester)).abs());
+      }
+      expect(moved, greaterThan(10));
+      expect(behind, lessThan(within));
+      await untilRest(tester);
+      expect(heightOf(tester), closeTo(to, 0.2));
+      expect(_belowAt(tester), closeTo(to, 0.2));
+      expect(await framesDrawn(tester), 0);
+    }
+
+    for (final (name, spring) in [
+      ('smooth', Spring.smooth),
+      ('quick', Spring.snappy),
+      ('bouncy', Spring.bouncy),
+    ]) {
+      testWidgets('takes the box along, on a $name spring', (tester) async {
+        final height = MotionValue<double>(40, converter: .length);
+        await tester.pumpWidget(
+          over(
+            MotionTransition(
+              key: inner,
+              height: height,
+              child: const SizedBox(height: 40),
+            ),
+          ),
+        );
+        withSpring(spring, () => height.target = 240);
+        await trails(tester, 240, within: 10);
+        withSpring(spring, () => height.target = 40);
+        await trails(tester, 40, within: 10);
+      });
+    }
+
+    testWidgets('takes the box along, one MotionSize in another', (
+      tester,
+    ) async {
+      Widget nested(double height) => over(
+        MotionSize(
+          key: inner,
+          child: SizedBox(height: height),
+        ),
+      );
+      await tester.pumpWidget(nested(40));
+      await tester.pumpWidget(nested(240));
+      await trails(tester, 240, within: 10);
+    });
+
+    testWidgets('takes the box along where each frame builds it', (
+      tester,
+    ) async {
+      Widget built(double height) => over(
+        AnimatedContainer(
+          key: inner,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOut,
+          height: height,
+        ),
+      );
+      await tester.pumpWidget(built(40));
+      await tester.pumpWidget(built(240));
+      await trails(tester, 240, within: 3);
+    });
+
+    // The most a frame moves the box by on the way to 300, round a row that
+    // goes from 40 to 100 on a spring of its own and content that takes its
+    // height at once. An act is the row setting out, that height, or how many
+    // frames go by.
+    Future<double> longestStep(WidgetTester tester, List<Object> acts) async {
+      final height = MotionValue<double>(40, converter: .length);
+      Widget card(double more) => over(
+        Column(
+          key: inner,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MotionTransition(height: height, child: const SizedBox(height: 40)),
+            SizedBox(height: more),
+          ],
+        ),
+      );
+      await tester.pumpWidget(card(0));
+      var (last, longest) = (_belowAt(tester), 0.0);
+      Future<void> next([Widget? card]) async {
+        await (card == null
+            ? tester.pump(frame)
+            : tester.pumpWidget(card, duration: frame));
+        longest = math.max(longest, (_belowAt(tester) - last).abs());
+        last = _belowAt(tester);
+      }
+
+      for (final act in acts) {
+        switch (act) {
+          case #rowMoves:
+            withSpring(Spring.smooth, () => height.target = 100);
+          case final double more:
+            await next(card(more));
+          case final int frames:
+            for (var i = 0; i < frames; i++) {
+              await next();
+            }
+        }
+      }
+      for (var i = 0; i < 60; i++) {
+        await next();
+      }
+      await untilRest(tester);
+      expect(_belowAt(tester), closeTo(300, 0.2));
+      return longest;
+    }
+
+    for (final (name, acts) in <(String, List<Object>)>[
+      ('well before it', [200.0, 4, #rowMoves]),
+      ('a frame before it', [200.0, 1, #rowMoves]),
+      ('as it sets out', [#rowMoves, 200.0]),
+      ('a frame after that', [#rowMoves, 1, 200.0]),
+      ('two frames after that', [#rowMoves, 2, 200.0]),
+      ('three frames after that', [#rowMoves, 3, 200.0]),
+      ('in the middle of it', [#rowMoves, 8, 200.0]),
+      ('as it sets out and in its middle', [#rowMoves, 80.0, 6, 200.0]),
+    ]) {
+      testWidgets('leaves a change of the app its way: $name', (tester) async {
+        expect(await longestStep(tester, acts), lessThan(25));
+      });
+    }
+  });
+
+  for (final changes in [2, 3, 4, 8]) {
+    testWidgets('$changes changes in as many frames make no jump', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Card());
+      var last = 40.0;
+      var step = 0.0;
+      for (var i = 0; i < 60; i++) {
+        if (i < changes) _card(tester).open(40 + 44.0 * (i + 1));
+        await tester.pump(frame);
+        final next = _belowAt(tester) - last;
+        // At most a millimeter at once, then twice the step before it, and
+        // what it slides beside that.
+        expect(next, lessThan(2.2 * math.max(step, 7)));
+        expect(next, greaterThanOrEqualTo(-0.01));
+        last = _belowAt(tester);
+        step = next;
+      }
+      await untilRest(tester);
+      expect(_belowAt(tester), closeTo(40 + 44.0 * changes, 0.2));
+    });
+  }
 
   testWidgets('asked for its size it tells the one it shows, and under other '
       "constraints its child's", (tester) async {
