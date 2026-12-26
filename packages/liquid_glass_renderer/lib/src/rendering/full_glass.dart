@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -95,6 +96,8 @@ sealed class FullGlass {
   static Future<LiquidGlassSupport> precache({bool warmUp = false}) async {
     final glass = await load();
     if (glass is FullGlassReady) {
+      // The tests of a run draw alike, those before the answer too.
+      if (runningUnderFlutterTest) await ColorShift.learn();
       if (warmUp) await (_warmUp ??= Zone.root.run(() => _warm(glass)));
       // On a weaker GPU the glass to come may well be fake: there the others
       // wait until full glass draws.
@@ -149,9 +152,10 @@ sealed class FullGlass {
 
   static bool _othersFollow = false;
 
-  // Has the others follow the app's next frame, once the thread that draws is
-  // through with it, which can take it seconds after an install. Under a test,
-  // whose clock they would load by, none do.
+  // Has the others follow the app's next frame, and what [ColorShift] asks the
+  // GPU, once the thread that draws is through with it, which can take it
+  // seconds after an install. Under a test, whose clock they would load by,
+  // none do.
   static void _loadOthers() {
     if (_othersFollow || runningUnderFlutterTest) return;
     final SchedulerBinding scheduler;
@@ -167,6 +171,7 @@ sealed class FullGlass {
       late final TimingsCallback drawn;
       drawn = (_) {
         scheduler.removeTimingsCallback(drawn);
+        unawaited(ColorShift.learn());
         unawaited(loadOthersAtRest());
       };
       scheduler.addTimingsCallback(drawn);
