@@ -232,7 +232,7 @@ final class ZoomPageMotion({
   /// Creates a motion for a page filling [page], in global coordinates.
   this : _origin = page.topLeft, _size = page.size;
 
-  static const _commitSize = Spring.mass(stiffness: 387.2746, damping: 27.551);
+  static final _commitSize = Spring.settling(duration: 0.5, dampingRatio: 0.7);
   static final _commitMove = Spring.settling(duration: 0.35, dampingRatio: 1);
   static const double _commitKick = 15;
   static const _commitLook = TimingCurve(duration: 0.14, curve: Curves.linear);
