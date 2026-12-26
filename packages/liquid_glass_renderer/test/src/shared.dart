@@ -334,6 +334,38 @@ final class _RenderSeededMasked extends RenderProxyBox {
   }
 }
 
+/// Filters that change nothing, by name. The engine drops them, and draws what
+/// a layer of one holds straight into the pass around it.
+final droppedFilters = <String, ui.ImageFilter>{
+  'a tint of no color': const ColorFilter.mode(
+    Color(0x00FF0000),
+    BlendMode.srcATop,
+  ),
+  'a tint that keeps what it lies on': const ColorFilter.mode(
+    Color(0xFFFF0000),
+    BlendMode.dst,
+  ),
+  'a mask of a whole color': const ColorFilter.mode(
+    Color(0xFFFF0000),
+    BlendMode.dstIn,
+  ),
+  'a blur of nothing': ui.ImageFilter.blur(),
+  'a blur too narrow to draw': ui.ImageFilter.blur(sigmaX: 1e-5, sigmaY: 1e-5),
+  'a matrix that moves nothing': ui.ImageFilter.matrix(
+    Matrix4.identity().storage,
+  ),
+  'a dilation of nothing': ui.ImageFilter.dilate(),
+  'two filters of nothing': ui.ImageFilter.compose(
+    outer: const ColorFilter.mode(Color(0x00000000), BlendMode.srcOver),
+    inner: ui.ImageFilter.blur(),
+  ),
+};
+
+/// [child] in the layer that filters it by [filter].
+Widget filteredBy(ui.ImageFilter filter, Widget child) => filter is ColorFilter
+    ? ColorFiltered(colorFilter: filter, child: child)
+    : ImageFiltered(imageFilter: filter, child: child);
+
 /// Its child in a layer of an app's own that moves, clips, fades and blurs what
 /// it holds, of a type [registerAppLayer] teaches the renderer.
 final class AppLayered extends SingleChildRenderObjectWidget {

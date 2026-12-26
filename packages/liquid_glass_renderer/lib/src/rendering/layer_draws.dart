@@ -1,6 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
+import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
@@ -27,6 +31,49 @@ final registeredLayers = <Type, LayerEffects Function(Layer layer)>{};
 @internal
 LayerEffects? layerEffectsOf(Layer layer) =>
     registeredLayers[layer.runtimeType]?.call(layer);
+
+/// Whether a layer that filters what it holds by [filter] draws it in a pass
+/// of its own.
+///
+/// The engine drops a filter that changes nothing, as a blur of no sigma, the
+/// identity matrix or a tint of no color, and draws what the layer holds
+/// straight into the pass around it. Which ones it drops neither it nor the
+/// filter says. But a paint records its filter into a picture only where the
+/// engine kept it, and the picture says how large it is.
+@internal
+bool filterOpensPass(ui.ImageFilter? filter) {
+  if (filter == null) return false;
+  // Skia's pictures say nothing of it, and only a shader filter, which it does
+  // not draw, reads where its pass begins.
+  if (!FullGlass.shaderFilters) return true;
+  return _opensPass[filter] ??= _bytesPaintedBy(filter) != _bytesUnfiltered;
+}
+
+/// Whether a layer that blurs what it holds by [sigma] draws it in a pass of
+/// its own ([filterOpensPass]): a blur on its way to nothing does not, before
+/// it gets there.
+@internal
+bool blurOpensPass(double sigma) =>
+    sigma > 0 &&
+    filterOpensPass(
+      _blurs.of(sigma, () => ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma)),
+    );
+
+final _blurs = HeldFilters<double>(4);
+final _opensPass = Expando<bool>('filters that open a pass');
+final int _bytesUnfiltered = _bytesPaintedBy(null);
+
+int _bytesPaintedBy(ui.ImageFilter? filter) {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawRect(
+    const Rect.fromLTWH(0, 0, 1, 1),
+    Paint()..imageFilter = filter,
+  );
+  final picture = recorder.endRecording();
+  final bytes = picture.approximateBytesUsed;
+  picture.dispose();
+  return bytes;
+}
 
 /// What a layer does to what it holds, as its fields say now: all that glass
 /// which reads its backdrop asks of the layers around it.
@@ -104,8 +151,10 @@ LayerDraws layerDraws(Layer layer) => switch (layer) {
     behavior: Clip.hardEdge,
     isolates: true,
   ),
-  ImageFilterLayer() ||
-  ColorFilterLayer() ||
+  ImageFilterLayer(imageFilter: final filter) ||
+  ColorFilterLayer(
+    colorFilter: final ui.ImageFilter? filter,
+  ) => LayerDraws(isolates: filterOpensPass(filter)),
   ShaderMaskLayer() => const LayerDraws(isolates: true),
   BackdropFilterLayer() => const LayerDraws(
     isolates: true,

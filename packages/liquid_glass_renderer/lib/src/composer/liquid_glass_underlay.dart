@@ -97,7 +97,7 @@ abstract final class LiquidGlassUnderlay {
         transform: transform,
         clip: clip,
         alpha: alpha,
-        blurSigma: blurSigma,
+        blurSigma: blurOpensPass(blurSigma) ? blurSigma : 0,
       );
     };
   }
