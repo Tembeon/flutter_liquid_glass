@@ -456,7 +456,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
-- `onEnd`: `VoidCallback?`. Called each time `child` has come to rest in `pose`, the entrance included.
+- `onEnd`: `VoidCallback?`. Called each time `child` has come to rest in `pose`, the entrance included, at the end of that frame.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionReaction
