@@ -17,6 +17,7 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
+import 'test_part.dart';
 
 const _view = Size(780, 1040);
 const _dpr = 2.0;
@@ -329,10 +330,17 @@ Widget _scene(_Look look, Widget page) => Directionality(
   ),
 );
 
-void main() => runGroundRideTests(SubmittedSceneBinding());
+/// How many files the host splits them into (ground_ride_1_test.dart).
+const groundRideParts = 3;
+
+void main() => runGroundRideTests(
+  SubmittedSceneBinding(),
+  part: TestPart(0, of: groundRideParts),
+);
 
 /// Shared host/device workload.
-void runGroundRideTests(SubmittedSceneCapture binding) {
+void runGroundRideTests(SubmittedSceneCapture binding, {TestPart? part}) {
+  final testWidgets = (part ?? TestPart.all()).testWidgets;
   final reports = <LiquidGlassFrameReport>[];
   setUp(() {
     debugLiquidGlassReadsCopies = true;
