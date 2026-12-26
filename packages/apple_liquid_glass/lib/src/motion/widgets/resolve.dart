@@ -34,6 +34,7 @@ import 'package:meta/meta.dart';
 ///        or answers resolvesEveryFrame; values publish
 ///        lay out again what the round marked
 ///        (scheduleResolve here schedules the next round)
+///      once a frame that resolved any host is through its rounds: didResolve
 ///   -> compositing bits -> paint
 /// ```
 ///
@@ -68,6 +69,15 @@ mixin MotionResolveHost on RenderObject {
   /// It is asked at the end of a frame, for the next one, and asks for no
   /// frames. As after any layout, what it paints into is painted again.
   bool get laysOutEveryFrame => false;
+
+  /// Called on every host of the view once the rounds of a frame are over, if
+  /// any host resolved in it, whether this one did or not.
+  ///
+  /// Everything stands where the frame draws it now, also what a round after
+  /// this host's last [resolve], or a deeper host in the same one, moved. A
+  /// host that keeps where something stood for the next frame reads it here. It
+  /// moves nothing and marks nothing.
+  void didResolve() {}
 
   /// Asks for [resolve] in this frame's resolve phase; call it from layout.
   void scheduleResolve() {
@@ -409,6 +419,9 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       ], 'while resolving a layout motion');
       _view.flushLayout();
     }
+    notifyGuarded([
+      for (final host in _hosts) host.didResolve,
+    ], 'while ending the resolve phase');
     _view.flushCompositingBits();
   }
 }

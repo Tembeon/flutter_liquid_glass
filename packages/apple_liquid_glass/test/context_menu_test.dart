@@ -1195,6 +1195,33 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets("a secondary click after a hold with the app's own preview opens "
+      'the menu at the pointer, as the first one does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        log: [],
+        previewBuilder: (_) => const SizedBox(width: 240, height: 160),
+      ),
+    );
+    final click = tester.getCenter(find.byKey(_held));
+    Future<Rect> clicked() async {
+      await _secondaryClick(tester, click);
+      await tester.settleMotion();
+      final menu = menuPanels(tester).single.rect!;
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      return menu;
+    }
+
+    final first = await clicked();
+    expect(first.top, closeTo(click.dy + 16, 0.5));
+    await tester.openGlassContextMenu(find.byKey(_held));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(await clicked(), first);
+  });
+
   testWidgets('a menu over a list that keeps the focus out of its rows has the '
       'keys, not the list', (tester) async {
     final heard = <LogicalKeyboardKey>[];

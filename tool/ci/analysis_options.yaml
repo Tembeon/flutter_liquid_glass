@@ -1,0 +1,11 @@
+include: package:lintervention/analysis_options.yaml
+
+linter:
+  rules:
+    # A command line tool speaks on its standard output.
+    avoid_print: false
+    # Nothing here is an API: what a name does not say, a comment does.
+    public_member_api_docs: false
+    # Cascades read as a second statement glued onto the first; this package
+    # writes one statement per line instead.
+    cascade_invocations: false

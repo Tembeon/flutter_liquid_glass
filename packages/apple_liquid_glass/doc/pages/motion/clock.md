@@ -212,6 +212,10 @@ laying you out, such as a box under a scroll view.
 Flutter lays out only what was marked. If your layout has to run in each frame that is drawn, answer
 `laysOutEveryFrame` with true: it runs then without asking for frames of its own.
 
+What resolves after you can still move you: a deeper render object, or a second round of layout. If you
+keep where something stands for your next frame, read it in `didResolve`. It runs when the frame's last
+round is over, also on a page that another one covers and that paints nothing.
+
 Some parents take what they hold along by themselves: a child of a `MotionLayout`, an island of a
 `GlassContainer`. A render object that makes up for its own way under one of those would go it twice.
 Such a parent is a `MotionCarrier`, so look for the nearest one among your ancestors and measure your
