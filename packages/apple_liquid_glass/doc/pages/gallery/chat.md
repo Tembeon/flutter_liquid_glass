@@ -11,7 +11,6 @@ A conversation in one file, with a composer that grows, an attachment menu out o
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 

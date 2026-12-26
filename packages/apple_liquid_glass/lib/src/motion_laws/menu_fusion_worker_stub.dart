@@ -11,7 +11,11 @@ abstract final class FusionWorker() {
   static const bool supported = false;
 
   /// Does nothing.
-  static void request(Float64List inputs, {Object? owner}) {}
+  static void request(
+    Float64List inputs, {
+    required double at,
+    Object? owner,
+  }) {}
 
   /// Always null.
   static OutlineParts? take(Float64List inputs, double tolerance) => null;
@@ -19,6 +23,10 @@ abstract final class FusionWorker() {
   /// Always false.
   @visibleForTesting
   static bool get debugHasReady => false;
+
+  /// Always true.
+  @visibleForTesting
+  static bool get debugIsIdle => true;
 
   /// Does nothing.
   static void reset({Object? owner}) {}
