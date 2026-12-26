@@ -2381,6 +2381,69 @@ void main() {
     expect(await lit([for (var i = 0; i < 12; i++) i * 0.05]), isEmpty);
     expect(await lit([0, 0, 0, 0.6, 0.6, 0.6]), {'opacity'});
   });
+
+  testWidgets('it takes a search field that folds away under a quick scroll '
+      'for no jump, and names one that fades faster or without it', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final shown = ValueNotifier<double>(1);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: shown,
+          builder: (context, shown, child) =>
+              Opacity(opacity: shown, child: child),
+          child: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(
+              title: Text('Page'),
+              searchField: GlassSearchField(placeholder: 'Find'),
+            ),
+            child: ListView(
+              controller: scroll,
+              children: const [SizedBox(height: 3000)],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    List<GlassJump> field() => [
+      for (final jump in probe.takeJumps())
+        if (jump.widget.contains('_SearchFieldLook')) jump,
+    ];
+    await probe.pump(4);
+    for (final to in [6.6, 14.0, 21.0, 28.0]) {
+      scroll.jumpTo(to);
+      await probe.pump(1);
+    }
+    await probe.pump(6);
+    expect(field(), isEmpty);
+    for (final to in [21.0, 14.0, 6.6, 1.0, 0.0]) {
+      scroll.jumpTo(to);
+      await probe.pump(1);
+    }
+    await probe.pump(6);
+    expect(field(), isEmpty);
+    // Of a scroll that explains a tenth of it, and of none.
+    for (final by in [1.0, 0.0]) {
+      scroll.jumpTo(scroll.offset + by);
+      shown.value = 0.4;
+      await probe.pump(6);
+      expect(
+        field().map((jump) => jump.value),
+        contains('opacity'),
+        reason: 'scrolled by $by',
+      );
+      shown.value = 1;
+      await probe.pump(6);
+      probe.takeJumps();
+    }
+  });
 }
 
 /// Adds a white of [level] to what is under it.

@@ -66,6 +66,12 @@ final class GlassContinuityProbe(
   /// How many times faster than the frames around it a step is a jump.
   static const double _faster = 2.5;
 
+  static const _searchField = '_SearchFieldLook';
+
+  /// How far content scrolls while the text of a search field under a bar's
+  /// titles fades, in points.
+  static const double _folds = 8.8;
+
   /// Whether the app makes a jump on purpose: [takeJumps] leaves it out.
   bool Function(GlassJump jump)? cuts;
 
@@ -277,6 +283,11 @@ final class GlassContinuityProbe(
           if (step > still && !_clipJumps(item, at)) continue;
         }
         if (i < 4) step -= frame.driven;
+        // A search field folds away with the content under its bar, its text
+        // over the first points of that, which a quick scroll takes in a frame.
+        if (name == 'opacity' && item.name.contains(_searchField)) {
+          step -= frame.scrolled.values.fold(frame.driven, math.max) / _folds;
+        }
         // What stands on a keyboard goes up and down with it, as a list does
         // that it leaves more room than its rows take.
         if (name == 'top' || name == 'bottom') step -= keyboard;
