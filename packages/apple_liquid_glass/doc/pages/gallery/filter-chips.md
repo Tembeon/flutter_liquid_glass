@@ -11,7 +11,6 @@ A row of filters under the bar that narrows the list below. One chip opens a men
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart' show MotionNumericText;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 

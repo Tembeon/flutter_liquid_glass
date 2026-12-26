@@ -6,10 +6,10 @@
 /// as pure classes), `motion/input.dart` (gestures as pure logic),
 /// `motion/widgets.dart` (motion and input bound to the widget tree) and
 /// `motion/presentation.dart` (overlays). The main import,
-/// `apple_liquid_glass.dart`, exports the part an app needs. A test moves a
-/// tree on `ManualMotionClock`, from `motion/testing.dart`; the
-/// `WidgetTester` checks that a tree moves on it alone are in
-/// `apple_liquid_glass_test`.
+/// `apple_liquid_glass.dart`, exports the values and the widgets that move what
+/// an app's page shows. A test moves a tree on `ManualMotionClock`, from
+/// `motion/testing.dart`; the `WidgetTester` checks that a tree moves on it
+/// alone are in `apple_liquid_glass_test`.
 ///
 /// ## Why not Flutter's animations
 ///

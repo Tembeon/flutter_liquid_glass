@@ -42,6 +42,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'Clip': 'Clip.hardEdge',
     'Color': 'heldColor',
     'ContentInsertionConfiguration': 'heldContent',
+    'ContentTransition': 'const ContentTransition.fade()',
     'DateTime': 'DateTime(2026)',
     'Duration': 'const Duration(milliseconds: 40)',
     'EdgeInsets': 'const EdgeInsets.all(3)',
@@ -113,6 +114,9 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'List<Widget>': 'const [heldOther]',
     'Listenable': 'heldHalf',
     'Map<ShortcutActivator, Intent>': 'const {}',
+    'MatchPolicy':
+        'const MatchPolicy(animation: RectAnimation.all(Spring.bouncy))',
+    'MatchedParticipant': 'heldParticipant',
     'MediaQueryData': 'const MediaQueryData()',
     'MenuSource? Function(RenderBox)': '(_) => null',
     'MotionAnimation': 'Spring.smooth',
@@ -134,6 +138,8 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'ScrollPhysics': 'const ClampingScrollPhysics()',
     'Set<WidgetState>': 'const {WidgetState.pressed}',
     'ShapeBorder': 'const StadiumBorder()',
+    'SingleChildRenderObjectWidget Function()':
+        '() => const Padding(padding: EdgeInsets.all(3))',
     'Size': 'const Size(80, 60)',
     'List<Locale>': "const [Locale('ja')]",
     'SpellCheckConfiguration': 'const SpellCheckConfiguration.disabled()',

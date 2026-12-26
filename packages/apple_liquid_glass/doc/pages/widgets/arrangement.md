@@ -12,7 +12,6 @@ Lays two children side by side, stacked, one alone or one over the other, by the
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/arrangement/_player.dart';
 
@@ -55,13 +54,6 @@ pages with a back button, or when a hand should move the line.
 window and shows only the primary in a compact one. Regular and compact are the window's [size
 class](guide/environment) across: tablet and desktop windows are regular from 668 points, a phone
 only in a wide landscape.
-
-The types that size a split, such as `GlassSplitProperties`, live in a library of their own:
-
-```dart
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
-```
 
 ## Side by side, or stacked
 

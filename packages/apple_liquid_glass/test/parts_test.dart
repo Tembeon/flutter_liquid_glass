@@ -241,6 +241,8 @@ final _unstyled = {
   'GlassHighlightPaint': 'takes its colors itself',
   'GlassWheelFrame': 'takes its band and its fade itself',
   'GlassDefaultTextStyle': 'takes a TextStyle over the theme of its role',
+  'MotionNumericText': 'text in the TextStyle it takes',
+  'MotionText': 'text in the TextStyle it takes',
 };
 
 const _glass = 'a material, which says its shape and its glass itself';
@@ -293,8 +295,11 @@ final _drawNothing = {
     'GlassTintAdjustment',
     'GlassTraitsOverride',
     'GlassZoomSource',
+    'Matched',
+    'MotionContentTransition',
     'MotionDragLayout',
     'MotionDragSource',
+    'MotionDriven',
     'MotionDropTarget',
     'MotionHapticScope',
     'MotionIdle',
@@ -310,7 +315,9 @@ final _drawNothing = {
     'MotionTraitsOverride',
     'MotionTransition',
     'MotionValueBuilder',
+    'MotionVisibility',
     'SliverMotionDragList',
+    'SliverMotionList',
     'VisibleTickerMode',
   ])
     name: 'draws nothing of its own',

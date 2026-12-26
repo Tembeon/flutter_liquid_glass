@@ -7,7 +7,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassDatePickerMonthYearDetails, GlassDatePickerWeekdayDetails;
+    show
+        GlassDateBounds,
+        GlassDatePickerMonthYearDetails,
+        GlassDatePickerWeekdayDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.dart';
 

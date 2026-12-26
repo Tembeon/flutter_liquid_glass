@@ -261,10 +261,11 @@ for it, and what comes and goes in a layout only fades. See [Reduce Motion](moti
 
 ## Import it
 
-`package:apple_liquid_glass/apple_liquid_glass.dart` exports the names an app needs most:
-`MotionValue`, `MotionSelection`, `Spring`, `withSpring`, `MotionTransition`, `MotionLayout` and a
-few more. `TimingCurve`, `InputRegion`, `MotionScope`, `Motion` and the rest come with the motion
-library, which you can import beside it or alone:
+`package:apple_liquid_glass/apple_liquid_glass.dart` exports what moves the things a page shows:
+`MotionValue`, `Spring`, `TimingCurve` and `withSpring`, and the widgets on them, from `MotionPosed` and
+`MotionLayout` to `MotionNumericText` and `Matched`. Gestures (`InputRegion`), motions of your own
+(`Motion`, `MotionScope`), overlays, symbol effects and scroll physics come with the motion library,
+which you can import beside it or alone:
 
 ```dart
 import 'package:apple_liquid_glass/motion.dart';

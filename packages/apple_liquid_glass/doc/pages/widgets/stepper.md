@@ -12,7 +12,6 @@ Raises or lowers a number by one step. Holding a sign repeats the step, and the 
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart' show MotionNumericText;
 import 'package:flutter/widgets.dart';
 
 class const Servings({super.key}) extends StatefulWidget {

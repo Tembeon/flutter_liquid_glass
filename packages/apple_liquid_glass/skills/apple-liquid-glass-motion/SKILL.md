@@ -39,9 +39,8 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 | use the exact motion of a switch, sheet or menu | `motion/laws` |
 | test it | `testing/motion` |
 
-The main import has the part most apps need. `TimingCurve`, `InputRegion`, the
-interactions, `Motion`, `Presentation`, `Matched`, `MotionDriven`,
-`SliverMotionList`, `MotionContentTransition`, `MotionNumericText` and
+The main import has the values and the widgets that move what a page shows.
+`InputRegion`, the interactions, `Motion`, `Presentation`, `MotionSymbol` and
 `ScrollHandoffController` come from `package:apple_liquid_glass/motion.dart`,
 the `Raw*` cores from `package:apple_liquid_glass/raw.dart`, the test clock from
 `package:apple_liquid_glass/motion/testing.dart`.

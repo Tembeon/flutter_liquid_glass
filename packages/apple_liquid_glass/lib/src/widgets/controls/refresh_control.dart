@@ -9,7 +9,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassRefreshBuilder, GlassRefreshController, GlassRefreshDetails;
+    show
+        GlassRefreshBuilder,
+        GlassRefreshController,
+        GlassRefreshDetails,
+        GlassRefreshSpin;
 
 part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.dart';
 

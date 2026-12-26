@@ -17,7 +17,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassPopoverBackgroundBuilder, GlassPopoverDetails;
+    show GlassPopoverBackgroundBuilder, GlassPopoverDetails, PopoverShape;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
 

@@ -11,6 +11,7 @@ export 'package:apple_liquid_glass/raw.dart'
     show
         GlassPageControlBackground,
         GlassPageControlDetails,
+        GlassPageControlPose,
         GlassPageControlTimer;
 
 part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart';

@@ -31,10 +31,11 @@ Windows and Linux, with fake glass on the web.
   controllers, renderers, transitions and interactions are `base`. A class of
   yours that extends one is `final` or `base` too, and a motion takes a finger
   `with PointerFollower`.
-- The main import holds what an app's pages name, and no longer the `Raw*` cores
-  and their builders' types (`raw.dart`), what a renderer of your own takes
-  (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
-  keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
+- The main import holds what an app's pages name with the types those names
+  take, and no longer the `Raw*` cores and their builders' types (`raw.dart`),
+  what a renderer of your own takes (`surfaces.dart`, `liquid.dart`) and the
+  values under a body of glass (`foundation.dart`). `dart fix` adds the import
+  a name moved to.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
@@ -335,6 +336,11 @@ Windows and Linux, with fake glass on the web.
   presentations. `VisibleTickerMode` stops an endless animation while it is
   off the screen, and a value that creeps along a line, such as a timer's
   progress, asks for a frame only once it has moved far enough to show.
+- **Motion in the main import:** next to `MotionPosed` and `MotionLayout` it
+  has the other widgets that move what a page shows (`MotionNumericText`,
+  `MotionContentTransition`, `MotionText`, `SliverMotionList`, `Matched`,
+  `MotionDriven`, `MotionVisibility`) and `TimingCurve`. `motion.dart` is for
+  gestures, overlays and motions of your own.
 - **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
   button that opens a page, on a tap, a key or for a screen reader, and
   `pullToOpen` lets a finger pull the page out of it, turn back and let go, as

@@ -196,8 +196,7 @@ const GlassFullScreenTransition.content(
 )
 ```
 
-`select` needs one more import, `package:apple_liquid_glass/motion.dart`. With a `source` on screen the page
-zooms, and the transition is for when there is none.
+With a `source` on screen the page zooms, and the transition is for when there is none.
 
 - `coverVertical`: UIKit's `coverVertical`: the page slides up from below the screen, and back down when it closes, on the sheet's critically damped spring of response 0.344.
 
