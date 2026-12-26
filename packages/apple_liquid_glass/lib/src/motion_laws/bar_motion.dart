@@ -95,7 +95,7 @@ final class const _Comes() extends _Way;
 // It shrinks into the capsule beside it, at [into].
 final class const _Shrinks(final Offset into) extends _Way;
 
-// It goes where it stands.
+// It goes where it stands, or on its way to where it was laid out.
 final class const _Goes() extends _Way;
 
 // One change of the layout, whole: what was paired for it, and what its items
@@ -1029,6 +1029,12 @@ final class BarItemMotion({
       switch (entry) {
         case LayoutLeaving(:final from, :final shown):
           final c = _known[id]?.capsule;
+          if (pass.ways[c] is _Goes) {
+            // Its glass keeps its course as it goes, so what stands on it does.
+            _known[id]?.left = from;
+            plans[id] = LayoutPlan(animation: animation, delay: delay);
+            continue;
+          }
           final end = inOwnLook
               ? shown.center
               : pass.swaps[id] ??

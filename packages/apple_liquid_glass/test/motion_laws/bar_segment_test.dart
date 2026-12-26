@@ -431,4 +431,38 @@ void main() {
       expect(last, closeTo(1, 1e-3));
     },
   );
+
+  test('an item goes along with its capsule that leaves on its way elsewhere, '
+      'as a back button of a window that turned does in a pop', () {
+    const cy = 22.0;
+    List<GlassBarCapsuleLayout> back(double cx) => [
+      capsule(('leading', 0), leading, cx, 44, cy, ['back']),
+    ];
+    for (final own in [false, true]) {
+      final motion = BarItemMotion()..inOwnLook = own;
+      motion
+        ..setLayout(0, back(364), animated: false)
+        ..setLayout(1, back(38))
+        ..advance(1.1);
+      final under = motion.capsules.single.rect.center.dx;
+      expect(under, inExclusiveRange(60, 340));
+      motion.setLayout(1.1, [
+        capsule(('trailing', 0), trailing, 364, 44, cy, ['share']),
+      ]);
+      var frames = 0;
+      for (var t = 1.1; motion.itemFrame('back') != null; t += 1 / 120) {
+        motion.advance(t);
+        final item = motion.itemFrame('back');
+        final glass = motion.capsules.where((c) => c.segment == leading);
+        if (item == null || glass.isEmpty || item.presence < 0.02) continue;
+        expect(
+          item.center.dx,
+          closeTo(glass.single.rect.center.dx, 0.5),
+          reason: 'at $t, in a look of its own: $own',
+        );
+        frames++;
+      }
+      expect(frames, greaterThan(10));
+    }
+  });
 }
