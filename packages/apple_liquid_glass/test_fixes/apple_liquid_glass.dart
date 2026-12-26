@@ -175,6 +175,9 @@ MenuMetrics menuMetrics() => MenuMetrics.standard;
 Widget surface(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
     GlassSurface.live(frame: frame, states: states, child: const SizedBox());
 
+Widget written(ValueListenable<GlassFrame> frame) =>
+    GlassSurface.written(frame: frame, child: const SizedBox());
+
 Object? surfaceStates(GlassSurface surface) => surface.states;
 
 Widget island(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>

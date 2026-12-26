@@ -5153,7 +5153,7 @@ class GlassSurface extends StatefulWidget
     Key? key,
   })
   const GlassSurface.live({
-    required MotionSelection<GlassFrame> frame,
+    required ValueListenable<GlassFrame> frame,
     required Widget child,
     GlassRole role = ...,
     Glass glass = ...,
@@ -5174,13 +5174,6 @@ class GlassSurface extends StatefulWidget
     ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
-    Key? key,
-  })
-  const GlassSurface.written({
-    required ValueListenable<GlassFrame> frame,
-    required Widget child,
-    GlassRole role = ...,
-    Glass glass = ...,
     Key? key,
   })
   final Widget child

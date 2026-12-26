@@ -107,23 +107,16 @@ class const GlassSheetBackground({
       style ?? details.style,
     ).backgroundColor!;
     final fill = details.fill;
-    final frame = details.frame;
     return Stack(
       fit: StackFit.expand,
       children: [
         MotionVisibility(
           visible: _FillGate(fill, _FillGate.glass),
-          child: frame is MotionSelection<GlassFrame>
-              ? GlassSurface.live(
-                  frame: frame,
-                  role: GlassRole.panel,
-                  child: const SizedBox.expand(),
-                )
-              : GlassSurface.written(
-                  frame: frame,
-                  role: GlassRole.panel,
-                  child: const SizedBox.expand(),
-                ),
+          child: GlassSurface.live(
+            frame: details.frame,
+            role: GlassRole.panel,
+            child: const SizedBox.expand(),
+          ),
         ),
         MotionVisibility(
           visible: _FillGate(fill, _FillGate.opaque),

@@ -50,6 +50,8 @@ Windows and Linux, with fake glass on the web.
 - Four names have their family's first word: `RawGlassSwipeGroup`,
   `RawGlassTooltipScope`, `RawGlassTooltipClaim` and `FlatGlassMagnifier`.
   `dart fix` renames them.
+- `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
+  does, and `GlassSurface.written` is gone. `dart fix` makes the change.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.

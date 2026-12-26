@@ -3247,3 +3247,13 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'semanticLabel'
+
+  - title: "Rename to 'live'"
+    date: 2026-12-26
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'written'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'rename'
+        newName: 'live'
