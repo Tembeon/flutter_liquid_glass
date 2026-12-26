@@ -17,8 +17,14 @@ const _seeds = int.fromEnvironment('SEEDS', defaultValue: 30);
 const _from = int.fromEnvironment('FROM');
 const _spring = Spring.response(0.4);
 
+/// The seeds that left something over before what they found was fixed.
+const _found = [120071];
+
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (final seed in [
+    for (var i = 0; i < _seeds; i++) _from + i,
+    if (_from == 0) ..._found,
+  ]) {
     testWidgets('changes and scrolls $seed', (tester) => _run(tester, seed));
   }
 }

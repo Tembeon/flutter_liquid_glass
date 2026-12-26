@@ -720,8 +720,11 @@ class _RenderSliverRows({required super.childManager})
   bool showsPassing(_RenderSemanticIndex row) =>
       _passing.contains(row) && _host.showsOnItsWay(row.probe);
 
-  /// Whether a row that was on its way out of the view has gone.
-  bool get hasPassed => _passing.any((row) => !_host.showsOnItsWay(row.probe));
+  /// The first row that was on its way out of the view and has gone, or null
+  /// where none has since the last layout let go of those that had: another one
+  /// may go in each frame.
+  _RenderProbe? get passed =>
+      passing.where((row) => !_host.showsOnItsWay(row)).firstOrNull;
 
   @override
   void setupParentData(RenderObject child) {
@@ -1162,7 +1165,7 @@ class _RenderSliverHost(
   void _hear() => motionFollow.hear([
     (_endLag, markNeedsLayout),
     (
-      state.motion.select((_) => child != null && _list.hasPassed),
+      state.motion.select((_) => child == null ? null : _list.passed),
       () => child?.markNeedsLayout(),
     ),
   ]);
