@@ -51,7 +51,7 @@ so they cannot fall behind the code.
 ## Which library to import
 
 One import is enough for an app: `package:apple_liquid_glass/apple_liquid_glass.dart` exports the
-widgets and what you need to theme, place and move them. The rest are for closer work, and stand
+widgets, what you need to theme, place and move them, and the types all of these take. The rest are for closer work, and stand
 beside it in one file. After an upgrade, `dart fix` adds the import of a name that moved:
 
 | Import | When |

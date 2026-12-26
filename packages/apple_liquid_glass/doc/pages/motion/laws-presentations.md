@@ -482,8 +482,8 @@ final menu = MenuMotion(
 ```
 
 It is `reversed` for a menu that opens upward, so that the first row stays next to the button. `MenuLayout.build`
-measures no text: each title gets one line unless you give it `titleLines`. A row with a `submenu` opens nothing until
-you set `submenuLayout` on the motion.
+measures no text: each title gets one line unless you give it `titleLines`, and the title in a card's `header` unless
+you give it `headerText`. A row with a `submenu` opens nothing until you set `submenuLayout` on the motion.
 
 - MenuDividerSpec: The line between two groups of a list.
 - MenuLoadingSpec: A row that stands for a group still loading.

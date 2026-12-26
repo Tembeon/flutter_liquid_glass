@@ -5,6 +5,7 @@ bool night = false;
 late List<GlassTab> tabs;
 late List<GlassTabDestination> destinations;
 late ValueChanged<int> select;
+void send() {}
 
 class NowPlaying extends StatelessWidget {
   const NowPlaying({super.key});
