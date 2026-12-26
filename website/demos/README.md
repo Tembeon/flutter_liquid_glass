@@ -133,7 +133,7 @@ and `--all --check` lists it.
 | | Draws | Used for |
 | --- | --- | --- |
 | The Mac app, `tool/src/mac_app.dart` | on the GPU, with Metal | the clips and their stills, on a Mac with Xcode |
-| `flutter_tester` | on the processor | sheets and `--still`, which it starts sooner; everything on Linux, where it was not tried yet; the clips on a Mac too with `--tester` |
+| `flutter_tester` | on the processor | sheets and `--still`, which it starts sooner; everything on Linux; the clips on a Mac too with `--tester` |
 
 Both play a demo to the same clock, one step per frame, at 60 Hz, in English
 and with no settings of the machine, so both give the same picture: over four
@@ -168,6 +168,13 @@ demos, `website/src/generated/demos.json`. Run it through the slots:
 GLASS_DOCS_SHORT=1 tool/slot.sh tester 3 flutter test --enable-impeller \
   --enable-flutter-gpu test/demos_test.dart --name 'switch/'
 ```
+
+`test/continuity_test.dart` plays the scripts once more at the 60 Hz of the
+recordings and fails where something jumps from one frame to the next. Change
+the demo or the script; what a demo cuts on purpose, as one that swaps its page,
+goes into the test's `_cuts`. A layout that shrinks inside a `Center`, a button
+whose label gets longer and a list filtered without `withSpring` are what it
+finds most.
 
 ## Live views
 

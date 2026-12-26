@@ -95,7 +95,8 @@ jobs:
           (cd website/demos && dart run tool/registry.dart && flutter analyze &&
             flutter test -r expanded test/apps test/blocks test/held_still_test.dart &&
             flutter test -r expanded test/demos_test.dart \
-              --name "every script has its demo|has its room on a phone|plays in light")
+              --name "every script has its demo|has its room on a phone|plays in light" &&
+            flutter test -r expanded test/continuity_test.dart)
 
   build:
     name: Build
