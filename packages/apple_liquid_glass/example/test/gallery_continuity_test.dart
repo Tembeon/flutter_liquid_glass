@@ -210,8 +210,9 @@ void main() {
               count: 5,
               page: page,
               semanticLabel: 'Page',
+              onChanged: (_) {},
               builder: (context, details) =>
-                  LeafDots(details: details, color: GlassColors.systemGreen),
+                  LeafDots(details: details, color: const Color(0xFF7BE495)),
             ),
           ),
         ),
