@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
@@ -18,7 +19,6 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.d
 import 'package:liquid_glass_renderer/src/rendering/paint_fake_glass_surface.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
@@ -268,14 +268,14 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         List.generate(frameShapes.drawn.length, (i) => i),
       );
       _cachedSeparateBodies = [
-        for (final bodies in _joined([
+        for (final body in _bodiesOf([
           for (final (i, backdrop) in classes.indexed)
             if (backdrop == .separate) i,
-        ]))
+        ], ofOneLook: true))
           (
-            first: bodies.first,
-            outline: _outlineOf(bodies),
-            bounds: field?.edge.getBounds() ?? _boundsOf(bodies)!,
+            first: body.first,
+            outline: _outlineOf(body),
+            bounds: field?.edge.getBounds() ?? _boundsOf(body)!,
           ),
       ];
       _cachedClipClasses = classes;
@@ -322,37 +322,90 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     if (places.isEmpty) return Path();
     if (field case final field?) return field.edge;
     var outline = Path();
-    final paths = <Path>[];
-    for (final place in places) {
-      final drawn = frameShapes.drawn[place];
-      if (drawn.body case final body?) {
-        paths.add(body.path.transform(drawn.toLayer.storage));
-        continue;
-      }
-      outline.addPath(
-        drawn.shape.shape.getOuterPath(
-          Offset.zero & drawn.shape.renderObject.paintSize,
-        ),
-        Offset.zero,
-        matrix4: _unmirrored(drawn).storage,
-      );
-    }
-    for (final join in joins) {
-      final cells = [
-        for (final look in join.looks)
-          if (places.contains(look.members.first)) look.cell,
+    final combined = <Path>[];
+    for (final body in _bodiesOf(places)) {
+      final joins = [
+        for (final join in this.joins)
+          if (join.members.any(body.contains)) join,
       ];
-      if (cells.length == join.looks.length) {
-        outline.addPath(join.field.edge, Offset.zero);
+      final hasPath = body.any(
+        (place) => frameShapes.drawn[place].body != null,
+      );
+      if (joins.isEmpty && hasPath) {
+        combined.add(_shapeOutline(body.single));
         continue;
       }
-      for (final cell in cells) {
-        outline.addPath(cell, Offset.zero);
+      // Where others draw a part of a join, no shape reaches into it.
+      if (hasPath || joins.any((join) => !_drawsAllOf(join, body))) {
+        combined.add(_pieced(body, joins));
+        continue;
+      }
+      for (final place in body) {
+        outline.addPath(_shapeOutline(place), Offset.zero);
+      }
+      for (final join in joins) {
+        outline.addPath(join.field.edge, Offset.zero);
       }
     }
     // A path's own fill says what it holds, and may leave holes.
-    for (final path in paths) {
+    for (final path in combined) {
       outline = Path.combine(PathOperation.union, outline, path);
+    }
+    return outline;
+  }
+
+  Path _shapeOutline(int place) {
+    final drawn = frameShapes.drawn[place];
+    if (drawn.body case final body?) {
+      return body.path.transform(drawn.toLayer.storage);
+    }
+    return drawn.shape.shape
+        .getOuterPath(Offset.zero & drawn.shape.renderObject.paintSize)
+        .transform(_unmirrored(drawn).storage);
+  }
+
+  bool _drawsAllOf(GlassJoin join, List<int> body) =>
+      join.looks.every((look) => body.contains(look.members.first));
+
+  // What the shapes of [body] draw of [join].
+  Path _joinOutline(GlassJoin join, List<int> body) {
+    if (_drawsAllOf(join, body)) return join.field.edge;
+    final outline = Path();
+    for (final look in join.looks) {
+      if (body.contains(look.members.first)) {
+        outline.addPath(look.cell, Offset.zero);
+      }
+    }
+    return outline;
+  }
+
+  // The outline of the shapes of [body] and of [joins], theirs, in pieces that
+  // share no ground: each join's inside its rect, and the shapes' outside it.
+  // Around its rect a join runs within a hair of its shapes, and what
+  // Path.combine makes of two such outlines can be anything.
+  Path _pieced(List<int> body, List<GlassJoin> joins) {
+    final outline = Path()..fillType = PathFillType.evenOdd;
+    for (final place in body) {
+      var piece = _shapeOutline(place);
+      for (final join in joins) {
+        if (!join.members.contains(place)) continue;
+        piece = Path.combine(
+          PathOperation.difference,
+          piece,
+          Path()..addRect(join.rect),
+        );
+      }
+      outline.addPath(piece, Offset.zero);
+    }
+    for (final join in joins) {
+      outline.addPath(
+        Path.combine(
+          PathOperation.intersect,
+          _joinOutline(join, body),
+          Path()..addRect(join.rect),
+        ),
+        Offset.zero,
+      );
     }
     return outline;
   }
@@ -378,22 +431,31 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     return bounds;
   }
 
-  // [places] apart by the bodies they form: those of one look that join, and
-  // so show their backdrop through one filter, are one.
-  List<List<int>> _joined(List<int> places) {
+  // [places] apart by the bodies they form; [ofOneLook], shapes that join are
+  // one where they wear one look, and so show their backdrop through one
+  // filter.
+  List<List<int>> _bodiesOf(List<int> places, {bool ofOneLook = false}) {
     final bodies = [
       for (final place in places) [place],
     ];
-    for (final join in joins) {
-      for (final JoinLook(:members) in join.looks) {
-        final meeting = [
-          for (final body in bodies)
-            if (body.any(members.contains)) body,
-        ];
-        if (meeting.length < 2) continue;
-        bodies
-          ..removeWhere(meeting.contains)
-          ..add([for (final body in meeting) ...body]..sort());
+    void unite(List<int> members) {
+      final meeting = [
+        for (final body in bodies)
+          if (body.any(members.contains)) body,
+      ];
+      if (meeting.length < 2) return;
+      bodies
+        ..removeWhere(meeting.contains)
+        ..add([for (final body in meeting) ...body]..sort());
+    }
+
+    for (final GlassJoin(:members, :looks) in joins) {
+      if (ofOneLook) {
+        for (final look in looks) {
+          unite(look.members);
+        }
+      } else {
+        unite(members);
       }
     }
     return bodies;
@@ -429,8 +491,12 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
     canvas
       ..save()
       ..translate(offset.dx, offset.dy);
+    final toDevice = Matrix4.fromFloat64List(canvas.getTransform());
+    // To the nearest pixels: two joins may end closer to each other than one,
+    // and none may be drawn by both.
     final quads = [
-      for (final join in joins) shaderQuad(join.rect, canvas),
+      for (final join in joins)
+        toNearestDevicePixels(join.rect, toDevice) ?? join.rect,
     ];
     canvas.restore();
     for (final (place, drawn) in frameShapes.drawn.indexed) {

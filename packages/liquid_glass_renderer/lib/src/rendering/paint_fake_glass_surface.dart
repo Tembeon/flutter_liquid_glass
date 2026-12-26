@@ -207,7 +207,11 @@ void _drawQuad(
   for (final outline in leftOut) {
     path.addPolygon(outline, true);
   }
-  canvas.drawPath(path, paint..isAntiAlias = false);
+  canvas
+    ..save()
+    ..clipRect(quad, doAntiAlias: false)
+    ..drawPath(path, paint..isAntiAlias = false)
+    ..restore();
 }
 
 /// Paints the fake glass body [field] describes, shaded from [nodes], its

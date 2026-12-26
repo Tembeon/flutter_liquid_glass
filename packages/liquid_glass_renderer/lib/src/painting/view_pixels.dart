@@ -224,19 +224,41 @@ extension type const ViewPixels(double devicePixelRatio) {
 /// whole device pixels around it, or shrunk to those inside it when
 /// [inward]; null where [toDevice] turns it ([Turned]).
 @internal
-Rect? onWholeDevicePixels(Rect rect, Matrix4 toDevice, {bool inward = false}) {
+Rect? onWholeDevicePixels(Rect rect, Matrix4 toDevice, {bool inward = false}) =>
+    inward
+    ? _snapped(rect, toDevice, start: _up, end: _down)
+    : _snapped(rect, toDevice, start: _down, end: _up);
+
+/// [rect], in the coordinates [toDevice] maps to device pixels, with each edge
+/// on the nearest border of two: rects that share no ground share no pixel
+/// either. Null where [toDevice] turns it ([Turned]).
+@internal
+Rect? toNearestDevicePixels(Rect rect, Matrix4 toDevice) =>
+    _snapped(rect, toDevice, start: _near, end: _near);
+
+double _up(double pixel) => pixel.ceilToDouble();
+double _down(double pixel) => pixel.floorToDouble();
+double _near(double pixel) => (pixel + 0.5).floorToDouble();
+
+Rect? _snapped(
+  Rect rect,
+  Matrix4 toDevice, {
+  required double Function(double pixel) start,
+  required double Function(double pixel) end,
+}) {
   if (ScreenPlace.of(toDevice) is Turned) return null;
   final m = toDevice.storage;
-  double snap(double at, double axisScale, double shift, {required bool up}) {
-    final pixel = at * axisScale + shift;
-    return ((up ? pixel.ceilToDouble() : pixel.floorToDouble()) - shift) /
-        axisScale;
-  }
+  double snap(
+    double at,
+    double axisScale,
+    double shift,
+    double Function(double pixel) to,
+  ) => (to(at * axisScale + shift) - shift) / axisScale;
 
   return Rect.fromLTRB(
-    snap(rect.left, m[0], m[12], up: inward),
-    snap(rect.top, m[5], m[13], up: inward),
-    snap(rect.right, m[0], m[12], up: !inward),
-    snap(rect.bottom, m[5], m[13], up: !inward),
+    snap(rect.left, m[0], m[12], start),
+    snap(rect.top, m[5], m[13], start),
+    snap(rect.right, m[0], m[12], end),
+    snap(rect.bottom, m[5], m[13], end),
   );
 }

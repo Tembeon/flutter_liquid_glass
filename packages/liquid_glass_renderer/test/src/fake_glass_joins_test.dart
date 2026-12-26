@@ -282,20 +282,35 @@ void main() {
     }
   }, skip: skipProperGlassTests);
 
-  for (final (name, pair) in [
-    ('of one look', _pair(6, tint: null)),
-    ('of two tints', _pair(6, other: const Color(0xFFFF3B30))),
+  for (final (name, bodies) in [
+    ('two islands of one look', _pair(6, tint: null)),
+    ('two islands of two tints', _pair(6, other: const Color(0xFFFF3B30))),
     (
-      'that fades',
+      'two islands that fade',
       [
         for (final body in _pair(6, tint: null))
           _body(body.rect, tint: null, visibility: 0.5),
       ],
     ),
+    (
+      'three islands whose necks end within a pixel of each other',
+      [
+        _body(
+          const Rect.fromLTWH(30, 80, 100, 60),
+          tint: const Color(0x66007AFF),
+        ),
+        _body(
+          const Rect.fromLTWH(136, 80, 42, 60),
+          tint: const Color(0x66007AFF),
+        ),
+        _body(
+          const Rect.fromLTWH(184, 80, 100, 60),
+          tint: const Color(0x66007AFF),
+        ),
+      ],
+    ),
   ]) {
-    testWidgets('the body two islands $name form shows no seam', (
-      tester,
-    ) async {
+    testWidgets('the body $name form shows no seam', (tester) async {
       for (final (pixelRatio, at) in [
         (2.0, Offset.zero),
         (3.0, const Offset(0.4, 0.7)),
@@ -304,14 +319,15 @@ void main() {
       ]) {
         final image = await _draw(
           tester,
-          pair,
+          bodies,
           fake: true,
           pixelRatio: pixelRatio,
           at: at,
           ground: const Color(0xFF808890),
         );
         final first = ((38 + at.dx) * pixelRatio).ceil();
-        final last = ((228 + at.dx) * pixelRatio).floor();
+        final last = ((bodies.last.rect.right - 8 + at.dx) * pixelRatio)
+            .floor();
         for (final up in [-14, -5, 0, 5, 14]) {
           final y = ((110 + up + at.dy) * pixelRatio).floor();
           for (var x = first + 1; x < last; x++) {
@@ -333,6 +349,28 @@ void main() {
       }
     });
   }
+
+  testWidgets('where fading glass overlaps other glass, each is as it is '
+      'alone on its side of the middle', (tester) async {
+    final image = await _draw(
+      tester,
+      [
+        _body(
+          const Rect.fromLTWH(40, 40, 120, 120),
+          tint: null,
+          visibility: 0.5,
+        ),
+        _body(const Rect.fromLTWH(120, 40, 120, 120), tint: null),
+      ],
+      fake: true,
+      blend: 4,
+      ground: const Color(0xFF808890),
+    );
+    int redAt(int x) => image.rgbaAt(x * 2, 100 * 2).r;
+    expect(redAt(190) - redAt(90), greaterThan(10));
+    expect(redAt(130), closeTo(redAt(90), 4));
+    expect(redAt(150), closeTo(redAt(190), 4));
+  });
 
   testWidgets('no shadow of one island lies on the glass between two', (
     tester,
