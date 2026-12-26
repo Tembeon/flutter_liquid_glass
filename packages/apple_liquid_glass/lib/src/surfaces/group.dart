@@ -19,7 +19,8 @@ final class GlassMerge {
   /// apart.
   const GlassMerge.spacing(double this.spacing);
 
-  /// How close members come before they fuse, or null when they never do.
+  /// How close members come before they fuse; null in a [GlassMerge.none],
+  /// whose members never do.
   final double? spacing;
 
   @override

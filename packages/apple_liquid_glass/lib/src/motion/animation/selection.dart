@@ -28,7 +28,8 @@ import 'package:flutter/foundation.dart';
 ///  * `ValueListenableBuilder`, which rebuilds on a selection.
 final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   /// Derives a value with `compute`, published on [clock]
-  /// ([MotionClock.instance] when null).
+  /// ([MotionClock.instance] when null) and heard where `equals` (`==` when
+  /// null) tells it from the last one.
   MotionSelection(
     T Function() compute, {
     MotionClock? clock,
