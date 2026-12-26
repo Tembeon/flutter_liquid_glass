@@ -348,6 +348,7 @@ Widget _field({
   Widget? prefix,
   Widget? suffix,
   GlassClearButtonMode clear = GlassClearButtonMode.never,
+  String? clearLabel,
   bool obscure = false,
   String character = '•',
   int? maxLines = 1,
@@ -365,6 +366,7 @@ Widget _field({
     prefix: prefix,
     suffix: suffix,
     clearButtonMode: clear,
+    clearSemanticLabel: clearLabel,
     obscureText: obscure,
     obscuringCharacter: character,
     maxLines: maxLines,
@@ -909,6 +911,17 @@ final Map<String, ChangedControl> changedControls = {
       'autovalidateMode',
       'expands',
       'maxLength',
+      // Shown with a clear button.
+      'clearSemanticLabel',
+    },
+  ),
+  'GlassTextField, with a clear button': ChangedControl(
+    _field(clear: GlassClearButtonMode.always),
+    {
+      'clearSemanticLabel': _field(
+        clear: GlassClearButtonMode.always,
+        clearLabel: 'other',
+      ),
     },
   ),
   'GlassTextView': ChangedControl(

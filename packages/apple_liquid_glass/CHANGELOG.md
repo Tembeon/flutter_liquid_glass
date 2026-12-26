@@ -52,6 +52,9 @@ Windows and Linux, with fake glass on the web.
   `dart fix` renames them.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
+- A `GlassTextView` takes the color of its text from its style's
+  `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
+  in its `textStyle` does nothing: move it.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
@@ -244,7 +247,7 @@ Windows and Linux, with fake glass on the web.
   `contentInsertionConfiguration`, `enableIMEPersonalizedLearning`,
   `hintLocales`, `maxLengthEnforcement`, `enableInteractiveSelection`,
   `showCursor` and `scrollPadding`, and a `GlassTextField` an
-  `obscuringCharacter`.
+  `obscuringCharacter` and the `clearSemanticLabel` a search field has.
 - Undo and redo bring back what a field had, whatever its `inputFormatters`
   make of it, and the edit menu goes while the page under it scrolls.
 - `GlassKeyboardBar.panel` takes the place of the keyboard, for styles or

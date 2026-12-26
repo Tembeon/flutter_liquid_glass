@@ -6095,6 +6095,7 @@ class GlassTextField extends StatelessWidget
     Widget? prefix,
     Widget? suffix,
     GlassClearButtonMode clearButtonMode = ...,
+    String? clearSemanticLabel,
     bool obscureText = ...,
     int? maxLines = ...,
     int? minLines,
@@ -6147,6 +6148,7 @@ class GlassTextField extends StatelessWidget
   final bool autofocus
   final AutovalidateMode? autovalidateMode
   final GlassClearButtonMode clearButtonMode
+  final String? clearSemanticLabel
   final ContentInsertionConfiguration? contentInsertionConfiguration
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
@@ -6516,9 +6518,11 @@ class GlassTextView extends StatefulWidget
   final WidgetStatesController? statesController
   final GlassTextViewStyle? style
   static GlassTextViewStyle styleFrom({
-    TextStyle? textStyle,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
     Color? placeholderColor,
     Color? cursorColor,
+    TextStyle? textStyle,
     EdgeInsetsGeometry? padding,
     Color? focusColor,
   })
@@ -6529,21 +6533,24 @@ class GlassTextView extends StatefulWidget
   overrides: createState, debugFillProperties
 final class GlassTextViewStyle extends GlassStyle<GlassTextViewStyle>
   const GlassTextViewStyle({
-    WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
+    WidgetStateProperty<TextStyle?>? textStyle,
     EdgeInsetsGeometry? padding,
     Color? focusColor,
   })
   GlassTextViewStyle copyWith({
-    WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
+    WidgetStateProperty<TextStyle?>? textStyle,
     EdgeInsetsGeometry? padding,
     Color? focusColor,
   })
   final WidgetStateProperty<Color?>? cursorColor
   final Color? focusColor
+  final WidgetStateProperty<Color?>? foregroundColor
   final EdgeInsetsGeometry? padding
   final WidgetStateProperty<Color?>? placeholderColor
   final WidgetStateProperty<TextStyle?>? textStyle

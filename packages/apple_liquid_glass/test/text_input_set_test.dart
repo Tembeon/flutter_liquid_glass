@@ -51,7 +51,7 @@ const _textOnly = {
 
 /// What one field's look names that the other's has no slot for: the text
 /// field's label, notes, side views and clear button mode and the hint its
-/// core reads the placeholder by, and the search field's clear label.
+/// core reads the placeholder by.
 const _lookOnly = {
   'labelText',
   'helperText',
@@ -60,7 +60,6 @@ const _lookOnly = {
   'suffix',
   'clearButtonMode',
   'semanticHint',
-  'clearSemanticLabel',
 };
 
 /// What only the text field takes to be a field of a `Form`, whose answers a
