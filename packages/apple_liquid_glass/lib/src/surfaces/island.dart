@@ -481,6 +481,8 @@ final class GlassContainerController() {
   bool _ownsChanges = false;
   Offset Function(Object union)? _unionsCarried;
 
+  bool get _carries => _carried != Offset.zero || _unionsCarried != null;
+
   // What [GlassContainerControllerInternal.carryUnions] asked, once, as
   // [_takeCarried].
   Offset Function(Object union)? _takeUnionsCarried() {
@@ -1236,6 +1238,9 @@ class _GlassContainerState()
   void didUpdateWidget(GlassContainer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.slot, oldWidget.slot)) _takeTurns();
+    // This may be the build of the frame's last round, after which nothing
+    // else has the container resolve.
+    if (widget.controller?._carries ?? false) _host?.scheduleResolve();
   }
 
   void _takeTurns() {
@@ -2011,7 +2016,7 @@ class _GlassContainerState()
         _overDirty ||
         !_asks.isEmpty ||
         _islands.any((island) => island._motion.contentStands) ||
-        (widget.controller?._carried ?? Offset.zero) != Offset.zero ||
+        (widget.controller?._carries ?? false) ||
         _liveLeaving.any(
           (island) => island._motion.leaves || island._releaseLeave != null,
         ) ||
