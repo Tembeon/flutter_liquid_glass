@@ -4178,9 +4178,9 @@ class _GlassContainerState()
           appearance: appearance,
           tint: departure.tint,
           momentum: momentum,
-          press: island?._motion.press,
           delay: change.wait,
         );
+      if (island != null) slot.motion.letGoFrom(now, island._motion.press);
       contentsBeside(departure, plan);
     }
     for (final departure in members) {

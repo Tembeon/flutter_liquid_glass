@@ -1761,8 +1761,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// Starts a body of [shape] and [tint], resolved, leaving at [t] from [from]
   /// as [plan] says, on [animation], looking as [appearance] has it, standing
   /// at [from] for [delay] seconds first. The body picks up the [momentum] of
-  /// the island that turned to leave, if any, and goes home from how a [press]
-  /// lifted it. The body rests at [resting], the size of [from] when null.
+  /// the island that turned to leave, if any. The body rests at [resting], the
+  /// size of [from] when null.
   void leave(
     double t, {
     required Rect from,
@@ -1772,7 +1772,6 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     required GlassIslandAppearance appearance,
     Color? tint,
     GlassIslandMomentum? momentum,
-    GlassPressMotion? press,
     Size? resting,
     double delay = 0,
   }) {
@@ -1780,11 +1779,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     _tint = tint;
     _faded = false;
     if (_press case final last?) disown(last);
-    _press = press == null || press.isAtRest
-        ? null
-        : (own(GlassPressMotion(law: press.law))
-            ..size = from.size
-            ..takeOver(t, press));
+    _press = null;
     _resting = resting ?? from.size;
     _from = from;
     _full = 1;
@@ -1816,6 +1811,14 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
         }
     }
     _active = true;
+    changed();
+  }
+
+  void _letGoFrom(double t, GlassPressMotion press) {
+    if (!_active || press.isAtRest) return;
+    _press = own(GlassPressMotion(law: press.law))
+      ..size = _from.size
+      ..takeOver(t, press);
     changed();
   }
 
@@ -1871,6 +1874,10 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 /// that joined a union going into its body.
 @internal
 extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
+  /// The body that has just turned to leave at [t] goes home on its way from
+  /// how [press] lifted its island.
+  void letGoFrom(double t, GlassPressMotion press) => _letGoFrom(t, press);
+
   /// Heads at [t] for a place inside the bounds [body] comes to rest at, on the
   /// animation that takes it there, where it does not head for one. Under
   /// Reduce Motion, where it does not fade on its way, it does once [body] is
