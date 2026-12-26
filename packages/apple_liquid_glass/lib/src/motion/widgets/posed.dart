@@ -46,12 +46,13 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// it has faded out:
 ///
 /// ```dart
-/// if (_there)
-///   MotionPosed(
-///     pose: _shown ? MotionPose.identity : const MotionPose(opacity: 0),
-///     onEnd: () => setState(() => _there = _shown),
-///     child: hint,
-///   ),
+/// child: _there
+///     ? MotionPosed(
+///         pose: _shown ? MotionPose.identity : const MotionPose(opacity: 0),
+///         onEnd: () => setState(() => _there = _shown),
+///         child: hint,
+///       )
+///     : null,
 /// ```
 ///
 /// Under Reduce Motion the child stands in the new pose at once and only its
