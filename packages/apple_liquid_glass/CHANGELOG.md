@@ -135,6 +135,14 @@ Windows and Linux, with fake glass on the web.
   itself; before, the page's one bar took the items of all. Where only one child
   shows, its bar is the page's, as before. A `Navigator` you put around a child
   for that alone can go.
+- On glass that nothing reads, under the flat renderer or Reduce Transparency, a
+  `GlassVibrantFill` with a `vibrancy` lays black or white over the glass at the
+  share of its shift, where it filled with its `color`: the cards of a
+  `GlassListSection` no longer vanish on a sheet of their own color. A renderer
+  of yours gets that color as the `fallback` of a `GlassBackdropFillDetails`:
+  drop a veil it made of the matrix itself. A `GlassPageScaffold` or a
+  `GlassListBackground` on glass is opaque under Reduce Transparency as before,
+  and now `GlassMaterialContext.of` says so to what it holds.
 - What no app could need is gone from the motion laws:
   `PageControlMotion.isTiming`, `ActivityMotion.isTurning`,
   `ListRowHighlightMotion.fadeCurve`, the `hiddenScale` a `PopoverMotion`
