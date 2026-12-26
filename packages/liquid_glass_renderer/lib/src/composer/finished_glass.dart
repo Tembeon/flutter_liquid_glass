@@ -9,10 +9,12 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
+import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 
-/// Finishes the glass of one view that draws the same frame after frame over
-/// an image: what its shader draws goes once into an image at the screen's
-/// pixels, and the scene shows that.
+/// Finishes the glass, scroll edge bands and frosts of one view that draw the
+/// same frame after frame over an image: what their shader draws goes once
+/// into an image at the screen's pixels, and the scene shows that.
 ///
 /// A scene is drawn whole whatever moved in it, so glass at rest over an
 /// image runs its shader over all of its copy again in every frame: a sheet
@@ -73,7 +75,7 @@ final class GlassFinisher {
   }
 }
 
-/// One glass a [GlassFinisher] finishes.
+/// One glass, or a band or frost, a [GlassFinisher] finishes.
 @internal
 final class FinishedGlass {
   GlassFinisher? _finisher;
@@ -105,6 +107,11 @@ final class FinishedGlass {
   /// glass at rest changes the key and none of its pixels. [draw] draws the
   /// glass in the screen's device pixels, of which the image holds [device],
   /// and [show] records the picture of [bounds] that lays the image out again.
+  ///
+  /// [shown] is the part of [device] the shader paints, where that ends inside
+  /// a pixel: Impeller covers some samples of such a pixel, and an image that
+  /// held it faded would lie over all of them alike, up to 25 levels off along
+  /// the edge of a frost over a row's end (ground_ride_test).
   PictureLayer? of(
     GlassFinisher finisher,
     Object key, {
@@ -113,6 +120,7 @@ final class FinishedGlass {
     required Rect bounds,
     required void Function(Canvas canvas) draw,
     required ui.Picture Function(void Function(Canvas canvas) image) show,
+    Rect? shown,
   }) {
     // Shown in every pass, glass that draws the same binds the same atlas. A
     // page is drawn over once no glass holds it, so glass back after a pass
@@ -160,14 +168,28 @@ final class FinishedGlass {
     }
     return _layer.layer = PictureLayer(bounds)
       ..picture = show(
-        (canvas) => canvas.drawImage(
+        (canvas) => canvas.drawImageRect(
           image,
-          device.topLeft,
+          (shown ?? device.rect).shift(-device.topLeft),
+          shown ?? device.rect,
           ui.Paint()
             ..filterQuality = ui.FilterQuality.none
             ..isAntiAlias = false,
         ),
       );
+  }
+
+  /// Has a filter above take all of [device], as it does where the shader
+  /// paints that: a blur halves what it takes from where that begins, and what
+  /// is drawn over less of it comes out blurred otherwise. A pixel that shows
+  /// nothing at two corners does, as in [passCornerPicture].
+  static void holdOpen(Canvas canvas, Rect device) {
+    for (final corner in [
+      device.topLeft,
+      device.bottomRight - const Offset(1, 1),
+    ]) {
+      canvas.drawImage(transparentPixel, corner, Paint());
+    }
   }
 
   /// Lets go of the finished glass: the shader draws what is shown next.
