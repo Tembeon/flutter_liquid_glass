@@ -106,13 +106,16 @@ class const SliverMotionDragList<T extends Object>({
   /// Whether an item can be picked up; all can when null.
   final bool Function(T item)? canLift,
 
-  /// How a change of the items that no drag made animates, when the list keeps
-  /// its own [motion].
-  final LayoutPlanner planner = const LayoutPlanner.flip(),
+  /// How a change of the items that no drag made animates when the list keeps
+  /// its own motion, [LayoutPlanner.flip] when null.
+  ///
+  /// Give this or [motion], not both: a given motion lays out on its own
+  /// planner.
+  final LayoutPlanner? planner,
 
   /// The motion the list drives, kept by an owner that also reads it, such as
-  /// one that draws a card under the rows, and lays out on its own planner; one
-  /// of the list's on [planner] when null.
+  /// one that draws a card under the rows; the list keeps one of its own on
+  /// [planner] when null.
   final LayoutMotion? motion,
 
   /// Makes the sliver of the rows, in place of a [SliverMotionList] of them,
@@ -121,7 +124,12 @@ class const SliverMotionDragList<T extends Object>({
   super.key,
 }) extends StatefulWidget {
   /// Makes a list of the rows [itemBuilder] builds for [items].
-  this;
+  this
+    : assert(
+        motion == null || planner == null,
+        "A SliverMotionDragList given a motion lays out on that motion's "
+        'planner: give the planner to the motion.',
+      );
 
   @override
   State<SliverMotionDragList<T>> createState() =>
@@ -985,7 +993,7 @@ class _SliverMotionDragListState<T extends Object>()
   bool Function(T item)? get canLift => widget.canLift;
 
   @override
-  LayoutPlanner get planner => widget.planner;
+  LayoutPlanner get planner => widget.planner ?? const LayoutPlanner.flip();
 
   @override
   LayoutMotion? get givenMotion => widget.motion;

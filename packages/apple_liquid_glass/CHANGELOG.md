@@ -323,7 +323,8 @@ Windows and Linux, with fake glass on the web.
   chosen, such as a case of an enum, and with null when cancelled
   (`GlassAlertCancel`). A `GlassAlertCommand` only runs its `onPressed`.
 - `showGlassConfirmation` asks a yes or no and answers with a `bool`. Its other
-  button says `GlassLocalizations.cancelButtonLabel` unless given a label.
+  button says `GlassLocalizations.cancelButtonLabel` unless given a label, and
+  its `routeSettings` name the route it pushes.
 - **Glass of your own:** `GlassSurface`, in any shape Flutter or a path draws
   (`outline`, or `LiquidPathShape` wherever a `shape` goes: a button, an
   island, a surface a touch lifts), `GlassContainer` and `GlassIsland` (glass of every

@@ -7912,7 +7912,7 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
     BorderRadiusGeometry? borderRadius,
     EdgeInsetsGeometry margin = ...,
     bool Function(T)? canLift,
-    LayoutPlanner planner = ...,
+    LayoutPlanner? planner,
     LayoutMotion? motion,
     Widget Function(BuildContext, MotionDragRows)? rowsBuilder,
     Key? key,
@@ -7927,7 +7927,7 @@ class SliverMotionDragList<T extends Object> extends StatefulWidget
   final LayoutMotion? motion
   final void Function(MotionDrop<T>)? onDrop
   final Set<MotionDragOperation> operations
-  final LayoutPlanner planner
+  final LayoutPlanner? planner
   final Widget Function(BuildContext, T)? previewBuilder
   final Widget Function(BuildContext, MotionDragRows)? rowsBuilder
   final String? semanticLabel
@@ -8154,6 +8154,7 @@ Future<bool> showGlassConfirmation({
   bool destructive = ...,
   GlassAnchor? anchor,
   GlassAlertStyle? style,
+  RouteSettings? routeSettings,
 })
 Future<T?> showGlassFullScreen<T>({
   required BuildContext context,
