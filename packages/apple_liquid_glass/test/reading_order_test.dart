@@ -156,6 +156,12 @@ void main() {
     await tester.settleMotion();
   }
 
+  List<String> read(WidgetTester tester) => [
+    for (final node in tester.semantics.simulatedAccessibilityTraversal())
+      if (node.getSemanticsData().label case final label when label.isNotEmpty)
+        label,
+  ];
+
   for (final (direction, byLocale) in const [
     (TextDirection.ltr, true),
     (TextDirection.rtl, true),
@@ -169,15 +175,35 @@ void main() {
       ) async {
         final semantics = tester.ensureSemantics();
         await pump(tester, window, direction, home, byLocale: byLocale);
-        expect([
-          for (final node in tester.semantics.simulatedAccessibilityTraversal())
-            if (node.getSemanticsData().label case final label
-                when label.isNotEmpty)
-              label,
-        ], order);
+        expect(read(tester), order);
         semantics.dispose();
       });
     }
+
+    testWidgets('a sheet reads its handle and then its page in order, '
+        '${direction.name}, $by', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pump(
+        tester,
+        GlassTestWindows.iPhone,
+        direction,
+        Builder(
+          builder: (context) => GlassButton(
+            onPressed: () => showGlassSheet<void>(
+              context: context,
+              detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+              builder: (_) => _page(),
+            ),
+            child: const Text('Open'),
+          ),
+        ),
+        byLocale: byLocale,
+      );
+      await tester.tap(find.text('Open'));
+      await tester.settleMotion();
+      expect(read(tester), ['Sheet grabber', ..._pageOrder(), 'Dismiss sheet']);
+      semantics.dispose();
+    });
 
     testWidgets('Tab goes through one column of a split view, then through the '
         'other, ${direction.name}, $by', (tester) async {

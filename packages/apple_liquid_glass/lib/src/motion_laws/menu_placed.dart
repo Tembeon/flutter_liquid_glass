@@ -38,6 +38,10 @@ final class const MenuTarget({
   /// The index of the element the target belongs to in
   /// [MenuLayout.elements], or -1.
   final int element = -1,
+
+  /// The most lines the title of a submenu's row wraps to, and so that of its
+  /// card's header; null for those of the menu's metrics.
+  final int? maxLines,
 }) {
   /// Creates a target.
   this;
@@ -49,15 +53,17 @@ final class const MenuTarget({
       other.kind == kind &&
       other.keepsOpen == keepsOpen &&
       other.entry == entry &&
-      other.element == element;
+      other.element == element &&
+      other.maxLines == maxLines;
 
   @override
-  int get hashCode => Object.hash(rect, kind, keepsOpen, entry, element);
+  int get hashCode =>
+      Object.hash(rect, kind, keepsOpen, entry, element, maxLines);
 
   @override
   String toString() =>
       'MenuTarget(rect: $rect, kind: ${kind.name}, keepsOpen: $keepsOpen, '
-      'entry: $entry, element: $element)';
+      'entry: $entry, element: $element, maxLines: $maxLines)';
 }
 
 /// The kind of a [MenuPlaced] element.

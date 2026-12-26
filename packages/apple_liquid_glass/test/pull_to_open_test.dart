@@ -363,6 +363,45 @@ void main() {
     }
   });
 
+  testWidgets('what scrolls along the pull in the source keeps its swipes', (
+    tester,
+  ) async {
+    for (final (what, build) in <(String, Widget Function(ScrollController))>[
+      (
+        'a list',
+        (scroll) => ListView(
+          controller: scroll,
+          children: [for (var i = 0; i < 20; i++) Text('Line $i')],
+        ),
+      ),
+      (
+        'one box',
+        (scroll) => SingleChildScrollView(
+          controller: scroll,
+          child: Column(
+            children: [for (var i = 0; i < 20; i++) Text('Line $i')],
+          ),
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await _show(tester, child: build(scroll));
+      final at = tester.getCenter(_miniBar);
+      final finger = await _Finger.down(tester, at);
+      await finger.drag(const Offset(0, -100));
+      expect(find.byKey(_page), findsNothing, reason: what);
+      expect(scroll.offset, greaterThan(50), reason: what);
+      await finger.up();
+      await tester.settleMotion();
+      scroll.jumpTo(0);
+      await trackpadPan(tester, at, const Offset(0, -100));
+      expect(find.byKey(_page), findsNothing, reason: '$what, a trackpad');
+      expect(scroll.offset, greaterThan(50), reason: '$what, a trackpad');
+    }
+  });
+
   testWidgets('a pull toward the side, right to left', (tester) async {
     await _show(
       tester,

@@ -125,6 +125,10 @@ class OpacityPassSeed {
       ..pinPass(devicePixelRatio);
   }
 
+  /// Whether the pass the glass reads its backdrop in was painted again since
+  /// [syncOpacityPass] had it begin where it says, and may begin elsewhere.
+  bool get lostPass => _layer.layer?.lostPin ?? false;
+
   /// Releases the retained seed layer.
   void dispose() => _layer.layer = null;
 }
@@ -132,7 +136,8 @@ class OpacityPassSeed {
 /// The layer around a glass's layers that seeds a fractional opacity pass
 /// ([OpacityPassSeed]) and, while the glass reads its backdrop, adds the
 /// shaped clips above it again around all the glass draws ([HeldClip]): its
-/// read, and what it draws after the read restarts the pass.
+/// read, and what it draws after the read restarts the pass. A
+/// [HeldClipsLayer] does around what others draw after it.
 @internal
 class OpacitySeedLayer extends BackdropFilterLayer {
   /// Creates a seed that reads the backdrop [rig] reads.
@@ -177,9 +182,12 @@ class OpacitySeedLayer extends BackdropFilterLayer {
   void pinPass(double devicePixelRatio) =>
       _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
 
+  /// Whether the pass was painted again since [pinPass] had it begin there.
+  bool get lostPin => _pin.isLost;
+
   @override
   void detach() {
-    _pin.release();
+    _pin.leave();
     super.detach();
   }
 
@@ -194,6 +202,7 @@ class OpacitySeedLayer extends BackdropFilterLayer {
       _held = held;
       markNeedsAddToScene();
     }
+    HeldClipsLayer.standAfter(this, held);
     super.updateSubtreeNeedsAddToScene();
   }
 
