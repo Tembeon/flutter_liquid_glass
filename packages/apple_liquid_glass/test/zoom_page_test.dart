@@ -845,6 +845,71 @@ void _cases() {
     }
   });
 
+  testWidgets('a page grows out of a prominent bar button in its tint', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    const tint = Color(0xFF3478F6);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem.prominent(
+                icon: const SizedBox.square(dimension: 22),
+                semanticLabel: 'New',
+                tint: tint,
+                zoomSource: link,
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    // The tints of the glass that the page carries of the button.
+    Set<Color?> carried() => {
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) => '${widget.runtimeType}' == '_CapsuleLook',
+          ),
+          matching: find.byType(GlassSurface),
+        ),
+      ))
+        surface.glass.tint,
+    };
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (_) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Note')),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(carried(), {tint}, reason: 'frame $frame');
+    }
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(carried(), {tint}, reason: 'frame $frame back');
+    }
+    await tester.settleMotion();
+  });
+
   Route<void> listRoute(
     MotionSource link, {
     int rows = 40,

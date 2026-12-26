@@ -402,18 +402,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             _capsuleOf(held)?.id == capsule.id,
       );
 
-  /// The glass of [item]'s capsule, as the bar's islands draw it.
+  /// The glass of [item]'s capsule, as the bar's islands draw it: one on its
+  /// way out keeps what it stood in.
   Glass capsuleGlassOf(BuildContext context, Object item) =>
-      switch (_placeOf(item)) {
-        final place? => glassOf(context, place.id, item),
-        null => look?.glass ?? const Glass.regular(),
-      };
+      _glassOf(context, item, switch ((_placeOf(item), buttons[item])) {
+        (final place?, _) => prominent[place.id],
+        (
+          null,
+          final button? && _Button(item: GlassBarButton(prominent: true)),
+        ) =>
+          _actionOf(button).enabled,
+        _ => null,
+      });
 
   /// The glass of the capsule [capsule], where [item] stands in it: the
   /// bar's, tinted where the capsule is prominent.
-  Glass glassOf(BuildContext context, Object capsule, Object item) {
+  Glass glassOf(BuildContext context, Object capsule, Object item) =>
+      _glassOf(context, item, prominent[capsule]);
+
+  Glass _glassOf(BuildContext context, Object item, bool? prominent) {
     final glass = look?.glass ?? const Glass.regular();
-    return switch (prominent[capsule]) {
+    return switch (prominent) {
       true => glass.withTint(prominentTintOf(context, buttons[item]?.item)),
       false => glass.withTint(look?.disabledTint),
       null => glass,
