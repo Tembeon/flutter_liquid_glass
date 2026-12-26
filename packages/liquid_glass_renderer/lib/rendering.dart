@@ -15,6 +15,10 @@
 /// and `debugPlansImagesAsFrames` has a test's image of the whole view draw
 /// glass as the frame does.
 ///
+/// It shows the values that only these take, which the main import leaves out:
+/// the bands of a scroll edge (`LiquidGlassFrostBand`) and the bends of content
+/// at a rim (`LiquidGlassContentBend`).
+///
 /// Where no composer is installed, every glass and every backdrop filter
 /// layer reads its own backdrop, as a `BackdropFilter` does. The backdrop
 /// glass shows is never a frame late.
