@@ -2734,6 +2734,48 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('a page whose photo the app has scrolled out of its grid fades '
+      'out on its way back', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final photo = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: ListView.builder(
+          controller: scroll,
+          itemExtent: 128,
+          itemCount: 60,
+          itemBuilder: (_, i) => i != 2
+              ? const SizedBox()
+              : GlassZoomSource(
+                  source: photo,
+                  child: const ColoredBox(
+                    color: Color(0xFF204060),
+                    child: Center(child: Text('photo')),
+                  ),
+                ),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: photo,
+          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    navigator.currentState!.pop();
+    await _frames(tester, probe, 6);
+    scroll.jumpTo(3000);
+    await _frames(tester, probe, 60);
+    expect(find.text('photo'), findsNothing);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the content of an island that leaves the union it has just '
       'joined goes on from where it is drawn', (tester) async {
     final row = ValueNotifier((ids: const ['c', 'd'], united: false));

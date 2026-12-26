@@ -299,6 +299,10 @@ final class ZoomPageMotion({
   late final _look = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
+  // How much is left to see of a page that goes back while nothing shows its
+  // source any more, or null while it never did.
+  MotionValue<double>? _remains;
+  bool _hasSource = true;
   final Offset _origin;
   Size _size;
   bool _shown = false;
@@ -399,11 +403,19 @@ final class ZoomPageMotion({
 
   /// The source is at [geometry] at [t]: a page zooming back into it is
   /// drawn moved along with it as far as it has shrunk into it
-  /// ([ZoomFrame.carried]), and heads to a size it takes.
+  /// ([ZoomFrame.carried]), and heads to a size it takes. One that nothing
+  /// shows any more, as a row scrolled out of its list, is null: the page goes
+  /// to where it last was, and fades out on its way.
+  ///
+  /// Not measured: how it goes without a source.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
-    if (geometry == null) return;
     advance(t);
+    if (_hasSource != (geometry != null)) {
+      _hasSource = geometry != null;
+      if (_started && !_shown && !_leavesAfterPush && !_inPlace) _fadeOut(t);
+    }
+    if (geometry == null) return;
     final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
     if (source != _source || radius != _sourceRadius) {
@@ -428,6 +440,20 @@ final class ZoomPageMotion({
         ),
       );
     }
+  }
+
+  // Fades a page out that has no source to go back into, and in again where the
+  // source is back.
+  void _fadeOut(double t) {
+    if (_hasSource && _remains == null) return;
+    final remains = _remains ??= own(
+      MotionValue<double>(1, converter: MotionConverter.opacity),
+    );
+    remains.retarget(
+      t,
+      _hasSource ? 1 : 0,
+      spring: ZoomPageTuning.closeSpring,
+    );
   }
 
   // Where the source stood as the zoom back into it began: what the page
@@ -464,6 +490,7 @@ final class ZoomPageMotion({
     _closeSource = null;
     changed();
     _look.snap(t, 1);
+    _remains?.snap(t, 1);
     final landing = _landing;
     _landing = null;
     // One whose page has gone stands at the time it went: by now it rests.
@@ -714,6 +741,7 @@ final class ZoomPageMotion({
     }
     _inPlace = false;
     _closeSource = _source;
+    _fadeOut(t);
     if (_pulled || _committing) {
       _look.retarget(t, 1, spring: ZoomPageTuning.closeFadeSpring);
     }
@@ -1069,12 +1097,14 @@ final class ZoomPageMotion({
 
   /// The opacity of the source's look: one minus [fade], its own fade while the
   /// page commits and on a page a finger opened, and none under Reduce Motion,
-  /// where the source shows itself.
-  double get lookOpacity => _inPlace || _given || _reduced && !_started
-      ? 0
-      : _committing || _pulled
-      ? _look.valueAt(now).clamp(0.0, 1.0)
-      : 1 - fade;
+  /// where the source shows itself. It fades out with a source nothing shows.
+  double get lookOpacity {
+    if (_inPlace || _given || _reduced && !_started) return 0;
+    final look = _committing || _pulled
+        ? _look.valueAt(now).clamp(0.0, 1.0)
+        : 1 - fade;
+    return look * (_remains?.valueAt(now).clamp(0.0, 1.0) ?? 1);
+  }
 
   /// Whether what lies under the container is the screen giving way to the
   /// page's background, as while the page commits, rather than a dimming.
