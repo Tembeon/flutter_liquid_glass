@@ -6929,6 +6929,10 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class InsetSheetStance extends SheetStance
+  const InsetSheetStance(Rect frame)
+  final Rect frame
+  overrides: ==, hashCode, toString
 final class KeyShortcut implements ShortcutActivator
   const KeyShortcut(
     LogicalKeyboardKey key, {
@@ -7590,6 +7594,7 @@ sealed class SheetStance
     required bool regularWidth,
     required bool regularHeight,
     required bool phone,
+    bool duo = ...,
     bool form = ...,
     double screen = ...,
     double keyboard = ...,
@@ -11161,6 +11166,7 @@ final class HoldRepeat
   bool get repeated
   void reset()
   void start(double t)
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 abstract final class LargeTitleSnap
   LargeTitleSnap()
   static double restOf(Simulation simulation)
@@ -12060,6 +12066,9 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
+  static const double insetCornerRadius
+  static Rect insetFrame(Size size, EdgeInsets padding)
+  static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
@@ -12950,6 +12959,7 @@ final class GlassWheelSelectionDetails
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final ValueListenable<Set<WidgetState>> statesListenable
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14271,6 +14281,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
