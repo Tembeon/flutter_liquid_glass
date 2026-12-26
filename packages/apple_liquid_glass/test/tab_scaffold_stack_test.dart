@@ -487,6 +487,28 @@ void main() {
     expect(find.text('arguments 8'), findsOneWidget);
   });
 
+  testWidgets('a page pushed onto a tab stays while its canPop is false, and '
+      'tells its onPopInvoked in its own type', (tester) async {
+    final controller = GlassTabController(initialTab: 'plain');
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    final kept = <(bool, String?)>[];
+    controller.push(
+      'plain',
+      GlassPage<String>(
+        canPop: false,
+        onPopInvoked: (didPop, result) => kept.add((didPop, result)),
+        child: _page('Draft'),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.binding.handlePopRoute();
+    await tester.settleMotion();
+    expect(find.text('Draft 0'), findsOneWidget);
+    expect(kept, [(false, null)]);
+    expect(controller.pagesOf('plain'), hasLength(1));
+  });
+
   testWidgets('on an iPad a row that opens another page in the detail '
       'column opens a page of its own, not the one open there', (tester) async {
     final controller = GlassTabController();

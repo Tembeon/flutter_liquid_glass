@@ -3307,6 +3307,8 @@ final class GlassPage<T> extends Page<T>
     String? name,
     Object? arguments,
     String? restorationId,
+    bool canPop = ...,
+    void Function(bool, T?) onPopInvoked = ...,
   })
   final Widget child
   final TraversalEdgeBehavior? directionalTraversalEdgeBehavior

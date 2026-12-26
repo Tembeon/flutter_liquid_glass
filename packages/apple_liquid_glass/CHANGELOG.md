@@ -384,6 +384,8 @@ Windows and Linux, with fake glass on the web.
   `MotionContentTransition`, `MotionText`, `SliverMotionList`, `Matched`,
   `MotionDriven`, `MotionVisibility`) and `TimingCurve`. `motion.dart` is for
   gestures, overlays and motions of your own.
+- `GlassPage` takes `canPop` and `onPopInvoked`, as Flutter's pages do: the
+  owner of a page list says whether a page may go, under a finger too.
 - **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
   button that opens a page, on a tap, a key or for a screen reader, and
   `pullToOpen` lets a finger pull the page out of it, turn back and let go, as
