@@ -658,21 +658,25 @@ final List<Scene> continuityScenes = [
       ),
     ),
     {
-      'open': (s) => unawaited(
-        showGlassPopover<void>(
-          context: s.context,
-          anchor: GlassAnchor.source(s.source),
-          adaptation: GlassPopoverAdaptation.none,
-          builder: (_) => ListenableBuilder(
-            listenable: s,
-            builder: (_, _) => SizedBox(
-              width: s.on('wide') ? 300 : 200,
-              height: s.on('tall') ? 260 : 140,
-              child: const Center(child: Text('body')),
+      'open': (s) {
+        // Nobody sees the button under a full screen that came out of it.
+        if (s.source.isHidden) return;
+        unawaited(
+          showGlassPopover<void>(
+            context: s.context,
+            anchor: GlassAnchor.source(s.source),
+            adaptation: GlassPopoverAdaptation.none,
+            builder: (_) => ListenableBuilder(
+              listenable: s,
+              builder: (_, _) => SizedBox(
+                width: s.on('wide') ? 300 : 200,
+                height: s.on('tall') ? 260 : 140,
+                child: const Center(child: Text('body')),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
       'pop': (s) => s.pop(),
       'anchor moves': (s) => s.turn('moved'),
       'wider': (s) => s.turn('wide'),
@@ -680,7 +684,7 @@ final List<Scene> continuityScenes = [
       'alert': _alert,
       'action sheet': (s) {
         // The same one over itself is no motion to follow.
-        if (s.asks) return;
+        if (s.asks || s.source.isHidden) return;
         s.asks = true;
         unawaited(
           showGlassActionSheet(
