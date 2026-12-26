@@ -119,7 +119,7 @@ class _ZoomState() extends State<_Zoom> {
     final size = MediaQuery.sizeOf(context);
     _phone = GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
     _portraitWidth = size.shortestSide;
-    final look = zoomSourceOf(host.source)?.child;
+    final hasLook = zoomSourceOf(host.source) != null;
     return InputRegion(
       interactions: _interactions,
       child: _ZoomBox(
@@ -146,13 +146,13 @@ class _ZoomState() extends State<_Zoom> {
               ),
             ),
           ),
-          if (look != null)
+          if (hasLook)
             IgnorePointer(
               child: MatchedZoomScope(
                 source: host.source,
                 part: MatchedZoomPart.look,
                 zoom: _shared,
-                child: look,
+                child: ZoomSourceLook(host.source),
               ),
             ),
         ],

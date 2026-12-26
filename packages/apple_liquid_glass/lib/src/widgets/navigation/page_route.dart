@@ -592,13 +592,34 @@ Widget glassZoomedPage({
   required Widget child,
 }) => _Zoom(host: host, motion: motion, child: child);
 
-// What each source was last shown as: what it shows, its corners and
-// whether it is a preview, and the state of the GlassZoomSource that built
-// it, null for a look a control gave ([giveZoomLook]).
-final _zoomSources =
-    Expando<({GlassZoomSource look, _GlassZoomSourceState? state})>(
-      'GlassZoomSource',
-    );
+// What a source was last shown as, told on as another control shows it.
+class _ShownSource() extends ChangeNotifier {
+  // What it shows, its corners and whether it is a preview.
+  GlassZoomSource? look;
+
+  // The control that shows it.
+  Object? by;
+
+  // The state of the GlassZoomSource that built it, null for a look a control
+  // gave ([giveZoomLook]).
+  _GlassZoomSourceState? state;
+
+  // A build shows it, so those who draw it hear of it once the frame is over.
+  void show(GlassZoomSource look, Object by, [_GlassZoomSourceState? state]) {
+    final other = this.by != by;
+    this
+      ..look = look
+      ..by = by
+      ..state = state;
+    if (!other || !hasListeners) return;
+    tellApp(notifyListeners);
+  }
+}
+
+final _zoomSources = Expando<_ShownSource>('GlassZoomSource');
+
+_ShownSource _shownAs(MotionSource source) =>
+    _zoomSources[source] ??= _ShownSource();
 
 /// The [GlassZoomSource] last built for [source], or the look a control that
 /// shows [source] itself last gave it ([giveZoomLook]); null if neither:
@@ -611,16 +632,36 @@ final _zoomSources =
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
-/// Gives [source] [look]: what a presentation zooming out of [source] draws
-/// while the source's look crossfades into it, where the control that shows
-/// [source] draws it itself rather than around a [GlassZoomSource], as a
-/// bar draws the capsule of a `GlassBarButton.zoomSource`. A build gives it,
-/// as a [GlassZoomSource] does.
+/// The look of [source] as a presentation that zooms out of it draws it, and as
+/// it lands: where another control shows the source by then, that one's look
+/// fades in over the one the presentation grew out of.
 @internal
-void giveZoomLook(MotionSource source, Widget look) => _zoomSources[source] = (
-  look: GlassZoomSource(source: source, child: look),
-  state: null,
-);
+class const ZoomSourceLook(final MotionSource source, {super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final shown = _shownAs(source);
+    return ListenableBuilder(
+      listenable: shown,
+      builder: (context, _) => switch (shown.look) {
+        final look? => MotionContentTransition(
+          transition: const ContentTransition.fade(),
+          child: KeyedSubtree(key: ValueKey(shown.by), child: look.child),
+        ),
+        null => const SizedBox.shrink(),
+      },
+    );
+  }
+}
+
+/// Gives [source] [look], the one of the control [by]: what a presentation
+/// zooming out of [source] draws while the source's look crossfades into it,
+/// where the control that shows [source] draws it itself rather than around a
+/// [GlassZoomSource], as a bar draws the capsule of a
+/// `GlassBarButton.zoomSource`. A build gives it, as a [GlassZoomSource] does.
+@internal
+void giveZoomLook(MotionSource source, Widget look, {required Object by}) =>
+    _shownAs(source).show(GlassZoomSource(source: source, child: look), by);
 
 // What the page of the [GlassZoomSource] of [source] scales it by on the
 // screen now, as a page that recedes does; 1 where none shows it.
@@ -968,7 +1009,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   @override
   Widget build(BuildContext context) {
-    _zoomSources[widget.source] = (look: widget, state: this);
+    _shownAs(widget.source).show(widget, this, this);
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,

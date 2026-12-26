@@ -19,6 +19,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
         GlassZoomSource,
+        ZoomSourceLook,
         zoomGlassOf,
         zoomSourceOf,
         zoomsFromGlass;
@@ -937,15 +938,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       stackedOn: widget.stackedOn,
       stackHost: widget.stack,
       sourceLook: switch (spec.source) {
-        final source? => switch (zoomSourceOf(source)) {
-          GlassZoomSource(:final child) => _part(
-            MatchedZoomPart.look,
-            source,
-            child,
-          ),
-          null => null,
-        },
-        null => null,
+        final source? when zoomSourceOf(source) != null => _part(
+          MatchedZoomPart.look,
+          source,
+          ZoomSourceLook(source),
+        ),
+        _ => null,
       },
       sourceContent: _mayGrowFromGlass
           ? _SourceContent(motion: widget.motion, content: _sourceContentBox)

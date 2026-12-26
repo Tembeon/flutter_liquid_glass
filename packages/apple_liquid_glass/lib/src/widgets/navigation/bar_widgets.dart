@@ -1147,6 +1147,7 @@ class const _BarItem({
             glass: bar.capsuleGlassOf(context, id),
           ),
         ),
+        by: id,
       );
     }
     final action = _actionOf(button);

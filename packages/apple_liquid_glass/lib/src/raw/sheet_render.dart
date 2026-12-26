@@ -260,8 +260,10 @@ class _RenderZoomLook(
     transform.multiply(_stretch(_look.value));
   }
 
-  static Matrix4 _stretch(_LookPose? look) {
-    final size = look?.size;
+  // From the size the look is laid out at: the source may show another by now,
+  // and the layout at that one comes with the next frame.
+  Matrix4 _stretch(_LookPose? look) {
+    final size = _laidAt;
     if (look == null || size == null || size.isEmpty) {
       return Matrix4.identity();
     }
