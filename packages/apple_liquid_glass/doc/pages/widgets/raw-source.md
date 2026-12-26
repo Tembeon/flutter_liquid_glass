@@ -122,6 +122,8 @@ shows the change.
 The control hides while the menu is out and returns in the frame the menu lands. Its touches, keys,
 focus and semantics stay its own.
 
+Fields of `GlassSourceDescription`:
+
 - `shape`: `LiquidShape`. The outline of the control's body.
 - `tint`: `Color?`. The color of the control's glass at rest, or null for untinted glass.
 - `semanticLabel`: `String?`. What accessibility calls the control, which names the presentation; null for the presentation's own name.
@@ -167,7 +169,9 @@ class const Cover(final Photo photo, final String title, {super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`raw_source/cover.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw_source/cover.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## A sheet out of a control
 
@@ -204,6 +208,8 @@ Widget build(BuildContext context) => Align(
   ),
 );
 ```
+
+The whole demo: [`raw_source/sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/raw_source/sheet.dart).
 
 The `GlassSource` inside does the same work as under a menu. The sheet starts as the strip's glass,
 in its shape. Without it the sheet still grows out of the strip, as a picture that crossfades.

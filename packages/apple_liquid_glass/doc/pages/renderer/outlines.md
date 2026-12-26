@@ -38,6 +38,8 @@ class const Pin({super.key}) extends StatelessWidget {
 }
 ```
 
+The whole demo: [`renderer_outlines/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_outlines/basic.dart).
+
 A `LiquidGlassField` describes one body of glass of any outline: for every point near it, how far the
 edge is and which way it faces. Give it to `LiquidGlassLayer.field`, and the layer draws that body in
 place of the outlines of its shapes.
@@ -68,6 +70,8 @@ static final _heart = Path()
   ..cubicTo(146, -30, 226, 84, 90, 166)
   ..close();
 ```
+
+The whole demo: [`renderer_outlines/shapes.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_outlines/shapes.dart).
 
 - **Contours.** The fill type of the path decides what is inside. With `PathFillType.evenOdd` a
   second contour is a hole. Contours that overlap in the default fill make one body, with no edge
@@ -113,6 +117,8 @@ static final _fields = [
     LiquidGlassField.fromPath(_flower, thickness: thickness),
 ];
 ```
+
+The whole demo: [`renderer_outlines/thickness.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_outlines/thickness.dart).
 
 Lower it for a body that is thick in one place and thin in most, such as a speech bubble with a tail.
 
@@ -165,6 +171,8 @@ static LiquidGlassField _blob(double phase) {
   );
 }
 ```
+
+The whole demo: [`renderer_outlines/wobble.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_outlines/wobble.dart).
 
 Each node of the grid holds four numbers in `samples`:
 
@@ -222,6 +230,8 @@ class _Ring(final ValueNotifier<LiquidGlassShapeFrame> frame)
 }
 ```
 
+The whole demo: [`renderer_outlines/body.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_outlines/body.dart).
+
 - `drawnRect` is where the glass is seen, scale included. `rect` is the same before the scale.
 - `toBox` is the transform from the body's own coordinates to the box, for painting that should stretch
   with the glass, or null where they are the same. `bounds` is the body in those coordinates.
@@ -234,25 +244,33 @@ You can also make a `LiquidGlassBody` yourself, to lay something out as if glass
 
 ### LiquidGlassField.fromPath
 
-- `path`: `Path`
+Parameters of `LiquidGlassField.fromPath`:
+
+- `path`: `Path`, required. The field of the body whose `edge` is `path`, in the coordinates of the path: any closed outline, with as many contours and holes as its fill type gives it.
 - `step`: `double`, by default `2`. The distance between neighboring nodes, in logical pixels.
-- `thickness`: `double?`
+- `thickness`: `double?`. `thickness` is the thickness of the glass the bevel and the refraction fit, the same over the whole body.
 
 ### LiquidGlassField
 
-- `samples`: `Float32List`. Four values per node, row-major: at least `columns * rows * 4`.
-- `columns`: `int`. The number of nodes along x.
-- `rows`: `int`. The number of nodes along y.
-- `origin`: `Offset`. The position of node (0, 0) in the layer's logical coordinates.
-- `step`: `double`. The distance between neighboring nodes, in logical pixels.
-- `edge`: `Path`. The body's edge, in the layer's logical coordinates like the nodes: the outline the samples measure, as a path.
+Parameters of `LiquidGlassField`:
+
+- `samples`: `Float32List`, required. Four values per node, row-major: at least `columns * rows * 4`.
+- `columns`: `int`, required. The number of nodes along x.
+- `rows`: `int`, required. The number of nodes along y.
+- `origin`: `Offset`, required. The position of node (0, 0) in the layer's logical coordinates.
+- `step`: `double`, required. The distance between neighboring nodes, in logical pixels.
+- `edge`: `Path`, required. The body's edge, in the layer's logical coordinates like the nodes: the outline the samples measure, as a path.
 
 ### LiquidGlassBody
 
-- `boxSize`: `Size`. The size of the box the glass was laid out in.
+Parameters of `LiquidGlassBody`:
+
+- `boxSize`: `Size`, required. The size of the box the glass was laid out in.
 - `rect`: `Rect?`. The body before its scale, in the box's coordinates.
 - `scaleX`: `double`, by default `1`. The body's horizontal scale about its center.
 - `scaleY`: `double`, by default `1`. The body's vertical scale about its center.
+
+Fields of `LiquidGlassBody`:
 
 - `boxSize`: `Size`. The size of the box the glass was laid out in.
 - `rect`: `Rect`. The body before its scale, in the box's coordinates.

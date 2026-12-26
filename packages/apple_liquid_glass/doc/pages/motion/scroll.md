@@ -45,6 +45,8 @@ Widget build(BuildContext context) => MotionScope(
 );
 ```
 
+The whole demo: [`motion_scroll/header.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/header.dart).
+
 The height of the photo, its blur and the size of the title all come from one number: how far the
 page is scrolled. `MotionScroll` gives you the scroll as a motion. Anything you can say about it is a
 line of `select`, and moves without a build.
@@ -90,6 +92,8 @@ The selections run in the frame the content moves in, before it paints. A header
 
 `phase` says what the content is doing:
 
+Values of `MotionScrollPhase`:
+
 - `idle`: At rest.
 - `dragging`: A finger drags the content, or holds it after a drag.
 - `decelerating`: The content glides on after a finger let go of it.
@@ -124,6 +128,8 @@ Widget build(BuildContext context) => PageView.builder(
   ),
 );
 ```
+
+The whole demo: [`motion_scroll/carousel.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/carousel.dart).
 
 It needs no controller, no listener around the list and no width to multiply an index by. Items can differ in
 size, be built lazily, and move because a row above them grew. The snapping is `PageView`'s own.
@@ -180,7 +186,9 @@ Widget build(BuildContext context) => ListView.separated(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`motion_scroll/parallax.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/parallax.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 Under Reduce Motion an item wears the opacity of its pose and nothing else.
 
@@ -428,6 +436,8 @@ Widget build(BuildContext context) => SizedBox(
 );
 ```
 
+The whole demo: [`motion_scroll/week.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_scroll/week.dart).
+
 `SnapScrollPhysics` takes the distance from one item to the next. The throw goes as far as it would without it, give
 or take half an item. The offset at rest is a whole number of extents, so the padding decides where an item stands: in
 the middle of the view here, at its start with none. `MotionScroll.glideTarget` knows the item from the glide's second
@@ -465,12 +475,16 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 
 ### MotionScrollPosed
 
-- `poseAt`: `MotionPose Function(MotionScrollPlace place)`. How the child looks at a place.
+Parameters of `MotionScrollPosed`:
+
+- `poseAt`: `MotionPose Function(MotionScrollPlace place)`, required. How the child looks at a place.
 - `axis`: `Axis?`. The axis of the scroll view it follows, the nearest one's when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionScroll
+
+Parameters of `MotionScroll`:
 
 - `predicate`: `ScrollNotificationPredicate`, by default `defaultScrollNotificationPredicate`. Which scroll notifications the motion follows.
 - `clock`: `MotionClock?`. The clock that steps the root on screen; the ambient forms of its values read it too.

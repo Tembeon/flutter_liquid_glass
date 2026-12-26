@@ -108,7 +108,7 @@ class _Course(
 }
 ```
 
-`Chart` is in a file beside this one.
+[`Chart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/springs/_chart.dart#L5) is in a file beside this one.
 
 A `Spring` says how a value travels to its target. The line above is that travel: time runs to the
 right, the lower rule is where the value starts and the upper one where it goes. A spring
@@ -230,7 +230,7 @@ class _Course(final Spring spring, {required final Color ink})
 }
 ```
 
-`Chart` is in a file beside this one.
+[`Chart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/springs/_chart.dart#L5) is in a file beside this one.
 
 Start from the default, half a second without bounce, and change one thing at a time. Small things
 under a finger want 0.2 to 0.35 seconds, a panel that crosses half the screen 0.5 or more. Save the
@@ -378,7 +378,7 @@ class _Courses(
 }
 ```
 
-`Chart` is in a file beside this one.
+[`Chart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/springs/_chart.dart#L5) is in a file beside this one.
 
 - The spring in blue goes on up for a moment, slows down and comes back.
 - The plain curve in orange drops the speed. It starts over from rest, with a corner.
@@ -405,6 +405,8 @@ void _throw(DragInteractionDetails details) {
   withSpring(Spring.snappy, () => _place.target = corner);
 }
 ```
+
+The whole demo: [`springs/throw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/springs/throw.dart).
 
 [Velocity, projection and follow](motion/follow) has the rest of `Projection`: stops, exits and
 rubber bands.
@@ -489,7 +491,11 @@ final _shake = KeyframeValue<double>(
 void _reject() => _shake.play(_shake.clock.now);
 ```
 
+The whole demo: [`springs/shake.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/springs/shake.dart).
+
 `mode` says how the stops are joined:
+
+Values of `KeyframeMode`:
 
 - `linear`: Interpolates linearly (or with each stop's `KeyframeStop.curve`) between consecutive stops.
 - `discrete`: Holds each stop's value until the normalized time reaches the next stop.
@@ -583,6 +589,8 @@ one.
 ## Reference
 
 ### Spring
+
+Parameters of `Spring`:
 
 - `duration`: `double`, by default `0.5`. SwiftUI's perceptual duration, in seconds: the `response`.
 - `bounce`: `double`, by default `0`. SwiftUI's bounce: `1 - dampingRatio` up to critical damping and `1 / dampingRatio - 1` beyond it.

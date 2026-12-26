@@ -75,6 +75,8 @@ children: [
 ],
 ```
 
+The whole demo: [`badge/kinds.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/badge/kinds.dart).
+
 A count of zero or less and an empty text draw nothing and take no room, so you never need an `if`
 around a badge.
 
@@ -148,6 +150,8 @@ Stack(
 ),
 ```
 
+The whole demo: [`badge/on_button.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/badge/on_button.dart).
+
 Two wrappers belong around it. `IgnorePointer` lets a tap on the badge reach the button.
 `ExcludeSemantics` keeps the count from being a separate stop for a screen reader, once the button's
 `semanticLabel` says it. In a widget with a semantics node of its own, `GlassBadge.semanticsValue`
@@ -168,6 +172,8 @@ for (final MapEntry(key: name, value: unread) in _boxes.entries)
     onPressed: () => debugPrint(name),
   ),
 ```
+
+The whole demo: [`badge/in_list.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/badge/in_list.dart).
 
 ## Change its look
 
@@ -191,8 +197,12 @@ GlassTheme(
 ),
 ```
 
+The whole demo: [`badge/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/badge/style.dart).
+
 The text picks its color by the fill: black on this yellow, white on red. `indicatorOnly` turns every
 count into a dot, and a screen reader still reads the number.
+
+Fields of `GlassBadgeStyle`:
 
 - `backgroundColor`: `Color?`. The fill of the badge; `GlassColors.systemRed` by default.
 - `foregroundColor`: `Color?`. The color of the text; by default white, or black on a `backgroundColor` too light for white, and the theme's `GlassThemeData.primaryContrastingColor` on its accent.
@@ -211,7 +221,9 @@ count into a dot, and a screen reader still reads the number.
 
 ## Reference
 
-- `count`: `int`. The number shown, or null.
+Parameters of `GlassBadge.count`:
+
+- `count`: `int`, required. The number shown, or null.
 - `style`: `GlassBadgeStyle?`. The look, over the theme's and the badge's defaults.
 
 - GlassBadge: A badge on a tab: a count, a short text or a dot.

@@ -284,7 +284,7 @@ A phone's keyboard sends no key for a backspace in an empty field, because nothi
 field is never empty. An invisible character stands before the text, and when that goes, a person pressed
 backspace at the start:
 
-`website/demos/lib/demos/blocks/token_field.dart`
+[`blocks/token_field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/token_field.dart)
 
 ```dart
 /// Stands before the text, unseen: a phone's keyboard tells of a backspace
@@ -324,7 +324,7 @@ The first backspace marks the last token and the second deletes it, so one press
 The tokens and the field are children of one `Wrap` in a `MotionLayout`. The `IntrinsicWidth` keeps the
 field as wide as its text, so it moves to the next line only once it has to:
 
-`website/demos/lib/demos/blocks/token_field.dart`
+[`blocks/token_field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/token_field.dart)
 
 ```dart
 @override
@@ -386,7 +386,7 @@ Widget build(BuildContext context) {
 The change runs in `withSpring`, and the callback's `setState` in the app is inside it. So the tokens
 close up and the suggestions move too, those on the list's own spring:
 
-`website/demos/lib/demos/blocks/token_field.dart`
+[`blocks/token_field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/token_field.dart)
 
 ```dart
 void add(String token) {

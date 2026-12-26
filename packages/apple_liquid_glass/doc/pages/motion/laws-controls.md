@@ -79,9 +79,9 @@ class _PressDemoState() extends State<PressDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one control as a class, without the widget. Each one here drives a control of the
 library, so take the control if it does what you need, and the law when you build one that iOS does not have.
@@ -145,7 +145,7 @@ It is no motion and moves nothing by itself. Start it at the touch, reset it at 
 every step whether a repeat fires. With `fires: false`, for a finger that slid off or a value at its end,
 the repeat is skipped and the pace drops back to the slow one.
 
-`website/demos/lib/demos/laws/repeat.dart`
+[`laws/repeat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/repeat.dart)
 
 ```dart
 final class CopiesMotion() extends Motion {
@@ -371,9 +371,9 @@ class _StopsDemoState() extends State<StopsDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `SliderMotion` turns a finger on a track into a value from 0 to 1. The rail above gives it five `ticks`
 and reads two things back: `thumbCenter` for the bead, and `value` for the number. The touch goes in as a
@@ -672,9 +672,9 @@ class _Turn(
 }
 ```
 
-`LawStage` is in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15) is in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `ActivityMotion` is a spinner without a look. It counts through 16 images in 0.8 seconds, and
 `ActivityMotion.brightness` tells you how bright each of the 8 spokes is in one of them. The brightest is at
@@ -747,6 +747,8 @@ the edge, how wide to lay it out, and the scale and opacity to draw it with. Lay
 about its middle, and its label is never cut.
 
 `release` answers with a `SwipeReleaseResult`: the `GlassSwipeSide` it was on and a `SwipeRelease`.
+
+Values of `SwipeRelease`:
 
 - `closes`: It closes.
 - `opens`: It settles open on its actions.

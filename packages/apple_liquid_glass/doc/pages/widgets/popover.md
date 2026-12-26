@@ -102,6 +102,8 @@ Widget build(BuildContext context) => Align(
 );
 ```
 
+The whole demo: [`popover/adapts.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/popover/adapts.dart).
+
 On a phone the same button opens this:
 
 *Recording: On a phone the same button raises a full-height sheet with the same list and a close button.*
@@ -154,6 +156,8 @@ showGlassPopover<void>(
 )
 ```
 
+Values of `GlassPopoverArrowDirection`:
+
 - `down`: The popover sits above its source; the arrow points down.
 - `up`: The popover sits below its source; the arrow points up.
 - `left`: The popover sits to the right of its source; the arrow points left.
@@ -204,6 +208,8 @@ void _showDistance(BuildContext pin) => showGlassPopover<void>(
   ),
 );
 ```
+
+The whole demo: [`popover/live.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/popover/live.dart).
 
 `isDismissible: false` keeps a modal popover up against a tap beside it, Escape and a scroll.
 Android's back and your code still close it. `onDismissAttempt` runs for a tap beside it that was refused,
@@ -325,6 +331,8 @@ class const _Speech(final PopoverShape shape) extends CustomPainter {
 To change one popover, pass a `GlassPopoverStyle` as its `style`. For every popover of an app, put it in
 `GlassThemeData.styles`. What you leave out comes from the theme's popover style, then from iOS.
 
+Fields of `GlassPopoverStyle`:
+
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
 - `backgroundColor`: `Color?`. The tint of the popover's glass, or null for untinted glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
 - `dimmingColor`: `Color?`. What the popover dims the page with at its full strength, alpha included; null for nothing, as iOS's, whatever the theme's `GlassColorScheme.dimming`.
@@ -368,6 +376,8 @@ showGlassPopover<void>(
 )
 ```
 
+Fields of `GlassPopoverDetails`:
+
 - `shape`: `PopoverShape`. The outline of the popover's content and arrow as one body, in the glass's box, which is the shape's `PopoverShape.bounds` in size.
 - `opacity`: `MotionSelection<double>`. How present the popover is: 0 before it shows and once it has gone.
 
@@ -383,10 +393,12 @@ you show it with a `Presentation` that runs its `PopoverMotion`, as the demo wit
 glass, hand `PopoverShape.outline` to a `GlassSurface`. Here the content doesn't fade with the bubble by
 itself: wrap it in a `MotionTransition`.
 
-- `anchor`: `GlassAnchor`. Where the popover points.
-- `motion`: `PopoverMotion`. The popover's motion: its scale about the arrow's tip and its opacity.
-- `backgroundBuilder`: `GlassPopoverBackgroundBuilder`. Builds the popover's glass.
-- `child`: `Widget`. The popover's content.
+Parameters of `RawGlassPopover`:
+
+- `anchor`: `GlassAnchor`, required. Where the popover points.
+- `motion`: `PopoverMotion`, required. The popover's motion: its scale about the arrow's tip and its opacity.
+- `backgroundBuilder`: `GlassPopoverBackgroundBuilder`, required. Builds the popover's glass.
+- `child`: `Widget`, required. The popover's content.
 - `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`. The sides of the anchor the popover may sit on, as the arrow points from them.
 - `canOverlapAnchor`: `bool`, by default `false`. Whether a popover no side holds keeps its size over the anchor rather than being squeezed beside or below it (UIKit `canOverlapSourceViewRect`).
 - `maxWidth`: `double?`. The widest the content may be, or null for the popover's box less the safe area, at least 10 points a side, and `margin`.
@@ -420,21 +432,23 @@ sheet the way a tap beside it does.
 
 ## Reference
 
-- `context`: `BuildContext`
-- `builder`: `WidgetBuilder`
-- `anchor`: `GlassAnchor`
-- `adaptation`: `GlassPopoverAdaptation`, by default `const GlassPopoverAdaptation()`
-- `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`
-- `canOverlapAnchor`: `bool`, by default `false`
-- `style`: `GlassPopoverStyle?`
-- `semanticLabel`: `String?`
-- `modal`: `bool`, by default `true`
-- `takesFocus`: `bool`, by default `true`
-- `isDismissible`: `bool`, by default `true`
-- `onDismissAttempt`: `VoidCallback?`
-- `onDismissed`: `VoidCallback?`
-- `routeSettings`: `RouteSettings?`
-- `level`: `PresentationLevel`, by default `PresentationLevel.window`
+Parameters of `showGlassPopover`:
+
+- `context`: `BuildContext`, required. The size class is the one at `context`, the presenter's, as UIKit adapts a popover by its presenter's traits: shown from a split view's column narrower than `GlassEnvironment.regularWidthFrom`, or from a form sheet, whose content is compact across, the popover adapts too.
+- `builder`: `WidgetBuilder`, required. Shows `builder`'s content in an iOS 27 popover next to its source and completes with the result it is closed with.
+- `anchor`: `GlassAnchor`, required. It points at `anchor` and follows it in the frame it moves, as the anchor's widget reflows or slides with a page; an anchor whose widget leaves keeps the popover where it pointed.
+- `adaptation`: `GlassPopoverAdaptation`, by default `const GlassPopoverAdaptation()`. Where the window is compact, `adaptation` decides per axis what the popover presents as (`GlassPopoverAdaptation`): by default a sheet at its large detent where the window is compact across (`GlassEnvironment.horizontalSizeClass`: a phone in portrait, a narrow window on a tablet), as UIKit adapts one in a horizontally compact environment, and the popover where it is compact only in height (the Plus and Pro Max in landscape).
+- `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`. `permittedArrowDirections` limits it to the sides whose arrow points one of these ways.
+- `canOverlapAnchor`: `bool`, by default `false`. It goes to the side that keeps most of it, and where that is too small is squeezed into the room beside or below the source, or with `canOverlapAnchor` keeps its size and covers the source (UIKit `canOverlapSourceViewRect`, false by default.
+- `style`: `GlassPopoverStyle?`. `style` sets the text of the content, the tint of the glass and the margin over the theme's, and takes a builder for another background (`GlassPopoverStyle`).
+- `semanticLabel`: `String?`. Screen readers hear a dialog, named by `semanticLabel` when given, and find the dimming as `GlassLocalizations.popoverDismissLabel`.
+- `modal`: `bool`, by default `true`. With `modal` false the page below stays live, as UIKit's `passthroughViews` let it be: touches outside reach the page and leave the popover up, which Escape, Back, a scroll or `Navigator.pop` then close.
+- `takesFocus`: `bool`, by default `true`. With `takesFocus` false beside it the focus stays where it is, so the user types on while the popover shows: names to complete, at a `GlassAnchor.text`.
+- `isDismissible`: `bool`, by default `true`. With `isDismissible` false only Back and `Navigator.pop` close it, as UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up and calls `onDismissAttempt`, as `presentationControllerDidAttemptToDismiss` is called, and neither Escape, a screen reader's dismiss nor a scroll is offered.
+- `onDismissAttempt`: `VoidCallback?`. With `isDismissible` false only Back and `Navigator.pop` close it, as UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up and calls `onDismissAttempt`, as `presentationControllerDidAttemptToDismiss` is called, and neither Escape, a screen reader's dismiss nor a scroll is offered. A `PopScope` in it that vetoes calls `onDismissAttempt` too.
+- `onDismissed`: `VoidCallback?`. `onDismissed` runs once the popover has gone, however it closed, as the completion of UIKit's dismissal does.
+- `routeSettings`: `RouteSettings?`. `routeSettings` names the route, the sheet's too, as `showDialog`'s does.
+- `level`: `PresentationLevel`, by default `PresentationLevel.window`. With `level` at its default the sheet covers the whole app, bars and tabs included.
 
 `glassPopoverRoute` gives the same popover as a route. A route a system restore builds again has no
 button to point at yet, so give it a `GlassAnchor.rect` from its arguments.

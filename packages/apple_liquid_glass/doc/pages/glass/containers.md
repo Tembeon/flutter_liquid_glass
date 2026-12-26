@@ -69,6 +69,8 @@ Widget _button(
 );
 ```
 
+The whole demo: [`containers/panel.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/panel.dart).
+
 A `GlassContainer` holds `GlassIsland`s, however deep in its subtree and in any layout. You change
 the layout in a `setState`, and the container works out what each piece of glass does: slide,
 reshape, grow out of a neighbor or run back into one. There is no animation code in the demo above.
@@ -105,6 +107,8 @@ GlassContainer(
   ),
 ),
 ```
+
+The whole demo: [`containers/spacing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/spacing.dart).
 
 With `spacing: 32` the two begin to reach for each other about 32 points apart. Without a spacing
 islands never fuse, and a new one fades in instead of growing out of its neighbor.
@@ -154,7 +158,11 @@ Widget _island(
 );
 ```
 
+The whole demo: [`containers/transitions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/transitions.dart).
+
 An island that comes or goes without another one to take its place follows its `transition`:
+
+Values of `GlassIslandTransition`:
 
 - `matched`: Grows out of the nearest island within its container's spacing, from a fifth of its size at that island's center as it stood before the change, an island leaving in the same change included, and shrinks back into one as it leaves, as iOS morphs glass by its id; an island with no id or no neighbour that near materializes instead.
 - `materialize`: Fades in with its glass and content while it settles from up to 16 points larger on each axis and sharpens from a blur, apart from its neighbours until it is fully there, and fades out growing and blurring as it leaves.
@@ -206,6 +214,8 @@ Widget build(BuildContext context) => GlassContainer(
 
 bool _splits(int index) => index == _held || index - 1 == _held;
 ```
+
+The whole demo: [`containers/tools.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/containers/tools.dart).
 
 Islands with the same `union` draw one body around them all, however many there are. The body takes
 the shape and glass of the first to join. Change the union of some and the body splits; give them
@@ -278,6 +288,8 @@ withGlassContainerAnimation(
   change: const GlassContainerChange(variant: GlassContainerVariant.toolbar),
 );
 ```
+
+Fields of `GlassContainerChange`:
 
 - `variant`: `GlassContainerVariant?`. The variant whose animation runs, or null for each container's own (`GlassContainer.variant`).
 - `matches`: `bool`. Whether an island that comes or goes with no island handing it its identity grows out of a neighbour or shrinks into one; false materializes every one, as a page that cross-fades does. An identity that one island hands another flies either way.
@@ -411,7 +423,9 @@ is empty in a release build.
 
 ### GlassContainer
 
-- `child`: `Widget`. The subtree holding the islands.
+Parameters of `GlassContainer`:
+
+- `child`: `Widget`, required. The subtree holding the islands.
 - `spacing`: `double?`. How close islands come before they fuse and how far an island looks for a neighbour to grow out of, in points; null fuses none and grows no island out of a neighbour, so each one materializes.
 - `variant`: `GlassContainerVariant`, by default `GlassContainerVariant.standard`. The animation the islands run where a change asks for the container's own: a bare `setState`, or `withGlassContainerAnimation` with a change that names no variant.
 - `controller`: `GlassContainerController?`. Runs this container's changes apart from the frame's, as its owner asks; null leaves them to the frame's transaction.
@@ -419,7 +433,9 @@ is empty in a release build.
 
 ### GlassIsland
 
-- `child`: `Widget`. The content drawn over the glass.
+Parameters of `GlassIsland`:
+
+- `child`: `Widget`, required. The content drawn over the glass.
 - `id`: `Object?`. The identity the island morphs by, equal by `==`, or null for none.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the container's.
 - `union`: `Object?`. The union the island joins, equal by `==` in `namespace`, or null for none: the islands of one union in a container draw one glass body over their bounding box (`GlassIslandLaw.unionRect`), however far apart, in the shape, corner curve and glass of the union's first island, and each draws only its content. The first island is the earliest to join; a clear and a regular island are never one union.

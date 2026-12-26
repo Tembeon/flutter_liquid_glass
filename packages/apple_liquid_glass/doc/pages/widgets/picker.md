@@ -97,6 +97,8 @@ GlassPickerColumn(
 ),
 ```
 
+The whole demo: [`picker/columns.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/picker/columns.dart).
+
 `looping` repeats the rows past the last one, which suits minutes and hours. A wheel that doesn't
 loop stops at its ends on a rubber band.
 
@@ -161,6 +163,8 @@ GlassPickerColumn.builder(
 ),
 ```
 
+The whole demo: [`picker/built_rows.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/picker/built_rows.dart).
+
 `rowLabel` is what a screen reader says for a row, since it can't read your widget. Unlike a title, a
 built row isn't magnified in the band. Give rows that start with an icon one width, as here, and
 the icons stand in a line.
@@ -195,6 +199,8 @@ Widget _picker() => GlassPicker(
 );
 ```
 
+The whole demo: [`picker/controller.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/picker/controller.dart).
+
 What you move is your own move: it calls no `onChanged` and plays no haptic. That is why the value
 has to follow. A picker that rebuilds puts its wheels on their `value`, so without it the wheel goes
 back to its old row. A rebuild on the way does the same and ends the turn, so don't call `setState`
@@ -225,9 +231,13 @@ Widget build(BuildContext context) => GlassPicker(
 );
 ```
 
+The whole demo: [`picker/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/picker/style.dart).
+
 `GlassPickerStyle` colors the band and the titles. Titles are 21 points and grow to 23.5 in the band.
 A `fontSize` in `textStyle` changes both in step, but the rows stay 32 points apart, so much larger
 titles need a [wheel of your own](#the-wheel).
+
+Fields of `GlassPickerStyle`:
 
 - `bandColor`: `Color?`. The capsule behind the selected rows; quaternarySystemFill by default.
 - `bandBuilder`: `GlassPickerBandBuilder?`. Builds the band in place of the capsule in `bandColor`, which it may keep: two hairlines, or a frame of the app's own.
@@ -277,6 +287,8 @@ Widget build(BuildContext context) => GlassPicker(
   ],
 );
 ```
+
+The whole demo: [`picker/band.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/picker/band.dart).
 
 The wheels of date and time pickers take this style too, and `GlassDatePickerStyle.wheels` goes over
 it.
@@ -415,9 +427,11 @@ picker with other rows, or the wheel alone for anything that turns.
 a distance above or below the middle. Rows nearer than the first stop are opaque, and rows past the last
 one keep its alpha.
 
-- `bandColor`: `Color`. The band's color; a dynamic color resolves at the frame's context.
-- `bandHeight`: `double`. The band's height, the row's and 2 points in a picker.
-- `fade`: `GlassWheelFade`. How [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) fades toward the top and bottom.
+Parameters of `GlassWheelFrame`:
+
+- `bandColor`: `Color`, required. The band's color; a dynamic color resolves at the frame's context.
+- `bandHeight`: `double`, required. The band's height, the row's and 2 points in a picker.
+- `fade`: `GlassWheelFade`, required. How [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) fades toward the top and bottom.
 - `bandInset`: `double`, by default `0`. How far in the band sits from either side.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
@@ -487,13 +501,17 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 ### GlassPicker
 
-- `columns`: `List<GlassPickerColumn>`. The wheels, from the leading side.
+Parameters of `GlassPicker`:
+
+- `columns`: `List<GlassPickerColumn>`, required. The wheels, from the leading side.
 - `style`: `GlassPickerStyle?`. The look, merged over the theme's.
 
 ### GlassPickerColumn
 
-- `titles`: `List<String>`. The rows' titles, or null for a wheel of built rows.
-- `value`: `int`. The selected row.
+Parameters of `GlassPickerColumn`:
+
+- `titles`: `List<String>`, required. The rows' titles, or null for a wheel of built rows.
+- `value`: `int`, required. The selected row.
 - `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still.
 - `looping`: `bool`, by default `false`. Whether the rows repeat past the last one.
 - `semanticLabel`: `String?`. What screen readers call the wheel.
@@ -507,25 +525,20 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 It takes these in place of `titles`:
 
-- `itemCount`: `int`. How many rows the wheel has.
-- `itemBuilder`: `IndexedWidgetBuilder`
-- `rowLabel`: `String Function(int row)`
-- `value`: `int`. The selected row.
-- `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still.
-- `looping`: `bool`, by default `false`. Whether the rows repeat past the last one.
-- `semanticLabel`: `String?`. What screen readers call the wheel.
-- `statesController`: `WidgetStatesController?`. Where the wheel publishes its states, or null for its own; see `RawGlassWheel.statesController`.
-- `focusNode`: `FocusNode?`. The wheel's focus node, or null for its own.
-- `autofocus`: `bool`, by default `false`. Whether the wheel takes focus when it first appears.
-- `scrollController`: `FixedExtentScrollController?`. The wheel's scroll position, or null for its own; see `RawGlassWheel.scrollController`.
-- `width`: `double?`. The wheel's width, as UIKit's `pickerView(_:widthForComponent:)` gives it; null shares what the other wheels leave, as UIKit's wheels share a picker without it.
+Parameters of `GlassPickerColumn.builder`:
+
+- `itemCount`: `int`, required. How many rows the wheel has.
+- `itemBuilder`: `IndexedWidgetBuilder`, required. A wheel of `itemCount` rows that `itemBuilder` builds, each at its own size in the middle of its row, not magnified in the band.
+- `rowLabel`: `String Function(int row)`, required. `rowLabel` names a row for screen readers.
 
 ### RawGlassWheel
 
-- `itemCount`: `int`. How many rows the wheel has.
-- `value`: `int`. The selected row, from 0 to `itemCount` less one.
-- `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row than it began on, or a full lap away; null disables the wheel.
-- `rowBuilder`: `IndexedWidgetBuilder`. Builds each row, from 0 to `itemCount` less one; it runs when the wheel's rows are built, never on a frame of its turn.
+Parameters of `RawGlassWheel`:
+
+- `itemCount`: `int`, required. How many rows the wheel has.
+- `value`: `int`, required. The selected row, from 0 to `itemCount` less one.
+- `onChanged`: `ValueChanged<int>?`, required. Called with the row the wheel rests on once the user's turn ends on another row than it began on, or a full lap away; null disables the wheel.
+- `rowBuilder`: `IndexedWidgetBuilder`, required. Builds each row, from 0 to `itemCount` less one; it runs when the wheel's rows are built, never on a frame of its turn.
 - `cylinder`: `GlassPickerCylinder`, by default `const GlassPickerCylinder(height: 216, row: 32)`. The cylinder the rows turn on, and how far apart they are; a 216 point picker's by default.
 - `looping`: `bool`, by default `false`. Whether the rows repeat past the last one, as an hour wheel's do.
 - `onRowChanged`: `void Function(int row, int laps)?`. Called with each row the user's turn comes to, and how many times a looping wheel passed from its last row to its first (positive) or back (negative) on its way there, as the row arrives.

@@ -164,7 +164,7 @@ class _LyricsState() extends State<Lyrics> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
@@ -176,7 +176,7 @@ The mini player is a `GlassZoomSource`, and `openRoute` makes the page that zoom
 the tap, the keyboard, the screen reader and the drag that closes the page. `pullToOpen` adds the finger
 on the way up:
 
-`website/demos/lib/demos/blocks/pull_up_player.dart`
+[`blocks/pull_up_player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/pull_up_player.dart)
 
 ```dart
 final _bar = MotionSource(debugLabel: 'mini player');
@@ -207,7 +207,7 @@ Once the player covers the screen, the page below stops drawing, its glass inclu
 The bar and the page show the same cover, each in its own layout. Give both a `Matched` with the same
 `id`, and the two are one cover that grows with the page:
 
-`website/demos/lib/demos/blocks/pull_up_player.dart`
+[`blocks/pull_up_player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/pull_up_player.dart)
 
 ```dart
 class const Cover({required final double radius, super.key})
@@ -234,7 +234,7 @@ Nothing measures where it stands, so the layouts are free to change with the win
 Each line is a `MotionPosed` that says where it stands from the line that is sung. A new line is one build,
 and the springs do the rest:
 
-`website/demos/lib/demos/blocks/pull_up_player.dart`
+[`blocks/pull_up_player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/pull_up_player.dart)
 
 ```dart
 /// The words of the song. The line that is sung is bright, and the others

@@ -212,6 +212,8 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 
 `LiquidGlassReadReport.backdropCause` says why a read took the screen:
 
+Values of `LiquidGlassBackdropCause`:
+
 - `turned`: Its layer is rotated, skewed, mirrored or seen in perspective.
 - `scaled`: Its layer is scaled in a way its effect does not follow from a copy: more than a quarter further along one axis than along the other, or at all for an image filter that is neither a frost nor a color filter, and for an app's shader.
 - `blendMode`: It is an app's shader composited otherwise than over what lies under it.
@@ -222,6 +224,8 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 - `copiesOff`: The composer reads no copies in this build or test.
 
 `LiquidGlassReadReport.source` is where any read got its pixels:
+
+Values of `LiquidGlassReadSource`:
 
 - `scene`: Layers under the glass, added again to the scene this frame.
 - `image`: An image drawn this frame.
@@ -259,6 +263,8 @@ to 2 ms.
 
 The kinds of pass, as `work` counts them:
 
+Values of `LiquidGlassPassKind`:
+
 - `copy`: The layers under glass drawn again into a copy, or into an image.
 - `levels`: The blur and fill levels a copy carries beside it: up to three passes, one that averages the copy into its finer levels, one into the coarser levels and the fill levels, and one between for fill levels read as rows.
 - `frost`: A frost drawn into a copy at its own pixels.
@@ -269,6 +275,8 @@ The kinds of pass, as `work` counts them:
 - `backdrop`: A read of the backdrop: Impeller ends the pass the glass draws into and starts it again over what it drew, once for each backdrop the reads of a frame share. Counted over the view.
 
 Each kind maps to a `LiquidGlassPassWork`, and two of those add up with `+`:
+
+Fields of `LiquidGlassPassWork`:
 
 - `passes`: `int`. How many passes, each an offscreen target.
 - `pixels`: `int`. The pixels they wrote, in the pixels of the targets they drew into.
@@ -310,6 +318,8 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 
 ### `LiquidGlassFrameReport`
 
+Fields of `LiquidGlassFrameReport`:
+
 - `viewId`: `int`. The id of the view the report is of (`FlutterView.viewId`).
 - `frame`: `int`. The composer's frame count for its view.
 - `planned`: `bool`. Whether the frame planned; a frame nothing changed in stands on the last plan and takes only the `walkDuration`.
@@ -331,6 +341,8 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - `imageReads`: `int`. How many reads draw from an image.
 
 ### `LiquidGlassReadReport`
+
+Fields of `LiquidGlassReadReport`:
 
 - `source`: `LiquidGlassReadSource`. Where its backdrop came from.
 - `backdropCause`: `LiquidGlassBackdropCause?`. Why it reads the screen behind its glass, where its `source` is `LiquidGlassReadSource.backdrop`, else null.

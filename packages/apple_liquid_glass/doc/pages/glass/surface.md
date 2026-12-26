@@ -35,6 +35,8 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`surface/drops.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/surface/drops.dart).
+
 Each drop above is a `GlassSurface`. A surface puts glass behind its child, clips the child to it and
 takes the child's size, so it goes wherever a `DecoratedBox` would:
 
@@ -62,6 +64,8 @@ _sample('Clear', const Glass.clear(), ink: _white),
 _sample('Clear, tinted', const Glass.clear(tint: _tint), ink: _white),
 ```
 
+The whole demo: [`surface/kinds.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/surface/kinds.dart).
+
 `Glass.regular` is what bars, buttons and menus are made of. It frosts what lies under it, so a label
 stays readable over a busy page. `Glass.clear` passes the page through almost untouched. Keep it for
 photos, video and maps, and give what stands on it a contrast of its own, such as white text.
@@ -72,6 +76,8 @@ another color, and `Glass.lerp` goes from one glass to another. Two tints blend.
 of them has comes in at the halfway point, where regular also turns into clear.
 
 `role` says what the body is for, and the renderer picks a look by it:
+
+Values of `GlassRole`:
 
 - `bar`: A tab bar, toolbar or navigation bar platter.
 - `control`: A button or another free-standing control.
@@ -131,7 +137,9 @@ Widget build(BuildContext context) => GlassSurface.interactive(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`surface/card.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/surface/card.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `GlassSurface.interactive` answers a finger as a glass button does. It grows, stretches along a drag,
 leans toward the finger and glows under it, then settles. When a scroll view takes the finger, the
@@ -154,7 +162,7 @@ its glow. Nothing rebuilds while it moves. A frame moves the drawing and leaves 
 The frame comes out of a `MotionSelection`, a function of [motion values](motion/values) that runs
 again whenever one of them moves. This is one drop of the demo at the top. It stretches by its own speed:
 
-`website/demos/lib/demos/surface/drops.dart`
+[`surface/drops.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/surface/drops.dart)
 
 ```dart
 late final center = MotionValue(home);
@@ -173,6 +181,8 @@ late final frame = MotionSelection(() {
 `GlassGroup` around the three makes them one piece of glass where they come within 40 points. For
 islands that come, go and change places, use a [container](glass/containers), which builds on the
 same thing.
+
+Fields of `GlassFrame`:
 
 - `shape`: `LiquidShape`. The outline of the body.
 - `rect`: `Rect?`. Where the body is drawn in the box the surface was laid out in, or null to fill that box.
@@ -277,8 +287,10 @@ Stack(
 
 ## Reference
 
-- `child`: `Widget`. The content drawn over the body.
-- `shape`: `LiquidShape`, by default `LiquidShape.capsule`
+Parameters of `GlassSurface`:
+
+- `child`: `Widget`, required. The content drawn over the body.
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`. Creates a still body whose outline is `shape`, a capsule by default, or `outline` where one is given.
 - `outline`: `ShapeBorder?`. The outline of a still body that no `LiquidShape` describes, in the box `child` takes, or null to draw the shape: one of Flutter's borders, such as a [`StarBorder`](https://api.flutter.dev/flutter/painting/StarBorder-class.html), or any path as a `GlassPathBorder`.
 - `role`: `GlassRole`, by default `GlassRole.control`. The glass family of the surface.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.

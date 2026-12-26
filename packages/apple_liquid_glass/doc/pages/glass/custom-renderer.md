@@ -30,6 +30,8 @@ final class const InkRenderer() extends GlassRenderer {
 }
 ```
 
+The whole demo: [`custom_renderer/ink.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/custom_renderer/ink.dart).
+
 Those are the stock buttons, switch, slider and segmented control. `InkRenderer` draws their bodies
 with a pen, and nothing else changed: the press still swells, the thumb still stretches, the screen
 reader still hears the same thing. A renderer decides what a body looks like. What it does belongs to
@@ -63,6 +65,8 @@ final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
   int get hashCode => tint.hashCode;
 }
 ```
+
+The whole demo: [`custom_renderer/house.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/custom_renderer/house.dart).
 
 `HouseRenderer` turns every untinted control into clear gold glass and leaves bars, panels and
 buttons with a color of their own alone. The same few lines could make every panel clear, or every
@@ -107,6 +111,8 @@ AdaptiveGlassRenderer adaptive(GlassRenderer house) => AdaptiveGlassRenderer(
 Extend `GlassRenderer` and write `buildSurface`. It gets a `GlassSurfaceDetails` and returns a widget
 that draws the body with the child over it:
 
+Fields of `GlassSurfaceDetails`:
+
 - `role`: `GlassRole`. The glass family of the surface.
 - `glass`: `Glass`. The glass it is made of.
 - `frame`: `ValueListenable<GlassFrame>`. Its frames; a renderer follows them below build rather than rebuilding per frame.
@@ -121,7 +127,7 @@ that draws the body with the child over it:
 through `frame`, up to 120 times a second, so what you return should listen to it below build. The
 ink body is one render object that repaints:
 
-`website/demos/lib/demos/custom_renderer/ink.dart`
+[`custom_renderer/ink.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/custom_renderer/ink.dart)
 
 ```dart
 class const _InkBody({
@@ -284,6 +290,8 @@ one another draws them all from here. Ink doesn't, so its islands slide and resh
 **Scroll edges.** `GlassScrollEdgeDetails` describes the band under a bar. Lay your painter out with
 `ScrollEdgeBand`, which knows how far the band reaches, or extend `RenderScrollEdge` and add to its
 fade. [Scroll edge effect](widgets/scroll-edge) builds one.
+
+Fields of `GlassScrollEdgeDetails`:
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under a navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) over a toolbar.
 - `hard`: `bool`. Whether the effect is UIKit's hard one, the thin film of a navigation bar: a blur with raised saturation and brightness over the bar's own band, a uniform fade toward `background` and a hairline at the bar's edge.

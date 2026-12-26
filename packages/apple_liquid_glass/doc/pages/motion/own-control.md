@@ -222,7 +222,7 @@ class _PlayerState() extends State<Player> {
 }
 ```
 
-`KnobFace` is in a file beside this one.
+[`KnobFace`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/face.dart#L10) is in a file beside this one.
 
 The knob above is no part of the library. It is about 250 lines, its look included, made of the pieces the
 library's own controls are made of. This page starts with a small one, and then writes the one above in
@@ -459,7 +459,9 @@ final class KnobMotion() extends Motion {
 }
 ```
 
-`KnobFace` is in a file beside this one.
+The whole demo: [`own_control/turn.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/turn.dart).
+
+[`KnobFace`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/face.dart#L10) is in a file beside this one.
 
 A `Motion` owns the values that move together, here the turn and the press, each a `MotionValue` as before.
 Every method takes `t`, the time of the input, and calls `advance` first. The motion never reads a clock for
@@ -471,7 +473,7 @@ that crosses the left side jumps by a whole turn. `_wrapped` takes the short way
 
 The input knows what a touch means:
 
-`website/demos/lib/demos/own_control/turn.dart`
+[`own_control/turn.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/turn.dart)
 
 ```dart
 final class KnobInteraction({required final KnobMotion knob})
@@ -504,7 +506,7 @@ has the whole story.
 
 The widget joins them:
 
-`website/demos/lib/demos/own_control/turn.dart`
+[`own_control/turn.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/turn.dart)
 
 ```dart
 class const VolumeKnob({super.key}) extends StatefulWidget {
@@ -538,7 +540,7 @@ make the face listen anew.
 So far the knob stops dead, and an end is a wall. A `RubberBand` softens the ends, and a spring takes over
 at the release. This is the motion as it stays to the end of the page:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 final class KnobMotion(final int _start) extends Motion {
@@ -607,7 +609,7 @@ final class KnobMotion(final int _start) extends Motion {
 It takes the volume it starts at, so the state makes it with `KnobMotion(3)`. A finger reports its speed
 along a line, and the knob needs it around the center. The input works that out in `_speed`:
 
-`website/demos/lib/demos/own_control/_let_go.dart`
+[`own_control/_let_go.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/_let_go.dart)
 
 ```dart
 final class KnobInteraction({required final KnobMotion knob})
@@ -656,7 +658,7 @@ Like every Flutter control, the knob shows the `value` it is given and asks for 
 `onChanged`. The input compares the step before and after, whatever it heard, so there is one place that
 reports a change:
 
-`website/demos/lib/demos/own_control/_tell.dart`
+[`own_control/_tell.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/_tell.dart)
 
 ```dart
 final class KnobInteraction({
@@ -704,7 +706,7 @@ final class KnobInteraction({
 The app may say no. `ControlledValue` does the bookkeeping, and the state overrides `buildControl` in place
 of `build`:
 
-`website/demos/lib/demos/own_control/_tell.dart`
+[`own_control/_tell.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/_tell.dart)
 
 ```dart
 class const VolumeKnob({
@@ -762,7 +764,7 @@ finger is on it, `userDriving` holds that off. The finger wins until it leaves.
 
 A change of step becomes an event of its own, a class beside the others:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 final class const StepEvent({required super.time, required super.source})
@@ -771,7 +773,7 @@ final class const StepEvent({required super.time, required super.source})
 
 The input answers with it. These lines take the place of the last two of `handle`:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 if (knob.step == before) return InteractionUpdate(verdict: verdict);
@@ -784,7 +786,7 @@ return InteractionUpdate(
 
 The `InputRegion` in `buildControl` gets one more argument, which turns the event into a tick:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 feedback: (event) => event is StepEvent ? MotionHaptic.selection : null,
@@ -796,7 +798,7 @@ Neither the motion nor the input knows about [haptics](motion/haptics).
 
 The input takes one more kind. Add this to `KnobInteraction`:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 @override
@@ -805,7 +807,7 @@ Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
 
 Then add the case to the `switch` in `handle`, before `default`:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 case AdjustInput(:final command):
@@ -825,7 +827,7 @@ increase and decrease. They change the step in silence, because `feedback` is as
 The region has to know when the knob is at an end, or a key there would be taken for nothing. That is a
 field of the state:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 late final _range = _motion.select(
@@ -835,7 +837,7 @@ late final _range = _motion.select(
 
 The region also says what the knob is. This is `buildControl` when it is done:
 
-`website/demos/lib/demos/own_control/knob.dart`
+[`own_control/knob.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/own_control/knob.dart)
 
 ```dart
 @override

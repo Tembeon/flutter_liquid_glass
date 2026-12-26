@@ -248,6 +248,8 @@ final probe = GlassContinuityProbe(tester)
 
 It reads what widgets draw. The inside of a shader or a platform view it does not see.
 
+Fields of `GlassJump`:
+
 - `frame`: `int`. The number of the frame that drew it first, from 0 for the first sampled.
 - `widget`: `String`. What jumped: the text it draws or the kind of draw, such as a fill, and in brackets the render object and the widgets it is in, the nearest first.
 - `value`: `String`. What of it jumped: a side (`left`, `top`, `right`, `bottom`), its `opacity`, its `blur`, the `radius` of its corners, a channel of its color (`red`, `green`, `blue`), how much of it its clips let through (`reveal`), or all of it, where it `appears` or `vanishes`.
@@ -376,6 +378,8 @@ The slider called `setState` on the page, so each step of the thumb built the ba
 With the litres in a section of their own, a frame builds 48 widgets at most. A drag on a control
 builds some tens of widgets a frame. Hundreds mean that a page builds with it.
 
+Fields of `GlassFrameWork`:
+
 - `frames`: `int`. The frames drawn.
 - `mostRebuilt`: `int`. The most widgets one frame built again: a widget built for the first time, such as a row that scrolls in, does not count.
 - `rebuiltFrom`: `Map<String, int>`. The widgets a frame began to build again at, most often first, with how many times each did: where a `setState` ran, or what an inherited widget or a listenable reached. Everything else that was built again was built under one of them.
@@ -404,6 +408,8 @@ Run it with `flutter test --enable-impeller`, because the passes are Impeller's.
 of a `GlassTestApp` is flat and costs nothing. In both cases the test fails and says so. When a count is too
 high, the `reason` shows the frame that took the most, and [Keeping it fast](guide/performance) says what
 its lines mean.
+
+Fields of `GlassCost`:
 
 - `passes`: `int`. The most passes a frame took for its glass: textures the GPU drew into before it could go on. An image that glass reads for many frames is drawn aside once, and `worstFrame` tells of it, not this.
 - `reads`: `int`. The most areas of the page a frame's glass read, one for each cluster of glass where neighbors share.

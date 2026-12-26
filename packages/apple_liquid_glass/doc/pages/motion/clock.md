@@ -30,6 +30,8 @@ void _release() => withSpring(const Spring(duration: 0.8, bounce: 0.6), () {
 });
 ```
 
+The whole demo: [`clock/field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/clock/field.dart).
+
 Each of the 275 dots is a `MotionValue` with a spring of its own, and one `MotionClock` moves them
 all. Every frame it steps them to the same time and calls their listeners once, so the painter
 draws one consistent picture. When the last dot is back, the clock stops asking for frames.
@@ -151,6 +153,8 @@ Widget _box(int i) => _DigitBox(
 );
 ```
 
+The whole demo: [`clock/code_field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/clock/code_field.dart).
+
 The caret starts hidden unless you pass `visible: true`. `show` and `hide` follow the focus, and
 `reset` at every key holds the caret solid while someone types. All three take the time, `clock.now`.
 Hold the motion in a `MotionScope` and give its `opacityListenable` to a transition.
@@ -218,7 +222,9 @@ place from its `carriedCenter`.
 
 ### CaretBlinkMotion
 
-- `visible`: `bool`, by default `false`
+Parameters of `CaretBlinkMotion`:
+
+- `visible`: `bool`, by default `false`. Creates a caret blink motion starting `visible` (hidden by default).
 - `clock`: `MotionClock?`. The clock that steps the root on screen; the ambient forms of its values read it too.
 
 - CaretBlinkMotion: The blink of the iOS text cursor.

@@ -367,7 +367,7 @@ class const _Thirds() extends CustomPainter {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its pictures. The viewfinder is a photo: put the
 preview of your camera plugin in its place, and an `ImageProvider` of your own wherever the code says
@@ -383,7 +383,7 @@ nothing. With `showsThumb` false a finger takes it anywhere, and a taller box fr
 `GlassSliderMetrics.copyWith` leaves room for a wheel. Its body is a `GlassSurface.interactive`,
 which lifts under the finger:
 
-`website/demos/lib/demos/apps/camera.dart`
+[`apps/camera.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/camera.dart)
 
 ```dart
 Widget _zoom() => Directionality(
@@ -436,7 +436,7 @@ same pull always makes the picture larger by the same factor.
 
 The painter turns each tick to its angle on the rim, so the ticks crowd and fade toward the sides:
 
-`website/demos/lib/demos/apps/camera.dart`
+[`apps/camera.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/camera.dart)
 
 ```dart
 /// The rim of a wheel seen from the front, a tick for every tenth.
@@ -501,7 +501,7 @@ stretches, and the wheel leans with its middle.
 The three round buttons are `GlassIsland`s in one `GlassContainer`. When a recording starts, the
 middle one is built wider and red, and its glass moves there by the container's spring:
 
-`website/demos/lib/demos/apps/camera.dart`
+[`apps/camera.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/camera.dart)
 
 ```dart
 Widget _controls() => GlassContainer(
@@ -574,7 +574,7 @@ way.
 `RawGlassSelector` moves a selection between items and leaves the look to you. This one keeps the
 two parts of the stock look and changes the size, the text and the colors:
 
-`website/demos/lib/demos/apps/camera.dart`
+[`apps/camera.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/camera.dart)
 
 ```dart
 Widget _selector() => SizedBox(

@@ -129,7 +129,9 @@ class const TripPhoto({super.key}) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`renderer_theme/over_photo.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_theme/over_photo.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `LiquidGlassTheme` without `merge` replaces the theme above it as a whole. What you leave out goes back
 to its default, the slider to 0 and Reduce Transparency to off. Use it at the root of an app, and
@@ -175,12 +177,16 @@ two that change the face most, so look at your labels there first.
 
 ### `LiquidGlassTheme`
 
-- `data`: `LiquidGlassThemeData`. The system state for glass below.
-- `child`: `Widget`. The widget below this widget in the tree.
+Parameters of `LiquidGlassTheme`:
+
+- `data`: `LiquidGlassThemeData`, required. The system state for glass below.
+- `child`: `Widget`, required. The widget below this widget in the tree.
 
 `LiquidGlassTheme.merge` takes the fields of a `LiquidGlassThemeData` one by one, each of them optional.
 
 ### `LiquidGlassThemeData`
+
+Fields of `LiquidGlassThemeData`:
 
 - `brightness`: `Brightness?`. Light or dark glass, or null for the platform's (`MediaQuery.platformBrightnessOf`).
 - `highContrast`: `bool?`. Whether glass draws the face iOS 27 gives it under Increase Contrast, or null for the platform's (`MediaQuery.highContrastOf`).

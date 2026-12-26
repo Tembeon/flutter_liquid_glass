@@ -91,7 +91,7 @@ class _PhotoPageState() extends State<PhotoPage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -150,6 +150,8 @@ List<GlassBarEntry> get _items => switch (_spread) {
   ],
 };
 ```
+
+The whole demo: [`toolbar/spacers.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toolbar/spacers.dart).
 
 Icons next to each other share a capsule, and a text button has one of its own. A `GlassBarSpacer`
 between two icons splits theirs:
@@ -219,6 +221,8 @@ void _toggle() => setState(() {
 });
 ```
 
+The whole demo: [`toolbar/select.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toolbar/select.dart).
+
 Keep one flag in the page's state and build both bars from it. An item with `onPressed` null is
 disabled and dimmed, which suits Share and Delete while nothing is picked. If the page also has a tab
 bar, set `hidesTabBar` on the [scaffold](widgets/page-scaffold#hide-the-tab-bar) with the same flag.
@@ -271,6 +275,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`toolbar/search.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toolbar/search.dart).
 
 `GlassBarItem.search` puts a search field in the row, on a capsule of its own. It fills the room
 between its neighbors. When it takes focus it widens and rises to 10 points above the keyboard, the
@@ -411,6 +417,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 `GlassToolbar.styleFrom` builds a `GlassToolbarStyle` from plain colors. A `tint` on its `glass` fills
 every capsule but the prominent ones, which keep their own.
 
+Fields of `GlassToolbarStyle`:
+
 - `brightness`: `Brightness?`. Whether the toolbar draws as it does in light or in dark, whatever its page does: its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
 - `itemStyle`: `GlassBarItemStyle?`. The look of the toolbar's items and of its search's close button.
 - `metrics`: `GlassBarMetrics?`. The geometry of the toolbar's capsules and buttons; null for iOS's, `GlassBarMetrics.toolbar`, or `GlassBarMetrics.compactToolbar` in a window compact in height (`GlassToolbar.metricsOf`).
@@ -469,7 +477,9 @@ you look for one.
 
 ## Reference
 
-- `items`: `List<GlassBarEntry>`. The capsules' items, leading to trailing.
+Parameters of `GlassToolbar`:
+
+- `items`: `List<GlassBarEntry>`, required. The capsules' items, leading to trailing.
 - `style`: `GlassToolbarStyle?`. The look of this toolbar, over the theme's `GlassToolbarStyle`.
 - `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.
 - `closeSemanticLabel`: `String?`. What accessibility reads for the search's close button; the localized "Close" when null.

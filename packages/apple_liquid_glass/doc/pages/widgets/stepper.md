@@ -86,6 +86,8 @@ GlassListRow(
 ),
 ```
 
+The whole demo: [`stepper/in_list.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/stepper/in_list.dart).
+
 `semanticFormatterCallback` turns the number into what a screen reader says. Without it the reader
 hears "7", with it "7 days".
 
@@ -103,6 +105,8 @@ GlassStepper(
   onChangeEnd: (minutes) => setState(() => _set = minutes),
 ),
 ```
+
+The whole demo: [`stepper/hold.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/stepper/hold.dart).
 
 A held sign steps every half second. After six steps it goes ten times a second, and from the
 twentieth on twenty times, so 100 steps take about eight seconds. Slide onto the other sign without
@@ -172,6 +176,8 @@ GlassStepper.custom(
 ),
 ```
 
+The whole demo: [`stepper/custom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/stepper/custom.dart).
+
 A screen reader has no value to read here, so put the current choice into `semanticLabel`, and name
 both signs with `decrementSemanticLabel` and `incrementSemanticLabel`. `decrementIcon` and
 `incrementIcon` work on the plain `GlassStepper` too.
@@ -199,6 +205,8 @@ Widget build(BuildContext context) => GlassStepper(
 );
 ```
 
+The whole demo: [`stepper/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/stepper/style.dart).
+
 `GlassStepper.styleFrom` builds a `GlassStepperStyle` from plain colors. In the style itself the
 colors of the signs and the fill are a `WidgetStateProperty`, so they can depend on the state. For
 every stepper of an app, put the style in `GlassThemeData.styles`.
@@ -206,6 +214,8 @@ every stepper of an app, put the style in `GlassThemeData.styles`.
 `GlassStepperMetrics` is the size of the whole control and of what is drawn in it.
 `GlassStepperMetrics.ios` is 94 x 32 points, and `copyWith` changes one field at a time. The halves,
 the highlight and the focus ring follow `size`:
+
+Fields of `GlassStepperMetrics`:
 
 - `size`: `Size`. The stepper's box, split into its two halves.
 - `dividerHeight`: `double`. The height of the line between the halves.
@@ -350,6 +360,8 @@ Widget build(BuildContext context) => RawGlassStepper(
 `RawGlassStepper` has no look and asks you for one. It has a `RawGlassStepper.custom` as well. Both
 call the same `GlassStepperBuilder` with a `GlassStepperDetails`:
 
+Fields of `GlassStepperDetails`:
+
 - `pressed`: `GlassStepperHalf?`. The half a finger holds, or null.
 - `canDecrement`: `bool`. Whether the minus can step: a step down stays at or above the minimum, or the stepper wraps.
 - `canIncrement`: `bool`. Whether the plus can step: a step up stays at or below the maximum, or the stepper wraps.
@@ -397,8 +409,10 @@ testWidgets('the minus takes a guest away', (tester) async {
 
 ## Reference
 
-- `value`: `double`. The value.
-- `onChanged`: `ValueChanged<double>?`. Called with the new value when the user steps; null disables the stepper.
+Parameters of `GlassStepper`:
+
+- `value`: `double`, required. The value.
+- `onChanged`: `ValueChanged<double>?`, required. Called with the new value when the user steps; null disables the stepper.
 - `onChangeStart`: `ValueChanged<double>?`. Called with the value when a finger comes down on a half.
 - `onChangeEnd`: `ValueChanged<double>?`. Called with the value the touch left when it ends.
 - `min`: `double`, by default `0`. The lowest value.
@@ -418,6 +432,8 @@ testWidgets('the minus takes a guest away', (tester) async {
 - `autofocus`: `bool`, by default `false`. Whether the stepper takes focus when it first appears.
 
 What `GlassStepperStyle` holds:
+
+Fields of `GlassStepperStyle`:
 
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. The fill of each half; by default UIStepper's.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The minus and plus glyphs; label by default.

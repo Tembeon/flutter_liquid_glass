@@ -36,6 +36,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`blending/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blending/basic.dart).
+
 Wrap the shapes in a `LiquidGlassBlendGroup` below their `LiquidGlassLayer`. The group lays nothing
 out: its child is any widget, and every `LiquidGlass` in it, however deep, joins in. You move the
 shapes with ordinary widgets, and the glass between them follows.
@@ -96,6 +98,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`blending/expand.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blending/expand.dart).
+
 The three drops stay in the tree while they are under the button. If a shape grows or shrinks instead, lay it
 out at its full size and draw it smaller with a [live frame](renderer/live). The group sizes its lens by the
 smallest box its shapes are laid out in, so one laid out tiny would flatten the bend of all the others. Where the
@@ -133,7 +137,9 @@ meet, and put glass that never touches it outside.
 
 ## Reference
 
-- `child`: `Widget`. The child widget containing liquid glass shapes.
+Parameters of `LiquidGlassBlendGroup`:
+
+- `child`: `Widget`, required. The child widget containing liquid glass shapes.
 - `blend`: `double`, by default `20`. How far apart, in logical pixels, two shapes of the group start to blend, as the spacing of a UIKit glass container does: edges facing each other closer than `blend` bulge toward each other, and closer than half of it they join; edges that run side by side stay straight.
 
 - LiquidGlassBlendGroup: A widget that groups multiple liquid glass shapes for blending.

@@ -40,6 +40,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`environment/size_class.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/environment/size_class.dart).
+
 ## Lay out for the size class
 
 `GlassEnvironment.of` describes the window your widget is in. The question you ask it most is whether
@@ -69,6 +71,8 @@ window no taller than it is wide. In a compact width a
 [split view](widgets/split-view) stacks its columns and a [popover](widgets/popover) opens as a
 sheet. Use those before you branch on your own.
 
+Fields of `GlassEnvironment`:
+
 - `formFactor`: `GlassFormFactor`. Phone, tablet or desktop.
 - `horizontalSizeClass`: `GlassSizeClass`. The window's size class across.
 - `verticalSizeClass`: `GlassSizeClass`. The window's size class up and down.
@@ -84,6 +88,8 @@ sheet. Use those before you branch on your own.
 `GlassEnvironment.formFactor` says what kind of device it is, whatever the window is doing. It is
 taken from the display: one whose shorter side has 700 points or more is a tablet, and a desktop
 system is a desktop.
+
+Values of `GlassFormFactor`:
 
 - `phone`: A phone, the Duo's two displays included.
 - `tablet`: A tablet, in a window or full screen.
@@ -192,7 +198,9 @@ Widget build(BuildContext context) {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`environment/hinge.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/environment/hinge.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 When a hinge or a half open fold splits the view from top to bottom, `GlassInsets.verticalBandOf`
 gives the strip it takes, and null when there is nothing to avoid. Put the border between two panes on
@@ -244,6 +252,8 @@ void didChangeDependencies() {
 }
 ```
 
+The whole demo: [`environment/keyboard.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/environment/keyboard.dart).
+
 `GlassKeyboardGuide.read` takes in what the keyboard is doing, and `GlassKeyboardGuide.value` is the
 height to stand at in this frame. On iOS the system announces a keyboard before it moves, so the guide
 runs to the final height on the keyboard's own spring (`GlassKeyboardGuide.springs`, toward
@@ -260,11 +270,15 @@ part some other way, and `jump` in `GlassKeyboardGuide.read` skips the spring.
 to move. `GlassKeyboard.heightOf` is its height in this frame, and rebuilds the widget that asks in
 every frame of the move.
 
+Values of `GlassKeyboardPhase`:
+
 - `hidden`: Off the screen.
 - `showing`: On its way in.
 - `shown`: At rest on the screen.
 - `hiding`: On its way out.
 - `interactive`: Following a finger that drags it down, until the finger lets go; see `GlassKeyboardDismissRegion`.
+
+Fields of `GlassKeyboard`:
 
 - `phase`: `GlassKeyboardPhase`. What the keyboard is doing.
 - `restHeight`: `double`. The height the keyboard rests at, or heads to while it moves, over the bottom of the screen, or of the box `GlassKeyboard.of` reads it in: zero while it hides, and the open height while a finger drags it.
@@ -277,6 +291,8 @@ simulator).
 ### Let a finger put it away
 
 `GlassContentScroll.keyboardDismissBehavior` decides what a drag on the list does to the keyboard:
+
+Values of `GlassKeyboardDismissBehavior`:
 
 - `manual`: A drag leaves the keyboard.
 - `onDrag`: The keyboard hides as a drag starts to scroll.

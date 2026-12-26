@@ -36,6 +36,8 @@ class const TripsHeader({super.key}) extends StatelessWidget {
 }
 ```
 
+The whole demo: [`backdrop_filters/header.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/backdrop_filters/header.dart).
+
 ## Use it
 
 `LiquidGlassBackdropFilter` filters what lies under it and paints its child on top. It has no edge, no
@@ -258,6 +260,8 @@ class RenderSoftEdge(var LiquidGlassFrostBand _band, var double _ratio)
 }
 ```
 
+The whole demo: [`backdrop_filters/soft_edge.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/backdrop_filters/soft_edge.dart).
+
 A band is an effect of the layer and not of the widget, because someone has to paint its fade. The
 render object above does all of it:
 
@@ -276,10 +280,12 @@ the fade in its own read, and whatever else the layer holds is missing from that
 `LiquidGlassFrostBand.soft` dissolves into the page. `LiquidGlassFrostBand.hard` holds its fade all the
 way and ends in a line one device pixel wide, `LiquidGlassHardFrostBand.lineColor`.
 
-- `sigma`: `double`. The sigma, in logical pixels, of the Gaussian that blurs what lies under the band where its mask is whole.
-- `edge`: `AxisDirection`. The edge of the screen the band lies along: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) or [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down).
-- `fadeColor`: `Color`. The color the band fades what lies under it toward, straight.
-- `fadeStart`: `double`. Where the band's mask starts to fall, as a fraction of the way across the band from `edge`: the mask is whole up to it.
+Parameters of `LiquidGlassFrostBand.soft`:
+
+- `sigma`: `double`, required. The sigma, in logical pixels, of the Gaussian that blurs what lies under the band where its mask is whole.
+- `edge`: `AxisDirection`, required. The edge of the screen the band lies along: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) or [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down).
+- `fadeColor`: `Color`, required. The color the band fades what lies under it toward, straight.
+- `fadeStart`: `double`, required. Where the band's mask starts to fall, as a fraction of the way across the band from `edge`: the mask is whole up to it.
 - `fadeEnd`: `double`, by default `1`. Where the band's mask is gone, as a fraction of the way across the band from `edge`.
 - `taper`: `LiquidGlassFrostTaper`, by default `LiquidGlassFrostTaper.followsMask`. How the blur narrows from `sigma` as the band's mask falls.
 - `fill`: `LiquidGlassFrostFill`, by default `LiquidGlassFrostFill.none`. The wide blur mixed into the band's own.
@@ -287,21 +293,19 @@ way and ends in a line one device pixel wide, `LiquidGlassHardFrostBand.lineColo
 
 The hard one has these besides:
 
-- `sigma`: `double`. The sigma, in logical pixels, of the Gaussian that blurs what lies under the band where its mask is whole.
-- `edge`: `AxisDirection`. The edge of the screen the band lies along: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) or [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down).
-- `fadeColor`: `Color`. The color the band fades what lies under it toward, straight.
-- `lineColor`: `Color`. The color of the hairline along the band's side away from `edge`, straight. It holds whatever the mask, as the fade does.
-- `saturation`: `double`. The saturation of what lies under the band.
-- `lighten`: `double`. How much lighter what lies under the band is drawn, added as a fraction of full intensity.
+Parameters of `LiquidGlassFrostBand.hard`:
+
+- `lineColor`: `Color`, required. The color of the hairline along the band's side away from `edge`, straight. It holds whatever the mask, as the fade does.
+- `saturation`: `double`, required. The saturation of what lies under the band.
+- `lighten`: `double`, required. How much lighter what lies under the band is drawn, added as a fraction of full intensity.
 - `frostStart`: `double`, by default `1`. Where the band's mask starts to fall, as a fraction of the way across the band from `edge`: it is whole up to it.
 - `frostFloor`: `double`, by default `1`. The band's mask at its side away from `edge`, where it has fallen from `frostStart` on: 1 for a mask whole all across.
-- `taper`: `LiquidGlassFrostTaper`, by default `LiquidGlassFrostTaper.followsMask`. How the blur narrows from `sigma` as the band's mask falls.
-- `fill`: `LiquidGlassFrostFill`, by default `LiquidGlassFrostFill.none`. The wide blur mixed into the band's own.
-- `presence`: `double`, by default `1`. How much of the band shows, 0 to 1.
 
 Both have a mask, whole at the edge of the screen and falling away from it. `LiquidGlassFrostTaper` says
 how much of the blur is left at four points of that mask, and `LiquidGlassFrostTaper.followsMask` narrows
 it evenly. `LiquidGlassFrostFill` mixes in a second, wider blur, as iOS 27's scroll edge does.
+
+Fields of `LiquidGlassFrostFill`:
 
 - `sigma`: `double`. The blur of the fill, in logical pixels.
 - `lighten`: `double`. How far a channel moves toward the fill where the fill is lighter.
@@ -372,7 +376,9 @@ composer decides which of the rest share a read of the screen.
 
 ### `LiquidGlassBackdropFilter`
 
-- `effect`: `LiquidGlassFilterEffect`. What the filter does to what lies under it.
+Parameters of `LiquidGlassBackdropFilter`:
+
+- `effect`: `LiquidGlassFilterEffect`, required. What the filter does to what lies under it.
 - `blendMode`: `BlendMode`, by default `BlendMode.srcOver`. How the filtered backdrop composites over the backdrop, as [`BackdropFilter.blendMode`](https://api.flutter.dev/flutter/widgets/BackdropFilter/blendMode.html) does.
 - `enabled`: `bool`, by default `true`. Whether the filter is drawn: false paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) alone, as [`BackdropFilter.enabled`](https://api.flutter.dev/flutter/widgets/BackdropFilter/enabled.html) does.
 - `backdropGroupKey`: `BackdropKey?`. The backdrop the filter shares with every other read of the key, as [`BackdropFilter.backdropGroupKey`](https://api.flutter.dev/flutter/widgets/BackdropFilter/backdropGroupKey.html) does, or null for one of its own.
@@ -382,37 +388,51 @@ composer decides which of the rest share a read of the screen.
 
 ### `LiquidGlassFilterEffect.frost`
 
-- `sigma`: `double`. The blur's sigma, in logical pixels.
+Parameters of `LiquidGlassFilterEffect.frost`:
+
+- `sigma`: `double`, required. The blur's sigma, in logical pixels.
 - `colorMatrix`: `List<double>?`. The color matrix applied after the blur, row by row, as [`ui.ColorFilter.matrix`](https://api.flutter.dev/flutter/dart-ui/ColorFilter/ColorFilter.matrix.html) takes it; null for none.
 
 ### `LiquidGlassFilterEffect.image`
 
-- `filter`: `ImageFilter`. The filter.
-- `reach`: `double`. How far past its clip, in logical pixels, `filter` reads what lies under it.
+Parameters of `LiquidGlassFilterEffect.image`:
+
+- `filter`: `ImageFilter`, required. The filter.
+- `reach`: `double`, required. How far past its clip, in logical pixels, `filter` reads what lies under it.
 
 ### `LiquidGlassFilterEffect.shader`
 
-- `program`: `FragmentProgram`. The fragment program the renderer makes its shaders from.
-- `reach`: `double`. How far past the filter's rect, in logical pixels, the shader reads.
+Parameters of `LiquidGlassFilterEffect.shader`:
+
+- `program`: `FragmentProgram`, required. The fragment program the renderer makes its shaders from.
+- `reach`: `double`, required. How far past the filter's rect, in logical pixels, the shader reads.
 - `floats`: `List<double>`, by default `const []`. The shader's uniforms after `uSize` and `uRect`, from float index 6.
 - `images`: `List<Image>`, by default `const []`. The shader's samplers after the input, from the second.
 
 ### `LiquidGlassBackdropFilterLayer`
 
-- `effect`: `LiquidGlassBackdropEffect`. What the layer does to what lies under `clip`.
-- `clip`: `Rect`. Where the filter applies, in this layer's coordinates.
+Parameters of `LiquidGlassBackdropFilterLayer`:
+
+- `effect`: `LiquidGlassBackdropEffect`, required. What the layer does to what lies under `clip`.
+- `clip`: `Rect`, required. Where the filter applies, in this layer's coordinates.
 - `blendMode`: `BlendMode`, by default `BlendMode.srcOver`. How the filtered backdrop composites over the backdrop, as [`BackdropFilterLayer.blendMode`](https://api.flutter.dev/flutter/rendering/BackdropFilterLayer/blendMode.html) does.
 
 ### The kinds of effect
+
+Subtypes of `LiquidGlassBackdropEffect`:
 
 - LiquidGlassFilterEffect: A `LiquidGlassBackdropEffect` that filters what lies under its clip and adds nothing over it, as `LiquidGlassBackdropFilter` and `RenderLiquidGlassBackdropFilter` draw it: any image filter (`LiquidGlassFilterEffect.image`), a blur and a color matrix the renderer can draw with a shader of its own (`LiquidGlassFilterEffect.frost`), or a fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
 - LiquidGlassFrostBand: The band of a scroll edge: what lies under it frosted, and a fade over the frost, along the top or the bottom edge of the screen.
 
 Each constructor of these two makes a type of its own, which you meet when you switch over an effect:
 
-- LiquidGlassFrostFilterEffect: A Gaussian blur followed by a color matrix (`LiquidGlassFilterEffect.frost`). Where the frame's composer is installed, the renderer draws it from an unblurred copy at a fraction of the screen's pixels, frosted by a shader as it is drawn, wherever a copy serves and the frost is narrow enough for the shader; otherwise the copy is filtered.
+Subtypes of `LiquidGlassFilterEffect`:
+
 - LiquidGlassImageFilterEffect: A `LiquidGlassFilterEffect` that is any image filter (`LiquidGlassFilterEffect.image`).
+- LiquidGlassFrostFilterEffect: A Gaussian blur followed by a color matrix (`LiquidGlassFilterEffect.frost`). Where the frame's composer is installed, the renderer draws it from an unblurred copy at a fraction of the screen's pixels, frosted by a shader as it is drawn, wherever a copy serves and the frost is narrow enough for the shader; otherwise the copy is filtered.
 - LiquidGlassShaderFilterEffect: A fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
+
+Subtypes of `LiquidGlassFrostBand`:
 
 - LiquidGlassHardFrostBand: The hard `LiquidGlassFrostBand`, a navigation bar's (`LiquidGlassFrostBand.hard`).
 - LiquidGlassSoftFrostBand: The soft `LiquidGlassFrostBand`, which dissolves into what lies under it (`LiquidGlassFrostBand.soft`).

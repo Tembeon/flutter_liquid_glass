@@ -76,7 +76,7 @@ class const _Card(final Photo photo) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 People interrupt animations all the time. They tap twice, close a menu that is still opening, or
 catch a card on its way and throw it back. An `AnimationController` plays from a start to an end. When
@@ -142,6 +142,8 @@ void dispose() {
 }
 ```
 
+The whole demo: [`motion_overview/interrupted.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_overview/interrupted.dart).
+
 A controller runs a progress from 0 to 1 along a curve. Reverse it halfway and the dot that was
 going up is going down in the next frame, at the same speed. Start a new curve from there instead
 and the dot stops dead first, since a curve has no idea how fast its value was moving. You see
@@ -189,6 +191,8 @@ Widget build(BuildContext context) => MotionLayout(
   ],
 );
 ```
+
+The whole demo: [`motion_overview/packing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_overview/packing.dart).
 
 The spring belongs to the change, so the same list can shuffle on a bouncy spring in one place and
 jump inside `withoutAnimation` in another. [Layouts that animate](motion/layout) has the grids and

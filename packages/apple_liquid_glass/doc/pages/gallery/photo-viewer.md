@@ -356,7 +356,7 @@ class const _Album() extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 Give `PhotoGrid` a list of shots, each an image and a name. It goes into a page as it is.
 
@@ -368,7 +368,7 @@ Give `PhotoGrid` a list of shots, each an image and a name. It goes into a page 
 moves along: the grid gives it to the photo the viewer shows now. Turn three pages and close, and the
 page shrinks into the photo you turned to:
 
-`website/demos/lib/demos/blocks/photo_viewer.dart`
+[`blocks/photo_viewer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/photo_viewer.dart)
 
 ```dart
 final _shown = MotionSource(debugLabel: 'the photo shown');
@@ -407,7 +407,7 @@ still while a photo is zoomed, and `zoomDismissShouldBegin` is asked each time o
 
 ### Two values zoom
 
-`website/demos/lib/demos/blocks/photo_viewer.dart`
+[`blocks/photo_viewer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/photo_viewer.dart)
 
 ```dart
 /// A photo two fingers zoom and one finger moves while it is larger than the
@@ -541,7 +541,7 @@ class _ZoomablePhotoState() extends State<ZoomablePhoto> {
 
 ### Pages that let go
 
-`website/demos/lib/demos/blocks/photo_viewer.dart`
+[`blocks/photo_viewer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/photo_viewer.dart)
 
 ```dart
 @override

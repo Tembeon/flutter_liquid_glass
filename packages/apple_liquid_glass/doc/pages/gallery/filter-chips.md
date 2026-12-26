@@ -184,7 +184,7 @@ class const CabinRow(final Cabin cabin, {super.key}) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `Wish` and `Cabin` are the parts to replace. The rest works for any list with ids.
 
@@ -196,7 +196,7 @@ class const CabinRow(final Cabin cabin, {super.key}) extends StatelessWidget {
 is a small `GlassButton`, whose `isSelected` gives it the color of the app and tells a screen reader that
 it is on:
 
-`website/demos/lib/demos/blocks/filter_chips.dart`
+[`blocks/filter_chips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/filter_chips.dart)
 
 ```dart
 Widget _chips() {
@@ -281,7 +281,7 @@ finger on its way to it.
 
 ### One change moves both
 
-`website/demos/lib/demos/blocks/filter_chips.dart`
+[`blocks/filter_chips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/filter_chips.dart)
 
 ```dart
 /// The chips move on this spring, and the rows on the list's own.

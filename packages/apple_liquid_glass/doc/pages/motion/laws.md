@@ -156,9 +156,9 @@ class _SkyDemoState() extends State<SkyDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one iOS control as a plain Dart class, with no widget and no look. You tell it
 that a finger landed, moved or lifted, and when. It tells you where everything is at that moment, and you
@@ -200,7 +200,7 @@ once, in the `State` of the widget it moves.
 **Feed it.** Each event has a method that takes the time of the event and a position. The switch measures
 along its track, so a vertical one hands over the height, with up as on:
 
-`website/demos/lib/demos/laws/sky_switch.dart`
+[`laws/sky_switch.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/sky_switch.dart)
 
 ```dart
 final class SkyInput(final SwitchMotion motion) extends PressInteraction {
@@ -233,7 +233,7 @@ moves the thumb without lifting it.
 
 **Read it.** Select what you draw. A `GlassFrame` takes the place, the size and the lift:
 
-`website/demos/lib/demos/laws/sky_switch.dart`
+[`laws/sky_switch.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/sky_switch.dart)
 
 ```dart
 late final _sun = widget.motion.select((motion) {

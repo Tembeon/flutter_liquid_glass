@@ -78,6 +78,8 @@ Widget build(BuildContext context) => GlassTextField(
 );
 ```
 
+The whole demo: [`edit_menu/selection.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/edit_menu/selection.dart).
+
 A double tap selects a word. A finger then finds two handles to drag, each with the loupe above it;
 a mouse selects by dragging and gets none.
 
@@ -200,6 +202,8 @@ Widget _menu(BuildContext context, EditableTextState field) {
 }
 ```
 
+The whole demo: [`edit_menu/own_menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/edit_menu/own_menu.dart).
+
 You give up more than the look. Only the system's Paste reads the clipboard without asking on iOS,
 and only its menu carries the actions of the system. A menu of your own suits a field nobody pastes
 into, like a page to read.
@@ -232,7 +236,11 @@ static Widget _loupe(BuildContext context, GlassTextLoupeDetails details) =>
     );
 ```
 
+The whole demo: [`edit_menu/own_loupe.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/edit_menu/own_loupe.dart).
+
 A `GlassTextLoupeBuilder` fills the overlay and gets a `GlassTextLoupeDetails`:
+
+Fields of `GlassTextLoupeDetails`:
 
 - `frame`: `MotionSelection<GlassFrame>`. The frames of the loupe's body as `TextLoupeMotion` moves it: a lifted lens, for a body of `GlassRole.lens`, that fades in and out with `GlassFrame.opacity`.
 - `lens`: `MotionSelection<Matrix4>`. The magnification of the caret's line into the body, in the view's coordinates, for a `GlassMagnifier` laid under the loupe's glass: it magnifies what is drawn before it, so the glass goes after it.
@@ -267,7 +275,9 @@ testWidgets('the loupe comes up', (tester) async {
 
 ## Reference
 
-- `editableTextState`: `EditableTextState`. The input whose selection the menu points at.
+Parameters of `GlassEditMenu.editableText`:
+
+- `editableTextState`: `EditableTextState`, required. The input whose selection the menu points at.
 - `buttonItems`: `List<ContextMenuButtonItem>?`. The actions, in order: on iOS Cut, Copy, Paste, Select All, Look Up, Search Web, Share and Live Text as the system's own (over a read-only input Cut, Copy, Paste and Select All, the others by their labels), on Android the first four in the system's words and the others by their labels, and any other with a label as an item of the app's; one without an action is left out, as the system menus show no disabled item.
 
 - GlassEditMenu: The edit menu of a text input, drawn by the platform: UIKit's own, which Flutter shows on iOS (`SystemContextMenu`), so Paste asks nothing and the system's actions come with it, and which the package shows over a read-only input from a responder of its own; on Android the floating text toolbar a `TextView` shows, which names Cut, Copy, Paste and Select All in the system's words; on macOS, Windows and Linux the context menu a secondary click opens where it clicked, GTK's naming its entry's actions in its own words.

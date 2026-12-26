@@ -60,7 +60,7 @@ class _AlbumPageState() extends State<AlbumPage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -103,6 +103,8 @@ GlassNavigationBar get _bar => switch (_picked) {
 };
 ```
 
+The whole demo: [`navigation_bar/titles.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/titles.dart).
+
 A large title is 34 point bold and makes the bar 52 points taller, and both grow with the system's
 text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
@@ -139,6 +141,8 @@ navigationBar: GlassNavigationBar(
   ],
 ),
 ```
+
+The whole demo: [`navigation_bar/push.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/push.dart).
 
 Pages pushed as a `GlassPageRoute` on one navigator share one bar. During a push the pages slide and
 the bar stays: capsules turn into the next page's capsules and an item both pages have keeps its
@@ -226,6 +230,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`navigation_bar/title_menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/title_menu.dart).
+
 `titleMenu` puts a small chevron after the title and opens a menu from both. Use it for what concerns
 the whole document: rename, move, duplicate. When the bar has no room left for the title, the entries
 move to the top of the overflow menu. Under a large title the menu opens once that has folded, from
@@ -277,7 +283,9 @@ navigationBar: GlassNavigationBar(
 ),
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`navigation_bar/title_item.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/title_item.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `titleItem` takes a bar item in place of the title and gives it the room between the sides, at least
 75 points: when that gets short, the items beside it move into a menu first. Pass `title` too, since
@@ -331,6 +339,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`navigation_bar/search.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/search.dart).
+
 `searchField` places a `GlassSearchField` under the title. On scroll the field folds first, then the
 large title. When the field takes focus, the page rises, the field takes the bar's place and a close
 button slides in beside it. The close button and Escape clear the field and end the search. A tap
@@ -380,6 +390,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`navigation_bar/island.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/island.dart).
 
 A `GlassIsland` on the page can turn into a bar item. Give the island an `id` and the bar's namespace
 from `GlassNavigationBar.maybeNamespaceOf`, and give the item a `ValueKey` of the same `id`. In the
@@ -519,6 +531,8 @@ The titles take their color from `foregroundColor`, like the items. A color insi
 `titleTextStyle` or `largeTitleTextStyle` does nothing. For a title in another color than the items,
 color the `Text` you pass.
 
+Fields of `GlassNavigationBarStyle`:
+
 - `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever its page does: its titles, its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
 - `backgroundColor`: `Color?`. A fill behind the bar (UIKit `backgroundColor` of the bar's appearance), which in a `GlassPageScaffold` reaches the top of the page, under the status bar; none by default, as iOS 27's bar shows the content under it through its edge effect.
 - `foregroundColor`: `Color?`. The color of the titles; the label of `GlassTheme.colorsOf` by default.
@@ -565,6 +579,8 @@ GlassNavigationBar.styleFrom(
   metrics: GlassBarMetrics.navigation.copyWith(iconSize: 20, buttonGap: 20),
 )
 ```
+
+Fields of `GlassBarMetrics`:
 
 - `capsuleHeight`: `double`. The height of a capsule; no capsule is narrower.
 - `buttonHeight`: `double`. The height of a button inside its capsule.
@@ -630,6 +646,8 @@ testWidgets('a swipe goes back to the inbox', (tester) async {
 golden of two bars in between.
 
 ## Reference
+
+Parameters of `GlassNavigationBar`:
 
 - `leading`: `List<GlassBarEntry>`, by default `const []`. The capsules at the leading edge; when not empty they replace the back button (UIKit `leftBarButtonItems`).
 - `title`: `Widget?`. The inline title; `largeTitle` when null.

@@ -25,7 +25,9 @@ MediaQuery(
 ),
 ```
 
-`TripScreen` is in a file beside this one.
+The whole demo: [`guide_accessibility/settings.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/settings.dart).
+
+[`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) is in a file beside this one.
 
 ## What you get without asking
 
@@ -85,7 +87,7 @@ class const ReduceTransparency({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 The glass stops bending what lies behind it and blurs it so widely that no shape survives, under a
 face that is nearly flat. This is iOS 27's own look for the setting, so a hint of the color behind
@@ -123,7 +125,7 @@ class const IncreaseContrast({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 Most colors of `GlassColors` have a variant for it, and so does the glass. Secondary text goes from 60
 to 80 percent of its color in light and to 70 in dark. System colors step to darker ones in light and
@@ -159,7 +161,7 @@ class const LargerText({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 Labels, rows, fields and menus grow with the text size setting, and their controls grow around them. iOS gives each text style its own curve over the twelve sizes, and the widgets follow
 it: at the largest one, body text goes from 17 to 53 points. From the first of the five accessibility
@@ -203,7 +205,7 @@ class const ReduceMotion({super.key}) extends StatelessWidget {
 }
 ```
 
-`SideBySide` and `TripScreen` are in a file beside this one.
+[`SideBySide`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L131) and [`TripScreen`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/guide_accessibility/_trip.dart#L10) are in a file beside this one.
 
 What a finger does still answers it. What goes is everything that zooms, stretches or bounces:
 

@@ -160,6 +160,8 @@ Widget build(BuildContext context) => GlassListSection(
 );
 ```
 
+The whole demo: [`swipe_actions/full_swipe.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/swipe_actions/full_swipe.dart).
+
 A `destructive` action on the trailing side sweeps the row away, because your app is about to remove
 it. Take its id out of the section's `ids` inside `withSpring`: the button stretches over the row while the
 rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
@@ -219,6 +221,8 @@ Widget _day(String day) => GlassSwipeActions(
   child: GlassListRow(title: Text(day)),
 );
 ```
+
+The whole demo: [`swipe_actions/confirm.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/swipe_actions/confirm.dart).
 
 True runs the action. False closes the row, and so does an error, which goes to
 `FlutterError.reportError`.
@@ -315,6 +319,8 @@ class _SnoozeRowState() extends State<SnoozeRow> {
 }
 ```
 
+The whole demo: [`swipe_actions/menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/swipe_actions/menu.dart).
+
 The [builder](#make-it-yours) puts a `GlassMenuAnchor` around the stock button, and `confirm` opens it and answers
 once it has closed. In a row with several actions, do that for the one whose `details.action` it is.
 
@@ -336,6 +342,8 @@ Widget build(BuildContext context) => Column(
   ],
 );
 ```
+
+The whole demo: [`swipe_actions/looks.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/swipe_actions/looks.dart).
 
 The buttons of a side share one shape:
 
@@ -557,6 +565,8 @@ class const AlbumCard(
 
 `GlassSwipeActionsStyle` has the colors of the row and its buttons:
 
+Fields of `GlassSwipeActionsStyle`:
+
 - `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home: systemGray5 by default.
 - `revealColor`: `Color?`. What shows behind the open strip: the page's background, as UIKit cuts the card there. A list section sets its page's (systemGroupedBackground, systemBackground in a plain list) where the theme sets none; outside a section it is systemGroupedBackground. A `GlassColorScheme.background` takes the place of both.
 - `backgroundColor`: `Color?`. The fill of an action that does not destroy: systemGray3 by default.
@@ -573,6 +583,8 @@ so set it yourself only where the page has another one.
 
 A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 `GlassSwipeActionDetails`:
+
+Fields of `GlassSwipeActionDetails`:
 
 - `action`: `GlassSwipeAction`. The action to build.
 - `actions`: `List<GlassSwipeAction>`. The actions of `action`'s side, the first outermost, which a look sizes its buttons by.
@@ -662,7 +674,9 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### GlassSwipeActions
 
-- `child`: `Widget`. The row.
+Parameters of `GlassSwipeActions`:
+
+- `child`: `Widget`, required. The row.
 - `trailing`: `List<GlassSwipeAction>`, by default `const []`. The trailing actions, the first at the trailing edge.
 - `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
 - `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.
@@ -673,8 +687,10 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### GlassSwipeAction
 
-- `title`: `String`. What the action is called: its label, after its `icon` when it has one unless `showsTitle` is false, and what accessibility reads.
-- `onPressed`: `VoidCallback`. Called when the action is pressed, performed by a full swipe or by accessibility, once `confirm` answers true where there is one.
+Parameters of `GlassSwipeAction`:
+
+- `title`: `String`, required. What the action is called: its label, after its `icon` when it has one unless `showsTitle` is false, and what accessibility reads.
+- `onPressed`: `VoidCallback`, required. Called when the action is pressed, performed by a full swipe or by accessibility, once `confirm` answers true where there is one.
 - `confirm`: `Future<bool> Function()?`. Asked before the action runs, or null to run it at once.
 - `icon`: `Widget?`. Shown before `title`, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html): the button is then a capsule 12 + 20 + 4 + the title's width + 12 points wide, the icon centered in a 20 point room, as UIKit draws an action with an image and a title.
 - `showsTitle`: `bool`, by default `true`. Whether an action with an `icon` shows its `title` beside it; false draws the icon alone in a capsule 60 points wide, as UIKit draws an action with an image and no title.
@@ -684,8 +700,10 @@ testWidgets('a letter is deleted', (tester) async {
 
 ### RawGlassSwipeActions
 
-- `actionBuilder`: `GlassSwipeActionBuilder`. Builds each action, of either side, at the size the row gives it: the action's whole place, or, for one a full swipe stretches, as wide as it stands at the moment.
-- `child`: `Widget`. The row.
+Parameters of `RawGlassSwipeActions`:
+
+- `actionBuilder`: `GlassSwipeActionBuilder`, required. Builds each action, of either side, at the size the row gives it: the action's whole place, or, for one a full swipe stretches, as wide as it stands at the moment.
+- `child`: `Widget`, required. The row.
 - `trailing`: `List<GlassSwipeAction>`, by default `const []`. The trailing actions, the first at the trailing edge.
 - `leading`: `List<GlassSwipeAction>`, by default `const []`. The leading actions, the first at the leading edge.
 - `trailingFullSwipe`: `bool`, by default `true`. Whether a full swipe performs the first trailing action: a `GlassSwipeAction.destructive` one sweeps the row off, for the app to remove, and any other sends it home.

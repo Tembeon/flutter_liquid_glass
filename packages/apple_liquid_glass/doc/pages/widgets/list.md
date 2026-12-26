@@ -162,7 +162,7 @@ class const IconTile({
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -261,6 +261,8 @@ GlassListRow(
 ),
 ```
 
+The whole demo: [`list/accessories.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/accessories.dart).
+
 - `GlassListAccessory.disclosureIndicator` for a row that opens another page.
 - `GlassListAccessory.checkmark` for the row that is chosen.
 - `GlassListAccessory.detail` for an info button that does something else than the row.
@@ -278,6 +280,8 @@ Accessories take their room first. The title keeps at least its longest word, up
 a custom accessory narrows to leave it that.
 
 `displayed` says when an accessory shows, and `hidden` takes one out while it stays in the list:
+
+Values of `GlassListAccessoryDisplay`:
 
 - `always`: Whether or not the row edits.
 - `whenEditing`: Only while the row edits.
@@ -315,6 +319,8 @@ GlassTextFieldRow(
 ),
 ```
 
+The whole demo: [`list/form.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/form.dart).
+
 `GlassTextFieldRow` lines a [text field](widgets/text-field) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
 the field's. `GlassSwitchRow` is a title with [a switch](widgets/switch#put-it-in-a-list) that it names.
@@ -333,6 +339,10 @@ GlassListSection(
   header: Text(week),
   footer: Text('${runs.length} runs'),
 ```
+
+The whole demo: [`list/layouts.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/layouts.dart).
+
+Values of `GlassListLayout`:
 
 - `insetGrouped`: Rows on a card `GlassListSection.margin` in from the list's sides, with 26 point corners, their text 20 points into it (UIKit `.insetGrouped`).
 - `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
@@ -379,7 +389,9 @@ child: CustomScrollView(
 ),
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`list/library.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/library.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 Rows may have any height. A jump far away, by the End key, the scroll indicator or your own `jumpTo`, builds
 the rows it lands on and none on the way. Where they stand is an estimate from the rows seen so far, which
@@ -427,19 +439,23 @@ Widget _bag(String name, List<String> all) {
 }
 ```
 
+The whole demo: [`list/animate.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/animate.dart).
+
 An id is any object that stays equal for the same row and that no other row has: a database key, or
 the string itself. A change outside `withSpring` jumps to the new rows.
 
 `rowAnimation` picks how a row comes and goes:
 
-- `automatic`: `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`.
-- `fade`: The row fades out, or in, where it stands.
-- `right`: The row slides off to the right edge, or in from it, and fades.
-- `left`: The row slides off to the left edge, or in from it, and fades.
-- `top`: A deleted row slides up one row with the rows below it, which cover it; an inserted one slides down from one row up.
-- `bottom`: A deleted row stays and the rows below slide up over it, or slides up under the row above where none is below it, as the last; an inserted one slides up from one row down.
-- `middle`: The row moves half a row up and fades, or comes from half a row up and fades in.
-- `none`: The row goes or comes at once; the others still move.
+Values of `GlassListRowAnimation`:
+
+- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`.
+- `fade`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.fade)`. The row fades out, or in, where it stands.
+- `right`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.right)`. The row slides off to the right edge, or in from it, and fades.
+- `left`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.left)`. The row slides off to the left edge, or in from it, and fades.
+- `top`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.top)`. A deleted row slides up one row with the rows below it, which cover it; an inserted one slides down from one row up.
+- `bottom`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.bottom)`. A deleted row stays and the rows below slide up over it, or slides up under the row above where none is below it, as the last; an inserted one slides up from one row down.
+- `middle`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.middle)`. The row moves half a row up and fades, or comes from half a row up and fades in.
+- `none`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.none)`. The row goes or comes at once; the others still move.
 
 For a way of your own, give two poses. `GlassListRowAnimation.pose` brings a row in from `insert` and sends
 it into `remove`, and the rows around it make room as ever:
@@ -461,6 +477,8 @@ Widget _boats() => GlassListSection(
   ],
 );
 ```
+
+The whole demo: [`list/poses.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/poses.dart).
 
 `stagger` is the time between two rows that come in together, and `appears` has the rows a list starts with
 come in too. An offset across goes with the reading direction, and under Reduce Motion a row fades in its
@@ -532,6 +550,8 @@ Widget build(BuildContext context) {
 }
 ```
 
+The whole demo: [`list/outline.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/outline.dart).
+
 Your app keeps what is open and leaves the rows under a closed one out of `ids`. In `withSpring` they
 slide out from under their parent and back. `expanded` turns the chevron of
 `GlassListAccessory.outlineDisclosure`, a 44 point button that a screen reader reads as Expand or
@@ -581,6 +601,8 @@ static final _style = GlassListSection.styleFrom(
     onPrimaryAction: (places) => debugPrint('open ${places.single}'),
 ```
 
+The whole demo: [`list/context_menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/context_menu.dart).
+
 The held row lifts off the page as a copy. Today that copy leaves the card behind and is plain text
 over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
 section: its `builder` puts the color under the stock row.
@@ -604,6 +626,8 @@ void _showTrail(BuildContext context) => showGlassSheet<void>(
     child: ListView(
       controller: GlassSheet.scrollControllerOf(context),
 ```
+
+The whole demo: [`list/in_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/list/in_sheet.dart).
 
 In a sheet that floats, `GlassListBackground` is clear and the cards let the glass through. Both turn
 solid as the sheet reaches the edges of the screen. Give the scroll view
@@ -783,6 +807,8 @@ GlassScope(
 Colors inside the text styles are ignored: `foregroundColor` and `secondaryColor` have them, for every
 state.
 
+Fields of `GlassListStyle`:
+
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. The fill of a section's card; `GlassColors.secondarySystemGroupedBackground` by default, and a shade of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
 - `overlayColor`: `WidgetStateProperty<Color?>?`. The fill of a pressed row; `GlassColors.systemGray4`, the grouped cell's highlighted color, by default.
 - `separatorColor`: `WidgetStateProperty<Color?>?`. The separators between rows; `GlassColors.separator` by default.
@@ -812,6 +838,8 @@ state.
 content, which is the fill of a press, a selection or a pointer and the focus ring, and gets a
 `GlassListRowBodyDetails`:
 
+Fields of `GlassListRowBodyDetails`:
+
 - `states`: `Set<WidgetState>`. The row's states now.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states, to repaint on without a rebuild.
 - `highlight`: `ValueListenable<double>`. How far the row's press shows, 0 to 1, moving on its own clock.
@@ -833,6 +861,8 @@ yourself: `GlassListRowMark.chevron`, `GlassListRowMark.checkmark`, `GlassListRo
 
 `RawGlassListRow` has the touch, the keys, the wait before the fill and its fade, and draws nothing.
 Its `GlassListRowBuilder` gets a `GlassListRowDetails`:
+
+Fields of `GlassListRowDetails`:
 
 - `states`: `Set<WidgetState>`. The states the part is in.
 - `highlight`: `ValueListenable<double>`. How strongly the row shows highlighted, 0 to 1, with the measured timing of `ListRowHighlightMotion`: a builder hands it to what paints the row's fill (`GlassHighlightPaint.pressed`), which follows it without a build.
@@ -875,7 +905,9 @@ testWidgets('the stove opens', (tester) async {
 
 ### GlassListSection
 
-- `children`: `List<Widget>`. The rows on the card.
+Parameters of `GlassListSection`:
+
+- `children`: `List<Widget>`, required. The rows on the card.
 - `ids`: `List<Object>?`. The identity of each row, in the order of `children`, which lets the rows animate as they come, go and move, and reorder (see `GlassSliverListSection.ids`); null for rows known by their place.
 - `rowAnimation`: `GlassListRowAnimation`, by default `GlassListRowAnimation.automatic`. How rows animate as they come, go and move, with `ids`.
 - `outlineLevelOf`: `int? Function(Object id)?`. The outline level of the row of an id, with `ids`; see `GlassSliverListSection.outlineLevelOf`.
@@ -891,20 +923,15 @@ testWidgets('the stove opens', (tester) async {
 
 It has the header, the footer, the layout and the rest of `GlassListSection`, and builds its rows:
 
-- `itemBuilder`: `IndexedWidgetBuilder`. Builds the row at an index, usually a `GlassListRow`.
-- `itemCount`: `int`. The number of rows.
+Parameters of `GlassSliverListSection`:
+
+- `itemBuilder`: `IndexedWidgetBuilder`, required. Builds the row at an index, usually a `GlassListRow`.
+- `itemCount`: `int`, required. The number of rows.
 - `ids`: `List<Object>?`. What identifies each row across changes of the rows, or null to identify them by position, which animates nothing.
-- `rowAnimation`: `GlassListRowAnimation`, by default `GlassListRowAnimation.automatic`. How a deleted row leaves and an inserted one arrives when `ids` change inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row moves on UIKit's table spring (critically damped, 0.3) whatever spring the change came with. With `GlassListRowAnimation.automatic` the rows an outline row opens or closes move on the 0.25 of its chevron.
-- `outlineLevelOf`: `int? Function(Object id)?`. The outline level of the row of an id, as a UIKit section snapshot holds its hierarchy: 0 for a top row, one more for each level down, -1 for a row that heads the section without being a level of it (a `GlassListRow.header`), null for a row that takes no part in the outline. Needs `ids`.
-- `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a row dragged by its reorder control is dropped somewhere else, with the index it had and the index it takes once moved; null for rows that do not reorder.
-- `drag`: `GlassListDrag<Object>?`. Lets the rows be picked up, by a hold or with a mouse, and dropped into this section and into others; null for rows that stay in their section.
-- `header`: `Widget?`. The label above the card; see `GlassListSection.header`.
-- `footer`: `Widget?`. The label below the card; see `GlassListSection.footer`.
-- `showsSeparators`: `bool`, by default `true`. Whether the rows draw the separators between them.
-- `layout`: `GlassListLayout`, by default `GlassListLayout.insetGrouped`. How the section lays out its card and rows.
-- `style`: `GlassListStyle?`. The look of the section and its rows, over the theme's.
 
 ### GlassListRow
+
+Parameters of `GlassListRow`:
 
 - `title`: `Widget?`. The primary text, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
 - `subtitle`: `Widget?`. The secondary line below `title`.
@@ -929,9 +956,11 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 
 ### GlassSwitchRow
 
-- `title`: `Widget`. What the switch turns on, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
-- `value`: `bool`. Whether the switch is on.
-- `onChanged`: `ValueChanged<bool>?`. Called with the new value when the user turns the switch; null disables the row.
+Parameters of `GlassSwitchRow`:
+
+- `title`: `Widget`, required. What the switch turns on, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
+- `value`: `bool`, required. Whether the switch is on.
+- `onChanged`: `ValueChanged<bool>?`, required. Called with the new value when the user turns the switch; null disables the row.
 - `subtitle`: `Widget?`. A second line below `title`, or null for none.
 - `leading`: `Widget?`. A symbol before the title, or null for none.
 - `showsSeparator`: `bool?`. Whether the row draws its separator, or null for its section's rule.
@@ -942,21 +971,27 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 
 ### GlassTextFieldRow
 
-- `field`: `Widget`. The text field, usually a `GlassTextField`.
+Parameters of `GlassTextFieldRow`:
+
+- `field`: `Widget`, required. The text field, usually a `GlassTextField`.
 - `leading`: `Widget?`. A symbol before the field.
 - `showsSeparator`: `bool?`. Whether the row draws its separator, or null for its section's rule.
 - `style`: `GlassListStyle?`. The row's look over its section's.
 
 ### GlassListContextMenu
 
-- `menuBuilder`: `List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)`. The entries of the menu over the ids of the rows a held row acts on.
-- `child`: `Widget`. The rows, usually in one or more list sections.
+Parameters of `GlassListContextMenu`:
+
+- `menuBuilder`: `List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)`, required. The entries of the menu over the ids of the rows a held row acts on.
+- `child`: `Widget`, required. The rows, usually in one or more list sections.
 - `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with a tapped row's id, out of editing, for a row without an `onPressed` of its own; null for rows a tap leaves alone.
 - `style`: `GlassMenuStyle?`. The look of the rows' menus, over the theme's.
 
 ### RawGlassListRow
 
-- `builder`: `GlassListRowBuilder`. Builds the row's look.
+Parameters of `RawGlassListRow`:
+
+- `builder`: `GlassListRowBuilder`, required. Builds the row's look.
 - `onPressed`: `VoidCallback?`. Called when the row is pressed; null, with `onLongPress` null too, makes the row inert.
 - `onLongPress`: `VoidCallback?`. Called when a finger holds the row for 0.5 s without moving more than 10 points.
 - `enabled`: `bool`, by default `true`. Whether the row and its info button take presses.

@@ -153,9 +153,13 @@ void _showPlaces() => unawaited(
 );
 ```
 
-- `fitted`: A detent as tall as the sheet's content (SwiftUI `presentationSizing(.fitted)`), up to the maximum.
-- `medium`: UIKit's medium detent: 0.56 of the maximum in a container taller than 568 points, else 0.63.
-- `large`: UIKit's large detent: the whole maximum.
+The whole demo: [`sheet/detents.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/detents.dart).
+
+Values of `GlassSheetDetent`:
+
+- `fitted`: `GlassSheetDetent`. A detent as tall as the sheet's content (SwiftUI `presentationSizing(.fitted)`), up to the maximum.
+- `medium`: `GlassSheetDetent`. UIKit's medium detent: 0.56 of the maximum in a container taller than 568 points, else 0.63.
+- `large`: `GlassSheetDetent`. UIKit's large detent: the whole maximum.
 
 Or make one: `GlassSheetDetent.height` takes points and `GlassSheetDetent.fraction` a share of the
 room, from 0 to 1. Every height is measured from the safe area at the bottom, so a sheet of 300
@@ -164,6 +168,8 @@ points shows 300 points of content on any phone.
 A detent of 100 points or less is a capsule. It floats 28 points from the sides and the bottom, and
 the toolbar of a `GlassPageScaffold` in it moves to its middle, as the search field above does. Content
 of your own can follow the change through `GlassSheet.maybeCapsuleOf`:
+
+Fields of `GlassSheetCapsule`:
 
 - `share`: `double`. How far the sheet has become its capsule, from 0 (a sheet) to 1.
 - `height`: `double`. The height of the capsule the sheet heads to, or 0 before the sheet is laid out.
@@ -190,6 +196,8 @@ Widget build(BuildContext context) => Align(
 );
 ```
 
+The whole demo: [`sheet/fitted.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/fitted.dart).
+
 Give it content with a height of its own, such as a `Column` with `MainAxisSize.min`. A list takes all
 the room it is offered, so a fitted sheet around one stands at full height.
 
@@ -207,6 +215,8 @@ final list = GlassSheetDetent.custom(
   identifier: 'remaining',
 );
 ```
+
+Fields of `GlassSheetDetentContext`:
 
 - `maximum`: `double`. The largest value a detent can have: the container's height less its top and bottom safe areas, as UIKit's `maximumDetentValue`.
 - `container`: `Size`. The size of the container the sheet is laid out in.
@@ -275,6 +285,8 @@ Widget build(BuildContext context) => Align(
 );
 ```
 
+The whole demo: [`sheet/scroll.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/scroll.dart).
+
 To scroll at half height without growing, as a map app's list does, pass `scrollingExpandsSheet:
 false`. The band at the top still drags the sheet.
 
@@ -309,6 +321,8 @@ void _show(Hut hut) {
   );
 }
 ```
+
+The whole demo: [`sheet/live_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/live_page.dart).
 
 Touches above the sheet go to the page. A drag that starts on the page and crosses the sheet's top
 edge picks the sheet up. Over a map that would pull the sheet along with every long pan, so pass
@@ -428,6 +442,8 @@ void _addStop(BuildContext context) => showGlassSheet<void>(
 );
 ```
 
+The whole demo: [`sheet/navigation.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/navigation.dart).
+
 The inner navigator changes three things:
 
 - `Navigator.of(context).pop()` in one of its pages pops that page. To close the whole sheet, pop with
@@ -467,6 +483,8 @@ Future<void> _askToDiscard(BuildContext context) async {
   Navigator.of(context, rootNavigator: true).pop();
 }
 ```
+
+The whole demo: [`sheet/guard.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/guard.dart).
 
 To guard only some of the time, leave the sheet dismissible and put a `PopScope` in its content. While
 `canPop` is false the sheet resists the drag the same way, and Android's back is held too:
@@ -511,6 +529,8 @@ Widget build(BuildContext context) => Align(
 );
 ```
 
+The whole demo: [`sheet/form.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/form.dart).
+
 `GlassSheetSizing.form` goes by the longer side of the screen, whatever the size of the window: 540 x 620
 points on a screen up to 1024 points long, 620 x 700 from 1590 points, and 580 x 660 in between, as on
 the 11 and 13 inch iPads. `GlassSheetStyle.formSize` sets your own. The
@@ -550,6 +570,10 @@ void _showLayers() => unawaited(
 );
 ```
 
+The whole demo: [`sheet/side.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/side.dart).
+
+Values of `GlassSheetPlacement`:
+
 - `automatic`: The system's choice: the middle.
 - `leading`: 25 points in from the window's leading side.
 - `center`: In the middle of the window.
@@ -584,6 +608,8 @@ Widget build(BuildContext context) => Align(
   ),
 );
 ```
+
+The whole demo: [`sheet/zoom_button.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/zoom_button.dart).
 
 A button of a navigation bar or a toolbar takes the source as its `zoomSource` and needs no
 `GlassZoomSource`.
@@ -657,7 +683,7 @@ class const Album({super.key}) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 Clip the card outside its `GlassZoomSource`, as this demo does. The zoom stretches the source's child
 over the growing sheet, and corners cut inside it would stretch along.
@@ -875,6 +901,8 @@ PresentationRoute<void> _ticketRoute() => PresentationRoute(
 To change one sheet, pass a `GlassSheetStyle` as its `style`. What you leave out comes from the theme's
 sheet style, then from iOS.
 
+Fields of `GlassSheetStyle`:
+
 - `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another, and of a `GlassPageScaffold` in it that sets no color of its own; `GlassColorScheme.background` of the theme, else `GlassColors.systemBackground`, at the elevated level by default: white in light and 0x1C1C1E in dark.
 - `dimmingColor`: `Color?`. What the sheet dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `dragHandleColor`: `Color?`. The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30 percent in dark, tertiaryLabel's color, by default.
@@ -906,12 +934,16 @@ yours to draw over the stock look, or leave them out to replace it.
 
 The background builder gets these, and the resolved `style`:
 
+Fields of `RawGlassSheetBackgroundDetails`:
+
 - `frame`: `ValueListenable<GlassFrame>`. The outline of the glass in this frame: the top corners' radius and the bottom corners' of the moment, as the sheet rounds and squares them on its way between floating and docked.
 - `fill`: `ValueListenable<double>`. How far the sheet has turned from glass to its docked fill: 0 while it floats on glass, 1 once it docks opaque at its largest detent, between as it grows into the dock.
 - `stance`: `SheetStance`. Where the sheet stands in its window: hanging from the bottom edge, floating clear of the edges, as a form sheet's card, or covering the window.
 
 `frame` and `fill` change in every frame of a drag, and the builder doesn't run for them. Listen to
 them: the painter above passes both to `repaint`. The handle's builder runs again as the detent changes:
+
+Fields of `RawGlassSheetDragHandleDetails`:
 
 - `shown`: `bool`. Whether the sheet was asked for a drag handle (`showDragHandle`).
 - `detent`: `GlassSheetDetent`. The detent the sheet rests at or heads to.
@@ -926,6 +958,8 @@ const GlassSheetStyle(
   ),
 )
 ```
+
+Fields of `GlassSheetMotionStyle`:
 
 - `spring`: `Spring?`. The spring the sheet comes in, leaves and moves between its detents on, and its fill turns between glass and opaque on.
 - `flingSpring`: `Spring?`. The spring a release at `flingVelocity` or faster settles on.
@@ -983,27 +1017,29 @@ taps the dimmed page.
 
 ## Reference
 
-- `context`: `BuildContext`
-- `builder`: `WidgetBuilder`
-- `detents`: `List<GlassSheetDetent>`, by default `const [GlassSheetDetent.large]`
-- `initialDetent`: `GlassSheetDetent?`
-- `largestUndimmedDetent`: `GlassSheetDetent?`
-- `showDragHandle`: `bool`, by default `false`
-- `isDismissible`: `bool`, by default `true`
-- `scrollingExpandsSheet`: `bool`, by default `true`
-- `pageDragsMoveSheet`: `bool`, by default `true`
-- `scalesOnTouch`: `bool`, by default `true`
-- `style`: `GlassSheetStyle?`
-- `semanticLabel`: `String?`
-- `onDetentChanged`: `ValueChanged<GlassSheetDetent>?`
-- `controller`: `GlassSheetController?`
-- `onDismissAttempt`: `VoidCallback?`
-- `onDismissed`: `VoidCallback?`
-- `routeSettings`: `RouteSettings?`
-- `sizing`: `GlassSheetSizing`, by default `GlassSheetSizing.page`
-- `placement`: `GlassSheetPlacement`, by default `GlassSheetPlacement.automatic`
-- `level`: `PresentationLevel`, by default `PresentationLevel.window`
-- `source`: `MotionSource?`
+Parameters of `showGlassSheet`:
+
+- `context`: `BuildContext`, required. The `context` needs a [`Navigator`](https://api.flutter.dev/flutter/widgets/Navigator-class.html) above it, as any `WidgetsApp` gives.
+- `builder`: `WidgetBuilder`, required. `builder` builds the content.
+- `detents`: `List<GlassSheetDetent>`, by default `const [GlassSheetDetent.large]`. `detents` lists the heights it rests at, such as `GlassSheetDetent.medium` and `GlassSheetDetent.large`.
+- `initialDetent`: `GlassSheetDetent?`. The sheet rests at one of its `detents`, the first or `initialDetent` to begin with.
+- `largestUndimmedDetent`: `GlassSheetDetent?`. Detents at or below `largestUndimmedDetent` leave the page undimmed and touchable.
+- `showDragHandle`: `bool`, by default `false`. `showDragHandle` adds the handle, and `isDismissible` false keeps the sheet up until the app closes it.
+- `isDismissible`: `bool`, by default `true`. `showDragHandle` adds the handle, and `isDismissible` false keeps the sheet up until the app closes it.
+- `scrollingExpandsSheet`: `bool`, by default `true`. A drag on the content's main scrollable, the one that hands its drags to the sheet, moves the sheet first while the content is at its top, and expands it toward its largest detent when `scrollingExpandsSheet`.
+- `pageDragsMoveSheet`: `bool`, by default `true`. Where the page is live, a drag on it picks the sheet up as the finger crosses its top edge, unless `pageDragsMoveSheet` is false, as over a map that goes on following the finger.
+- `scalesOnTouch`: `bool`, by default `true`. `scalesOnTouch` false keeps it its size and shape under a finger, as some apps' sheets are, Maps' among them.
+- `style`: `GlassSheetStyle?`. `style` sets the sheet's look over the theme's: the fill, the drag handle, the text, the corners, a form sheet's size and the springs, or builders that draw the background and the handle (`GlassSheetStyle`).
+- `semanticLabel`: `String?`. Screen readers hear the sheet as a dialog named by `semanticLabel`, and find the dimming as `GlassLocalizations.sheetDismissLabel` when a tap on it dismisses.
+- `onDetentChanged`: `ValueChanged<GlassSheetDetent>?`. `onDetentChanged` hears the detents the user picks.
+- `controller`: `GlassSheetController?`. A `GlassSheetController` passed as `controller` reads and sets the detent from outside the sheet.
+- `onDismissAttempt`: `VoidCallback?`. With `isDismissible` false a drag down and a tap on the dimming leave it up and call `onDismissAttempt`, and Escape and a screen reader's dismiss are not offered; a `PopScope` in it that vetoes calls `onDismissAttempt` too.
+- `onDismissed`: `VoidCallback?`. `onDismissed` runs once the sheet has gone, however it closed, as SwiftUI's `sheet(onDismiss:)` and the completion of UIKit's dismissal do.
+- `routeSettings`: `RouteSettings?`. `routeSettings` names the sheet's route, as `showDialog`'s does, so an app can tell it from an alert on the same navigator.
+- `sizing`: `GlassSheetSizing`, by default `GlassSheetSizing.page`. With `sizing` set to `GlassSheetSizing.form`, on a tablet in a window regular in width and height the sheet is UIKit's form sheet instead: a glass card centered in the window with corners of 32, 580 x 660 on the 11 and 13 inch iPads (540 x 620 on a screen up to 1024 points long, 620 x 700 past 1590), that slides up from below the window on the sheet's spring as the page dims, and rises to keep its center at half the keyboard's top.
+- `placement`: `GlassSheetPlacement`, by default `GlassSheetPlacement.automatic`. `placement` stands that column in the middle, the default, or 25 points in from the window's leading or trailing side, and does nothing for any other sheet.
+- `level`: `PresentationLevel`, by default `PresentationLevel.window`. With `level` at its default the sheet covers the whole app, bars and tabs included.
+- `source`: `MotionSource?`. With a `source`, shown by a `GlassZoomSource`, the sheet zooms out of it as UIKit's sheet with the zoom transition does (`preferredTransition = .zoom`): its container grows from the source's frame to the sheet's at its detent, its content drawn at its size scaled to fit the container from its top leading corner, its corners turning from the source's to the sheet's, and the source's look, stretched over the container, crossfades into it; dismissed, it zooms back into the source wherever the source has moved, the source hidden meanwhile.
 
 - GlassSheet: What a sheet's content can do with its sheet.
 - GlassSheetBackground: A glass sheet's background, the default one and a part a `GlassSheetStyle.backgroundBuilder` may keep: liquid glass in the outline of `GlassSheetBackgroundDetails.frame` while the sheet floats, and the background color as it docks, faded in by `GlassSheetBackgroundDetails.fill`.

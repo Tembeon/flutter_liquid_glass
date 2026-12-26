@@ -415,7 +415,7 @@ text.
 keyboard still composes is underlined in whatever style its line has, so Japanese in a title stays as large as the
 title:
 
-`website/demos/lib/demos/safe_area_bar/note.dart`
+[`safe_area_bar/note.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/note.dart)
 
 ```dart
 /// What a line of a note is, by the mark it starts with.
@@ -539,7 +539,7 @@ The popover points at the at sign with `GlassAnchor.text`, so it stands still wh
 `takesFocus: false` leaves the keyboard up. While it shows, the arrows, Return and Escape go to it and not into the
 text. A name that Escape sent away stays away until the next at sign:
 
-`website/demos/lib/demos/safe_area_bar/note.dart`
+[`safe_area_bar/note.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/note.dart)
 
 ```dart
 final _found = ValueNotifier((names: <String>[], picked: 0));
@@ -626,7 +626,7 @@ While a keyboard composes, Return is the keyboard's: it takes the word it offers
 `GlassKeyboardBar.panel` lowers the keyboard and stands in its place. The bar doesn't move, and the text keeps its
 caret, so a style lands on the line that has it:
 
-`website/demos/lib/demos/safe_area_bar/note.dart`
+[`safe_area_bar/note.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/note.dart)
 
 ```dart
 @override
@@ -681,7 +681,7 @@ Widget build(BuildContext context) => GlassPageScaffold(
 `UndoHistoryController` tells whether there is something to undo. The button listens to it alone, so a letter typed
 builds a button and not the page:
 
-`website/demos/lib/demos/safe_area_bar/note.dart`
+[`safe_area_bar/note.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/note.dart)
 
 ```dart
 class const _FormatBar({

@@ -26,6 +26,8 @@ Widget build(BuildContext context) => GlassScope(
 );
 ```
 
+The whole demo: [`scope/settings.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/scope/settings.dart).
+
 Every component looks up the tree for three things: what the reader's settings are, what the app's
 theme is, and who draws the glass. A `GlassScope` answers all three. The app above changes itself by
 building its scope with other values.
@@ -192,6 +194,8 @@ GlassScope(
 )
 ```
 
+Values of `GlassBarColumnBehavior`:
+
 - `automatic`: The system decides; on the Duo the column shows.
 - `disabled`: No column: the status bar goes back to the top, and the safe area with it.
 
@@ -236,7 +240,9 @@ abstract final class SavePreviews {
 
 ### GlassScope
 
-- `child`: `Widget`. The subtree the traits, theme and renderer apply to.
+Parameters of `GlassScope`:
+
+- `child`: `Widget`, required. The subtree the traits, theme and renderer apply to.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls below.
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The traits the app sets over the platform's, such as a dark appearance: a `GlassTraitsOverride` over the whole app.
 - `renderer`: `GlassRenderer`, by default `const AdaptiveGlassRenderer()`. The renderer that draws the glass below.
@@ -245,6 +251,8 @@ abstract final class SavePreviews {
 - `keyboardReader`: `GlassKeyboardReader?`. Reads the software keyboard in place of the platform's; null reads UIKit's notifications, and its frames where it lets the keyboard be followed, on iOS.
 
 ### GlassApp
+
+Parameters of `GlassApp`:
 
 - `home`: `Widget?`. The first page, or null for an app that starts from `routes`, `onGenerateRoute` or `builder`.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The accent, the text and the look of the widgets (`GlassScope.theme`).

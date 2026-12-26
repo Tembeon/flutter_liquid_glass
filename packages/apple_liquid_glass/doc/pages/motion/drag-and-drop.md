@@ -186,6 +186,8 @@ Widget _folder(String name) => MotionDropTarget<String>(
 );
 ```
 
+The whole demo: [`motion_drag/folders.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_drag/folders.dart).
+
 What is dropped on a target flies into it and is gone there. A target has no items, so
 `MotionDrop.index` is 0. The rows close up as your list changes, here without a `withSpring`. Around the
 `setState` in `onDrop`, one slides them.
@@ -237,6 +239,8 @@ Widget _pot() => MotionDragLayout<String>(
 );
 ```
 
+The whole demo: [`motion_drag/tray.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_drag/tray.dart).
+
 - A copy goes only where there isn't one already, since a list has each thing once.
 - With both operations, `{MotionDragOperation.move, MotionDragOperation.copy}`, a drag moves, and copies while
   Option (Control outside of Apple's platforms) is held at the lift. `MotionDrop.operation` says which it was,
@@ -278,7 +282,9 @@ Widget _grid() => MotionDragLayout<Photo>(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`motion_drag/albums.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_drag/albums.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `onSpringLoad` may push a page, show a sheet or switch a tab. The drag outlives the widget it started from:
 when the row or its page leaves the tree, the hand keeps what it looked like last. Leave `onDrop` out for
@@ -386,6 +392,8 @@ MotionDropTarget<Message>(
 )
 ```
 
+Values of `MotionDropPhase`:
+
 - `idle`: Nothing is carried that the place would take.
 - `offered`: Something the place would take is carried, elsewhere.
 - `over`: It is held over the place, which takes it on release.
@@ -456,6 +464,8 @@ The names of the actions come from `GlassLocalizations.moveToLabel`, `GlassLocal
 `GlassLocalizations.moveUpLabel` and `GlassLocalizations.moveDownLabel`. What is said comes from `pickedUpLabel`,
 `movedToLabel`, `copiedToLabel`, `positionLabel` and `putBackLabel` there, or from your own `MotionDragLook.tell`:
 
+Values of `MotionDragNews`:
+
 - `lifted`: The things were picked up.
 - `over`: They are held over a place, or over another gap of one.
 - `dropped`: They were dropped there.
@@ -496,8 +506,10 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### SliverMotionDragList
 
-- `items`: `List<T>`. The things of the list, in order.
-- `itemBuilder`: `Widget Function(BuildContext context, T item)`. Builds the row of a thing: also of one that is carried here from elsewhere and that `items` does not have.
+Parameters of `SliverMotionDragList`:
+
+- `items`: `List<T>`, required. The things of the list, in order.
+- `itemBuilder`: `Widget Function(BuildContext context, T item)`, required. Builds the row of a thing: also of one that is carried here from elsewhere and that `items` does not have.
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a list that gives and takes nothing.
 - `label`: `String?`. Its name, such as "Done": a screen reader offers "Move to Done" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
@@ -513,7 +525,9 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### GlassListDrag
 
-- `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped on the list; null for one that gives and takes nothing.
+Parameters of `GlassListDrag`:
+
+- `onDrop`: `ValueChanged<MotionDrop<T>>?`, required. Called when something is dropped on the list; null for one that gives and takes nothing.
 - `label`: `String?`. The list's name, such as "Today": a screen reader offers "Move to Today" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether the list takes these things; it takes every `T` when null.
 - `carries`: `List<T> Function(T item)?`. Everything that is carried when a row is picked up, such as all that is selected if it is among them; the row alone when null. Those of this list are dropped in the order it has them.
@@ -522,9 +536,11 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### MotionDragLayout
 
-- `items`: `List<T>`. The things of the layout, in order.
-- `itemBuilder`: `Widget Function(BuildContext context, T item)`. Builds the child of a thing: also of one that is carried here from elsewhere and that `items` does not have.
-- `layoutBuilder`: `MotionLayoutBuilder`. Lays the children out.
+Parameters of `MotionDragLayout`:
+
+- `items`: `List<T>`, required. The things of the layout, in order.
+- `itemBuilder`: `Widget Function(BuildContext context, T item)`, required. Builds the child of a thing: also of one that is carried here from elsewhere and that `items` does not have.
+- `layoutBuilder`: `MotionLayoutBuilder`, required. Lays the children out.
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a layout that gives and takes nothing.
 - `label`: `String?`. Its name, such as "Favorites": a screen reader offers "Move to Favorites" on everything that can be dropped here. Null offers nothing.
 - `accepts`: `bool Function(List<T> items)?`. Whether it takes these things; it takes all of its type when null.
@@ -537,8 +553,10 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### MotionDragSource
 
-- `item`: `T`. What is carried, as places receive it.
-- `child`: `Widget`. What is picked up.
+Parameters of `MotionDragSource`:
+
+- `item`: `T`, required. What is carried, as places receive it.
+- `child`: `Widget`, required. What is picked up.
 - `carries`: `ValueGetter<List<T>>?`. Everything that is carried when `item` is picked up, such as all that is selected; `item` alone when null.
 - `operations`: `Set<MotionDragOperation>`, by default `const {.move}`. What a drag may do; the first is what it does by itself.
 - `previewBuilder`: `WidgetBuilder?`. Draws what the hand has instead of `child`, which turns into it as it is lifted.
@@ -546,6 +564,8 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `enabled`: `bool`, by default `true`. Whether it can be picked up.
 
 ### MotionDropTarget
+
+Parameters of `MotionDropTarget`:
 
 - `child`: `Widget`, by default `const SizedBox.shrink()`. The place.
 - `onDrop`: `ValueChanged<MotionDrop<T>>?`. Called when something is dropped here; null for a place that only opens (`onSpringLoad`).
@@ -558,23 +578,31 @@ arrives through one of those, and its drop can change the same list that `onDrop
 
 ### MotionSpringLoading
 
-- `child`: `Widget`. The controls that open.
+Parameters of `MotionSpringLoading`:
+
+- `child`: `Widget`, required. The controls that open.
 - `accepts`: `bool Function(List<T> items)?`. Whether they open for these things; they do for all of the type when null.
 - `enabled`: `bool`, by default `true`. Whether they open at all.
 
 ### GlassTabDrop
 
-- `onDrop`: `ValueChanged<MotionDrop<T>>`. Called when something is dropped on the tab.
+Parameters of `GlassTabDrop`:
+
+- `onDrop`: `ValueChanged<MotionDrop<T>>`, required. Called when something is dropped on the tab.
 - `accepts`: `bool Function(List<T> items)?`. Whether the tab takes these things; it takes every `T` when null.
 - `label`: `String?`. The name a screen reader offers the tab by, as in "Move to Favorites"; the tab's own by default.
 
 ### MotionDrop
+
+Fields of `MotionDrop`:
 
 - `items`: `List<T>`. The things dropped, in the order they were carried in.
 - `index`: `int`. Where they go among the items of a list or a layout, counted without `items` themselves: take them out of the list first, then insert them here. Zero on a `MotionDropTarget`, which has no items.
 - `operation`: `MotionDragOperation`. Whether they move or are copied.
 
 ### MotionDragRows
+
+Fields of `MotionDragRows`:
 
 - `ids`: `List<Object>`. Every row in the order it shows, the gap of what is held over the list among them: the ids of a `SliverMotionList`. What a drag carries without a picture of it, as most of a long selection, stays in its place until it is dropped.
 - `motion`: `LayoutMotion`. The motion the rows are to be laid out by.
@@ -585,6 +613,8 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `parted`: `ValueListenable<bool>`. Whether a drag parts the rows, until they lie edge to edge again: when a card under them shows, for the gap, and what a row that slides has left or not come to yet, is a part of it. The sliver ends where the last row is drawn to end.
 
 ### MotionCarried
+
+Fields of `MotionCarried`:
 
 - `lift`: `ValueListenable<double>`. How far it is lifted: 0 where it lay, 1 in the hand, and back to 0 as it lands.
 - `count`: `int`. How many things are carried, on the one on top; 1 on those under it.

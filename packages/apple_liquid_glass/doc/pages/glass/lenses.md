@@ -34,6 +34,8 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`lenses/reading_glass.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/reading_glass.dart).
+
 A lens is a glass body with two states. At rest it is an opaque platter, like the white thumb of a
 switch. Lifted, it is clear glass that bends what lies under it. `GlassFrame.lift` takes it from one
 to the other: 0 rests, 1 is lifted, and a spring may run past either end. Only the loupe has no rest:
@@ -77,8 +79,12 @@ Widget _sample(String name, GlassLens lens, Size size) => Column(
 );
 ```
 
+The whole demo: [`lenses/kinds.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/kinds.dart).
+
 Give a surface `role: GlassRole.lens` and a `GlassLens`. Each one is measured from the control it is
 named after:
+
+Values of `GlassLensKind`:
 
 - `selection`: The selection lens UIKit lifts out of a held tab bar or segmented control: lifted, it bends what lies under it, pulls in its surroundings and parts colors at its rim.
 - `switchThumb`: A held switch's thumb: its glass bends and frosts what lies under it strongly as it starts to lift and is clear once lifted, pulling in its surroundings as a selection does.
@@ -147,7 +153,9 @@ Widget build(BuildContext context) => SizedBox(
 );
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`lenses/film_strip.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/film_strip.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 `RawGlassSelector` owns the part that is hard to get right: where the lens is, how it lifts, stretches
 and lands, and which item it picked. You bring the items and the glass. A strip of photos, a row of
@@ -196,6 +204,8 @@ Widget build(BuildContext context) => InputRegion(
   ),
 );
 ```
+
+The whole demo: [`lenses/loupe.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/lenses/loupe.dart).
 
 `GlassLoupe` lays a loupe over a chart, a map or a photo. `at` is the spot, in the content's own coordinates,
 and `open` goes from 0 to 1 as it grows out of the spot. Both are listenables, so nothing is built while a
@@ -271,9 +281,11 @@ and a weak inner shadow falls in from above:
 
 ### GlassLoupe
 
-- `at`: `ValueListenable<Offset>`. The spot it enlarges, in `child`'s coordinates.
-- `open`: `ValueListenable<double>`. How far it is open: 0 gone, 1 open.
-- `child`: `Widget`. The content the spot is in.
+Parameters of `GlassLoupe`:
+
+- `at`: `ValueListenable<Offset>`, required. The spot it enlarges, in `child`'s coordinates.
+- `open`: `ValueListenable<double>`, required. How far it is open: 0 gone, 1 open.
+- `child`: `Widget`, required. The content the spot is in.
 - `zoom`: `double`, by default `1.8`. How many times larger it shows the spot.
 - `size`: `Size`, by default `TextLoupeMotion.size`. The size of the open loupe.
 - `lift`: `double`, by default `TextLoupeMotion.lift`. How far above the spot the middle of the open loupe stands; 0 lays it over the spot, as a reading glass.
@@ -281,11 +293,15 @@ and a weak inner shadow falls in from above:
 
 ### GlassMagnifier
 
-- `frame`: `MotionSelection<GlassFrame>`. The frames of the body.
-- `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the page goes where it shows in the magnifier.
+Parameters of `GlassMagnifier`:
+
+- `frame`: `MotionSelection<GlassFrame>`, required. The frames of the body.
+- `lens`: `MotionSelection<Matrix4>`, required. The magnification, in the coordinates of the view: a point of the page goes where it shows in the magnifier.
 - `origin`: `Offset`, by default `Offset.zero`. Where the box `frame`'s frames are laid out in lies in the view, which `lens` counts.
 
 ### GlassMagnifierDetails
+
+Fields of `GlassMagnifierDetails`:
 
 - `frame`: `MotionSelection<GlassFrame>`. The frames of the body the magnifier fills.
 - `lens`: `MotionSelection<Matrix4>`. The magnification, in the coordinates of the view: a point of the screen goes where it shows in the magnifier.

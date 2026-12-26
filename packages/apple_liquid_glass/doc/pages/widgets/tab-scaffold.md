@@ -49,7 +49,7 @@ class const PhotosApp({super.key}) extends StatelessWidget {
 }
 ```
 
-`PhotoGrid` is in a file beside this one.
+[`PhotoGrid`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/_photos.dart#L7) is in a file beside this one.
 
 ## Use it
 
@@ -79,6 +79,8 @@ GestureDetector(
     GlassPage<void>(child: AlbumView(album, _photos[album]!)),
   ),
 ```
+
+The whole demo: [`tab_scaffold/stack.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/stack.dart).
 
 Every tab is a stack of pages. `GlassTabStack.of` finds the one your widget is on:
 
@@ -157,7 +159,9 @@ GlassTab(
 ),
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`tab_scaffold/list_detail.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/list_detail.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 Give a tab a `detailPlaceholderBuilder` and it is a list with a detail. Where there is room, its
 first page stands in a column and the pages it opens stand beside it. The placeholder fills that
@@ -216,6 +220,8 @@ GlassTabScaffold(
 over it. Over the content it dims what it covers, and a tap there hides it. The rest are sizes and
 what a hand may do:
 
+Fields of `GlassTabLayout`:
+
 - `placement`: `GlassTabPlacement`. Where the tabs go.
 - `sidebarBeside`: `bool`. Whether the sidebar stands beside the content and shows by itself, where `placement` is `GlassTabPlacement.sidebar`.
 - `sidebarHides`: `bool`. Whether the sidebar hides into its button.
@@ -229,6 +235,8 @@ what a hand may do:
 - `listWidth`: `GlassWidthRange`. A list's widths beside its pages.
 
 `GlassTabLayout.placement` is one of:
+
+Values of `GlassTabPlacement`:
 
 - `bottom`: A tab bar floating over the bottom of the content, each tab one stack or a list beside its pages, as on an iPhone.
 - `sidebar`: A tab sidebar, which folds into a rail of icons and hides into its button alone, as its `GlassTabLayout` allows, as on an iPad.
@@ -264,6 +272,8 @@ layout: const GlassTabLayoutPolicy.desktop(
   railWidth: 76,
 ),
 ```
+
+The whole demo: [`tab_scaffold/sidebar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/sidebar.dart).
 
 The sidebar's edge follows the hand between the minimum and the maximum of
 `GlassTabLayout.sidebarWidth`. 50 points past the minimum it folds into a rail of icons. Where the
@@ -302,7 +312,11 @@ layout: const GlassTabLayoutPolicy.desktop(
 ),
 ```
 
+The whole demo: [`tab_scaffold/panel.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/panel.dart).
+
 `GlassTabSidebarPanel` says what the sidebar stands on:
+
+Values of `GlassTabSidebarPanel`:
 
 - `glass`: Glass to the window's edges, one with the button it morphs from, as UIKit draws its sidebar.
 - `flush`: Part of the window: an opaque fill (`GlassTabSidebarStyle.backgroundColor`) and a hairline on the content's side, no glass.
@@ -339,6 +353,8 @@ sidebarRowBuilder: (context, row) {
 },
 ```
 
+The whole demo: [`tab_scaffold/custom_rows.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/custom_rows.dart).
+
 - `sidebarHeader` stands above the rows, `sidebarFooter` at the bottom.
 - `GlassTab.atSidebarEnd` moves a tab's row down there too, above the footer: an account, an archive.
 - `sidebarTopBackground` fills the band beside the sidebar's button. On a desktop, put the area that
@@ -362,6 +378,8 @@ GlassTabScaffold(
 )
 ```
 
+Fields of `GlassTabSidebarStyle`:
+
 - `backgroundColor`: `Color?`. What the sidebar's panel is filled with: the opaque fill of a `GlassTabSidebarPanel.flush` panel, the scaffold's background by default, and a tint over a glass one, which the button's glass crosses into as it morphs into the sidebar, none by default.
 - `separatorColor`: `Color?`. The hairline a `GlassTabSidebarPanel.flush` panel draws on the content's side; `GlassColors.separator` by default.
 - `indicatorColor`: `Color?`. The pill of the selected row; the accent by default.
@@ -376,6 +394,8 @@ GlassTabScaffold(
 
 `sidebarRowBuilder` draws the rows your way. The sidebar still makes each row one button, with its
 keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDetails`:
+
+Fields of `GlassTabSidebarRowDetails`:
 
 - `destination`: `GlassTabDestination`. The tab the row shows; on the action's row, the action's icon with its semantic label for a title.
 - `index`: `int?`. The tab's position in `GlassTabSidebar.destinations`, or null on the action's row.
@@ -466,7 +486,9 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 
 ## Reference
 
-- `tabs`: `List<GlassTab>`. The tabs, two to five on a compact width.
+Parameters of `GlassTabScaffold`:
+
+- `tabs`: `List<GlassTab>`, required. The tabs, two to five on a compact width.
 - `controller`: `GlassTabController?`. The selected tab and the pages on each tab, or null for the scaffold's own.
 - `restorationId`: `String?`. Restores the selected tab of the scaffold's own `controller` under this id, as a `CupertinoTabScaffold` restores its own, and the state each tab's root page keeps, by the tab's id, so a reorder of the tabs keeps it. Null restores nothing.
 - `search`: `GlassTabBarSearch?`. The bar's search tab, or null for a bar without one; a scaffold has a search or an `action`, not both.
@@ -491,10 +513,12 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 
 ### GlassTab
 
-- `id`: `String`. What tells the tab apart: its selection, its pages, its list, what restoration brings back and the saved layout go by it, as UIKit's `UITab.identifier`. The ids of a scaffold's tabs differ.
-- `icon`: `Widget`. The tab's glyph, 24 points by default.
-- `label`: `Widget`. The tab's title.
-- `builder`: `WidgetBuilder`. Builds the tab's root page, the first time the tab is selected and again with each new widget the app gives the scaffold.
+Parameters of `GlassTab`:
+
+- `id`: `String`, required. What tells the tab apart: its selection, its pages, its list, what restoration brings back and the saved layout go by it, as UIKit's `UITab.identifier`. The ids of a scaffold's tabs differ.
+- `icon`: `Widget`, required. The tab's glyph, 24 points by default.
+- `label`: `Widget`, required. The tab's title.
+- `builder`: `WidgetBuilder`, required. Builds the tab's root page, the first time the tab is selected and again with each new widget the app gives the scaffold.
 - `detailPlaceholderBuilder`: `WidgetBuilder?`. Builds what the detail column shows while nothing is pushed on the root, or null for a tab that is one stack at every width.
 - `showsListButton`: `bool`, by default `true`. Whether the list column beside the pages has its button, the split view's sidebar button, which hides and shows it (`GlassSplitView.showsSidebarButton`).
 - `onReselected`: `VoidCallback?`. Called when the user selects the tab already selected, from its bar or its sidebar row, as an app scrolls the tab's page to its top; null pops the tab's stack to its root page, as UIKit does.
@@ -510,6 +534,8 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 
 ### GlassTabController
 
+Fields of `GlassTabController`:
+
 - `selectedTab`: `String?`. The id of the selected tab, or null for the scaffold's first enabled tab.
 - `sidebarShown`: `bool?`. Whether the tab sidebar shows, as a sidebar or as `sidebarRail` has it, or null for what the layout shows by itself: the rail, the sidebar where it stands beside the content, its button alone where the sidebar would cover the content.
 - `sidebarWidth`: `double?`. The width a hand gave the tab sidebar, or null for the layout's preferred width (`GlassTabLayout.sidebarWidth`).
@@ -518,9 +544,11 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 
 ### GlassTabSidebar
 
-- `destinations`: `List<GlassTabDestination>`. The tabs, each a row.
-- `selectedIndex`: `int?`. The position of the selected tab in `destinations`, or null for none.
-- `onDestinationSelected`: `ValueChanged<int>?`. Called with the position of the tab a row selects, the selected one too; null disables the rows.
+Parameters of `GlassTabSidebar`:
+
+- `destinations`: `List<GlassTabDestination>`, required. The tabs, each a row.
+- `selectedIndex`: `int?`, required. The position of the selected tab in `destinations`, or null for none.
+- `onDestinationSelected`: `ValueChanged<int>?`, required. Called with the position of the tab a row selects, the selected one too; null disables the rows.
 - `quietSelection`: `bool`, by default `false`. Whether the selected row is a gray pill with its content in its own colors rather than a tint pill with content that reads on the tint.
 - `style`: `GlassTabSidebarStyle?`. The look of the rows, over the theme's `GlassTabSidebarStyle` and the defaults; the sidebar lays its rows out by its row height and padding.
 - `rowBuilder`: `GlassTabSidebarRowBuilder?`. Builds each row, the action's too, in place of a `GlassTabSidebarRow`; null for that row.

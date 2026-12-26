@@ -26,6 +26,8 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`renderers/side_by_side.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderers/side_by_side.dart).
+
 No component in this package draws glass itself. A button describes a body, its shape, its tint and
 how far a finger has lifted it, and hands that to the renderer above it. Change the renderer and
 every button, bar, menu and sheet below it is drawn another way. Their size, their touch and their
@@ -118,9 +120,13 @@ ValueListenableBuilder<LiquidGlassSupport>(
 )
 ```
 
-- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
+Subtypes of `LiquidGlassSupport`:
+
 - LiquidGlassPendingSupport: The `LiquidGlassSupport` before full glass has loaded (`LiquidGlassSupport.pending`).
+- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
 - LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
+
+Values of `LiquidGlassDeviceClass`:
 
 - `capable`: Vulkan, Metal on a Mac or an Apple GPU from the A13, or OpenGL ES on a desktop.
 - `gles`: Impeller's OpenGL ES fallback on an Android device without a usable Vulkan driver. Full glass costs more frame time there than on Vulkan, and such devices usually have little to spare.
@@ -175,6 +181,8 @@ Widget build(BuildContext context) => GlassRendererScope(
 );
 ```
 
+The whole demo: [`renderers/choice.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderers/choice.dart).
+
 `GlassRendererScope` changes the renderer for one part of the tree. Use it where one place draws too
 much glass for its worth, such as a grid of cards that scrolls, and leave the bars above it liquid.
 A sheet or a menu shown from that part uses its renderer too.
@@ -182,8 +190,10 @@ A sheet or a menu shown from that part uses its renderer too.
 `GlassRendererScope.of` gives you the renderer at a place. With no scope at all it is the flat one,
 which is why a control tested by itself draws flat.
 
-- `renderer`: `GlassRenderer`. The renderer of the glass below.
-- `child`: `Widget`. The widget below this widget in the tree.
+Parameters of `GlassRendererScope`:
+
+- `renderer`: `GlassRenderer`, required. The renderer of the glass below.
+- `child`: `Widget`, required. The widget below this widget in the tree.
 
 ## What each one leaves out
 
@@ -210,6 +220,8 @@ To draw glass your own way, extend `GlassRenderer`:
 it has no glass to draw.
 
 ## Reference
+
+Parameters of `AdaptiveGlassRenderer`:
 
 - `capable`: `GlassRenderer`, by default `const LiquidGlassRenderer()`. The renderer for a GPU that draws full glass well.
 - `fallback`: `GlassRenderer`, by default `const FakeGlassRenderer()`. The renderer for any other device.

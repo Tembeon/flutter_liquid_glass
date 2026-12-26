@@ -175,6 +175,8 @@ LiquidGlassShapeFrame _frameAt(double value) {
 }
 ```
 
+The whole demo: [`live/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/live/timer.dart).
+
 Two things follow from the box staying where it is:
 
 - **Touches** land where the glass was laid out. The closed timer opens on a tap anywhere in the open
@@ -218,9 +220,13 @@ void _write() {
 }
 ```
 
+The whole demo: [`live/lens.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/live/lens.dart).
+
 *Live glass on the page: A selection lens over large type, with a slider for its lift*
 
 At 0 the lens rests. As it lifts, its edge starts to bend what lies under it and to pull in its surroundings.
+
+Fields of `LiquidGlassLayerFrame`:
 
 - `settings`: `LiquidGlassSettings`. The layer's glass this frame.
 - `field`: `LiquidGlassField?`. The distance field of the one body the layer's shapes form, as `LiquidGlassLayer.field`.
@@ -249,6 +255,8 @@ child: TweenAnimationBuilder(
   child: const ToolRow(),
 ),
 ```
+
+The whole demo: [`live/materialize.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/live/materialize.dart).
 
 It works above a layer, between a layer and its shapes, and around one shape. Nested ones multiply:
 0.5 inside 0.4 shows 0.2. It has no duration of its own, so animate the number. A frame's own `LiquidGlassShapeFrame.visibility` multiplies in too.
@@ -288,20 +296,26 @@ itself is cheapest on a layer by itself. In a blend group it can't be, see
 
 ### `LiquidGlass.live`
 
-- `frame`: `ValueListenable<LiquidGlassShapeFrame>`. The frames of a live shape.
-- `child`: `Widget`. What the glass lies behind.
+Parameters of `LiquidGlass.live`:
+
+- `frame`: `ValueListenable<LiquidGlassShapeFrame>`, required. The frames of a live shape.
+- `child`: `Widget`, required. What the glass lies behind.
 - `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How the child is clipped to the shape.
 
 ### `LiquidGlassLayer.live`
 
-- `frame`: `ValueListenable<LiquidGlassLayerFrame>`. The frames of a live layer.
-- `child`: `Widget`. The layer's content, among it the `LiquidGlass` shapes it draws.
+Parameters of `LiquidGlassLayer.live`:
+
+- `frame`: `ValueListenable<LiquidGlassLayerFrame>`, required. The frames of a live layer.
+- `child`: `Widget`, required. The layer's content, among it the `LiquidGlass` shapes it draws.
 - `backdrop`: `LiquidGlassBackdrop`, by default `const LiquidGlassBackdrop.read()`. Where the glass takes what it shows through: what lies under the layer, or a solid color, which skips the read where it is opaque. Fake glass reads what lies under it either way.
 
 ### `LiquidGlassVisibility`
 
-- `visibility`: `double`. Visibility multiplier applied to descendant glass materials.
-- `child`: `Widget`. Subtree containing glass shapes.
+Parameters of `LiquidGlassVisibility`:
+
+- `visibility`: `double`, required. Visibility multiplier applied to descendant glass materials.
+- `child`: `Widget`, required. Subtree containing glass shapes.
 
 - LiquidGlassLayerFrame: One frame of a live `LiquidGlassLayer`: its glass, where its shapes form one body that body's field, and the blur over all it draws. A lifted lens writes its lift here every frame.
 - LiquidGlassShapeFrame: One frame of a live `LiquidGlass`: its geometry, what is the shape's own (its tint and how far it has materialized), and its glow. Its look is its layer's.

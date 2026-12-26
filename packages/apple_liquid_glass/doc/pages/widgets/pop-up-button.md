@@ -93,6 +93,8 @@ GlassListRow(
 ),
 ```
 
+The whole demo: [`pop_up_button/in_list.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/pop_up_button/in_list.dart).
+
 ## Group the options
 
 Options can stand in a `GlassMenuSection` or behind a `GlassSubmenu`. The button finds the chosen one
@@ -126,6 +128,8 @@ Widget build(BuildContext context) => GlassPopUpButton<Unit>(
 );
 ```
 
+The whole demo: [`pop_up_button/groups.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/pop_up_button/groups.dart).
+
 Ordinary `GlassMenuItem` rows may stand among them, for something like "Add a unit". They run their
 own `onPressed` and leave the value alone.
 
@@ -149,6 +153,10 @@ _popUp(
   ),
 ),
 ```
+
+The whole demo: [`pop_up_button/buttons.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/pop_up_button/buttons.dart).
+
+Fields of `GlassPopUpButtonDetails`:
 
 - `onPressed`: `VoidCallback?`. Opens the menu, or null while the button is disabled.
 - `label`: `Widget`. The chosen value's title with the pop-up chevrons.
@@ -183,9 +191,11 @@ testWidgets('watering can be set to daily', (tester) async {
 
 ## Reference
 
-- `value`: `T`. The chosen value; the option that holds it shows on the button.
-- `menuChildren`: `List<GlassMenuEntry>`. The menu's entries, among them `GlassPopUpItem`s of `T`.
-- `onChanged`: `ValueChanged<T>?`. Called with the value of an option chosen from the menu; null disables the button.
+Parameters of `GlassPopUpButton`:
+
+- `value`: `T`, required. The chosen value; the option that holds it shows on the button.
+- `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries, among them `GlassPopUpItem`s of `T`.
+- `onChanged`: `ValueChanged<T>?`, required. Called with the value of an option chosen from the menu; null disables the button.
 - `builder`: `GlassPopUpButtonBuilder?`. Builds the button around its label, or null for a `GlassButton`.
 - `style`: `GlassMenuStyle?`. The look of the menu this button opens, over the theme's `GlassMenuStyle`.
 - `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. The order of the menu's entries when opening upward or downward.
@@ -198,8 +208,10 @@ testWidgets('watering can be set to daily', (tester) async {
 
 ### GlassPopUpItem
 
-- `value`: `T`. What the row stands for.
-- `title`: `String`. The row's title; on a pop-up button, also the button's label while `value` is chosen.
+Parameters of `GlassPopUpItem`:
+
+- `value`: `T`, required. What the row stands for.
+- `title`: `String`, required. The row's title; on a pop-up button, also the button's label while `value` is chosen.
 - `subtitle`: `String?`. A second line under the title in the secondary color.
 - `icon`: `Widget?`. The leading glyph, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html), if any; drawn at the menu's icon size in the row's text color unless it sets its own.
 - `enabled`: `bool`, by default `true`. Whether the row can be chosen.

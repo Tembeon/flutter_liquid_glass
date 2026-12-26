@@ -153,6 +153,8 @@ Always where full glass can't: on Skia, on the web, and in an app without Flutte
 frame or two in which the shaders load, unless you
 [load them first](renderer/overview). Beyond that the theme decides:
 
+Values of `LiquidGlassFallback`:
+
 - `whereWeak`: Fake glass also on GPUs that draw full glass slowly: OpenGL ES on Android and Apple GPUs before the A13 (`LiquidGlassDeviceClass`). The default.
 - `whereUnavailable`: Full glass wherever it draws, slow GPUs included: an app that wants the whole effect on every device that can show it.
 - `always`: Fake glass everywhere: an app's choice for cost, such as low power.

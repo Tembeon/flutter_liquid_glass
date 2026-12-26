@@ -26,6 +26,8 @@ static const _kinds = <(String, LiquidGlassSettings)>[
 ];
 ```
 
+The whole demo: [`renderer_settings/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_settings/basic.dart).
+
 `LiquidGlassLayer.settings` takes a `LiquidGlassSettings`. Leave it out and you get iOS 27 regular
 glass.
 
@@ -99,6 +101,8 @@ Widget build(BuildContext context) => GestureDetector(
 );
 ```
 
+The whole demo: [`renderer_settings/lift.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_settings/lift.dart).
+
 *Live glass on the page: A lens over ruled paper with a choice of two kinds, its lift and its width*
 
 - `LiquidGlassSettings.ios27Lens` keeps the colors of the page. At rest it does nothing to the page
@@ -164,7 +168,9 @@ across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 
 
 ### LiquidGlassSettings.custom
 
-- `colorModel`: `LiquidGlassColorModel`. The face and rim of the glass, and its blur where `blur` is null.
+Parameters of `LiquidGlassSettings.custom`:
+
+- `colorModel`: `LiquidGlassColorModel`, required. The face and rim of the glass, and its blur where `blur` is null.
 - `refractionHeight`: `double`, by default `20`. Width of the refracting bevel in logical pixels, measured inward from the silhouette.
 - `refractionAmount`: `double`, by default `60`. How far inside the silhouette, in logical pixels, the outermost pixel of the glass samples the backdrop.
 - `refractionFitsShape`: `bool`, by default `true`. Whether small shapes shrink the bevel to fit.
@@ -174,6 +180,8 @@ across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 
 
 ### LiquidGlassSettings.ios27Regular
 
+Parameters of `LiquidGlassSettings.ios27Regular`:
+
 - `castsShadow`: `bool`, by default `true`. Whether every shape casts the shadow iOS 27 casts under regular glass: a faint contact shadow up to 64 points on the shorter side, the full one from 160. Clear glass casts none.
 
 `LiquidGlassSettings.ios27Clear` takes no parameters. The three lenses take `lift` and the loupe
@@ -181,12 +189,18 @@ across takes a sigma of 4.5 with the slider at 0, 6.9 in the middle and 18.7 at 
 
 ### Fields of the iOS kinds
 
+Fields of `LiquidGlassIos27Settings`:
+
 - `clear`: `bool`. Whether this is `Glass.clear`.
 - `castsShadow`: `bool`. Whether every shape casts the shadow iOS 27 casts under regular glass: a faint contact shadow up to 64 points on the shorter side, the full one from 160. Clear glass casts none.
+
+Fields of `LiquidGlassIos27LensSettings`:
 
 - `lift`: `double`. How far the lens is lifted, from 0 at rest to 1, drawn past either end as that end.
 - `small`: `bool`. Whether the lens is a switch's or a slider's thumb.
 - `pulls`: `bool`. Whether the lens pulls in its surroundings as it lifts.
+
+Fields of `LiquidGlassIos27LoupeSettings`:
 
 - `open`: `double`. How far the loupe is open, from 0 closed to 1, drawn past either end as that end.
 

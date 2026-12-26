@@ -14,7 +14,7 @@ A brand often has a shape of its own: a cut corner, a leaf, a shard of its logo.
 two pairs of corners cut, drawn once as a path. The mark is six of them around a hexagon. When they lie
 in its heart the glass is one body, and what looks like a drawn logo is only where they stopped.
 
-`website/demos/lib/demos/moves/brand_blossom.dart`
+[`moves/brand_blossom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/moves/brand_blossom.dart)
 
 ```dart
 /// The one shape of the brand, a gem with its corners cut, that points away
@@ -88,7 +88,7 @@ withSpring(
 Fusing needs real liquid glass. On fake or flat glass the petals overlap in the heart as separate
 bodies, and the menu works the same.
 
-`website/demos/lib/demos/moves/brand_blossom.dart`
+[`moves/brand_blossom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/moves/brand_blossom.dart)
 
 ```dart
 import 'dart:math' as math;

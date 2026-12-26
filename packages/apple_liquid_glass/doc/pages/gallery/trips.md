@@ -378,7 +378,7 @@ class _PlanState() extends State<Plan> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its pictures: `Photo` holds this site's, so give each `Trip` an
 `AssetImage` of your own. Open `TripsPage` as a page of an app that has a `GlassScope` above its
@@ -392,7 +392,7 @@ A `GlassSplitView` stands the shelves beside the cards. A pointer or a finger dr
 the line between them, inside the `GlassWidthRange`. Each column is a `GlassPageScaffold` with a bar
 of its own:
 
-`website/demos/lib/demos/apps/trips.dart`
+[`apps/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/trips.dart)
 
 ```dart
 @override
@@ -441,7 +441,7 @@ In a compact window the two columns become one stack of pages, the cards on top 
 a back button. Once the user is back at the shelves, a tap on one has to bring the cards up again,
 so `_choose` ends with `show`. Side by side that call does nothing:
 
-`website/demos/lib/demos/apps/trips.dart`
+[`apps/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/trips.dart)
 
 ```dart
 void _choose(Shelf shelf) {
@@ -455,7 +455,7 @@ void _choose(Shelf shelf) {
 Each card is a `GlassZoomSource`, and the route gets the same `MotionSource`. The page is pushed on
 the root navigator, above the split view, so it grows out of the card over the whole window:
 
-`website/demos/lib/demos/apps/trips.dart`
+[`apps/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/trips.dart)
 
 ```dart
 void _open(Trip trip) => unawaited(
@@ -480,7 +480,7 @@ corners on the way.
 The cards stand in a `Wrap` inside a `MotionLayout`. `_choose` calls `setState` inside `withSpring`, so
 every card that stays springs to its new place:
 
-`website/demos/lib/demos/apps/trips.dart`
+[`apps/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/trips.dart)
 
 ```dart
 Widget _cards() => Padding(
@@ -514,7 +514,7 @@ There is no inspector widget in the package. This one is a glass panel in a `Sta
 `_inspector` goes from 0 to 1. The panel and the photo both read it, so the photo makes room while
 the panel comes in:
 
-`website/demos/lib/demos/apps/trips.dart`
+[`apps/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/trips.dart)
 
 ```dart
 final _inspector = MotionValue<double>(0);

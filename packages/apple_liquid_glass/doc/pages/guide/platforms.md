@@ -116,7 +116,7 @@ class const _TitleBarRoom({required final Widget child})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The widgets are the same everywhere: an iOS switch on Windows is still an iOS switch, with the same
 springs. What differs is which glass the GPU can draw, what the system tells the app about its

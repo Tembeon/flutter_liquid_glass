@@ -186,6 +186,8 @@ const large = GlassAccessibilitySetting(
 );
 ```
 
+Fields of `GlassAccessibilitySetting`:
+
 - `name`: `String`. What a test calls the setting, such as `AX5` or `Bold Text`.
 - `textScale`: `double`. The scale of text: the body text's size at this setting over its size at Large, the default; 1 is Large.
 - `direction`: `TextDirection`. The reading direction.
@@ -259,6 +261,8 @@ testWidgets('the garden fits its smallest window', (tester) async {
   expect(find.byType(BedsPage), findsOneWidget);
 });
 ```
+
+Fields of `GlassTestWindow`:
 
 - `name`: `String`. What a test calls the window, such as `iPhone portrait`.
 - `size`: `Size`. The window's size, in points.

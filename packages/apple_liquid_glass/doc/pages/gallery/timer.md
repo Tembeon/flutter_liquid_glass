@@ -422,7 +422,7 @@ class const SandPainter(final MotionValue<double> left) extends CustomPainter {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its picture: `Photo` holds this site's, so give the `Image` in
 `TimerPage` a photo of your own. Open `TimerPage` as a page of an app that has a `GlassScope` and a
@@ -436,7 +436,7 @@ draws flat, and without the toaster the toast at the end throws.
 `GlassSurface.outline` takes a border, `GlassPathBorder` makes one of any path, and a path may have a
 hole. Two ovals and `PathFillType.evenOdd` make a ring:
 
-`website/demos/lib/demos/apps/timer.dart`
+[`apps/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/timer.dart)
 
 ```dart
 static Path ring(Size size) => Path()
@@ -453,7 +453,7 @@ keep it static or at the top level: a closure made in `build` is a new outline o
 `_left` holds the seconds that are left. Dialing springs it to a number, Start animates it to zero
 at the pace of a clock, and Pause sets the target to where it stands:
 
-`website/demos/lib/demos/apps/timer.dart`
+[`apps/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/timer.dart)
 
 ```dart
 void _dial(int minutes) {
@@ -504,7 +504,7 @@ A `DragInteraction` reports how far the finger went. The knob adds that to where
 the angle, so the finger may start anywhere on the dial. The step from the last angle is kept under
 half a turn either way, so the knob does not jump from 59 back to 1 at the top:
 
-`website/demos/lib/demos/apps/timer.dart`
+[`apps/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/timer.dart)
 
 ```dart
 final _held = MotionValue<double>(0);
@@ -553,7 +553,7 @@ differ. In a `GlassContainer` a rebuild is enough: the glass flows from one layo
 is an island with an `id` too, so it shrinks into the round pause button, and the stop button parts
 from it.
 
-`website/demos/lib/demos/apps/timer.dart`
+[`apps/timer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/timer.dart)
 
 ```dart
 Widget _islands() => SizedBox(

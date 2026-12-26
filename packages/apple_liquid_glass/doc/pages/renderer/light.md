@@ -188,6 +188,8 @@ const swatches = [
 ];
 ```
 
+The whole demo: [`renderer_light/shadows.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_light/shadows.dart).
+
 The shadow is cut out behind the glass. You don't see it through the glass, which would turn the face
 gray, and it stays outside every other shape of the layer too. A shadow you paint yourself with a
 `DecoratedBox` under the glass shows through it.
@@ -233,12 +235,16 @@ size, has no public form.
 
 ### `LiquidGlassGlow`
 
+Parameters of `LiquidGlassGlow`:
+
 - `center`: `Offset`, by default `Offset.zero`. The center of the spot.
 - `sigma`: `double`, by default `0`. The standard deviation of the spot's falloff.
 - `gain`: `double`, by default `0`. How much the spot brightens its center: there the channels are multiplied by `1 + gain`.
 - `wash`: `double`, by default `0`. How much every color channel rises, in `[0, 1]` units.
 
 ### `LiquidGlassShadow`
+
+Parameters of `LiquidGlassShadow`:
 
 - `color`: `Color`, by default `const Color(0xFF000000)`. The color of the shadow.
 - `offset`: `Offset`, by default `Offset.zero`. How far the shadow lies from the body that casts it.
@@ -247,8 +253,10 @@ size, has no public form.
 
 ### `LiquidGlassSilhouette`
 
-- LiquidGlassPathSilhouette: The `LiquidGlassSilhouette` a path fills (`LiquidGlassSilhouette.path`).
+Subtypes of `LiquidGlassSilhouette`:
+
 - LiquidGlassShapeSilhouette: The `LiquidGlassSilhouette` of a shape filling a rect (`LiquidGlassSilhouette.shape`).
+- LiquidGlassPathSilhouette: The `LiquidGlassSilhouette` a path fills (`LiquidGlassSilhouette.path`).
 
 - LiquidGlassGlow: The glow a finger raises on one glass shape, for `LiquidGlassShapeFrame.glow`, in the shape's own space: the body the frame draws, from its top left corner, so it moves and scales with the body.
 - LiquidGlassPathSilhouette: The `LiquidGlassSilhouette` a path fills (`LiquidGlassSilhouette.path`).

@@ -100,6 +100,8 @@ Widget build(BuildContext context) => GlassDatePicker(
 );
 ```
 
+The whole demo: [`date_picker/calendar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/calendar.dart).
+
 The calendar has the same size for every month, so nothing below it moves. Months turn with the
 arrows or a swipe. The title opens wheels for the month and the year, and `onChanged` runs when one
 rests: the picked day moves to that month, to its last day if the month is shorter.
@@ -118,6 +120,8 @@ Widget build(BuildContext context) => GlassTimePicker(
   minuteInterval: 5,
 );
 ```
+
+The whole demo: [`date_picker/time.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/time.dart).
 
 Turn the hour past 11 and the day period changes with it. Hours and minutes repeat, the day period
 doesn't.
@@ -140,6 +144,8 @@ Widget build(BuildContext context) => GlassCountDownPicker(
   minuteInterval: 5,
 );
 ```
+
+The whole demo: [`date_picker/count_down.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/count_down.dart).
 
 `GlassCountDownPicker` runs up to 23 hours and the last step of the minutes. Zero is never picked: a
 wheel that stops at 0:00 turns on to one `minuteInterval`. A value outside that range shows as the
@@ -166,6 +172,8 @@ Widget build(BuildContext context) => GlassMonthYearPicker(
 );
 ```
 
+The whole demo: [`date_picker/month_year.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/month_year.dart).
+
 The wheels show every month of every year from 1 to 9999. One outside the bounds can be turned to:
 `onChanged` gets the nearest month inside them, and the wheels roll back to it.
 
@@ -185,6 +193,8 @@ Widget build(BuildContext context) => GlassDatePicker(
   selectableDayPredicate: (day) => _sails.contains(day.weekday),
 );
 ```
+
+The whole demo: [`date_picker/bounds.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/bounds.dart).
 
 - Both bounds are moments with a time. A day is offered if any moment of it is.
 - No picker of a day or a time reports a moment outside the bounds. With a minimum of 9:00 on the 10th
@@ -267,6 +277,8 @@ final class const DutchGlass() extends DefaultGlassLocalizations {
 }
 ```
 
+The whole demo: [`date_picker/localized.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/localized.dart).
+
 Hand the class to the app through a delegate. [Localization](guide/localization#add-a-language) shows
 how to write one:
 
@@ -326,6 +338,8 @@ Widget build(BuildContext context) => GlassDatePicker(
 );
 ```
 
+The whole demo: [`date_picker/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/style.dart).
+
 - `accentColor` colors today, the title's chevron, the title while its wheels are open, and an open
   label. It is the theme's accent unless you set it.
 - `labelColor` colors the other days, the title, the arrows, the labels and the units of a duration. It
@@ -335,6 +349,8 @@ Widget build(BuildContext context) => GlassDatePicker(
 
 A style in the theme reaches every date picker below it, and a style on the widget goes over that, field
 by field.
+
+Fields of `GlassDatePickerStyle`:
 
 - `accentColor`: `Color?`. The accent: the text of an open label, the month title's chevron, today's number and, when today is the chosen day, its disc, with the number on it in the color that reads on it (`GlassThemeData.primaryContrastingColor`); the theme's primary color, then systemBlue, by default.
 - `backgroundColor`: `Color?`. The tint of the glass a compact picker opens its calendar or its wheels on, or null for untinted glass, the default.
@@ -406,7 +422,11 @@ Widget build(BuildContext context) => GlassDatePicker(
 );
 ```
 
+The whole demo: [`date_picker/day_builder.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/day_builder.dart).
+
 The builder gets a `GlassDatePickerDayDetails`:
+
+Fields of `GlassDatePickerDayDetails`:
 
 - `date`: `DateTime`. The day, at midnight.
 - `size`: `Size`. The day's cell: as wide as a seventh of the grid, as tall as its week's row.
@@ -583,6 +603,8 @@ Widget build(BuildContext context) => GlassCompactDatePicker(
 );
 ```
 
+The whole demo: [`date_picker/label.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/date_picker/label.dart).
+
 An arrow's `pointsRight` is already mirrored for right to left, so draw what it says. The title's
 `chevronAngle` moves every frame while the wheels open: hand it to something that listens, such as a
 `ValueListenableBuilder` around a `Transform`. `monthYearBuilder` may show any month, since the calendar
@@ -635,8 +657,10 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassCompactDatePicker
 
-- `value`: `DateTime`. The picked moment.
-- `onChanged`: `ValueChanged<DateTime>?`. Called with the new moment when the user picks one; null disables the picker.
+Parameters of `GlassCompactDatePicker`:
+
+- `value`: `DateTime`, required. The picked moment.
+- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the new moment when the user picks one; null disables the picker.
 - `mode`: `GlassDatePickerMode`, by default `GlassDatePickerMode.date`. What the picker picks.
 - `style`: `GlassDatePickerStyle?`. The colors, over the theme's and the picker's defaults.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
@@ -653,8 +677,10 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassDatePicker
 
-- `value`: `DateTime`. The picked day; its time of day is kept when another day is picked, as far as `minimumDate` and `maximumDate` let it.
-- `onChanged`: `ValueChanged<DateTime>?`. Called with the day the user picks; null disables the picker.
+Parameters of `GlassDatePicker`:
+
+- `value`: `DateTime`, required. The picked day; its time of day is kept when another day is picked, as far as `minimumDate` and `maximumDate` let it.
+- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the day the user picks; null disables the picker.
 - `minimumDate`: `DateTime?`. The earliest moment that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest moment that can be picked; null for no limit.
 - `selectableDayPredicate`: `bool Function(DateTime day)?`. Whether a day, given at midnight, can be picked; null for every day between `minimumDate` and `maximumDate`.
@@ -670,8 +696,10 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassTimePicker
 
-- `value`: `DateTime`. The time shown; its day is kept when a wheel turns.
-- `onChanged`: `ValueChanged<DateTime>?`. Called with the new time when a wheel comes to rest on a new row; null disables the wheels.
+Parameters of `GlassTimePicker`:
+
+- `value`: `DateTime`, required. The time shown; its day is kept when a wheel turns.
+- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the new time when a wheel comes to rest on a new row; null disables the wheels.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
 - `use24HourFormat`: `bool?`. Whether times use 24 hours; null follows the platform's [`MediaQueryData.alwaysUse24HourFormat`](https://api.flutter.dev/flutter/widgets/MediaQueryData/alwaysUse24HourFormat.html) (the device's 24-Hour Time setting on iOS), as UIKit follows the locale's.
 - `minimumDate`: `DateTime?`. The earliest moment that can be picked; null for no limit.
@@ -683,8 +711,10 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassCountDownPicker
 
-- `value`: `Duration`. The duration shown, as `shownFor` gives it.
-- `onChanged`: `ValueChanged<Duration>?`. Called with the duration when a wheel comes to rest on a new row; null disables the wheels.
+Parameters of `GlassCountDownPicker`:
+
+- `value`: `Duration`, required. The duration shown, as `shownFor` gives it.
+- `onChanged`: `ValueChanged<Duration>?`, required. Called with the duration when a wheel comes to rest on a new row; null disables the wheels.
 - `minuteInterval`: `int`, by default `1`. The step of the minute wheel in minutes, a divisor of 60 from 1 to 30 (UIKit `minuteInterval`).
 - `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the hours'. Null makes one.
 - `autofocus`: `bool`, by default `false`. Whether the first wheel takes focus when the picker is first built.
@@ -693,8 +723,10 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassMonthYearPicker
 
-- `value`: `DateTime`. The month shown, moved into `minimumDate` and `maximumDate` by month; its day and time are not read.
-- `onChanged`: `ValueChanged<DateTime>?`. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
+Parameters of `GlassMonthYearPicker`:
+
+- `value`: `DateTime`, required. The month shown, moved into `minimumDate` and `maximumDate` by month; its day and time are not read.
+- `onChanged`: `ValueChanged<DateTime>?`, required. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
 - `minimumDate`: `DateTime?`. The earliest month that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest month that can be picked; null for no limit.
 - `focusNode`: `FocusNode?`. The picker's focus node, which has focus while any of its wheels does; focusing it focuses the first wheel, the month's. Null makes one.
@@ -704,15 +736,17 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassDatePickerDayCell
 
-- `details`: `GlassDatePickerDayDetails`. The day, as the raw date picker describes it.
-- `color`: `Color`. The number of a day that is neither picked nor today, and the disc behind the picked day when it is not today, resolved.
-- `accentColor`: `Color`. Today's number, and the disc behind the picked day when it is today, resolved.
-- `selectedColor`: `Color`. The picked day's number on a disc of `color`, resolved.
-- `onAccentColor`: `Color`. The picked day's number on a disc of `accentColor`, resolved.
-- `unavailableColor`: `Color`. The number of a day that cannot be picked, resolved.
-- `todayFillColor`: `Color`. The disc behind today when it is not picked, resolved.
-- `style`: `TextStyle`. The number's text style, resolved at `scale`.
-- `selectedStyle`: `TextStyle`. The picked day's number's text style, resolved at `scale`.
+Parameters of `GlassDatePickerDayCell`:
+
+- `details`: `GlassDatePickerDayDetails`, required. The day, as the raw date picker describes it.
+- `color`: `Color`, required. The number of a day that is neither picked nor today, and the disc behind the picked day when it is not today, resolved.
+- `accentColor`: `Color`, required. Today's number, and the disc behind the picked day when it is today, resolved.
+- `selectedColor`: `Color`, required. The picked day's number on a disc of `color`, resolved.
+- `onAccentColor`: `Color`, required. The picked day's number on a disc of `accentColor`, resolved.
+- `unavailableColor`: `Color`, required. The number of a day that cannot be picked, resolved.
+- `todayFillColor`: `Color`, required. The disc behind today when it is not picked, resolved.
+- `style`: `TextStyle`, required. The number's text style, resolved at `scale`.
+- `selectedStyle`: `TextStyle`, required. The picked day's number's text style, resolved at `scale`.
 - `scale`: `GlassTextScale?`. The scale the number is drawn at, such as `GlassTextScale.fixed` for UIKit's day numbers below the accessibility sizes, where they keep their size; null for the ambient one.
 - `highlights`: `GlassHighlightLook?`. The focus ring's and the hover's colors, or null for those the ambient theme derives from `accentColor`.
 

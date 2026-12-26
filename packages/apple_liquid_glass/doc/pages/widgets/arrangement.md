@@ -40,7 +40,7 @@ class const PlayerScreen({super.key}) extends StatelessWidget {
 }
 ```
 
-`NowPlaying` and `UpNext` are in a file beside this one.
+[`NowPlaying`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/_player.dart#L7) and [`UpNext`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/_player.dart#L59) are in a file beside this one.
 
 ## Use it
 
@@ -110,6 +110,8 @@ Builder(
 )
 ```
 
+Fields of `GlassArrangementState`:
+
 - `placement`: `GlassArrangementPlacement`. Which of the two children it is.
 - `shown`: `bool`. Whether the child shows: false for the child a collapsed split hides.
 - `onTop`: `bool`. Whether the child is drawn over the other: an overlay's primary.
@@ -136,6 +138,8 @@ Widget build(BuildContext context) => GlassArrangement(
 );
 ```
 
+The whole demo: [`arrangement/inspector.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/inspector.dart).
+
 A length is a `GlassDimension`:
 
 - `GlassDimension.fractional` is a share of the arrangement, 0.6 for 60 percent.
@@ -146,6 +150,8 @@ A length is a `GlassDimension`:
 
 The preferred length is held under the maximum first and over the minimum last, so the minimum wins
 where they disagree.
+
+Fields of `GlassSplitProperties`:
 
 - `width`: `GlassDimensionRange`. The child's width where the children stand side by side.
 - `height`: `GlassDimensionRange`. The child's height where the children stack.
@@ -181,6 +187,8 @@ Widget build(BuildContext context) => const GlassArrangement(
 );
 ```
 
+The whole demo: [`arrangement/overlay.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/overlay.dart).
+
 A new `layout` takes effect in the frame you set it, without an animation, as iOS does it. Both
 children keep their state.
 
@@ -207,6 +215,8 @@ child: Row(
 ),
 ```
 
+The whole demo: [`arrangement/pane.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/arrangement/pane.dart).
+
 The children of a `GlassArrangement` are panes already. Use the widget where you place the parts
 yourself. A pane places nothing; it corrects what its child reads:
 
@@ -232,7 +242,9 @@ Positioned.fromRect(
 )
 ```
 
-- `child`: `Widget`. The part of the window the pane holds.
+Parameters of `GlassPane`:
+
+- `child`: `Widget`, required. The part of the window the pane holds.
 - `left`: `bool`, by default `true`. Whether the pane reaches the left side of the box around it.
 - `top`: `bool`, by default `true`. Whether the pane reaches the top of the box around it.
 - `right`: `bool`, by default `true`. Whether the pane reaches the right side of the box around it.
@@ -263,9 +275,13 @@ widget does by itself, and `intrinsic` to answer for `GlassDimension.intrinsic`,
 
 ## Reference
 
-- `primary`: `Widget`. The child that leads, on top in an overlay.
-- `secondary`: `Widget`. The other child.
+Parameters of `GlassArrangement`:
+
+- `primary`: `Widget`, required. The child that leads, on top in an overlay.
+- `secondary`: `Widget`, required. The other child.
 - `layout`: `GlassArrangementLayout`, by default `const GlassArrangementLayout.split()`. How the children are placed.
+
+Values of `GlassArrangementPlacement`:
 
 - `primary`: The child that leads, on top in an overlay, and survives a collapse unless the secondary has the higher layout priority.
 - `secondary`: The other child.

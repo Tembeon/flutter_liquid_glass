@@ -272,7 +272,7 @@ class _PinchGridState<T extends Object>() extends State<PinchGrid<T>> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `Print` and `PrintCell` are the parts to replace. `PinchGrid` takes any items with a good `==`.
 
@@ -282,7 +282,7 @@ class _PinchGridState<T extends Object>() extends State<PinchGrid<T>> {
 
 A `MotionLayout` builds all its children, so `PinchGrid` gives it the cells in view and no others:
 
-`website/demos/lib/demos/blocks/shelf.dart`
+[`blocks/shelf.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/shelf.dart)
 
 ```dart
 /// Square cells in two columns or three, which follow two fingers from the one
@@ -464,7 +464,7 @@ the cells turn around.
 
 ### The fingers hold the cells
 
-`website/demos/lib/demos/blocks/shelf.dart`
+[`blocks/shelf.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/shelf.dart)
 
 ```dart
 late final _pinch = PinchInteraction(

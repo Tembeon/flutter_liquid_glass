@@ -41,6 +41,8 @@ class RenderGround(var Color _color) extends RenderProxyBox {
 }
 ```
 
+The whole demo: [`renderer_performance/ground.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_performance/ground.dart).
+
 ## What a frame of glass costs
 
 A piece of glass that has to be drawn afresh goes through three steps:

@@ -145,7 +145,7 @@ class const TripCard(final Photo photo, final String name, {super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -261,6 +261,8 @@ Widget build(BuildContext context) => PopScope(
 );
 ```
 
+The whole demo: [`page_route/ask_first.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/ask_first.dart).
+
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
@@ -285,6 +287,8 @@ static const _rise = GlassPageStyle(
   ),
 );
 ```
+
+The whole demo: [`page_route/transition.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/transition.dart).
 
 `ContentTransition.fade`, `ContentTransition.blurReplace`, `ContentTransition.scale` and
 `ContentTransition.slide` are there to take. `ContentTransition.pose` is made of two looks, as in the demo:
@@ -313,10 +317,14 @@ under Reduce Motion the pages cross-fade.
 Put the style in the theme to change every page, or pass it as the `style` of one `GlassPageRoute` or
 `GlassPage`. A page reads it as it is pushed. One with a `source` keeps its zoom.
 
+Fields of `GlassPageStyle`:
+
 - `motion`: `GlassPresentationMotionStyle?`. How the page comes and goes in place of iOS's slide.
 
 An alert, a popover and the toasts take the same value as the `motion` of their style, and a
 [full-screen page](widgets/full-screen) takes a transition through `GlassFullScreenTransition.content`:
+
+Fields of `GlassPresentationMotionStyle`:
 
 - `open`: `MotionAnimation?`. What it comes in on: a `Spring` or a `TimingCurve`.
 - `close`: `MotionAnimation?`. What it leaves on.
@@ -357,7 +365,9 @@ Widget _thumbnail(Photo photo) => GestureDetector(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`page_route/zoom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/zoom.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The thumbnail crossfades into the page as it grows, and the page below dims and steps back a little.
 `borderRadius` is the thumbnail's own corner radius, so the page's corners start from it. A glass
@@ -372,8 +382,10 @@ page, the page slides in instead. That choice holds for the life of the page.
 The source hides while its page shows over it. It still takes its space and its taps. A page that stands beside its
 source, as a detail beside a list, leaves it alone.
 
-- `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
-- `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
+Parameters of `GlassZoomSource`:
+
+- `source`: `MotionSource`, required. The source the page is pushed or the sheet shown with.
+- `child`: `Widget`, required. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
 - `isPreview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
 - `openRoute`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
@@ -472,6 +484,8 @@ GlassBarItem _composeItem() => GlassBarItem.prominent(
 );
 ```
 
+The whole demo: [`page_route/bar_zoom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_route/bar_zoom.dart).
+
 The same source works for `showGlassSheet` and `showGlassFullScreen`, so a card or a button can grow
 into a [sheet](widgets/sheet) or a [full screen cover](widgets/full-screen) as well.
 
@@ -537,7 +551,9 @@ GoRoute(
 `state.pageKey` is the same for every photo, so `context.go` from one to another updates the open page
 in place. `context.push` slides a new one over it.
 
-- `child`: `Widget`. What the page shows.
+Parameters of `GlassPage`:
+
+- `child`: `Widget`, required. What the page shows.
 - `title`: `String?`. The page's name (`GlassPageRoute.title`).
 - `source`: `MotionSource?`. The source the page zooms out of and back into (`GlassPageRoute.source`), or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a gesture would start to shrink a zoomed page (`GlassPageRoute.zoomDismissShouldBegin`).
@@ -601,7 +617,9 @@ a share of the way, for a test of what shows halfway.
 
 ## Reference
 
-- `builder`: `WidgetBuilder`. Builds the page.
+Parameters of `GlassPageRoute`:
+
+- `builder`: `WidgetBuilder`, required. Builds the page.
 - `title`: `String?`. The page's name: what screen readers announce as it opens, and what they read for the back button of a page above when this page's navigation bar has no text title (Flutter: `CupertinoPageRoute.title`).
 - `source`: `MotionSource?`. The source the page zooms out of and back into, shown by a `GlassZoomSource`, or a `GlassBarButton.zoomSource`, or null for a page that slides in.
 - `zoomDismissShouldBegin`: `ValueGetter<bool>?`. Asked as a finger's drag or a pinch would start to shrink a zoomed page; false keeps the page where it is, as UIKit's `ZoomOptions.interactiveDismissShouldBegin` does.

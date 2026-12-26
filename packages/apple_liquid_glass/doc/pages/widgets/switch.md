@@ -69,6 +69,8 @@ GlassSwitchRow(
 ),
 ```
 
+The whole demo: [`switch/in_list.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/switch/in_list.dart).
+
 A row that opens something as well, or that a tap anywhere should turn, is a `GlassListRow` with the
 switch in its `accessories` and an `onPressed`. Give that switch a `semanticLabel`: a screen reader then
 stops at both.
@@ -138,6 +140,8 @@ Widget build(BuildContext context) => GlassSwitch(
   ),
 );
 ```
+
+The whole demo: [`switch/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/switch/style.dart).
 
 In a `GlassSwitchStyle` itself the thumb and the two track colors are a `WidgetStateProperty`, so one
 style can answer for each state. A state it gives null for falls through to the theme, then to the
@@ -246,6 +250,8 @@ style's `metrics` still size the switch. Its colors and the half opacity of a di
 to the stock look, so a builder of your own draws both itself. `RawGlassSwitch` has no look at all
 and asks you for one. Both call the same `GlassSwitchBuilder` with a `GlassSwitchDetails`:
 
+Fields of `GlassSwitchDetails`:
+
 - `thumb`: `MotionSelection<GlassFrame>`. The frames of the thumb in the switch's box: where it sits, how it stretches, and how far a finger has lifted it into glass.
 - `progress`: `MotionSelection<double>`. How far the track has turned on, 0 off and 1 on.
 - `states`: `Set<WidgetState>`. The states the switch is in; [`WidgetState.selected`](https://api.flutter.dev/flutter/widgets/WidgetState.html#selected) when it is on.
@@ -280,9 +286,13 @@ Widget build(BuildContext context) => GlassSwitch(
 );
 ```
 
+The whole demo: [`switch/metrics.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/switch/metrics.dart).
+
 `GlassSwitchMetrics` holds the track, the thumb at rest and lifted, and the gap between them. The
 drag follows it: a switch whose thumb travels twice as far flips after 50 points instead of 25, and
 its rubber band is twice as long. The springs keep their time.
+
+Fields of `GlassSwitchMetrics`:
 
 - `trackSize`: `Size`. The track, the switch's box.
 - `inset`: `double`. The space between the resting thumb and the track's ends.
@@ -348,8 +358,10 @@ testWidgets('the pump turns on', (tester) async {
 
 ## Reference
 
-- `value`: `bool`. Whether the switch is on.
-- `onChanged`: `ValueChanged<bool>?`. Called with the new value when the user toggles the switch; null disables it.
+Parameters of `GlassSwitch`:
+
+- `value`: `bool`, required. Whether the switch is on.
+- `onChanged`: `ValueChanged<bool>?`, required. Called with the new value when the user toggles the switch; null disables it.
 - `style`: `GlassSwitchStyle?`. The look, over the theme's and the switch's defaults.
 - `statesController`: `WidgetStatesController?`. Where the switch writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The switch's focus node, or null for its own.

@@ -34,6 +34,8 @@ Widget _list() => MotionLayout(
 );
 ```
 
+The whole demo: [`motion_layout/queue.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/queue.dart).
+
 `MotionLayout` wraps the children of any layout and watches where they land. When a build puts a
 child somewhere else, the child is drawn where it was and slides over. You don't tell it what
 changed, and there is no list key, no index and no controller to keep in step with your data.
@@ -96,7 +98,9 @@ void _arrange(bool grid) =>
     withSpring(Spring.snappy, () => setState(() => _grid = grid));
 ```
 
-`image` is in a file beside this one.
+The whole demo: [`motion_layout/grid_list.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/grid_list.dart).
+
+[`image`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L14) is in a file beside this one.
 
 A child keeps its own size while it slides. It is laid out once, at the new size, and drawn around
 the center of its moving frame. That is right for a child that only moves. One that changes its size as
@@ -155,6 +159,8 @@ Widget _row() => MotionLayout(
 );
 ```
 
+The whole demo: [`motion_layout/guests.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/guests.dart).
+
 Under Reduce Motion children come and go by their opacity alone.
 
 ### Bring the first ones in, one after another
@@ -179,6 +185,8 @@ Widget _list() => MotionLayout(
 );
 ```
 
+The whole demo: [`motion_layout/appear.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/appear.dart).
+
 - `appears` covers every arrival in an empty layout. A list that is empty until its data has loaded
   brings the rows in when they come, with nothing around the `setState`.
 - It needs no `animation`. Without one, and without a `withSpring` around the build, the children come
@@ -198,9 +206,11 @@ For full control, extend `LayoutPlanner` and return a `LayoutPlan` for each chil
 went. Its `leaving` has the children of earlier changes that are still on their way out, and where
 each is headed: a plan with a `destination` sends one on.
 
+Subtypes of `LayoutEntry`:
+
 - LayoutEntering: An item that arrived in a change, or came back while it left.
-- LayoutLeaving: An item that left in a change.
 - LayoutStaying: An item that was there before and is still there.
+- LayoutLeaving: An item that left in a change.
 
 This one lets all children set out one after another, those that stay included:
 
@@ -227,6 +237,8 @@ final class Cascade extends LayoutPlanner {
 
 A child you return no plan for moves on the animation of the change, and comes or goes without a
 pose.
+
+Fields of `LayoutPlan`:
 
 - `animation`: `MotionAnimation?`. The animation of the presence and, without `rectAnimation`, of the rect: a spring, or a curve as a UIView animation of a duration moves its layers; null jumps.
 - `rectAnimation`: `RectAnimation?`. The animations of the rect's center, width and height, when they differ from `animation`; the item jumps without `animation` all the same.
@@ -283,6 +295,8 @@ Widget _row(String question) => GestureDetector(
 );
 ```
 
+The whole demo: [`motion_layout/size.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/size.dart).
+
 Tap again while a card is opening and it turns around with the speed it has. `AnimatedSize` starts over
 from rest there.
 
@@ -337,6 +351,8 @@ Widget build(BuildContext context) => SizedBox(
   ),
 );
 ```
+
+The whole demo: [`motion_layout/tiles.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/tiles.dart).
 
 - It is the child itself: put the key on it, and what sets the size inside. It works in a `MotionDragLayout`
   and a `SliverMotionList` too, around what `itemBuilder` returns.
@@ -396,6 +412,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`motion_layout/inbox.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/inbox.dart).
 
 The list compares the ids with those of the build before, also when you change your own list in place
 and hand it over again. Ids have to be unique and equal by `==`.
@@ -523,6 +541,8 @@ Widget _grid() => MotionLayout(
 );
 ```
 
+The whole demo: [`motion_layout/reorder.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_layout/reorder.dart).
+
 - Compare with `laidOut`, where the tiles belong, and not with where they are drawn. Tiles on the move would
   otherwise trade places back and forth under the finger.
 - `raised` draws one child above the others. The demo leaves it on the last one held, so that the tile stays
@@ -596,8 +616,10 @@ Set values from it, not state: a build has already happened in this frame.
 
 ### MotionLayout
 
-- `layoutBuilder`: `MotionLayoutBuilder`. Lays the wrapped children out.
-- `children`: `List<Widget>`. The children, in layout order.
+Parameters of `MotionLayout`:
+
+- `layoutBuilder`: `MotionLayoutBuilder`, required. Lays the wrapped children out.
+- `children`: `List<Widget>`, required. The children, in layout order.
 - `planner`: `LayoutPlanner?`. How a change of layout animates when the layout keeps its own motion, `LayoutPlanner.flip` when null.
 - `motion`: `LayoutMotion?`. The motion the layout drives, kept by an owner that also reads or leans it; the layout keeps one of its own on `planner` when null.
 - `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of layout, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.
@@ -608,12 +630,16 @@ Set values from it, not state: a build has already happened in this frame.
 
 ### MotionItemSize
 
-- `child`: `Widget`. The child, whose size changes.
+Parameters of `MotionItemSize`:
+
+- `child`: `Widget`, required. The child, whose size changes.
 
 ### SliverMotionList
 
-- `ids`: `List<T>`. The rows' ids, in order: the whole data, built or not.
-- `itemBuilder`: `Widget Function(BuildContext context, T id)`. Builds the row of an id.
+Parameters of `SliverMotionList`:
+
+- `ids`: `List<T>`, required. The rows' ids, in order: the whole data, built or not.
+- `itemBuilder`: `Widget Function(BuildContext context, T id)`, required. Builds the row of an id.
 - `planner`: `LayoutPlanner?`. How a change animates when the list keeps its own motion, `LayoutPlanner.flip` when null.
 - `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it; the list keeps one of its own on `planner` when null.
 - `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of the rows in view, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.
@@ -624,6 +650,8 @@ Set values from it, not state: a build has already happened in this frame.
 - `still`: `Set<Object>`, by default `const {}`. The ids of the rows that a change puts in their places at once, whatever the planner says, such as those a finger carries.
 
 ### MotionSize
+
+Parameters of `MotionSize`:
 
 - `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where `child` is held while its size and this widget's differ: by default at the top, in the middle, so that a card opens downward.

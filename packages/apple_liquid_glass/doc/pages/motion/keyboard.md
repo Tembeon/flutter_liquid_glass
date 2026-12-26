@@ -53,6 +53,8 @@ Widget build(BuildContext context) => InputZones<Scene>(
 );
 ```
 
+The whole demo: [`motion_keyboard/scenes.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_keyboard/scenes.dart).
+
 ## The keys you get
 
 An [`InputRegion`](motion/input) binds keys for what its interactions can do. You name no key
@@ -75,6 +77,8 @@ held down goes on stepping. For a key of your own, `KeyboardUse.keyRepeats` says
 ### Keys that change a value
 
 `AdjustValueIntent` carries a `ValueCommand`:
+
+Values of `ValueCommand`:
 
 - `increase`: One step up.
 - `decrease`: One step down.
@@ -160,7 +164,9 @@ A screen reader follows a part that moves in every frame. Where parts only arriv
 opening menu do, set `InputZones.semanticsPolicy` to `MotionSemanticsPolicy.atRest`: they are read where
 they come to rest, and the frames on the way cost less while a screen reader is on.
 
-- `rect`: `Rect`. The zone's box as painted, in the coordinates of the `InputZones` host, which are those of its child.
+Parameters of `InputZoneFrame`:
+
+- `rect`: `Rect`, required. The zone's box as painted, in the coordinates of the `InputZones` host, which are those of its child.
 - `opacity`: `double`, by default `1`. How opaque the zone is painted, from 0 to 1.
 - `interactive`: `bool`, by default `true`. Whether the control lets the zone take input in this frame: false for a zone that is leaving, covered or not yet shown.
 - `borderRadius`: `BorderRadius`, by default `BorderRadius.zero`. The corners of the zone as painted: the shape a presentation that grows out of the zone starts from.
@@ -169,6 +175,8 @@ they come to rest, and the frames on the way cost less while a screen reader is 
 ### Move with the arrows
 
 `InputZoneArrows` says how the arrows go from part to part:
+
+Values of `InputZoneArrows`:
 
 - `horizontal`: Left and right move along the zones in their order, mirrored in right-to-left: a toolbar, a segmented control.
 - `vertical`: Up and down move along the zones in their order: a menu, a list.
@@ -181,6 +189,8 @@ An arrow with nowhere to go calls `InputZones.onEdge`. A calendar turns its mont
 Return false and Flutter moves the focus out of the control.
 
 `InputZoneStops` says where Tab stops:
+
+Values of `InputZoneStops`:
 
 - `each`: Every zone that takes a key is a stop of its own: the buttons of a dialog, the items of a toolbar.
 - `one`: The host is one stop: Tab enters at `InputZones.current` (the selected item), else at the zone focused last, else at the first, and the next Tab leaves the group; the arrows, Home and End move among the zones.
@@ -214,10 +224,12 @@ finger drags one thing across all of them, such as a lens.
 
 `InputZones.interactions` hear every touch on the host beside the parts, in the host's coordinates.
 
-- `zones`: `List<InputZone<T>>`. The zones, in their reading order.
-- `frameOf`: `InputZoneFrame? Function(T zone)`. Where a zone lies now, in the host's coordinates, or null when it is not shown.
-- `frames`: `Listenable`. Notifies when what `frameOf` answers changes: the motion the control paints with.
-- `child`: `Widget`. What paints the zones.
+Parameters of `InputZones`:
+
+- `zones`: `List<InputZone<T>>`, required. The zones, in their reading order.
+- `frameOf`: `InputZoneFrame? Function(T zone)`, required. Where a zone lies now, in the host's coordinates, or null when it is not shown.
+- `frames`: `Listenable`, required. Notifies when what `frameOf` answers changes: the motion the control paints with.
+- `child`: `Widget`, required. What paints the zones.
 - `controller`: `InputZonesController<T>?`. Where the host writes the zones' states and keeps their focus, or null for one of its own.
 - `arrows`: `InputZoneArrows`, by default `InputZoneArrows.horizontal`. How the arrow keys move focus among the zones.
 - `stops`: `InputZoneStops`, by default `InputZoneStops.each`. Whether every zone that takes a key is a Tab stop, or the host is one.
@@ -237,7 +249,9 @@ finger drags one thing across all of them, such as a lens.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the zones on the move: where they are drawn in every frame, as a bar's buttons that change sides, or once they rest, as the rows of a menu that opens or scrolls.
 - `interactions`: `List<Interaction>`, by default `const []`. What hears the touches on the host as a whole, in the host's coordinates; when two recognize on one input, the first wins. A rebuilt list takes over as `InputRegion.interactions` says.
 
-- `id`: `T`. What the zone stands for; unique among the host's zones.
+Parameters of `InputZone`:
+
+- `id`: `T`, required. What the zone stands for; unique among the host's zones.
 - `interactions`: `List<Interaction>`, by default `const []`. The zone's interactions; when two recognize on one input, the first wins.
 - `enabled`: `bool`, by default `true`. Whether the zone takes input.
 - `states`: `Set<WidgetState>`, by default `const {}`. What the zone's control says of it, such as selected: never disabled, which is `enabled`, nor a state input keeps.
@@ -275,6 +289,8 @@ Widget build(BuildContext context) => ScopeCommands(
   child: PlayerCard(song: _songs[_song], playing: _playing),
 );
 ```
+
+The whole demo: [`motion_keyboard/player.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_keyboard/player.dart).
 
 `ScopeCommands` answers its keys while the focus is anywhere in the page, or nowhere in particular. That
 second part is what `Shortcuts` alone misses: a page that has just opened has focused nothing, and its
@@ -333,6 +349,8 @@ Widget page(BuildContext context) => ScopeCommands(
 writes the keys: ⇧⌘K, or Ctrl+Shift+K. It is a `ShortcutActivator`, so it goes into Flutter's `Shortcuts` as
 well. A [menu item](widgets/menu#give-an-item-keys) and a
 [bar button](widgets/bar-items#say-its-name-and-its-keys) take one and answer it themselves.
+
+Parameters of `KeyShortcut`:
 
 - `command`: `bool`, by default `false`. Whether the platform's own shortcut key is held: Command on iOS and macOS, Control elsewhere.
 - `shift`: `bool`, by default `false`. Whether Shift is held.

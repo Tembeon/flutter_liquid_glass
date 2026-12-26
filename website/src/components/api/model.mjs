@@ -151,6 +151,64 @@ export const isBoilerplate = (member) =>
   (member.docInherited && /^https?:/.test(member.overrides ?? '')) ||
   ['hashCode', 'operator ==', 'debugFillProperties', 'toString', 'toStringShort'].includes(member.name);
 
+/**
+ * The entries of the API an MDX component lists and what stands over them, by
+ * the component's name: the built page and the page as Markdown show the same.
+ */
+export const listings = {
+  /** `of` is a class, a function, or a constructor or method in full; `constructor` names either on its own. */
+  Params(props, url) {
+    const [of, inner] = props.of.split('.');
+    const chosen = Object.hasOwn(props, 'constructor') ? String(props.constructor) : inner;
+    const symbol = requireSymbol(of, 'Params', url);
+    const callable = chosen
+      ? [...symbol.constructors, ...symbol.members].find((entry) => entry.name === chosen && entry.params)
+      : symbol.params
+        ? symbol
+        : (symbol.constructors.find((entry) => entry.name === 'new') ?? symbol.constructors[0]);
+    const where = `${url.pathname}: <Params of="${of}">`;
+    if (!callable) {
+      const names = [...symbol.constructors, ...symbol.members.filter((entry) => entry.params)].map((entry) => entry.name);
+      throw new Error(`${where} finds no \`${chosen ?? 'constructor'}\`; it has ${names.join(', ')}`);
+    }
+    const params = pick(callable.params, props, where);
+    return {
+      caption: `Parameters of ${callable === symbol || !chosen ? of : `${of}.${chosen}`}`,
+      callable,
+      entries: props.only || props.omit?.includes('key') ? params : params.filter((param) => param.name !== 'key'),
+    };
+  },
+  Fields({ of, statics = false, ...names }, url) {
+    const symbol = requireSymbol(of, 'Fields', url);
+    const all = symbol.members.filter(
+      (member) => ['field', 'getter', 'setter'].includes(member.kind) && member.static === statics,
+    );
+    const own = all.filter((member) => names.only?.includes(member.name) || !isBoilerplate(member));
+    const where = `${url.pathname}: <Fields of="${of}">`;
+    if (all.length === 0) throw new Error(`${where} finds no ${statics ? 'static ' : ''}fields`);
+    return {
+      caption: `${statics ? 'Constants' : 'Fields'} of ${of}`,
+      entries: pick(own.length > 0 ? own : all, names, where),
+    };
+  },
+  Values({ of, ...names }, url) {
+    const symbol = requireSymbol(of, 'Values', url);
+    const values = symbol.values ?? symbol.members.filter((member) => member.static && member.kind !== 'method');
+    const where = `${url.pathname}: <Values of="${of}">`;
+    if (values.length === 0) throw new Error(`${where} finds no enum values and no static constants`);
+    return { caption: `Values of ${of}`, symbol, entries: pick(values, names, where) };
+  },
+  Subtypes({ of, ...names }, url) {
+    const symbol = requireSymbol(of, 'Subtypes', url);
+    const where = `${url.pathname}: <Subtypes of="${of}">`;
+    if (symbol.subtypes.length === 0) throw new Error(`${where} finds no public subtypes`);
+    const subtypes = symbol.subtypes
+      .map((id) => api().symbols[id])
+      .sort((a, b) => a.source.path.localeCompare(b.source.path) || a.source.line - b.source.line);
+    return { caption: `Subtypes of ${of}`, entries: pick(subtypes, names, where) };
+  },
+};
+
 export { api, apiPath, href, resolveName };
 export const linkTo = (id) => href(apiPath(id));
 

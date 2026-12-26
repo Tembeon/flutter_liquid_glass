@@ -96,7 +96,7 @@ class const Forecast(
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -193,6 +193,8 @@ class const DayBar(
 }
 ```
 
+The whole demo: [`floating_tab_bar/custom.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/floating_tab_bar/custom.dart).
+
 `GlassFloatingTabBar.custom` takes any widget as the `bar`, and its `height`:
 
 ```dart
@@ -233,15 +235,19 @@ testWidgets('a tab turns the page', (tester) async {
 
 ## Reference
 
-- `tabBar`: `GlassTabBar`
-- `child`: `Widget`. What the bar floats over: the selected tab's page.
+Parameters of `GlassFloatingTabBar`:
+
+- `tabBar`: `GlassTabBar`, required. Floats `tabBar` over `child`.
+- `child`: `Widget`, required. What the bar floats over: the selected tab's page.
 - `backgroundColor`: `Color?`. The color of the pages under the bar, which their scroll edges fade into; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 
 ### GlassFloatingTabBar.custom
 
-- `bar`: `Widget`. The bar: a `GlassTabBar`, or an app's own.
-- `height`: `double`. How tall an app's own bar is, or null for a `GlassTabBar`, whose metrics and bottom accessory give its height.
-- `child`: `Widget`. What the bar floats over: the selected tab's page.
+Parameters of `GlassFloatingTabBar.custom`:
+
+- `bar`: `Widget`, required. The bar: a `GlassTabBar`, or an app's own.
+- `height`: `double`, required. How tall an app's own bar is, or null for a `GlassTabBar`, whose metrics and bottom accessory give its height.
+- `child`: `Widget`, required. What the bar floats over: the selected tab's page.
 - `metrics`: `GlassTabBarMetrics?`. Where an app's own bar stands, or null for the metrics a `GlassTabBar` would take here (`GlassTabBar.metricsOf`).
 - `backgroundColor`: `Color?`. The color of the pages under the bar, which their scroll edges fade into; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 

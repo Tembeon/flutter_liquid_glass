@@ -50,6 +50,8 @@ Widget _cell(String room) {
 }
 ```
 
+The whole demo: [`content/cells.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/content/cells.dart).
+
 The unlit cells have no color. Each one is the glass itself, moved a little toward black in light
 mode and toward white in dark mode, so the flowers behind the panel run on through it. The lit ones
 are a plain solid color, and read as lit because nothing shows through.
@@ -89,6 +91,8 @@ Widget build(BuildContext context) {
   );
 }
 ```
+
+The whole demo: [`content/legible.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/content/legible.dart).
 
 `GlassTheme.contentColorOf` returns a function you can ask about every fill in a `build`. It answers
 white, or black where white would get lost, and under Increase Contrast it changes to black sooner.
@@ -218,6 +222,8 @@ Widget build(BuildContext context) => LayoutBuilder(
 );
 ```
 
+The whole demo: [`content/negative.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/content/negative.dart).
+
 `GlassBackdropFill` is what a vibrant fill is made of: a box that shows everything drawn under it
 through a color matrix. The matrix is the one `ColorFilter.matrix` takes, so inverting, night mode, a
 sepia print or a single channel are all twenty numbers away. It paints `fallback` instead under a
@@ -255,6 +261,8 @@ To sit on top, implement `GlassStackedPresence`, find the host below with
 `GlassPresentationBoundary.maybeStackHostOf`, and call `GlassStackHost.stack` as you come in and
 `GlassStackHost.unstack` as you leave. A glass sheet below then recedes under you by these values:
 
+Fields of `GlassStackedPresence`:
+
 - `entry`: `double`. How far the presentation has come in, from 0 to 1.
 - `dock`: `double`. How far it is docked, from 0 floating to 1 edge to edge at its largest: a docked presentation presses the one below back as it comes in.
 - `recede`: `double`. How far it presses a docked presentation below it back, from 0 to 1: `entry` times `dock` for a presentation that only moves on its own.
@@ -279,15 +287,19 @@ back while something is stacked. `GlassStackHost.dock` is how far you are docked
 
 ### GlassVibrantFill
 
-- `color`: `Color`. The colour of the fill on an opaque fill.
+Parameters of `GlassVibrantFill`:
+
+- `color`: `Color`, required. The colour of the fill on an opaque fill.
 - `vibrancy`: `GlassVibrancy?`. How the fill shifts the glass under it, or null to leave it as it is.
 - `strength`: `ValueListenable<double>?`. How much of the fill shows, 0 to 1, or null for all of it.
 - `child`: `Widget?`. The content, laid out as the fill.
 
 ### GlassMaterialScope
 
-- `glass`: `ValueListenable<double>`. How much of what the content sits on is glass (`GlassMaterialContext.glass`).
-- `child`: `Widget`. The content.
+Parameters of `GlassMaterialScope`:
+
+- `glass`: `ValueListenable<double>`, required. How much of what the content sits on is glass (`GlassMaterialContext.glass`).
+- `child`: `Widget`, required. The content.
 
 - GlassBackdropFill: A box filled with what lies under it seen through `matrix`, drawn by the renderer above (`GlassRenderer.buildBackdropFill`); a renderer that reads no backdrop fills it with `fallback`.
 - GlassBackdropFillDetails: What a renderer needs to fill a box with what lies under it seen through a colour matrix, as iOS 27 draws a cell over a floating sheet's glass.

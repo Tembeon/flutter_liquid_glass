@@ -591,7 +591,7 @@ a week of bars and one finger, take [the smaller chart](gallery/scrub-chart).
 
 ### One finger reads, two choose
 
-`website/demos/lib/demos/blocks/year_chart.dart`
+[`blocks/year_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/year_chart.dart)
 
 ```dart
 late final _point = PointInteraction(
@@ -640,7 +640,7 @@ The first call sets the bubble's place without a spring, or it would fly in from
 
 ### A pinch goes from days to months
 
-`website/demos/lib/demos/blocks/year_chart.dart`
+[`blocks/year_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/year_chart.dart)
 
 ```dart
 var _daysThen = 0.0;
@@ -682,7 +682,7 @@ under the fingers stays there. Let go, and the nearest of the three scales takes
 
 ### Bars grow from where they were
 
-`website/demos/lib/demos/blocks/year_chart.dart`
+[`blocks/year_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/year_chart.dart)
 
 ```dart
 /// Bars for the present scale that grow from the height that stood there,
@@ -729,7 +729,7 @@ that stood in its place, so seven days sink or rise into one week, also in the m
 
 ### The bubble rides on the bars
 
-`website/demos/lib/demos/blocks/year_chart.dart`
+[`blocks/year_chart.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/year_chart.dart)
 
 ```dart
 double _heightAt(double bar) {

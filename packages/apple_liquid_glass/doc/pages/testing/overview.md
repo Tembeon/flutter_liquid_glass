@@ -212,7 +212,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 glass reads nothing of the GPU, so the pixels are the same on every machine. Layout, motion, input
 and semantics are those of any app.
 
-- `home`: `Widget`. The first page.
+Parameters of `GlassTestApp`:
+
+- `home`: `Widget`, required. The first page.
 - `navigatorKey`: `GlobalKey<NavigatorState>?`. The key of the app's navigator, to push and pop pages from a test.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls, as an app gives it (`GlassScope.theme`).
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The settings the pages see in place of the platform's, such as Reduce Motion or another place of the Liquid Glass slider (`GlassScope.traits`).
@@ -464,6 +466,8 @@ containers too, so name yours with a key. `GlassContainerProbing.probeGlassConta
 container the finder finds.
 `GlassContainerProbe.island` gives the body of one island, or null while a union draws it.
 
+Fields of `GlassContainerProbe`:
+
 - `bodies`: `List<GlassContainerBody>`. Every body the container draws now: islands that draw their own glass, then unions, then islands leaving, whatever their opacity.
 - `islands`: `List<GlassContainerBody>`. The bodies of the islands that draw glass of their own.
 - `unions`: `List<GlassContainerBody>`. The bodies of the unions.
@@ -471,6 +475,8 @@ container the finder finds.
 - `shownByContainer`: `List<GlassContainerBody>`. The bodies the container draws itself, the unions and the islands leaving, that show now: `GlassContainerBody.opacity` above 0. The islands' own bodies are in `islands`.
 
 Each `GlassContainerBody` says where it is and how far it has come:
+
+Fields of `GlassContainerBody`:
 
 - `kind`: `GlassContainerBodyKind`. What drew the body.
 - `frame`: `GlassFrame`. The frame the body draws, as the surface under it follows it.

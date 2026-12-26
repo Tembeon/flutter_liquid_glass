@@ -85,7 +85,7 @@ class const PlaceStrip(
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -152,7 +152,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-`Place` and `PlaceCard` are in a file beside this one.
+The whole demo: [`search_field/navigation_bar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/navigation_bar.dart).
+
+[`Place`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/_places.dart#L6) and [`PlaceCard`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/_places.dart#L18) are in a file beside this one.
 
 With the focus the page moves up, the title fades and a close button appears beside the field. The
 close button clears the query and lets the keyboard go. While the page scrolls, the field folds away
@@ -200,7 +202,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
-`Place` and `PlaceCard` are in a file beside this one.
+The whole demo: [`search_field/toolbar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/toolbar.dart).
+
+[`Place`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/_places.dart#L6) and [`PlaceCard`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/_places.dart#L18) are in a file beside this one.
 
 The item and its field take the same `GlassSearchController`. Leave `field` out and the bar makes one.
 
@@ -242,6 +246,8 @@ Widget build(BuildContext context) => GlassTabScaffold(
   ],
 );
 ```
+
+The whole demo: [`search_field/tab_bar.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/tab_bar.dart).
 
 The close button clears the query and stays on the search page. The round tab beside the field brings
 the tabs back.
@@ -294,6 +300,8 @@ Widget build(BuildContext context) => const Column(
   ],
 );
 ```
+
+The whole demo: [`search_field/disabled.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/search_field/disabled.dart).
 
 A disabled field gives up its glass for a flat gray fill. A `readOnly` one keeps it, takes the focus
 and lets the query be copied, but shows no keyboard. Over a query both still draw the clear button,
@@ -418,6 +426,8 @@ Widget build(BuildContext context) => RawGlassSearchField(
 `backgroundColor` tints the glass, and `disabledBackgroundColor` is the flat fill of a disabled
 field. In the style itself both are one `WidgetStateProperty`:
 
+Parameters of `GlassSearchFieldStyle`:
+
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. A tint over the field's glass, or, disabled, the plain fill that replaces it; by default no tint, and disabled 0x767680 at 6 percent in light and 12 percent in dark.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of the text; the label of `GlassTheme.colorsOf` by default.
 - `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of the placeholder; by default secondaryLabel while the field has the focus, and lighter on the glass without it.
@@ -431,6 +441,8 @@ field. In the style itself both are one `WidgetStateProperty`:
 `GlassSearchFieldStyle.builder` replaces the look and may live in the theme; `RawGlassSearchField`
 has none and asks for one. The magnifier, the placeholder and the clear button are part of the look,
 so yours draws them or leaves them out. A `GlassSearchFieldBuilder` gets a `GlassSearchFieldDetails`:
+
+Fields of `GlassSearchFieldDetails`:
 
 - `frame`: `MotionSelection<GlassFrame>`. The frame of the field's glass as a touch lifts it; under a navigation bar's large title its opacity follows the glass's presence, and the field's text and glyphs stay.
 - `states`: `Set<WidgetState>`. The states the field is in: focused, pressed, hovered, disabled.
@@ -485,6 +497,8 @@ testWidgets('search finds a lake', (tester) async {
 ```
 
 ## Reference
+
+Parameters of `GlassSearchField`:
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
 - `focusNode`: `FocusNode?`. The field's focus node, or null for its own.

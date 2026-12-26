@@ -101,7 +101,7 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -214,7 +214,7 @@ class const Atlas({super.key}) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A window gets this bar from 668 points of width, and so does an iPhone held sideways.
 `GlassTabBar.metricsOf` gives the sizes of a bar at your context: `GlassTabBarMetrics.compact`,
@@ -247,6 +247,8 @@ destinations: const [
 ],
 ```
 
+The whole demo: [`tab_bar/badges.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/badges.dart).
+
 Give a destination a `badge`, usually a [`GlassBadge`](widgets/badge). A count of 0 or less draws
 nothing, so you can pass the number as it is. When the bar minimizes, the selected tab's badge goes
 with it onto the circle.
@@ -266,7 +268,11 @@ To send something into a tab, such as a photo into the bag, put a `MotionSourceB
 minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
 ```
 
+The whole demo: [`tab_bar/minimize.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/minimize.dart).
+
 `minimizeBehavior` says when the bar gets out of the way:
+
+Values of `GlassTabBarMinimizeBehavior`:
 
 - `automatic`: The platform's default for the context.
 - `never`: The bar never minimizes.
@@ -319,7 +325,9 @@ class const NowPlaying({super.key}) extends StatelessWidget {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`tab_bar/accessory.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/accessory.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `bottomAccessory` is a widget on a glass strip of its own, 48 points tall and 8 above the bar: a
 player, a timer, an order on its way. The strip pads it by 8 points above and below and 16 at the sides,
@@ -330,6 +338,8 @@ beside the circle and gets narrower.
 
 `GlassTabBar.accessoryPlacementOf` tells the accessory which `GlassTabAccessoryPlacement` it stands
 in, or is on its way to. It flips as the move starts, so you can drop what no longer fits:
+
+Values of `GlassTabAccessoryPlacement`:
 
 - `expanded`: Above the expanded bar, across the bar group.
 - `inline`: Beside the minimized bar's circle.
@@ -369,6 +379,8 @@ GlassTabBar(
 )
 ```
 
+Fields of `GlassTabBarAccessoryDetails`:
+
 - `frame`: `ValueListenable<GlassFrame>`. The animated glass frame of the accessory (expanded above the bar or inline beside the minimized circle).
 - `placement`: `ValueListenable<GlassTabAccessoryPlacement>`. Whether the accessory is currently heading for expanded or inline.
 - `child`: `Widget`. The `GlassTabBar.bottomAccessory` widget.
@@ -394,6 +406,8 @@ Widget build(BuildContext context) => GlassTabScaffold(
     ),
   ),
 ```
+
+The whole demo: [`tab_bar/search.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/search.dart).
 
 `GlassTabBarSearch` puts a magnifier in a circle beside the tabs. A tap turns the circle into a
 search field that takes the focus and rises with the keyboard, a close button beside it. On a
@@ -427,6 +441,8 @@ trailing: GlassTabBarAction(
 ),
 ```
 
+The whole demo: [`tab_bar/action.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/action.dart).
+
 `GlassTabBarAction` is a glass button at the end of the bar for the one thing your app adds: a note,
 a photo, an entry. It selects no tab. On a scaffold it is the `action` parameter; a scaffold takes a
 search or an action, one of the two. Where the tabs become a sidebar the action becomes a row after
@@ -451,14 +467,18 @@ GlassTabBar(
 The bar sizes the circle, on a phone 62 points and 48 once minimized, and your
 `GlassTabBarTrailingBuilder` gets a `GlassTabBarTrailingDetails` with how far that has gone:
 
+Fields of `GlassTabBarTrailingDetails`:
+
 - `minimized`: `ValueListenable<double>`. How far the bar has minimized into its circle: 0 expanded, 1 minimized.
 - `metrics`: `GlassTabBarMetrics`. The metrics the tab bar lays out by.
 
 What `trailing` takes, all of them a `GlassTabBarTrailing`:
 
+Subtypes of `GlassTabBarTrailing`:
+
 - GlassTabBarAction: A glass circle at the trailing end of a `GlassTabBar` that runs an action, where a search tab's circle stands (`GlassTabBar.trailing`).
-- GlassTabBarCustomTrailing: A circle of the app's at the trailing end of a `GlassTabBar`, on the bar's glass group: it shrinks as the bar minimizes (62 to 48 points) and stands beside an inline accessory as an action's circle does.
 - GlassTabBarSearch: The search tab of a `GlassTabBar`: a glass circle at the trailing end that turns into a search field (`GlassTabBar.trailing`).
+- GlassTabBarCustomTrailing: A circle of the app's at the trailing end of a `GlassTabBar`, on the bar's glass group: it shrinks as the bar minimizes (62 to 48 points) and stands beside an inline accessory as an action's circle does.
 
 ## Set one tab apart
 
@@ -472,6 +492,8 @@ GlassTabDestination(
   prominent: true,
 ),
 ```
+
+The whole demo: [`tab_bar/prominent.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/prominent.dart).
 
 `prominent: true` moves a tab out of the bar into the circle beside it. It is still a tab: selected,
 its glyph takes the tint and the lens in the bar fades out over 0.25 s. One tab can be prominent, and
@@ -544,6 +566,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`tab_bar/turn.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/turn.dart).
+
 A chat has no use for tabs, but it needs a message field in the same place. The page hides the bar
 and offers its own glass instead:
 
@@ -584,6 +608,8 @@ Widget build(BuildContext context) => GlassTabBar(
   ),
 ```
 
+The whole demo: [`tab_bar/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/style.dart).
+
 The selected tab takes `GlassThemeData.primaryColor` when the theme has one, so an accent color for
 the whole app needs no style here. In a `GlassTabBarStyle` the two glass colors, the foreground and
 the text style are each a `WidgetStateProperty`. The tab's own states resolve `foregroundColor` and
@@ -600,6 +626,8 @@ GlassTabBarStyle(
   ),
 )
 ```
+
+Fields of `GlassTabBarStyle`:
 
 - `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever stands around it: its glass, its tabs, its accessory and its search, such as over a page that is dark in a light app (SwiftUI `toolbarColorScheme`); what stands around it by default.
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. A tint over the bar's glass (UIKit `barTintColor`); none by default.
@@ -762,36 +790,20 @@ layouts, choose by the width of the window.
 These set the size and the place of the bar. `GlassTabBarMetrics` lists the rest, down to the drop of
 a badge:
 
-- `circleSize`: `double`. The diameter of a search tab's or an action's circle beside the bar.
-- `bottomInset`: `double`. The space between the bar and the window's bottom.
-- `sideInset`: `double`. The least space between the bar group and the window's sides.
-- `titlesBeside`: `bool`. Whether a tab's title stands beside its glyph rather than under it.
-- `glyphSize`: `double`. The size of a tab's glyph: 24 under the title, 20 beside it.
-- `glyphCenter`: `double`. The height of a tab's glyph center in the bar: 24 points under the title; the bar's middle beside it.
-- `slotInset`: `double`. The space between the bar's edge and its first tab's slot.
-- `crowdedSlotInset`: `double`. `slotInset` for a bar of more than four tabs.
-- `gap`: `double`. The space between two tabs' slots where the tabs do not share the bar.
-- `fillAdjustment`: `double`. What a tab claims past its content where the tabs share the bar.
-- `sizesToContent`: `bool`. Whether a bar that hosts nothing is as wide as its tabs' content.
-- `hostedMaximum`: `double?`. The widest a bar group hosting an accessory or a circle goes, or null for no limit.
-- `unboundWidth`: `double`. The width of a bar without a bound: an iPhone's 402 points less 21 at each side, or a hosted wide group's limit.
+Fields of `GlassTabBarMetrics`:
+
 - `height`: `double`. The bar's height, whatever its titles.
+- `glyphCenter`: `double`. The height of a tab's glyph center in the bar: 24 points under the title; the bar's middle beside it.
+- `titleBottom`: `double`. The height of a tab's title's bottom edge in the bar: a title in a taller script grows upward from it.
+- `sideInset`: `double`. The least space between the bar group and the window's sides.
+- `bottomInset`: `double`. The space between the bar and the window's bottom.
+- `glyphSize`: `double`. The size of a tab's glyph: 24 under the title, 20 beside it.
+- `titlesBeside`: `bool`. Whether a tab's title stands beside its glyph rather than under it.
+- `sizesToContent`: `bool`. Whether a bar that hosts nothing is as wide as its tabs' content.
+- `circleSize`: `double`. The diameter of a search tab's or an action's circle beside the bar.
 - `minimizedSize`: `double`. The diameter of the circle the minimized bar becomes.
-- `minimizedInset`: `double`. The space between the minimized circle and the expanded bar's leading and bottom edges.
 - `inlineAccessoryHeight`: `double`. The height of the accessory beside the minimized bar.
 - `searchFieldHeight`: `double`. The height of a focused search tab's field and of its close button.
-- `searchFieldShare`: `double?`. The share of the window's width a focused search tab's field and its close button take together at the middle, or null for the width less 8 points at each side.
-- `sheetBottomInset`: `double`. The space between the bar and the bottom of a sheet that ends above the window's bottom, such as a form card: in such a sheet the bar takes it for `bottomInset`, and the side inset clamps it between `sheetSideInset` and `sideInset`.
-- `sheetSideInset`: `double`. The least space between the bar group and the sides of a sheet that ends above the window's bottom.
-- `titleBottom`: `double`. The height of a tab's title's bottom edge in the bar: a title in a taller script grows upward from it.
-- `badgeInset`: `double`. How far a badge's leading edge stands inside its glyph's trailing edge.
-- `badgeDrop`: `double`. How far a badge's top stands below its tab's button's top.
-- `circleBadgeInset`: `double`. How far the selected tab's badge stands inside its glyph's trailing edge on the minimized circle.
-- `accessoryPadding`: `EdgeInsetsDirectional`. The space between the bottom accessory's glass and its content, above the bar and beside the minimized circle.
-- `besideGap`: `double`. The space between a tab's glyph and the title beside it.
-- `besideBadgeOverlap`: `double`. How far a badge's leading edge stands before the trailing edge of the title beside its glyph; its top stands on the tab's button's.
-- `circleBadgeDrop`: `double`. How far the selected tab's badge's top stands below the minimized circle's top.
-- `buttonHeight`: `double`. The height of a tab's button, and of the resting lens on it.
 
 With an accessory above it, the bar takes `GlassTabBar.groupHeight` of its metrics.
 
@@ -835,9 +847,11 @@ testWidgets('the search finds a place', (tester) async {
 
 ## Reference
 
-- `destinations`: `List<GlassTabDestination>`. The tabs, two to five.
-- `selectedIndex`: `int`. The selected tab, clamped to `destinations`.
-- `onDestinationSelected`: `ValueChanged<int>?`. Called with the tab the user selects or reselects; null disables the bar.
+Parameters of `GlassTabBar`:
+
+- `destinations`: `List<GlassTabDestination>`, required. The tabs, two to five.
+- `selectedIndex`: `int`, required. The selected tab, clamped to `destinations`.
+- `onDestinationSelected`: `ValueChanged<int>?`, required. Called with the tab the user selects or reselects; null disables the bar.
 - `style`: `GlassTabBarStyle?`. The look, over the theme's and the bar's defaults.
 - `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The bar's focus node, or null for its own.
@@ -850,8 +864,10 @@ testWidgets('the search finds a place', (tester) async {
 
 ### GlassTabDestination
 
-- `icon`: `Widget`. The tab's glyph, 24 points by default, 20 beside the title of a wide bar.
-- `label`: `Widget`. The tab's title.
+Parameters of `GlassTabDestination`:
+
+- `icon`: `Widget`, required. The tab's glyph, 24 points by default, 20 beside the title of a wide bar.
+- `label`: `Widget`, required. The tab's title.
 - `selectedIcon`: `Widget?`. The glyph the tab shows inside the selection lens (UIKit `selectedImage`), or null for `icon`.
 - `badge`: `Widget?`. A mark at the top trailing corner of the glyph, or over the end of a wide bar's title, usually a `GlassBadge`.
 - `enabled`: `bool`, by default `true`. Whether the tab can be selected.
@@ -863,16 +879,20 @@ testWidgets('the search finds a place', (tester) async {
 
 ### GlassTabBarSearch
 
-- `controller`: `GlassSearchController`. The search the tab opens and its field edits.
+Parameters of `GlassTabBarSearch`:
+
+- `controller`: `GlassSearchController`, required. The search the tab opens and its field edits.
 - `field`: `Widget?`. The search field, such as a `GlassSearchField` of `controller` with the app's prompt, focus node or `onSubmitted`, or null for a plain `GlassSearchField` of `controller`. A `GlassSearchField` given here takes `controller` as its own.
 - `statesController`: `WidgetStatesController?`. Where the search circle writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The focus node of the search circle, or null for its own. The circle takes no focus while the search is open.
 
 ### GlassTabBarAction
 
-- `icon`: `Widget`. The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and in the label color by default.
-- `semanticLabel`: `String`. What accessibility reads for the circle.
-- `onPressed`: `VoidCallback?`. Called when the circle is pressed; null disables it.
+Parameters of `GlassTabBarAction`:
+
+- `icon`: `Widget`, required. The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and in the label color by default.
+- `semanticLabel`: `String`, required. What accessibility reads for the circle.
+- `onPressed`: `VoidCallback?`, required. Called when the circle is pressed; null disables it.
 - `atSidebarStart`: `bool`, by default `false`. Whether a tab sidebar stands the action's row first, above the tabs, as a compose row stands; false stands it after the tabs.
 - `statesController`: `WidgetStatesController?`. Where the circle, or the sidebar's row, writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The focus node of the circle, or of the sidebar's row, or null for its own.

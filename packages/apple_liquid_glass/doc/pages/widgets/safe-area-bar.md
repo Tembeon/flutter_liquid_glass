@@ -106,7 +106,7 @@ class const TripCard({
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -171,6 +171,8 @@ child: GlassSafeAreaBar(
 ),
 ```
 
+The whole demo: [`safe_area_bar/stacked.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/stacked.dart).
+
 At the bottom the bar comes after the content in reading order, at the top before it, so a screen
 reader meets them where they stand.
 
@@ -207,6 +209,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
 );
 ```
+
+The whole demo: [`safe_area_bar/keyboard.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/keyboard.dart).
 
 On iOS, under a [`GlassScope`](guide/scope), the bar moves on the keyboard's own spring, toward the
 height the system announces, so the two travel as one. Where nothing announces it, as on Android, the
@@ -284,6 +288,8 @@ Widget build(BuildContext context) => GlassPageScaffold(
 );
 ```
 
+The whole demo: [`safe_area_bar/note.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/safe_area_bar/note.dart).
+
 The bar stays where it is both ways. The panel is as tall as the keyboard last was, and the keyboard uncovers it
 as it leaves and covers it as it comes back. The text keeps its focus, its caret and what a keyboard still
 composes in it, so a button of the panel formats the selection.
@@ -333,14 +339,18 @@ testWidgets('the composer rides on the keyboard', (tester) async {
 
 ### GlassSafeAreaBar
 
-- `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under the navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) above the toolbar or tab bar.
-- `bar`: `Widget`. The bar, as wide as the content and as tall as it lays out: its ends lie under a sidebar or a notch, which a [`SafeArea`](https://api.flutter.dev/flutter/widgets/SafeArea-class.html) in it keeps clear of.
-- `child`: `Widget`. The content, usually a scroll view.
+Parameters of `GlassSafeAreaBar`:
+
+- `edge`: `AxisDirection`, required. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under the navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) above the toolbar or tab bar.
+- `bar`: `Widget`, required. The bar, as wide as the content and as tall as it lays out: its ends lie under a sidebar or a notch, which a [`SafeArea`](https://api.flutter.dev/flutter/widgets/SafeArea-class.html) in it keeps clear of.
+- `child`: `Widget`, required. The content, usually a scroll view.
 
 ### GlassKeyboardBar
 
-- `bar`: `Widget`. The bar.
-- `child`: `Widget`. The content, usually a scroll view.
+Parameters of `GlassKeyboardBar`:
+
+- `bar`: `Widget`, required. The bar.
+- `child`: `Widget`, required. The content, usually a scroll view.
 - `gap`: `double`, by default `8`. The space between the keyboard and the bar; 8 points by default.
 - `panel`: `Widget?`. What stands in the keyboard's place, from the bar to the bottom of the box; null for the keyboard.
 - `panelHeight`: `double?`. How tall `panel` is; by default as tall as the keyboard last was in a window of this size, so the bar stays where it stands.

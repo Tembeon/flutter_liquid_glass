@@ -193,9 +193,9 @@ class const _Letter(final int index) extends StatelessWidget {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one bar or page as a class, without the widget. The library's own run on these laws:
 [`GlassTabBar`](widgets/tab-bar), [`GlassNavigationBar`](widgets/navigation-bar) and the rest have them already.
@@ -217,7 +217,7 @@ than 96 points never minimizes anything.
 Tell it about the scroll with the notifications Flutter already sends, and bring the motion to the present first.
 A scroll your code started only moves `last`, so that a jump does not count as a person's scroll:
 
-`website/demos/lib/demos/laws/compose.dart`
+[`laws/compose.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/compose.dart)
 
 ```dart
 bool _scrolled(ScrollNotification scroll) {
@@ -247,7 +247,7 @@ bool _scrolled(ScrollNotification scroll) {
 mind, down to 0.95. `morph` then runs from 0 to 1 on a spring of 0.3 seconds that swings past a little, and you
 draw what lies between your two shapes:
 
-`website/demos/lib/demos/laws/compose.dart`
+[`laws/compose.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/compose.dart)
 
 ```dart
 late final _glass = widget.motion.select((motion) {
@@ -269,6 +269,8 @@ late final _glass = widget.motion.select((motion) {
 `setMinimized` opens or closes it from code. `accessoryX` and `accessoryY` carry something that rides along, one
 axis after the other. `pressDown`, `pressMove` and `pressUp` are for a finger on the small circle: it opens the bar
 as it lifts, or once it has moved 4 points. What starts it all is a `GlassTabBarMinimizeBehavior`:
+
+Values of `GlassTabBarMinimizeBehavior`:
 
 - `automatic`: The platform's default for the context.
 - `never`: The bar never minimizes.
@@ -407,9 +409,9 @@ class _SidebarDemoState() extends State<SidebarDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
 `across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the

@@ -167,7 +167,7 @@ toolbar. Put your own fields into `DraftSheet`.
 A sheet that grows out of a `MotionSource` goes back to where the source stands as it leaves, and that may be
 elsewhere. Here one source is the pencil's while no draft waits, and the pill's once one does:
 
-`website/demos/lib/demos/blocks/draft.dart`
+[`blocks/draft.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/draft.dart)
 
 ```dart
 GlassToolbar get _toolbar => GlassToolbar(
@@ -203,7 +203,7 @@ GlassToolbar get _toolbar => GlassToolbar(
 The future of `showGlassSheet` completes as the sheet starts to leave, whoever sent it: the chevron, a drag down,
 Escape. The next build moves the source, and the sheet turns toward the pill on its way:
 
-`website/demos/lib/demos/blocks/draft.dart`
+[`blocks/draft.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/draft.dart)
 
 ```dart
 final _draft = MotionSource(debugLabel: 'the draft');

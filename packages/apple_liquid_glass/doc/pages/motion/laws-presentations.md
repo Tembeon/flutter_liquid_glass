@@ -164,9 +164,9 @@ class _MenuDemoState() extends State<MenuDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A law is the movement of one presentation as a class, without the widget. For a menu, a sheet or an alert as iOS
 has it, take [`GlassMenuAnchor`](widgets/menu), [`showGlassSheet`](widgets/sheet) or
@@ -342,9 +342,9 @@ class _SheetDemoState() extends State<SheetDemo> {
 }
 ```
 
-`LawStage`, `LawPlot` and `Line` are in a file beside this one.
+[`LawStage`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L15), [`LawPlot`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L61) and [`Line`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/_plot.dart#L7) are in a file beside this one.
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A detent is a height a sheet rests at. `SheetLayout` turns the ones you name into points. Give it the size of the page
 and the detents, and `SheetMotion.layout` takes the result whenever either changes. Until the first one the sheet has
@@ -356,7 +356,7 @@ points a second on, the motion looks 0.099 seconds ahead of the finger and takes
 such a flick only. A sheet that still floats at its largest detent stretches by up to 100 points when it is pulled
 over it. Then draw what the motion says:
 
-`website/demos/lib/demos/laws/sheet.dart`
+[`laws/sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/sheet.dart)
 
 ```dart
 late final _glass = widget.motion.select(
@@ -419,7 +419,7 @@ neck in the demo.
 `rootBody` is what to draw. It is a `MenuBody`: a rounded rect as `shape`, or an `outline` while the two are one. A
 `GlassFrame` takes either:
 
-`website/demos/lib/demos/laws/menu.dart`
+[`laws/menu.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/menu.dart)
 
 ```dart
 late final _glass = MotionSelect(widget.motion).select((menu) {
@@ -485,11 +485,13 @@ It is `reversed` for a menu that opens upward, so that the first row stays next 
 measures no text: each title gets one line unless you give it `titleLines`. A row with a `submenu` opens nothing until
 you set `submenuLayout` on the motion.
 
+Subtypes of `MenuSpec`:
+
+- MenuRowSpec: An item or a submenu: a row, or a cell in a group of cells.
+- MenuWidgetSpec: A free-form row of the presenter's own.
 - MenuDividerSpec: The line between two groups of a list.
 - MenuLoadingSpec: A row that stands for a group still loading.
-- MenuRowSpec: An item or a submenu: a row, or a cell in a group of cells.
 - MenuSectionSpec: A group of its own, with an optional header.
-- MenuWidgetSpec: A free-form row of the presenter's own.
 
 A `MenuSpecSize` turns the first rows of a section into cells beside each other: four with `MenuSpecSize.small`, three
 with `MenuSpecSize.medium`, and the rest stay rows below them. `MenuSpecSize.palette` makes a strip of all.
@@ -506,6 +508,8 @@ slides onto a row, `select`, `highlight`, `back`, `close`. A finger on the open 
 and `pointerUp`; the menu stretches after it and `touchGlow` lights the spot. That chooses nothing yet: `highlight` what
 `rowAt` finds as the finger moves, and `select` it at the lift. Both count in the menu's targets, which leave out
 disabled rows. `areaAt` returns a `MenuArea`:
+
+Values of `MenuArea`:
 
 - `list`: The top card's list: its rows, its headers and the gaps between its sections, which a finger slides over.
 - `widgetRow`: A free-form row of the top card, whose own content takes the touch.
@@ -661,7 +665,7 @@ class _PinnedNoteState() extends State<PinnedNote> {
 `placePopover` finds the side of the source where a box fits. It tries above, trailing, below and leading, and the
 side where the window cuts off least of the box wins. `PopoverShape` then draws box and arrow as one outline:
 
-`website/demos/lib/demos/laws/popover.dart`
+[`laws/popover.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/laws/popover.dart)
 
 ```dart
 final place = placePopover(
@@ -683,6 +687,8 @@ box is smaller than you asked, unless you allow it to cover the source with `can
 of the safe area you pass as `padding`, and at least 10 points from the sides of the window.
 
 `permittedArrowDirections` limits the sides it tries, as a set of `GlassPopoverArrowDirection`:
+
+Values of `GlassPopoverArrowDirection`:
 
 - `down`: The popover sits above its source; the arrow points down.
 - `up`: The popover sits below its source; the arrow points up.

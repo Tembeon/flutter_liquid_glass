@@ -42,6 +42,8 @@ final class SendMotion() extends Motion {
 }
 ```
 
+The whole demo: [`motion_motions/send.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_motions/send.dart).
+
 One [`MotionValue`](motion/values) moves one thing. The button above moves three, in an order, and a
 second tap may come at any point. That is the job of a `Motion`: a class that owns the values, with
 one method for each thing that can happen.
@@ -105,8 +107,10 @@ finger that is still down. In a test, `settleMotion` waits for it too, and fails
 
 A part has arrived when what is left can't be seen. `MotionRest` has those distances:
 
-- `length`: The rest of a position or length, in logical pixels.
-- `opacity`: The rest of an opacity or color mix, 0 to 1.
+Values of `MotionRest`:
+
+- `length`: `double`, by default `0.1`. The rest of a position or length, in logical pixels.
+- `opacity`: `double`, by default `0.002`. The rest of an opacity or color mix, 0 to 1.
 
 `MotionRest.scale` works one out for a scale, from the size of what it scales. `MotionRest.unitless` does
 it for a number with no unit, as one 500th of its largest swing and never more than 0.1.
@@ -189,6 +193,8 @@ void _finish(double velocity) {
 }
 ```
 
+The whole demo: [`motion_motions/scrub.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_motions/scrub.dart).
+
 A `MotionAnimator` runs a group of values along one line from 0 to 1, and lets you take hold of that line.
 Add each value with the target it should reach. `delayFactor` starts one later: at 0.4 the buttons wait for
 the first 40 %.
@@ -214,7 +220,9 @@ Set `scrubsLinearly: false` to feel the easing under the finger as well.
 At the end the values stay at their targets and the animator is inactive again, with its fraction back at 0.
 `pausesOnCompletion` keeps it at the end instead, ready to be dragged back, which is what the card needs.
 
-- `animation`: `MotionAnimation`. The active timing animation.
+Parameters of `MotionAnimator`:
+
+- `animation`: `MotionAnimation`, required. The active timing animation.
 - `clock`: `MotionClock?`. The clock driving this animator.
 - `scrubsLinearly`: `bool`, by default `true`. Whether scrubbing while paused maps `fractionComplete` linearly across properties instead of evaluating the animation.
 - `pausesOnCompletion`: `bool`, by default `false`. Whether reaching the end leaves the animator `MotionAnimatorState.active` and paused at `fractionComplete == 1` instead of completing immediately.
@@ -224,6 +232,8 @@ At the end the values stay at their targets and the animator is inactive again, 
 pauses on completion does not call it at the end, only once you stop and finish it; listen to
 `MotionAnimator.progressListenable` there.
 `MotionAnimator.state` is a `MotionAnimatorState`:
+
+Values of `MotionAnimatorState`:
 
 - `inactive`: Not started yet, or already finished/stopped without finishing.
 - `active`: Started and either running or paused (including paused on completion).

@@ -1,5 +1,5 @@
-import { aboutNeighbors, api, apiPath, neighborsOf, resolveName, samples } from './data.mjs';
-import { shortValue, symbolsOfPage } from '../components/api/model.mjs';
+import { aboutNeighbors, apiPath, neighborsOf, samples } from './data.mjs';
+import { aboutParam, listings, shortValue, symbolsOfPage } from '../components/api/model.mjs';
 import { href, repoFile, site, sourceUrl } from '../site.mjs';
 
 const absolute = (path) => new URL(href(path), site.url).href;
@@ -36,9 +36,32 @@ function attributesOf(tag) {
   return attributes;
 }
 
-const symbolOf = (name) => resolveName(name)?.symbol;
-const row = (name, type, about, value) =>
-  `- \`${name}\`: \`${type}\`${shortValue(value) ? `, by default \`${value}\`` : ''}${about ? `. ${about}` : ''}`;
+const row = ({ name, type, value, required, deprecated, about }) => {
+  const facts = [
+    type && `\`${joined(type)}\``,
+    required && 'required',
+    deprecated !== undefined && 'deprecated',
+    shortValue(value) && `by default \`${value}\``,
+  ].filter(Boolean);
+  return `- \`${name}\`: ${[facts.join(', '), oneLine(about)].filter(Boolean).join('. ')}`;
+};
+
+const rowOf = {
+  Params: (param) => row({ ...param, value: param.default, about: aboutParam(param).split('\n\n')[0] }),
+  Fields: (field) => row({ ...field, type: field.returns, about: field.summary }),
+  Values: (value) => row({ ...value, type: value.returns, about: value.summary }),
+  Subtypes: (subtype) => named(subtype),
+};
+
+/** The list a component of the API draws as a table, under the caption the table has. */
+function listing(name, { only, omit, ...attributes }, slug) {
+  const names = (text) => text && new Function(`return ${text}`)();
+  const { caption, entries } = listings[name](
+    { ...attributes, only: names(only), omit: names(omit) },
+    { pathname: `/${slug}/` },
+  );
+  return `${caption.replace(/ of (.+)$/, ' of `$1`')}:\n\n${entries.map(rowOf[name]).join('\n')}`;
+}
 
 const components = {
   Demo({ id, alt, caption, region, code }) {
@@ -53,7 +76,9 @@ const components = {
       });
       return `${linked.length > 1 ? `${linked.slice(0, -1).join(', ')} and ${linked.at(-1)}` : linked[0]} ${aboutNeighbors(names)}`;
     });
-    return [text, fence(shown.text), ...neighbors].filter(Boolean).join('\n\n');
+    const { file } = demo;
+    const whole = region && `The whole demo: ${links.source(file, undefined, `\`${file.split('/').slice(-2).join('/')}\``)}.`;
+    return [text, fence(shown.text), whole, ...neighbors].filter(Boolean).join('\n\n');
   },
   Code({ code, lang, title }) {
     const text = new Function('address', `return ${code}`)(absolute);
@@ -76,35 +101,6 @@ const components = {
     const source = samples().sources[region ? `${path}#${region}` : path];
     return `${links.source(path, undefined, path)}${source ? `\n\n${fence(source.text)}` : ''}`;
   },
-  Params({ of, constructor: chosen }) {
-    const symbol = symbolOf(of);
-    if (!symbol) return '';
-    const name = typeof chosen === 'string' ? chosen : of.split('.')[1];
-    const callable = name
-      ? [...symbol.constructors, ...symbol.members].find((entry) => entry.name === name)
-      : symbol.params
-        ? symbol
-        : (symbol.constructors.find((entry) => entry.name === 'new') ?? symbol.constructors[0]);
-    return (callable?.params ?? [])
-      .filter((param) => param.name !== 'key')
-      .map((param) => row(param.name, joined(param.type), oneLine(param.doc.split('\n\n')[0]), param.default))
-      .join('\n');
-  },
-  Fields({ of }) {
-    return (symbolOf(of)?.members ?? [])
-      .filter((member) => ['field', 'getter'].includes(member.kind) && !member.static && member.name !== 'hashCode')
-      .map((member) => row(member.name, joined(member.returns), oneLine(member.summary)))
-      .join('\n');
-  },
-  Values({ of }) {
-    const symbol = symbolOf(of);
-    const values = symbol?.values ?? symbol?.members.filter((member) => member.static && member.kind === 'field') ?? [];
-    return values.map((value) => `- \`${value.name}\`: ${oneLine(value.summary)}`).join('\n');
-  },
-  Subtypes({ of }) {
-    const { symbols } = api();
-    return (symbolOf(of)?.subtypes ?? []).map((id) => named(symbols[id])).join('\n');
-  },
 };
 
 const named = (symbol) => `- ${links.api(symbol.id, symbol.name)}: ${oneLine(symbol.summary)}`;
@@ -124,7 +120,9 @@ export function pageMarkdown(entry, to = siteLinks) {
       .replace(/^export const [\s\S]*?;$(?=\n(?:export |\n\S))\n?/gm, '')
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .replace(/<ApiIndex[^>]*\/>/g, () => symbolsOfPage(slug).map(named).join('\n'))
-      .replace(componentTag, (_, name, tag) => components[name]?.(attributesOf(tag)) ?? '')
+      .replace(componentTag, (_, name, tag) =>
+        listings[name] ? listing(name, attributesOf(tag), slug) : (components[name]?.(attributesOf(tag)) ?? ''),
+      )
       // Its ends apart: a sample in it parts them.
       .replace(/<Aside([^>]*)>\s*/g, (_, tag) => {
         const { type = 'note', title = type[0].toUpperCase() + type.slice(1) } = attributesOf(tag);

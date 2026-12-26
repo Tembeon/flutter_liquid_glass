@@ -117,7 +117,7 @@ class const Swatch(
 }
 ```
 
-`hexOf` is in a file beside this one.
+[`hexOf`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/colors/_hex.dart#L5) is in a file beside this one.
 
 A `GlassColors` constant is one color with several values. Which one you see depends on where it is
 drawn: in light or dark, with or without Increase Contrast, on the page or on a sheet above it. The
@@ -262,7 +262,7 @@ class const RoleCard(
 }
 ```
 
-`hexOf` is in a file beside this one.
+[`hexOf`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/colors/_hex.dart#L5) is in a file beside this one.
 
 - **Labels** are for text and glyphs, from `label` for a title to `quaternaryLabel` for a watermark.
   All but `label` and `link` are translucent, so they take on some of what lies under them.
@@ -328,6 +328,8 @@ color to another moves every value, so `GlassDynamicColor.lerp` gives a dynamic 
 A resolved dynamic color still knows its other values, and it never equals a plain `Color` with the
 same channels. `GlassDynamicColor.plain` drops them, for a test or a key that compares colors.
 
+Fields of `GlassDynamicColor`:
+
 - `color`: `Color`. The light value.
 - `darkColor`: `Color`. The dark value.
 - `highContrastColor`: `Color`. The light value under increased contrast.
@@ -336,17 +338,6 @@ same channels. `GlassDynamicColor.plain` drops them, for a test or a key that co
 - `darkElevatedColor`: `Color`. The dark value of elevated content.
 - `highContrastElevatedColor`: `Color`. The light value of elevated content under increased contrast.
 - `darkHighContrastElevatedColor`: `Color`. The dark value of elevated content under increased contrast.
-- `a`: `double`. The alpha channel of this color.
-- `r`: `double`. The red channel of this color.
-- `g`: `double`. The green channel of this color.
-- `b`: `double`. The blue channel of this color.
-- `colorSpace`: `ColorSpace`. The color space of this color.
-- `value`: `int`. A 32 bit value representing this color.
-- `alpha`: `int`. The alpha channel of this color in an 8 bit value.
-- `red`: `int`. The red channel of this color in an 8 bit value.
-- `green`: `int`. The green channel of this color in an 8 bit value.
-- `blue`: `int`. The blue channel of this color in an 8 bit value.
-- `opacity`: `double`. The alpha channel of this color as a double.
 
 ## Color on glass
 
@@ -362,6 +353,8 @@ static const _glass = {
   'clear, systemOrange': Glass.clear(tint: GlassColors.systemOrange),
 };
 ```
+
+The whole demo: [`colors/tints.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/colors/tints.dart).
 
 `Glass.regular` is the glass of bars, buttons and menus. `Glass.clear` lets nearly everything
 through, for controls over photos and video, and needs content that reads by itself. Both take a
@@ -467,6 +460,8 @@ const GlassTintAdjustment(
 )
 ```
 
+Values of `GlassTintAdjustmentMode`:
+
 - `normal`: The tint as it is.
 - `dimmed`: The tint dimmed to grey (`GlassTintAdjustment.dim`), as a window shows it under an alert, an action sheet or a popover.
 
@@ -497,6 +492,8 @@ static const _theme = GlassThemeData(
 );
 ```
 
+The whole demo: [`colors/dimming.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/colors/dimming.dart).
+
 One presentation can differ: `GlassSheetStyle`, `GlassAlertStyle` and `GlassMenuStyle` each have a
 `dimmingColor` that wins over the theme's. A popover dims nothing, so for it the theme's color does
 nothing either. Set `GlassPopoverStyle.dimmingColor` where the popover explains one thing and the rest
@@ -522,6 +519,48 @@ with the default blue. With another accent, `GlassTheme.caretColorOf`,
 `GlassColors.selectionHandleFor` and `GlassColors.selectionFor` give the matching ones.
 
 ## Reference
+
+Constants of `GlassColors`:
+
+- `label`: `GlassDynamicColor`. The primary text.
+- `secondaryLabel`: `GlassDynamicColor`. Secondary text.
+- `tertiaryLabel`: `GlassDynamicColor`. Tertiary text, and the label of a disabled button.
+- `quaternaryLabel`: `GlassDynamicColor`. Quaternary text, and the secondary text of a disabled list row.
+- `placeholderText`: `GlassDynamicColor`. The text that stands in for an empty field's value.
+- `link`: `GlassDynamicColor`. The text of a link: the blue of iOS 13 to 18, which iOS 27 keeps for links.
+- `systemFill`: `GlassDynamicColor`. The fill of thin and small shapes.
+- `secondarySystemFill`: `GlassDynamicColor`. The fill of medium shapes.
+- `tertiarySystemFill`: `GlassDynamicColor`. The fill of large shapes, such as an alert's action buttons and the compact date picker's capsules.
+- `quaternarySystemFill`: `GlassDynamicColor`. The fill of large areas that hold complex content.
+- `systemBackground`: `GlassDynamicColor`. The background of a plain page.
+- `secondarySystemBackground`: `GlassDynamicColor`. The background of what lies on a plain page, such as a card.
+- `tertiarySystemBackground`: `GlassDynamicColor`. The background of what lies on a `secondarySystemBackground`.
+- `systemGroupedBackground`: `GlassDynamicColor`. The background of a grouped list.
+- `secondarySystemGroupedBackground`: `GlassDynamicColor`. The background of a grouped list's cells.
+- `tertiarySystemGroupedBackground`: `GlassDynamicColor`. The background of what lies in a grouped list's cell.
+- `separator`: `GlassDynamicColor`. A thin line that lets what is behind it show, such as the separators of a list.
+- `opaqueSeparator`: `GlassDynamicColor`. A thin line that hides what is behind it.
+- `systemBlue`: `GlassDynamicColor`. The default accent, iOS 27's blue.
+- `systemGreen`: `GlassDynamicColor`. Green, the color of a switch that is on.
+- `systemRed`: `GlassDynamicColor`. Red, the color of destructive actions.
+- `systemOrange`: `GlassDynamicColor`. Orange.
+- `systemYellow`: `GlassDynamicColor`. Yellow.
+- `systemMint`: `GlassDynamicColor`. Mint.
+- `systemTeal`: `GlassDynamicColor`. Teal.
+- `systemCyan`: `GlassDynamicColor`. Cyan.
+- `systemIndigo`: `GlassDynamicColor`. Indigo.
+- `systemPurple`: `GlassDynamicColor`. Purple.
+- `systemPink`: `GlassDynamicColor`. Pink.
+- `systemBrown`: `GlassDynamicColor`. Brown.
+- `systemGray`: `GlassDynamicColor`. The mid gray.
+- `systemGray2`: `GlassDynamicColor`. The second gray, one step lighter than `systemGray` in light mode and darker in dark mode.
+- `systemGray3`: `GlassDynamicColor`. The third gray.
+- `systemGray4`: `GlassDynamicColor`. The gray of a disabled prominent control.
+- `systemGray5`: `GlassDynamicColor`. The fifth gray, such as a muted fill on a page.
+- `systemGray6`: `GlassDynamicColor`. The lightest gray in light mode and the darkest in dark mode.
+- `caret`: `Color`, by default `Color(0xFF426BF2)`. The caret of a text input with the default system tint, the same in light and dark: UIKit's legacy insertion point color, 66, 107, 242.
+- `selectionHandle`: `Color`, by default `Color(0xFF146FE1)`. The grabbers of a selection with the default system tint, whose caret is `caret`: UIKit's legacy selection grabber color, 20, 111, 225 (`selectionHandleFor`).
+- `selection`: `GlassDynamicColor`. The selection of a text input with the default system tint: 0, 84, 166, not the `caret`'s color, at 0.2 in light and 0.35 in dark.
 
 - GlassColors: The iOS system colors.
 - GlassDynamicColor: A color with a value for every appearance: light or dark, standard or increased contrast, base or elevated.

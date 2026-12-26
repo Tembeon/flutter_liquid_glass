@@ -40,6 +40,8 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
+The whole demo: [`renderer_color/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_color/basic.dart).
+
 Color comes from two places. A tint belongs to one shape. The face, which decides how the page looks
 through the glass, belongs to the layer.
 
@@ -131,6 +133,8 @@ surface Flutter draws into:
 ## Reference
 
 ### LiquidGlassColorModel.direct
+
+Parameters of `LiquidGlassColorModel.direct`:
 
 - `saturation`: `double`, by default `1`. The saturation of what the glass shows: `1` keeps a muted color, `0` greys it.
 - `transmissionGamma`: `double`, by default `1`. The gamma each channel of what the glass shows is raised to.

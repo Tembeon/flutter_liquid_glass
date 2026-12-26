@@ -308,7 +308,7 @@ painter of yours.
 
 ## How it is built
 
-`website/demos/lib/demos/blocks/price_range.dart`
+[`blocks/price_range.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/price_range.dart)
 
 ```dart
 /// A slider with a thumb at either end of a range of whole stops.

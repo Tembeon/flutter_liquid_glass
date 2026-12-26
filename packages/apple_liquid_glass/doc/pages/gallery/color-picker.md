@@ -333,7 +333,7 @@ class _TagPageState() extends State<TagPage> {
 
 ### The swatch opens a popover
 
-`website/demos/lib/demos/blocks/color_picker.dart`
+[`blocks/color_picker.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/color_picker.dart)
 
 ```dart
 /// A round swatch that opens a grid of colors in a popover, on a phone too.
@@ -404,7 +404,7 @@ On a phone a popover turns into a sheet, which would cover the page that changes
 One painter draws the 108 colors, and `InputZones` gives each its place, its keys and its name, without
 a widget per color:
 
-`website/demos/lib/demos/blocks/color_picker.dart`
+[`blocks/color_picker.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/color_picker.dart)
 
 ```dart
 @override
@@ -453,7 +453,7 @@ Tab enters at the picked color, the arrows move to a neighbor and pick it.
 A finger should pick from the moment it lands, and go on as it slides. That is one follower on the whole
 grid in place of a press per zone:
 
-`website/demos/lib/demos/blocks/color_picker.dart`
+[`blocks/color_picker.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/color_picker.dart)
 
 ```dart
 void _pick(GridColor cell, {bool byFinger = false}) {
@@ -489,7 +489,7 @@ Its role is that of an observer, so it hears the finger whatever else listens.
 Grays, then a hue to each column and a shade to each row. The hues are chosen
 by eye, closer together among the yellows:
 
-`website/demos/lib/demos/blocks/color_picker.dart`
+[`blocks/color_picker.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/color_picker.dart)
 
 ```dart
 /// A cell of the grid: grays in the first row, then a hue to each column and

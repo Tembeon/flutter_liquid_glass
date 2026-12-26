@@ -379,7 +379,7 @@ class const NotesPage({required final VoidCallback onCommands, super.key})
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 `showCommandPalette` takes a list of `Command`s, a title, an icon and what to do. `Workspace` shows the
 shortcut that opens it, Command K or Control K.
@@ -391,7 +391,7 @@ shortcut that opens it, Command K or Control K.
 A sheet comes from below and an alert asks a question, so this is a `Presentation`. It brings the
 barrier, Escape, Back and the focus, and one number that goes from 0 to 1:
 
-`website/demos/lib/demos/blocks/command_palette.dart`
+[`blocks/command_palette.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/command_palette.dart)
 
 ```dart
 /// Opens [commands] over the window, and runs the picked one as it leaves.
@@ -438,7 +438,7 @@ page or shows a sheet then finds the window free.
 The field keeps the focus. `CallbackShortcuts` around it takes the two arrows before the field does, and
 Return arrives as the field's `onEditingComplete`:
 
-`website/demos/lib/demos/blocks/command_palette.dart`
+[`blocks/command_palette.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/command_palette.dart)
 
 ```dart
 void _step(int by) {
@@ -475,7 +475,7 @@ After the last row the mark goes on at the first. `_go` also scrolls the marked 
 
 ### One mark slides
 
-`website/demos/lib/demos/blocks/command_palette.dart`
+[`blocks/command_palette.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/command_palette.dart)
 
 ```dart
 Widget _results() {

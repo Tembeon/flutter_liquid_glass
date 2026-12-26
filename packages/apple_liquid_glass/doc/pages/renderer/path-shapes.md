@@ -79,6 +79,8 @@ class _MessageState() extends State<Message> {
 }
 ```
 
+The whole demo: [`renderer_path_shapes/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_path_shapes/basic.dart).
+
 `LiquidPathShape` is a `LiquidShape` like the others. Give it a function from a size to a path, and
 the glass, its shadow and glow, and the clip and hit test of its child follow that path.
 
@@ -204,6 +206,8 @@ class _TwoOutlinesState() extends State<TwoOutlines> {
 }
 ```
 
+The whole demo: [`renderer_path_shapes/fuse.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_path_shapes/fuse.dart).
+
 It keeps fusing while its outline changes, as in a morph, and a shape may turn into a path or back
 in the middle of it.
 
@@ -229,8 +233,12 @@ a [field](renderer/outlines) instead.
 
 ### LiquidPathShape
 
-- `pathOf`: `Path Function(Size size)`. The outline in a box of a given size whose top left lies at the origin, closed: an open contour is filled as if closed.
+Parameters of `LiquidPathShape`:
+
+- `pathOf`: `Path Function(Size size)`, required. The outline in a box of a given size whose top left lies at the origin, closed: an open contour is filled as if closed.
 - `side`: `BorderSide`, by default `BorderSide.none`. The border outline's color and weight.
+
+Fields of `LiquidPathShape`:
 
 - `pathOf`: `Path Function(Size size)`. The outline in a box of a given size whose top left lies at the origin, closed: an open contour is filled as if closed.
 

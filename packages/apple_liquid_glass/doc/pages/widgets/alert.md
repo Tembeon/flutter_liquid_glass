@@ -129,6 +129,8 @@ void _ask(BuildContext context) => showGlassAlert(
 );
 ```
 
+The whole demo: [`alert/actions.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/alert/actions.dart).
+
 Two actions stand side by side, with cancel first, when both labels fit half the width. Any other
 number, or a longer label, makes a column with cancel at the bottom. You list them in the order that
 reads best in code; the alert puts cancel in its place. A label that isn't a `Text` can't be measured
@@ -175,6 +177,8 @@ Future<void> _create() async {
 }
 ```
 
+The whole demo: [`alert/text_field.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/alert/text_field.dart).
+
 You own each `TextEditingController`, and read it after the alert has closed. The keyboard's Return key
 only ends the typing. To make it answer the alert, give the field an `onSubmitted` that pops the alert
 with a value. Two fields stand as one group, as a sign-in does:
@@ -192,6 +196,8 @@ showGlassAlert(
 ```
 
 A touch elsewhere on the alert leaves the keyboard up. The rest of what a field takes:
+
+Parameters of `GlassAlertTextField`:
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
 - `focusNode`: `FocusNode?`. The field's focus, or null for its own: an app moves the focus to a field with it, as after a check of what was typed. The first field takes the focus when the alert opens either way.
@@ -251,6 +257,8 @@ Widget build(BuildContext context) => Builder(
   ),
 );
 ```
+
+The whole demo: [`alert/action_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/alert/action_sheet.dart).
 
 `GlassAnchor.context` takes the context of the button itself, which is what the `Builder` is for. The
 panel follows the button if the page moves, and stands on whichever side has room;
@@ -336,6 +344,8 @@ void _ring(BuildContext context) => showGlassAlert(
 );
 ```
 
+Fields of `GlassAlertStyle`:
+
 - `backgroundColor`: `Color?`. The tint of the platter's glass, or of the popover's for an action sheet that shows as one; null for untinted glass, the default.
 - `dimmingColor`: `Color?`. What the alert or the action sheet dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `motion`: `GlassPresentationMotionStyle?`. How the alert or the action sheet comes and goes in place of the measured fade and the shrink from 1.2 of its size; null for that.
@@ -352,6 +362,8 @@ void _ring(BuildContext context) => showGlassAlert(
 
 Pass it as `style` for one alert, or put it in `GlassThemeData.styles` and every alert and action sheet
 takes it. The measures are a value of their own, so you can change one and keep the rest:
+
+Fields of `GlassAlertMetrics`:
 
 - `width`: `double`. The width of an alert's platter, 320 by default.
 - `popoverWidth`: `double`. The width of an action sheet shown as a popover, 240 by default.
@@ -392,6 +404,8 @@ The page dims with the alert's progress either way, and under Reduce Motion the 
 `GlassAlertStyle.builder` replaces everything inside the alert. The dimming, the place on the screen, the
 scale it settles from and the closing stay, and you get a `GlassAlertDetails`:
 
+Fields of `GlassAlertDetails`:
+
 - `actions`: `List<GlassAlertAction<Object>>`. The actions as the app gave them, in its order; `GlassAlertActions` orders and stands them as `form` says.
 - `form`: `GlassAlertForm`. The form the presentation shows: `GlassAlertForm.popover` at an anchor.
 - `opacity`: `MotionSelection<double>`. The presentation's opacity, from 0 hidden to 1 shown, which the default body fades its glass and content by; the presentation dims what lies under the body by it.
@@ -406,6 +420,8 @@ stands on that glass fades with it. Leave the buttons to `GlassAlertActions` and
 call `onChosen` with the action.
 
 The same builder serves both, and `GlassAlertDetails.form` tells you which one is asking:
+
+Values of `GlassAlertForm`:
 
 - `alert`: An alert: two actions whose labels fit stand side by side, the cancel action first; more, or longer ones, stand in a column, the cancel action last.
 - `actionSheet`: An action sheet without an anchor: its actions stand in a column, the cancel action last.
@@ -435,6 +451,8 @@ Widget build(BuildContext context) => GlassAlert(
   onChosen: (action) => debugPrint(action.value ?? 'Hidden'),
 );
 ```
+
+The whole demo: [`alert/inline.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/alert/inline.dart).
 
 ## Accessibility
 
@@ -468,46 +486,54 @@ testWidgets('a trip can be deleted', (tester) async {
 
 ### showGlassConfirmation
 
-- `context`: `BuildContext`
-- `title`: `Widget`
-- `confirmLabel`: `Widget`
-- `cancelLabel`: `Widget?`
-- `message`: `Widget?`
-- `destructive`: `bool`, by default `false`
-- `anchor`: `GlassAnchor?`
-- `style`: `GlassAlertStyle?`
+Parameters of `showGlassConfirmation`:
+
+- `context`: `BuildContext`, required. The `context` needs a [`Navigator`](https://api.flutter.dev/flutter/widgets/Navigator-class.html) above it, as any `WidgetsApp` gives.
+- `title`: `Widget`, required. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `confirmLabel`: `Widget`, required. `confirmLabel` says what is done, and `cancelLabel` what the other button says, `GlassLocalizations.cancelButtonLabel` unless given.
+- `cancelLabel`: `Widget?`. `confirmLabel` says what is done, and `cancelLabel` what the other button says, `GlassLocalizations.cancelButtonLabel` unless given.
+- `message`: `Widget?`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `destructive`: `bool`, by default `false`. With `destructive` the other is a `GlassAlertAction.destructive`, for what cannot be undone, and without it the default action, which Return chooses.
+- `anchor`: `GlassAnchor?`. With an `anchor`, the control that asks, it is a `showGlassActionSheet` that grows out of it, where a tap outside takes the place of the cancel button.
+- `style`: `GlassAlertStyle?`. `style` changes its colors and its geometry, or builds a body of the app's own (`GlassAlertStyle.builder`).
 
 ### showGlassAlert
 
-- `context`: `BuildContext`
-- `title`: `Widget?`
-- `message`: `Widget?`
-- `textFields`: `List<GlassAlertTextField>`, by default `const []`
-- `actions`: `List<GlassAlertAction<T>>`, by default `const []`
-- `style`: `GlassAlertStyle?`
-- `anchorPoint`: `Offset?`
-- `onDismissed`: `VoidCallback?`
-- `routeSettings`: `RouteSettings?`
-- `level`: `PresentationLevel`, by default `PresentationLevel.window`
+Parameters of `showGlassAlert`:
+
+- `context`: `BuildContext`, required. The `context` needs a [`Navigator`](https://api.flutter.dev/flutter/widgets/Navigator-class.html) above it, as any `WidgetsApp` gives.
+- `title`: `Widget?`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `message`: `Widget?`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `textFields`: `List<GlassAlertTextField>`, by default `const []`. `textFields` stand under the message as one group, a `GlassAlertTextField` a row, and the first takes the focus when the alert opens.
+- `actions`: `List<GlassAlertAction<T>>`, by default `const []`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `style`: `GlassAlertStyle?`. `style` changes its colors and its geometry, or builds a body of the app's own (`GlassAlertStyle.builder`).
+- `anchorPoint`: `Offset?`. On a view that a hinge or fold splits, the alert stands on the part closest to `anchorPoint`, in global coordinates, or without it on the left part, in either reading direction, as iOS places it, or on the lower one.
+- `onDismissed`: `VoidCallback?`. `onDismissed` runs once the alert has gone, after the chosen action's `onPressed`, as the completion of UIKit's dismissal does, also when the app closed it with `Navigator.pop`.
+- `routeSettings`: `RouteSettings?`. `routeSettings` names the alert's route, as `showDialog`'s does.
+- `level`: `PresentationLevel`, by default `PresentationLevel.window`. With `level` at its default the alert covers the whole app, bars and tabs included.
 
 ### showGlassActionSheet
 
-- `context`: `BuildContext`
-- `title`: `Widget?`
-- `message`: `Widget?`
-- `actions`: `List<GlassAlertAction<T>>`, by default `const []`
-- `anchor`: `GlassAnchor?`
-- `style`: `GlassAlertStyle?`
-- `anchorPoint`: `Offset?`
-- `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`
-- `onDismissed`: `VoidCallback?`
-- `routeSettings`: `RouteSettings?`
-- `level`: `PresentationLevel`, by default `PresentationLevel.window`
+Parameters of `showGlassActionSheet`:
+
+- `context`: `BuildContext`, required. The `context` needs a [`Navigator`](https://api.flutter.dev/flutter/widgets/Navigator-class.html) above it, as any `WidgetsApp` gives.
+- `title`: `Widget?`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `message`: `Widget?`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `actions`: `List<GlassAlertAction<T>>`, by default `const []`. Pass a `title`, an optional `message` and the `actions`: a `GlassAlertAction` with its value for each answer, `GlassAlertAction.destructive` for one that destroys data, `GlassAlertCancel` for the one that cancels, and `GlassAlertCommand` for a button that only acts.
+- `anchor`: `GlassAnchor?`. With an `anchor`, usually the control that summoned it, the action sheet is a glass popover 240 points wide pointing at it, as iOS 27 presents one on an iPhone: it grows out of its arrow's tip and shrinks back into it, follows the anchor as `showGlassPopover` does, does not lift under a finger and leaves the cancel action out, which a tap outside chooses.
+- `style`: `GlassAlertStyle?`. `style` changes its look as it changes an alert's.
+- `anchorPoint`: `Offset?`. On a view that a hinge or fold splits, it stands on the part of its anchor, or without one, of `anchorPoint` as `showGlassAlert` places an alert.
+- `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`. `permittedArrowDirections` says which ways its arrow may point, and so on which sides of the anchor it may stand: every one by default.
+- `onDismissed`: `VoidCallback?`. `onDismissed` runs once it has gone, after the chosen action's `onPressed`, as `showGlassAlert`'s does.
+- `routeSettings`: `RouteSettings?`. `routeSettings` names its route, as `showDialog`'s does.
+- `level`: `PresentationLevel`, by default `PresentationLevel.window`. With `level` at its default the alert covers the whole app, bars and tabs included.
 
 ### GlassAlertAction
 
-- `value`: `T`. What the alert answers with when the user chooses this action; null for a `GlassAlertCancel` and a `GlassAlertCommand`, which have no value.
-- `child`: `Widget`. The button's label.
+Parameters of `GlassAlertAction`:
+
+- `value`: `T`, required. What the alert answers with when the user chooses this action; null for a `GlassAlertCancel` and a `GlassAlertCommand`, which have no value.
+- `child`: `Widget`, required. The button's label.
 - `onPressed`: `VoidCallback?`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
 - `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
 - `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
@@ -517,7 +543,9 @@ testWidgets('a trip can be deleted', (tester) async {
 
 ### GlassAlertCancel
 
-- `child`: `Widget`. The button's label.
+Parameters of `GlassAlertCancel`:
+
+- `child`: `Widget`, required. The button's label.
 - `onPressed`: `VoidCallback?`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
 - `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
 - `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
@@ -527,8 +555,10 @@ testWidgets('a trip can be deleted', (tester) async {
 
 ### GlassAlertCommand
 
-- `onPressed`: `VoidCallback`. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
-- `child`: `Widget`. The button's label.
+Parameters of `GlassAlertCommand`:
+
+- `onPressed`: `VoidCallback`, required. Called once the alert has gone after the user chose this action, as UIKit calls an action's handler after the dismissal.
+- `child`: `Widget`, required. The button's label.
 - `isDefaultAction`: `bool`, by default `false`. Whether this is the preferred action: its button is filled with the accent color, its label semibold, and it takes the focus when the alert opens, so Return chooses it.
 - `enabled`: `bool`, by default `true`. Whether the button takes taps; a disabled one keeps its fill and draws its label in tertiary label color, and a disabled default one loses its accent fill.
 - `enabledListenable`: `ValueListenable<bool>?`. Whether the button takes taps as it changes while the alert shows, in place of `enabled`: an OK that waits for a field's text (UIKit `isEnabled` set from a text field's handler).

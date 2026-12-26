@@ -70,11 +70,15 @@ for (final border in GlassTextFieldBorderStyle.values)
   ),
 ```
 
-- `none`: No border and no fill, UIKit's and SwiftUI's default: the text alone, 22 points tall.
-- `line`: A one point line in the label's black or white, 30 points tall, the text 2 points inside it.
-- `bezel`: A sunken bezel, a one point gray line outside a lighter one, 32 points tall, the text 7 points inside it.
-- `roundedRect`: A fill with a hairline and corners of 5 points, 34 points tall, the text 7 points inside it.
-- `filled`: The capsule of an alert's text field: a tertiary system fill with no line, 48 points tall, the text 15 points inside it.
+The whole demo: [`text_field/borders.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_field/borders.dart).
+
+Values of `GlassTextFieldBorderStyle`:
+
+- `none`: by default `(height: 22, textInset: 0, lineInset: 0, lineRoom: 0)`. No border and no fill, UIKit's and SwiftUI's default: the text alone, 22 points tall.
+- `line`: by default `(height: 30, textInset: 2, lineInset: 2, lineRoom: 8)`. A one point line in the label's black or white, 30 points tall, the text 2 points inside it.
+- `bezel`: by default `(height: 32, textInset: 7, lineInset: 4, lineRoom: 10)`. A sunken bezel, a one point gray line outside a lighter one, 32 points tall, the text 7 points inside it.
+- `roundedRect`: by default `(height: 34, textInset: 7, lineInset: 6, lineRoom: 9.67)`. A fill with a hairline and corners of 5 points, 34 points tall, the text 7 points inside it.
+- `filled`: by default `(height: 48, textInset: 15, lineInset: 13, lineRoom: 26)`. The capsule of an alert's text field: a tertiary system fill with no line, 48 points tall, the text 15 points inside it.
 
 `filled` is the capsule of an alert's text field. Heights are for one line at the default text size;
 a field grows with the reader's text size and with its lines.
@@ -109,6 +113,8 @@ Widget build(BuildContext context) => GlassTextField(
   ),
 );
 ```
+
+The whole demo: [`text_field/sides.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_field/sides.dart).
 
 `labelText` stands above the field and is the name a screen reader gives it. `helperText` stands
 below, and `errorText` takes its place in red. A `placeholder` goes with the first character, so
@@ -199,6 +205,8 @@ class const BookingCodeFormatter() extends TextInputFormatter {
 }
 ```
 
+The whole demo: [`text_field/code.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_field/code.dart).
+
 ## Check a form
 
 Give the field a `validator`, and Flutter's `Form` above checks it with the others. It gets the text and
@@ -220,6 +228,8 @@ GlassTextField(
   style: _style,
 ),
 ```
+
+The whole demo: [`text_field/sign_in.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_field/sign_in.dart).
 
 Then `Form.validate`, `Form.save` with `onSaved`, `Form.reset` and `AutovalidateMode` work as they do for a
 `TextFormField`. You need no controller: `initialValue` is the text the field starts with and resets
@@ -298,6 +308,8 @@ Widget build(BuildContext context) => GlassSurface(
   ),
 );
 ```
+
+The whole demo: [`text_field/composer.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_field/composer.dart).
 
 A bare field inside a `GlassSurface` is how you put text on glass: the surface draws, the field
 types. For long text that scrolls in a box of a fixed height, take a [text view](widgets/text-view).
@@ -435,6 +447,8 @@ border and text color for a disabled field. In the style itself the text style a
 fill, border, text, placeholder and cursor are a `WidgetStateProperty` each, over `focused`,
 `hovered`, `disabled` and `error`. A state you give null for falls through to the theme, then to iOS.
 
+Parameters of `GlassTextFieldStyle`:
+
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. The fill of the field; by default the `borderStyle`'s: none without a border, for a line and for a bezel, `GlassColors.systemBackground` for a rounded rect (disabled, a gray of 250 in light and 5 in dark), and `GlassColors.tertiarySystemFill` for a filled field.
 - `borderColor`: `WidgetStateProperty<Color?>?`. The line around the field, for a `borderStyle` that draws one; by default black in light and white in dark, at a fifth for a rounded rect, a gray of 128 for a bezel's outer line, and `errorColor` with an error.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of the text; the label of `GlassTheme.colorsOf` by default.
@@ -455,6 +469,8 @@ sides, help, error and clear button are then yours to draw, though a screen read
 label and the placeholder, and an error still puts `WidgetState.error` into the states.
 `RawGlassTextField` has no look to replace and asks you for one. Both call a
 `GlassTextFieldBuilder` with a `GlassTextFieldDetails`:
+
+Fields of `GlassTextFieldDetails`:
 
 - `states`: `Set<WidgetState>`. The states the field is in: focused, hovered, disabled, and those the field says of itself, such as error.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The field's states as they change.
@@ -500,6 +516,8 @@ testWidgets('a short code is refused', (tester) async {
 ```
 
 ## Reference
+
+Parameters of `GlassTextField`:
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
 - `initialValue`: `String?`. The text the field starts with where it has no `controller`, and goes back to with `Form.reset`; null for none.

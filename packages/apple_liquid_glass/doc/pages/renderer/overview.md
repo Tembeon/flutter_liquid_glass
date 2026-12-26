@@ -44,6 +44,8 @@ child: LiquidGlassLayer(
 ),
 ```
 
+The whole demo: [`renderer_overview/basic.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_overview/basic.dart).
+
 `liquid_glass_renderer` is a package of its own. It draws glass in the look of iOS 27, or in one you
 make up, and nothing else: no buttons, no gestures, no animations, no text colors. Use it alone if
 your app has its own controls. If you want ready ones, start with the
@@ -188,11 +190,15 @@ The answer is pending until the shaders have loaded, and only `precacheLiquidGla
 screen loads them. This code shows no glass while it waits, so it needs the call in `main`. Without
 it the bar would stay a colored box.
 
-- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
+Subtypes of `LiquidGlassSupport`:
+
 - LiquidGlassPendingSupport: The `LiquidGlassSupport` before full glass has loaded (`LiquidGlassSupport.pending`).
+- LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
 - LiquidGlassUnavailableSupport: The `LiquidGlassSupport` of a process that draws no full glass (`LiquidGlassSupport.unavailable`).
 
 An available answer names the kind of GPU:
+
+Values of `LiquidGlassDeviceClass`:
 
 - `capable`: Vulkan, Metal on a Mac or an Apple GPU from the A13, or OpenGL ES on a desktop.
 - `gles`: Impeller's OpenGL ES fallback on an Android device without a usable Vulkan driver. Full glass costs more frame time there than on Vulkan, and such devices usually have little to spare.
@@ -261,11 +267,15 @@ of the package is a short program, and its `lib/playground_main.dart` a playgrou
 
 ### precacheLiquidGlass
 
-- `warmUp`: `bool`, by default `false`
+Parameters of `precacheLiquidGlass`:
+
+- `warmUp`: `bool`, by default `false`. With `warmUp` the precache draws every shader it loads once, offscreen, the way glass draws it (as backdrop filters, over copies of what lies under glass and as paints), with the shadows of glass under them, so that frame finds its pipelines created.
 
 ### debugOverrideLiquidGlassSupport
 
-- `support`: `LiquidGlassSupport?`
+Parameters of `debugOverrideLiquidGlassSupport`:
+
+- `support`: `LiquidGlassSupport?`, required. Makes `liquidGlassSupport`, and every glass layer, act as if loading full glass had found `support`, for a test: `LiquidGlassSupport.pending` forgets what was found until full glass loads again, a `LiquidGlassSupport.unavailable` holds until the next call, and null gives back what loading found.
 
 - LiquidGlassAvailableSupport: The `LiquidGlassSupport` of a process that draws full glass (`LiquidGlassSupport.available`).
 - LiquidGlassDeviceClass: The kind of GPU full glass draws on, for code that picks between glass and a cheaper look itself, such as a widget library's adaptive quality.

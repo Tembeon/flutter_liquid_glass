@@ -22,6 +22,8 @@ MotionNumericText(
 ),
 ```
 
+The whole demo: [`text_and_symbols/tickets.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_and_symbols/tickets.dart).
+
 `MotionNumericText` takes a string. When you build it with another one, it finds what the two have in
 common, keeps that and rolls the rest. A plain `setState` is enough: like everything on this page
 that swaps one thing for another, it has a spring of its own. All of it comes with
@@ -38,6 +40,8 @@ The digits roll up when the number grows and down when it shrinks. To find out, 
 digits of a text as one number, with the first `.` among them as its decimal point. That goes wrong
 for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. So it does where
 a language groups with a point, `999` to `1.000`. Set `roll` yourself there:
+
+Values of `NumericRollDirection`:
 
 - `up`: Counting up: a glyph comes in from below and goes out upward.
 - `down`: Counting down: a glyph comes in from above and goes out downward.
@@ -103,6 +107,8 @@ Widget _label() => MotionContentTransition(
   ),
 );
 ```
+
+The whole demo: [`text_and_symbols/download.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_and_symbols/download.dart).
 
 A child is a different one when its type or its key changed, the rule by which Flutter keeps a
 widget's state. Two `Text`s without keys are the same child with new words, and nothing moves. Give
@@ -173,6 +179,8 @@ void _next() => withSpring(Spring.snappy, () {
 });
 ```
 
+The whole demo: [`text_and_symbols/weight.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_and_symbols/weight.dart).
+
 `fontWeight` moves in steps of 100, so without an axis the letters jump from weight to weight. What
 the converter can't move, such as the `fontFamily`, it takes from the style you give it.
 
@@ -214,6 +222,8 @@ void _play(int i) {
   }
 }
 ```
+
+The whole demo: [`text_and_symbols/effects.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/text_and_symbols/effects.dart).
 
 ```dart
 final bell = SymbolEffectMotion();
@@ -278,7 +288,9 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 
 ### MotionNumericText
 
-- `text`: `String`. The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
+Parameters of `MotionNumericText`:
+
+- `text`: `String`, required. The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
 - `style`: `TextStyle?`. The text style, merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
 - `roll`: `NumericRollDirection?`. Which way the glyphs roll, or null to compare the old and new numbers: down when the new one is smaller.
 - `animation`: `MotionAnimation`, by default `defaultAnimation`. The `MotionAnimation` a change made outside a transaction runs on.
@@ -290,7 +302,9 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 
 ### MotionContentTransition
 
-- `child`: `Widget`. The current child.
+Parameters of `MotionContentTransition`:
+
+- `child`: `Widget`, required. The current child.
 - `transition`: `ContentTransition`, by default `const ContentTransition.blurReplace()`. How children come and go.
 - `animation`: `MotionAnimation`, by default `defaultAnimation`. The `MotionAnimation` a change made outside a transaction runs on.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. Where children sit in this widget's sliding size.
@@ -300,8 +314,10 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 
 ### MotionText
 
-- `data`: `String`. The text string to display.
-- `style`: `ValueListenable<TextStyle>`. The live text style listenable; merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
+Parameters of `MotionText`:
+
+- `data`: `String`, required. The text string to display.
+- `style`: `ValueListenable<TextStyle>`, required. The live text style listenable; merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
 - `textAlign`: `TextAlign?`. How the text is aligned horizontally; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
 - `textDirection`: `TextDirection?`. The directionality of the text; defaults to [`Directionality.of`](https://api.flutter.dev/flutter/widgets/Directionality/of.html).
 - `softWrap`: `bool?`. Whether the text breaks at soft line breaks; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
@@ -313,8 +329,10 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 
 ### MotionSymbol
 
-- `motion`: `SymbolEffectMotion`. The `SymbolEffectMotion` scheduling effects for `child`.
-- `child`: `Widget`. The symbol or icon widget to animate.
+Parameters of `MotionSymbol`:
+
+- `motion`: `SymbolEffectMotion`, required. The `SymbolEffectMotion` scheduling effects for `child`.
+- `child`: `Widget`, required. The symbol or icon widget to animate.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The pivot point for scale and rotation effects.
 
 - AppearSymbolEffect: Shows a hidden symbol: it fades in as it grows to its size (`AppearSymbolEffect`).

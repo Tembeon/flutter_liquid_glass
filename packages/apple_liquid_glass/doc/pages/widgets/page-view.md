@@ -69,7 +69,7 @@ class const _Weather(
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Use it
 
@@ -144,6 +144,8 @@ Widget _next() => GlassButton.prominent(
 );
 ```
 
+The whole demo: [`page_view/onboarding.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_view/onboarding.dart).
+
 The controller stays yours: dispose it with your `State`. Without one the view makes its own.
 
 ## Turn the page with a wheel
@@ -215,11 +217,15 @@ Widget build(BuildContext context) => GlassPageView.builder(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`page_view/spacing.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_view/spacing.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 ## Choose what the page control does
 
 `indexDisplay` says when the control shows:
+
+Values of `GlassPageIndexDisplay`:
 
 - `automatic`: Only with more than one page.
 - `always`: Always, one page or none included.
@@ -229,6 +235,8 @@ Widget build(BuildContext context) => GlassPageView.builder(
 them, and `GlassPageControlBackground.prominent` keeps it there. In light mode the capsule is nearly
 white and so is the current dot, as on iOS. [Page control](widgets/page-control) shows how to color
 them.
+
+Values of `GlassPageControlBackground`:
 
 - `automatic`: Only while the user interacts with the control.
 - `prominent`: Always.
@@ -285,11 +293,15 @@ Widget _cards() => PageView(
 );
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+The whole demo: [`page_view/physics.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/page_view/physics.dart).
+
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 A page is as wide as the controller's `viewportFraction` makes it, so the turn ends on a whole card. A
 plain `PageView` still waits for Flutter's own distance before it moves; `GlassPageView` is what
 shortens that.
+
+Fields of `GlassPageScrollPhysics`:
 
 - `spring`: `SpringDescription`. The spring to use for ballistic simulations.
 - `allowImplicitScrolling`: `bool`. Whether a viewport is allowed to change its scroll position implicitly in response to a call to [`RenderObject.showOnScreen`](https://api.flutter.dev/flutter/rendering/RenderObject/showOnScreen.html).
@@ -321,7 +333,9 @@ testWidgets('the tour has three pages', (tester) async {
 
 ## Reference
 
-- `children`: `List<Widget>`. The pages, or null for pages `GlassPageView.builder` builds.
+Parameters of `GlassPageView`:
+
+- `children`: `List<Widget>`, required. The pages, or null for pages `GlassPageView.builder` builds.
 - `controller`: `PageController?`. Which page shows and turns them from code, or null for the view's own.
 - `onPageChanged`: `ValueChanged<int>?`. Called with the page that shows as a turning page passes halfway.
 - `scrollDirection`: `Axis`, by default `Axis.horizontal`. The axis the pages turn along.

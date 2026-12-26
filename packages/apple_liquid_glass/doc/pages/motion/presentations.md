@@ -31,6 +31,8 @@ void _show() => showPresentation<void>(
 );
 ```
 
+The whole demo: [`motion_presentations/card.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_presentations/card.dart).
+
 Look at [`showGlassSheet`](widgets/sheet), [`showGlassAlert`](widgets/alert) and
 [`GlassMenu`](widgets/menu) first. This page is for the thing that is none of them.
 
@@ -160,8 +162,10 @@ The source starts it: `MotionSource.pullOpen` runs your push and gives you the m
 
 ## The presentation
 
-- `motion`: `M Function(PresentationEnvironment environment)`. Makes the motion at the commit on the environment's clock, or hands over one on that clock the caller keeps for longer (a menu's lives with its anchor).
-- `builder`: `Widget Function(BuildContext context, M motion)`. Builds the content over `motion`.
+Parameters of `Presentation`:
+
+- `motion`: `M Function(PresentationEnvironment environment)`, required. Makes the motion at the commit on the environment's clock, or hands over one on that clock the caller keeps for longer (a menu's lives with its anchor).
+- `builder`: `Widget Function(BuildContext context, M motion)`, required. Builds the content over `motion`.
 - `source`: `MotionSource?`. What the presentation grows out of, hidden while it shows.
 - `dismiss`: `DismissPolicy`, by default `DismissPolicy.all`. Which user dismissals go through.
 - `dim`: `double Function(M motion)?`. The opacity of the dim behind the content, 0 to 1; none when null.
@@ -225,6 +229,8 @@ late final _bar = Presentation<void, ReactMotion>(
 );
 ```
 
+The whole demo: [`motion_presentations/react.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/motion_presentations/react.dart).
+
 The hold hands its touch to a `PointerFollower` with `Interaction.sequenced`, and that one moves over the
 icons. `PresentationPortalController.present` opens the bar, or brings it back if it was leaving.
 
@@ -241,7 +247,9 @@ whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below 
 
 The route takes the presentation and what every Flutter route takes:
 
-- `presentation`: `Presentation<T, Presented>`. The presentation the route shows.
+Parameters of `PresentationRoute`:
+
+- `presentation`: `Presentation<T, Presented>`, required. The presentation the route shows.
 - `settings`: `RouteSettings?`. The settings for this route.
 - `requestFocus`: `bool?`. When the route state is updated, request focus if the current route is at the top.
 - `traversalEdgeBehavior`: `TraversalEdgeBehavior?`. Controls the transfer of focus beyond the first and the last items of a [`FocusScopeNode`](https://api.flutter.dev/flutter/widgets/FocusScopeNode-class.html).
@@ -249,9 +257,11 @@ The route takes the presentation and what every Flutter route takes:
 
 The portal stands in your tree, around the thing it opens from:
 
-- `controller`: `PresentationPortalController`. Presents and dismisses.
-- `presentation`: `Presentation<Object?, Presented>`. What is presented.
-- `child`: `Widget`. What the portal sits on: the source of the presentation.
+Parameters of `PresentationPortal`:
+
+- `controller`: `PresentationPortalController`, required. Presents and dismisses.
+- `presentation`: `Presentation<Object?, Presented>`, required. What is presented.
+- `child`: `Widget`, required. What the portal sits on: the source of the presentation.
 
 ### Where it goes
 
@@ -274,7 +284,7 @@ writes the page's motion, which is `PresentedProgress` with `Sourced` for the co
 
 *Recording: Three plates of colored glass with two cut corners stand at the foot of a dark page. A finger pulls the middle one up, its glass grows into a page under the finger, and lets go. The days on the page scroll, then a finger pulls the page back down into its plate.*
 
-`website/demos/lib/demos/blocks/poured_page.dart`
+[`blocks/poured_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/poured_page.dart)
 
 ```dart
 /// A page that is poured out of a plate, and pulled back into it.
@@ -353,7 +363,7 @@ final class PourMotion(final Size screen, {super.clock})
 The route says what the page is. `GlassPresentationBoundary`, from `package:apple_liquid_glass/surfaces.dart`,
 starts the content afresh: its text and its glass take nothing from what lay around the control:
 
-`website/demos/lib/demos/blocks/poured_page.dart`
+[`blocks/poured_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/poured_page.dart)
 
 ```dart
 class PourRoute({
@@ -379,7 +389,7 @@ The control needs no gesture of its own. A [`GlassZoomSource`](widgets/page-rout
 any route that grows out of its `source`, by a tap, a key, a screen reader and a pull, and a motion with
 `PulledOpen` follows that pull:
 
-`website/demos/lib/demos/blocks/poured_page.dart`
+[`blocks/poured_page.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/blocks/poured_page.dart)
 
 ```dart
 class const HabitPlate(final Habit habit, {super.key}) extends StatefulWidget {
@@ -414,6 +424,8 @@ the list that pulls it back.
 ## Close it
 
 Every way out has a name:
+
+Values of `DismissTrigger`:
 
 - `outsideTap`: A tap outside the content, on the barrier or on what the presentation counts as outside.
 - `scroll`: A scroll of what the presentation was shown from, for a presentation that asks for it (`Presentation.dismissesOnScroll`).

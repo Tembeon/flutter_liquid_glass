@@ -38,6 +38,8 @@ class const RoundButton(final IconData icon, {super.key})
 }
 ```
 
+The whole demo: [`renderer_composer/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/renderer_composer/trips.dart).
+
 ## Turn it on
 
 Do it in any app with glass: a single piece that reads the screen already costs a pass over all of it.
@@ -166,7 +168,9 @@ LiquidGlassUnderlay.registerLayer<ParallaxLayer>(
 );
 ```
 
-- `transform`: `Matrix4`. How the layer moves its children, its offset included.
+Parameters of `LiquidGlassUnderlayEffects`:
+
+- `transform`: `Matrix4`, required. How the layer moves its children, its offset included.
 - `clip`: `RRect?`. The rounded clip of the children, in the transformed coordinates, or null for none.
 - `alpha`: `int?`. The opacity of the children, 0 to 255 as [`OpacityLayer.alpha`](https://api.flutter.dev/flutter/rendering/OpacityLayer/alpha.html) takes it, or null for a layer that adds none.
 - `blurSigma`: `double`, by default `0`. The sigma of the Gaussian blur of the children, in logical pixels; zero for none.
@@ -269,9 +273,13 @@ on. A release build ignores it.
 
 ### `installLiquidGlassComposer`
 
-- `readsCopies`: `bool`, by default `true`
+Parameters of `installLiquidGlassComposer`:
+
+- `readsCopies`: `bool`, by default `true`. The first call decides `readsCopies`: false keeps the composer's planning but has every glass read its backdrop, in every build.
 
 ### `LiquidGlassBackdrop`
+
+Subtypes of `LiquidGlassBackdrop`:
 
 - LiquidGlassReadBackdrop: The `LiquidGlassBackdrop` of a layer that reads what is painted behind it (`LiquidGlassBackdrop.read`).
 - LiquidGlassSolidBackdrop: The `LiquidGlassBackdrop` of a layer over one opaque color (`LiquidGlassBackdrop.solid`).

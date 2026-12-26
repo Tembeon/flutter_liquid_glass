@@ -414,7 +414,7 @@ class _ComposerState() extends State<Composer> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 This is the whole app but for its pictures: `Photo` holds this site's, so give
 `Message` an `ImageProvider` of your own. Open `ChatPage` as a page of an app that has a `GlassScope`
@@ -428,7 +428,7 @@ above its navigator, as in [Your first app](guide/first-app): without one, glass
 none, and moves with it. It also tells the list how much it covers, a field that grew to five lines
 included:
 
-`website/demos/lib/demos/apps/chat.dart`
+[`apps/chat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/chat.dart)
 
 ```dart
 @override
@@ -508,7 +508,7 @@ seen. The list in it is a [`SliverMotionList`](motion/layout#animate-a-lazy-list
 message first. Hand it a new list under `withSpring`, and the bubble comes in from the pose its planner
 gives it while the others make room:
 
-`website/demos/lib/demos/apps/chat.dart`
+[`apps/chat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/chat.dart)
 
 ```dart
 final _scroll = ScrollController();
@@ -542,7 +542,7 @@ The field and the send button are two `GlassIsland`s in one `GlassContainer`. Th
 tree only while there is something to send. When it comes in, its glass buds from the field's and
 the field makes room; when the text is gone, it flows back:
 
-`website/demos/lib/demos/apps/chat.dart`
+[`apps/chat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/chat.dart)
 
 ```dart
 Expanded(
@@ -571,7 +571,7 @@ While one island grows out of another, the content of the other blurs for about 
 message you are typing has to stay sharp, so the text is no child of the island. It lies over it in a
 `Stack`, and the island fills the same box:
 
-`website/demos/lib/demos/apps/chat.dart`
+[`apps/chat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/chat.dart)
 
 ```dart
 Widget _field() => Stack(
@@ -611,7 +611,7 @@ glass. The field draws no box of its own: `GlassTextFieldBorderStyle.none` is wh
 A `GlassMenuSection` with `GlassMenuElementSize.small` lays its items out as icons, four across. That
 is the row of reactions, and the rows under it are the same `GlassMenuItem` at its usual size:
 
-`website/demos/lib/demos/apps/chat.dart`
+[`apps/chat.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/chat.dart)
 
 ```dart
 @override

@@ -129,6 +129,8 @@ Future<void> _reload() async {
 }
 ```
 
+The whole demo: [`refresh/controller.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/refresh/controller.dart).
+
 `GlassRefreshController.beginRefreshing` makes room for the spinner above the content without moving
 what is on the screen, and it does not call `onRefresh`: the work is yours to start. Scroll to 0 to
 show the spinner, or leave it out of sight when the user is reading further down.
@@ -165,6 +167,8 @@ GlassSliverRefreshControl(
   ),
 ),
 ```
+
+The whole demo: [`refresh/style.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/refresh/style.dart).
 
 `GlassRefreshControlStyle.color` is the ticks', the same while pulled and while turning. Without it
 they are black under the finger and gray while they turn (white and gray in dark), whatever label
@@ -250,11 +254,15 @@ GlassSliverRefreshControl(
 `RawGlassSliverRefreshControl` has the pull, the haptic, the hold and the way back. You give it an
 `extent`, the height it holds open while the work runs, and a `builder` for what stands there:
 
+Fields of `GlassRefreshDetails`:
+
 - `reveal`: `MotionSelection<double>`. How much of the control shows, 0 hidden to 1 whole: the opacity the pull reveals it at, whole while it refreshes, and 0 once it hides after its end (`RefreshMotion.opacity`).
 - `spin`: `MotionSelection<GlassRefreshSpin>`. The spinner as it moves: how far it has turned, how opaque each tick draws and whether it spins.
 - `refreshing`: `bool`. Whether the control refreshes (`GlassRefreshController.isRefreshing`).
 
 `reveal` goes from 0 to 1 as the pull uncovers the control, and `spin` holds a `GlassRefreshSpin`:
+
+Fields of `GlassRefreshSpin`:
 
 - `turns`: `double`. How far the ticks have turned clockwise, in turns (`RefreshMotion.rotation`).
 - `ticks`: `List<double>`. How opaque each of the `RefreshMotion.steps` ticks draws, of the control's reveal, clockwise from the tick the turn starts at (`RefreshMotion.tickOpacity`).
@@ -293,6 +301,8 @@ testWidgets('a pull brings the new letters', (tester) async {
 
 ### GlassSliverRefreshControl
 
+Parameters of `GlassSliverRefreshControl`:
+
 - `onRefresh`: `GlassRefreshCallback?`. Refreshes the content; the control spins until the future completes.
 - `controller`: `GlassRefreshController?`. Starts, ends and reads the refresh from code, or null.
 - `style`: `GlassRefreshControlStyle?`. The look, over the theme's and the control's defaults.
@@ -300,8 +310,10 @@ testWidgets('a pull brings the new letters', (tester) async {
 
 ### RawGlassSliverRefreshControl
 
-- `builder`: `GlassRefreshBuilder`. Builds the spinner and the title in a box `extent` tall.
-- `extent`: `double`. The control's height, which it keeps in the content's inset while it refreshes: UIKit's is 60 without a title and the title's height plus 67 with one.
+Parameters of `RawGlassSliverRefreshControl`:
+
+- `builder`: `GlassRefreshBuilder`, required. Builds the spinner and the title in a box `extent` tall.
+- `extent`: `double`, required. The control's height, which it keeps in the content's inset while it refreshes: UIKit's is 60 without a title and the title's height plus 67 with one.
 - `onRefresh`: `GlassRefreshCallback?`. Refreshes the content; the control refreshes until the future completes.
 - `controller`: `GlassRefreshController?`. Starts, ends and reads the refresh from code, or null.
 

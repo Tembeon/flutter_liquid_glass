@@ -120,7 +120,7 @@ class _LakePageState() extends State<LakePage> {
 }
 ```
 
-`Photo` is this site's set of pictures. Put an image of yours in its place.
+[`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
 The page in the recording is a hundred lines of ordinary widgets, none of them about shaders or animation.
 

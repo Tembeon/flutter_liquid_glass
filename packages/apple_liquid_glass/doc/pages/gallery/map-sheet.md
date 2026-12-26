@@ -503,7 +503,7 @@ draws flat.
 A detent is a height the sheet rests at. One of 100 points or less rests as a capsule that floats
 clear of the edges, which is all it takes to turn a list into a search field:
 
-`website/demos/lib/demos/apps/map_sheet.dart`
+[`apps/map_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_sheet.dart)
 
 ```dart
 /// The search field and the room around it: 72, and more with larger text.
@@ -539,7 +539,7 @@ The buttons live on the page and the sheet lives in a route above it. What joins
 controller: `GlassSheetController.rect` is where the sheet is drawn, in every frame. Two selections work
 out from it how high the buttons stand and how much of them is left once the sheet goes on over them:
 
-`website/demos/lib/demos/apps/map_sheet.dart`
+[`apps/map_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_sheet.dart)
 
 ```dart
 /// How far the sheet reaches up the page.
@@ -560,7 +560,7 @@ late final _shown = MotionSelection(
 
 A `MotionTransition` around the buttons takes both:
 
-`website/demos/lib/demos/apps/map_sheet.dart`
+[`apps/map_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_sheet.dart)
 
 ```dart
 Positioned(
@@ -586,7 +586,7 @@ The middle of the map is a `MotionValue`. A finger writes its `target` as it mov
 there at once. A place, tapped in the list or on the map, writes it inside `withSpring`, and the map
 flies. The same spring draws the way:
 
-`website/demos/lib/demos/apps/map_sheet.dart`
+[`apps/map_sheet.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/map_sheet.dart)
 
 ```dart
 void _go(Place place) {

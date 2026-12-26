@@ -1,6 +1,6 @@
 ---
 import Rows from './api/Rows.astro';
-import { api, linkTo, pick, requireSymbol } from './api/model.mjs';
+import { linkTo, listings } from './api/model.mjs';
 import { docHtml } from './api/text.mjs';
 
 interface Props {
@@ -8,14 +8,8 @@ interface Props {
   only?: string[];
   omit?: string[];
 }
-const { of, only, omit } = Astro.props;
-const symbol = requireSymbol(of, 'Subtypes', Astro.url);
-const where = `${Astro.url.pathname}: <Subtypes of="${of}">`;
-if (symbol.subtypes.length === 0) throw new Error(`${where} finds no public subtypes`);
-const subtypes = symbol.subtypes
-  .map((id) => api().symbols[id])
-  .sort((a, b) => a.source.path.localeCompare(b.source.path) || a.source.line - b.source.line);
-const rows = pick(subtypes, { only, omit }, where).map((subtype) => ({
+const { caption, entries } = listings.Subtypes(Astro.props, Astro.url);
+const rows = entries.map((subtype) => ({
   name: subtype.name,
   id: subtype.id,
   href: linkTo(subtype.id),
@@ -23,4 +17,4 @@ const rows = pick(subtypes, { only, omit }, where).map((subtype) => ({
 }));
 ---
 
-<Rows rows={rows} caption={`Subtypes of ${of}`} names />
+<Rows rows={rows} caption={caption} names />

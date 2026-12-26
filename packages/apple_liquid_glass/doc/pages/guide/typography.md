@@ -345,8 +345,10 @@ doesn't look inside your own widgets, since they haven't been built yet, and ret
 
 ## Reference
 
-- `role`: `GlassTextRole`. The text style.
-- `child`: `Widget`. The subtree the style applies to.
+Parameters of `GlassDefaultTextStyle`:
+
+- `role`: `GlassTextRole`, required. The text style.
+- `child`: `Widget`, required. The subtree the style applies to.
 - `style`: `TextStyle?`. The site's own style, merged over the role's before it is resolved: the weight, size and color the text below takes.
 - `maxTextScale`: `double?`. The largest factor the text size setting scales the role by, or null for none.
 - `textAlign`: `TextAlign?`. How the text below aligns.
