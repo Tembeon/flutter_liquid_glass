@@ -234,7 +234,7 @@ class _BareSheetState() extends State<BareSheet> {
   late final _glass = widget.motion.select(
     (sheet) => GlassFrame(
       shape: LiquidRoundedSuperellipse(
-        radius: sheet.topRadiusFor(28) * sheet.scale,
+        radius: sheet.topRadius * sheet.scale,
       ),
       rect: sheet.visibleRect(_height),
     ),
@@ -320,7 +320,7 @@ class const SheetDemo({super.key}) extends StatefulWidget {
 }
 
 class _SheetDemoState() extends State<SheetDemo> {
-  final _motion = SheetMotion.presented();
+  final _motion = SheetMotion.presented()..preferredRadius = 28;
 
   @override
   Widget build(BuildContext context) => LawStage(
@@ -362,7 +362,7 @@ over it. Then draw what the motion says:
 late final _glass = widget.motion.select(
   (sheet) => GlassFrame(
     shape: LiquidRoundedSuperellipse(
-      radius: sheet.topRadiusFor(28) * sheet.scale,
+      radius: sheet.topRadius * sheet.scale,
     ),
     rect: sheet.visibleRect(_height),
   ),
@@ -381,7 +381,7 @@ late final _top = widget.motion.select(
 | `dimming` | The shade on the page behind, 0 to 1, to multiply with the opacity of your color |
 | `recede` | How far a docked sheet beneath steps back |
 | `scale` | How much smaller than the page it is drawn while it floats, with the swell under a finger |
-| `bottomRadius`, `topRadiusFor` | Its corners at full size, so multiply them by `scale` |
+| `bottomRadius`, `topRadius` | Its corners at full size, so multiply them by `scale`. Set `preferredRadius` for a radius of your own |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
 the top back to the smallest. `onEvent` tells you what happened:

@@ -85,7 +85,8 @@ scripts:
 
   test-without-goldens:select:
     # `macos_pixels` holds only on macOS without seeded passes; the golden job
-    # runs those tests there. TEST_SHARD, such as 1/3, runs a shard of the files.
+    # runs those tests there. TEST_FILES, one a line, are the files to test in
+    # place of all.
     run: >-
       bash "$MELOS_ROOT_PATH/tool/ci/test.sh"
       --exclude-tags=golden,macos_pixels
@@ -123,7 +124,8 @@ scripts:
     run: |
       base=${CHANGED_BASE:-}
       [ -n "$base" ] || base='@{upstream}'
-      packages=$(tool/ci/changed_packages.sh --print tests "$base") || exit 1
+      base=$(git merge-base "$base" HEAD) || exit 1
+      packages=$(dart tool/ci/bin/plan.dart --print tests "$base") || exit 1
       if [ -z "$packages" ]; then echo "No package changed since $base."; exit 0; fi
       MELOS_PACKAGES=$packages melos run test-without-goldens:select --no-select
     description: Run the tests of the packages changed since the upstream branch, as CI does.
@@ -132,7 +134,8 @@ scripts:
     run: |
       base=${CHANGED_BASE:-}
       [ -n "$base" ] || base='@{upstream}'
-      packages=$(tool/ci/changed_packages.sh --print packages "$base") || exit 1
+      base=$(git merge-base "$base" HEAD) || exit 1
+      packages=$(dart tool/ci/bin/plan.dart --print packages "$base") || exit 1
       if [ -z "$packages" ]; then echo "No package changed since $base."; exit 0; fi
       MELOS_PACKAGES=$packages melos run analyze
     description: Analyze the packages changed since the upstream branch, as CI does.
