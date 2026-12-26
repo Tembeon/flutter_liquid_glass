@@ -304,7 +304,14 @@ class _MotionLayoutState()
         children: [
           ...leaving,
           Builder(
-            builder: (context) => widget.layoutBuilder(context, children),
+            builder: (context) {
+              // What the layout wraps its children in may move them and lay
+              // out neither them nor the host, as an Align in a tight box does.
+              context
+                  .findAncestorRenderObjectOfType<_RenderHost>()!
+                  .scheduleResolve();
+              return widget.layoutBuilder(context, children);
+            },
           ),
         ],
       ),
