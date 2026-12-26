@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
@@ -85,6 +86,14 @@ extension BarEdgeScroll on MotionScroll {
 /// fades in, on a 0.35 s spring, once content lies under its bar; it fades only
 /// while the content moves on its own or under a finger, and a jump of the
 /// content shows or hides it at once, as UIKit does.
+///
+/// In glass that floats over a page, such as a list in a [GlassSurface] or a
+/// popover of the app's, it is none of the page's content: the page's bars go
+/// on following the page, and none of them lies over it. There the rows
+/// dissolve toward the rim that cuts them, over as many points as have gone
+/// past it, at most [ScrollEdgeBand.softReach], and show whole at the start and
+/// the end of the list. A `GlassSafeAreaBar` around it in that glass is its
+/// bar, with an edge effect of its own.
 ///
 /// A tap on the status bar sends it to its top ([onScrollToTop]) while its
 /// page is in front, or, outside a page, while its own top is what a touch
@@ -272,7 +281,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final MotionSelection<ScrollMetrics?> _metrics;
   late final _top = PartPresence.scrollEdge(clock: _clock);
   late final _bottom = PartPresence.scrollEdge(clock: _clock);
+  // What a rim with no bar at it cuts.
+  late final _above = _RowsAbove(
+    _pastEnd((metrics) => metrics.fromTop),
+    _pinned,
+  );
+  late final _below = _pastEnd((metrics) => metrics.toBottom);
   GlassChrome? _chrome;
+  bool _floats = false;
   final _tapBand = GlobalKey(debugLabel: 'GlassContentScroll');
   // The scroll view keeps its state as a region comes around it or goes.
   final _scrollView = GlobalKey(debugLabel: 'GlassContentScroll scroll view');
@@ -296,7 +312,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final chrome = GlassChrome.maybeOf(context);
+    _floats = GlassChrome.floatsAt(context);
+    final chrome = _floats ? null : GlassChrome.maybeOf(context);
     final sameBars = _followedBySameBars(chrome, _chrome);
     if (!sameBars) _release();
     _chrome = chrome;
@@ -307,8 +324,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     if (_shown) {
       _claim();
     } else if (wasShown) {
-      for (var scope = _chrome; scope != null; scope = scope.outer) {
-        scope.active.hide(_scroll);
+      for (final chrome in _followers) {
+        chrome.active.hide(_scroll);
       }
     }
   }
@@ -348,21 +365,24 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   static bool _followedBySameBars(GlassChrome? a, GlassChrome? b) {
     if (a == null || b == null) return identical(a, b);
     return identical(a.active, b.active) &&
+        a.floats == b.floats &&
         _followedBySameBars(a.outer, b.outer);
   }
+
+  Iterable<GlassChrome> get _followers => _chrome?.followers ?? const [];
 
   // The bars follow the claimed scroll view by swapping their render
   // listeners, without building, so the claim takes effect at once.
   void _claim() {
-    for (var scope = _chrome; scope != null; scope = scope.outer) {
-      scope.active.follow(_scroll, _scrollToTop);
+    for (final chrome in _followers) {
+      chrome.active.follow(_scroll, _scrollToTop);
     }
     _placeBand();
   }
 
   void _release() {
-    for (var scope = _chrome; scope != null; scope = scope.outer) {
-      scope.active.release(_scroll);
+    for (final chrome in _followers) {
+      chrome.active.release(_scroll);
     }
     _bare.release(_scroll);
     _dropBand();
@@ -465,6 +485,17 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     }, debugLabel: 'GlassContentScroll.debugCheckPadding');
   }
 
+  MotionSelection<double> _pastEnd(
+    double Function(ScrollMetrics metrics) past,
+  ) => _scroll.select((scroll) {
+    final metrics = scroll.metrics;
+    return metrics == null ||
+            !metrics.hasContentDimensions ||
+            metrics.axis != Axis.vertical
+        ? 0
+        : past(metrics);
+  });
+
   void _show(Presence edge, bool shown, bool appears) =>
       _scroll.turn(edge, _clock.now, shown: shown, appears: appears);
 
@@ -495,6 +526,13 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     (_, GlassBarEdge.navigation) => (hard: true, past: 0),
     (_, GlassBarEdge.floating) => null,
     _ => (hard: false, past: 0),
+  };
+
+  /// Whether the content dissolves toward the rim of the glass it floats in: a
+  /// hard effect is a film over a bar, and draws nothing without one.
+  static bool _dissolves(GlassScrollEdgeEffect style) => switch (style) {
+    GlassScrollEdgeEffect.automatic || GlassScrollEdgeEffect.soft => true,
+    GlassScrollEdgeEffect.hard || GlassScrollEdgeEffect.hidden => false,
   };
 
   bool get _dismissesOnDrag => switch (widget.keyboardDismissBehavior) {
@@ -713,17 +751,30 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     // on an opaque fill toward the page (iOS 27.2: in a floating sheet the
     // pocket replays the blurred glass behind the content, docked the page's
     // colour). Under Reduce Transparency the page fills on glass too
-    // ([GlassVibrantFill]), and its colour covers the band.
+    // ([GlassVibrantFill]), and its colour covers the band; glass that floats
+    // over a page keeps a fill of its own, whatever the page's.
+    final rim = edges?.rim ?? _floats;
+    final reduced = GlassTraits.of(context).reduceTransparency;
     final onGlass =
-        GlassMaterialContext.of(context).isGlass &&
-        !GlassTraits.of(context).reduceTransparency;
+        rim || (GlassMaterialContext.of(context).isGlass && !reduced);
     final mask = onGlass ? _mask ??= GlassScrollEdgeMask() : null;
     final background = onGlass ? page.withValues(alpha: 0) : page;
+    // A rim takes nothing of the insets that reach the glass: no bar is there.
+    final topRim = rim && edges?.top == null;
+    final bottomRim = rim && edges?.bottom == null;
     final padding = MediaQuery.paddingOf(context);
-    final topExtent = edges?.topExtent ?? padding.top;
-    final bottomExtent = edges?.bottomExtent ?? padding.bottom;
+    final topExtent = topRim ? 0.0 : edges?.topExtent ?? padding.top;
+    final bottomExtent = bottomRim
+        ? 0.0
+        : edges?.bottomExtent ?? padding.bottom;
+    final above = topRim && !reduced && _dissolves(widget.edgeEffects.top);
+    final below =
+        bottomRim && !reduced && _dissolves(widget.edgeEffects.bottom);
     final after = edges?.scrolledUnderAfter ?? 0;
-    _covered = (math.max(0, topExtent - after), bottomExtent);
+    _covered = (
+      above ? ScrollEdgeBand.softReach : math.max(0, topExtent - after),
+      below ? ScrollEdgeBand.softReach : bottomExtent,
+    );
     final configuration = _withoutPages(ScrollConfiguration.of(context));
     final scrollView = ScrollConfiguration(
       key: _scrollView,
@@ -769,6 +820,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
             children: [
               ScrollEdgeMasked(
                 mask: mask,
+                above: _follows && above ? _above : null,
+                below: _follows && below ? _below : null,
                 child: PinnedHeaderScope(
                   top: topExtent,
                   collapse: after,
@@ -815,6 +868,19 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       ),
     );
   }
+}
+
+/// The rows that dissolve toward a rim at the top of a scroll view: as many
+/// points as have scrolled past it, up to the header of a section.
+final class _RowsAbove(
+  final ValueListenable<double> _past,
+  final PinnedHeaders _headers,
+) extends HeardThrough implements ValueListenable<double> {
+  @override
+  Iterable<Listenable> get sources => [_past, _headers.rows];
+
+  @override
+  double get value => math.min(_past.value, _headers.rows.value);
 }
 
 /// The scroll behavior of the scroll views a [GlassContentScroll] holds: its

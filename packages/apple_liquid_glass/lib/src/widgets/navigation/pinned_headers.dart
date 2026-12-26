@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -99,16 +100,44 @@ final class PinnedHeaders() extends ValueNotifier<double> {
   /// Creates the registry with no header pinned.
   this : super(0);
 
-  final Map<Object, double> _heights = {};
+  /// The rows between the line the headers pin at and the nearest section with
+  /// a header, in points: 0 while one is pinned, infinite with no such
+  /// section as near as rows dissolve ([ScrollEdgeBand.softReach]).
+  ///
+  /// Rows may dissolve toward the line over that length, and no header does.
+  ValueListenable<double> get rows => _rows;
+  final _rows = ValueNotifier<double>(double.infinity);
 
-  /// [header] is pinned [height] points tall, or no longer pinned at 0.
-  void report(Object header, double height) {
-    if (height > 0) {
-      _heights[header] = height;
-    } else {
-      _heights.remove(header);
+  final Map<Object, ({double height, double rows})> _headers = {};
+
+  /// [header] is [height] points tall while pinned, 0 while not, with [rows]
+  /// points between the line and its section.
+  void report(Object header, {required double height, required double rows}) {
+    if (rows >= ScrollEdgeBand.softReach) return forget(header);
+    _headers[header] = (height: height, rows: rows);
+    _tell();
+  }
+
+  /// [header] is gone.
+  void forget(Object header) {
+    if (_headers.remove(header) != null) _tell();
+  }
+
+  void _tell() {
+    var height = 0.0;
+    var rows = double.infinity;
+    for (final header in _headers.values) {
+      height = math.max(height, header.height);
+      rows = math.min(rows, header.rows);
     }
-    value = _heights.values.fold(0, math.max);
+    value = height;
+    _rows.value = rows;
+  }
+
+  @override
+  void dispose() {
+    _rows.dispose();
+    super.dispose();
   }
 }
 
@@ -314,7 +343,7 @@ class _RenderPinnedSection({
   PinnedHeaders? get headers => _headers;
   set headers(PinnedHeaders? value) {
     if (identical(value, _headers)) return;
-    _headers?.report(this, 0);
+    _headers?.forget(this);
     _headers = value;
     markNeedsLayout();
   }
@@ -335,16 +364,18 @@ class _RenderPinnedSection({
     final height = pinned.geometry!.scrollExtent;
     final pushed = pinned.pinned ? math.max(0, pinned.line - top) : 0.0;
     pinned.opacity = height <= 0 ? 1 : clampDouble(1 - pushed / height, 0, 1);
-    final end = start + geometry!.scrollExtent - constraints.scrollOffset;
+    final end = start + geometry!.scrollExtent - constraints.scrollOffset + gap;
+    final past = pinned.line - end;
     _headers?.report(
       this,
-      pinned.pinned && end + gap > pinned.line ? height : 0,
+      height: pinned.pinned && past < 0 ? height : 0,
+      rows: pinned.pinned ? math.max(0, past) : pinned.natural - pinned.line,
     );
   }
 
   @override
   void detach() {
-    _headers?.report(this, 0);
+    _headers?.forget(this);
     super.detach();
   }
 }
