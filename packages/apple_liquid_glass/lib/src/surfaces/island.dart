@@ -130,8 +130,8 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// content for about half a second as it pulses, its glass fused in its
 /// group, none under Reduce Motion.
 ///
-/// Islands closer than the spacing fuse into one body only on liquid glass:
-/// fake glass and the flat renderer draw each island on its own.
+/// Islands closer than the spacing fuse into one body on liquid and fake
+/// glass; the flat renderer draws each island on its own.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
