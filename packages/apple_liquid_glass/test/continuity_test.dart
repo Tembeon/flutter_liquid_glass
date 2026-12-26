@@ -2471,7 +2471,59 @@ void main() {
     expect(drawn.leaving.map((body) => body.opacity), everyElement(0));
   });
 
-  for (final frames in const [6, 10, 14, 20]) {
+  testWidgets('under Reduce Motion the glass of an island that joins a union '
+      'fades as the body of the union comes over it', (tester) async {
+    Widget row({required bool united}) => GlassTestApp(
+      home: MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                for (final id in const ['a', 'b'])
+                  GlassIsland(
+                    id: id,
+                    union: united ? 'one' : null,
+                    child: SizedBox(
+                      width: 60,
+                      height: 48,
+                      child: Center(child: Text(id)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(row(united: false));
+    final probe = await _atRest(tester);
+    await tester.pumpWidget(row(united: true));
+    final covered = <double>[];
+    for (var i = 0; i < 60; i++) {
+      await _frames(tester, probe, 1);
+      final drawn = GlassContainer.debugDrawn(tester.element(find.text('a')));
+      final body = drawn.unions.single.rect!;
+      for (final standing in drawn.leaving) {
+        final part = body.intersect(standing.rect!).width / 60;
+        if (part < 0.8 && covered.isEmpty) {
+          expect(standing.opacity, 1);
+        } else {
+          covered.add(standing.opacity);
+        }
+      }
+    }
+    // A second body over it for a few frames at most, though it goes on to
+    // where that comes to rest for longer.
+    expect(covered.length, greaterThan(8));
+    expect(covered.skip(8), everyElement(lessThan(0.1)));
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  for (final frames in const [6, 10, 14, 17, 20, 24]) {
     testWidgets('under Reduce Motion an island that leaves its union $frames '
         'frames after it joined keeps the glass it stood in', (tester) async {
       final united = ValueNotifier(false);

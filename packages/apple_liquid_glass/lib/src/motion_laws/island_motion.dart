@@ -1857,8 +1857,18 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 @internal
 extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
   /// Heads at [t] for a place inside the bounds [body] comes to rest at, on the
-  /// animation that takes it there, where it does not head for one.
+  /// animation that takes it there, where it does not head for one. Under
+  /// Reduce Motion, where it does not fade on its way, it does once [body] is
+  /// over most of it: until the body is over it all it would draw a second one.
   void keepIn(double t, GlassUnionMotion body) {
+    if (traits.reduceMotion && _presence.target > 0) {
+      final rect = _rect.valueAt(t);
+      final both = body._bounds.valueAt(t).intersect(rect);
+      if (!both.isEmpty &&
+          both.width * both.height > 0.8 * rect.width * rect.height) {
+        _presence.animate(t, 0, animation: _covered);
+      }
+    }
     final to = _rect.target;
     final rest = body._bounds.target;
     final animation = body._animation;
@@ -1872,6 +1882,9 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
     _rect.retarget(t, to.shift(by), animation: animation);
   }
 }
+
+// How glass goes that a body has come over. Not measured.
+const Spring _covered = Spring.response(0.2);
 
 // Where content is at one end of its way, in its box, and how it draws there.
 typedef _ContentEnd = ({Rect rect, double opacity, double blur});
