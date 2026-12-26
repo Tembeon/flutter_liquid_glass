@@ -58,13 +58,11 @@ class _PackingPageState() extends State<PackingPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final MapEntry(key: name, value: items) in _bags.entries)
-            _bag(name, items),
-        ],
-      ),
+    child: ListView(
+      children: [
+        for (final MapEntry(key: name, value: items) in _bags.entries)
+          _bag(name, items),
+      ],
     ),
   );
 }

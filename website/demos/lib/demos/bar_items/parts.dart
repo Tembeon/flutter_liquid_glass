@@ -20,7 +20,7 @@ class _CompassPageState() extends State<CompassPage> {
 
   static Widget _dotted(BuildContext context, GlassBarItemDetails details) {
     final accent = GlassDynamicColor.resolve(_picked, context);
-    final on = details.item.selected;
+    final on = details.item.isSelected;
     final pressed = details.states.contains(WidgetState.pressed);
     return SizedBox(
       width: 46,
@@ -66,10 +66,10 @@ class _CompassPageState() extends State<CompassPage> {
           (CupertinoIcons.wind, 'Wind'),
           (CupertinoIcons.sun_max, 'Sun'),
         ].indexed)
-          GlassBarButton(
+          GlassBarItem(
             icon: Icon(icon),
             semanticLabel: label,
-            selected: index == _layer,
+            isSelected: index == _layer,
             onPressed: () => setState(() => _layer = index),
           ),
         const GlassBarSpacer.flexible(),

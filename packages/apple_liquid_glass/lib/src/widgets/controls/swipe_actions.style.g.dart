@@ -2,7 +2,7 @@
 
 part of 'swipe_actions.dart';
 
-mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
+base mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
   GlassSwipeActionsStyle get _self => this as GlassSwipeActionsStyle;
 
   @override
@@ -20,6 +20,7 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
       builder: self.builder ?? other.builder,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
 
@@ -34,6 +35,7 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
     Color? focusColor,
     Color? hoverColor,
     GlassSwipeActionBuilder? builder,
+    GlassSwipeActionsMotionStyle? motion,
   }) {
     final self = _self;
     return GlassSwipeActionsStyle(
@@ -47,6 +49,7 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
       builder: builder ?? self.builder,
+      motion: motion ?? self.motion,
     );
   }
 
@@ -80,14 +83,11 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
         other.foregroundColor,
         t,
       ),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
       builder: t < 0.5 ? self.builder : other.builder,
+      motion: GlassSwipeActionsMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
 
@@ -104,7 +104,8 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
         other.textStyle == self.textStyle &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
-        other.builder == self.builder;
+        other.builder == self.builder &&
+        other.motion == self.motion;
   }
 
   @override
@@ -120,6 +121,7 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
       self.focusColor,
       self.hoverColor,
       self.builder,
+      self.motion,
     );
   }
 
@@ -186,5 +188,100 @@ mixin _$GlassSwipeActionsStyle on GlassStyle<GlassSwipeActionsStyle> {
     properties.add(
       ObjectFlagProperty<GlassSwipeActionBuilder>.has('builder', self.builder),
     );
+    properties.add(
+      DiagnosticsProperty<GlassSwipeActionsMotionStyle>(
+        'motion',
+        self.motion,
+        defaultValue: null,
+      ),
+    );
   }
+}
+
+mixin _$GlassSwipeActionsMotionStyle on Diagnosticable {
+  GlassSwipeActionsMotionStyle get _self =>
+      this as GlassSwipeActionsMotionStyle;
+
+  /// This style over [other]: a field this style leaves null comes from
+  /// [other].
+  GlassSwipeActionsMotionStyle merge(GlassSwipeActionsMotionStyle? other) {
+    final self = _self;
+    if (other == null) return self;
+    return GlassSwipeActionsMotionStyle(
+      spring: self.spring ?? other.spring,
+      actionSpring: self.actionSpring ?? other.actionSpring,
+      stagger: self.stagger ?? other.stagger,
+    );
+  }
+
+  /// A copy of this style with the given fields replaced.
+  GlassSwipeActionsMotionStyle copyWith({
+    Spring? spring,
+    Spring? actionSpring,
+    Duration? stagger,
+  }) {
+    final self = _self;
+    return GlassSwipeActionsMotionStyle(
+      spring: spring ?? self.spring,
+      actionSpring: actionSpring ?? self.actionSpring,
+      stagger: stagger ?? self.stagger,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    final self = _self;
+    return other is GlassSwipeActionsMotionStyle &&
+        other.spring == self.spring &&
+        other.actionSpring == self.actionSpring &&
+        other.stagger == self.stagger;
+  }
+
+  @override
+  int get hashCode {
+    final self = _self;
+    return Object.hash(self.spring, self.actionSpring, self.stagger);
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    final self = _self;
+    properties.add(
+      DiagnosticsProperty<Spring>('spring', self.spring, defaultValue: null),
+    );
+    properties.add(
+      DiagnosticsProperty<Spring>(
+        'actionSpring',
+        self.actionSpring,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Duration>(
+        'stagger',
+        self.stagger,
+        defaultValue: null,
+      ),
+    );
+  }
+}
+
+GlassSwipeActionsMotionStyle? _$lerpGlassSwipeActionsMotionStyle(
+  GlassSwipeActionsMotionStyle? a,
+  GlassSwipeActionsMotionStyle? b,
+  double t,
+) {
+  if (a == b) return a;
+  if (a == null || b == null) return t < 0.5 ? a : b;
+  return GlassSwipeActionsMotionStyle(
+    spring: GlassStyle.lerpNullable(Spring.lerp)(a.spring, b.spring, t),
+    actionSpring: GlassStyle.lerpNullable(Spring.lerp)(
+      a.actionSpring,
+      b.actionSpring,
+      t,
+    ),
+    stagger: t < 0.5 ? a.stagger : b.stagger,
+  );
 }

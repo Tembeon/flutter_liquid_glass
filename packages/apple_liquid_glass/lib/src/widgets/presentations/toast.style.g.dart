@@ -2,7 +2,7 @@
 
 part of 'toast.dart';
 
-mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
+base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
   GlassToastStyle get _self => this as GlassToastStyle;
 
   @override
@@ -20,6 +20,7 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
           other.subtitleTextStyle?.merge(self.subtitleTextStyle) ??
           self.subtitleTextStyle,
       metrics: self.metrics ?? other.metrics,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
 
@@ -31,6 +32,7 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    GlassPresentationMotionStyle? motion,
   }) {
     final self = _self;
     return GlassToastStyle(
@@ -40,6 +42,7 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       subtitleTextStyle: subtitleTextStyle ?? self.subtitleTextStyle,
       metrics: metrics ?? self.metrics,
+      motion: motion ?? self.motion,
     );
   }
 
@@ -63,12 +66,12 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.subtitleColor,
         t,
       ),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      subtitleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      subtitleTextStyle: GlassStyle.lerpTextStyle(
         self.subtitleTextStyle,
         other.subtitleTextStyle,
         t,
@@ -78,6 +81,7 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.metrics,
         t,
       ),
+      motion: GlassPresentationMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
 
@@ -91,7 +95,8 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.subtitleColor == self.subtitleColor &&
         other.titleTextStyle == self.titleTextStyle &&
         other.subtitleTextStyle == self.subtitleTextStyle &&
-        other.metrics == self.metrics;
+        other.metrics == self.metrics &&
+        other.motion == self.motion;
   }
 
   @override
@@ -104,6 +109,7 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       self.titleTextStyle,
       self.subtitleTextStyle,
       self.metrics,
+      self.motion,
     );
   }
 
@@ -150,6 +156,13 @@ mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       DiagnosticsProperty<GlassToastMetrics>(
         'metrics',
         self.metrics,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassPresentationMotionStyle>(
+        'motion',
+        self.motion,
         defaultValue: null,
       ),
     );

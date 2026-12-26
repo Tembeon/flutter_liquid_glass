@@ -4,6 +4,7 @@ import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 6.6,
+  fade: 0.4,
   still: 1.7,
   before: (tester) => tester.pump(const Duration(seconds: 1)),
   steps: [

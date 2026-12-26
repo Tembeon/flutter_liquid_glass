@@ -40,13 +40,18 @@ class const CameraSettings({super.key}) extends StatelessWidget {
     context: context,
     title: const Text("Replace last night's setup?"),
     actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction(child: Text('Replace'), isDefaultAction: true),
+      GlassAlertCancel(child: Text('Cancel')),
+      GlassAlertAction(
+        value: true,
+        isDefaultAction: true,
+        child: Text('Replace'),
+      ),
     ],
   );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Tonight'),
       trailing: [
@@ -56,18 +61,16 @@ class const CameraSettings({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Camera'),
-            children: [
-              for (final MapEntry(key: name, :value) in _settings.entries)
-                GlassListRow(title: Text(name), detail: Text(value)),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Camera'),
+          children: [
+            for (final MapEntry(key: name, :value) in _settings.entries)
+              GlassListRow(title: Text(name), detail: Text(value)),
+          ],
+        ),
+      ],
     ),
   );
 }

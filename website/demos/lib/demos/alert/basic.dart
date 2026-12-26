@@ -6,16 +6,16 @@ import 'package:glass_docs_demos/stage.dart';
 class const DeleteTrip({super.key}) extends StatelessWidget {
   // #docregion look
   Future<void> _ask(BuildContext context) async {
-    final chosen = await showGlassAlert(
+    final delete = await showGlassAlert(
       context: context,
       title: const Text('Delete this trip?'),
       message: const Text('Its 48 photos stay in your library.'),
       actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Delete')),
+        GlassAlertCancel(child: Text('Cancel')),
+        GlassAlertAction.destructive(value: true, child: Text('Delete')),
       ],
     );
-    if (chosen?.isDestructive ?? false) debugPrint('The trip is gone.');
+    if (delete ?? false) debugPrint('The trip is gone.');
   }
   // #enddocregion look
 

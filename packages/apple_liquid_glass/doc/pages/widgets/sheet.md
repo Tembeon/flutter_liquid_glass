@@ -1,6 +1,6 @@
 ---
 title: Sheet
-words: showModalBottomSheet, BottomSheet, DraggableScrollableSheet, modal, showCupertinoSheet
+words: showModalBottomSheet, BottomSheet, DraggableScrollableSheet, modal, showCupertinoSheet, wizard, multi step, stepper form, opaque sheet, showCupertinoModalPopup, showModalPopup, half sheet, isScrollControlled
 names: GlassSheet, GlassSheetBackground, GlassSheetBackgroundBuilder, GlassSheetBackgroundDetails, GlassSheetCapsule, GlassSheetController, GlassSheetDetent, GlassSheetDetentContext, GlassSheetDetentResolver, GlassSheetDragHandle, GlassSheetDragHandleBuilder, GlassSheetDragHandleDetails, GlassSheetMotionStyle, GlassSheetPlacement, GlassSheetSizing, GlassSheetStackHost, GlassSheetStyle, RawGlassSheet, RawGlassSheetBackgroundBuilder, RawGlassSheetBackgroundDetails, RawGlassSheetDragHandleBuilder, RawGlassSheetDragHandleDetails, glassSheetRoute, showGlassSheet
 ---
 
@@ -46,6 +46,7 @@ class const CoastWalk({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Coast walk'),
       trailing: [
@@ -134,6 +135,7 @@ void _showPlaces() => unawaited(
     isDismissible: false,
     semanticLabel: 'Places',
     builder: (context) => GlassPageScaffold(
+      backgroundColor: GlassColors.systemGroupedBackground,
       toolbar: GlassToolbar(
         items: [
           GlassBarItem.search(
@@ -309,7 +311,8 @@ void _show(Hut hut) {
 ```
 
 Touches above the sheet go to the page. A drag that starts on the page and crosses the sheet's top
-edge picks the sheet up.
+edge picks the sheet up. Over a map that would pull the sheet along with every long pan, so pass
+`pageDragsMoveSheet: false` there: the map goes on following the finger and the sheet stays.
 
 ### Move it from code
 
@@ -322,6 +325,52 @@ sheet.animateTo(GlassSheetDetent.large);
 It is a `Listenable` that tells of each new detent. Check `GlassSheetController.isAttached` before you
 read `GlassSheetController.detent`, which throws while no sheet is up; moving a sheet that isn't there
 does nothing. You make the controller, so you dispose it.
+
+### Ride on its edge
+
+`GlassSheetController.rect` is where the sheet is drawn, in the coordinates of the window: under a finger,
+on its spring, over the keyboard, and null while no sheet is up. A `MotionSelection` that reads it follows it
+in the frame the sheet moves in, so a map's buttons stand on the sheet's edge and nothing builds:
+
+```dart
+class const MapButtons({
+  required final GlassSheetController sheet,
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<MapButtons> createState() => _MapButtonsState();
+}
+
+class _MapButtonsState extends State<MapButtons> {
+  late Size _window;
+
+  late final _rise = MotionSelection<double>(() {
+    final sheet = widget.sheet.rect.value;
+    // In a wide window the sheet floats, and the buttons may stand beside it.
+    if (sheet == null || sheet.right < _window.width - 64) return 0;
+    return math.max(sheet.top - _window.height, -_window.height / 2);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    _window = MediaQuery.sizeOf(context);
+    return Align(
+      alignment: Alignment.bottomRight,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: MotionTransition(translateY: _rise, child: widget.child),
+      ),
+    );
+  }
+}
+```
+
+The buttons stop at half the window, where the sheet goes on over them. The
+[map with places](gallery/map-sheet) also fades them there. The controller tells its own listeners of
+detents alone; the frames go to those of `rect`.
+
+### From inside
 
 Inside the sheet, `GlassSheet.of(context)` gives the same things and rebuilds you when the detent
 changes. That is how content shows more at full height:
@@ -392,8 +441,8 @@ The inner navigator changes three things:
 ## Ask before it closes
 
 `isDismissible: false` keeps the sheet up against everything but your code and Android's back. A drag
-down pulls it a little way and it springs back. `onDismissAttempt` tells you someone tried; a pull of a
-few points doesn't count.
+down pulls it a little way and it springs back. `onDismissAttempt` tells you someone tried. A pull shorter
+than about 140 points doesn't count.
 
 *Recording: A drag down on a note's sheet pulls it a little and lets it spring back, and an alert asks whether to discard the note. Discard closes both.*
 
@@ -407,17 +456,15 @@ Future<void> _write(BuildContext context) => showGlassSheet<void>(
 );
 
 Future<void> _askToDiscard(BuildContext context) async {
-  final chosen = await showGlassAlert(
+  final agreed = await showGlassConfirmation(
     context: context,
     title: const Text('Discard this note?'),
-    actions: const [
-      GlassAlertAction.cancel(child: Text('Keep')),
-      GlassAlertAction.destructive(child: Text('Discard')),
-    ],
+    confirmLabel: const Text('Discard'),
+    cancelLabel: const Text('Keep'),
+    destructive: true,
   );
-  if (chosen?.isDestructive ?? false) {
-    if (context.mounted) Navigator.of(context).pop();
-  }
+  if (!agreed || !context.mounted) return;
+  Navigator.of(context, rootNavigator: true).pop();
 }
 ```
 
@@ -469,6 +516,16 @@ points on a screen up to 1024 points long, 620 x 700 from 1590 points, and 580 x
 the 11 and 13 inch iPads. `GlassSheetStyle.formSize` sets your own. The
 card doesn't follow a drag, but a flick down or a pull of 450 points closes it. Its content reads a
 compact width, so a page you built for a phone fits. On a phone the same call is an ordinary sheet.
+
+Glass over a colorful page can make small gray text hard to read, and `backgroundColor` only shows once a sheet
+docks, which a card never does. For a payment or a contract, give the card a ground of its own:
+
+```dart
+GlassSheetStyle(
+  backgroundBuilder: (context, details) =>
+      ColoredBox(color: details.style.backgroundColor!),
+)
+```
 
 ### Beside the page
 
@@ -610,6 +667,12 @@ now. Keep the `MotionSource` in a `State`, so both sides hold the same one acros
 `backgroundBuilder` of its own zooms as a card from a glass button too, and under Reduce Motion every
 sheet slides.
 
+The source may change places while the sheet is up. Give it to another widget as `showGlassSheet` completes, and the
+sheet goes there: [a draft that folds](gallery/draft) pours its sheet into a pill of the toolbar.
+
+A finger can pull the sheet out of its source as well. Set `GlassZoomSource.pullToOpen` and return a
+`glassSheetRoute` from its `openRoute`, as [a page does](widgets/page-route#open-it-by-a-finger).
+
 ## Fields and the keyboard
 
 The keyboard raises the sheet by its own height and stops at the full one. A `GlassPageScaffold` in the
@@ -645,8 +708,9 @@ push it on, so take the root one to cover the bars and tabs.
 
 ### With go_router
 
-Call `showGlassSheet`, as anywhere else. The sheet covers the tabs, the address stays that of the page
-below, and the sheet stays open if the router goes to another page meanwhile.
+Call `showGlassSheet`, as anywhere else. The sheet covers the tabs, and the address stays that of the page
+below. The sheet belongs to the page under it on the root navigator: it stays open while the router moves
+inside that page, such as from tab to tab of a shell, and goes when the router replaces it.
 
 A sheet that a link can open needs an address of its own, and there go_router asks for a `Page`. The
 package has none for a sheet. This is one:
@@ -756,7 +820,13 @@ final _tank = GlassSheetStyle(
 );
 
 class _Waves(final GlassSheetBackgroundDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.frame, details.fill]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.frame.inFrame,
+          details.fill.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -805,7 +875,8 @@ PresentationRoute<void> _ticketRoute() => PresentationRoute(
 To change one sheet, pass a `GlassSheetStyle` as its `style`. What you leave out comes from the theme's
 sheet style, then from iOS.
 
-- `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another; `GlassColors.systemBackground` at the elevated level by default: white in light and 0x1C1C1E in dark.
+- `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another, and of a `GlassPageScaffold` in it that sets no color of its own; `GlassColorScheme.background` of the theme, else `GlassColors.systemBackground`, at the elevated level by default: white in light and 0x1C1C1E in dark.
+- `dimmingColor`: `Color?`. What the sheet dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `dragHandleColor`: `Color?`. The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30 percent in dark, tertiaryLabel's color, by default.
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
 - `cornerRadius`: `double?`. The radius of the sheet's corners, or null for UIKit's: 38 at the top and, below the large detent, the display's less 8 at the bottom (UIKit `preferredCornerRadius`, SwiftUI `presentationCornerRadius`).
@@ -884,7 +955,8 @@ back. The demo above is a whole one.
   that taps the top 40 points goes to the next detent, and from the largest back to the smallest, whether
   or not a handle shows. A control there keeps its taps.
 - **Keys.** Tab reaches the grabber. The arrows and Page Up and Page Down go one detent, Home and End to the
-  smallest and the largest. Escape closes the sheet.
+  smallest and the largest. Escape closes the sheet while the focus is in it. At a detent that doesn't
+  dim the page, a tap into a field there takes the focus along.
 - **Reduce Motion.** The sheet still slides, on the stock spring. It doesn't zoom out of a source.
 - **Reduce Transparency.** The glass keeps a wide blur and a nearly flat face.
 
@@ -919,6 +991,7 @@ taps the dimmed page.
 - `showDragHandle`: `bool`, by default `false`
 - `isDismissible`: `bool`, by default `true`
 - `scrollingExpandsSheet`: `bool`, by default `true`
+- `pageDragsMoveSheet`: `bool`, by default `true`
 - `scalesOnTouch`: `bool`, by default `true`
 - `style`: `GlassSheetStyle?`
 - `semanticLabel`: `String?`

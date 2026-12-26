@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
@@ -29,14 +27,30 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 ///  * `GlassMenuAnchor` and `GlassContextMenu`, which wear it.
 ///  * [GlassMenuMetrics], the layout of the inside of a menu.
 @immutable
-class const GlassMenuStyle({
+final class const GlassMenuStyle({
+  /// The tint of the glass of a menu and its submenus, or null for untinted
+  /// glass, the default.
+  ///
+  /// A menu that grows out of a tinted button turns from the button's tint
+  /// into this one. UIKit gives an app no say over it.
+  final Color? backgroundColor,
+
+  /// What a context menu dims the page with at its full strength, alpha
+  /// included; the theme's [GlassColorScheme.dimming] by default, else black at
+  /// [GlassColors.dimmingOpacityOf], 0.2 in light mode and 0.48 in dark.
+  ///
+  /// A button's menu, a submenu and a context menu that a pointer opens alone,
+  /// without its preview, dim nothing.
+  final Color? dimmingColor,
+
   /// The row titles, whose color also draws row glyphs, over the default 17
   /// points in label at 96 percent.
   ///
   /// The menu measures its titles in it to lay out the rows.
   final TextStyle? textStyle,
 
-  /// The titles and glyphs of destructive rows; systemRed by default.
+  /// The titles and glyphs of destructive rows; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? destructiveColor,
 
   /// The pill under the highlighted row.
@@ -55,7 +69,7 @@ class const GlassMenuStyle({
   final Color? paletteSelectionColor,
 
   /// The layout of the menu's inside: its width, its rows, its header, its
-  /// separators and its cells; [GlassMenuMetrics.standard], the measured
+  /// separators and its cells; [GlassMenuMetrics.ios], the measured
   /// iOS 27 menu, by default.
   ///
   /// The menu grows it with the text size as it grows the standard one
@@ -113,7 +127,7 @@ class const GlassMenuStyle({
 ///
 ///  * [GlassMenuStyle.motion], which holds it.
 @immutable
-class const GlassMenuMotionStyle({
+final class const GlassMenuMotionStyle({
   /// The spring the menu opens on, out of its source, unless Reduce Motion
   /// is on.
   ///
@@ -127,12 +141,12 @@ class const GlassMenuMotionStyle({
   /// Null keeps the measured one: the morph's absorb spring.
   final Spring? close,
 
-  /// Seconds a finger rests on a menu's button before the menu opens under
-  /// it without a release; 0.22 by default.
+  /// How long a finger rests on a menu's button before the menu opens under
+  /// it without a release; 220 milliseconds by default.
   ///
   /// A context menu opens as its preview lifts, which this leaves as
   /// measured.
-  final double? holdDelay,
+  final Duration? holdDelay,
 
   /// The spring a submenu card grows out of its row on and goes back into
   /// it on, at every depth.
@@ -165,7 +179,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
   /// ([GlassColors.systemRed], [GlassColors.secondaryLabel],
   /// [GlassColors.tertiaryLabel]), so they follow Increase Contrast as iOS
   /// 27's menu does. A [GlassColorScheme] replaces the title color with its
-  /// label and the disabled color with its tertiary label. The menu shows
+  /// label and the others with its own of the same name. The menu shows
   /// in an overlay, outside the text style of the screen its button sits
   /// on, so [textStyle] is the whole style of its titles: it replaces the
   /// overlay's ambient text style instead of merging into it.
@@ -184,17 +198,22 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
                 GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
           ),
         ),
-        destructiveColor: GlassColors.systemRed,
+        destructiveColor: colors.destructive,
         highlightColor: MenuLook.highlightColor,
         secondaryColor: colors.secondaryLabel,
         disabledColor: colors.tertiaryLabel,
         separatorColor: MenuLook.separatorColor,
         paletteSelectionColor: MenuLook.paletteSelectionColor,
-        metrics: GlassMenuMetrics.standard,
+        metrics: GlassMenuMetrics.ios,
       ),
     );
     final text = look.textStyle!;
     final result = GlassMenuStyle(
+      backgroundColor: switch (look.backgroundColor) {
+        final color? => resolved(color),
+        null => null,
+      },
+      dimmingColor: look.dimmingColor,
       textStyle: text.copyWith(color: resolved(text.color!)),
       destructiveColor: resolved(look.destructiveColor!),
       highlightColor: resolved(look.highlightColor!),
@@ -222,7 +241,10 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
     return base.copyWith(
       open: motion.open,
       close: motion.close,
-      holdDuration: motion.holdDelay,
+      holdDuration: switch (motion.holdDelay) {
+        final delay? => delay.inMicroseconds / Duration.microsecondsPerSecond,
+        null => null,
+      },
       submenu: motion.submenu,
       highlight: motion.highlight,
     );
@@ -286,6 +308,9 @@ abstract final class MenuLook() {
   ///
   /// Measured on the view tree of an iOS 27 menu, in its 60 point subtitle row.
   static const double subtitleGap = 2.67;
+
+  /// The room between a row's title and its keys. Not measured.
+  static const double shortcutGap = 16;
 
   /// The checkmark bounds.
   static const Size checkSize = Size(13.33, 12.33);

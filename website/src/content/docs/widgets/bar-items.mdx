@@ -23,14 +23,33 @@ of `GlassBarEntry`:
 
 <Subtypes of="GlassBarEntry" />
 
-Most entries are a `GlassBarButton`. Give it an `icon` or a `label`, an `onPressed`, and a
-`semanticLabel` when there is only an icon. `GlassBarItem(...)` is another way to write the same
-button.
+Most entries are a `GlassBarItem`. Give it an `icon` or a `label`, an `onPressed`, and a
+`semanticLabel` when there is only an icon. It makes a `GlassBarButton`, which is the type you name where you
+take one apart, such as in a builder of your own.
 
-- `selected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
+- `isSelected` puts the glyph on a tinted capsule, for a filter or a mode that is on.
 - `badge` puts a `GlassBadge` on the corner of the glyph.
 - `tint` colors one glyph or label. On a selected or prominent item it colors the capsule.
 - `onPressed: null` disables the button, unless it has a menu to open.
+
+## Say its name and its keys
+
+On a desktop people rest the mouse on an icon to learn what it does, and look there for the keys. An item is
+no widget, so a `GlassTooltip` can't stand around it; it takes both itself:
+
+```dart
+GlassBarItem(
+  icon: const Icon(CupertinoIcons.archivebox),
+  tooltip: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+- `tooltip` is the hint under the button, and its name for a screen reader where it has no other.
+- `shortcut` is a [`KeyShortcut`](/motion/keyboard/#one-shortcut-everywhere). The hint shows it, and it presses
+  the button while the focus is anywhere in the page, also when the button has moved into the menu behind the
+  ellipsis. Don't bind it again. With a `shortcut` alone the hint says the button's title.
 
 ## Share a capsule or not
 
@@ -40,10 +59,11 @@ button.
   alt="A bar with bold and italic in one capsule, a link in its own, a round portrait without glass and a tinted send button."
 />
 
-Neighbors share one capsule. These things break it:
+Icons next to each other share one capsule. These things break it:
 
+- A button that shows its `label`, which has a capsule of its own, 12 points from its neighbors.
 - A `GlassBarSpacer` between them. In a toolbar, `GlassBarSpacer.flexible` also takes the free room.
-- `GlassBarButton.prominent`, which has a tinted capsule of its own. Use it for the one action the
+- `GlassBarItem.prominent`, which has a tinted capsule of its own. Use it for the one action the
   page is for.
 - `sharesBackground: false`, which draws the item with no glass at all, as the portrait above.
 
@@ -96,7 +116,8 @@ with `GlassBarItemPriority.low` leave first and those with `GlassBarItemPriority
 equals the one nearest the start of the row stays. Give a Done button high priority, so nobody has to
 look for it in a menu.
 
-Each item becomes a row with its icon and its `semanticLabel`, or its label. An item with neither gets a
+Each item becomes a row with its icon and its `semanticLabel`, its label or its `Icon`'s own
+`semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
 custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
 
@@ -166,7 +187,29 @@ morph, the menu, the touch and what a screen reader hears. It calls the builder 
 
 `child` is what the bar would have drawn, with its badge and its selected capsule. Wrap it to add to
 the stock look, as the [captions of a toolbar](/widgets/toolbar/#make-it-yours) do, or draw `item.icon`
-yourself to replace it, as the dashes above do. The back button and custom items skip the builder.
+yourself to replace it, as the dashes above do. A navigation bar builds its back button with it too,
+with `isBackButton` set. Custom items skip the builder.
+
+### Change how they come and go
+
+An item grows out of the middle of its capsule through a blur, as on iOS. Give the style a
+`transition`, the [`ContentTransition`](/motion/transitions/) that pages and presentations take, to have
+it come and go in a pose of your own:
+
+```dart
+GlassToolbar(
+  style: GlassToolbar.styleFrom(
+    itemTransition: const ContentTransition.slide(offset: Offset(0, 24)),
+  ),
+  items: [
+    GlassBarItem(icon: const Icon(CupertinoIcons.reply), onPressed: () {}),
+  ],
+)
+```
+
+The item wears the pose in its place, on the bar's own springs, and an item that is taken back on its
+way in goes back the way it came. The capsules and the items that stay move as they do without it.
+Under Reduce Motion only the opacity of the pose is left.
 
 To follow a button from outside, pass it a `statesController`. The bar writes `pressed`, `hovered`,
 `focused`, `disabled` and `selected` into it and never disposes it.
@@ -181,7 +224,9 @@ To follow a button from outside, pass it a `statesController`. The bar writes `p
 
 ## Test it
 
-Give the item a `key` and tap it by that. The test then holds when the icon or the language changes:
+Tap an item by its title, which is its `semanticLabel` or else the text of its label:
+`tester.tapGlassBarItem('Next')`. Or give it a `key` and tap it by that. The test then holds when the icon or
+the language changes:
 
 ```dart
 testWidgets('the filter lights up', (tester) async {
@@ -192,7 +237,7 @@ testWidgets('the filter lights up', (tester) async {
 ```
 
 `pickGlassMenuItem` taps the button a finder gives it, picks a row of its menu by the title and waits
-for the menu to close. `find.glassBarItem` finds an item by its key.
+for the menu to close. `find.glassBarItem` finds an item by either.
 
 ## Reference
 

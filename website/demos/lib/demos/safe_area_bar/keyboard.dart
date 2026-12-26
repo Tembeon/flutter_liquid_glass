@@ -45,12 +45,16 @@ class _ChatPageState() extends State<ChatPage> {
       bar: _Composer(draft: _draft, onSend: _send),
       child: GlassContentScroll(
         keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
-        child: ListView(
-          reverse: true,
-          children: [
-            for (final (text, mine) in _messages.reversed)
-              _Bubble(text, mine: mine),
-          ],
+        child: SafeArea(
+          top: false,
+          bottom: false,
+          child: ListView(
+            reverse: true,
+            children: [
+              for (final (text, mine) in _messages.reversed)
+                _Bubble(text, mine: mine),
+            ],
+          ),
         ),
       ),
     ),
@@ -65,29 +69,36 @@ class const _Composer({
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12),
-    child: Row(
-      spacing: 8,
-      children: [
-        Expanded(
-          child: GlassSurface(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-              child: GlassTextField(
-                controller: draft,
-                placeholder: 'Message',
-                style: const GlassTextFieldStyle(
-                  borderStyle: GlassTextFieldBorderStyle.none,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: GlassSurface(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
+                child: GlassTextField(
+                  controller: draft,
+                  placeholder: 'Message',
+                  style: const GlassTextFieldStyle(
+                    borderStyle: GlassTextFieldBorderStyle.none,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        GlassButton.prominent(
-          semanticLabel: 'Send',
-          onPressed: onSend,
-          child: const Icon(CupertinoIcons.arrow_up),
-        ),
-      ],
+          GlassButton.prominent(
+            semanticLabel: 'Send',
+            onPressed: onSend,
+            child: const Icon(CupertinoIcons.arrow_up),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -96,7 +107,9 @@ class const _Bubble(final String text, {required final bool mine})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
-    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+    alignment: mine
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart,
     child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),

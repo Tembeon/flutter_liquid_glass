@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +35,39 @@ final class _Wheel() extends Interaction {
   InteractionUpdate handle(InteractionInput input) => InteractionUpdate.none;
 }
 
+/// Hears whatever reaches it.
+final class _Hears(final List<InteractionInput> heard) extends Interaction {
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    heard.add(input);
+    return InteractionUpdate.none;
+  }
+}
+
 void main() {
+  test('a dwell that lost a touch to a drag still waits on the mouse that '
+      'rests there afterwards', () {
+    final dwelt = <double>[];
+    final session =
+        InteractionSession([
+            DragInteraction(),
+            DwellInteraction(duration: 0.5, onDwell: dwelt.add),
+          ])
+          ..handle(pointerDown(0, regionCenter))
+          ..handle(pointerMove(0.1, regionCenter + const Offset(20, 0)))
+          ..handle(pointerUp(0.2, regionCenter + const Offset(20, 0)))
+          ..handle(
+            const PointerHoverInput(
+              time: 1,
+              position: regionCenter,
+              inside: true,
+            ),
+          );
+    expect(session.nextDue, 1.5);
+    session.advance(1.5);
+    expect(dwelt, [1.5]);
+  });
+
   test('a mirrored touch reflects its position, box and velocity about the '
       "region's width at the down and keeps its global ones", () {
     const global = Offset(500, 300);
@@ -716,6 +749,33 @@ void main() {
   });
 
   group('DragInteraction', () {
+    test('says where the finger touched and where it is, slop and cross travel '
+        'included', () {
+      final heard = <DragInteractionDetails>[];
+      final session = InteractionSession([
+        DragInteraction(
+          axis: Axis.horizontal,
+          onStart: heard.add,
+          onUpdate: heard.add,
+          onEnd: heard.add,
+        ),
+      ]);
+      session
+        ..handle(pointerDown(0, const Offset(50, 20)))
+        ..handle(pointerMove(0.01, const Offset(70, 24)))
+        ..handle(pointerMove(0.02, const Offset(80, 30)))
+        ..handle(pointerUp(0.03, const Offset(80, 30)));
+      expect(
+        [for (final details in heard) details.startPosition],
+        everyElement(const Offset(50, 20)),
+      );
+      expect(
+        [for (final details in heard) details.position],
+        const [Offset(70, 24), Offset(80, 30), Offset(80, 30)],
+      );
+      expect(heard.last.translation, const Offset(20, 0));
+    });
+
     test('starts past its slop and counts travel from there', () {
       final updates = <DragInteractionDetails>[];
       DragInteractionDetails? end;
@@ -932,6 +992,79 @@ void main() {
       expect(secondary.sequenced(press).takes, secondary.takes);
     });
 
+    test(
+      "a touch the first interaction does not take is the second one's",
+      () {
+        PointerDownInput down(int buttons) => PointerDownInput(
+          time: 0,
+          pointer: 1,
+          position: regionCenter,
+          regionSize: regionSize,
+          buttons: buttons,
+        );
+        final heard = <String>[];
+        final session = InteractionSession([
+          PressInteraction(onTap: (_) => heard.add('press')).exclusively(
+            SecondaryClickInteraction(onClick: (_, _) => heard.add('menu')),
+          ),
+        ]);
+        session.handle(down(kSecondaryButton));
+        session.handle(pointerUp(0.05, regionCenter));
+        expect(heard, ['menu']);
+        session.handle(down(kPrimaryButton));
+        session.handle(pointerUp(0.05, regionCenter));
+        expect(heard, ['menu', 'press']);
+      },
+    );
+
+    test('a touch the first interaction does not take leaves it the input '
+        'without a touch', () {
+      final heard = <String>[];
+      final session = InteractionSession([
+        PressInteraction(onTap: (_) => heard.add('press')).exclusively(
+          SecondaryClickInteraction(onClick: (_, _) => heard.add('menu')),
+        ),
+      ]);
+      session.handle(
+        const PointerDownInput(
+          time: 0,
+          pointer: 1,
+          position: regionCenter,
+          regionSize: regionSize,
+          buttons: kSecondaryButton,
+        ),
+      );
+      session.handle(pointerUp(0.05, regionCenter));
+      session.handle(const ActivateInput(time: 1));
+      session.advance(2);
+      expect(heard, ['menu', 'press']);
+    });
+
+    test('a relation hands no trackpad pan on to an interaction that takes '
+        'none', () {
+      final heard = <InteractionInput>[];
+      final session = InteractionSession([
+        DragInteraction().sequenced(_Hears(heard)),
+        DragInteraction(axis: Axis.vertical).exclusively(_Hears(heard)),
+      ]);
+      PointerDownInput down(PointerDeviceKind kind) => PointerDownInput(
+        time: 0,
+        pointer: 1,
+        position: regionCenter,
+        regionSize: regionSize,
+        kind: kind,
+      );
+      for (final (kind, hears) in [
+        (PointerDeviceKind.trackpad, false),
+        (PointerDeviceKind.touch, true),
+      ]) {
+        session.handle(down(kind));
+        session.handle(pointerMove(0.05, regionCenter + const Offset(40, 0)));
+        session.handle(pointerUp(0.1, regionCenter + const Offset(40, 0)));
+        expect(heard.isNotEmpty, hears, reason: kind.name);
+      }
+    });
+
     test('sequenced hands the rest of the touch on from the moment the '
         'first recognizes, where the finger is then', () {
       final heard = <String>[];
@@ -1005,10 +1138,54 @@ void main() {
         'up 30.0 100.0',
       ]);
     });
+
+    test('with callbacks says where the finger is from its landing on, and '
+        'once that it left, lifted or taken', () {
+      final log = <String>[];
+      final session = InteractionSession([
+        FollowInteraction.callbacks(
+          onMoved: (t, position) => log.add('$t at ${position.dx}'),
+          onLeft: (t) => log.add('$t left'),
+        ),
+        DragInteraction(),
+      ]);
+      session
+        ..handle(pointerDown(0, const Offset(50, 20)))
+        ..handle(pointerMove(0.1, const Offset(45, 20)))
+        ..handle(pointerUp(0.2, const Offset(45, 20)));
+      expect(log, ['0.0 at 50.0', '0.1 at 45.0', '0.2 left']);
+      log.clear();
+      session
+        ..handle(pointerDown(1, const Offset(50, 20)))
+        ..handle(pointerMove(1.1, const Offset(20, 20)))
+        ..handle(pointerMove(1.2, const Offset(10, 20)))
+        ..handle(pointerUp(1.3, const Offset(10, 20)));
+      expect(log, ['1.0 at 50.0', '1.1 at 20.0', '1.1 left']);
+    });
+
+    test('with a callback that throws still hears that the finger left', () {
+      final left = <double>[];
+      final reported = <FlutterErrorDetails>[];
+      final before = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = before);
+      InteractionSession([
+          FollowInteraction.callbacks(
+            onMoved: (t, position) => throw StateError('no'),
+            onLeft: left.add,
+          ),
+        ])
+        ..handle(pointerDown(0, regionCenter))
+        ..handle(pointerUp(0.1, regionCenter));
+      FlutterError.onError = before;
+      expect(left, [0.1]);
+      expect(reported, hasLength(1));
+      expect(FollowInteraction.callbacks, throwsAssertionError);
+    });
   });
 }
 
-class _Log() extends PointerFollower {
+final class _Log() extends PointerFollower {
   final List<String> log = [];
 
   @override
@@ -1025,7 +1202,7 @@ class _Log() extends PointerFollower {
   void cancel(PointerCancelInput input) => log.add('cancel');
 }
 
-class _Count(final VoidCallback heard) extends PointerFollower {
+final class _Count(final VoidCallback heard) extends PointerFollower {
   @override
   void down(PointerDownInput input) => heard();
 

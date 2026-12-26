@@ -1,7 +1,7 @@
 ---
 title: Scroll indicator
-words: Scrollbar, CupertinoScrollbar
-names: GlassScrollIndicator, GlassScrollIndicatorShade, RenderGlassScrollIndicator
+words: Scrollbar, CupertinoScrollbar, RawScrollbar
+names: GlassScrollIndicator, GlassScrollIndicatorShade, GlassScrollIndicatorStyle
 ---
 
 # Scroll indicator
@@ -29,7 +29,9 @@ class const FieldNotes({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView.builder(
         itemCount: 48,
         itemBuilder: (context, i) => GlassListRow(
@@ -44,19 +46,17 @@ class const FieldNotes({super.key}) extends StatelessWidget {
 
 ## Use it
 
-A page has one already. `GlassContentScroll` puts an indicator over every vertical scroll view inside
+A page has one already. `GlassPageScaffold` puts an indicator over every vertical scroll view inside
 it, and keeps it between the bars and out of the round corners of the display:
 
 ```dart
 GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-  child: GlassContentScroll(
-    child: ListView(children: notes),
-  ),
+  child: ListView(children: notes),
 )
 ```
 
-`GlassContentScroll.showsIndicators` set to false leaves them out. A scroll view nested in the page
+A `GlassContentScroll` around the scroll view with `showsIndicators` set to false leaves them out. A scroll view nested in the page
 gets an indicator in its own box.
 
 Outside a page, wrap a scroll view in a `GlassScrollIndicator` and give both the same controller:
@@ -85,13 +85,7 @@ Widget build(BuildContext context) => GlassScrollIndicator(
 `axis` is the direction the content scrolls. `insets` keeps the ends of the track clear of what covers
 them, and `displayCorners` shortens it where the content reaches a round corner of the display.
 
-Two things that `GlassContentScroll` takes care of are yours here:
-
-- **Build it twice.** The indicator looks for the scroll view when it is built, and the first time
-  there is none yet. Until you build it again it misses a flash, and on the first scroll it shows
-  only once that stops. The demo calls `setState` after its first frame, in `initState`.
-- **Turn off Flutter's scrollbar.** On macOS, Windows and Linux Flutter draws one of its own over the
-  same edge.
+On macOS, Windows and Linux Flutter draws a scrollbar of its own over the same edge. Turn it off:
 
 ```dart
 ScrollConfiguration(
@@ -107,7 +101,8 @@ ScrollConfiguration(
 
 The indicator fades in when the content moves and stays for a second after it stops. While it is
 there, a finger that holds it for a tenth of a second takes it: the bar swells from 3 points to 8. Move,
-and it slims down again while the content runs along with the finger.
+and it slims down again while the content runs along with the finger. Let go in mid-move and the page
+runs on; stop first and it stays.
 
 A touch that moves on right away scrolls the page as usual, and so does one on an indicator that is
 still fading. The finger can land 10 points beside the bar and still get it.
@@ -126,11 +121,15 @@ it fades in, and starts to fade out after a second.
 ```dart
 child: GlassContentScroll(
   indicatorsFlashTrigger: _shelf,
-  child: ListView(
-    children: [
-      for (final (name, amount) in _shelves[_shelf]!)
-        GlassListRow(title: Text(name), detail: Text(amount)),
-    ],
+  child: SafeArea(
+    top: false,
+    bottom: false,
+    child: ListView(
+      children: [
+        for (final (name, amount) in _shelves[_shelf]!)
+          GlassListRow(title: Text(name), detail: Text(amount)),
+      ],
+    ),
   ),
 ),
 ```
@@ -176,17 +175,39 @@ Widget build(BuildContext context) => GlassScrollIndicator(
 
 It is a `ValueListenable`, so a new value repaints and builds nothing.
 
-**Its shape is fixed** Thickness, margins and times have no style. To draw another bar, read the position from the
-`ScrollController` you already have.
+## Color it and make it thicker
 
-## Read or draw it yourself
+A `GlassScrollIndicatorStyle` in the theme reaches the indicators of every page and text view. Give one
+indicator its own with `style`:
 
-`RenderGlassScrollIndicator` is the render object behind the widget. A test or a render object of your
-own can ask it where things stand: `RenderGlassScrollIndicator.position` is the scroll position it
-shows, `RenderGlassScrollIndicator.thumb` the bar's rounded rectangle,
-`RenderGlassScrollIndicator.scrubRatio` how far the content moves for one point of the finger, and
-`RenderGlassScrollIndicator.grabbableAt` whether a finger at a point would take it. Its fades and its
-growth are a `ScrollIndicatorMotion`.
+*Recording: A page of field notes scrolls beside a thick orange bar. A finger holds the bar, which swells, and drags the page along.*
+
+```dart
+static const _theme = GlassThemeData(
+  styles: [
+    GlassScrollIndicatorStyle(
+      color: Color(0xE6FF6A3D),
+      thickness: 6,
+      heldThickness: 12,
+    ),
+  ],
+);
+```
+
+- `color`: `Color?`. The indicator, its alpha included; by default iOS's black at 0.35, white at 0.5 in dark, or what `GlassScrollIndicator.shade` and `GlassScrollIndicator.luma` say.
+- `thickness`: `double?`. How thick the indicator is at rest; 3 points by default (`ScrollIndicatorMotion.restingThickness`).
+- `heldThickness`: `double?`. How thick it grows under a finger that holds it; 8 points by default (`ScrollIndicatorMotion.expandedThickness`), and no less than `thickness`.
+
+The bar keeps its margin of 3 points and its round ends. An indicator with a `shade` or a `luma` of its
+own keeps that under the theme's color. The times and the margin have no style: to draw another bar, read
+the position from the `ScrollController` you already have.
+
+## Draw it yourself
+
+A bar of your own reads the position from the `ScrollController` and moves by a `ScrollIndicatorMotion`
+of `motion_laws.dart`: `ScrollIndicatorMotion.thumbRect` is where the bar stands,
+`ScrollIndicatorMotion.scrubRatio` how far the content moves for one point of the finger, and `show`,
+`hide` and `setExpanded` its fades and its growth.
 
 ## Accessibility
 
@@ -219,7 +240,8 @@ testWidgets('the notes scroll', (tester) async {
 - `shade`: `GlassScrollIndicatorShade`, by default `GlassScrollIndicatorShade.automatic`. Standard indicator shade when `luma` is null.
 - `luma`: `ValueListenable<double>?`. Optional backdrop luma (`0...1`); when non-null, drives UIKit's continuous luma-reactive color law instead of `shade`.
 - `flashTrigger`: `ValueListenable<Object?>?`. A value that flashes the indicator each time it changes, as SwiftUI's `scrollIndicatorsFlash(trigger:)` does: it fades in, shows for a moment and fades out, as UIKit's `flashScrollIndicators()` does, when the content does not fit.
+- `style`: `GlassScrollIndicatorStyle?`. The look, over the theme's and iOS's.
 
 - GlassScrollIndicator: iOS 27's scroll indicator over the scroll view `child`: hidden at rest, it fades in as the content scrolls and out a second after it stops, and a finger held on it while it shows grabs it and scrubs the content.
 - GlassScrollIndicatorShade: The shade of a scroll indicator (UIKit's `UIScrollView.IndicatorStyle`).
-- RenderGlassScrollIndicator: Render object for `GlassScrollIndicator`: the scroll view as its child, the indicator painted over it.
+- GlassScrollIndicatorStyle: The look of a `GlassScrollIndicator`; a null field leaves it to the theme's style, then iOS's.

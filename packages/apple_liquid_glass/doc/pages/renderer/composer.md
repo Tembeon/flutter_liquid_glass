@@ -40,7 +40,8 @@ class const RoundButton(final IconData icon, {super.key})
 
 ## Turn it on
 
-Do it unless your app has a single piece of glass. It is one call, in `main`:
+Do it in any app with glass: a single piece that reads the screen already costs a pass over all of it.
+It is one call, in `main`:
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -133,7 +134,7 @@ screen and costs what it costs without the composer:
 - a layer of a type the composer does not know, see below,
 - other glass that reads the screen.
 
-It also reads the screen when it is turned, skewed or mirrored itself. A scale doesn't matter to glass, but it does
+It also reads the screen when its layer is turned, skewed or mirrored. A scale doesn't matter to glass, but it does
 to [some filters](renderer/backdrop-filters#where-it-reads-the-screen). A video or another `Texture` is
 copied, though anew in each frame, and glass that fades over one reads the screen.
 
@@ -147,14 +148,14 @@ you can do something about, is named in the log once, with the reason and what t
 Set `debugWarnLiquidGlassBackdropReads` to false to turn both off. The
 [frame report](renderer/frame-report) names the cause for every read, in every frame.
 
-**Turning a button turns off its copy** A `Transform.rotate` around a glass button takes the frame offscreen for as long as the button is at an
-angle. Turn the icon on the glass and leave the glass straight.
+**Turning a button turns off its copy** A `Transform.rotate` around a `LiquidGlassLayer` takes the frame offscreen for as long as the layer is at an
+angle. Turn the icon on the glass, or a `LiquidGlass` inside its layer, and leave the layer straight.
 
 ## Teach it a layer of yours
 
-A copy is only right if the composer knows how each layer draws. It knows Flutter's, and a subclass of
-one of those is copied as its parent. A type that extends `ContainerLayer` or `OffsetLayer` itself is
-unknown. Say once what it does to its children, here for a `ParallaxLayer` that moves them by its
+A copy is only right if the composer knows how each layer draws. It knows Flutter's own. A type that extends
+one of them, `ContainerLayer` and `OffsetLayer` included, is unknown, since it may draw more than its parent
+does. Say once what it does to its children, here for a `ParallaxLayer` that moves them by its
 `shift`:
 
 ```dart
@@ -173,15 +174,17 @@ LiquidGlassUnderlay.registerLayer<ParallaxLayer>(
 The registration is for the exact type. The callback runs in every frame that copies such a layer, so read
 fields and return. `LiquidGlassUnderlay.unregisterLayer` forgets the type.
 
-Without a registration nothing is drawn wrong. The glass over such a layer or inside it reads the screen,
-and the rest of the frame keeps its copies. A layer that doesn't extend `ContainerLayer` can't be
-registered.
+Without a registration the glass over such a layer or inside it reads the screen, and the rest of the frame
+keeps its copies. Where the layer lies, the composer asks its `applyTransform`. A layer that moves its children
+and doesn't override that method is looked for in the wrong place, and the glass over it doesn't show it. A layer
+that doesn't extend `ContainerLayer` can't be registered.
 
 ## Let list rows share a read
 
 Think of a chat where each row holds an avatar and a glass card. All cards can read one copy of the page, as
 long as nothing in a row was painted under its card. If something was, that row's glass needs a copy with
-the row in it, and each row takes a read of its own.
+the row in it, and each row takes a read of its own. So does glass that touches the glass of the row before:
+leave 2 points or more between the cards.
 
 A layer doesn't say where in its row it draws, so the composer asks the render objects that painted before
 the glass. It knows the ones Flutter's own widgets lay out, clip and listen with, `LayoutBuilder` and
@@ -228,7 +231,7 @@ with or without the composer:
 LiquidGlassLayer(
   backdrop: const LiquidGlassBackdrop.solid(Color(0xFFF2F2F7)),
   child: LiquidGlass(
-    shape: LiquidRoundedSuperellipse.capsule,
+    shape: LiquidShape.capsule,
     child: const Text('Save'),
   ),
 )
@@ -241,8 +244,11 @@ one the glass reads the page as usual. So does [fake glass](renderer/fake-glass)
 ## Glass in an image of a page
 
 `RenderRepaintBoundary.toImage` draws the glass on the page along with it. The composer plans such an image like
-a frame of its own. A page may be longer than the screen: glass that is scrolled out of view is in the image
-too, and reads what the image holds under it as a `BackdropFilter` would. One case shows a seam. Glass that the
+a frame of its own, at any `pixelRatio` and of any part of the screen. Without copies the glass draws where it
+lies on the screen, so only an image of the whole view at its own pixel ratio has it in place; a debug build says
+so. A page may be longer than the screen: glass that is scrolled out of view is in the image
+too, and reads what the image holds under it as a `BackdropFilter` would, in place at the screen's own pixel
+ratio. One case shows a seam. Glass that the
 edge of the screen cuts in half mirrors the page beyond the cut, so scroll it into view before you take the
 image.
 

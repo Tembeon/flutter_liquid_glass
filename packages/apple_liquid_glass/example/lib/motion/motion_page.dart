@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/gallery_bar.dart';
+import 'package:apple_liquid_glass_example/moments/moments_section.dart';
 import 'package:apple_liquid_glass_example/motion/chips.dart';
 import 'package:apple_liquid_glass_example/motion/grid_list.dart';
 import 'package:apple_liquid_glass_example/motion/notes.dart';
@@ -8,7 +9,7 @@ import 'package:apple_liquid_glass_example/motion/peek.dart';
 import 'package:apple_liquid_glass_example/motion/two_lines.dart';
 import 'package:flutter/widgets.dart';
 
-/// What the motion libraries give an app: layouts that animate,
+/// What the motion libraries give an app: whole moments, layouts that animate,
 /// presentations and a control of its own, and a replay of a touch.
 class const MotionPage({super.key}) extends StatefulWidget {
   @override
@@ -34,32 +35,30 @@ class _MotionPageState() extends State<MotionPage> {
         largeTitle: const Text('Motion'),
         trailing: galleryItems(context),
       ),
-      child: GlassContentScroll(
-        child: CustomScrollView(
-          slivers: [
-            SliverSafeArea(
-              sliver: SliverMainAxisGroup(
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: TwoLines(
-                      reduceMotion: _reduceMotion,
-                      onReduceMotion: (on) =>
-                          setState(() => _reduceMotion = on),
-                    ),
+      child: CustomScrollView(
+        slivers: [
+          SliverSafeArea(
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: TwoLines(
+                    reduceMotion: _reduceMotion,
+                    onReduceMotion: (on) => setState(() => _reduceMotion = on),
                   ),
-                  const NotesSection(),
-                  const SliverToBoxAdapter(child: ChipsSection()),
-                  const SliverToBoxAdapter(child: GridListSection()),
-                  const SliverToBoxAdapter(child: PeekSection()),
-                  SliverToBoxAdapter(
-                    child: OwnControlSection(recording: _recording),
-                  ),
-                  SliverToBoxAdapter(child: Replay(recording: _recording)),
-                ],
-              ),
+                ),
+                const SliverToBoxAdapter(child: MomentsSection()),
+                const NotesSection(),
+                const SliverToBoxAdapter(child: ChipsSection()),
+                const SliverToBoxAdapter(child: GridListSection()),
+                const SliverToBoxAdapter(child: PeekSection()),
+                SliverToBoxAdapter(
+                  child: OwnControlSection(recording: _recording),
+                ),
+                SliverToBoxAdapter(child: Replay(recording: _recording)),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

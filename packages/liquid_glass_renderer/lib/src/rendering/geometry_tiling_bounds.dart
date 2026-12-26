@@ -12,6 +12,9 @@ part of 'geometry_tiling.dart';
 /// (shape_bounds_test). A rounded rectangle's distance is convex and grows
 /// with |x| and with |y|, so it is least over a box at the box's point
 /// nearest the axes and greatest over a parallelogram at a corner.
+///
+/// A path lies as its field has it ([_PathBounds]), in the box about its
+/// center that holds its outline.
 final class _ShapeBounds {
   _ShapeBounds._({
     required this.type,
@@ -22,6 +25,7 @@ final class _ShapeBounds {
     required this.inset,
     required this.innerRadius,
     required this.foldInset,
+    required this.halves,
     required this.a,
     required this.b,
     required this.c,
@@ -34,6 +38,7 @@ final class _ShapeBounds {
     required this.apron,
     required this.cell,
     required double slack,
+    this.path,
   }) : _half = cell / 2 + apron,
        _extentX = (a.abs() + b.abs()) * (cell / 2 + apron),
        _extentY = (c.abs() + d.abs()) * (cell / 2 + apron),
@@ -60,38 +65,39 @@ final class _ShapeBounds {
   }) {
     double lane(ShapeLane lane) => shapes.at(i, lane);
     final type = lane(ShapeLane.type);
-    final halfWidth = lane(ShapeLane.width) / 2;
-    final halfHeight = lane(ShapeLane.height) / 2;
+    var halfWidth = lane(ShapeLane.width) / 2;
+    var halfHeight = lane(ShapeLane.height) / 2;
+    _PathBounds? path;
+    if (shapes.fields[i] case final field?) {
+      path = _PathBounds.of(
+        shapes,
+        i,
+        cell: cell,
+        apron: apron,
+        slack: slack,
+        coarseTexel: 2 * apron,
+      );
+      (halfWidth, halfHeight) = path.halfBoxAround(shapes, i, field);
+    }
     final shorter = min(halfWidth, halfHeight);
     var radius = lane(ShapeLane.radius);
     var least = radius;
+    var foldInset = min(radius, shorter);
     // A pair's corner can be as tall as its box, which no rounded rectangle
     // inside it follows.
     var hollow = false;
+    _PairHalves? halves;
     if (type == RawShapeType.squirclePair.shaderIndex) {
+      halves = _PairHalves.of(shapes, i, halfWidth);
       // The row holds the top radius as it was asked for, which a pair that
       // does not fit scales down: only the pair's box is known to hold it.
       least = 0;
-      radius = max(
-        radius,
-        shapes.pairBottomRadiusAt(i),
-      );
+      radius = max(radius, shapes.pairBottomRadiusAt(i));
       hollow = radius > shorter;
+    } else if (type == RawShapeType.squircle.shaderIndex) {
+      foldInset = _squircleFoldInset(foldInset, shapes, i, lower: false);
     }
     final corner = min(radius, shorter);
-    var foldInset = corner;
-    if (type == RawShapeType.squircle.shaderIndex) {
-      // The corner's two octants are arcs of circles centered on the
-      // diagonal that touch at the corner's 45-degree point, a gap in from
-      // the box: they fold the distance deeper than the nearer center.
-      final cap = min(
-        shapes.squircleAt(i, SquircleLane.topRadius),
-        shapes.squircleAt(i, SquircleLane.rightRadius),
-      );
-      foldInset = cap > 0
-          ? min(corner, (1 - sqrt1_2) * corner + cap * sqrt1_2)
-          : double.negativeInfinity;
-    }
     final exact = type == RawShapeType.roundedRectangle.shaderIndex;
     final inset = exact ? 0.0 : min(0.02 * corner + 0.01, shorter / 2);
     final around = min(least, shorter);
@@ -104,6 +110,7 @@ final class _ShapeBounds {
       inset: inset,
       innerRadius: hollow ? double.infinity : min(corner, shorter - inset),
       foldInset: foldInset,
+      halves: halves,
       a: lane(ShapeLane.inverseXX),
       b: lane(ShapeLane.inverseXY),
       c: lane(ShapeLane.inverseYX),
@@ -116,7 +123,29 @@ final class _ShapeBounds {
       apron: apron,
       cell: cell,
       slack: slack,
+      path: path,
     );
+  }
+
+  // How far in from its box's corner the corner diagonal of a continuous
+  // [corner] of shape [i] stops folding.
+  //
+  // The corner's two octants are arcs of circles centered on the diagonal
+  // that touch at the corner's 45-degree point, a gap in from the box: they
+  // fold the distance deeper than the nearer center.
+  static double _squircleFoldInset(
+    double corner,
+    ShapeSet shapes,
+    int i, {
+    required bool lower,
+  }) {
+    final cap = min(
+      shapes.squircleAt(i, SquircleLane.topRadius, lower: lower),
+      shapes.squircleAt(i, SquircleLane.rightRadius, lower: lower),
+    );
+    return cap > 0
+        ? min(corner, (1 - sqrt1_2) * corner + cap * sqrt1_2)
+        : double.negativeInfinity;
   }
 
   final double type;
@@ -127,6 +156,9 @@ final class _ShapeBounds {
   // [outerRadius], which the shape passes by at most [outset].
   final double outerRadius;
   final double outset;
+
+  // The geometry pass measures a sharp box by its farther side.
+  bool get _sharp => outerRadius <= 1e-4;
 
   // The rounded rectangle inside a box shape: its box [inset] from the
   // shape's, with corners of [innerRadius], infinite where the shape is
@@ -139,6 +171,12 @@ final class _ShapeBounds {
   // (the optical normal's wider arc lies deeper), the nearer center of a
   // continuous corner's arcs; a box with sharp corners folds out past it.
   final double foldInset;
+
+  // A pair's halves, null for any other shape.
+  final _PairHalves? halves;
+
+  /// A path's own bounds, null for any other shape.
+  final _PathBounds? path;
 
   // The inverse basis: local = (a x + b y, c x + d y) from the center.
   final double a;
@@ -163,12 +201,17 @@ final class _ShapeBounds {
   final double _half;
   final double _extentX;
   final double _extentY;
-  late final double _foldExtentX =
-      (a.abs() + b.abs()) * (cell / 2 + foldMargin);
-  late final double _foldExtentY =
-      (c.abs() + d.abs()) * (cell / 2 + foldMargin);
+  late final double _foldExtentX = _foldExtent(a.abs() + b.abs());
+  late final double _foldExtentY = _foldExtent(c.abs() + d.abs());
   final bool _ellipse;
   final double _slack;
+
+  // How far along one of the shape's axes, [along] units a pixel at most,
+  // a cell looks for folds. How gently the distance bends, and with it how
+  // near a linear read comes, follows how far a corner's center lies in the
+  // shape's own units, where a stretched shape's pixels are nearer.
+  double _foldExtent(double along) =>
+      along * cell / 2 + foldMargin * max(along, 1 / distanceScale);
 
   /// The tiles [lowerOverTile] can bound below [reach]: the shape's box grown
   /// by the reach in its own units, mapped into the buffer.
@@ -206,6 +249,10 @@ final class _ShapeBounds {
 
   /// Readies the bounds for a buffer of [columns] x [rows] tiles.
   void prepare(int columns, int rows) {
+    if (path case final path?) {
+      path.prepare(columns, rows);
+      return;
+    }
     if (_ellipse || b != 0 || c != 0) return;
     Float64List table(int count, double inverse, double center, double extent) {
       final table = Float64List(count * 2);
@@ -225,7 +272,9 @@ final class _ShapeBounds {
   /// A lower bound of the distance (negative inside) over tile [column],
   /// [row]: the least distance of the shape around this one over the box
   /// around the tile's preimage.
+  @pragma('vm:unsafe:no-bounds-checks')
   double lowerOverTile(int column, int row) {
+    if (path case final path?) return path.lowerOverTile(column, row);
     // The shapes are convex and mirror-symmetric in both local axes, so
     // their distance grows with |x| and with |y|: the box's point nearest
     // the axes is its nearest point.
@@ -239,8 +288,7 @@ final class _ShapeBounds {
       qy = _positive(_localY(column, row).abs() - _extentY);
     }
     if (!_ellipse) {
-      // The geometry pass measures a sharp box by its farther side.
-      if (outerRadius <= 1e-4) {
+      if (_sharp) {
         return max(qx - halfWidth, qy - halfHeight) * distanceScale - _slack;
       }
       return (_roundedBox(qx, qy, halfWidth, halfHeight, outerRadius) -
@@ -273,7 +321,9 @@ final class _ShapeBounds {
   /// An upper bound of the distance over tile [column], [row]: the greatest
   /// distance of the shape inside this one over the tile's preimage, which
   /// a convex distance takes at a corner.
+  @pragma('vm:unsafe:no-bounds-checks')
   double upperOverTile(int column, int row) {
+    if (path case final path?) return path.upperOverTile(column, row);
     if (innerRadius == double.infinity) return double.infinity;
     if (_separable) {
       return _roundedBox(
@@ -348,37 +398,336 @@ final class _ShapeBounds {
   /// Whether the shape's distance or its normal can fold within
   /// [foldMargin] of tile [column], [row]: its medial axis (the center line
   /// and each corner's diagonal, where the nearest edge changes) or a
-  /// corner's center of curvature can lie there. A pair's halves meet on a
-  /// line of their own, so a pair folds anywhere.
+  /// corner's center of curvature can lie there.
   bool foldsOverTile(int column, int row) {
-    if (type == RawShapeType.squirclePair.shaderIndex) return true;
+    if (path case final path?) return path.foldsOverTile(column, row);
     final x = _localX(column, row).abs();
-    final y = _localY(column, row).abs();
+    final y = _localY(column, row);
+    final nearX = _positive(x - _foldExtentX);
+    final farX = x + _foldExtentX;
+    final halves = this.halves;
+    if (halves != null) {
+      return halves.fold(nearX, farX, y - _foldExtentY, y + _foldExtentY);
+    }
     // The box folded into the first quadrant, which the medial axis of a
     // mirror-symmetric shape is in.
-    var nearX = _positive(x - _foldExtentX);
-    var nearY = _positive(y - _foldExtentY);
-    var farX = x + _foldExtentX;
-    var farY = y + _foldExtentY;
-    var long = halfWidth;
-    var short = halfHeight;
-    if (short > long) {
-      (long, short) = (short, long);
-      (nearX, nearY) = (nearY, nearX);
-      (farX, farY) = (farY, farX);
-    }
+    final nearY = _positive(y.abs() - _foldExtentY);
+    final farY = y.abs() + _foldExtentY;
     if (_ellipse) {
       // The medial axis runs along the major axis to the center of
       // curvature of its vertex.
-      return nearY <= 0 && nearX <= long - short * short / max(long, 1e-9);
+      final wide = halfWidth >= halfHeight;
+      final long = wide ? halfWidth : halfHeight;
+      final short = wide ? halfHeight : halfWidth;
+      return (wide ? nearY : nearX) <= 0 &&
+          (wide ? nearX : nearY) <= long - short * short / max(long, 1e-9);
     }
-    final spine = long - short;
+    return _boxFolds(
+      nearX,
+      farX,
+      nearY,
+      farY,
+      halfWidth,
+      halfHeight,
+      foldInset,
+    );
+  }
+
+  // Whether the medial axis of the box of half size ([hw], [hh]) crosses the
+  // rectangle from ([nearX], [nearY]) to ([farX], [farY]) of the first
+  // quadrant: the spine, or a corner's diagonal from the spine's end to
+  // [inset] in from the corner.
+  static bool _boxFolds(
+    double nearX,
+    double farX,
+    double nearY,
+    double farY,
+    double hw,
+    double hh,
+    double inset,
+  ) {
+    if (hh > hw) return _boxFolds(nearY, farY, nearX, farX, hh, hw, inset);
+    final spine = hw - hh;
     if (nearY <= 0 && nearX <= spine) return true;
-    // Each corner's diagonal, from the spine's end to [foldInset].
+    // Each corner's diagonal, from the spine's end to [inset].
     final from = max(spine, max(nearX, nearY + spine));
-    final to = min(long - foldInset, min(farX, farY + spine));
+    final to = min(hw - inset, min(farX, farY + spine));
     return from <= to;
   }
 
+  // What [over] compares a column's |x| with, four rows of it: for the row
+  // over a cell's own row modulo four, where the shape stops being near,
+  // listed, in the ring and deep, and from where to where it folds.
+  Float64List _across = _none;
+  Int32List _acrossRows = _noRows;
+  static const int _rowsKept = 4;
+  static const int _acrossFloats = 6;
+  static final Int32List _noRows = Int32List(0);
+
+  /// How this shape alone lies over the cell at [column], [row], as the
+  /// flags of [_Near]: what [lowerOverTile], [upperOverTile] and
+  /// [foldsOverTile] say of it, held against [near].
+  @pragma('vm:unsafe:no-bounds-checks')
+  int over(int column, int row, _Near near) {
+    if (!_separable) {
+      final lower = lowerOverTile(column, row);
+      var flags = 0;
+      if (lower < near.seamReach) flags |= _Near.seam;
+      if (lower < near.blended) flags |= _Near.listed;
+      if (lower >= near.outward) return flags;
+      if (lower <= -near.inward && upperOverTile(column, row) <= -near.inward) {
+        return flags | _Near.deep;
+      }
+      flags |= _Near.ring;
+      if (near.coarse && foldsOverTile(column, row)) flags |= _Near.folds;
+      return flags;
+    }
+    final kept = row & (_rowsKept - 1);
+    if (_acrossRows.isEmpty) {
+      _acrossRows = Int32List(_rowsKept)..fillRange(0, _rowsKept, -1);
+      _across = Float64List(_rowsKept * _acrossFloats);
+    }
+    if (_acrossRows[kept] != row) {
+      _acrossRows[kept] = row;
+      _boundRow(row, kept * _acrossFloats, near);
+    }
+    final at = kept * _acrossFloats;
+    final x = _columnsX[column * 2];
+    var flags = 0;
+    if (x < _across[at]) flags |= _Near.seam;
+    if (x < _across[at + 1]) flags |= _Near.listed;
+    if (x >= _across[at + 2]) return flags;
+    final far = _columnsX[column * 2 + 1];
+    if (far < _across[at + 3]) return flags | _Near.deep;
+    flags |= _Near.ring;
+    final center = far - _extentX;
+    if (halves == null
+        ? center >= _across[at + 4] && center <= _across[at + 5]
+        : near.coarse && foldsOverTile(column, row)) {
+      flags |= _Near.folds;
+    }
+    return flags;
+  }
+
+  // The row's bounds solved for |x|: a rounded box lies below a distance
+  // across one stretch of every row, about its center.
+  void _boundRow(int row, int at, _Near near) {
+    final y = _rowsY[row * 2];
+    double lowerBelow(double distance) => _sharp
+        ? (y - halfHeight < (distance + _slack) / distanceScale
+              ? halfWidth + (distance + _slack) / distanceScale
+              : double.negativeInfinity)
+        : _acrossBox(
+            y,
+            halfWidth,
+            halfHeight,
+            outerRadius,
+            (distance + _slack) / distanceScale + outset,
+          );
+    _across[at] = lowerBelow(near.seamReach);
+    _across[at + 1] = lowerBelow(near.blended);
+    _across[at + 2] = lowerBelow(near.outward);
+    _across[at + 3] = innerRadius == double.infinity
+        ? double.negativeInfinity
+        : _acrossBox(
+            _rowsY[row * 2 + 1],
+            halfWidth - inset,
+            halfHeight - inset,
+            innerRadius,
+            (-near.inward - _slack) / distanceScale,
+          );
+    _across[at + 4] = double.infinity;
+    _across[at + 5] = double.negativeInfinity;
+    if (!near.coarse || halves != null) return;
+    // [foldsOverTile] solved for |x|.
+    final centerY = _localY(0, row).abs();
+    final nearY = _positive(centerY - _foldExtentY);
+    final farY = centerY + _foldExtentY;
+    final double from;
+    final double to;
+    var spineTo = double.negativeInfinity;
+    if (halfHeight <= halfWidth) {
+      final spine = halfWidth - halfHeight;
+      final end = halfWidth - foldInset;
+      if (nearY <= 0) spineTo = spine + _foldExtentX;
+      final folds = nearY + spine <= end;
+      from = folds ? nearY + spine - _foldExtentX : double.infinity;
+      to = folds
+          ? min(end, farY + spine) + _foldExtentX
+          : double.negativeInfinity;
+    } else {
+      final spine = halfHeight - halfWidth;
+      final end = min(halfHeight - foldInset, farY);
+      if (nearY <= spine) spineTo = _foldExtentX;
+      final start = max(spine, nearY);
+      final folds = start <= end;
+      from = folds ? start - spine - _foldExtentX : double.infinity;
+      to = folds ? end - spine + _foldExtentX : double.negativeInfinity;
+    }
+    if (spineTo >= 0) {
+      // The diagonals leave from the spine's end.
+      _across[at + 4] = double.negativeInfinity;
+      _across[at + 5] = max(spineTo, to);
+    } else {
+      _across[at + 4] = from;
+      _across[at + 5] = to;
+    }
+  }
+
+  // The |x| at which the box of half size ([hw], [hh]) with corners of
+  // radius [r] reaches [distance] at |y| = [y], or less than any where the
+  // whole row lies farther.
+  static double _acrossBox(
+    double y,
+    double hw,
+    double hh,
+    double r,
+    double distance,
+  ) {
+    final reach = distance + r;
+    final gy = y - hh + r;
+    if (gy >= reach) return double.negativeInfinity;
+    if (gy <= 0) return hw - r + reach;
+    return hw - r + sqrt(reach * reach - gy * gy);
+  }
+
   static double _positive(double value) => value > 0 ? value : 0.0;
+}
+
+/// The two halves of a squircle pair, each half of a squircle centered on the
+/// line the pair splits at (`resolvePairHalf`, sdf.glsl), in the pair's own
+/// units with y down from its box's center.
+final class _PairHalves {
+  factory _PairHalves.of(ShapeSet shapes, int i, double halfWidth) {
+    final above = shapes.squircleAt(i, SquircleLane.rightAxis);
+    final below = shapes.squircleAt(i, SquircleLane.rightAxis, lower: true);
+    final bottomRadius = shapes.pairBottomRadiusAt(i);
+    // The sides split in the ratio of the radii, so the bottom one, which
+    // the row holds fitted, gives the top one so.
+    final asked = min(shapes.at(i, ShapeLane.radius), min(halfWidth, above));
+    final topRadius = below > 0
+        ? min(asked, bottomRadius * above / below)
+        : asked;
+    return _PairHalves._(
+      halfWidth: halfWidth,
+      above: above,
+      below: below,
+      topInset: _ShapeBounds._squircleFoldInset(
+        topRadius,
+        shapes,
+        i,
+        lower: false,
+      ),
+      bottomInset: _ShapeBounds._squircleFoldInset(
+        bottomRadius,
+        shapes,
+        i,
+        lower: true,
+      ),
+    );
+  }
+
+  const _PairHalves._({
+    required this.halfWidth,
+    required this.above,
+    required this.below,
+    required this.topInset,
+    required this.bottomInset,
+  });
+
+  final double halfWidth;
+
+  /// How far the split line lies from the top edge and from the bottom one.
+  final double above;
+  final double below;
+
+  final double topInset;
+  final double bottomInset;
+
+  /// Whether the pair folds over |x| from [nearX] to [farX] and y from [top]
+  /// to [bottom].
+  bool fold(double nearX, double farX, double top, double bottom) {
+    final split = (above - below) / 2;
+    return top <= split &&
+            _half(
+              nearX,
+              farX,
+              max(0, split - bottom),
+              split - top,
+              above,
+              below,
+              topInset,
+            ) ||
+        bottom >= split &&
+            _half(
+              nearX,
+              farX,
+              max(0, top - split),
+              bottom - split,
+              below,
+              above,
+              bottomInset,
+            );
+  }
+
+  // The half [own] tall, from [near] to [far] off the split line: where its
+  // squircle folds, or where the edge of the half [other] tall lies as near
+  // as its own.
+  bool _half(
+    double nearX,
+    double farX,
+    double near,
+    double far,
+    double own,
+    double other,
+    double inset,
+  ) =>
+      other + near <= min(halfWidth - nearX, own - near) ||
+      _ShapeBounds._boxFolds(
+        nearX,
+        farX,
+        near,
+        far,
+        halfWidth,
+        own,
+        inset,
+      );
+}
+
+/// The reaches a classification holds a shape's bounds against, and the
+/// flags that say how a cell lies to them ([_ShapeBounds.over]).
+final class _Near {
+  _Near(GlassReach reach)
+    : coarse = reach.coarseTexel > 1,
+      outward = reach.outward,
+      inward = reach.inward,
+      // A linear read blends texels up to a texel's diagonal away. Where
+      // that footprint crosses a hard seam, both groups come within the
+      // reach plus two diagonals of the pixel read.
+      seamReach =
+          reach.outward + (reach.coarseTexel > 1 ? 3.0 * reach.coarseTexel : 0),
+      // So the texels of every pixel a read shows are exact where a tile
+      // lists every group that comes this near.
+      blended = reach.outward + 1.5 * reach.coarseTexel;
+
+  /// Near enough for a hard seam with another group.
+  static const int seam = 1;
+
+  /// Near enough to be evaluated.
+  static const int listed = 2;
+
+  /// Within the reach of the silhouette somewhere.
+  static const int ring = 4;
+
+  /// Deeper than the inward reach everywhere.
+  static const int deep = 8;
+
+  /// Folding somewhere, for a cell of the ring that may take coarse texels.
+  static const int folds = 16;
+
+  final bool coarse;
+  final double outward;
+  final double inward;
+  final double seamReach;
+  final double blended;
 }

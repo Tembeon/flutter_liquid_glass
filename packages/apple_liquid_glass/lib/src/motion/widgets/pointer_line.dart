@@ -1,15 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/motion/input/port.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
 
 // Where a touch began, which decides how its later events reach the line.
@@ -36,6 +43,16 @@ final class _Touch<P extends InputTarget>(
 ) {
   // Null while only observers hear a landed touch, and for any other.
   _ArenaMember? member;
+
+  // Whether a target claimed the touch in the arena.
+  bool claimed = false;
+
+  // Where a trackpad's pan has come to, in the line's box and on the screen:
+  // its end does not say.
+  late ({Offset local, Offset global}) panned = (
+    local: down.position,
+    global: down.globalPosition,
+  );
 
   // The input the pointer's route hands the targets for the event being
   // dispatched, made as the event reached the box.
@@ -102,6 +119,13 @@ final class _Seat<T extends InputTarget>(
 /// in the arena for a pointer while a target competes for it, and takes it
 /// when one claims.
 ///
+/// A two-finger pan of a trackpad is a touch too, for the targets that take
+/// it (`InputKind.trackpadPan`): its down lies at the mouse pointer, its moves
+/// at the pointer moved by the pan, and its lift where the pan came to. One
+/// that turns into a pinch before a target claims it is no pan: the targets
+/// give it up, but for an interaction that takes a pinch
+/// (`InputKind.pinch`).
+///
 /// The line and its targets do not own each other: the host's state holds
 /// both, and each finds the other through it, a target its line through
 /// `InputTarget.line` and the line its targets through [base] and
@@ -144,6 +168,11 @@ abstract class PointerLine<P extends InputTarget>() {
 
   /// Whether [context] is still in the tree.
   bool get mounted => base.mounted;
+
+  /// Whether the line has read its clock, as it does for all it hears: one that
+  /// has not has nothing of its own to end, whatever its interactions, which an
+  /// owner may keep from one region to the next, still wait for.
+  bool get heard => _heldClock != null;
 
   /// The clock that stamps the events and the targets' inputs: the clock of
   /// the motions around the box (`MotionClockScope`), kept while the line
@@ -201,8 +230,48 @@ abstract class PointerLine<P extends InputTarget>() {
     });
   }
 
+  // Whether the box shows, heard from the first touch on: a box no finger came
+  // to has nothing to end.
+  ValueListenable<TickerModeData>? _shown;
+
+  void _hearShown() {
+    if (!mounted) return;
+    final shown = TickerMode.getValuesNotifier(context);
+    if (identical(shown, _shown)) return;
+    _shown = shown;
+    (_shownFollow ??= MotionFollow.widget(following: true)..attach()).hear([
+      (shown, _shownChanged),
+    ]);
+  }
+
+  MotionFollow? _shownFollow;
+
+  // A tab left or a page covered under the finger takes its touches along, as
+  // UIKit cancels the touches of a view that leaves its window: nothing
+  // repeats, opens or is picked where no one sees it.
+  void _shownChanged() {
+    if (_shown!.value.enabled || !touched) return;
+    final targets = <InputTarget>{};
+    for (final touch in _touches.values.toList()) {
+      // A finger between two parts has none to end, and comes onto no more.
+      touch.slides = false;
+      targets.addAll([?touch.base, ?touch.part]);
+      if (touch.base != null || touch.part != null) continue;
+      _touches.remove(touch.pointer);
+      final entry = touch.member?.entry;
+      _leave(touch);
+      entry?.resolve(GestureDisposition.rejected);
+    }
+    for (final target in targets) {
+      drop(target, PointerCancelReason.platform);
+    }
+  }
+
   /// Lets go of the port.
   void dispose() {
+    _shownFollow?.detach();
+    _shownFollow = null;
+    _shown = null;
     _port?.detach(_receive);
     _port = null;
   }
@@ -211,7 +280,7 @@ abstract class PointerLine<P extends InputTarget>() {
     final box = this.box;
     if (box == null || !box.hasSize) return;
     if (event.handOff) {
-      final handOff = Matrix4.tryInvert(box.getTransformTo(null));
+      final handOff = screenToPlane(box);
       if (handOff == null) return;
       final origin = _HandedOn(handOff);
       clock.input(
@@ -224,7 +293,9 @@ abstract class PointerLine<P extends InputTarget>() {
             position: MatrixUtils.transformPoint(handOff, event.position),
             globalPosition: event.position,
             kind: event.kind,
-            buttons: event.buttons,
+            // The source decided to hand it on: the receiver takes it whatever
+            // button began it.
+            buttons: kPrimaryButton,
             regionSize: box.size,
           ),
           origin,
@@ -247,9 +318,16 @@ abstract class PointerLine<P extends InputTarget>() {
   /// line follows, or the wheel.
   void pointer(PointerEvent event) {
     switch (event) {
+      case PointerScrollEvent() when _wheelZooms && _zooms(event.localPosition):
+        _zoom(
+          event,
+          math.exp(-event.scrollDelta.dy / kDefaultMouseScrollToScaleFactor),
+        );
       case PointerScrollEvent():
         _wheel(event);
-      case PointerDownEvent():
+      case PointerScaleEvent(:final scale):
+        _zoom(event, scale);
+      case PointerDownEvent() || PointerPanZoomStartEvent():
         final time = clock.stamp(event.timeStamp);
         clock.input(
           time,
@@ -263,13 +341,45 @@ abstract class PointerLine<P extends InputTarget>() {
     }
   }
 
+  // The target that takes a [kind] of input without a touch at [position].
+  InputTarget? _takerAt(Offset position, InputKind kind) =>
+      switch (partAt(position)) {
+        final part? when part.takes.contains(kind) => part,
+        _ when base.enabled && base.takes.contains(kind) => base,
+        _ => null,
+      };
+
+  static bool get _wheelZooms {
+    final keys = HardwareKeyboard.instance;
+    return keys.isControlPressed ||
+        keys.isMetaPressed &&
+            switch (defaultTargetPlatform) {
+              TargetPlatform.iOS || TargetPlatform.macOS => true,
+              _ => false,
+            };
+  }
+
+  bool _zooms(Offset position) => _takerAt(position, InputKind.pinch) != null;
+
+  void _zoom(PointerSignalEvent event, double scale) {
+    final target = _takerAt(event.localPosition, InputKind.pinch);
+    if (target == null) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      if (!target.mounted) return;
+      target.input(
+        PointerScaleInput(
+          time: clock.stamp(event.timeStamp),
+          position: event.localPosition,
+          scale: scale,
+          globalPosition: event.position,
+          kind: event.kind,
+        ),
+      );
+    });
+  }
+
   void _wheel(PointerScrollEvent event) {
-    final base = this.base;
-    final target = switch (partAt(event.localPosition)) {
-      final part? when part.takes.contains(InputKind.wheel) => part,
-      _ when base.enabled && base.takes.contains(InputKind.wheel) => base,
-      _ => null,
-    };
+    final target = _takerAt(event.localPosition, InputKind.wheel);
     if (target == null) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
       if (!target.mounted || event is! PointerScrollEvent) return;
@@ -278,6 +388,7 @@ abstract class PointerLine<P extends InputTarget>() {
           time: clock.stamp(event.timeStamp),
           position: event.localPosition,
           scrollDelta: event.scrollDelta,
+          globalPosition: event.position,
           kind: event.kind,
         ),
       );
@@ -301,7 +412,7 @@ abstract class PointerLine<P extends InputTarget>() {
       () => _heard(
         event,
         time,
-        event is PointerDownEvent
+        event is PointerDownEvent || event is PointerPanZoomStartEvent
             ? _Captured(screen, _trackerAt(time, event))
             : null,
       ),
@@ -342,20 +453,50 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _touches[event.pointer];
     if (touch == null) return;
     final InteractionInput input;
+    PointerMoveInput moved(
+      Offset position,
+      Offset globalPosition,
+      Offset by, {
+      double scale = 1,
+      double rotation = 0,
+    }) {
+      if (touch.origin case _Tracked(:final tracker)) {
+        tracker.addPosition(time, position);
+      }
+      if (mounted) {
+        _speed.moved(event.timeStamp, by, View.of(context).devicePixelRatio);
+      }
+      return PointerMoveInput(
+        time: time,
+        pointer: event.pointer,
+        position: position,
+        regionBox: _regionBox(event.transform, touch),
+        globalPosition: globalPosition,
+        scale: scale,
+        rotation: rotation,
+      );
+    }
+
     switch (event) {
       case PointerMoveEvent():
-        if (touch.origin case _Tracked(:final tracker)) {
-          tracker.addPosition(time, event.localPosition);
-        }
-        if (mounted) _speed.moved(event, View.of(context).devicePixelRatio);
-        input = PointerMoveInput(
-          time: time,
-          pointer: event.pointer,
-          position: event.localPosition,
-          regionBox: _regionBox(event.transform, touch),
-          globalPosition: event.position,
+        input = moved(event.localPosition, event.position, event.delta);
+      case PointerPanZoomUpdateEvent(:final pan, :final panDelta):
+        final global = event.position + pan;
+        // Not the event's localPan, which maps the pan as if it were a
+        // position.
+        final local = PointerEvent.transformPosition(event.transform, global);
+        touch.panned = (local: local, global: global);
+        input = moved(
+          local,
+          global,
+          panDelta,
+          scale: event.scale,
+          rotation: event.rotation,
         );
-      case PointerUpEvent():
+      case PointerUpEvent() || PointerPanZoomEndEvent():
+        final (:local, :global) = event is PointerPanZoomEndEvent
+            ? touch.panned
+            : (local: event.localPosition, global: event.position);
         _speed.lifted();
         final (velocity, heldStill) = switch (touch.origin) {
           _Tracked(:final tracker) => (
@@ -367,13 +508,13 @@ abstract class PointerLine<P extends InputTarget>() {
         input = PointerUpInput(
           time: time,
           pointer: event.pointer,
-          position: event.localPosition,
+          position: local,
           regionBox: _regionBox(event.transform, touch),
           velocity: velocity,
           heldStill: heldStill,
-          globalPosition: event.position,
+          globalPosition: global,
           globalVelocity: PointerEvent.transformDeltaViaPositions(
-            untransformedEndPosition: event.localPosition + velocity,
+            untransformedEndPosition: local + velocity,
             untransformedDelta: velocity,
             transform: switch (event.transform) {
               final toLocal? => Matrix4.tryInvert(toLocal),
@@ -420,7 +561,14 @@ abstract class PointerLine<P extends InputTarget>() {
     kind: kind,
     buttons: buttons,
     scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+    innerScrollAxes: () => switch (box) {
+      final box? => _scrollAxesUnder(box, position, kind),
+      null => const {},
+    },
     contested: origin is! _Captured && ContestScope.of(context, listen: false),
+    waitsForGestureAround: origin is _Captured
+        ? null
+        : ContestScope.goesFirstAround(context),
     gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
   );
@@ -433,13 +581,11 @@ abstract class PointerLine<P extends InputTarget>() {
     if (box == null || !box.attached || !box.hasSize) {
       return Offset.zero & touch.down.regionSize;
     }
-    final global = MatrixUtils.transformRect(
-      box.getTransformTo(null),
+    final toScreen = planeToScreen(box);
+    return MatrixUtils.transformRect(
+      toLocal == null ? toScreen : toLocal.multiplied(toScreen),
       Offset.zero & box.size,
     );
-    return toLocal == null
-        ? global
-        : MatrixUtils.transformRect(toLocal, global);
   }
 
   void _begin(PointerDownInput down, _Origin origin) {
@@ -450,6 +596,7 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _Touch<P>(down, origin);
     touch.slides =
         slides &&
+        !down.isTrackpadPan &&
         (landed != null || origin is _HandedOn || slidesFrom(down.position)) &&
         !_touches.values.any((other) => other.slides);
     touch.over = landed;
@@ -474,8 +621,9 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     if (touch.base != null || touch.part != null || touch.slides) {
       _touches[pointer] = touch;
+      _hearShown();
       final target = touch.part ?? touch.base;
-      if (target != null && target.mounted) {
+      if (target != null && target.mounted && !down.isTrackpadPan) {
         touchBeganHaptics(target.context);
       }
       if (origin is _Landed && (touch.competing || touch.slides)) {
@@ -563,7 +711,13 @@ abstract class PointerLine<P extends InputTarget>() {
         if (identical(_touches[touch.pointer], touch)) {
           _touches.remove(touch.pointer);
         }
+        final entry = touch.member?.entry;
         _leave(touch);
+        // A lift sweeps the arena; a cancelled touch is given up, or its
+        // arena stays open for the next touch of that pointer.
+        if (input is PointerCancelInput) {
+          entry?.resolve(GestureDisposition.rejected);
+        }
       default:
     }
   }
@@ -616,6 +770,7 @@ abstract class PointerLine<P extends InputTarget>() {
   // target that competed gives the touch up.
   void _settle(_Touch<P> touch, InputTarget target, SessionOutput output) {
     if (output.disposition == GestureDisposition.accepted) {
+      touch.claimed = true;
       touch.member?.entry?.resolve(GestureDisposition.accepted);
     }
     if (output.disposition == GestureDisposition.rejected &&
@@ -623,6 +778,11 @@ abstract class PointerLine<P extends InputTarget>() {
         !touch.competing &&
         !touch.slides) {
       touch.member?.entry?.resolve(GestureDisposition.rejected);
+    }
+    for (final MapEntry(:key, :value) in output.others.entries) {
+      final other = _touches[key];
+      if (other == null || identical(other, touch)) continue;
+      _settle(other, target, SessionOutput(disposition: value));
     }
     target.answer(output);
   }
@@ -667,9 +827,13 @@ abstract class PointerLine<P extends InputTarget>() {
     part?.answer(part.session.lost(time, pointer));
   }
 
-  /// Ends every touch [target] is on, for it alone: it hears a cancel for
-  /// [reason], and the box leaves the arena for a touch nothing else
-  /// competes for.
+  /// Ends every touch [target] is on, for it alone: the box leaves the arena
+  /// for a touch nothing else competes for, and the target hears a cancel for
+  /// [reason], stamped now.
+  ///
+  /// A host drops a target as it builds or goes, and the target's interactions
+  /// are the app's, or tell the app: they hear it through [tellApp], never
+  /// while the tree is built.
   void drop(InputTarget target, PointerCancelReason reason) {
     for (final touch in _touches.values.toList()) {
       if (identical(touch.base, target)) {
@@ -689,13 +853,11 @@ abstract class PointerLine<P extends InputTarget>() {
           _touches.remove(touch.pointer);
         }
       }
-      target.answer(
-        target.session.handle(
-          PointerCancelInput(
-            time: clock.now,
-            pointer: touch.pointer,
-            reason: reason,
-          ),
+      target.hearLater(
+        PointerCancelInput(
+          time: clock.now,
+          pointer: touch.pointer,
+          reason: reason,
         ),
       );
     }
@@ -750,6 +912,48 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
   return axes;
 }
 
+/// The axes of the scroll views in [box] at [position] that a drag of a
+/// [kind] of pointer scrolls: they take it along their axes first.
+Set<Axis> _scrollAxesUnder(
+  RenderBox box,
+  Offset position,
+  PointerDeviceKind kind,
+) {
+  final result = BoxHitTestResult();
+  box.hitTest(result, position: position);
+  final axes = <Axis>{};
+  for (final HitTestEntry(:target) in result.path) {
+    // Between its rows a scroll view is hit at its gesture detector alone,
+    // around the viewport.
+    var inside = target;
+    final passed = <HitTestTarget>[];
+    if (inside is RenderPointerListener) {
+      while (inside is RenderProxyBox && inside.child != null) {
+        inside = inside.child!;
+        passed.add(inside);
+      }
+    }
+    if (inside is! RenderViewportBase) continue;
+    final offset = inside.offset;
+    if (offset is! ScrollPosition ||
+        !offset.hasContentDimensions ||
+        !offset.physics.shouldAcceptUserOffset(offset)) {
+      continue;
+    }
+    if (offset.context case final ScrollableState scrollable) {
+      // A detector of the app's own around the whole scroll view does not say
+      // that a touch reaches it: it may ignore pointers there.
+      if (passed.contains(scrollable.context.findRenderObject())) continue;
+      final behavior =
+          scrollable.widget.scrollBehavior ??
+          ScrollConfiguration.of(scrollable.context);
+      if (!behavior.dragDevices.contains(kind)) continue;
+    }
+    axes.add(axisDirectionToAxis(offset.axisDirection));
+  }
+  return axes;
+}
+
 /// Tells the frame cadence how fast a followed pointer moves.
 final class _PointerSpeed() {
   Duration? _movedAt;
@@ -763,16 +967,14 @@ final class _PointerSpeed() {
   /// A followed pointer lifted.
   void lifted() => FrameCadence.instance.touched();
 
-  /// A followed pointer moved; [devicePixelRatio] turns its travel into
-  /// device pixels.
-  void moved(PointerMoveEvent event, double devicePixelRatio) {
+  /// A followed pointer moved by [delta] at [stamp]; [devicePixelRatio] turns
+  /// its travel into device pixels.
+  void moved(Duration stamp, Offset delta, double devicePixelRatio) {
     final last = _movedAt;
-    _movedAt = event.timeStamp;
+    _movedAt = stamp;
     if (last == null) return;
-    final seconds = (event.timeStamp - last).inMicroseconds / 1e6;
+    final seconds = (stamp - last).inMicroseconds / 1e6;
     if (seconds <= 0) return;
-    FrameCadence.instance.moved(
-      event.delta.distance * devicePixelRatio / seconds,
-    );
+    FrameCadence.instance.moved(delta.distance * devicePixelRatio / seconds);
   }
 }

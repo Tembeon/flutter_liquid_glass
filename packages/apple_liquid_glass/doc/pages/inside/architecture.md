@@ -6,15 +6,6 @@ title: Libraries and layers
 
 What is in each package, which way the imports run, and the tests that keep it so.
 
-export const highlights = [['a', apple], ['r', renderer]]
-  .flatMap(([pkg, table]) =>
-    Object.entries(table).map(([name, uses]) => {
-      const lit = uses.map((used) => `.map:has(#${key(pkg, name)}:is(:hover, :focus)) #${key(pkg, used)}`);
-      return lit.length ? `${lit.join(',')} { border-color: var(--edge); background: var(--edge-wash); }` : '';
-    }),
-  )
-  .join('\n');
-
 `liquid_glass_renderer` draws the glass, `apple_liquid_glass` builds the controls on it, and
 `apple_liquid_glass_test` tests apps built on both. Read this page when you want to know which import
 to take, or before you change the packages.
@@ -22,42 +13,35 @@ to take, or before you change the packages.
 In the first two, every folder of `lib/src/` is one library. A library may import the ones below it
 that its row of a table names, and a test reads every import and compares.
 
-  
-    apple_liquid_glass
-    
-      <Lib pkg="a" name="widgets">Controls, bars, lists, text, pages and presentations, as iOS draws them</Lib>
-      
-        <Lib pkg="a" name="raw">What each control does under a finger, with a builder for its look</Lib>
-        
-          <Lib pkg="a" name="liquid">The renderers, and the scope that picks one</Lib>
-          <Lib pkg="a" name="surfaces">A body of glass, and containers that fuse them</Lib>
-        
-      
-      <Lib pkg="a" name="motion_laws">How each iOS control moves, as classes without a widget</Lib>
-      <Lib pkg="a" name="foundation">Colors, type, traits, the window, the platform's settings</Lib>
-      
-        <Lib pkg="a" name="motion/animation">Springs, values, the clock</Lib>
-        <Lib pkg="a" name="motion/input">Gestures as logic</Lib>
-        <Lib pkg="a" name="motion/widgets">Both, bound to the tree</Lib>
-        <Lib pkg="a" name="motion/presentation">Overlays</Lib>
-      
-    
-  
-  
-    liquid_glass_renderer
-    
-      
-        <Lib pkg="r" name="widgets">Glass, layers and themes in the tree</Lib>
-        <Lib pkg="r" name="composer">Copies of what lies under glass, shared among reads</Lib>
-      
-      
-        <Lib pkg="r" name="rendering">Render objects, layers, shaders' inputs</Lib>
-        <Lib pkg="r" name="plan">Which glass reads what, as a pure function</Lib>
-        <Lib pkg="r" name="ios27">The look of iOS 27 glass at each size</Lib>
-      
-      <Lib pkg="r" name="painting">Shapes, settings and colors: values that draw nothing</Lib>
-    
-  
+apple_liquid_glass
+
+- `app`: GlassApp, the widget at the root of an app
+- `widgets`: Controls, bars, lists, text, pages and presentations, as iOS draws them
+
+- `raw`: What each control does under a finger, with a builder for its look
+
+- `liquid`: The renderers, and the scope that picks one
+- `surfaces`: A body of glass, and containers that fuse them
+
+- `motion_laws`: How each iOS control moves, as classes without a widget
+- `foundation`: Colors, type, traits, the window, the platform's settings
+
+- `motion/animation`: Springs, values, the clock
+- `motion/input`: Gestures as logic
+- `motion/widgets`: Both, bound to the tree
+- `motion/presentation`: Overlays
+
+liquid_glass_renderer
+
+- `widgets`: Glass, layers and themes in the tree
+- `composer`: Copies of what lies under glass, shared among reads
+
+- `rendering`: Render objects, layers, shaders' inputs
+- `plan`: Which glass reads what, as a pure function
+- `ios27`: The look of iOS 27 glass at each size
+
+- `painting`: Shapes, settings and colors: values that draw nothing
+
   Flutter, Impeller and Flutter GPU
 
 Point at a library, or tab to it, and the ones it may import light up. Of the four
@@ -67,13 +51,16 @@ so they cannot fall behind the code.
 ## Which library to import
 
 One import is enough for an app: `package:apple_liquid_glass/apple_liquid_glass.dart` exports the
-widgets and what you need to theme, place and move them. The rest are for closer work:
+widgets and what you need to theme, place and move them. The rest are for closer work, and stand
+beside it in one file. After an upgrade, `dart fix` adds the import of a name that moved:
 
 | Import | When |
 | --- | --- |
 | `apple_liquid_glass/motion.dart` | A control or an overlay of your own that moves as these do. The four parts can be imported alone |
 | `apple_liquid_glass/motion_laws.dart` | The measured laws, to run the switch's or the sheet's motion under a widget of yours |
-| `apple_liquid_glass/raw.dart`, `surfaces.dart`, `foundation.dart` | One layer, for a design system that shares the behavior and brings its own look |
+| `apple_liquid_glass/raw.dart` | The `Raw*` cores and what they give their builders, for a control with your look |
+| `apple_liquid_glass/surfaces.dart`, `liquid.dart` | What a renderer of your own takes, such as `GlassSurfaceDetails`, the laws of the lenses, and the report of a frame |
+| `apple_liquid_glass/foundation.dart` | The values glass is described with, such as `GlassOutline`, and the keyboard's frames |
 | `apple_liquid_glass/motion/testing.dart` | A clock a test moves, a recorder of haptics |
 | `liquid_glass_renderer/liquid_glass_renderer.dart` | Glass alone, without the controls |
 | `liquid_glass_renderer/composer.dart` | The composer, which copies what lies under glass so that several glasses share one read. `apple_liquid_glass` installs it for you. An app on the renderer alone installs it from here |
@@ -81,6 +68,35 @@ widgets and what you need to theme, place and move them. The rest are for closer
 
 The other libraries of the map have a file named after them too, all but `plan` and `ios27`. Those two
 are the renderer's own business, and their names can change in any release.
+
+## What a class lets you do
+
+The modifier in front of a class says what an app can do with it, so that a release can add to the class
+without breaking the app.
+
+| Kind | Declared as | What you do with it |
+| --- | --- | --- |
+| Values, styles, metrics, the details a builder gets | `final` | Create and read them |
+| Controllers of widgets | `base` | Extend one to keep more in it. A mock that implements one does not compile: make the real one, which needs no widget |
+| Renderers, transitions, planners, interactions, `GlassLocalizations`, a style of your own | `abstract base` | Extend them. A member a release adds comes with a default. Your class is `final` or `base` too, as the analyzer says |
+| Bars, haptic players and other single jobs | `abstract interface` | Implement them. They stay as they are: a new ability is a second interface |
+| Menu entries, bar items | `sealed` | Pass them. In a `switch` of your own name the kinds you need and let `_` take the rest: a release can add a kind, as it can to an enum |
+| Events of a motion | `abstract final` | Take them in a `switch` with a case for each you act on. A kind a release adds goes past it |
+| Widgets, routes, render objects, layers | no modifier | Extend them as you do Flutter's. Don't implement them |
+
+`GlassMenuItem` is the one entry you can extend, to
+[draw something of your own in its row](widgets/menu#make-it-yours). `GlassSheet`, `GlassSheetCapsule` and
+`PresentationHandle` are interfaces you read and never implement: they grow as what they stand for does.
+
+## How a time is written
+
+On a `Glass…` name a time is a `Duration`, as in the rest of a Flutter app: a tooltip's
+`waitDuration`, the `stagger` of a list's rows. On a motion it is a number of seconds, and so it is in the
+measured laws: `Spring(duration: 0.5)`, a `delay`, the `t` each motion is stepped to. A law adds, scales and
+divides its times, and a spring settles between two microseconds. What the motion libraries hand to Flutter
+or take from it, such as `ScrollToTopCurve.duration` for a scroll controller, keeps Flutter's type.
+
+`test/public_api_times_test.dart` reads the public API and fails for a time of the wrong kind.
 
 ## Why the order is this one
 
@@ -105,10 +121,10 @@ look is another value, with nothing to change below it.
 
 ## What the tests hold
 
-`test/layer_rules_test.dart` in each package checks these, in every run of the package's tests:
+`test/layer_rules_test.dart` in these two packages checks these, in every run of a package's tests:
 
 1. Every folder of `lib/src/` is one library, opened by one file of `lib/`, which exports from its own
-   folder. `plan` and `ios27` are listed as the two without a file. No file lies beside the folders.
+   folder. The few without a file, such as `plan` and `ios27`, are listed. No file lies beside the folders.
 2. A library imports the ones its row names. The table has no cycle, so neither have the imports.
 3. The glass libraries reach the motion libraries through their public files, never by their sources.
 4. A package depends on the packages its list names. Material and Cupertino are on no list.
@@ -131,7 +147,8 @@ A break that has to stay for now goes into `test/rules/debt.txt`, where a review
 fails when a listed break is gone and still listed, so the file can only shrink.
 
 The rules with all their reasons are in the tests of
-<a href={sourceUrl('packages/apple_liquid_glass/test/layer_rules_test.dart')}>apple_liquid_glass</a> and
-<a href={sourceUrl('packages/liquid_glass_renderer/test/layer_rules_test.dart')}>liquid_glass_renderer</a>.
+apple_liquid_glass (`test/layer_rules_test.dart`) and
+liquid_glass_renderer (`packages/liquid_glass_renderer/test/layer_rules_test.dart`).
 A second test, `public_api_test.dart`, compares every public name and signature with a list in the
-repository, so a change of the API shows in the diff that makes it.
+repository, so a change of the API shows in the diff that makes it, and fails for a class an app could
+implement without being told that it may.

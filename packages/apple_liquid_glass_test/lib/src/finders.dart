@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -27,6 +29,13 @@ bool _isTab(Element element, Object tab) {
   for (final destination in bar.destinations) {
     if (!_isTabOf(destination, tab)) continue;
     if (identical(destination.label, widget)) return true;
+    // A title too wide for its room is set again, its glyphs closer.
+    if ((widget, destination.label) case (final Text title, final Text label)
+        when title.data != null &&
+            title.data == label.data &&
+            element.findAncestorWidgetOfExactType<RawGlassSelector>() != null) {
+      return true;
+    }
     // A prominent tab's circle draws its glyph alone, read as the tab.
     if (destination.prominent &&
         element is RenderObjectElement &&
@@ -39,12 +48,13 @@ bool _isTab(Element element, Object tab) {
 
 /// Finders for the widgets of `apple_liquid_glass`.
 extension GlassFinders on CommonFinders {
-  /// Finds the item of a navigation bar or toolbar whose `GlassBarItem.key`
-  /// is [key], as the bar draws it.
-  Finder glassBarItem(LocalKey key, {bool skipOffstage = true}) =>
+  /// Finds [item] of a navigation bar or toolbar, as the bar draws it: its
+  /// `GlassBarItem.key`, or the title a screen reader reads for it, its
+  /// `semanticLabel` or else the text of its label.
+  Finder glassBarItem(Object item, {bool skipOffstage = true}) =>
       byWidgetPredicate(
-        (widget) => debugIsGlassBarItem(widget, key),
-        description: 'the bar item $key',
+        (widget) => debugIsGlassBarItem(widget, item),
+        description: 'the bar item $item',
         skipOffstage: skipOffstage,
       );
 

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,6 +82,36 @@ void main() {
     await tester.tap(find.text('Inbox'));
     await tester.settleMotion();
     expect(find.text('Rename'), findsOneWidget);
+  });
+
+  testWidgets("a title menu's circle grows with the title to 25 points at the "
+      'third accessibility text size', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<double> circleAt(double body) async {
+      await tester.pumpWidget(
+        _app(
+          MediaQuery.withClampedTextScaling(
+            minScaleFactor: body / 17,
+            maxScaleFactor: body / 17,
+            child: const GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: Text('Inbox'),
+                titleMenu: [GlassMenuItem(title: 'Rename')],
+              ),
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final title = tester.getRect(find.text('Inbox'));
+      final block = tester.getRect(find.byType(RawGlassButton));
+      return block.width - title.width - 6;
+    }
+
+    expect(await circleAt(17), moreOrLessEquals(20, epsilon: 0.01));
+    expect(await circleAt(19), moreOrLessEquals(22.5, epsilon: 0.01));
+    expect(await circleAt(40), moreOrLessEquals(25, epsilon: 0.01));
   });
 
   testWidgets('a title menu opens on a page of a glass navigator, whose '

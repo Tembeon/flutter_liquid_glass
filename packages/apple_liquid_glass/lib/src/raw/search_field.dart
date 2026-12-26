@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -11,7 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
-export 'package:apple_liquid_glass/motion/animation.dart' show MotionValue;
+export 'package:apple_liquid_glass/motion/animation.dart'
+    show MotionSelection, RenderListening;
 export 'package:apple_liquid_glass/motion/input.dart' show PointerFollower;
 
 /// Builds a search field from [details]; it runs when the field builds,
@@ -196,6 +199,33 @@ class const RawGlassSearchField({
   /// The undo and redo history of the query, or null for the field's own.
   final UndoHistoryController? undoController,
 
+  /// How [maxLength] holds what an input method composes, or null for the
+  /// platform's way: most let the composing run over and cut it as it ends.
+  final MaxLengthEnforcement? maxLengthEnforcement,
+
+  /// Takes the pictures the user puts in from the keyboard on Android, as a
+  /// chat does, or null for a field of text alone.
+  final ContentInsertionConfiguration? contentInsertionConfiguration,
+
+  /// Whether the keyboard may learn from what is typed; false for what it
+  /// should not suggest later, on Android.
+  final bool enableIMEPersonalizedLearning = true,
+
+  /// The languages the keyboard should offer first, or null for the user's.
+  final List<Locale>? hintLocales,
+
+  /// Whether a gesture or a key selects text and an edit menu shows for it;
+  /// false leaves the caret and typing.
+  final bool enableInteractiveSelection = true,
+
+  /// Whether the caret shows while the field has the focus, or null for yes
+  /// unless it is [readOnly]: an app with a keypad of its own shows it in a
+  /// read-only field.
+  final bool? showCursor,
+
+  /// The room around the caret that a scroll view brings into view with it.
+  final EdgeInsets scrollPadding = const EdgeInsets.all(20),
+
   /// The controller of the query's own scroll, or null for its own.
   final ScrollController? scrollController,
 
@@ -206,7 +236,8 @@ class const RawGlassSearchField({
   /// The width of the cursor.
   final double cursorWidth = 2,
 
-  /// The radius of the cursor's corners, or null for square ones.
+  /// The radius of the cursor's corners, or null for iOS's 1 point;
+  /// [Radius.zero] squares them.
   final Radius? cursorRadius,
 
   /// The cursor over the field, or null for the text cursor, and the arrow
@@ -238,10 +269,24 @@ class const RawGlassSearchField({
   /// Creates a search field.
   this;
 
-  /// The height of the field when its host sets none, in points.
+  /// The height of the field on a page, where no bar hosts it, in points; a
+  /// toolbar and a tab bar make theirs 48.
   ///
-  /// Measured on the iOS 27 simulator (search passport, "Spec - field").
-  static const double height = SearchTuning.fieldHeight;
+  /// It is twice a line of body text where that is taller, as at the large text
+  /// sizes: 96 at AX3.
+  ///
+  /// Measured on the iOS 27.2 simulator (search passport, "Spec - field"), at
+  /// the default text size and at AX3. Not measured: the sizes between.
+  static const double height = 44;
+
+  static double _heightAt(BuildContext context) {
+    const body = GlassTextRole.body;
+    final scale = GlassTextScale.of(context, role: body);
+    final line =
+        scale.readerLineHeight(TextStyle(fontSize: body.size)) ??
+        body.lineHeightFor(scale.scaler);
+    return math.max(height, 2 * line);
+  }
 
   @override
   State<RawGlassSearchField> createState() => _RawGlassSearchFieldState();
@@ -358,6 +403,51 @@ class const RawGlassSearchField({
         ),
       )
       ..add(
+        EnumProperty<MaxLengthEnforcement>(
+          'maxLengthEnforcement',
+          maxLengthEnforcement,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ContentInsertionConfiguration>(
+          'contentInsertionConfiguration',
+          contentInsertionConfiguration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableIMEPersonalizedLearning',
+          enableIMEPersonalizedLearning,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        IterableProperty<Locale>(
+          'hintLocales',
+          hintLocales,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableInteractiveSelection',
+          enableInteractiveSelection,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('showCursor', showCursor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'scrollPadding',
+          scrollPadding,
+          defaultValue: const EdgeInsets.all(20),
+        ),
+      )
+      ..add(
         DiagnosticsProperty<ScrollController>(
           'scrollController',
           scrollController,
@@ -430,7 +520,7 @@ class const GlassSearchFieldHost({
   /// How present the fields' glass is, 0 to 1, or null when it is not the
   /// host's to dim: a field that finds a value here draws over the host's
   /// plain fill instead of a glass of its own.
-  final MotionValue<double>? glass,
+  final MotionSelection<double>? glass,
 
   /// Notifies when a search ends outside the fields, such as at the tap on
   /// the host's close button, or null.
@@ -461,6 +551,7 @@ class _RawGlassSearchFieldState()
     with
         ControlStates<RawGlassSearchField>,
         RestorationMixin<RawGlassSearchField>,
+        RowActionsClaim<RawGlassSearchField>,
         GlassEditable<RawGlassSearchField> {
   @override
   String? get restorationId => widget.restorationId;
@@ -471,12 +562,9 @@ class _RawGlassSearchFieldState()
   );
   late final _lift = _press.select((p) => p.pressing(const GlassFrame()));
   late final _LiftInput _input = _LiftInput(this);
-  late final List<Interaction> _interactions = [
-    _input,
-    caretPress,
-    tapReport,
-  ];
-  final _regionFocus = FocusNode(skipTraversal: true);
+
+  @override
+  List<Interaction> get ownInteractions => [_input];
 
   @override
   VoidCallback? get onTap => widget.onTap;
@@ -490,10 +578,21 @@ class _RawGlassSearchFieldState()
   @override
   bool get editable => widget.enabled;
 
+  @override
+  bool get readOnly => widget.readOnly;
+
+  @override
+  bool get selects => widget.enableInteractiveSelection;
+
+  @override
+  ValueChanged<String>? get onChanged => widget.onChanged;
+
   // UIKit's search bar takes the focus on the lift of a touch, however long
   // it was held (search passport): the text's selection gestures wait for it.
+  // A mouse has them from its first press, as in any other field.
   @override
-  bool get selectionEnabled => editable && focusNode.hasFocus;
+  bool get selectionEnabled =>
+      super.selectionEnabled && (focusNode.hasFocus || pressedByMouse);
 
   @override
   WidgetStatesController? get statesController => widget.statesController;
@@ -501,15 +600,14 @@ class _RawGlassSearchFieldState()
   @override
   void dispose() {
     _ends?.removeListener(_ended);
-    _regionFocus.dispose();
     super.dispose();
   }
 
   Listenable? _ends;
-  MotionValue<double>? _fadedGlass;
+  MotionSelection<double>? _fadedGlass;
   late MotionSelection<GlassFrame> _faded;
 
-  MotionSelection<GlassFrame> _fadedBy(MotionValue<double> glass) {
+  MotionSelection<GlassFrame> _fadedBy(MotionSelection<double> glass) {
     if (identical(glass, _fadedGlass)) return _faded;
     _fadedGlass = glass;
     return _faded = MotionSelection(clock: _lift.clock, () {
@@ -531,7 +629,7 @@ class _RawGlassSearchFieldState()
   }
 
   void _ended() {
-    if (controller.text.isNotEmpty) _clear();
+    if (controller.text.isNotEmpty) empty();
     focusNode.unfocus();
   }
 
@@ -539,11 +637,6 @@ class _RawGlassSearchFieldState()
   void focusChanged() {
     setState(() {});
     if (focusNode.hasFocus) _press.pointerCancel(_press.clock.now);
-  }
-
-  void _clear() {
-    controller.clear();
-    widget.onChanged?.call('');
   }
 
   Widget _text({
@@ -573,9 +666,7 @@ class _RawGlassSearchFieldState()
     // spell checking, and with it the prediction bar, to this flag.
     autocorrect: false,
     enableSuggestions: false,
-    readOnly: widget.readOnly,
     autofocus: widget.autofocus,
-    onChanged: widget.onChanged,
     onEditingComplete: widget.onEditingComplete,
     onSubmitted: widget.onSubmitted,
     onTapOutside: widget.onTapOutside,
@@ -585,6 +676,12 @@ class _RawGlassSearchFieldState()
     smartQuotesType: widget.smartQuotesType,
     spellCheckConfiguration: widget.spellCheckConfiguration,
     undoController: widget.undoController,
+    maxLengthEnforcement: widget.maxLengthEnforcement,
+    contentInsertionConfiguration: widget.contentInsertionConfiguration,
+    enableIMEPersonalizedLearning: widget.enableIMEPersonalizedLearning,
+    hintLocales: widget.hintLocales,
+    showCursor: widget.showCursor,
+    scrollPadding: widget.scrollPadding,
     selectionControls: widget.selectionControls,
     cursorWidth: widget.cursorWidth,
     cursorRadius: widget.cursorRadius,
@@ -596,33 +693,24 @@ class _RawGlassSearchFieldState()
   Widget build(BuildContext context) {
     final host = GlassSearchFieldHost.maybeOf(context);
     final stacked = host?.glass;
-    final field = InputRegion(
-      interactions: _interactions,
-      enabled: widget.enabled,
-      isFocused: focusNode.hasFocus,
-      statesController: widgetStates,
-      focusNode: _regionFocus,
-      mouseCursor:
-          widget.mouseCursor ??
-          (widget.enabled ? SystemMouseCursors.text : SystemMouseCursors.basic),
-      child: SizedBox(
-        height: host?.height ?? RawGlassSearchField.height,
-        child: withStates(
-          (context, states) => widget.builder(
-            context,
-            GlassSearchFieldDetails._(
-              _text,
-              frame: stacked == null ? _lift : _fadedBy(stacked),
-              states: states,
-              statesListenable: widgetStates,
-              controller: controller,
-              clear: widget.enabled && !widget.readOnly ? _clear : null,
-            ),
+    return MotionScope(
+      motion: _press,
+      child: fieldRegion(
+        mouseCursor: widget.mouseCursor,
+        height: host?.height ?? RawGlassSearchField._heightAt(context),
+        builder: (context, states) => widget.builder(
+          context,
+          GlassSearchFieldDetails._(
+            _text,
+            frame: stacked == null ? _lift : _fadedBy(stacked),
+            states: states,
+            statesListenable: widgetStates,
+            controller: controller,
+            clear: clear,
           ),
         ),
       ),
     );
-    return MotionScope(motion: _press, child: field);
   }
 }
 

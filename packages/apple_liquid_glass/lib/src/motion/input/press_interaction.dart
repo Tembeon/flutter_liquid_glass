@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -19,7 +20,7 @@ import 'package:flutter/foundation.dart';
 ///  * `LongPressInteraction`, a press held still.
 ///  * `TapInteraction`, which counts taps in a row.
 ///  * [PressReach], where a press counts.
-class PressInteraction({
+base class PressInteraction({
   super.role = InteractionRole.control,
 
   /// Called when the highlight turns on or off, with the input's time.
@@ -49,7 +50,7 @@ class PressInteraction({
   void _highlight(bool on, double t) {
     if (on == _inside) return;
     _inside = on;
-    onHighlightChanged?.call(t, highlighted: on);
+    tellApp(() => onHighlightChanged?.call(t, highlighted: on));
   }
 
   @override
@@ -79,13 +80,13 @@ class PressInteraction({
         final inside = _inside;
         _end(input.time);
         if (!inside) return const InteractionUpdate(fails: true);
-        onTap?.call(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == _pointer:
         _end(input.time);
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        onTap?.call(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;

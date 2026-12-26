@@ -25,9 +25,10 @@ last pictures, and `--accept` to write what it measured down as right: look at
 `.compare/<scene>-compare.png` first (Flutter, the browser, and eight times their difference).
 
 Run both after a change to the renderer. The build sees a uniform that changed its name or size. It
-does not see one that changed its meaning, nor a change in the engine's own part: `dart/lib` repeats
-private code of the package (how `shading.dart` packs uniforms, which blur a frame takes, what the
-passes of `copy_levels` are given), and only the pixels show when that moves.
+does not see one that changed its meaning, nor a change in the engine's own part. `dart/lib` takes the
+package's laws from the package (how a draw's uniforms are packed, what a frame blurs by, what the
+passes of its levels are given), but the order of a frame, its shape rows and its atlas block it puts
+together itself, and only the pixels show when those move.
 
 What it does not draw: the glow under a finger, outlines from a field, backdrop filters and fake
 glass. A pane takes at most 16 shapes, the renderer's limit for one spot of the screen.

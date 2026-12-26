@@ -47,7 +47,10 @@ class const MenuCardHeader({
   /// Creates the header [header] of a card.
   this;
 
-  Color get _title => style.textStyle!.color!;
+  Color get _title => switch (header.entry) {
+    GlassSubmenu(destructive: true) => style.destructiveColor!,
+    _ => style.textStyle!.color!,
+  };
 
   Widget _text(BuildContext context, GlassTextRole role, TextStyle base) =>
       menuText(context, header.title ?? '', role, base, _title);

@@ -27,7 +27,20 @@ included:
 <Source path="website/demos/lib/demos/apps/chat.dart" region="page" title="The page" />
 
 The bar follows the keyboard, so the page must not: that is why `resizeToAvoidBottomInset` is false.
-The list is reversed. Its start is at the bottom, so a new message needs no scrolling to be seen.
+The list takes that room in a `SliverSafeArea`, which moves the bubbles and builds none of them while the
+keyboard is on its way.
+
+### New messages come in at the bottom
+
+The scroll view is reversed: its start is at the bottom, so a new message needs no scrolling to be
+seen. The list in it is a [`SliverMotionList`](/motion/layout/#animate-a-lazy-list) with the newest
+message first. Hand it a new list under `withSpring`, and the bubble comes in from the pose its planner
+gives it while the others make room:
+
+<Source path="website/demos/lib/demos/apps/chat.dart" region="send" title="Send a message" />
+
+Someone who has scrolled up to read stays where they are while messages arrive. Your own message is worth
+the way down, so the page scrolls to it.
 
 Glass shows what lies behind it, so the conversation has a wallpaper. Over a plain white page the
 composer would be white on white.
@@ -53,7 +66,7 @@ message you are typing has to stay sharp, so the text is no child of the island.
 
 `GlassTextField` grows by itself between `minLines` and `maxLines`, and the island with it. The text is
 in its new place at once while the glass springs after it, so for a moment a new line shows above the
-glass. With `GlassTextFieldBorderStyle.none` the field draws no box of its own.
+glass. The field draws no box of its own: `GlassTextFieldBorderStyle.none` is what it has by default.
 
 ### Reactions are menu items
 
@@ -62,20 +75,15 @@ is the row of reactions, and the rows under it are the same `GlassMenuItem` at i
 
 <Source path="website/demos/lib/demos/apps/chat.dart" region="bubble" title="A bubble" />
 
-`GlassContextMenu` lifts whatever it wraps, so the reaction on the corner stays outside it. A screen
-reader finds the items as actions of the message, without a long press.
-
-<Aside type="tip" title="Let a row grow in once">
-  A list builds a row again each time it scrolls into view. `arrived` remembers that the bubble has
-  grown in, so it does so once.
-</Aside>
+`GlassContextMenu` lifts whatever it wraps, so the reaction on the corner goes in with the bubble and rises
+with it, past its edge too. A screen reader finds the items as actions of the message, without a long press.
 
 ## Take it further
 
 - Swipe to reply: put a `GlassSwipeActions` around the whole row, so its button comes in at the edge of
   the screen.
-- Show that someone is typing: three dots in a bubble, moved by a `KeyframeValue` whose `repeatCount`
-  is `double.infinity`.
+- Show that someone is typing: three dots in a bubble, each in a
+  [`MotionIdle`](/motion/transitions/#keep-something-moving) that sets out a little after the one before.
 - Open a photo from its bubble with a `GlassZoomSource`, as in [Now playing](/gallery/now-playing/).
 
 The widgets of this page: [context menu](/widgets/context-menu/), [menu](/widgets/menu/),

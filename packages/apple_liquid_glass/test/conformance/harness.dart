@@ -1,10 +1,17 @@
+import 'dart:math' as math;
+
+import 'dart:typed_data';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/capturing_view.dart';
 import '../support/windows.dart';
 
 /// The root every entry is built under. The package's root widget is
@@ -57,7 +64,7 @@ enum Kind() {
 }
 
 /// Records what a subject did, so a check can compare two ways of doing it.
-final class Probe() {
+base class Probe() {
   /// Callbacks the subject ran, in order.
   final List<String> events = [];
 
@@ -68,8 +75,21 @@ final class Probe() {
   /// The states a raw core last handed its builder.
   Set<WidgetState>? states;
 
+  /// The callbacks of [events] that came while the framework built the tree,
+  /// where an app's `setState` throws.
+  final List<String> building = [];
+
+  /// Whether the app leaves what it was last told of undone.
+  bool get ignores => false;
+
   /// Records [event].
-  void add(String event) => events.add(event);
+  void add(String event) {
+    events.add(event);
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      building.add(event);
+    }
+  }
 }
 
 /// One public interactive widget under the conformance checks.
@@ -553,23 +573,275 @@ Future<Uint8List> screenshot(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_screenKey),
   );
-  final bytes = await tester.runAsync(() async {
-    final image = await boundary.toImage();
-    final data = await image.toByteData();
-    image.dispose();
-    return data!.buffer.asUint8List();
-  });
-  return bytes!;
+  final image = await imageNextTask(tester, boundary.toImage);
+  final data = await tester.runAsync(image.toByteData);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+/// Rebuilds, lays out and paints everything anew, as a hot reload does: every
+/// element builds, and no State is made.
+Future<void> hotReload(WidgetTester tester) async {
+  tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
+  for (final view in tester.binding.renderViews) {
+    view.reassemble();
+  }
+  await tester.pump();
+}
+
+/// What assistive technology reads, a line for each node in reading order.
+List<String> readSemantics(WidgetTester tester) {
+  final lines = <String>[];
+  void visit(SemanticsNode node, Matrix4 outer) {
+    final at = switch (node.transform) {
+      final transform? => outer.multiplied(transform),
+      null => outer,
+    };
+    final Rect(:left, :top, :right, :bottom) = MatrixUtils.transformRect(
+      at,
+      node.rect,
+    );
+    final data = node.getSemanticsData();
+    lines.add(
+      '${[left, top, right, bottom].map((x) => x.toStringAsFixed(1))} '
+      '${data.label} ${data.value} ${data.increasedValue} '
+      '${data.decreasedValue} ${data.hint} ${data.tooltip} '
+      '${data.flagsCollection.toStrings()} ${data.actions}',
+    );
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child, at);
+    }
+  }
+
+  final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+  visit(owner.rootSemanticsNode!, Matrix4.identity());
+  return lines;
+}
+
+// A widget alone on the phone, brought to the state it is looked at in.
+final class _Screen(
+  final WidgetTester _tester,
+  final Future<void> Function()? _reach,
+) {
+  final wrong = <String>[];
+
+  Future<void> show(Widget child) => _tester.pumpWidget(
+    RepaintBoundary(
+      key: _screenKey,
+      child: WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xFF90A0B0),
+          child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        ),
+        home: Center(child: child),
+      ),
+    ),
+  );
+
+  // An entry that spins never rests, and a field's caret blinks on.
+  Future<void> rest() async {
+    for (var i = 0; i < entryFrames * 4; i++) {
+      await _tester.pump(glassPumpStep);
+      if (i > entryFrames ~/ 2 &&
+          MotionClock.instance.isSettled &&
+          !_tester.binding.hasScheduledFrame) {
+        return;
+      }
+    }
+  }
+
+  Future<_Seen> seen() async =>
+      (await screenshot(_tester), readSemantics(_tester));
+
+  // [child] built anew, as it rests there.
+  Future<_Seen> mount(Widget child) async {
+    await _tester.pumpWidget(const SizedBox());
+    await _tester.pump(const Duration(seconds: 1));
+    await show(child);
+    await rest();
+    if (_reach case final reach?) {
+      await reach();
+      await rest();
+    }
+    return seen();
+  }
+
+  // Tells where two differ, or that a change that must show does not.
+  void compare(String when, _Seen now, _Seen expected) {
+    if (_difference(now.$1, expected.$1) case final difference?) {
+      wrong.add('$when: $difference');
+    }
+    if (!listEquals(now.$2, expected.$2)) {
+      List<String> only(_Seen a, _Seen b) => [
+        for (final line in a.$2)
+          if (!b.$2.contains(line)) line,
+      ];
+      wrong.add(
+        '$when: semantics ${only(now, expected)} for ${only(expected, now)}',
+      );
+    }
+  }
+
+  void mustDiffer(_Seen a, _Seen b) {
+    if (!differs(a.$1, b.$1) && listEquals(a.$2, b.$2)) {
+      wrong.add('shows nothing');
+    }
+  }
+}
+
+typedef _Seen = (Uint8List, List<String>);
+
+/// How [changed], given in place of [first] to a widget that is on screen,
+/// differs from [changed] built there at once: what a widget captured once
+/// stays old, as an app's developer sees after a hot reload.
+///
+/// It changes at rest, back in one frame longer than the motion, then back and
+/// forth in the middle of the motion, to [first] again, and is reloaded there.
+/// [reach] brings each fresh screen to the state it is held in, as an open
+/// menu. With [mustShow] a change that shows nothing is told too, as it proves
+/// nothing. Needs semantics on.
+Future<List<String>> unlikeNew(
+  WidgetTester tester,
+  Widget first,
+  Widget changed, {
+  Future<void> Function()? reach,
+  bool mustShow = false,
+}) async {
+  final screen = _Screen(tester, reach);
+  final newChanged = await screen.mount(changed);
+  final newFirst = await screen.mount(first);
+  if (mustShow) screen.mustDiffer(newFirst, newChanged);
+  await screen.show(changed);
+  await screen.rest();
+  screen.compare('changed', await screen.seen(), newChanged);
+  // As after a reload of much code: the motion is over in its first frame.
+  await screen.show(first);
+  await tester.pump(const Duration(seconds: 5));
+  await screen.rest();
+  screen.compare(
+    'changed back in one long frame',
+    await screen.seen(),
+    newFirst,
+  );
+  await screen.show(changed);
+  await screen.rest();
+  for (final child in [first, changed]) {
+    await screen.show(child);
+    await tester.pumpMotionFrames(4);
+  }
+  await screen.show(first);
+  await screen.rest();
+  final back = await screen.seen();
+  screen.compare('changed back in the middle of the motion', back, newFirst);
+  await hotReload(tester);
+  screen.compare('reloaded', await screen.seen(), back);
+  return screen.wrong;
+}
+
+/// How [child] differs from itself built anew once [edit] has changed what the
+/// functions it was given do, which stay equal, and the app is hot reloaded: a
+/// widget that kept what a builder made shows the old code.
+Future<List<String>> editedUnlikeNew(
+  WidgetTester tester,
+  Widget child,
+  void Function({required bool on}) edit, {
+  Future<void> Function()? reach,
+}) async {
+  final screen = _Screen(tester, reach);
+  final before = await screen.mount(child);
+  edit(on: true);
+  await hotReload(tester);
+  await screen.rest();
+  final reloaded = await screen.seen();
+  final newEdited = await screen.mount(child);
+  screen
+    ..mustDiffer(before, newEdited)
+    ..compare('reloaded', reloaded, newEdited);
+  edit(on: false);
+  // What is kept beyond the widget goes with the reload too.
+  await hotReload(tester);
+  return screen.wrong;
+}
+
+/// How [child] differs from itself built anew after a hot reload with a mistake
+/// in the functions it was given, by [breaks], and one more with it mended: the
+/// next save brings the screen back. The first of the two reloads must report
+/// an error, the second none.
+Future<List<String>> mendedUnlikeNew(
+  WidgetTester tester,
+  Widget child,
+  void Function({required bool on}) breaks, {
+  Future<void> Function()? reach,
+}) async {
+  final screen = _Screen(tester, reach);
+  final whole = await screen.mount(child);
+  final errors = <String>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) => errors.add(reasonOf(details.exception));
+  try {
+    breaks(on: true);
+    await hotReload(tester);
+    await tester.pumpMotionFrames(entryFrames ~/ 4);
+    if (errors.isEmpty) screen.wrong.add('the mistake is not told');
+    errors.clear();
+    breaks(on: false);
+    await hotReload(tester);
+    await screen.rest();
+    if (errors.isNotEmpty) screen.wrong.add('mended: $errors');
+  } finally {
+    breaks(on: false);
+    FlutterError.onError = previous;
+  }
+  screen.compare('mended', await screen.seen(), whole);
+  return screen.wrong;
+}
+
+// How many pixels of two screenshots of a [phone] differ, by how much at most
+// and where; null where the most is one level, which blending rounds by.
+String? _difference(Uint8List a, Uint8List b) {
+  final width = phone.size.width.round();
+  final words = _pixelsOf(a);
+  final others = _pixelsOf(b);
+  var count = 0;
+  var most = 0;
+  Rect? where;
+  for (var pixel = 0; pixel < words.length; pixel++) {
+    if (words[pixel] == others[pixel]) continue;
+    final i = pixel * 4;
+    var by = 0;
+    for (var c = 0; c < 4; c++) {
+      by = math.max(by, (a[i + c] - b[i + c]).abs());
+    }
+    count++;
+    most = math.max(most, by);
+    final at = Offset(pixel % width.toDouble(), (pixel ~/ width).toDouble());
+    where = where?.expandToInclude(at & Size.zero) ?? (at & Size.zero);
+  }
+  if (most <= 1) return null;
+  return '$count pixels, by $most at most, in $where';
 }
 
 /// Whether two screenshots differ.
 bool differs(Uint8List a, Uint8List b) {
   if (a.length != b.length) return true;
-  for (var i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return true;
+  final words = _pixelsOf(a);
+  final others = _pixelsOf(b);
+  for (var i = 0; i < words.length; i++) {
+    if (words[i] != others[i]) return true;
   }
   return false;
 }
+
+// A screenshot's pixels, four channels each: compared whole, as two screens
+// that should look alike differ in few.
+Uint32List _pixelsOf(Uint8List rgba) => Uint32List.sublistView(rgba);
 
 /// Counts the haptics the entries [glassRoot] builds play and the system
 /// sounds the platform is asked to play.
@@ -637,6 +909,9 @@ class const ProbeButton({
 
   /// Runs on activation.
   required final VoidCallback onPressed,
+
+  /// How tall it is laid out.
+  final double height = 44,
   super.key,
 }) extends StatelessWidget {
   /// A button labelled [label] that runs [onPressed].
@@ -663,7 +938,7 @@ class const ProbeButton({
         onTap: onPressed,
         child: SizedBox(
           width: 120,
-          height: 44,
+          height: height,
           child: Center(
             child: ExcludeSemantics(
               child: Text(
@@ -735,8 +1010,9 @@ class _HeldState<T>() extends State<Held<T>> {
   }
 
   void _set(T value) {
-    widget.probe.value = value;
     widget.probe.add('value $value');
+    if (widget.probe.ignores) return;
+    widget.probe.value = value;
     setState(() => _value = value);
   }
 

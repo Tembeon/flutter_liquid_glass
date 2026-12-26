@@ -1,6 +1,6 @@
 ---
 title: Backdrop filters
-words: BackdropFilter, ImageFilter, blur, progressive blur, gaussian blur
+words: BackdropFilter, ImageFilter, blur, progressive blur, gaussian blur, BackdropGroup
 names: LiquidGlassBackdropEffect, LiquidGlassBackdropFilter, LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer, LiquidGlassFilterEffect, LiquidGlassFrostBand, LiquidGlassFrostFill, LiquidGlassFrostFilterEffect, LiquidGlassFrostTaper, LiquidGlassHardFrostBand, LiquidGlassImageFilterEffect, LiquidGlassMaskFade, LiquidGlassSeededMaskLayer, LiquidGlassShaderFilterEffect, LiquidGlassSoftFrostBand, RenderLiquidGlassBackdropFilter
 ---
 
@@ -160,7 +160,8 @@ Some filters can't use a copy, and read the screen even with the composer:
 - any filter that is turned or skewed,
 - a frost that is scaled over a quarter more along one axis than along the other,
 - a shader, or an image filter that is not a color filter, under any scale at all,
-- a shader with a `LiquidGlassBackdropFilter.blendMode` other than `BlendMode.srcOver`.
+- a shader with a `LiquidGlassBackdropFilter.blendMode` other than `BlendMode.srcOver`,
+- a color filter in an `Opacity` between 0 and 1, while the page under it moves.
 
 ## Run your own shader
 
@@ -261,8 +262,8 @@ A band is an effect of the layer and not of the widget, because someone has to p
 render object above does all of it:
 
 1. It mixes in `LiquidGlassBackdropFilterHost` and returns its layer from
-   `LiquidGlassBackdropFilterHost.backdropFilterLayer`. A layer held by a render object without the
-   mixin fails an assertion in a debug build.
+   `LiquidGlassBackdropFilterHost.backdropFilterLayer`. Without the mixin nothing plans
+   the layer's reads. A debug build asserts it only in a view with no other glass or filter in it.
 2. It pushes a `LiquidGlassBackdropFilterLayer` with the band as its effect and its own box as the clip.
 3. It paints the fade inside the layer, with `LiquidGlassFrostBand.paintOver`, and its child after it.
 
@@ -335,7 +336,7 @@ class RenderFadedTop extends RenderProxyBox {
     layer
       ..seedClip = offset & size
       ..fades = [
-        (
+        LiquidGlassMaskFade(
           rect: top,
           shader: const LinearGradient(
             begin: Alignment.topCenter,
@@ -427,7 +428,7 @@ Each constructor of these two makes a type of its own, which you meet when you s
 - LiquidGlassFrostTaper: How a `LiquidGlassFrostBand`'s blur narrows as its mask falls: the share of the band's sigma it keeps where the mask is at 0, 1/4, 1/2 and 3/4, linearly between them, and all of it where the mask is whole.
 - LiquidGlassHardFrostBand: The hard `LiquidGlassFrostBand`, a navigation bar's (`LiquidGlassFrostBand.hard`).
 - LiquidGlassImageFilterEffect: A `LiquidGlassFilterEffect` that is any image filter (`LiquidGlassFilterEffect.image`).
-- LiquidGlassMaskFade: One fade of a `LiquidGlassSeededMaskLayer`: its shader, placed at the top left of its rect, erases what the layer holds inside the rect as far as the shader's alpha reaches, as a [`ShaderMaskLayer`](https://api.flutter.dev/flutter/rendering/ShaderMaskLayer-class.html) in [`BlendMode.dstOut`](https://api.flutter.dev/flutter/dart-ui/BlendMode.html#dstOut) does.
+- LiquidGlassMaskFade: One fade of a `LiquidGlassSeededMaskLayer`: its `shader`, placed at the top left of its `rect`, erases what the layer holds inside the rect as far as the shader's alpha reaches, as a [`ShaderMaskLayer`](https://api.flutter.dev/flutter/rendering/ShaderMaskLayer-class.html) in [`BlendMode.dstOut`](https://api.flutter.dev/flutter/dart-ui/BlendMode.html#dstOut) does.
 - LiquidGlassSeededMaskLayer: Fades what it holds by its `fades`, and keeps the fill of what reads the backdrop inside it.
 - LiquidGlassShaderFilterEffect: A fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
 - LiquidGlassSoftFrostBand: The soft `LiquidGlassFrostBand`, which dissolves into what lies under it (`LiquidGlassFrostBand.soft`).

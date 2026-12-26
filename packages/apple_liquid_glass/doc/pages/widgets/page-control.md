@@ -129,7 +129,7 @@ fills, and when it is full the control calls `onChanged` with the next page.
 
 ```dart
 final _timer = GlassPageControlTimer(
-  duration: 1.5,
+  duration: const Duration(milliseconds: 1500),
   resetsToInitialPageAfterEnd: true,
 );
 var _story = 0;
@@ -165,14 +165,14 @@ full, and `resume` asks again.
 
 ```dart
 final timer = GlassPageControlTimer(
-  duration: 5,
+  duration: const Duration(seconds: 5),
   shouldAdvanceToPage: (page) => isLoaded(page),
 );
 ```
 
 The timer tells its listeners when it starts and stops, for a play button that reads
 `GlassPageControlTimer.isRunning`. It doesn't tell them as the page fills;
-`GlassPageControlTimer.progress` says how far it is when you ask. `duration` is in seconds. Change it
+`GlassPageControlTimer.progress` says how far it is when you ask. Change `duration`
 while a page runs, and it counts from the next.
 
 The capsule fills by a third of a point at a time, one pixel of an iPhone, so a page of 5 seconds takes
@@ -232,10 +232,8 @@ it within 44.
 ## Leave it out for one page
 
 One page still shows one dot. With `hidesForSinglePage` the control then draws nothing, takes no
-touch and isn't read. It keeps the room of one dot on its platter, 37.67 x 25.67 points, so what
-stands below it doesn't move when a second page arrives. That room is for the default text size: at
-another one, or with `minimal`, the height does change. Give the control a box of a fixed height
-there.
+touch and isn't read. It keeps the room of the one dot, so what stands below it doesn't move when a
+second page arrives.
 
 `GlassPageControl.sizeFor` gives the size for a number of pages, for a layout that needs it before
 the control is built. It is the size of a control across the screen, without a progress and not
@@ -271,8 +269,7 @@ Widget build(BuildContext context) => GlassPageControl(
   it.
 - `platterColor` is the platter.
 
-What you leave out comes from the theme, then from iOS: `GlassPageControl.defaultPageIndicatorColor`,
-`GlassPageControl.defaultPlatterColor` and `GlassPageControl.defaultPlatterIndicatorColor`. In the
+What you leave out comes from the theme, then from iOS. In the
 style itself the four are `WidgetStateProperty` values and can answer for each state: `pressed` while
 a finger holds the control, `dragged` while it scrubs, `hovered`, `focused` and `disabled`.
 
@@ -326,7 +323,7 @@ Widget build(BuildContext context) => GlassPageControl(
   style: GlassPageControlStyle(
     builder: (context, details) => GlassSurface(
       glass: const Glass.clear(),
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       child: GlassPageControlIndicators(
         details: details,
         pageIndicatorColor: const Color(0x73FFFFFF),
@@ -356,7 +353,7 @@ Widget build(BuildContext context) => RawGlassPageControl(
 
 - `pose`: `MotionSelection<GlassPageControlPose>`. Where the indicators sit and how they show, as the control moves.
 - `progress`: `double?`. How far the current page has progressed, 0 to 1, or null for plain dots.
-- `states`: `Set<WidgetState>`. The states the control is in: [`WidgetState.disabled`](https://api.flutter.dev/flutter/widgets/WidgetState.html#disabled) while it ignores input, and what its input region writes (pressed, hovered, focused).
+- `states`: `Set<WidgetState>`. The states the control is in: [`WidgetState.disabled`](https://api.flutter.dev/flutter/widgets/WidgetState.html#disabled) while it ignores input, and what its input region writes (pressed, dragged while a finger scrubs, hovered, focused).
 - `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The control's states as they change, or null for a look that shows neither focus nor hover: a builder hands it to the `GlassSurface` of the platter, whose renderer then draws the focus ring and the hover response.
 
 `GlassPageControlIndicators` draws the dots and the platter. Keep it and draw around it, as the glass
@@ -438,7 +435,7 @@ It fails with a message of its own when `page` doesn't follow `onChanged`.
 
 What a timer takes:
 
-- `duration`: `double`. Seconds a page lasts; a page that starts takes it, the one running keeps its own.
+- `duration`: `Duration`. How long a page lasts; a page that starts takes it, the one running keeps its own.
 - `resetsToInitialPageAfterEnd`: `bool`, by default `false`. Whether the timer goes on from the first page after the last.
 - `shouldAdvanceToPage`: `bool Function(int page)?`. Asked with the next page as the current one ends; false stops the timer on the current page, full.
 

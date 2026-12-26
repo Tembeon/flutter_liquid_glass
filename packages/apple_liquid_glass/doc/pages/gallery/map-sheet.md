@@ -81,15 +81,13 @@ class const MapPage({super.key}) extends StatefulWidget {
 }
 
 class _MapPageState() extends State<MapPage> {
-  static const _low = 72.0;
   static const _high = 330.0;
-  static const _capsule = GlassSheetDetent.height(_low);
+  static const _top = _high + 40;
   static const _half = GlassSheetDetent.height(_high);
 
   final _sheet = GlassSheetController();
   final _center = MotionValue<Offset>(Offset.zero);
   final _drawn = MotionValue<double>(0);
-  final _lift = ValueNotifier<double>(0);
   Place? _goal;
 
   @override
@@ -101,24 +99,43 @@ class _MapPageState() extends State<MapPage> {
   @override
   void dispose() {
     _sheet.dispose();
-    _lift.dispose();
     super.dispose();
+  }
+
+  /// The search field and the room around it: 72, and more with larger text.
+  GlassSheetDetent get _capsule {
+    const body = GlassTextRole.body;
+    final text = GlassTextScale.of(context, role: body).scaler;
+    return .height(28 + math.max(44, 2 * body.lineHeightFor(text)));
   }
 
   void _show() => unawaited(
     showGlassSheet<void>(
       context: context,
       controller: _sheet,
-      detents: const [_capsule, _half, GlassSheetDetent.large],
+      detents: [_capsule, _half, GlassSheetDetent.large],
       largestUndimmedDetent: _half,
       isDismissible: false,
       scalesOnTouch: false,
+      pageDragsMoveSheet: false,
       semanticLabel: 'Places',
-      builder: (context) => PlacesSheet(
-        onRisen: (risen) => _lift.value = (_low - _high) * risen,
-        onChosen: _go,
-      ),
+      builder: (context) => PlacesSheet(onChosen: _go),
     ),
+  );
+
+  /// How far the sheet reaches up the page.
+  late final _reach = MotionSelection<double>(() {
+    final sheet = _sheet.rect.value;
+    if (sheet == null) return 0;
+    final page = context.findRenderObject()! as RenderBox;
+    return page.size.height - page.globalToLocal(sheet.topLeft).dy;
+  });
+
+  /// The buttons ride on its edge as far as its middle height, and fade as it
+  /// goes on over them.
+  late final _ride = MotionSelection(() => -math.min(_reach.value, _top));
+  late final _shown = MotionSelection(
+    () => 1 - ((_reach.value - _top) / 60).clamp(0.0, 1.0),
   );
 
   void _go(Place place) {
@@ -161,7 +178,9 @@ class _MapPageState() extends State<MapPage> {
             child: MotionTransition(
               offset: MotionSelection(() => -_center.value),
               child: OverflowBox(
-                maxWidth: 1200,
+                minWidth: 0,
+                minHeight: 0,
+                maxWidth: 2400,
                 maxHeight: 1500,
                 child: Stack(
                   fit: StackFit.expand,
@@ -176,9 +195,10 @@ class _MapPageState() extends State<MapPage> {
         ),
         Positioned(
           right: 14,
-          bottom: 104,
+          bottom: 14,
           child: MotionTransition(
-            translateY: _lift,
+            translateY: _ride,
+            opacity: _shown,
             child: _MapButtons(onLocate: _comeBack),
           ),
         ),
@@ -220,7 +240,6 @@ class const _MapButtons({required final VoidCallback onLocate})
 }
 
 class const PlacesSheet({
-  required final ValueChanged<double> onRisen,
   required final ValueChanged<Place> onChosen,
   super.key,
 }) extends StatefulWidget {
@@ -229,33 +248,21 @@ class const PlacesSheet({
 }
 
 class _PlacesSheetState() extends State<PlacesSheet> {
-  GlassSheetCapsule? _capsule;
   var _query = '';
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _capsule?.removeListener(_moved);
-    _capsule = GlassSheet.maybeCapsuleOf(context)?..addListener(_moved);
-  }
-
-  @override
-  void dispose() {
-    _capsule?.removeListener(_moved);
-    super.dispose();
-  }
-
-  void _moved() => widget.onRisen(1 - _capsule!.share);
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: GlassSearchField(
-          placeholder: 'Search the town',
-          onTap: () => GlassSheet.of(context).animateTo(GlassSheetDetent.large),
-          onChanged: (query) => setState(() => _query = query.toLowerCase()),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: GlassSearchField(
+            placeholder: 'Search the town',
+            onTap: () =>
+                GlassSheet.of(context).animateTo(GlassSheetDetent.large),
+            onChanged: (query) => setState(() => _query = query.toLowerCase()),
+          ),
         ),
       ),
       Expanded(
@@ -398,7 +405,7 @@ class const _Town({required final bool dark, required final TextStyle style})
       ..translate(size.width / 2, size.height / 2)
       ..save()
       ..rotate(_tilt);
-    for (var x = -7; x < 7; x++) {
+    for (var x = -12; x < 12; x++) {
       for (var y = -11; y < 11; y++) {
         final block = Rect.fromLTWH(x * 104, y * 76, 104, 76).deflate(11);
         var left = block.left;
@@ -432,15 +439,15 @@ class const _Town({required final bool dark, required final TextStyle style})
       );
     }
     final street = line(0xFFFFFFFF, 0xFF34424F, 9);
-    for (var x = -7; x <= 7; x++) {
+    for (var x = -12; x <= 12; x++) {
       canvas.drawLine(Offset(x * 104, -840), Offset(x * 104, 840), street);
     }
     for (var y = -11; y <= 11; y++) {
-      canvas.drawLine(Offset(-730, y * 76), Offset(730, y * 76), street);
+      canvas.drawLine(Offset(-1250, y * 76), Offset(1250, y * 76), street);
     }
     final road = Path()
-      ..moveTo(-730, -76)
-      ..lineTo(730, -76)
+      ..moveTo(-1250, -76)
+      ..lineTo(1250, -76)
       ..moveTo(208, -840)
       ..lineTo(208, 840);
     canvas
@@ -448,13 +455,13 @@ class const _Town({required final bool dark, required final TextStyle style})
       ..drawPath(road, line(0xFFFFDF8E, 0xFF8A7440, 13))
       ..restore();
     final sea = Path()
-      ..moveTo(-600, -760)
+      ..moveTo(-1200, -760)
       ..lineTo(-250, -760)
       ..cubicTo(-120, -560, -230, -420, -165, -300)
       ..cubicTo(-110, -190, -215, -90, -190, 40)
       ..cubicTo(-160, 180, -250, 240, -215, 380)
       ..cubicTo(-190, 520, -300, 640, -260, 760)
-      ..lineTo(-600, 760)
+      ..lineTo(-1200, 760)
       ..close();
     canvas
       ..drawPath(sea, line(0xFFF9E7B8, 0xFF3A4238, 16))
@@ -499,76 +506,69 @@ clear of the edges, which is all it takes to turn a list into a search field:
 `website/demos/lib/demos/apps/map_sheet.dart`
 
 ```dart
+/// The search field and the room around it: 72, and more with larger text.
+GlassSheetDetent get _capsule {
+  const body = GlassTextRole.body;
+  final text = GlassTextScale.of(context, role: body).scaler;
+  return .height(28 + math.max(44, 2 * body.lineHeightFor(text)));
+}
+
 void _show() => unawaited(
   showGlassSheet<void>(
     context: context,
     controller: _sheet,
-    detents: const [_capsule, _half, GlassSheetDetent.large],
+    detents: [_capsule, _half, GlassSheetDetent.large],
     largestUndimmedDetent: _half,
     isDismissible: false,
     scalesOnTouch: false,
+    pageDragsMoveSheet: false,
     semanticLabel: 'Places',
-    builder: (context) => PlacesSheet(
-      onRisen: (risen) => _lift.value = (_low - _high) * risen,
-      onChosen: _go,
-    ),
+    builder: (context) => PlacesSheet(onChosen: _go),
   ),
 );
 ```
 
-Three parameters make it a part of the page. `largestUndimmedDetent` keeps the map bright and open to
+Four parameters make it a part of the page. `largestUndimmedDetent` keeps the map bright and open to
 touches up to the middle height, and with `isDismissible` false the sheet has no lower place to go
-than its field. With `scalesOnTouch` false it keeps its size under a finger.
+than its field. With `scalesOnTouch` false it keeps its size under a finger, and with `pageDragsMoveSheet` false a pan
+of the map that ends over the sheet leaves it where it is.
 
 ### The buttons follow the sheet
 
-The buttons live on the page and the sheet lives in a route above it. What joins them is
-`GlassSheet.maybeCapsuleOf`: inside the sheet it gives a `GlassSheetCapsule`, whose `share` is 1 at
-the capsule and 0 at the next height, and which tells its listeners whenever that changes.
+The buttons live on the page and the sheet lives in a route above it. What joins them is the sheet's
+controller: `GlassSheetController.rect` is where the sheet is drawn, in every frame. Two selections work
+out from it how high the buttons stand and how much of them is left once the sheet goes on over them:
 
 `website/demos/lib/demos/apps/map_sheet.dart`
 
 ```dart
-class const PlacesSheet({
-  required final ValueChanged<double> onRisen,
-  required final ValueChanged<Place> onChosen,
-  super.key,
-}) extends StatefulWidget {
-  @override
-  State<PlacesSheet> createState() => _PlacesSheetState();
-}
+/// How far the sheet reaches up the page.
+late final _reach = MotionSelection<double>(() {
+  final sheet = _sheet.rect.value;
+  if (sheet == null) return 0;
+  final page = context.findRenderObject()! as RenderBox;
+  return page.size.height - page.globalToLocal(sheet.topLeft).dy;
+});
 
-class _PlacesSheetState() extends State<PlacesSheet> {
-  GlassSheetCapsule? _capsule;
-  var _query = '';
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _capsule?.removeListener(_moved);
-    _capsule = GlassSheet.maybeCapsuleOf(context)?..addListener(_moved);
-  }
-
-  @override
-  void dispose() {
-    _capsule?.removeListener(_moved);
-    super.dispose();
-  }
-
-  void _moved() => widget.onRisen(1 - _capsule!.share);
+/// The buttons ride on its edge as far as its middle height, and fade as it
+/// goes on over them.
+late final _ride = MotionSelection(() => -math.min(_reach.value, _top));
+late final _shown = MotionSelection(
+  () => 1 - ((_reach.value - _top) / 60).clamp(0.0, 1.0),
+);
 ```
 
-The page multiplies that by the distance between the two heights, so the gap above the sheet stays
-the same, and hands it to a `MotionTransition`:
+A `MotionTransition` around the buttons takes both:
 
 `website/demos/lib/demos/apps/map_sheet.dart`
 
 ```dart
 Positioned(
   right: 14,
-  bottom: 104,
+  bottom: 14,
   child: MotionTransition(
-    translateY: _lift,
+    translateY: _ride,
+    opacity: _shown,
     child: _MapButtons(onLocate: _comeBack),
   ),
 ),
@@ -577,8 +577,8 @@ Positioned(
 Nothing on the page rebuilds while the sheet moves, under a finger or on its spring. `MotionTransition` moves
 the layer its child is painted in, and the glass of the buttons reads the map at the new place.
 
-Above the middle height `share` stays 0, so the buttons stay where they are and the sheet covers
-them, as the controls of a map do.
+Above the middle height the buttons stay where they are and fade as the sheet covers them, as the
+controls of a map do.
 
 ### The camera is one value
 
@@ -617,8 +617,9 @@ screen, and a write with no spring ends the one that ran.
 - Show a place in a sheet of its own: a `showGlassSheet` called with a `context` from inside this one
   stacks on it.
 - Wrap the layers button in a `GlassMenuAnchor` that offers the kinds of map.
-- Let a pinch zoom: take `onScaleUpdate` in place of `onPanUpdate`, which reports one finger's drag as
-  `focalPointDelta` too, and give the scale to `MotionTransition.scale` in a second `MotionValue`.
+- Let a pinch zoom: a [`PinchInteraction`](motion/gestures#pinch-and-turn) that always
+  `movesWithOneFinger` takes the drag as well, as in [Pins on a map](gallery/map-pins). Give its scale to `MotionTransition.scale` in a second
+  `MotionValue`.
 
 The widgets of this page: [sheet](widgets/sheet), [search field](widgets/search-field),
 [list](widgets/list), [button](widgets/button), [MotionValue](motion/values) and

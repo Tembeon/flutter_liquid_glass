@@ -1,6 +1,7 @@
 ---
 title: Text, numbers and symbols
-names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleSymbolEffect
+words: icon morph, swap icon, AnimatedIcon, AnimatedSwitcher, contentTransition, counter, number animation, animated number
+names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleDirection, WiggleSymbolEffect, readerTextStyleOf
 ---
 
 # Text, numbers and symbols
@@ -23,7 +24,8 @@ MotionNumericText(
 
 `MotionNumericText` takes a string. When you build it with another one, it finds what the two have in
 common, keeps that and rolls the rest. A plain `setState` is enough: like everything on this page
-that swaps one thing for another, it has a spring of its own.
+that swaps one thing for another, it has a spring of its own. All of it comes with
+`package:apple_liquid_glass/motion.dart`.
 
 ## Roll a number
 
@@ -34,8 +36,8 @@ The width slides along, and so does everything laid out around it.
 
 The digits roll up when the number grows and down when it shrinks. To find out, the widget reads all
 digits of a text as one number, with the first `.` among them as its decimal point. That goes wrong
-for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. Set `roll`
-yourself there:
+for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. So it does where
+a language groups with a point, `999` to `1.000`. Set `roll` yourself there:
 
 - `up`: Counting up: a glyph comes in from below and goes out upward.
 - `down`: Counting down: a glyph comes in from above and goes out downward.
@@ -56,7 +58,8 @@ ones set out. Inside `withSpring` the roll takes that spring, and `withoutAnimat
 number at once. Under Reduce Motion the digits fade in place.
 
 It draws a single line, without wrapping or an ellipsis, and digits on their way are drawn above and
-below it, over whatever is there. Leave them some room.
+below it, over whatever is there. Leave them some room. A number wider than its place runs on past its end,
+as a balance does at the largest text size: put a `FittedBox` with `BoxFit.scaleDown` around it.
 
 `transition` changes the look of one glyph. `NumericTextTransition.roll` has its `travel`, a share of
 the line height, its `blur` and its `scale`. `NumericTextTransition.fade` stays in place, and a
@@ -105,7 +108,7 @@ A child is a different one when its type or its key changed, the rule by which F
 widget's state. Two `Text`s without keys are the same child with new words, and nothing moves. Give
 them keys.
 
-Four transitions come ready:
+These transitions come ready:
 
 | | |
 | --- | --- |
@@ -113,6 +116,9 @@ Four transitions come ready:
 | `ContentTransition.fade` | fades one into the other in place |
 | `ContentTransition.scale` | shrinks the old one a little as it fades and grows the new one from there, about an `alignment` |
 | `ContentTransition.slide` | brings the new one in from an offset and sends the old one out the opposite way |
+| `ContentTransition.pose` | brings the new one in from a `MotionPose` of yours and sends the old one into another |
+
+Each is a constructor: `transition: const ContentTransition.fade()`.
 
 Extend `ContentTransition` and override `poseAt` for one of your own; `progress` works as for a
 glyph above. If the content changes again before the swap is over, all of them carry on from where
@@ -174,6 +180,11 @@ the converter can't move, such as the `fontFamily`, it takes from the style you 
 only paints. That is fine for a title and too much for a page of text. To grow a label by a few
 percent, scale it with a `MotionTransition`.
 
+A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
+Text, a line height, a letter or word spacing. If you lay text out yourself, with a
+[TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
+`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+
 ## Bring an icon to life
 
 `SymbolEffectMotion` plays effects on whatever stands inside a `MotionSymbol`: an answer to a tap, a
@@ -213,10 +224,13 @@ Widget build(BuildContext context) =>
     MotionSymbol(motion: bell, child: icon);
 ```
 
+For an effect that plays once whenever something changes, a
+[`MotionReaction`](motion/transitions#answer-a-change-with-a-movement) keeps the motion for you.
+
 | Effect | What the icon does | Use it when |
 | --- | --- | --- |
 | `BounceSymbolEffect` | swells by a quarter, dips below its size and settles in 0.7 s; with `down` it shrinks first | a tap did something: liked, added, saved |
-| `WiggleSymbolEffect` | shakes sideways and dies down in 1 s; up and down with `horizontal: false` | it wants to be noticed: a bell, a wrong code |
+| `WiggleSymbolEffect` | shakes sideways and dies down in 1 s; up and down with `direction: .vertical` | it wants to be noticed: a bell, a wrong code |
 | `RotateSymbolEffect` | makes one full turn in 2 s, either way | something was refreshed or is set in motion |
 | `BreatheSymbolEffect` | grows by a fifth, holds and eases back, every 3 s | something is live: a recording, a call |
 | `PulseSymbolEffect` | dims and returns, every 2 s | something is being waited for |
@@ -265,14 +279,14 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 ### MotionNumericText
 
 - `text`: `String`. The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
-- `style`: `TextStyle?`. The text style, merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html).
+- `style`: `TextStyle?`. The text style, merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
 - `roll`: `NumericRollDirection?`. Which way the glyphs roll, or null to compare the old and new numbers: down when the new one is smaller.
 - `animation`: `MotionAnimation`, by default `defaultAnimation`. The `MotionAnimation` a change made outside a transaction runs on.
 - `transition`: `NumericTextTransition`, by default `const NumericTextTransition.roll()`. How glyphs come and go.
 - `textDirection`: `TextDirection?`. The text direction; [`Directionality.of`](https://api.flutter.dev/flutter/widgets/Directionality/of.html) when null.
 - `textScaler`: `TextScaler?`. The text scaling; [`MediaQuery.textScalerOf`](https://api.flutter.dev/flutter/widgets/MediaQuery/textScalerOf.html) when null.
-- `locale`: `Locale?`. The locale for font selection; [`Localizations.maybeLocaleOf`](https://api.flutter.dev/flutter/widgets/Localizations/maybeLocaleOf.html) when null.
-- `semanticsLabel`: `String?`. What screen readers read instead of `text`.
+- `locale`: `Locale?`. The locale for font selection; the one a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) here picks its fonts by when null.
+- `semanticLabel`: `String?`. What screen readers read instead of `text`.
 
 ### MotionContentTransition
 
@@ -287,15 +301,15 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 ### MotionText
 
 - `data`: `String`. The text string to display.
-- `style`: `ValueListenable<TextStyle>`. The live text style listenable; merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html).
+- `style`: `ValueListenable<TextStyle>`. The live text style listenable; merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
 - `textAlign`: `TextAlign?`. How the text is aligned horizontally; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
 - `textDirection`: `TextDirection?`. The directionality of the text; defaults to [`Directionality.of`](https://api.flutter.dev/flutter/widgets/Directionality/of.html).
 - `softWrap`: `bool?`. Whether the text breaks at soft line breaks; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
 - `overflow`: `TextOverflow?`. How visual overflow is handled; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
 - `maxLines`: `int?`. The most lines the text spans; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
-- `locale`: `Locale?`. The locale for font selection; [`Localizations.maybeLocaleOf`](https://api.flutter.dev/flutter/widgets/Localizations/maybeLocaleOf.html) when null.
+- `locale`: `Locale?`. The locale for font selection; the one a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html) here picks its fonts by when null.
 - `textScaler`: `TextScaler?`. Optional text scaling strategy; defaults to [`MediaQuery.textScalerOf`](https://api.flutter.dev/flutter/widgets/MediaQuery/textScalerOf.html).
-- `semanticsLabel`: `String?`. Optional alternative semantics label for screen readers.
+- `semanticLabel`: `String?`. Optional alternative semantics label for screen readers.
 
 ### MotionSymbol
 
@@ -322,4 +336,6 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - SymbolEffectMotion: Pure motion engine scheduling and composing `SymbolEffect`s with UIKit's exact queueing, concurrent stacking, and completion semantics.
 - SymbolEffectOptions: Playback options for a `SymbolEffect` added to `SymbolEffectMotion`.
 - SymbolEffectRepeat: How many times a discrete or cyclic `SymbolEffect` plays.
+- WiggleDirection: Which way a `WiggleSymbolEffect` shakes the symbol.
 - WiggleSymbolEffect: Shakes the symbol once, sideways or up and down, until it dies down after 0.97 s (`WiggleSymbolEffect`).
+- readerTextStyleOf: What the reader's settings ask of every text, whatever its own style: the weight of Bold Text, and the line height, letter spacing and word spacing they set; null when they ask nothing.

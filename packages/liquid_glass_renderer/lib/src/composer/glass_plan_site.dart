@@ -12,7 +12,6 @@ import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/tracked_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
@@ -24,6 +23,7 @@ import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
+import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
@@ -35,6 +35,7 @@ import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 
 /// A [RenderLiquidGlassLayer] as the frame's composer draws it: the site the
@@ -100,45 +101,15 @@ final class GlassPlanSite extends TrackedPlanSite {
       glassPolicy.shaderBlurs && glass.settings.lens.dispersion == 0;
 
   // What the glass blurs a copy by at [scale] times its logical pixels, on
-  // a screen of [dpr]: the levels its read lays out, or null for none, and
-  // what its shader blurs by from them.
-  //
-  // NEAR: the levels span the ramp's inner two stops, so the outer point of
-  // the rim blurs no further than they reach, and not at all where the glass
-  // blurs nothing inside: a level pass for each control would buy a 1 pt
-  // band.
+  // a screen of [dpr] ([copyBlurOf]).
   ({CopyLevels? levels, GlassBlur blur}) _copyBlurAt(double dpr, double scale) {
     final key = (glass.blurRecipes, dpr, scale);
     final held = _heldCopyBlur;
     if (held != null && held.key == key) return held.blur;
-    final (:blur, :fill) = glass.blurRecipes;
-    double sigma(double strength) => blur.radius * strength * blur.unit * scale;
-    final stops = blur.stops;
-    final deep = sigma(stops[0].strength);
-    final rim = sigma(stops[1].strength);
-    final fills =
-        fill.radius > 0 &&
-        (fill.lighten > 0 || fill.darken > 0 || fill.cover > 0);
-    final levels = CopyLevels(
-      least: min(deep, rim),
-      most: max(deep, rim),
-      fill: fills ? fill.radius * fill.unit * scale : 0,
-      margin: switch (blur.margin) {
-        final margin? => margin * scale,
-        null => null,
-      },
-    );
-    final drawn = (
-      levels: levels.blurs || levels.fills ? levels : null,
-      blur: GlassBlur(
-        sigmas: [for (final stop in stops) sigma(stop.strength) * dpr],
-        depths: [for (final stop in stops.skip(1)) stop.depth * dpr],
-        fillMix: [
-          clampDouble(fill.lighten, 0, 1),
-          clampDouble(fill.darken, 0, 1),
-          clampDouble(fill.cover, 0, 1),
-        ],
-      ),
+    final drawn = copyBlurOf(
+      glass.blurRecipes,
+      devicePixelRatio: dpr,
+      scale: scale,
     );
     _heldCopyBlur = (key: key, blur: drawn);
     return drawn;
@@ -176,7 +147,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     }
     final appearances = glass.appearances;
     final hasGeometry = glass.shapes.count != 0 && glass.geometry != null;
-    var noJoin = glass.field != null || appearances is! OneAppearance
+    var noJoin = glass.drawsFields || appearances is! OneAppearance
         ? NoJoin.field
         : settings.lens.drawnShrink != 0 ||
               settings.lens.drawnPull != 0 ||
@@ -204,7 +175,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     // What the shader paints: the material, not the rect it is drawn in.
     final drawn = MatrixUtils.transformRect(screen, bounds);
     final shifted = drawn.inflate(
-      (_shiftReach(settings, bounds) + 1) * stretch,
+      (shiftReachOf(settings, bounds) + 1) * stretch,
     );
     final blurSigma = glass.blurSigma;
     double backdropBlurReach(double sigma) =>
@@ -226,7 +197,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         groupsBackdrop: hasGeometry,
         backdropOnly: LiquidGlassBackdropCause.turned,
         paints: paints,
-        glows: glass.glows.count,
+        glows: glass.glowCount,
       );
       return (answer, null);
     }
@@ -288,7 +259,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       noJoin: noJoin,
       groupsBackdrop: hasGeometry,
       paints: paints,
-      glows: glass.glows.count,
+      glows: glass.glowCount,
       parts: [
         for (final part in glass.materialParts)
           MatrixUtils.transformRect(screen, part),
@@ -333,27 +304,37 @@ final class GlassPlanSite extends TrackedPlanSite {
       FollowFate(:final read) => read.geometryKind is! SharedAtlas,
     };
     if (drawsOwnGeometry) glass.placeAtlas();
+    glass.placeGlows(
+      besideBand: switch (fate) {
+        FollowFate(:final read) => _bandOf(read) != null,
+        HiddenFate() || LeadFate() => false,
+      },
+    );
     final rig = glass.rig;
     if (!rig.hasSlot) {
+      _painter.releaseShared();
       _rigFill.hide();
       glass.placeShadows(under: false);
       return;
     }
     switch (fate) {
       case HiddenFate():
+        _painter.releaseShared();
         _rigFill.hide();
         glass.placeShadows(under: false);
       case LeadFate(:final read) when read.source is! BackdropRead:
         _painter.beginRead(read);
         glass.placeShadows(under: !glass.glassShadowsFade);
       case LeadFate():
-        break;
+        _painter.releaseShared();
       case FollowFate(:final read):
         // The glass over a band draws it, in the band's place.
         if (read.bandPainter?.ask.role
             case PainterRole(painter: GlassPainter(:final owner))
             when identical(owner, this)) {
           _painter.beginRead(read);
+        } else {
+          _painter.releaseShared();
         }
         _rigFill.hide();
         // Another layer draws this glass. Its shadows lie under that layer's
@@ -411,9 +392,17 @@ final class GlassPlanSite extends TrackedPlanSite {
     if (fate case LeadFate(:final read)) _painter.addOutput(out, outer, read);
   }
 
+  // What draws from no atlas stays as it is, to be shown again as it was.
+  @override
+  void leftScene() {
+    if (glass.geometry is! AtlasGeometry && !_painter.holdsShared) return;
+    _painter.leftScene();
+    _rigFill.hide();
+  }
+
   @override
   void dispose() {
-    _painter.dispose();
+    _painter.releaseShared();
     _rigFill.dispose();
   }
 }
@@ -457,10 +446,10 @@ List<double>? _bandFillUnder(GlassRead read, BandLook? look, Rect glass) {
 }
 
 // The band [look] in a draw whose fragment zero lies at [origin] on the
-// screen, one fragment [targetShare] device pixels: [shown] (device pixels
-// from [origin]) of the band in it, blurred from the levels beside the copy
-// the glass reads, which the plan lays out for the band's frost too, and
-// filled from the band's fill level beside it, which [fillAt] finds.
+// screen, one fragment [targetShare] device pixels: the fragments [shown] of
+// the band in it, blurred from the levels beside the copy the glass reads,
+// which the plan lays out for the band's frost too, and filled from the
+// band's fill level beside it, which [fillAt] finds.
 BandUniforms _bandUniformsOf(
   BandLook look, {
   required Offset origin,
@@ -475,25 +464,20 @@ BandUniforms _bandUniformsOf(
   final alpha = fade.a * band.presence;
   final dissolve = look.dissolve;
   final (lineStart, lineEnd) = band.lineRows(look.shown, dpr);
-  final line = band.drawnLine;
+  final (line, lineAlpha) = _lineOverFade(band);
   return BandUniforms(
     laneBlock(BandLane.values, {
-      BandLane.rect: [
-        shown.left / targetShare,
-        shown.top / targetShare,
-        shown.right / targetShare,
-        shown.bottom / targetShare,
-      ],
+      BandLane.rect: [shown.left, shown.top, shown.right, shown.bottom],
       BandLane.sigma: [band.sigma * dpr],
       BandLane.fadeWhole: [row(dissolve.whole)],
       BandLane.fadeGone: [row(dissolve.gone)],
       BandLane.lighten: [band.drawnLighten],
       BandLane.fade: [fade.r * alpha, fade.g * alpha, fade.b * alpha, alpha],
       BandLane.hairlineRows: [row(lineStart), row(lineEnd)],
-      BandLane.hairlineAlpha: [line.a],
+      BandLane.hairlineAlpha: [lineAlpha],
       BandLane.presence: [band.presence],
       BandLane.saturation: [band.drawnSaturation],
-      BandLane.hairlineColor: [line.r, line.g, line.b],
+      BandLane.hairlineColor: line,
       BandLane.frostFloor: [dissolve.floor],
       BandLane.fadeFloor: [if (band.fadeDissolves) 0 else 1],
       BandLane.taper: dissolve.taper.stops,
@@ -501,6 +485,32 @@ BandUniforms _bandUniformsOf(
       BandLane.fill: bandFillOf(band),
       BandLane.fillAt: band.fill.fills ? fillAt : const [0, 0, 0],
     }),
+  );
+}
+
+// The hairline of [band] as the shader takes it: the color and the alpha that,
+// faded by the band's presence and laid over the fade faded by it, show what
+// `LiquidGlassFrostBand.paintOver` paints in an opacity layer of the presence,
+// the line blended into the fade and the two faded as one. All of the band
+// showing, they are the line's own. A line over an opaque fade covers
+// nothing more than the fade does, and takes a hair of alpha to carry its
+// color.
+(List<double>, double) _lineOverFade(LiquidGlassFrostBand band) {
+  final LiquidGlassFrostBand(:presence, fadeColor: fade, drawnLine: line) =
+      band;
+  final color = [line.r, line.g, line.b];
+  if (presence == 1 || line.a == 0) return (color, line.a);
+  final alpha = max(
+    line.a * (1 - fade.a) / (1 - presence * fade.a),
+    1 / 1024,
+  );
+  final covers = fade.a * (presence * alpha - line.a);
+  return (
+    [
+      for (final (i, under) in [fade.r, fade.g, fade.b].indexed)
+        (color[i] * line.a + under * covers) / alpha,
+    ],
+    alpha,
   );
 }
 
@@ -524,9 +534,13 @@ final class GlassPainter implements ReadPainter {
   final _inSceneFilters = HeldFilters<GlassDraw>(_leadAndHeldReads);
 
   /// Gathers the shapes of every glass [read] holds into one atlas, where
-  /// the read draws them all from one.
+  /// the read draws them all from one, and lets go of the last one where it
+  /// does not.
   void beginRead(GlassRead read) {
-    if (read.geometryKind is! SharedAtlas) return;
+    if (read.geometryKind is! SharedAtlas) {
+      releaseShared();
+      return;
+    }
     final members = _glassIn(read);
     final (first, _, _) = members.first;
     (_groupAtlas ??= GroupAtlas(_glass.newGeometryRenderer())).gather(
@@ -556,7 +570,7 @@ final class GlassPainter implements ReadPainter {
     };
     if (now == null) {
       return (
-        Matrix4.inverted(frame.screen),
+        invertPlane(frame.screen)!,
         switch (_glass.backdropBounds) {
           final bounds? when drawn != null => steadyRect(bounds),
           final bounds => bounds,
@@ -609,9 +623,16 @@ final class GlassPainter implements ReadPainter {
       ),
     };
     final (screenToGlass, backdropBounds) = _readMapping(read, frame, drawn);
-    final mirror = switch (covers ?? read.inFrame?.covers) {
-      final now? => placed(now),
-      null => null,
+    // Glass over an image mirrors where its copy in the frame ends, as the
+    // image was drawn: that end lies on the copy's pixels, which glass that
+    // rode along since crosses, and its picture and the glass finished would
+    // be drawn again for each ([ScreenAsDrawn]).
+    final mirror = switch (drawn) {
+      null => covers,
+      _ when read.inFrame == null => null,
+      final drawn => steadyRect(
+        CornerPlace.inFrame(read.layout.movedBy(-drawn.pixels)).covers,
+      ),
     };
     final within = mirror == null
         ? null
@@ -735,7 +756,7 @@ final class GlassPainter implements ReadPainter {
           0,
         ),
       );
-    return Matrix4.tryInvert(canvasToScreen)!..multiply(
+    return invertPlane(canvasToScreen)!..multiply(
       Matrix4.diagonal3Values(
         1 / glass.devicePixelRatio,
         1 / glass.devicePixelRatio,
@@ -768,7 +789,9 @@ final class GlassPainter implements ReadPainter {
     final path = ui.Path();
     void add(Rect rect) => path.addRect(rect.scaled(dpr));
     for (final member in read.members) {
-      add(member.ask.drawn.inflate(PlanPolicy.clipApron / dpr));
+      for (final part in member.ask.painted) {
+        add(part.inflate(PlanPolicy.clipApron / dpr));
+      }
     }
     final (topLeft, bottomRight) = ImpellerLayers.pinsOf(copyLayer, dpr);
     add(topLeft);
@@ -796,7 +819,7 @@ final class GlassPainter implements ReadPainter {
       toCanvas,
       copyLayer,
       if (clip != null) ...[
-        for (final member in read.members) member.ask.drawn,
+        for (final member in read.members) ...member.ask.painted,
       ],
       for (final (picture, offset) in under) ...[picture, offset],
     ];
@@ -881,12 +904,14 @@ final class GlassPainter implements ReadPainter {
     if (!kReleaseMode) {
       owner._debugImageRect = drawn.$2.shift(screen.pixels);
     }
+    final filtered = read.lead.state.filters;
     final key = (
       copy.image,
       copy.placement,
       copy.rect,
       drawn,
       toCanvas,
+      filtered,
       Object.hashAll([
         for (final (picture, offset) in under) ...[picture, offset],
       ]),
@@ -907,11 +932,26 @@ final class GlassPainter implements ReadPainter {
       draw: (canvas) => glass.shading.paintRect(canvas, drawn.$2, drawn.$1),
       show: (image) {
         final recorder = ui.PictureRecorder();
-        image(Canvas(recorder)..transform(toCanvas.storage));
+        final canvas = Canvas(recorder)..transform(toCanvas.storage);
+        image(canvas);
+        if (filtered) _holdOpen(canvas, drawn.$2);
         return _overShadows(under, recorder.endRecording());
       },
     );
     rig.show(finished ?? shaded, under: owner._shadowsUnder);
+  }
+
+  // Has a filter above take all of [device], as it does where the shader paints
+  // that: a blur halves what it takes from where that begins, and what is
+  // drawn over less of it comes out blurred otherwise. A pixel that shows
+  // nothing at two corners does, as in [passCornerPicture].
+  static void _holdOpen(Canvas canvas, Rect device) {
+    for (final corner in [
+      device.topLeft,
+      device.bottomRight - const Offset(1, 1),
+    ]) {
+      canvas.drawImage(transparentPixel, corner, Paint());
+    }
   }
 
   /// Adds [read] to [out], inside a copy of what lies under glass over it.
@@ -921,7 +961,18 @@ final class GlassPainter implements ReadPainter {
     }
     if (read.source is ImageRead) {
       if (owner._rigFill.imageShown case final picture?) {
-        out.picture(picture);
+        final frame = owner._drawingFrame;
+        final corner = frame == null ? null : outer.cornerOf(read);
+        if (corner == null || corner.place.imageHalvings == 0) {
+          out.picture(picture);
+        } else {
+          out.settle();
+          corner.addImageToScene(
+            out.builder,
+            picture,
+            _screenToCanvas(frame!),
+          );
+        }
       }
       return;
     }
@@ -946,8 +997,18 @@ final class GlassPainter implements ReadPainter {
     );
   }
 
-  /// Lets go of the shared atlas.
-  void dispose() {
+  /// Whether it holds a shared atlas.
+  bool get holdsShared => _groupAtlas != null;
+
+  /// Lets go of the shared atlas and of the filters that read one.
+  void leftScene() {
+    _inSceneFilters.clear();
+    releaseShared();
+  }
+
+  /// Lets go of the shared atlas, which no read draws from: the page it lies
+  /// in is not drawn over while it is held.
+  void releaseShared() {
     _groupAtlas?.dispose();
     _groupAtlas = null;
   }
@@ -986,27 +1047,3 @@ extension PlannedGlassLayer on RenderLiquidGlassLayer {
 // next few. At 40 points on its short side the glass blurs nothing and shows
 // none of it. The floor is for blurs narrower than the cells of a copy.
 double _blurSeenPast(double sigma) => 2.25 * max(sigma, 1.5);
-
-// How far the refraction of glass drawn by [settings] reaches past
-// [material].
-double _shiftReach(GlassOptics settings, Rect material) {
-  final amount = settings.drawnRefractionAmount;
-  final halfMinor = min(material.width, material.height) / 2;
-  final shift = min(
-    amount,
-    (settings.refractionFitsShape
-            ? GlassShift.fittedShift
-            : GlassShift.clearShift) *
-        halfMinor,
-  );
-  final displacement =
-      shift *
-      (1 + settings.lens.dispersion.abs() * GlassShift.dispersionSpread);
-  final backdropScale = 1 - settings.lens.drawnShrink;
-  final revealed =
-      (1 / backdropScale - 1) * max(material.width, material.height) / 2;
-  return displacement +
-      revealed +
-      settings.lens.drawnPull +
-      settings.lens.drawnAberration;
-}

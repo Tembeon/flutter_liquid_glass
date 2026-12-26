@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -44,7 +46,9 @@ final class const GlassWheelSelectionDetails({
 /// shows it. SwiftUI: `Picker` with `.wheel`. Flutter:
 /// `ListWheelScrollView`.
 ///
-/// A finger turns the wheel with a fling that snaps to a row. The user's
+/// A finger turns the wheel with a fling that snaps to a row, and a tap on
+/// a row of a wheel that stands still turns the wheel to it, unless the
+/// finger rested there for longer than a tap takes. The user's
 /// turn runs from a finger's touch, a mouse wheel's scroll, a key or a
 /// screen reader's command until no finger is down, the glide or the snap
 /// has stopped and the last key's step has run: each row the turn comes
@@ -55,7 +59,7 @@ final class const GlassWheelSelectionDetails({
 /// wheel whose [value] does not follow returns to it once the turn ends.
 /// A new [value] from the app, and a move the app makes through
 /// [scrollController], turn the wheel (in a short step with
-/// [animatesValue]) without calling anything or playing a haptic.
+/// [animated]) without calling anything or playing a haptic.
 ///
 /// It is a value control: one Tab stop whose arrows step a row, Page Up and
 /// Page Down a quarter of the rows, Home and End go to the first and last
@@ -71,15 +75,20 @@ final class const GlassWheelSelectionDetails({
 ///
 /// Fidelity. Measured: the cylinder and the 0.3 s of a scroll the code asks for
 /// (picker passport, "Wheel geometry"). Measured on the iOS 27.2 simulator: one
-/// selection a swipe (picker passport, "Row height, custom views, disabled").
-/// NEAR, ours: the curve of a key's step, not measured.
+/// selection a swipe (picker passport, "Row height, custom views, disabled"),
+/// and on its date wheels the normal deceleration of a fling, the turn to a
+/// tapped row in 0.30 s and one selection for it once the wheel rests (date
+/// picker API passport, "UIDatePicker wheels with real touches"). NEAR, ours:
+/// the curve of a key's step and of a tap's turn, not measured. Not measured:
+/// how long a finger may rest and still tap, `kLongPressTimeout` here.
 ///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
 ///
 /// ```dart
 /// RawGlassWheel(
-///   count: 12,
+///   itemCount: 12,
+///   looping: true,
 ///   value: row,
 ///   onChanged: (value) => setState(() => row = value),
 ///   cylinder: const GlassPickerCylinder(height: 216, row: 34),
@@ -95,17 +104,24 @@ final class const GlassWheelSelectionDetails({
 ///  * [ListWheelScrollView], Flutter's wheel.
 class const RawGlassWheel({
   /// How many rows the wheel has.
-  required final int count,
+  required final int itemCount,
 
-  /// The selected row, from 0 to [count] less one.
+  /// The selected row, from 0 to [itemCount] less one.
   required final int value,
 
   /// Called with the row the wheel rests on once the user's turn ends on
   /// another row than it began on, or a full lap away; null disables the
   /// wheel.
+  ///
+  /// A [value] the app gives while the user turns the wheel is what the row
+  /// is compared with from then on, and a wheel the user catches on its way
+  /// to one ([animated]) reports the row it then rests on. A wheel
+  /// removed in a turn reports the row it had come to where [onRowChanged]
+  /// told of it, and nothing otherwise; one disabled in a turn goes back to its
+  /// [value] and calls nothing.
   required final ValueChanged<int>? onChanged,
 
-  /// Builds each row, from 0 to the count less one; it runs when the wheel's
+  /// Builds each row, from 0 to [itemCount] less one; it runs when the wheel's
   /// rows are built, never on a frame of its turn.
   required final IndexedWidgetBuilder rowBuilder,
 
@@ -119,7 +135,7 @@ class const RawGlassWheel({
   ),
 
   /// Whether the rows repeat past the last one, as an hour wheel's do.
-  final bool looping = true,
+  final bool looping = false,
 
   /// Called with each row the user's turn comes to, and how many times a
   /// looping wheel passed from its last row to its first (positive) or back
@@ -136,13 +152,16 @@ class const RawGlassWheel({
   final double overAndUnderCenterOpacity = 1,
 
   /// What the rows show, or null to build them each time the wheel builds:
-  /// while it stays equal, along with [count], [looping] and the cylinder,
+  /// while it stays equal, along with [itemCount], [looping] and the cylinder,
   /// a new [value] or a rebuild of the wheel builds no row.
   final Object? rowsKey,
 
   /// Whether a new [value] turns the wheel in a short step instead of
   /// jumping to it.
-  final bool animatesValue = false,
+  final bool animated = false,
+
+  /// How fast a fling of the wheel slows down.
+  final ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.normal,
 
   /// Builds what the wheel draws over its selected row, or null for
   /// nothing.
@@ -179,8 +198,19 @@ class const RawGlassWheel({
   final FixedExtentScrollController? scrollController,
   super.key,
 }) extends StatefulWidget {
-  /// Creates a wheel of [count] rows showing [value].
-  this : assert(count > 0, 'A wheel has a row.');
+  /// Creates a wheel of [itemCount] rows showing [value].
+  this
+    : assert(
+        itemCount > 0,
+        'RawGlassWheel.itemCount is above 0, not $itemCount: show something '
+        'else while there is nothing to choose.',
+      ),
+      assert(
+        value >= 0 && value < itemCount,
+        "A wheel's value is one of its rows, from 0 to one less than their "
+        'count; a GlassPickerColumn with fewer titles takes a new value with '
+        'them.',
+      );
 
   @override
   State<RawGlassWheel> createState() => _RawGlassWheelState();
@@ -189,11 +219,11 @@ class const RawGlassWheel({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(IntProperty('count', count))
+      ..add(IntProperty('itemCount', itemCount))
       ..add(IntProperty('value', value))
       ..add(DiagnosticsProperty<GlassPickerCylinder>('cylinder', cylinder))
       ..add(ObjectFlagProperty<ValueChanged<int>>.has('onChanged', onChanged))
-      ..add(DiagnosticsProperty<bool>('looping', looping, defaultValue: true))
+      ..add(DiagnosticsProperty<bool>('looping', looping, defaultValue: false))
       ..add(
         ObjectFlagProperty<void Function(int row, int laps)>.has(
           'onRowChanged',
@@ -211,9 +241,16 @@ class const RawGlassWheel({
       ..add(DiagnosticsProperty<Object>('rowsKey', rowsKey, defaultValue: null))
       ..add(
         FlagProperty(
-          'animatesValue',
-          value: animatesValue,
-          ifTrue: 'animatesValue',
+          'animated',
+          value: animated,
+          ifTrue: 'animated',
+        ),
+      )
+      ..add(
+        EnumProperty<ScrollDecelerationRate>(
+          'decelerationRate',
+          decelerationRate,
+          defaultValue: ScrollDecelerationRate.normal,
         ),
       )
       ..add(
@@ -251,9 +288,20 @@ class const RawGlassWheel({
   }
 }
 
+/// The user's turn of a [RawGlassWheel] ended, on the row it began on too.
+///
+/// A picker of several wheels hears it and compares what they all show with
+/// its app's value: each wheel's own [RawGlassWheel.value] is only the row
+/// the picker has seen it come to.
+@internal
+class const WheelTurnEnd() extends Notification {}
+
 class _RawGlassWheelState()
     extends State<RawGlassWheel>
-    with ControlStates<RawGlassWheel>, ControlledValue<RawGlassWheel> {
+    with
+        ControlStates<RawGlassWheel>,
+        ControlledValue<RawGlassWheel>,
+        RowActionsClaim<RawGlassWheel> {
   // A scroll the code asks for takes 0.3 s in UIKit (picker passport,
   // "Wheel geometry"). NEAR, ours: the curve, not measured.
   static const Duration _step = Duration(milliseconds: 300);
@@ -262,19 +310,32 @@ class _RawGlassWheelState()
   FixedExtentScrollController? _own;
   late final ValueNotifier<AdjustRange> _range = ValueNotifier(_rangeNow());
   late final List<Interaction> _interactions = [
-    _WheelInput(onCommand: _command, onDown: _down, onUp: _up, drags: _drags),
+    _WheelInput(
+      onCommand: _command,
+      onDown: _down,
+      onTap: _tap,
+      onUp: _up,
+      drags: _drags,
+    ),
   ];
   // The item the wheel last came to; a looping wheel's items run past its
   // rows both ways.
   late int _item = _controller.initialItem;
-  // The item the user's turn began on, or null while no turn runs.
+  // The item of the app's value as the user's turn began, or of one it gave
+  // since; null while no turn runs.
   int? _turnFrom;
+  // Whether the turn has come to a row.
+  bool _turned = false;
   final ValueNotifier<bool> _turning = ValueNotifier(false);
   int _pointers = 0;
-  int _keyRun = 0;
-  // The item the last key's step heads to, while it runs: a key held down
-  // steps on from there, not from the row the step has reached.
-  int? _keyTarget;
+  // The item in the band as a finger touched the resting wheel, which a tap
+  // counts its row from; null for a touch that stopped the wheel or joined
+  // another one.
+  int? _tapFrom;
+  int _stepRun = 0;
+  // The item the last step of a key or a tap heads to, while it runs: a key
+  // held down steps on from there, not from the row the step has reached.
+  int? _stepTarget;
   bool _endAsked = false;
   // The item a new value from the app animates the wheel to.
   int? _heading;
@@ -284,7 +345,7 @@ class _RawGlassWheelState()
   Widget? _cylinder;
   Object? _cylinderKey;
 
-  int get _count => widget.count;
+  int get _count => widget.itemCount;
 
   FixedExtentScrollController get _controller =>
       widget.scrollController ??
@@ -311,16 +372,31 @@ class _RawGlassWheelState()
   void didUpdateWidget(RawGlassWheel oldWidget) {
     super.didUpdateWidget(oldWidget);
     _range.value = _rangeNow();
-    if (widget.count != oldWidget.count ||
+    final value = widget.value;
+    if (widget.itemCount != oldWidget.itemCount ||
         widget.looping != oldWidget.looping) {
       _heading = null;
-      _item = widget.value;
-      if (_controller.hasClients) _controller.jumpToItem(_item);
+      _item = value;
+      if (_turnFrom != null) _turnFrom = _item;
+      if (_controller.hasClients) _jumpTo(_item);
+    } else if (_turnFrom != null &&
+        value != oldWidget.value &&
+        value != _item % _count) {
+      _turnFrom = _nearest(_item, value);
+    }
+    if (_turnFrom != null && widget.onChanged == null) {
+      _turnFrom = null;
+      _turning.value = false;
+      if (_controller.hasClients) {
+        _goTo(_nearest(_controller.selectedItem, value));
+      }
     }
   }
 
   @override
   void dispose() {
+    // An app that heard the rows of the turn hears where it ends.
+    if (widget.onRowChanged != null) _endTurn(tellApp);
     _own?.dispose();
     _range.dispose();
     _turning.dispose();
@@ -329,11 +405,21 @@ class _RawGlassWheelState()
 
   @override
   void syncFromWidget() {
-    if (!_controller.hasClients) return;
+    if (_controller.hasClients) return _goToValue();
+    // A controller passed in this build gets the scroll view as it ends.
+    valueClock.schedulePublish(() {
+      if (mounted && !_turning.value && _controller.hasClients) _goToValue();
+    });
+  }
+
+  void _goToValue() {
     final item = _controller.selectedItem;
     final to = _nearest(item, widget.value);
-    if (to == (_heading ?? item)) return;
-    if (widget.animatesValue) {
+    if (to != (_heading ?? item)) _goTo(to);
+  }
+
+  void _goTo(int to) {
+    if (widget.animated) {
       _heading = to;
       _controller
           .animateToItem(to, duration: _step, curve: _stepCurve)
@@ -342,9 +428,17 @@ class _RawGlassWheelState()
           });
     } else {
       _heading = null;
-      _controller.jumpToItem(to);
+      _jumpTo(to);
     }
   }
+
+  // What listens to a controller of the app's may be a widget that cannot
+  // build in the build that gives the value.
+  void _jumpTo(int item) => widget.scrollController == null
+      ? _controller.jumpToItem(item)
+      : tellApp(() {
+          if (mounted && _controller.hasClients) _controller.jumpToItem(item);
+        });
 
   // The item showing [row] closest to [item], in the lap of [item] or the
   // one beside it.
@@ -360,14 +454,19 @@ class _RawGlassWheelState()
 
   void _beginTurn() {
     if (widget.onChanged == null) return;
+    final heading = _heading;
     _heading = null;
     if (_turnFrom != null) return;
-    _turnFrom = _item;
+    _turnFrom = heading ?? _item;
+    _turned = false;
     _turning.value = true;
+    // Caught on its way to the app's value, the wheel has turned from it to
+    // the row it was caught on.
+    if (heading != null && heading != _item) _came(from: heading);
   }
 
   // Ends the turn once no finger is down, the wheel has stopped and the
-  // last key's step has run, checked after the event that may end it: a
+  // last step has run, checked after the event that may end it: a
   // lift that leaves a snap, or a mouse wheel's notch that restarts one,
   // keeps the turn.
   void _askEnd() {
@@ -375,47 +474,104 @@ class _RawGlassWheelState()
     _endAsked = true;
     scheduleMicrotask(() {
       _endAsked = false;
-      final from = _turnFrom;
-      if (!mounted || from == null || _pointers > 0 || _keyTarget != null) {
-        return;
-      }
+      if (!mounted || _pointers > 0 || _stepTarget != null) return;
       final controller = _controller;
       if (controller.hasClients &&
           controller.position.isScrollingNotifier.value) {
         return;
       }
-      _turnFrom = null;
-      _turning.value = false;
-      final item = controller.hasClients ? controller.selectedItem : _item;
-      if (item == from) return;
-      final row = item % _count;
-      notifyChanged(() => widget.onChanged?.call(row));
+      _endTurn(notifyChanged);
     });
   }
 
+  // The turn is over, or goes with the wheel, on the row it has come to.
+  void _endTurn(void Function(VoidCallback call) tell) {
+    final from = _turnFrom;
+    if (from == null) return;
+    _turnFrom = null;
+    _turning.value = false;
+    if (!_turned) return;
+    runOutsideBuild(() => const WheelTurnEnd().dispatch(context));
+    final controller = _controller;
+    final item = controller.hasClients ? controller.selectedItem : _item;
+    final row = item % _count;
+    // An app's value that is the row under the finger looks like the app's
+    // answer to [RawGlassWheel.onRowChanged], and leaves [from] as it was.
+    if (item == from && row == widget.value) return;
+    tell(() => widget.onChanged?.call(row));
+  }
+
   void _selected(int item) {
-    final laps = _lapOf(item) - _lapOf(_item);
+    final from = _item;
     _item = item;
     if (_turnFrom == null) return;
     // A row's detent is no event of the region's interactions: the wheel's
     // own scrolling turns it, so it plays as the row arrives.
     MotionHaptic.selection.play(context);
+    _came(from: from);
+  }
+
+  // The user's turn brought the wheel [from] an item to [_item].
+  void _came({required int from}) {
+    _turned = true;
     final onRowChanged = widget.onRowChanged;
-    if (onRowChanged != null) {
-      runOutsideBuild(() => onRowChanged(item % _count, laps));
-    }
+    if (onRowChanged == null) return;
+    final row = _item % _count;
+    final laps = _lapOf(_item) - _lapOf(from);
+    runOutsideBuild(() => onRowChanged(row, laps));
   }
 
   bool _drags(PointerDeviceKind kind) =>
       ScrollConfiguration.of(context).dragDevices.contains(kind);
 
   void _down() {
+    _tapFrom = _pointers == 0 && _rests ? _item : null;
     _pointers++;
     _beginTurn();
   }
 
+  // Whether the wheel stands on a row. A touch has already stopped a wheel
+  // that moved when this hears it, so its turn or its place says so.
+  bool get _rests {
+    if (_turnFrom != null || _heading != null || !_controller.hasClients) {
+      return false;
+    }
+    final position = _controller.position;
+    final off = position.pixels - _item * widget.cylinder.row;
+    return off.abs() <= position.physics.toleranceFor(position).distance;
+  }
+
+  // A finger tapped [y] below the middle of the wheel.
+  void _tap(double y) {
+    final from = _tapFrom;
+    final rows = _rowsTo(y);
+    if (from == null || rows == null || rows == 0) return;
+    final to = from + rows;
+    if (widget.looping || (to >= 0 && to < _count)) _stepTo(to);
+  }
+
+  // How many rows below the band the row drawn [y] below the middle of the
+  // wheel stands, or null past the rows on the front of the cylinder.
+  int? _rowsTo(double y) {
+    final cylinder = widget.cylinder;
+    final front = cylinder.rowsPerTurn ~/ 4;
+    for (var rows = 0; rows <= front; rows++) {
+      if (y.abs() <= cylinder.offsetOf((rows + 0.5) * cylinder.row)) {
+        return y < 0 ? -rows : rows;
+      }
+    }
+    return null;
+  }
+
   void _up() {
     if (_pointers > 0) _pointers--;
+    // A wheel hidden under the finger stays on its row: the scroll view would
+    // turn on under a finger no one sees it follow.
+    if (_pointers == 0 &&
+        _controller.hasClients &&
+        !TickerMode.getValuesNotifier(context).value.enabled) {
+      _controller.jumpToItem(_controller.selectedItem);
+    }
     _askEnd();
   }
 
@@ -453,7 +609,7 @@ class _RawGlassWheelState()
 
   void _command(ValueCommand command) {
     if (!_controller.hasClients) return;
-    final item = _keyTarget ?? _controller.selectedItem;
+    final item = _stepTarget ?? _controller.selectedItem;
     final first = widget.looping ? item - item % _count : 0;
     final large = math.max(2, _count ~/ 4);
     final target = switch (command) {
@@ -467,13 +623,17 @@ class _RawGlassWheelState()
     final to = widget.looping ? target : target.clamp(0, _count - 1);
     if (to == item) return;
     _beginTurn();
-    final run = ++_keyRun;
-    _keyTarget = to;
+    _stepTo(to);
+  }
+
+  void _stepTo(int to) {
+    final run = ++_stepRun;
+    _stepTarget = to;
     _controller
         .animateToItem(to, duration: _step, curve: _stepCurve)
         .whenComplete(() {
-          if (run != _keyRun) return;
-          _keyTarget = null;
+          if (run != _stepRun) return;
+          _stepTarget = null;
           _askEnd();
         });
   }
@@ -493,6 +653,7 @@ class _RawGlassWheelState()
       extent,
       widget.magnification,
       widget.overAndUnderCenterOpacity,
+      widget.decelerationRate,
     );
     final kept = _cylinder;
     if (rowsKey != null && kept != null && key == _cylinderKey) return kept;
@@ -510,19 +671,29 @@ class _RawGlassWheelState()
         magnification: widget.magnification,
         overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
         physics: enabled
-            ? const FixedExtentScrollPhysics(
+            ? _WheelPhysics(
+                cylinder.row,
                 parent: BouncingScrollPhysics(
-                  decelerationRate: ScrollDecelerationRate.fast,
+                  decelerationRate: widget.decelerationRate,
                 ),
               )
             : const NeverScrollableScrollPhysics(),
         childDelegate: ListWheelChildBuilderDelegate(
           childCount: widget.looping ? null : _count,
-          builder: (context, i) => rowBuilder(context, i % _count),
+          builder: (context, i) => _row(rowBuilder, context, i % _count),
         ),
       ),
     );
   }
+
+  // The rows build in the wheel's layout, which an app's builder that throws
+  // would leave without them: the row shows the error instead, as a row of a
+  // [SliverChildBuilderDelegate] does.
+  static Widget _row(
+    IndexedWidgetBuilder builder,
+    BuildContext context,
+    int row,
+  ) => askAppOr(() => builder(context, row), orElse: ErrorWidget.builder);
 
   @override
   Widget buildControl(BuildContext context) {
@@ -546,6 +717,8 @@ class _RawGlassWheelState()
         decreasedValue: range.canDecrease
             ? rowLabel?.call((value - 1) % _count)
             : null,
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -585,20 +758,36 @@ class _RawGlassWheelState()
 /// A wheel's value commands, for the keyboard and accessibility, and the
 /// touches on it, heard beside the wheel's own scrolling, which takes them:
 /// the first touch, of a kind that [drags] the wheel, drags it once it moves
-/// past the slop of a drag.
+/// past the slop of a drag, and is a tap where it never left [_tapReach] and
+/// lifted within [_tapTime].
 final class _WheelInput({
   required final ValueChanged<ValueCommand> onCommand,
   required final VoidCallback onDown,
+
+  /// Called with how far below the middle of the wheel a finger tapped.
+  required final ValueChanged<double> onTap,
   required final VoidCallback onUp,
   required final bool Function(PointerDeviceKind kind) drags,
 }) extends Interaction {
   this : super(role: InteractionRole.observer);
+
+  // From here a finger on a wheel of iOS drags it (measured on the iOS 27.2
+  // simulator: a wheel under a finger stays 10.33 points behind it).
+  static const double _tapReach = 10;
+
+  // A finger that rests longer than a tap, as one that reads the wheel or holds
+  // it, picks no row as it lifts. Flutter's bound of a tap; not measured.
+  static final double _tapTime = kLongPressTimeout.inMicroseconds / 1e6;
 
   int? _pointer;
   Offset _from = Offset.zero;
   double _slop = 0;
   bool _drags = false;
   bool _dragged = false;
+  // How far below the wheel's middle the first touch lies while it may be a
+  // tap.
+  double? _tapY;
+  double _downAt = 0;
 
   @override
   bool get dragged => _dragged;
@@ -618,17 +807,32 @@ final class _WheelInput({
         if (_pointer == null) {
           _pointer = pointer;
           _from = position;
+          _downAt = input.time;
           _slop = computeHitSlop(kind, null);
           _drags = drags(kind);
+          _tapY = input.buttons == kPrimaryButton
+              ? position.dy - input.regionSize.height / 2
+              : null;
+        } else {
+          _tapY = null;
         }
         onDown();
       case PointerMoveInput(:final pointer, :final position)
-          when pointer == _pointer && _drags && !_dragged:
-        _dragged = (position.dy - _from.dy).abs() > _slop;
+          when pointer == _pointer:
+        final travel = position - _from;
+        if (travel.distance > _tapReach) _tapY = null;
+        if (_drags && travel.dy.abs() > _slop) _dragged = true;
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
         if (pointer == _pointer) {
+          final tapY = _tapY;
+          if (input is PointerUpInput &&
+              tapY != null &&
+              input.time - _downAt <= _tapTime) {
+            onTap(tapY);
+          }
           _pointer = null;
           _dragged = false;
+          _tapY = null;
         }
         onUp();
       default:
@@ -663,4 +867,45 @@ class _RenderBeforeLayout(var VoidCallback onLayout) extends RenderProxyBox {
     onLayout();
     super.performLayout();
   }
+}
+
+// Rests on a row to the point: Flutter's physics take a wheel within a pixel of
+// one for one that rests there, and leave it where it is.
+class const _WheelPhysics(final double row, {super.parent})
+    extends FixedExtentScrollPhysics {
+  @override
+  _WheelPhysics applyTo(ScrollPhysics? ancestor) =>
+      _WheelPhysics(row, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final glide = super.createBallisticSimulation(position, velocity);
+    if (glide != null) return _EndsOnRow(glide, row);
+    final pixels = position.pixels;
+    final rest = _nearest(pixels, row);
+    if ((rest - pixels).abs() < precisionErrorTolerance) return null;
+    return ScrollSpringSimulation(spring, pixels, rest, 0);
+  }
+}
+
+double _nearest(double pixels, double row) =>
+    (pixels / row).roundToDouble() * row;
+
+class _EndsOnRow(final Simulation glide, final double row) extends Simulation {
+  this : super(tolerance: glide.tolerance);
+
+  @override
+  double x(double time) {
+    final at = glide.x(time);
+    return glide.isDone(time) ? _nearest(at, row) : at;
+  }
+
+  @override
+  double dx(double time) => glide.isDone(time) ? 0 : glide.dx(time);
+
+  @override
+  bool isDone(double time) => glide.isDone(time);
 }

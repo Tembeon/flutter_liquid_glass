@@ -25,7 +25,7 @@ final class const StateColors(
 
   /// [property] in [states], or null where it gives no color.
   Color? maybe(WidgetStateProperty<Color?>? property) =>
-      GlassDynamicColor.maybeResolve(property?.resolve(states), context);
+      GlassDynamicColor.resolveStates(property, states, context);
 }
 
 /// [child] at half opacity while [states] hold [WidgetState.disabled], as a

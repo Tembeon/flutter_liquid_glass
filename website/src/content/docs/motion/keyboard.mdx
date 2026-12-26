@@ -31,6 +31,9 @@ more keys to it with `Shortcuts` above the control, or answer it with `Actions` 
 the app's own shortcuts. The other keys in the table the region binds itself, and its binding comes
 before one further out.
 
+Space or Enter held down presses once, as a finger that rests does, and Escape closes one thing. An arrow
+held down goes on stepping. For a key of your own, `KeyboardUse.keyRepeats` says whether it is held.
+
 ### Keys that change a value
 
 `AdjustValueIntent` carries a `ValueCommand`:
@@ -73,6 +76,11 @@ Read it in a widget of your own while you listen to `KeyboardUse.changes`. It ke
 somebody listens, as every region does. `KeyboardUse.isShortcut` says whether Control, Alt or Meta is
 held.
 
+`KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click does to a selection with
+the keys held now: Shift takes all up to it, and Command, or Control outside of Apple's platforms, adds one.
+A [list selection](/widgets/list-editing/#select-with-a-mouse-and-keys) reads them; read them for a grid of
+your own.
+
 ```dart
 ListenableBuilder(
   listenable: KeyboardUse.changes,
@@ -104,6 +112,10 @@ fainter than `PressReach.minimumOpacity`, one hundredth, takes nothing.
 Where a control scrolls its parts, `clip` is the box it scrolls them in. A finger finds only what shows
 in it. The keyboard and a screen reader reach a part past the edge too, and `InputZones.onReveal` then
 asks you to scroll there.
+
+A screen reader follows a part that moves in every frame. Where parts only arrive, as the rows of an
+opening menu do, set `InputZones.semanticsPolicy` to `MotionSemanticsPolicy.atRest`: they are read where
+they come to rest, and the frames on the way cost less while a screen reader is on.
 
 <Params of="InputZoneFrame" />
 
@@ -156,6 +168,9 @@ finger drags one thing across all of them, such as a lens.
 
 <Params of="InputZone" />
 
+`TypeSelectFocus` hears the letters typed before any zone has the focus, as in a menu that a finger opened.
+Once a zone has it, they go to `InputZones.onType`.
+
 ## Keys for a page
 
 <Demo
@@ -168,8 +183,11 @@ finger drags one thing across all of them, such as a lens.
 second part is what `Shortcuts` alone misses: a page that has just opened has focused nothing, and its
 keys do nothing.
 
-It steps aside for text. While a field has the focus every key goes on to the field. A key whose action is
-disabled goes on as well.
+A text field keeps the keys it types and edits with: letters, Return, Delete, Escape, the arrows, and
+shortcuts such as Command-A and Command-Z (Control outside of Apple's platforms). The page still answers the
+others while somebody types, so Command-K opens your palette from the search field and F5 reloads. For a
+command that would take people away from what they are typing, set `answersInText` to false: the field then
+keeps every key. A key whose action is disabled goes on as well.
 
 `InputCommands` is for one part of the page. Its keys work while the focus is inside that part and are
 silent otherwise. An action you leave in but disable stops the key here, as in Flutter, so leave out what
@@ -188,10 +206,43 @@ InputCommands(
 )
 ```
 
+Where several parts of a page bind the same key, the one nearest to the focus answers: in a split view, the bar
+of the column people are in. A part that is hidden answers nothing.
+
+### One shortcut everywhere
+
+A shortcut is bound in one place and written in two or three: the menu, the tooltip, a list of commands. And
+it is Command on a Mac and Control elsewhere. `KeyShortcut` is one constant for all of it:
+
+```dart
+const palette = KeyShortcut(LogicalKeyboardKey.keyK, command: true);
+
+Widget page(BuildContext context) => ScopeCommands(
+  shortcuts: const {palette: OpenPaletteIntent()},
+  actions: {
+    OpenPaletteIntent: CallbackAction<OpenPaletteIntent>(
+      onInvoke: (_) => openPalette(context),
+    ),
+  },
+  child: GlassTooltip(
+    message: 'Commands',
+    shortcut: Text(palette.label),
+    child: paletteButton,
+  ),
+);
+```
+
+`command` asks for Command on iOS and macOS and for Control on every other system. `label` is how the platform
+writes the keys: ⇧⌘K, or Ctrl+Shift+K. It is a `ShortcutActivator`, so it goes into Flutter's `Shortcuts` as
+well. A [menu item](/widgets/menu/#give-an-item-keys) and a
+[bar button](/widgets/bar-items/#say-its-name-and-its-keys) take one and answer it themselves.
+
+<Params of="KeyShortcut" />
+
 ## States without zones
 
-A control with one target keeps its states with the `ControlStates` mixin. It makes a
-`WidgetStatesController` unless the widget was given one, and disposes only its own:
+A control with one target keeps its states with the `ControlStates` mixin. It has a
+`WidgetStatesController` of its own and keeps it in step with the one the widget was given, if any:
 
 ```dart
 class _FanButtonState extends State<FanButton> with ControlStates<FanButton> {
@@ -215,6 +266,10 @@ class _FanButtonState extends State<FanButton> with ControlStates<FanButton> {
 
 Pass `ControlStates.widgetStates` to the region, which writes them, and build the look inside
 `ControlStates.withStates`, which reads them. Only the look is rebuilt.
+
+A region that leaves the tree under a finger takes its press off the controller. A control whose parts
+are zones, and that writes their states into controllers its app gave it, does the same as it goes
+with `ControlStates.release`.
 
 ## All names
 

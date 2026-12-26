@@ -66,6 +66,44 @@ List<MotionScrollPhase> _hear(MotionScroll scroll, {List<double?>? targets}) {
 }
 
 void main() {
+  // A frame's stamp and a touch's count from other moments: under a test the
+  // one from 1970 and the other from zero, on an iPhone they are apart by the
+  // time it slept.
+  testWidgets('what a tap started goes on as a list is laid out in the frame '
+      'after it', (tester) async {
+    final scroll = MotionScroll();
+    final shown = ValueNotifier(false);
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: InputRegion(
+          interactions: [TapInteraction(onTap: (_) => shown.value = true)],
+          child: ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (context, shown, _) => shown
+                ? MotionPosed(
+                    pose: const MotionPose(offset: Offset(100, 0)),
+                    from: MotionPose.identity,
+                    child: _list(scroll),
+                  )
+                : const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.tapAt(const Offset(200, 200));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(scroll.metrics, isNotNull);
+    expect(
+      tester.getTopLeft(find.byType(ListView)).dx,
+      inExclusiveRange(0, 50),
+    );
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a drag reads as dragging, its fling as decelerating, then '
       'idle, and a selection hears each frame', (tester) async {
     final scroll = MotionScroll();
@@ -442,4 +480,54 @@ void main() {
       ]);
     });
   }
+
+  testWidgets('a scroll view of one box counts as a list does, whichever way '
+      'it scrolls', (tester) async {
+    for (final direction in AxisDirection.values) {
+      final axis = axisDirectionToAxis(direction);
+      final reverse = axisDirectionIsReversed(direction);
+      for (final list in [true, false]) {
+        final controller = ScrollController();
+        final content = SizedBox(
+          key: const Key('content'),
+          width: axis == Axis.horizontal ? 900 : 100,
+          height: axis == Axis.vertical ? 1000 : 100,
+        );
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: list
+                ? ListView(
+                    key: UniqueKey(),
+                    controller: controller,
+                    scrollDirection: axis,
+                    reverse: reverse,
+                    children: [content],
+                  )
+                : SingleChildScrollView(
+                    key: UniqueKey(),
+                    controller: controller,
+                    scrollDirection: axis,
+                    reverse: reverse,
+                    child: content,
+                  ),
+          ),
+        );
+        final node = tester.renderObject(find.byKey(const Key('content')));
+        final sign = reverse ? -1.0 : 1.0;
+        for (final pixels in [0.0, 70.0, 40.0]) {
+          controller.jumpTo(pixels);
+          await tester.pump();
+          expect(
+            scrollOffsetOf(node),
+            axis == Axis.vertical
+                ? Offset(0, sign * pixels)
+                : Offset(sign * pixels, 0),
+            reason: '$direction, ${list ? 'a list' : 'a box'}',
+          );
+        }
+        controller.dispose();
+      }
+    }
+  });
 }

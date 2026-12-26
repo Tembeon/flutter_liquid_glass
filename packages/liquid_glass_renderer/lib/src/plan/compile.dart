@@ -4,9 +4,11 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -100,6 +102,7 @@ enum _Apart {
   glowsFull,
   costsMore,
   outOfStep,
+  besideTexture,
 }
 
 // Why [site], over content that leaves its read [limit] for the reason
@@ -199,6 +202,8 @@ String _note(
     _Apart.costsMore =>
       'costs more together: ${_mergeDelta(read!, site, basis).round()} px',
     _Apart.outOfStep => 'one stands while the other changes',
+    _Apart.besideTexture =>
+      'other glass holds it from its image, a texture has none',
   };
   return '${site.id}: $text';
 }
@@ -222,11 +227,22 @@ String _note(
   final reads = <GlassRead>[];
   final fates = <SiteFate>[];
   final edits = PlanLedgerEdits();
-  _decideFates(scene, basis, frame, reads, fates, told);
-  for (final read in reads) {
-    read.geometryKind = geometryKindOf(read.glass);
+  void decide({Set<SiteFacts> apart = const {}}) {
+    _decideFates(scene, basis, frame, reads, fates, told, apart: apart);
+    for (final read in reads) {
+      read.geometryKind = geometryKindOf(read.glass);
+    }
+    _resolveLayouts(scene, ledger, basis, reads);
   }
-  _resolveLayouts(scene, ledger, basis, reads);
+
+  decide();
+  final apart = _keptFromImages(reads);
+  if (apart.isNotEmpty) {
+    reads.clear();
+    fates.clear();
+    notes.clear();
+    decide(apart: apart);
+  }
   final dueAt = _chooseSources(scene, ledger, basis, frame, reads, edits);
   final issued = _keepBudget(scene, ledger, basis, frame, reads, edits, told);
   _settleNested(scene, ledger, frame, reads, edits);
@@ -248,14 +264,16 @@ String _note(
 }
 
 // Whether the glass of [read] cuts its filter's quad to itself: glass far
-// apart leaves more of the quad dead than the policy lets it. A band's read
-// draws its whole quad.
+// apart, or shapes far apart in one layer, leave more of the quad dead than
+// the policy lets them. A band's read draws its whole quad.
 bool _clipsToGlass(GlassRead read, PlanPolicy policy) {
-  if (read.members.length < 2 || read.lead.isBand) return false;
+  if (!read.hasGaps || read.lead.isBand) return false;
   double area(Rect rect) => rect.width * rect.height;
   var glass = 0.0;
   for (final member in read.members) {
-    glass += area(member.ask.drawn);
+    for (final part in member.ask.painted) {
+      glass += area(part);
+    }
   }
   return area(read.drawn) > glass * policy.clipDeadRatio;
 }
@@ -464,6 +482,7 @@ _Standing _standingOf(
     touched: true,
     stale: <Rect>[],
   );
+  if (memo?.lacked ?? false) return other;
   final step = read.lead.movedBy;
   final changes = scene.dirty.under(read.stop, read.footprint);
   final image = memo?.boughtAt != null;
@@ -601,8 +620,9 @@ void _decideFates(
   int frame,
   List<GlassRead> reads,
   List<SiteFate> fates,
-  List<String>? notes,
-) {
+  List<String>? notes, {
+  required Set<SiteFacts> apart,
+}) {
   final view = ViewPixels(basis.devicePixelRatio);
   final sites = scene.sites;
   for (var at = 0; at < sites.length; at++) {
@@ -632,7 +652,11 @@ void _decideFates(
           notes?.add('${site.id}: overlaps');
           break;
         }
-        final why = _apart(read, site, limit, basis, frame);
+        final why =
+            _apart(read, site, limit, basis, frame) ??
+            (_joinsTexture(read, site, limit, apart)
+                ? _Apart.besideTexture
+                : null);
         if (why == null) {
           joined = read;
           break;
@@ -698,20 +722,16 @@ void _resolveLayouts(
       // 44 pt shapes tinted apart that blur by 6 pt, over the rows where the
       // hard scroll edge narrows at dpr 3, differ from a copy that holds the
       // band by at most 16 channel levels, 2.9 on average (host). A band
-      // that fills stays in: its fill is wider than any glass blurs. NEAR:
+      // that fills stays in: its fill is wider than any glass blurs. So does
+      // one that colors what it frosts, or shows in part. NEAR:
       // where the band's levels, under its part of the glass's copy, reach
       // too far past that copy for Impeller to draw them whole
       // (CornerPlace.levels), as under clear glass that does not join a
       // band covering its copy, the glass shows the band blurred but not
       // filled: 11.3 levels from the backdrop read on average under a 44 pt
       // clear button over a soft edge, 1.9 with no fill (host).
-      final need = below.lead.ask.look.need;
-      final bandFrost = _bandFrost(need);
-      if (below.lead.isBand &&
-          below.members.length == 1 &&
-          (need.levels?.bandFill ?? 0) <= 0 &&
-          read.leadShaderBlur > 0 &&
-          bandFrost <= read.leadShaderBlur) {
+      final bandFrost = _bandFrost(below);
+      if (bandFrost != null && bandFrost <= read.leadShaderBlur) {
         read.frostLeftOut = math.max(read.frostLeftOut, bandFrost);
         continue;
       }
@@ -812,11 +832,19 @@ Rect _edgeOf(
       : bounds;
 }
 
-// The most a band whose copy has [need] blurs by, in logical pixels: the
-// whole of its frost, where its mask keeps all of it.
-double _bandFrost(CopyNeed need) => switch (need) {
-  LevelNeed(:final levels) => levels.most,
-  _ => need.shaderFrost,
+// The most the band [read] shows alone blurs by, in logical pixels: the whole
+// of its frost, where its mask keeps all of it. Null where [read] is no band,
+// or its band does more than frost.
+double? _bandFrost(GlassRead read) => switch (read.lead.ask) {
+  SiteAsk(
+    role: BandSiteRole(look: BandLook(:final band)),
+    look: FilterLook(need: LevelNeed(:final levels)),
+  )
+      when read.members.length == 1 &&
+          !band.fill.fills &&
+          band.colorMatrix == null =>
+    levels.most,
+  _ => null,
 };
 
 // Decides each copy's source (scene, held or new image) and its memo.
@@ -834,15 +862,13 @@ int _chooseSources(
   // glass over 13 pt stripes stood up to 148 levels off (69 under 44 pt
   // rows) while the glass read the scene. Nor does any copy hide a fill,
   // which glass mixes in from all its copy holds: from a cut of it, a menu
-  // under a slider's lens stood 50 levels off (nested_fill_test). Glass a copy
-  // holds so reads an image, bought every frame it changes.
+  // under a slider's lens stood 50 levels off (nested_fill_test), and where
+  // the copy has no room for its levels, clear glass under clear glass 79
+  // (nested_level_bound_test). Glass a copy holds so reads an image, bought
+  // every frame it changes.
   final fromImage = Set<GlassRead>.identity();
   for (final read in reads) {
-    fromImage.addAll(
-      read.lead.ask.pointwise
-          ? read.nested
-          : read.nested.where((inner) => _cutsFill(read, inner)),
-    );
+    fromImage.addAll(read.nested.where((inner) => _holdsImageOf(read, inner)));
   }
   var dueAt = _never;
   final groupOf = Map<GlassRead, List<GlassRead>>.identity();
@@ -1020,15 +1046,56 @@ ReadLayout _laidIn(
   rode: rode,
 );
 
-// Whether the copy of [read] holds only part of the copy the glass of [inner]
-// mixes a fill in from.
-bool _cutsFill(GlassRead read, GlassRead inner) =>
-    read.source is! BackdropRead &&
-    (inner.layout.levels?.fills ?? false) &&
-    !encloses(
-      CornerPlace.inFrame(read.layout).heldInFrame,
-      inner.layout.copyBounds,
-    );
+// Whether a copy of [read] draws the glass of [inner], which it holds, from
+// that glass's image ([_chooseSources]).
+bool _holdsImageOf(GlassRead read, GlassRead inner) =>
+    read.lead.ask.pointwise || _cutsFill(read, inner);
+
+// The glass in [reads] that a copy holding it draws from its image, but that
+// has none, as it shares its read with glass over a texture: it reads apart
+// from that glass. Two pills under round glass showed no fill in it while they
+// shared a read with a bar over a video, up to 89 levels off
+// (fill_beside_texture_test).
+Set<SiteFacts> _keptFromImages(List<GlassRead> reads) {
+  final kept = Set<SiteFacts>.identity();
+  for (final read in reads) {
+    for (final inner in read.nested) {
+      if (!inner.partsFromTexture || !_holdsImageOf(read, inner)) continue;
+      final own = inner.members.where(
+        (member) => !inner.overTexture.contains(member),
+      );
+      if (own.any((held) => read.members.any((m) => _liesUnder(held, m)))) {
+        kept.addAll(own);
+      }
+    }
+  }
+  return kept;
+}
+
+// Whether [read] and [site] would share with glass over a texture what is to
+// stay [apart] from it ([_keptFromImages]).
+bool _joinsTexture(
+  GlassRead read,
+  SiteFacts site,
+  ReadLimit limit,
+  Set<SiteFacts> apart,
+) =>
+    apart.isNotEmpty &&
+    (apart.contains(site)
+        ? read.overTexture.isNotEmpty
+        : limit == ReadLimit.sceneOnly && read.members.any(apart.contains));
+
+// Whether the glass of [inner], drawn again in the copy of [read], loses the
+// fill it mixes in from its own copy, or some of it: the copy holds part of
+// that copy, or has no room for its levels ([CornerPlace.losesFill]), whose
+// rows it cuts at its own end.
+bool _cutsFill(GlassRead read, GlassRead inner) {
+  if (read.source is BackdropRead) return false;
+  if (!(inner.layout.levels?.fills ?? false)) return false;
+  final outer = CornerPlace.inFrame(read.layout);
+  return !encloses(outer.heldInFrame, inner.layout.copyBounds) ||
+      (CornerPlace.nestedIn(inner.layout, outer)?.losesFill ?? false);
+}
 
 // What [read] shows of its copy, on the screen: a read whose filter maps each
 // pixel under it to the pixel it draws ([SiteAsk.pointwise]) shows nothing
@@ -1529,18 +1596,23 @@ int _hiddenBelow(List<GlassRead> reads, int at, PlanGround? ground) {
 
 // Whether [below]'s glass lies under [read]'s rather than beside it: glass
 // beside it stays out of what it reads, NEAR: it does not show a neighbour in
-// what it reads at its rim. Glass draws nothing past its clip.
+// what it reads at its rim. A filter that draws what lies elsewhere
+// ([SiteAsk.displaces]) holds all the glass in what it reads: a text loupe
+// stands over its field, and showed the line without the field's glass. Glass
+// draws nothing past its clip.
 bool _under(GlassRead below, GlassRead read) => below.members.any(
   (held) => read.members.any((member) => _liesUnder(held, member)),
 );
 
-bool _liesUnder(SiteFacts held, SiteFacts member) => held.ask.paintsWhere(
-  member.ask,
-  clip: switch ((held.clip, member.clip)) {
-    (final a?, final b?) => a.intersect(b),
-    (final a, final b) => a ?? b,
-  },
-);
+bool _liesUnder(SiteFacts held, SiteFacts member) => member.ask.displaces
+    ? held.ask.paintsInReadsOf(member.ask, clip: held.clip)
+    : held.ask.paintsWhere(
+        member.ask,
+        clip: switch ((held.clip, member.clip)) {
+          (final a?, final b?) => a.intersect(b),
+          (final a, final b) => a ?? b,
+        },
+      );
 
 // An image draws each read it holds as that read shows in the frame it is
 // drawn ([ReadMemo.nested]): one held over a read that reads otherwise now,

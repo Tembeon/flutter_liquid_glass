@@ -36,23 +36,25 @@ class _NotesPageState() extends State<NotesPage> {
     navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
           semanticLabel: 'Filter',
           onPressed: () {},
         ),
         GlassBarItem.search(controller: _search),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'New note',
           onPressed: () {},
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListenableBuilder(
-        listenable: _search,
-        builder: (context, _) => ListView(
+    child: ListenableBuilder(
+      listenable: _search,
+      builder: (context, _) => SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
           children: [
             for (final (title, note) in _notes)
               if (title.toLowerCase().contains(_search.text.toLowerCase()))

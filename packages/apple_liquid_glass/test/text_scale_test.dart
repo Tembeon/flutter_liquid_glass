@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/roboto.dart';
 import 'support/windows.dart';
 
 final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
@@ -85,7 +88,7 @@ Widget _footnotes({GlassListStyle? listStyle}) => Column(
           GlassSegment(value: 'a', label: Text('One')),
           GlassSegment(value: 'b', label: Text('Two')),
         ],
-        groupValue: 'a',
+        value: 'a',
         onChanged: (_) {},
       ),
     ),
@@ -211,8 +214,8 @@ void main() {
         title: const Text('Title'),
         message: const Text('Message'),
         actions: [
-          GlassAlertAction(onPressed: () {}, child: const Text('Ok')),
-          GlassAlertAction(onPressed: () {}, child: const Text('No')),
+          GlassAlertCommand(onPressed: () {}, child: const Text('Ok')),
+          GlassAlertCommand(onPressed: () {}, child: const Text('No')),
         ],
       ),
     );
@@ -319,7 +322,7 @@ void main() {
                     GlassSegment(value: 'a', label: Text('One')),
                     GlassSegment(value: 'b', label: Text('Two')),
                   ],
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
               ),
@@ -411,6 +414,433 @@ void main() {
     }
   }, variant: _ios);
 
+  testWidgets("a tab bar's accessory holds its text at every text size", (
+    tester,
+  ) async {
+    for (final scale in [1.0, 21 / 17, 53 / 17]) {
+      _phone(tester, textScale: scale);
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassTabBar(
+              destinations: const [
+                GlassTabDestination(
+                  id: 'a',
+                  icon: SizedBox.square(dimension: 20),
+                  label: Text('One'),
+                ),
+                GlassTabDestination(
+                  id: 'b',
+                  icon: SizedBox.square(dimension: 20),
+                  label: Text('Two'),
+                ),
+              ],
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              bottomAccessory: const Center(child: Text('Now playing')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final text = tester.renderObject<RenderParagraph>(
+        find.text('Now playing'),
+      );
+      // The accessory's glass is 48 tall and clips what is in it.
+      expect(
+        text.getMaxIntrinsicHeight(double.infinity),
+        lessThanOrEqualTo(48),
+        reason: 'at $scale',
+      );
+      expect(text.textScaler.scale(17), 17 * math.min(scale, 21 / 17));
+    }
+  });
+
+  testWidgets('text is measured as it draws, under Bold Text too', (
+    tester,
+  ) async {
+    await tester.runAsync(() => loadRoboto('Weighed', ['Regular', 'Bold']));
+    const text = 'Add to Reading List';
+    const style = TextStyle(fontFamily: 'Weighed', fontSize: 17);
+    final widths = <double>{};
+    for (final (bold, followsBoldText) in [
+      (false, true),
+      (true, true),
+      (true, false),
+    ]) {
+      late Size measured;
+      await tester.pumpWidget(
+        GlassTestScope(
+          traits: GlassTraitsOverrideData(boldText: bold),
+          child: Builder(
+            builder: (context) {
+              final scale = GlassTextScale.fixed(
+                context,
+                followsBoldText: followsBoldText,
+              );
+              measured = scale
+                  .measure(text, style, textDirection: TextDirection.ltr)
+                  .size;
+              return Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(
+                  child: scale.apply(Text(text, style: scale.resolve(style))),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      final drawn = tester.getSize(find.text(text));
+      expect(measured, drawn, reason: 'bold $bold, follows $followsBoldText');
+      widths.add(drawn.width);
+    }
+    expect(widths, hasLength(2));
+  }, variant: TargetPlatformVariant.all());
+
+  testWidgets("text is measured as it draws under the reader's own spacing, "
+      'the styles inside it too', (tester) async {
+    const style = TextStyle(fontSize: 17, height: 1.3);
+    const span = TextSpan(
+      text: 'Add to ',
+      children: [
+        TextSpan(
+          text: 'Reading List',
+          style: TextStyle(height: 2, letterSpacing: 1),
+        ),
+      ],
+    );
+    final sizes = <Size>{};
+    for (final reader in const [
+      MediaQueryData(),
+      MediaQueryData(lineHeightScaleFactorOverride: 3),
+      MediaQueryData(letterSpacingOverride: 4),
+      MediaQueryData(wordSpacingOverride: 9),
+    ]) {
+      late GlassTextMeasure measured;
+      double? line;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: reader,
+          child: GlassTestScope(
+            child: Builder(
+              builder: (context) {
+                final scale = GlassTextScale.fixed(context);
+                measured = scale.measureSpan(
+                  span,
+                  style,
+                  textDirection: TextDirection.ltr,
+                );
+                line = scale.readerLineHeight(style);
+                return Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Center(
+                    child: scale.apply(
+                      Text.rich(span, style: scale.resolve(style)),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      final drawn = tester.getSize(find.byType(RichText));
+      expect(measured.size, drawn, reason: '$reader');
+      expect(
+        line,
+        reader.lineHeightScaleFactorOverride == null ? isNull : drawn.height,
+      );
+      sizes.add(drawn);
+    }
+    expect(sizes, hasLength(4));
+  });
+
+  testWidgets('the rows of a menu, a text field and a sidebar hold their '
+      "lines at the reader's own line height", (tester) async {
+    final menu = GlassMenuController();
+    for (final height in [null, 3.0]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(
+            tester.view,
+          ).withLineHeight(height),
+          child: GlassTestScope(
+            child: WidgetsApp(
+              color: const Color(0xFFFFFFFF),
+              builder: (context, child) => Overlay.wrap(
+                child: Column(
+                  children: [
+                    GlassMenuAnchor(
+                      controller: menu,
+                      menuChildren: [
+                        GlassMenuItem(
+                          title: 'A title long enough to take two lines of it',
+                          subtitle: 'With a note',
+                          onPressed: () {},
+                        ),
+                        GlassMenuItem(title: 'Next', onPressed: () {}),
+                      ],
+                      builder: (context, _, _) => const Text('More'),
+                    ),
+                    const GlassTextField(
+                      style: GlassTextFieldStyle(
+                        borderStyle: GlassTextFieldBorderStyle.roundedRect,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 200,
+                      height: 260,
+                      child: GlassTabSidebar(
+                        destinations: const [
+                          GlassTabDestination(
+                            icon: SizedBox.square(dimension: 24),
+                            label: Text('Home'),
+                          ),
+                          GlassTabDestination(
+                            icon: SizedBox.square(dimension: 24),
+                            label: Text('Library'),
+                          ),
+                        ],
+                        selectedIndex: 0,
+                        onDestinationSelected: (_) {},
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: 'line height $height');
+      final field = tester.getRect(find.byType(GlassTextField));
+      final text = tester.getRect(find.byType(EditableText));
+      expect(field.height, greaterThan(text.height), reason: '$height');
+      final home = tester.renderObject<RenderParagraph>(find.text('Home'));
+      expect(
+        home.size.height,
+        home.getMaxIntrinsicHeight(home.size.width),
+        reason: '$height',
+      );
+      final note = tester.getRect(find.text('With a note'));
+      final next = tester.getRect(find.text('Next'));
+      expect(next.top, greaterThanOrEqualTo(note.bottom), reason: '$height');
+      menu.close();
+      await tester.settleMotion();
+    }
+  });
+
+  testWidgets("a control whose height no text grows draws its lines where they "
+      "stand at the reader's own line height too, none past its row", (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final wheel = DateTime(2026, 10, 14, 9, 41);
+    final controls = <String, Widget>{
+      'calendar': GlassDatePicker(value: wheel, onChanged: (_) {}),
+      'time wheels': GlassTimePicker(value: wheel, onChanged: (_) {}),
+      'count down': GlassCountDownPicker(
+        value: const Duration(hours: 2, minutes: 5),
+        onChanged: (_) {},
+      ),
+      'month and year': GlassMonthYearPicker(value: wheel, onChanged: (_) {}),
+      'picker': GlassPicker(
+        columns: [
+          GlassPickerColumn(
+            titles: const ['One', 'Two', 'Three'],
+            value: 1,
+            onChanged: (_) {},
+          ),
+        ],
+      ),
+      'segments': GlassSegmentedControl<int>(
+        segments: const [
+          GlassSegment(value: 0, label: Text('Day')),
+          GlassSegment(value: 1, label: Text('Week')),
+        ],
+        value: 0,
+        onChanged: (_) {},
+      ),
+      'badge': const GlassBadge.count(12),
+      'index': SizedBox(
+        height: 300,
+        child: GlassSectionIndex(
+          titles: const ['A', 'B', 'C'],
+          onSelected: (_) {},
+          child: CustomScrollView(
+            slivers: [
+              for (var i = 0; i < 3; i++)
+                const GlassSectionIndexTarget(
+                  sliver: SliverToBoxAdapter(child: SizedBox(height: 400)),
+                ),
+            ],
+          ),
+        ),
+      ),
+      'bar': SizedBox(
+        height: 300,
+        child: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Inbox'),
+            subtitle: const Text('Now'),
+            leading: [
+              GlassBarButton(label: const Text('Edit'), onPressed: () {}),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    };
+    Future<Map<String, List<Rect>>> glyphs(Widget control, double? line) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(tester.view).withLineHeight(line),
+          child: GlassTestScope(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Center(child: control),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final drawn = <String, List<Rect>>{};
+      for (final text in tester.renderObjectList<RenderParagraph>(
+        find.byType(RichText),
+      )) {
+        final label = text.text.toPlainText();
+        final boxes = text.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: label.length),
+        );
+        if (boxes.isEmpty) continue;
+        final box = boxes.first.toRect();
+        if (line != null) {
+          expect(
+            box.bottom,
+            lessThanOrEqualTo(text.size.height + 0.5),
+            reason: '"$label"',
+          );
+        }
+        (drawn[label] ??= []).add(
+          MatrixUtils.transformRect(text.getTransformTo(null), box),
+        );
+      }
+      return drawn;
+    }
+
+    for (final MapEntry(key: name, value: control) in controls.entries) {
+      final own = await glyphs(control, null);
+      final read = await glyphs(control, 3);
+      expect(own, isNotEmpty, reason: name);
+      expect(read.keys, own.keys, reason: name);
+      for (final label in own.keys) {
+        expect(read[label], hasLength(own[label]!.length));
+        for (final (i, rect) in own[label]!.indexed) {
+          expect(
+            read[label]![i].center.dy,
+            closeTo(rect.center.dy, 2.5),
+            reason: '$name, "$label"',
+          );
+        }
+      }
+    }
+  });
+
+  testWidgets(
+    "a search field's text stays on its line at the reader's own line "
+    'height',
+    (tester) async {
+      final baselines = <double>[];
+      final controller = TextEditingController(text: 'Words');
+      addTearDown(controller.dispose);
+      for (final height in [null, 3.0]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData.fromView(tester.view).withLineHeight(height),
+            child: GlassTestScope(
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Overlay.wrap(
+                  child: Center(
+                    child: GlassSearchField(controller: controller),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final text = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .renderEditable;
+        baselines.add(
+          text
+              .localToGlobal(
+                Offset(
+                  0,
+                  text.getDryBaseline(
+                    BoxConstraints.tight(text.size),
+                    TextBaseline.alphabetic,
+                  )!,
+                ),
+              )
+              .dy,
+        );
+      }
+      expect(baselines.last, closeTo(baselines.first, 0.1));
+    },
+  );
+
+  testWidgets("a menu's section header holds its line at the reader's own "
+      'line height, the rows after it below it', (tester) async {
+    final menu = GlassMenuController();
+    for (final height in [null, 3.0]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(tester.view).withLineHeight(height),
+          child: GlassTestScope(
+            child: WidgetsApp(
+              color: const Color(0xFFFFFFFF),
+              builder: (context, child) => Overlay.wrap(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: GlassMenuAnchor(
+                    controller: menu,
+                    menuChildren: [
+                      GlassMenuSection(
+                        title: 'Section',
+                        children: [
+                          GlassMenuItem(title: 'First', onPressed: () {}),
+                        ],
+                      ),
+                    ],
+                    builder: (context, _, _) => const Text('More'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      await tester.settleMotion();
+      final header = find.byType(GlassMenuSectionHeader);
+      final text = tester.getRect(
+        find.descendant(of: header, matching: find.byType(RichText)),
+      );
+      final first = tester.getRect(find.text('First'));
+      expect(text.bottom, lessThanOrEqualTo(tester.getRect(header).bottom));
+      expect(first.top, greaterThanOrEqualTo(text.bottom), reason: '$height');
+      menu.close();
+      await tester.settleMotion();
+    }
+  });
+
   group('weights set below a default style', () {
     TextStyle drawn(WidgetTester tester, String text) =>
         tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
@@ -453,4 +883,45 @@ void main() {
       expect(axis(style, 'opsz'), 22);
     }, variant: _ios);
   });
+
+  // Localizations.maybeLocaleOf, which the scale reads, is what a Text draws
+  // in on every Flutter up to 3.51. From 3.52 on a Text in an app that chose no
+  // locale draws in the platform's: this then fails, and the scale has to ask
+  // as `textLocaleOf` of the motion widgets does.
+  for (final (name, supported) in [
+    ('that chose no locale', null),
+    ('in Urdu', const [Locale('ur')]),
+  ]) {
+    testWidgets('a scale measures in the language a Text draws in, in an app '
+        '$name', (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('th', 'TH')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      late GlassTextScale scale;
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          supportedLocales: supported ?? const [Locale('en', 'US')],
+          locale: supported?.first,
+          builder: (context, _) {
+            scale = GlassTextScale.of(context);
+            return const Text('label');
+          },
+        ),
+      );
+      final drawn = tester
+          .renderObject<RenderParagraph>(find.byType(RichText))
+          .locale;
+      if (supported != null) expect(drawn, supported.single);
+      expect('$scale', contains('locale: $drawn,'));
+    });
+  }
+}
+
+extension on MediaQueryData {
+  // `copyWith` takes none of the reader's own spacing.
+  MediaQueryData withLineHeight(double? height) => MediaQueryData(
+    size: size,
+    devicePixelRatio: devicePixelRatio,
+    lineHeightScaleFactorOverride: height,
+  );
 }

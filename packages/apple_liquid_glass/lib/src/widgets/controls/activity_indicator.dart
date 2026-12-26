@@ -83,7 +83,7 @@ final class const GlassActivityIndicatorDetails({
 ///  * [GlassActivityIndicatorSpokes], the default look.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassActivityIndicatorStyle({
+final class const GlassActivityIndicatorStyle({
   /// The spokes' color; [GlassColors.secondaryLabel] by default.
   final Color? color,
 
@@ -256,7 +256,12 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
     final value = widget.currentValueLabel;
     if (label == null && value == null) return indicator;
     final secondary = GlassTheme.colorsOf(context).secondaryLabel;
-    Widget text(GlassTextRole role, Widget child) => GlassDefaultTextStyle(
+    Widget text(
+      GlassTextRole role,
+      Widget child, {
+      required Key key,
+    }) => GlassDefaultTextStyle(
+      key: key,
       role: role,
       style: TextStyle(color: secondary),
       textAlign: TextAlign.center,
@@ -268,11 +273,11 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
         indicator,
         if (label != null) ...[
           const SizedBox(height: _labelGap),
-          text(GlassTextRole.body, label),
+          text(GlassTextRole.body, label, key: const ValueKey('label')),
         ],
         if (value != null) ...[
           SizedBox(height: label == null ? _labelGap : _valueGap),
-          text(GlassTextRole.caption1, value),
+          text(GlassTextRole.caption1, value, key: const ValueKey('value')),
         ],
       ],
     );

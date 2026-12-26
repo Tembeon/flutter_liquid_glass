@@ -140,4 +140,11 @@ void main() {
       );
     }
   });
+
+  test('a popover squeezed to nothing has a field still', () {
+    for (final (width, height) in [(0.0, 0.0), (40.0, 0.0), (0.0, 40.0)]) {
+      final field = _down(width, height, width / 2).outline.field!;
+      expect(field.samples.every((sample) => sample.isFinite), isTrue);
+    }
+  });
 }

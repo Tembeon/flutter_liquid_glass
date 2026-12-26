@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Rect, Size, TextDirection, lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show EdgeInsetsDirectional;
@@ -548,7 +549,7 @@ final class const TabBarLayout._({
   ///
   /// A wide bar whose tabs' content does not fit [available] shares it as a
   /// hosting bar does, the widest tabs giving room back first: this
-  /// package's rule, UIKit's is not read.
+  /// package's rule, UIKit's was not measured.
   factory TabBarLayout.of(
     List<double> naturals, {
     required double available,
@@ -606,6 +607,9 @@ final class const TabBarLayout._({
           count * math.max(minimumItem, naturals.reduce(math.max));
       width = math.min(available, asked);
     }
+    if (width <= 2 * inset + (count - 1) * metrics.gap) {
+      return TabBarLayout._evenly(count, math.max(0, width));
+    }
     final room = width - 2 * inset;
     final even = (room - (count - 1) * (fills ? 2 : metrics.gap)) / count;
     final fitted = math.min(math.min(widest, room), even);
@@ -653,6 +657,19 @@ final class const TabBarLayout._({
       left += item + gap;
     }
     return TabBarLayout._(width: width, buttons: buttons);
+  }
+
+  // A bar with no room for its insets, as in a minimized window, gives each
+  // tab an even share of itself: laid out by them they would stand in reverse.
+  factory TabBarLayout._evenly(int count, double width) {
+    final share = width / count;
+    return TabBarLayout._(
+      width: width,
+      buttons: [
+        for (var i = 0; i < count; i++)
+          TabBarButtonSpan(center: (i + 0.5) * share, width: share),
+      ],
+    );
   }
 
   static TabBarLayout? _sizedToContent(
@@ -889,14 +906,8 @@ TabBarGroupGeometry tabBarGroupGeometry({
   final minSize = metrics.minimizedSize;
   final circle = metrics.circleSize;
 
-  Rect mirror(Rect rect) => textDirection == TextDirection.rtl
-      ? Rect.fromLTRB(
-          size.width - rect.right,
-          rect.top,
-          size.width - rect.left,
-          rect.bottom,
-        )
-      : rect;
+  Rect mirror(Rect rect) =>
+      textDirection == TextDirection.rtl ? mirroredIn(rect, size.width) : rect;
 
   final leading = Rect.fromLTWH(
     group.left + inset,

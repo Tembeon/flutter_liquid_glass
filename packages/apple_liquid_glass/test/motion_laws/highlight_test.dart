@@ -114,6 +114,28 @@ void main() {
       expect(motion.index, 2);
     });
 
+    test('a finger that crosses one segment after another leaves each on its '
+        'way back', () {
+      final m = SegmentHighlightMotion()
+        ..press(0, 1)
+        ..move(0.3, 2);
+      final first = m.opacity(1);
+      expect(first, lessThan(0.6));
+      m.move(0.32, 3);
+      expect(m.opacity(1), closeTo(first, 0.05));
+      final second = m.opacity(2);
+      m.release(0.34);
+      expect(m.opacity(1), closeTo(first, 0.1));
+      expect(m.opacity(2), closeTo(second, 0.05));
+      // Taken again before it is back.
+      m.press(0.36, 1);
+      expect(m.opacity(1), closeTo(first, 0.15));
+      m
+        ..release(0.4)
+        ..advance(1);
+      expect([for (var i = 0; i < 4; i++) m.opacity(i)], everyElement(1));
+    });
+
     test('a second release does not start the return again', () {
       final motion = SegmentHighlightMotion();
       motion.press(0, 1);

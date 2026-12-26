@@ -1,5 +1,6 @@
 ---
 title: Badge
+words: Badge, unread count, notification dot, red dot
 names: GlassBadge, GlassBadgeStyle
 ---
 
@@ -77,8 +78,22 @@ children: [
 A count of zero or less and an empty text draw nothing and take no room, so you never need an `if`
 around a badge.
 
-A badge appears, changes and leaves at once. To animate one that you place yourself, put it in one of
-the [transitions](motion/transitions).
+A badge appears, changes and leaves at once. To make it jump as its count changes, put a
+[`MotionReaction`](motion/transitions#answer-a-change-with-a-movement) around it, on a tab or a bar button too:
+
+```dart
+GlassTab(
+  id: 'alerts',
+  icon: const Icon(CupertinoIcons.bell),
+  label: const Text('Alerts'),
+  badge: MotionReaction(
+    trigger: alerts,
+    effect: const BounceSymbolEffect(),
+    child: GlassBadge.count(alerts),
+  ),
+  builder: (context) => const Inbox(),
+)
+```
 
 ## Put it on a tab or a bar button
 
@@ -88,7 +103,7 @@ Tabs and bar buttons take a badge as a parameter and place it at the corner of t
 GlassNavigationBar(
   title: const Text('Trips'),
   trailing: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.bell),
       semanticLabel: 'Alerts',
       badge: GlassBadge.count(alerts),
@@ -99,22 +114,13 @@ GlassNavigationBar(
 ```
 
 The parameters are `GlassTabDestination.badge`, which a `GlassTab` has as well, and
-`GlassBarButton.badge`. In a [tab sidebar](widgets/tab-scaffold) the badge stands at the end of
+`GlassBarItem(badge: ...)`. In a [tab sidebar](widgets/tab-scaffold) the badge stands at the end of
 the row. While the sidebar is folded to its rail, every badge there is a 10 point dot, so that it
 does not cover the icon.
 
-A screen reader hears the badge of a bar button and of a sidebar row after the label. It has to be
-the `GlassBadge` itself: any widget fits the parameter, but one wrapped around the badge hides it. A
-tab bar doesn't read its badges, so say the count in the tab's `semanticLabel`:
-
-```dart
-GlassTabDestination(
-  icon: const Icon(CupertinoIcons.chat_bubble_fill),
-  label: const Text('Chats'),
-  semanticLabel: unread == 0 ? null : 'Chats, $unread unread',
-  badge: GlassBadge.count(unread),
-)
-```
+A screen reader hears the badge after the label of its tab, button or sidebar row. It has to be the
+`GlassBadge` itself, or one in a `MotionReaction`, a `MotionPosed` or a `MotionTransition`: any widget fits the
+parameter, but another one around the badge hides it.
 
 ## Put it on a control of your own
 

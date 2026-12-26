@@ -56,9 +56,9 @@ class _LanternState() extends State<Lantern> {
   );
 }
 
-class const _LanternLight(final ValueListenable<GlassFrame> lens)
+class _LanternLight(final ValueListenable<GlassFrame> lens)
     extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

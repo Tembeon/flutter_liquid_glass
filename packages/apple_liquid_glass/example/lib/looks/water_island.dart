@@ -66,7 +66,11 @@ class _WaterIslandState() extends State<WaterIsland> {
     label: label,
     tint: tint,
     onPressed: onPressed,
-    child: Icon(icon, size: 22, color: const Color(0xFFFFFFFF)),
+    child: Icon(
+      icon,
+      size: 22,
+      color: inkOn(context, Glass.regular(tint: tint)),
+    ),
   );
 
   void _press() => setState(() {
@@ -111,6 +115,7 @@ class _WaterIslandState() extends State<WaterIsland> {
                 : 'Water the fern',
             size: 17,
             weight: FontWeight.w600,
+            glass: Glass.regular(tint: _running ? _water : null),
           ),
         ),
         if (_open) ...[

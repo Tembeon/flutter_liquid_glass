@@ -18,7 +18,7 @@ class const Studio({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassTabScaffold(
     // #docregion look
     layout: const GlassTabLayoutPolicy.desktop(
-      sidebarWidth: GlassWidthRange(minimum: 220, preferred: 260, maximum: 340),
+      sidebarWidth: GlassWidthRange(min: 220, preferred: 260, max: 340),
       railWidth: 76,
     ),
     // #enddocregion look

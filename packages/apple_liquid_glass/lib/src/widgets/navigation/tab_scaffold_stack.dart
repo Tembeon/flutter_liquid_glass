@@ -42,7 +42,12 @@ final class const GlassTab({
   /// The tab's title.
   required super.label,
 
-  /// Builds the tab's root page.
+  /// Builds the tab's root page, the first time the tab is selected and
+  /// again with each new widget the app gives the scaffold.
+  ///
+  /// A change of tab or the search does not build it again: a page that
+  /// shows either listens to the [GlassTabController] or reads
+  /// [GlassSearchController.of].
   required final WidgetBuilder builder,
 
   /// Builds what the detail column shows while nothing is pushed on the root,
@@ -96,6 +101,7 @@ final class const GlassTab({
   super.semanticLabel,
   super.atSidebarEnd,
   super.prominent,
+  super.drop,
 }) extends GlassTabDestination {
   /// Creates a tab called [id] showing [icon] and [label] whose root page
   /// [builder] builds.
@@ -131,7 +137,7 @@ final class const GlassTab({
 ///  * [GlassTabScaffold], which it controls.
 ///  * [GlassTabStack], a stack as a page on it sees it.
 ///  * [GlassTabLayoutState], what it keeps of the layout.
-class GlassTabController({String? initialTab}) extends ChangeNotifier {
+base class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// Creates a controller with the tab [initialTab] selected, or the
   /// scaffold's first enabled tab when it is null.
   this : _selectedTab = initialTab;
@@ -186,7 +192,7 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// preferred width ([GlassTabLayout.sidebarWidth]).
   ///
   /// The scaffold draws it within the layout's limits, leaving the content
-  /// [GlassTabLayout.minimumContentWidth]: a narrower window draws the
+  /// [GlassTabLayout.minContentWidth]: a narrower window draws the
   /// sidebar narrower and keeps this width. A drag of the sidebar's edge
   /// writes here when the hand lets go, its arrow keys at once, and a
   /// double tap on it sets it back to null.
@@ -204,7 +210,7 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   ///
   /// A drag of the sidebar's edge past its minimum folds it into the rail,
   /// and past the rail hides it; a drag back out of the rail unfolds it,
-  /// as do the arrow keys on its edge. The bar's sidebar button shows the
+  /// as do the arrow keys on its edge. The sidebar's button shows the
   /// sidebar in the form chosen last, and a double tap on the edge sets
   /// this back to false.
   bool get sidebarRail => _sidebarRail;
@@ -307,7 +313,8 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
     assert(
       pages.map((page) => page.key).nonNulls.toSet().length ==
           pages.where((page) => page.key != null).length,
-      "the keys of one tab's pages differ",
+      "Two pages of the tab '$tab' have one key: give each a key that "
+      'names what it shows.',
     );
     if (pages.isEmpty) {
       _stacks.remove(tab);
@@ -401,11 +408,24 @@ final class const GlassTabStack._(
 ) {
   /// The stack the page at [context] stands on.
   ///
-  /// It is an error to call this outside a tab of a [GlassTabScaffold].
+  /// It is an error to call this outside a tab of a [GlassTabScaffold], as on
+  /// the page of its search ([GlassTabScaffold.searchBuilder]).
   static GlassTabStack of(BuildContext context) {
     final stack = maybeOf(context);
-    assert(stack != null, 'No GlassTabScaffold tab above this context.');
-    return stack!;
+    if (stack == null) {
+      throw debugNoneAbove(
+        context,
+        caller: 'GlassTabStack.of',
+        needs: 'tab of a GlassTabScaffold',
+        hint:
+            'Give it the context of a widget on a page of a tab. A sheet or an '
+            'alert stands over the tabs, not in one: take the stack before '
+            "showing it. The page of the scaffold's search stands in no tab "
+            'either: from there, and in an app without tabs, push with '
+            'Navigator.push(context, GlassPageRoute(builder: ...)).',
+      );
+    }
+    return stack;
   }
 
   /// The stack the page at [context] stands on, or null outside a tab of a
@@ -435,8 +455,9 @@ final class const GlassTabStack._(
     if (depth > 0) _scaffold._popTo(tab, depth - 1);
   }
 
-  /// Takes every page off the stack, down to the root page.
-  void popToRoot() => _scaffold._popTo(tab, 0);
+  /// Takes every page off the stack, down to the root page, and every route
+  /// pushed with `Navigator.push`.
+  void popToRoot() => _scaffold._popToRoot(tab);
 
   @override
   bool operator ==(Object other) =>

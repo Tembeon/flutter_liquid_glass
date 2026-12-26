@@ -9,7 +9,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 <Demo
   id="floating_tab_bar/basic"
-  alt="Swipes turn full-screen photos of four places and the lens of the tab bar follows. A tap on the first tab runs back to the first place."
+  alt="Swipes turn full-screen photos of places and the lens of the tab bar follows. A tap on the first tab runs back to the first place."
 />
 
 ## Use it
@@ -48,8 +48,9 @@ scroll its last row above the bar. In a `CustomScrollView`, wrap the slivers in 
 
 Wrap the scroll view of each page in a `GlassContentScroll`. The bar then knows what scrolls under
 it: `GlassTabBar.minimizeBehavior` works, a tap on the status bar of an iPhone opens a minimized bar,
-and the content fades toward the bottom edge under the bar. It fades into `backgroundColor`, the
-system background unless you give the color your pages have. Nothing else is painted in that color.
+and the content fades under the status bar. It fades into `backgroundColor`, the theme's background
+unless you give the color your pages have. Nothing else is painted in that color. Under the tab bar
+nothing fades until you ask for it with [`edgeEffects`](/widgets/scroll-edge/).
 
 The bar follows one page at a time: the one shown last, as its `TickerMode` tells. The pages of a
 `PageView` need nothing, unless you keep them alive. Then wrap each in a `TickerMode` as well, or the
@@ -80,7 +81,7 @@ GlassFloatingTabBar.custom(
 )
 ```
 
-The pages get the same room, edge fade and `hidesTabBar` as with a stock bar. The bar stands where a
+The pages get the same room and `hidesTabBar` as with a stock bar. The bar stands where a
 tab bar would, 21 points above the bottom on a phone. Give `metrics` to change the insets.
 
 Three things a stock bar does by itself are yours to add:

@@ -1277,6 +1277,42 @@ extension type View._(jni$_.JObject _$this)
 }
 
 extension View$$Methods on View {
+  static final _id_findViewById = View._class.instanceMethodId(
+    r'findViewById',
+    r'(I)Landroid/view/View;',
+  );
+
+  static final _findViewById =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32,)>,
+              )
+            >
+          >('globalEnv_CallObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.int,
+            )
+          >();
+
+  /// from: `public final T findViewById(int i)`
+  /// The returned object must be released after use, by calling the [release] method.
+  $T? findViewById<$T extends jni$_.JObject?>(
+    core$_.int i,
+  ) {
+    final _$$selfRef = reference;
+    return _findViewById(
+      _$$selfRef.nonNullPointer,
+      _id_findViewById.pointer,
+      i,
+    ).object<$T?>();
+  }
+
   static final _id_get$layoutParams = View._class.instanceMethodId(
     r'getLayoutParams',
     r'()Landroid/view/ViewGroup$LayoutParams;',
@@ -1352,6 +1388,35 @@ extension View$$Methods on View {
       i2,
       i3,
     ).check();
+  }
+
+  static final _id_set$id = View._class.instanceMethodId(
+    r'setId',
+    r'(I)V',
+  );
+
+  static final _set$id =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32,)>,
+              )
+            >
+          >('globalEnv_CallVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.int,
+            )
+          >();
+
+  /// from: `public void setId(int i)`
+  set id(core$_.int i) {
+    final _$$selfRef = reference;
+    _set$id(_$$selfRef.nonNullPointer, _id_set$id.pointer, i).check();
   }
 
   static final _id_set$importantForAccessibility = View._class.instanceMethodId(
@@ -1576,121 +1641,6 @@ extension type ViewGroup$LayoutParams._(jni$_.JObject _$this)
   /// The type which includes information such as the signature of this class.
   static const jni$_.JType<ViewGroup$LayoutParams> type =
       $ViewGroup$LayoutParams$Type$();
-  static final _id_new$ = _class.constructorId(
-    r'(Landroid/content/Context;Landroid/util/AttributeSet;)V',
-  );
-
-  static final _new$ =
-      jni$_.ProtectedJniExtensions.lookup<
-            jni$_.NativeFunction<
-              jni$_.JniResult Function(
-                jni$_.Pointer<jni$_.Void>,
-                jni$_.JMethodIDPtr,
-                jni$_.VarArgs<
-                  (jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)
-                >,
-              )
-            >
-          >('globalEnv_NewObject')
-          .asFunction<
-            jni$_.JniResult Function(
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.JMethodIDPtr,
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.Pointer<jni$_.Void>,
-            )
-          >();
-
-  /// from: `public void <init>(android.content.Context context, android.util.AttributeSet attributeSet)`
-  /// The returned object must be released after use, by calling the [release] method.
-  factory ViewGroup$LayoutParams(
-    Context? context,
-    AttributeSet? attributeSet,
-  ) {
-    final _$$classRef = _class.reference;
-    final _$context = context?.reference ?? jni$_.jNullReference;
-    final _$attributeSet = attributeSet?.reference ?? jni$_.jNullReference;
-    return _new$(
-      _$$classRef.pointer,
-      _id_new$.pointer,
-      _$context.pointer,
-      _$attributeSet.pointer,
-    ).object<ViewGroup$LayoutParams>();
-  }
-
-  static final _id_new$1 = _class.constructorId(
-    r'(Landroid/view/ViewGroup$LayoutParams;)V',
-  );
-
-  static final _new$1 =
-      jni$_.ProtectedJniExtensions.lookup<
-            jni$_.NativeFunction<
-              jni$_.JniResult Function(
-                jni$_.Pointer<jni$_.Void>,
-                jni$_.JMethodIDPtr,
-                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
-              )
-            >
-          >('globalEnv_NewObject')
-          .asFunction<
-            jni$_.JniResult Function(
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.JMethodIDPtr,
-              jni$_.Pointer<jni$_.Void>,
-            )
-          >();
-
-  /// from: `public void <init>(android.view.ViewGroup$LayoutParams layoutParams)`
-  /// The returned object must be released after use, by calling the [release] method.
-  factory ViewGroup$LayoutParams.new$1(
-    ViewGroup$LayoutParams? layoutParams,
-  ) {
-    final _$$classRef = _class.reference;
-    final _$layoutParams = layoutParams?.reference ?? jni$_.jNullReference;
-    return _new$1(
-      _$$classRef.pointer,
-      _id_new$1.pointer,
-      _$layoutParams.pointer,
-    ).object<ViewGroup$LayoutParams>();
-  }
-
-  static final _id_new$2 = _class.constructorId(
-    r'(II)V',
-  );
-
-  static final _new$2 =
-      jni$_.ProtectedJniExtensions.lookup<
-            jni$_.NativeFunction<
-              jni$_.JniResult Function(
-                jni$_.Pointer<jni$_.Void>,
-                jni$_.JMethodIDPtr,
-                jni$_.VarArgs<(jni$_.Int32, jni$_.Int32)>,
-              )
-            >
-          >('globalEnv_NewObject')
-          .asFunction<
-            jni$_.JniResult Function(
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.JMethodIDPtr,
-              core$_.int,
-              core$_.int,
-            )
-          >();
-
-  /// from: `public void <init>(int i, int i1)`
-  /// The returned object must be released after use, by calling the [release] method.
-  factory ViewGroup$LayoutParams.new$2(
-    core$_.int i,
-    core$_.int i1,
-  ) {
-    final _$$classRef = _class.reference;
-    return _new$2(
-      _$$classRef.pointer,
-      _id_new$2.pointer,
-      i,
-      i1,
-    ).object<ViewGroup$LayoutParams>();
-  }
 }
 
 extension ViewGroup$LayoutParams$$Methods on ViewGroup$LayoutParams {
@@ -1727,6 +1677,27 @@ final class $ViewGroup$LayoutParams$Type$
   @jni$_.internal
   @core$_.override
   String get signature => r'Landroid/view/ViewGroup$LayoutParams;';
+}
+
+/// from: `android.view.ViewGroup$MarginLayoutParams`
+///
+/// WARNING: ViewGroup$MarginLayoutParams is a stub. To generate bindings for this class, include
+/// android.view.ViewGroup$MarginLayoutParams in your config's classes list.
+///
+extension type ViewGroup$MarginLayoutParams._(jni$_.JObject _$this)
+    implements ViewGroup$LayoutParams {
+  static const jni$_.JType<ViewGroup$MarginLayoutParams> type =
+      $ViewGroup$MarginLayoutParams$Type$();
+}
+
+final class $ViewGroup$MarginLayoutParams$Type$
+    extends jni$_.JType<ViewGroup$MarginLayoutParams> {
+  @jni$_.internal
+  const $ViewGroup$MarginLayoutParams$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Landroid/view/ViewGroup$MarginLayoutParams;';
 }
 
 /// from: `android.view.ViewGroup`
@@ -2059,6 +2030,297 @@ final class $ViewGroup$Type$ extends jni$_.JType<ViewGroup> {
   @jni$_.internal
   @core$_.override
   String get signature => r'Landroid/view/ViewGroup;';
+}
+
+/// from: `android.widget.FrameLayout$LayoutParams`
+extension type FrameLayout$LayoutParams._(jni$_.JObject _$this)
+    implements ViewGroup$MarginLayoutParams {
+  static final _class = jni$_.JClass.forName(
+    r'android/widget/FrameLayout$LayoutParams',
+  );
+
+  /// The type which includes information such as the signature of this class.
+  static const jni$_.JType<FrameLayout$LayoutParams> type =
+      $FrameLayout$LayoutParams$Type$();
+  static final _id_new$ = _class.constructorId(
+    r'(Landroid/content/Context;Landroid/util/AttributeSet;)V',
+  );
+
+  static final _new$ =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<
+                  (jni$_.Pointer<jni$_.Void>, jni$_.Pointer<jni$_.Void>)
+                >,
+              )
+            >
+          >('globalEnv_NewObject')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public void <init>(android.content.Context context, android.util.AttributeSet attributeSet)`
+  /// The returned object must be released after use, by calling the [release] method.
+  factory FrameLayout$LayoutParams(
+    Context? context,
+    AttributeSet? attributeSet,
+  ) {
+    final _$$classRef = _class.reference;
+    final _$context = context?.reference ?? jni$_.jNullReference;
+    final _$attributeSet = attributeSet?.reference ?? jni$_.jNullReference;
+    return _new$(
+      _$$classRef.pointer,
+      _id_new$.pointer,
+      _$context.pointer,
+      _$attributeSet.pointer,
+    ).object<FrameLayout$LayoutParams>();
+  }
+
+  static final _id_new1 = _class.constructorId(
+    r'(Landroid/view/ViewGroup$LayoutParams;)V',
+  );
+
+  static final _new1 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_NewObject')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public void <init>(android.view.ViewGroup$LayoutParams layoutParams)`
+  /// The returned object must be released after use, by calling the [release] method.
+  factory FrameLayout$LayoutParams.new1(
+    ViewGroup$LayoutParams? layoutParams,
+  ) {
+    final _$$classRef = _class.reference;
+    final _$layoutParams = layoutParams?.reference ?? jni$_.jNullReference;
+    return _new1(
+      _$$classRef.pointer,
+      _id_new1.pointer,
+      _$layoutParams.pointer,
+    ).object<FrameLayout$LayoutParams>();
+  }
+
+  static final _id_new2 = _class.constructorId(
+    r'(Landroid/view/ViewGroup$MarginLayoutParams;)V',
+  );
+
+  static final _new2 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_NewObject')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public void <init>(android.view.ViewGroup$MarginLayoutParams marginLayoutParams)`
+  /// The returned object must be released after use, by calling the [release] method.
+  factory FrameLayout$LayoutParams.new2(
+    ViewGroup$MarginLayoutParams? marginLayoutParams,
+  ) {
+    final _$$classRef = _class.reference;
+    final _$marginLayoutParams =
+        marginLayoutParams?.reference ?? jni$_.jNullReference;
+    return _new2(
+      _$$classRef.pointer,
+      _id_new2.pointer,
+      _$marginLayoutParams.pointer,
+    ).object<FrameLayout$LayoutParams>();
+  }
+
+  static final _id_new$4 = _class.constructorId(
+    r'(Landroid/widget/FrameLayout$LayoutParams;)V',
+  );
+
+  static final _new$4 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_NewObject')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public void <init>(android.widget.FrameLayout$LayoutParams layoutParams)`
+  /// The returned object must be released after use, by calling the [release] method.
+  factory FrameLayout$LayoutParams.new$4(
+    FrameLayout$LayoutParams? layoutParams,
+  ) {
+    final _$$classRef = _class.reference;
+    final _$layoutParams = layoutParams?.reference ?? jni$_.jNullReference;
+    return _new$4(
+      _$$classRef.pointer,
+      _id_new$4.pointer,
+      _$layoutParams.pointer,
+    ).object<FrameLayout$LayoutParams>();
+  }
+
+  static final _id_new3 = _class.constructorId(
+    r'(II)V',
+  );
+
+  static final _new3 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32, jni$_.Int32)>,
+              )
+            >
+          >('globalEnv_NewObject')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.int,
+              core$_.int,
+            )
+          >();
+
+  /// from: `public void <init>(int i, int i1)`
+  /// The returned object must be released after use, by calling the [release] method.
+  factory FrameLayout$LayoutParams.new3(
+    core$_.int i,
+    core$_.int i1,
+  ) {
+    final _$$classRef = _class.reference;
+    return _new3(
+      _$$classRef.pointer,
+      _id_new3.pointer,
+      i,
+      i1,
+    ).object<FrameLayout$LayoutParams>();
+  }
+
+  static final _id_new$5 = _class.constructorId(
+    r'(III)V',
+  );
+
+  static final _new$5 =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Int32, jni$_.Int32, jni$_.Int32)>,
+              )
+            >
+          >('globalEnv_NewObject')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              core$_.int,
+              core$_.int,
+              core$_.int,
+            )
+          >();
+
+  /// from: `public void <init>(int i, int i1, int i2)`
+  /// The returned object must be released after use, by calling the [release] method.
+  factory FrameLayout$LayoutParams.new$5(
+    core$_.int i,
+    core$_.int i1,
+    core$_.int i2,
+  ) {
+    final _$$classRef = _class.reference;
+    return _new$5(
+      _$$classRef.pointer,
+      _id_new$5.pointer,
+      i,
+      i1,
+      i2,
+    ).object<FrameLayout$LayoutParams>();
+  }
+}
+
+final class $FrameLayout$LayoutParams$Type$
+    extends jni$_.JType<FrameLayout$LayoutParams> {
+  @jni$_.internal
+  const $FrameLayout$LayoutParams$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Landroid/widget/FrameLayout$LayoutParams;';
+}
+
+/// from: `android.widget.FrameLayout`
+extension type FrameLayout._(jni$_.JObject _$this) implements ViewGroup {
+  static final _class = jni$_.JClass.forName(r'android/widget/FrameLayout');
+
+  /// The type which includes information such as the signature of this class.
+  static const jni$_.JType<FrameLayout> type = $FrameLayout$Type$();
+}
+
+final class $FrameLayout$Type$ extends jni$_.JType<FrameLayout> {
+  @jni$_.internal
+  const $FrameLayout$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Landroid/widget/FrameLayout;';
+}
+
+/// from: `android.view.Gravity`
+extension type Gravity._(jni$_.JObject _$this) implements jni$_.JObject {
+  static final _class = jni$_.JClass.forName(r'android/view/Gravity');
+
+  /// The type which includes information such as the signature of this class.
+  static const jni$_.JType<Gravity> type = $Gravity$Type$();
+
+  /// from: `static public final int LEFT`
+  static const LEFT = 3;
+
+  /// from: `static public final int TOP`
+  static const TOP = 48;
+}
+
+final class $Gravity$Type$ extends jni$_.JType<Gravity> {
+  @jni$_.internal
+  const $Gravity$Type$();
+
+  @jni$_.internal
+  @core$_.override
+  String get signature => r'Landroid/view/Gravity;';
 }
 
 /// from: `android.app.Activity`

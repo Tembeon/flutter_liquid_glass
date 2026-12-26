@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -23,29 +22,6 @@ const _origin = Offset(52, 65);
 // one before it.
 const _spots = [Offset.zero, Offset(62, 0), Offset(124, 0), Offset(124, 62)];
 
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _size * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_size.width * _dpr).toInt(),
-      (_size.height * _dpr).toInt(),
-    );
-  }
-}
-
 class _Stripes() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -65,7 +41,7 @@ class _Stripes() extends CustomPainter {
   bool shouldRepaint(_Stripes oldDelegate) => false;
 }
 
-Widget _scene(_CapturingView view, int islands) => View(
+Widget _scene(CapturingView view, int islands) => View(
   view: view,
   child: Directionality(
     textDirection: TextDirection.ltr,
@@ -110,16 +86,19 @@ Widget _scene(_CapturingView view, int islands) => View(
   ),
 );
 
-Future<Uint8List> _frame(WidgetTester tester, _CapturingView view) async {
+// The part of the view the islands stand in: an image takes the time of its
+// pixels.
+const _part = Size(240, 190);
+
+Future<Uint8List> _frame(WidgetTester tester, CapturingView view) async {
   await tester.pump(glassPumpStep);
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  return data.buffer.asUint8List();
+  return (await view.pixels(topLeft: _part)).bytes;
 }
 
 // The most any channel of a pixel of the first island differs between [a]
 // and [b].
 int _firstIslandDiff(Uint8List a, Uint8List b) {
-  final width = (_size.width * _dpr).toInt();
+  final width = (_part.width * _dpr).toInt();
   final box = _origin & const Size.square(48);
   var most = 0;
   for (var y = (box.top * _dpr).toInt(); y < (box.bottom * _dpr).toInt(); y++) {
@@ -142,16 +121,15 @@ void main() {
   testWidgets('islands far from one that grows in or leaves stay still', (
     tester,
   ) async {
-    final view = _CapturingView(tester);
-    addTearDown(view.reset);
+    final view = CapturingView(tester, logicalSize: _size, pixelRatio: _dpr);
 
     // How far the first island moves in each frame after the container
     // changes to [islands], against the frame before, once it rests.
     Future<List<int>> change(int islands) async {
-      var before = await _frame(tester, view);
       for (var i = 0; i < 90; i++) {
-        before = await _frame(tester, view);
+        await pacedFrame(tester, glassPumpStep);
       }
+      final before = await _frame(tester, view);
       await tester.pumpWidget(_scene(view, islands), wrapWithView: false);
       return [
         for (var i = 0; i < 70; i++)

@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/liquid_morph_tuning.dart';
+import 'package:flutter/foundation.dart';
 
 /// How a tab scaffold's chrome on a regular width moves: the glass of the
 /// sidebar's button becoming the tab sidebar and back, and the side folding
@@ -37,14 +38,14 @@ final class TabSidebarMotion({
 
   /// How far the glass's place and width have gone from the button's to the
   /// sidebar's, 0 at the button and 1 at the sidebar.
-  MotionValue<double> get across => _across;
+  double get across => _across.valueAt(now);
 
   /// How far the glass's top and height have gone from the button's to the
   /// sidebar's, 0 at the button and 1 at the sidebar.
-  MotionValue<double> get down => _down;
+  double get down => _down.valueAt(now);
 
   /// The side's width.
-  MotionValue<double> get side => _side;
+  double get side => _side.valueAt(now);
 
   /// Moves the glass between the sidebar's button and the sidebar at time
   /// [t].
@@ -90,6 +91,19 @@ final class TabSidebarMotion({
   /// Puts the side's width at [to] at once at time [t]: under a hand while
   /// no fold runs, or a width the app gives.
   void jumpSide(double t, {required double to}) => _side.snap(t, to);
+}
+
+/// Package-internal members of [TabSidebarMotion].
+@internal
+extension TabSidebarMotionInternal on TabSidebarMotion {
+  /// What [TabSidebarMotion.across] is read from.
+  MotionValue<double> get acrossValue => _across;
+
+  /// What [TabSidebarMotion.down] is read from.
+  MotionValue<double> get downValue => _down;
+
+  /// What [TabSidebarMotion.side] is read from.
+  MotionValue<double> get sideValue => _side;
 }
 
 const Spring _fold = Spring.response(0.2, dampingRatio: 1);

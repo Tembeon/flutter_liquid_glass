@@ -2,7 +2,7 @@
 
 part of 'search_field.dart';
 
-mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
+base mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
   GlassSearchFieldStyle get _self => this as GlassSearchFieldStyle;
 
   @override
@@ -100,7 +100,7 @@ mixin _$GlassSearchFieldStyle on GlassStyle<GlassSearchFieldStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),

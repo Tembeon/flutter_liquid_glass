@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:ui' show SemanticsAction, SemanticsRole, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -181,15 +183,8 @@ double pageDim(WidgetTester tester) => tester
 /// The opacity of each of [pageDims], read from the transition that holds
 /// it, in the order the finder finds them.
 List<double> pageDimOpacities(WidgetTester tester) => [
-  for (final dim in tester.widgetList<MotionTransition>(
-    find.byWidgetPredicate(
-      (widget) =>
-          widget is MotionTransition &&
-          widget.child is ColoredBox &&
-          (widget.child! as ColoredBox).color == const Color(0xFF000000),
-    ),
-  ))
-    dim.opacity!.value,
+  for (final dim in pageDims.evaluate())
+    dim.findAncestorWidgetOfExactType<MotionTransition>()!.opacity!.value,
 ];
 
 /// Whether the semantics node labelled [label] has the input focus.

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,33 @@ Widget _editing(List<Widget> rows, {bool editing = true}) => _app(
 );
 
 void main() {
+  testWidgets('a row whose title holds a text in a role is found by it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: GlassListSection(
+          children: [
+            GlassListRow(
+              title: Row(
+                children: [
+                  Expanded(
+                    child: GlassDefaultTextStyle(
+                      role: GlassTextRole.headline,
+                      child: Text('Noor'),
+                    ),
+                  ),
+                  Text('9:13'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.glassListRow('Noor'), findsOneWidget);
+  });
+
   testWidgets('deleteGlassRow taps the minus, then the Delete action it '
       'opens, found by the row or by its title', (tester) async {
     final log = <String>[];
@@ -262,6 +290,36 @@ void main() {
     expect(log, isEmpty);
   });
 
+  testWidgets('swipeGlassRow opens a row whose actions are wide on a page '
+      'that has settled', (tester) async {
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 320,
+            child: GlassListSection(
+              children: [
+                GlassSwipeActions(
+                  controller: controller,
+                  trailing: [
+                    GlassSwipeAction(title: 'Delete', onPressed: () {}),
+                    GlassSwipeAction(title: 'Archive', onPressed: () {}),
+                  ],
+                  child: const GlassListRow(title: Text('Fern')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.swipeGlassRow(find.text('Fern'));
+    expect(controller.openSide, GlassSwipeSide.trailing);
+  });
+
   testWidgets('closeGlassSwipeActions closes the Delete action a minus '
       'opened, and fails on a closed row', (tester) async {
     await tester.pumpWidget(
@@ -363,6 +421,40 @@ void main() {
     expect(actions, ['flag']);
   });
 
+  testWidgets("an app's own row widget names the row it builds, to swipe, to "
+      'pick from and to lift; one that builds several names none', (
+    tester,
+  ) async {
+    final told = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Column(
+          key: const ValueKey('all'),
+          children: [
+            _LetterRow('Ada', told.add),
+            _LetterRow('Bo', told.add),
+            MotionDropTarget<String>(
+              onDrop: (drop) => told.add('drop ${drop.items.single}'),
+              child: const SizedBox(height: 60, child: Text('Folder')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final bo = find.byType(_LetterRow).last;
+    await tester.pickGlassSwipeAction(bo, 'Flag');
+    expect(told, ['flag Bo']);
+    await tester.dragGlassItem(bo, onto: find.text('Folder'));
+    expect(told, ['flag Bo', 'drop Bo']);
+    await expectLater(
+      () => tester.swipeGlassRow(find.byKey(const ValueKey('all'))),
+      throwsGlassFailure(
+        'An action takes one widget that is, holds or lies in a '
+        'GlassSwipeActions',
+      ),
+    );
+  });
+
   testWidgets('pickGlassSwipeAction opens a row of a raw core and taps its '
       'action', (tester) async {
     final actions = <int>[];
@@ -415,4 +507,18 @@ void main() {
     await tester.pickGlassSwipeAction(find.text('Fern'), 'Charl3');
     expect(actions, ['Charl3']);
   });
+}
+
+class const _LetterRow(final String from, final ValueChanged<String> tell)
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => MotionDragSource<String>(
+    item: from,
+    child: GlassSwipeActions(
+      trailing: [
+        GlassSwipeAction(title: 'Flag', onPressed: () => tell('flag $from')),
+      ],
+      child: GlassListRow(title: Text(from)),
+    ),
+  );
 }

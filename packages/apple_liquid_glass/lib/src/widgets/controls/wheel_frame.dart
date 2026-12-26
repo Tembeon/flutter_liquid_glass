@@ -131,8 +131,14 @@ class const GlassWheelFrame({
 }) extends SingleChildRenderObjectWidget {
   /// Frames [child].
   this
-    : assert(bandHeight >= 0, 'bandHeight must not be negative.'),
-      assert(bandInset >= 0, 'bandInset must not be negative.');
+    : assert(
+        bandHeight >= 0,
+        'GlassWheelFrame.bandHeight is in points, 0 or more, not $bandHeight.',
+      ),
+      assert(
+        bandInset >= 0,
+        'GlassWheelFrame.bandInset is in points, 0 or more, not $bandInset.',
+      );
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderWheelFrame(
@@ -222,7 +228,7 @@ class _RenderWheelFrame(
   void paint(PaintingContext context, Offset offset) {
     final width = size.width - 2 * _bandInset;
     if (_bandHeight > 0 && width > 0) {
-      LiquidRoundedSuperellipse.capsule.paintInterior(
+      LiquidShape.capsule.paintInterior(
         context.canvas,
         Rect.fromLTWH(
           offset.dx + _bandInset,

@@ -146,8 +146,8 @@ void main() {
     await tester.settleMotion();
     final open = tester.widget<GlassListRowMark>(_marksIn('Open').first);
     final picked = tester.widget<GlassListRowMark>(_marksIn('Picked').first);
-    expect(open.selected, isFalse);
-    expect(picked.selected, isTrue);
+    expect(open.isSelected, isFalse);
+    expect(picked.isSelected, isTrue);
     final context = tester.element(find.byType(GlassListSection));
     expect(
       tester.renderObject(

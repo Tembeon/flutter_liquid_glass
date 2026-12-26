@@ -44,30 +44,28 @@ class const HikeList({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Hikes')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          for (final (photo, name, distance) in _hikes)
-            GlassListRow(
-              leading: ClipRSuperellipse(
-                borderRadius: BorderRadius.circular(10),
-                child: Image(
-                  image: photo.image,
-                  width: 48,
-                  height: 48,
-                  fit: BoxFit.cover,
-                ),
+    child: ListView(
+      children: [
+        for (final (photo, name, distance) in _hikes)
+          GlassListRow(
+            leading: ClipRSuperellipse(
+              borderRadius: BorderRadius.circular(10),
+              child: Image(
+                image: photo.image,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
               ),
-              title: Text(name),
-              subtitle: Text(distance),
-              // #docregion open
-              onPressed: () => GlassTabStack.of(context).push(
-                GlassPage<void>(child: HikePage(photo, name)),
-              ),
-              // #enddocregion open
             ),
-        ],
-      ),
+            title: Text(name),
+            subtitle: Text(distance),
+            // #docregion open
+            onPressed: () => GlassTabStack.of(context).push(
+              GlassPage<void>(child: HikePage(photo, name)),
+            ),
+            // #enddocregion open
+          ),
+      ],
     ),
   );
 }
@@ -86,7 +84,7 @@ class const HikePhoto(final Photo photo, final String title, {super.key})
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(28, 76, 28, 28),
-    alignment: Alignment.topLeft,
+    alignment: AlignmentDirectional.topStart,
     decoration: BoxDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
     ),

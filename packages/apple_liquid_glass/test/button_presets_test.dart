@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -31,6 +34,12 @@ int? _label(WidgetTester tester) => tester
     .style
     .color
     ?.toARGB32();
+
+// The contrast ratio of WCAG between two opaque colors.
+double _contrast(Color a, Color b) {
+  final (one, other) = (a.computeLuminance(), b.computeLuminance());
+  return (math.max(one, other) + 0.05) / (math.min(one, other) + 0.05);
+}
 
 PaintPattern _fills(Color color) => paints
   ..something(
@@ -105,6 +114,92 @@ void main() {
     );
     expect(find.byType(GlassButton), _fills(const Color(0xFF0088FF)));
     expect(_label(tester), 0xFFFFFFFF);
+  });
+
+  testWidgets('a filled button, and a tinted toggle that is on, keep a white '
+      'title on every tint, or under Increase Contrast one that reads on it, '
+      "else the theme's contrasting color", (
+    tester,
+  ) async {
+    const yellow = Color(0xFFFFCC00);
+    const ink = Color(0xFF123456);
+    for (final (primary, contrasting, title) in [
+      (null, null, const Color(0xFFFFFFFF)),
+      (yellow, null, const Color(0xFFFFFFFF)),
+      (yellow, ink, ink),
+    ]) {
+      for (final brightness in Brightness.values) {
+        for (final highContrast in [false, true]) {
+          for (final button in [
+            GlassButton.filled(onPressed: () {}, child: const Text('Go')),
+            GlassButton.tinted(
+              onPressed: () {},
+              isSelected: true,
+              child: const Text('Go'),
+            ),
+          ]) {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: MediaQueryData(
+                  platformBrightness: brightness,
+                  highContrast: highContrast,
+                ),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: GlassTestScope(
+                    key: UniqueKey(),
+                    theme: GlassThemeData(
+                      primaryColor: primary,
+                      primaryContrastingColor: contrasting,
+                    ),
+                    child: Center(child: button),
+                  ),
+                ),
+              ),
+            );
+            final fill = GlassDynamicColor.resolve(
+              primary ?? GlassColors.systemBlue,
+              tester.element(find.text('Go')),
+            );
+            final drawn = Color(_label(tester)!);
+            final where = '$primary, $brightness, contrast $highContrast';
+            if (highContrast && contrasting == null) {
+              expect(
+                _contrast(drawn, fill),
+                greaterThanOrEqualTo(4.5),
+                reason: where,
+              );
+            } else {
+              expect(drawn, title, reason: where);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('a long title wraps beside the spinner of a loading button, as '
+      'it does without one', (tester) async {
+    for (final loading in [false, true]) {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 200,
+            child: GlassButton.filled(
+              onPressed: () {},
+              loading: loading,
+              child: const Text('A title too long for one line'),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final button = tester.getRect(find.byType(GlassButton));
+      final title = tester.getRect(find.byType(RichText));
+      expect(title.height, greaterThan(34));
+      expect(title.left, greaterThanOrEqualTo(button.left + 12));
+      expect(title.right, lessThanOrEqualTo(button.right - 12));
+    }
   });
 
   testWidgets("a selected toggle takes UIKit's selected look: a plain or gray "
@@ -235,6 +330,134 @@ void main() {
       ),
       tint.withValues(alpha: 0.75),
     );
+  });
+
+  group("a flat button's fill", () {
+    const alpha = 0x29 / 255;
+    late StateSetter rebuild;
+    late VoidCallback? onPressed;
+    late int builds;
+
+    // How much of the resting fill shows, 1 at rest.
+    double shown(WidgetTester tester, {double of = alpha}) {
+      double? drawn;
+      expect(
+        find.byType(GlassButtonFill),
+        paints..something((method, arguments) {
+          for (final argument in arguments) {
+            if (argument is Paint) drawn = argument.color.a;
+          }
+          return drawn != null;
+        }),
+      );
+      return drawn! / of;
+    }
+
+    Future<void> pumpGray(WidgetTester tester, {bool reduced = false}) {
+      onPressed = () {};
+      builds = 0;
+      return tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassTestScope(
+              child: Center(
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    rebuild = setState;
+                    return GlassButton.gray(
+                      onPressed: onPressed,
+                      child: Builder(
+                        builder: (context) {
+                          DefaultTextStyle.of(context);
+                          builds++;
+                          return const Text('Go');
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    const step = Duration(milliseconds: 25);
+    const eased = Curves.easeInOut;
+
+    for (final reduced in [false, true]) {
+      testWidgets('dims at the touch and fades back over 0.25 s from the lift, '
+          'where the title returns at once, without a build'
+          '${reduced ? ', also under Reduce Motion' : ''}', (tester) async {
+        await pumpGray(tester, reduced: reduced);
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(GlassButton)),
+        );
+        await tester.pump();
+        expect(shown(tester), closeTo(0.75, 1e-3));
+        await gesture.up();
+        await tester.pump();
+        expect(_label(tester), 0xFF000000);
+        final built = builds;
+        for (var i = 0; i <= 10; i++) {
+          expect(
+            shown(tester),
+            closeTo(0.75 + 0.25 * eased.transform(i / 10), 0.01),
+            reason: 'frame $i',
+          );
+          await tester.pump(step);
+        }
+        expect(builds, built);
+        expect(shown(tester), closeTo(1, 1e-3));
+        await tester.pump(step);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    testWidgets('fades as the finger slides off and as it comes back, from '
+        'where it stands; a new touch dims it at once', (tester) async {
+      await pumpGray(tester);
+      final center = tester.getCenter(find.byType(GlassButton));
+      final gesture = await tester.startGesture(center);
+      await tester.pump();
+      await gesture.moveTo(center + const Offset(0, 300));
+      await tester.pump();
+      expect(shown(tester), closeTo(0.75, 1e-3));
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(shown(tester), closeTo(0.875, 0.01));
+      await gesture.moveTo(center);
+      await tester.pump();
+      expect(shown(tester), closeTo(0.875, 0.01));
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(shown(tester), closeTo(0.8125, 0.01));
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(shown(tester), closeTo(0.75, 1e-3));
+      await gesture.moveTo(center + const Offset(0, 300));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(shown(tester), closeTo(0.875, 0.01));
+
+      final again = await tester.startGesture(center);
+      await tester.pump();
+      expect(shown(tester), closeTo(0.75, 1e-3));
+      await again.up();
+      await tester.pumpAndSettle();
+      expect(shown(tester), closeTo(1, 1e-3));
+    });
+
+    testWidgets('goes on to the disabled fill when the app disables the '
+        'button as it fades', (tester) async {
+      await pumpGray(tester);
+      await tester.tap(find.byType(GlassButton));
+      rebuild(() => onPressed = null);
+      await tester.pump(const Duration(milliseconds: 125));
+      await tester.pumpAndSettle();
+      expect(shown(tester, of: 0x1F / 255), closeTo(1, 1e-3));
+    });
   });
 
   testWidgets('a disabled selected toggle draws as a disabled button', (
@@ -370,7 +593,7 @@ void main() {
     );
     expect(
       tester.widget<RawGlassButton>(find.byType(RawGlassButton)).shape,
-      LiquidRoundedSuperellipse.capsule,
+      LiquidShape.capsule,
     );
   });
 

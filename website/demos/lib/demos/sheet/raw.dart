@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -61,26 +62,29 @@ class const _Paper(final Color color) extends CustomPainter {
 
 class const Ticket({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(28),
-    child: DefaultTextStyle(
-      style: TextStyle(
-        fontFamily: 'Inter',
-        fontSize: 17,
-        height: 1.5,
-        color: Color(0xFF3A2A12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Admit one',
-            style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
-          ),
-          SizedBox(height: 10),
-          Text('The Tin Whistlers'),
-          Text('Friday 20:00, Row F, Seat 11'),
-        ],
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.4,
+    child: const Padding(
+      padding: EdgeInsets.all(28),
+      child: DefaultTextStyle(
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 17,
+          height: 1.5,
+          color: Color(0xFF3A2A12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Admit one',
+              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 10),
+            Text('The Tin Whistlers'),
+            Text('Friday 20:00, Row F, Seat 11'),
+          ],
+        ),
       ),
     ),
   );

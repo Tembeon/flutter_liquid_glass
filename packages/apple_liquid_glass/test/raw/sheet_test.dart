@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart'
+    show SheetDetentChanged, SheetEvent;
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -87,6 +90,7 @@ Future<void> _present(
   WidgetTester tester, {
   bool Function()? canDismiss,
   ValueListenable<bool>? dismissing,
+  void Function(SheetEvent event)? onEvent,
 }) async {
   await tester.pumpWidget(
     _app(
@@ -95,8 +99,10 @@ Future<void> _present(
           context,
           PresentationRoute(
             presentation: Presentation<void, SheetMotion>(
-              motion: (environment) =>
-                  SheetMotion.presented(clock: environment.clock),
+              motion: (environment) => SheetMotion.presented(
+                onEvent: onEvent,
+                clock: environment.clock,
+              ),
               builder: (context, motion) => _AppSheet(
                 motion: motion,
                 canDismiss: canDismiss,
@@ -172,6 +178,20 @@ void main() {
     expect(_top(tester), moreOrLessEquals(medium, epsilon: 0.5));
     expect(_seen.dismisses, 0);
   });
+
+  testWidgets(
+    'the onEvent of a motion the app made and the sheet that shows it '
+    'both hear a new detent',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final events = <SheetEvent>[];
+      await _present(tester, onEvent: events.add);
+      await _drag(tester, find.text('M'), -300);
+      expect(_sheet(tester).detent, GlassSheetDetent.large);
+      final event = events.single as SheetDetentChanged;
+      expect((event.index, event.byUser), (1, true));
+    },
+  );
 
   testWidgets('a scroll view in its content hands the sheet its drags at its '
       'top, then scrolls', (tester) async {

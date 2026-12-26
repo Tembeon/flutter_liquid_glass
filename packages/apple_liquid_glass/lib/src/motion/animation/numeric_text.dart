@@ -143,7 +143,10 @@ final class NumericTextMotion(
   late final MotionChanges _changes = MotionChanges(onRetire: _retire);
 
   /// The text shown once the running changes finish.
-  String get text => _text;
+  String get text {
+    final _ = now;
+    return _text;
+  }
 
   /// What shows at [now].
   NumericTextFrame get frame => frameAt(now);
@@ -330,12 +333,15 @@ final class NumericTextMotion(
     var hasDigit = false;
     for (var i = 0; i < text.length; i++) {
       final code = text.codeUnitAt(i);
-      if (_isDigit(code)) {
-        buffer.writeCharCode(code);
+      final digit = _digit(code);
+      if (digit != null) {
+        buffer.write(digit);
         hasDigit = true;
-      } else if (code == 46 && hasDigit && !buffer.toString().contains('.')) {
+      } else if ((code == 46 || code == _arabicDecimal) &&
+          hasDigit &&
+          !buffer.toString().contains('.')) {
         buffer.write('.');
-      } else if (code == 45 && !hasDigit && buffer.isEmpty) {
+      } else if (_isMinus(code) && !hasDigit && buffer.isEmpty) {
         buffer.write('-');
       }
     }
@@ -343,7 +349,48 @@ final class NumericTextMotion(
     return double.tryParse(buffer.toString());
   }
 
-  static bool _isDigit(int codeUnit) => codeUnit >= 48 && codeUnit <= 57;
+  static bool _isDigit(int codeUnit) => _digit(codeUnit) != null;
+
+  // The value of a decimal digit of any script an app counts in, or null.
+  static int? _digit(int codeUnit) {
+    for (final zero in _zeros) {
+      final value = codeUnit - zero;
+      if (value >= 0 && value <= 9) return value;
+    }
+    return null;
+  }
+
+  static const int _arabicDecimal = 0x066B;
+
+  // The zeros of the scripts' decimal digits, each followed by its 1 to 9:
+  // Latin, Arabic, Persian and Urdu, N'Ko, Devanagari, Bengali, Gurmukhi,
+  // Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam, Thai, Lao, Tibetan,
+  // Burmese, Khmer, Mongolian and full width.
+  static const List<int> _zeros = [
+    0x0030,
+    0x0660,
+    0x06F0,
+    0x07C0,
+    0x0966,
+    0x09E6,
+    0x0A66,
+    0x0AE6,
+    0x0B66,
+    0x0BE6,
+    0x0C66,
+    0x0CE6,
+    0x0D66,
+    0x0E50,
+    0x0ED0,
+    0x0F20,
+    0x1040,
+    0x17E0,
+    0x1810,
+    0xFF10,
+  ];
+
+  // The keyboard's hyphen, or the minus sign some locales write.
+  static bool _isMinus(int codeUnit) => codeUnit == 45 || codeUnit == 0x2212;
 }
 
 double _owed(List<_Move> moves, double t) {

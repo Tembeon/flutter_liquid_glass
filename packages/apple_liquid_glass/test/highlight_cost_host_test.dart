@@ -9,6 +9,7 @@ library;
 // targets and reads as with neither.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +26,7 @@ Widget _scene(WidgetStatesController states, {required bool grouped}) {
     height: 44,
     child: GlassSurface.live(
       frame: MotionSelection(() => const GlassFrame()),
-      states: i == 0 ? states : null,
+      statesListenable: i == 0 ? states : null,
       child: const Center(child: Text('Go')),
     ),
   );

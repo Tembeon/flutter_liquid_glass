@@ -2,7 +2,7 @@
 
 part of 'tab_bar.dart';
 
-mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
+base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
   GlassTabBarStyle get _self => this as GlassTabBarStyle;
 
   @override
@@ -10,6 +10,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassTabBarStyle(
+      brightness: self.brightness ?? other.brightness,
       backgroundColor: GlassStyle.mergeStates(
         self.backgroundColor,
         other.backgroundColor,
@@ -33,6 +34,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassTabBarStyle copyWith({
+    Brightness? brightness,
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? foregroundColor,
@@ -44,6 +46,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
   }) {
     final self = _self;
     return GlassTabBarStyle(
+      brightness: brightness ?? self.brightness,
       backgroundColor: backgroundColor ?? self.backgroundColor,
       thumbColor: thumbColor ?? self.thumbColor,
       foregroundColor: foregroundColor ?? self.foregroundColor,
@@ -60,6 +63,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassTabBarStyle(
+      brightness: t < 0.5 ? self.brightness : other.brightness,
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,
         other.backgroundColor,
@@ -82,7 +86,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
@@ -100,6 +104,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassTabBarStyle &&
+        other.brightness == self.brightness &&
         other.backgroundColor == self.backgroundColor &&
         other.thumbColor == self.thumbColor &&
         other.foregroundColor == self.foregroundColor &&
@@ -114,6 +119,7 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
+      self.brightness,
       self.backgroundColor,
       self.thumbColor,
       self.foregroundColor,
@@ -129,6 +135,13 @@ mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Brightness>(
+        'brightness',
+        self.brightness,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<WidgetStateProperty<Color?>>(
         'backgroundColor',

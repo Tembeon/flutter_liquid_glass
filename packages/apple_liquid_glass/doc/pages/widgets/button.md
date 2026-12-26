@@ -1,6 +1,6 @@
 ---
 title: Button
-words: ElevatedButton, FilledButton, TextButton, OutlinedButton, IconButton, CupertinoButton, FloatingActionButton, fab
+words: ElevatedButton, FilledButton, TextButton, OutlinedButton, IconButton, CupertinoButton, FloatingActionButton, fab, round button, circle button, loading button, isLoading, ButtonStyle, ButtonSize
 names: GlassButton, GlassButtonBuilder, GlassButtonDetails, GlassButtonFill, GlassButtonLabel, GlassButtonRole, GlassButtonStyle, GlassClearButton, GlassControlSize, RawGlassButton
 ---
 
@@ -23,19 +23,25 @@ class _AlbumActionsState() extends State<AlbumActions> {
   var _playing = false;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      GlassButton(
-        onPressed: () => setState(() => _playing = true),
-        child: const Text('Shuffle'),
-      ),
-      GlassButton.prominent(
-        onPressed: () => setState(() => _playing = !_playing),
-        child: Text(_playing ? 'Pause' : 'Play'),
-      ),
-    ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: GlassButton(
+            onPressed: () => setState(() => _playing = true),
+            child: const Text('Shuffle'),
+          ),
+        ),
+        Expanded(
+          child: GlassButton.prominent(
+            onPressed: () => setState(() => _playing = !_playing),
+            child: Text(_playing ? 'Pause' : 'Play'),
+          ),
+        ),
+      ],
+    ),
   );
 }
 ```
@@ -113,6 +119,10 @@ children: [
 `GlassButton.plain`, `GlassButton.gray`, `GlassButton.tinted` and `GlassButton.filled` draw no glass.
 Use them inside content: in a list, on a card, or on something that is glass already. Under a finger
 they dim and stay where they are.
+
+A filled button writes in white on any accent, as iOS does, and in black on a light one once Increase
+Contrast is on. Before that, white on a light accent such as yellow is hard to read: give the theme a `primaryContrastingColor` beside its `primaryColor`, or the button a
+`foregroundColor`.
 
 ## Show an icon
 
@@ -246,29 +256,28 @@ count up and down, [`GlassStepper`](widgets/stepper) does both.
 Without `onPressed` the button takes no touch, key or focus, and its label turns gray. A glass button
 keeps its glass, a prominent one trades its tint for gray.
 
-*Recording: A tap on Sync now puts a spinner in front of the label, which says Syncing for two seconds.*
+*Recording: A tap on Sync now puts a spinner in front of the label for two seconds.*
 
 ```dart
-Future<void> _sync() async {
-  if (_syncing) return;
-  setState(() => _syncing = true);
-  await Future<void>.delayed(const Duration(seconds: 2));
-  if (mounted) setState(() => _syncing = false);
-}
+Future<void> _sync() => Future<void>.delayed(const Duration(seconds: 2));
 
 @override
 Widget build(BuildContext context) => GlassButton.prominent(
   onPressed: _sync,
-  loading: _syncing,
-  child: Text(_syncing ? 'Syncing' : 'Sync now'),
+  awaitsOnPressed: true,
+  child: const Text('Sync now'),
 );
 ```
 
-`loading` puts a spinner before the text, and the button grows by its width. When the `child` is an
-`Icon`, the spinner stands in its place.
+With `awaitsOnPressed` the button waits for the future your `onPressed` returns. A spinner stands before
+the text until then, in place of the `child` when that is an `Icon`, and further taps do nothing. If the
+future fails, the wait ends and the error goes where an unhandled one goes, so catch it in `onPressed`
+when you have something to tell the user. Leave the parameter out for a press that opens a sheet and
+awaits its answer: the button would spin behind the sheet.
 
-A loading button still takes taps. Return early from the callback, as the demo does, and the button
-keeps its color. Pass a null `onPressed` instead, and it turns gray as every disabled button does.
+`loading` shows the same spinner for as long as you say, for work that the press did not start, or a
+label that changes with it. Such a button still takes taps. Return early from the callback and it keeps its
+color, or pass a null `onPressed` and it turns gray as every disabled button does.
 
 ## Turn something on and off
 
@@ -395,7 +404,7 @@ liquid glass. [Containers and islands](glass/containers) shows what else it does
 ```dart
 GlassSurface(
   child: Padding(
-    padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+    padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 8,
@@ -419,8 +428,8 @@ GlassSurface(
 
 - `GlassClearButton.textField` is a disc that the cross is cut out of. It follows the `fontSize` you
   give it, and is 17 points across at the default 17.
-- `GlassClearButton.searchField` is the cross of a search field in a 20 point box, in the `fill` and
-  `cross` colors you give it.
+- `GlassClearButton.searchField` is the cross of a search field in a 20 point box, in the `backgroundColor` and
+  `foregroundColor` you give it.
 
 Both take a finger in 44 x 44 points and read as "Clear text" in the app's language. When they clear
 something else, say what in `semanticLabel`. A null `onPressed` disables them.
@@ -499,19 +508,25 @@ class _AlbumActionsState() extends State<AlbumActions> {
   var _playing = false;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 12,
-    children: [
-      GlassButton(
-        onPressed: () => setState(() => _playing = true),
-        child: const Text('Shuffle'),
-      ),
-      GlassButton.prominent(
-        onPressed: () => setState(() => _playing = !_playing),
-        child: Text(_playing ? 'Pause' : 'Play'),
-      ),
-    ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 220,
+    child: Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: GlassButton(
+            onPressed: () => setState(() => _playing = true),
+            child: const Text('Shuffle'),
+          ),
+        ),
+        Expanded(
+          child: GlassButton.prominent(
+            onPressed: () => setState(() => _playing = !_playing),
+            child: Text(_playing ? 'Pause' : 'Play'),
+          ),
+        ),
+      ],
+    ),
   );
 }
 ```
@@ -541,7 +556,7 @@ Widget build(BuildContext context) => GlassButton(
     controlSize: GlassControlSize.large,
     builder: (context, details) => GlassSurface.live(
       frame: details.body,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       child: CustomPaint(
         painter: _Water(_level),
         child: GlassButtonLabel(
@@ -568,7 +583,7 @@ Widget build(BuildContext context) => RawGlassButton(
   semanticLabel: _recording ? 'Stop recording' : 'Record',
   builder: (context, details) => GlassSurface.live(
     frame: details.body,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     glass: const Glass.clear(),
     child: SizedBox.square(
       dimension: 76,
@@ -598,6 +613,8 @@ Both call the same `GlassButtonBuilder` with a `GlassButtonDetails`:
 - `label`: `Widget`. The button's label.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The button's states as they change, or null for a body that shows neither focus nor hover: a builder hands it to the `GlassSurface` of its body, whose renderer then draws the focus ring and the hover response.
 - `role`: `GlassButtonRole`. The button's role (`RawGlassButton.role`).
+
+The raw core has an import of its own, `package:apple_liquid_glass/raw.dart`.
 
 `body` changes every frame of a press and the builder does not run for it. Hand it to
 `GlassSurface.live`, which draws the glass where the press has it. A look that draws no glass can
@@ -658,8 +675,8 @@ testWidgets('a tap starts the trip', (tester) async {
 });
 ```
 
-A spinner never rests, so on a screen with a loading button `settleMotion` fails after ten seconds.
-Move it on by hand there: `tester.pumpMotionFrames(30)` runs 30 frames.
+A spinner has no end, so `settleMotion` doesn't wait for one, nor for the work behind it. On a button that
+loads, pump the time the work takes, then settle.
 
 ## Reference
 
@@ -672,6 +689,7 @@ Move it on by hand there: `tester.pumpMotionFrames(30)` runs 30 frames.
 - `autofocus`: `bool`, by default `false`. Whether the button takes focus when it first appears.
 - `semanticLabel`: `String?`. What accessibility reads for the button; null lets its label speak.
 - `loading`: `bool`, by default `false`. Whether a spinning `GlassActivityIndicator` shows in the label: in place of an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html) label, else before the label, the button growing by its width, as UIKit's `showsActivityIndicator` puts its spinner in the image's place: a 75 point medium button turns 95.33 wide.
+- `awaitsOnPressed`: `bool`, by default `false`. Whether the button waits for the future `onPressed` returns.
 - `autorepeat`: `bool`, by default `false`. Whether a held button presses again 0.5 s after the touch and on UIKit's autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)` (`RawGlassButton.autorepeat`).
 - `subtitle`: `Widget?`. A second line under `child`, as UIKit's `UIButton.Configuration` `subtitle`: footnote text, 13 points regular at the default text size, 1 point under the title (its `titlePadding`), centered with it: a medium button with a subtitle is 51 tall.
 - `role`: `GlassButtonRole`, by default `GlassButtonRole.normal`. What the button does in its group, as UIKit's `UIButton.role`: a `GlassButtonRole.primary` button draws its title semibold in its control size's text role, so it grows by the wider text, and nothing else changes; a `GlassButtonStyle.textStyle` merges over that text, so only a weight of its own replaces the semibold. A style's builder reads the role as `GlassButtonDetails.role`.
@@ -695,7 +713,7 @@ What `GlassButtonStyle` holds:
 - GlassButtonBuilder: Builds a glass button from `details`; it runs when the button builds, such as when its states change, never on a frame of its motion.
 - GlassButtonDetails: What a `GlassButtonBuilder` builds a button from.
 - GlassButtonFill: The fill of a gray, tinted or filled glass button, a part of its look a raw button's builder may keep: `color` at `opacity` in `shape`, else in iOS 27's rounded rectangle whose corner is `controlSize`'s own radius (`GlassControlSize.cornerRadius`), at most half the height; `child` over it.
-- GlassButtonLabel: The label of a glass button, a part of its look a raw button's builder may keep: `child` centered in `padding`, at least `minimumSize`, its text in `textStyle` over `controlSize`'s role and in `foregroundColor`, grown on that role's curve, its icons `iconSize` in `iconColor`; while `loading`, an activity indicator before it, in place of an icon.
+- GlassButtonLabel: The label of a glass button, a part of its look a raw button's builder may keep: `child` centered in `padding`, at least `minimumSize`, its text in `textStyle` over `controlSize`'s role and in `foregroundColor`, grown on that role's curve, its icons `iconSize` in `iconColor`; while `loading`, an activity indicator before it, in place of an icon. A text that wraps centers its lines, as a subtitle is centered (not measured).
 - GlassButtonRole: What a glass button does in its group, as UIKit's `UIButton.Role`.
 - GlassButtonStyle: The look of a `GlassButton`, like Flutter's `ButtonStyle`.
 - GlassClearButton: The clear button of a field, a part of its look a raw field's builder may keep: a cross on a disc that calls `onPressed` (usually the details' `clear`) and reads as a button labeled `semanticLabel`, by default `GlassLocalizations.clearTextLabel`.

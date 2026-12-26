@@ -74,6 +74,7 @@ class _RenderZones<T extends Object>(
 
   @override
   void detach() {
+    releaseSemanticsAtRest(this);
     super.detach();
     state.controller._place();
   }
@@ -139,10 +140,15 @@ class _RenderZones<T extends Object>(
   }
 
   // A zone past its cut stays in the semantics, hidden, as a viewport's
-  // children past its edge do.
+  // children past its edge do: nothing of it is painted, though its reach may
+  // cross the cut. One the cut crosses reads whole: its node lies in no
+  // scroll view's, which would say that the rest is a scroll away, so a cut
+  // node would read as a target too small to touch.
   @override
   Rect? describeApproximatePaintClip(RenderObject child) =>
-      child is _RenderZoneAnchor<T> ? child.zone.frame?.clip : null;
+      child is _RenderZoneAnchor<T> && !(child.zone.frame?.shown ?? true)
+      ? Rect.zero
+      : null;
 
   @override
   Rect? describeSemanticsClip(RenderObject? child) =>
@@ -219,13 +225,9 @@ class const _ZoneAnchor<T extends Object>({required final _ZoneState<T> state})
     _RenderZoneAnchor<T> renderObject,
   ) {
     renderObject.zone = state;
-    renderObject.properties =
-        state.zone.semantics ?? const SemanticsProperties();
     renderObject.textDirection = Directionality.maybeOf(context);
     state._anchor = renderObject;
-    renderObject.markNeedsLayout();
-    renderObject.markNeedsSemanticsUpdate();
-    renderObject.cursorChanged();
+    renderObject.zoneGiven();
   }
 }
 
@@ -249,6 +251,14 @@ class _RenderZoneAnchor<T extends Object>(
       localeForSubtree: null,
       textDirection: textDirection,
     );
+  }
+
+  /// Hears that the control has given its zone anew.
+  void zoneGiven() {
+    properties = zone.zone.semantics ?? const SemanticsProperties();
+    markNeedsLayout();
+    markNeedsSemanticsUpdate();
+    cursorChanged();
   }
 
   /// The size to lay out to: its zone's when the frame began.

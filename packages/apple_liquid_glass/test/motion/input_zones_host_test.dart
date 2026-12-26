@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Follows one finger over a menu's rows, as a menu does that stretches
 /// after a finger beyond its edge: which row is under it now, where it is
 /// in the host, and the stamp.
-class _Finger(final InputZonesController<int> zones) extends Interaction {
+final class _Finger(final InputZonesController<int> zones) extends Interaction {
   final List<(String, int?, Offset)> heard = [];
   final List<double> times = [];
 
@@ -36,7 +36,7 @@ class _Finger(final InputZonesController<int> zones) extends Interaction {
 /// Hears what reaches a host interaction besides the finger's path: the
 /// arena's acceptance, the mouse over the host, and reports the row under
 /// a sliding finger as an event.
-class _Listener(
+final class _Listener(
   final InputZonesController<int> zones, {
   final bool contends = false,
 }) extends Interaction {
@@ -106,7 +106,7 @@ class const _Menu({
 }
 
 /// Writes the arena's acceptance of a row's touch.
-class _Heard(final List<String> heard) extends Interaction {
+final class _Heard(final List<String> heard) extends Interaction {
   @override
   InteractionUpdate handle(InteractionInput input) {
     if (input is PointerAcceptedInput) heard.add('accepted');
@@ -419,7 +419,7 @@ void main() {
 }
 
 /// Writes whether the touches it hears start contested.
-class _Contested(final List<bool> contested) extends Interaction {
+final class _Contested(final List<bool> contested) extends Interaction {
   @override
   InteractionUpdate handle(InteractionInput input) {
     if (input is PointerDownInput) contested.add(input.contested);

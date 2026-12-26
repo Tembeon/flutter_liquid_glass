@@ -23,7 +23,7 @@
 /// values an app hands the package's controls and presentations: the heights a
 /// sheet rests at (`GlassSheetDetent`), the
 /// geometry of the switch, slider, segmented control, bars, alert and menu
-/// (`GlassSwitchMetrics`, `GlassSliderMetrics`, `GlassSegmentedMetrics`,
+/// (`GlassSwitchMetrics`, `GlassSliderMetrics`, `GlassSegmentedControlMetrics`,
 /// `GlassBarMetrics`, `GlassAlertMetrics`, `GlassMenuMetrics`), the side a
 /// popover points from (`GlassPopoverArrowDirection`), when a tab bar
 /// minimizes (`GlassTabBarMinimizeBehavior`), a scroll indicator's shade
@@ -57,6 +57,7 @@ export 'src/foundation/body.dart'
         LiquidGlassShapeSilhouette,
         LiquidGlassSilhouette,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape,
@@ -84,7 +85,8 @@ export 'src/foundation/keyboard.dart'
         GlassKeyboardReading,
         glassKeyboardDuration;
 export 'src/foundation/label_text.dart' show glassLabelTextOf;
-export 'src/foundation/list_row_animation.dart' show GlassListRowAnimation;
+export 'src/foundation/list_row_animation.dart'
+    show GlassListRowAnimation, MotionAnimation, MotionPose;
 export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
 export 'src/foundation/media.dart' show GlassInsets;
@@ -99,7 +101,8 @@ export 'src/foundation/presentation_stack.dart'
     show GlassStackHost, GlassStackedPresence, PresenceStatus;
 export 'src/foundation/scroll_indicator_shade.dart'
     show GlassScrollIndicatorShade;
-export 'src/foundation/segmented_metrics.dart' show GlassSegmentedMetrics;
+export 'src/foundation/segmented_metrics.dart'
+    show GlassSegmentedControlMetrics;
 export 'src/foundation/sheet_detent.dart'
     show GlassSheetDetent, GlassSheetDetentContext, GlassSheetDetentResolver;
 export 'src/foundation/slider_metrics.dart' show GlassSliderMetrics;

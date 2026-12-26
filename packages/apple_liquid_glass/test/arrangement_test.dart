@@ -1,6 +1,9 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,6 +144,59 @@ void main() {
     expect(find.text('detail 1'), findsOneWidget, reason: 'kept its state');
   });
 
+  for (final axis in Axis.values) {
+    testWidgets('a ${axis.name} split gives a child that asks for its own size '
+        'that size, the secondary at the end too', (tester) async {
+      await _pose(tester);
+      final horizontal = axis == Axis.horizontal;
+      const own = GlassDimensionRange(preferred: GlassDimension.intrinsic);
+      const asks = GlassSplitProperties(width: own, height: own);
+      Future<(Rect, Rect)> laidOut(GlassArrangementLayout layout) async {
+        await tester.pumpWidget(
+          _window(
+            layout,
+            width: horizontal ? GlassSizeClass.regular : GlassSizeClass.compact,
+            primary: const SizedBox(
+              key: ValueKey('primary'),
+              width: 310,
+              height: 220,
+            ),
+            secondary: const SizedBox(
+              key: ValueKey('secondary'),
+              width: 270,
+              height: 130,
+            ),
+          ),
+        );
+        return (
+          tester.getRect(find.byKey(const ValueKey('primary'))),
+          tester.getRect(find.byKey(const ValueKey('secondary'))),
+        );
+      }
+
+      final (lead, rest) = await laidOut(
+        GlassArrangementLayout.split(axes: {axis}, primary: asks),
+      );
+      expect(
+        lead.size,
+        horizontal ? const Size(310, 700) : const Size(1000, 220),
+      );
+      expect(rest.bottomRight, _within.bottomRight(Offset.zero));
+      expect(
+        rest.topLeft,
+        horizontal ? const Offset(310, 0) : const Offset(0, 220),
+      );
+      final (_, trail) = await laidOut(
+        GlassArrangementLayout.split(axes: {axis}, secondary: asks),
+      );
+      expect(
+        trail.size,
+        horizontal ? const Size(270, 700) : const Size(1000, 130),
+      );
+      expect(trail.bottomRight, _within.bottomRight(Offset.zero));
+    });
+  }
+
   testWidgets('an overlay puts the primary over the secondary', (tester) async {
     tester.view.physicalSize = const Size(1000, 400);
     tester.view.devicePixelRatio = 1;
@@ -177,6 +233,70 @@ void main() {
     expect(at('list'), const Rect.fromLTWH(0, 0, 500, 300));
     expect(at('detail'), const Rect.fromLTWH(500, 0, 500, 300));
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  group('on the Duo half open', () {
+    Widget app(
+      GlassArrangementLayout layout, {
+      TextDirection direction = TextDirection.ltr,
+    }) => Directionality(
+      textDirection: direction,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQueryData.fromView(View.of(context)),
+          child: GlassTestScope(
+            child: GlassArrangement(
+              layout: layout,
+              primary: const SizedBox.expand(key: Key('primary')),
+              secondary: const SizedBox.expand(key: Key('secondary')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Matcher spans(double left, double width) => isA<Rect>()
+        .having((r) => r.left, 'left', moreOrLessEquals(left, epsilon: 0.01))
+        .having((r) => r.width, 'width', moreOrLessEquals(width, epsilon: 0.01))
+        .having((r) => r.height, 'height', 669);
+
+    testWidgets('the halves stand beside the band, whatever widths they ask '
+        'for, and meet once it opens flat', (tester) async {
+      GlassTestWindows.duoInnerHalfOpen.apply(tester);
+      Rect at(String key) => tester.getRect(find.byKey(Key(key)));
+      for (final layout in const [
+        GlassArrangementLayout.split(),
+        GlassArrangementLayout.split(
+          primary: GlassSplitProperties(
+            width: GlassDimensionRange(
+              preferred: GlassDimension.fractional(0.3),
+            ),
+          ),
+        ),
+      ]) {
+        await tester.pumpWidget(app(layout));
+        expect(at('primary'), spans(0, 455.67));
+        expect(at('secondary'), spans(495.67, 455.33));
+      }
+      await tester.pumpWidget(
+        app(
+          const GlassArrangementLayout.split(),
+          direction: TextDirection.rtl,
+        ),
+      );
+      expect(at('primary'), spans(495.67, 455.33));
+      expect(at('secondary'), spans(0, 455.67));
+      GlassTestWindows.duoInner.apply(tester);
+      await tester.pumpWidget(app(const GlassArrangementLayout.split()));
+      expect(at('primary'), spans(0, 475.5));
+      expect(at('secondary'), spans(475.5, 475.5));
+    });
+
+    testWidgets('an overlay lies over the band', (tester) async {
+      GlassTestWindows.duoInnerHalfOpen.apply(tester);
+      await tester.pumpWidget(app(const GlassArrangementLayout.overlay()));
+      expect(tester.getRect(find.byKey(const Key('primary'))), spans(0, 951));
+    });
   });
 
   group('each child is a pane of the box', () {
@@ -508,5 +628,100 @@ void main() {
         endsWith('(placement: primary, on top)'),
       );
     });
+  });
+
+  testWidgets('two pages with titled bars stand side by side in one route, and '
+      'over each other, each title in the middle of its bar', (tester) async {
+    tester.view.physicalSize = const Size(1180, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget page(String title) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(title),
+        subtitle: const Text('A subtitle that is wider than it'),
+      ),
+      child: SizedBox.expand(key: Key(title)),
+    );
+    for (final layout in const [
+      GlassArrangementLayout.split(),
+      GlassArrangementLayout.overlay(),
+    ]) {
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassArrangement(
+            layout: layout,
+            primary: page('Mailboxes'),
+            secondary: page('Inbox'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final title in ['Mailboxes', 'Inbox']) {
+        expect(
+          tester.getCenter(find.text(title)).dx,
+          moreOrLessEquals(tester.getCenter(find.byKey(Key(title))).dx),
+        );
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('what is carried goes to no child that does not show, by an '
+      'action or by keys, and goes there once it does', (tester) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(tester.view.reset);
+    tester.view
+      ..physicalSize = const Size(402, 800)
+      ..devicePixelRatio = 1;
+    final log = <String>[];
+    Widget place(String name) => MotionDropTarget<String>(
+      label: name,
+      onDrop: (_) => log.add(name),
+      child: const SizedBox(width: 100, height: 60),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassArrangement(
+          primary: Column(
+            children: [
+              const MotionDragSource<String>(
+                item: 'card',
+                child: SizedBox(width: 100, height: 60, child: Text('card')),
+              ),
+              place('Here'),
+            ],
+          ),
+          secondary: place('Beside'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    List<String?> offered() => [
+      for (final id
+          in tester
+                  .getSemantics(find.text('card'))
+                  .getSemanticsData()
+                  .customSemanticsActionIds ??
+              const <int>[])
+        CustomSemanticsAction.getAction(id)?.label,
+    ];
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.settleMotion();
+    }
+
+    expect(offered(), ['Move to Here']);
+    Focus.of(tester.element(find.text('card'))).requestFocus();
+    await tester.pump();
+    await press(LogicalKeyboardKey.space);
+    await press(LogicalKeyboardKey.tab);
+    await press(LogicalKeyboardKey.tab);
+    await press(LogicalKeyboardKey.enter);
+    expect(log, ['Here']);
+
+    tester.view.physicalSize = const Size(1024, 800);
+    await tester.settleMotion();
+    expect(offered(), ['Move to Here', 'Move to Beside']);
+    semantics.dispose();
   });
 }

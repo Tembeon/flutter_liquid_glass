@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
@@ -108,6 +109,12 @@ class const InputRegion({
   /// such as an app's selected or error, stays, as on Flutter's buttons; one
   /// of the region's own that another writer sets is written over at the
   /// next change.
+  ///
+  /// What changes as the region is built, as when it is disabled, is written
+  /// there in that build, where the look below reads it. A listener outside the
+  /// region cannot set its state then: a control that takes a controller from
+  /// its app mixes in `ControlStates`, which tells the app's once the frame is
+  /// over.
   final WidgetStatesController? statesController,
 
   /// What the region's control says of itself, such as selected: never
@@ -320,6 +327,10 @@ class const InputRegion({
 
 class _InputRegionState() extends State<InputRegion> {
   FocusNode? _ownFocus;
+
+  // Keeps what stands in the region as its interactions come to bind a key, or
+  // no longer bind one.
+  final _focusKey = GlobalKey(debugLabel: 'InputRegion.focus');
   WidgetStatesController? _ownStates;
   NavigationMode? _navigation;
   Set<WidgetState> _shown = const {};
@@ -335,7 +346,10 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   void initState() {
     super.initState();
-    _publish();
+    if (widget.statesController case final states?) _hold(states);
+    // A node that comes with its focus, from a region this one takes the place
+    // of, has no change of it to tell.
+    _target.hasFocus = widget.focusNode?.hasFocus ?? false;
     _states.addListener(_statesChanged);
     KeyboardUse.changes.addListener(_publish);
     _line.port = widget.port;
@@ -350,6 +364,14 @@ class _InputRegionState() extends State<InputRegion> {
     _publish();
   }
 
+  // What controls before this one left on its controller.
+  Set<WidgetState> _found = const {};
+
+  void _hold(WidgetStatesController states) {
+    _found = statesOfControls(states);
+    holdStates(states, this, () => _shown);
+  }
+
   @override
   void didUpdateWidget(InputRegion oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -360,6 +382,10 @@ class _InputRegionState() extends State<InputRegion> {
     );
     _line.port = widget.port;
     if (oldWidget.statesController != widget.statesController) {
+      if (oldWidget.statesController case final states?) {
+        letGoOfStates(states, this);
+      }
+      if (widget.statesController case final states?) _hold(states);
       (oldWidget.statesController ?? _ownStates)?.removeListener(
         _statesChanged,
       );
@@ -370,14 +396,26 @@ class _InputRegionState() extends State<InputRegion> {
       _states.addListener(_statesChanged);
       _shown = const {};
     }
-    _publish();
+    if (oldWidget.focusNode != widget.focusNode) {
+      _target.hasFocus = _focus.hasFocus;
+    } else {
+      _publish();
+    }
   }
 
   @override
   void dispose() {
     _line.dispose();
-    _target.dispose();
     _states.removeListener(_statesChanged);
+    if (widget.statesController case final states?) {
+      letGoOfStates(states, this);
+      ControlStates.release(
+        states,
+        shown: _shown.intersection(_target.inputStates),
+      );
+    }
+    _leaves = true;
+    _target.dispose();
     KeyboardUse.changes.removeListener(_publish);
     _ownStates?.dispose();
     _ownFocus?.dispose();
@@ -389,7 +427,11 @@ class _InputRegionState() extends State<InputRegion> {
     _box?.markNeedsSemanticsUpdate();
   }
 
+  // Whether the region goes, and with it what it showed.
+  bool _leaves = false;
+
   void _publish() {
+    if (_leaves) return;
     final shown = shownStates(
       declared: widget.states,
       enabled: widget.enabled,
@@ -397,9 +439,15 @@ class _InputRegionState() extends State<InputRegion> {
       isFocused: widget.isFocused,
       navigation: _navigation,
     );
-    final states = replaceShown(_states.value, before: _shown, shown: shown);
+    final states = replaceShown(
+      _states.value,
+      before: _found.isEmpty ? _shown : {..._shown, ..._found},
+      shown: shown,
+    );
     _shown = shown;
-    if (!setEquals(_states.value, states)) _states.value = states;
+    _found = const {};
+    if (setEquals(_states.value, states) || statesDisposed(_states)) return;
+    _states.value = states;
   }
 
   MouseCursor get _cursor => _target.cursor(widget.mouseCursor, _states.value);
@@ -409,6 +457,30 @@ class _InputRegionState() extends State<InputRegion> {
   @override
   Widget build(BuildContext context) {
     final target = _target;
+    final keys = target.shortcuts(
+      Directionality.maybeOf(context) ?? TextDirection.ltr,
+      grows: widget.adjustGrows,
+    );
+    Widget focus = Focus(
+      key: _focusKey,
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      canRequestFocus: widget.enabled && !LayoutItemScope.leavingOf(context),
+      // The region's box says whether it is focusable, in the frame
+      // that disables it: Focus learns it a frame later.
+      includeSemantics: false,
+      skipTraversal: widget.focusNode == null ? target.skipsTraversal : null,
+      onFocusChange: _focusChanged,
+      child: ContestScope(
+        contested: target.contestsBelow,
+        goesFirst: target.goesFirst,
+        child: widget.child,
+      ),
+    );
+    // Most regions bind no key: a press hears the app's own.
+    if (keys.isNotEmpty) {
+      focus = Shortcuts(includeSemantics: false, shortcuts: keys, child: focus);
+    }
     return _Region(
       state: this,
       described: (
@@ -418,28 +490,7 @@ class _InputRegionState() extends State<InputRegion> {
       ),
       child: Actions(
         actions: target.actions,
-        child: Shortcuts(
-          shortcuts: target.shortcuts(
-            Directionality.maybeOf(context) ?? TextDirection.ltr,
-            grows: widget.adjustGrows,
-          ),
-          child: Focus(
-            focusNode: _focus,
-            autofocus: widget.autofocus,
-            canRequestFocus: widget.enabled,
-            // The region's box says whether it is focusable, in the frame
-            // that disables it: Focus learns it a frame later.
-            includeSemantics: false,
-            skipTraversal: widget.focusNode == null
-                ? target.skipsTraversal
-                : null,
-            onFocusChange: _focusChanged,
-            child: ContestScope(
-              contested: target.contestsBelow,
-              child: widget.child,
-            ),
-          ),
-        ),
+        child: focus,
       ),
     );
   }
@@ -476,6 +527,9 @@ final class _RegionTarget(final _InputRegionState state) extends InputTarget {
   FocusNode get focusNode => state._focus;
 
   @override
+  bool get saysDisabled => state.widget.semantics != null;
+
+  @override
   bool get focusable => enabled;
 
   @override
@@ -510,13 +564,35 @@ class const _Region({
   SemanticsProperties get _properties =>
       state.widget.semantics ?? const SemanticsProperties();
 
+  // None without a text to read in it, as [Semantics]: a direction alone makes
+  // a node, and a region that only watches, as a page's or a sheet's, would
+  // join all it holds into that one.
+  TextDirection? _textDirection(BuildContext context) => switch (_properties) {
+    SemanticsProperties(textDirection: final direction?) => direction,
+    SemanticsProperties(
+      label: null,
+      attributedLabel: null,
+      value: null,
+      attributedValue: null,
+      increasedValue: null,
+      attributedIncreasedValue: null,
+      decreasedValue: null,
+      attributedDecreasedValue: null,
+      hint: null,
+      attributedHint: null,
+      tooltip: null,
+    ) =>
+      null,
+    _ => Directionality.maybeOf(context),
+  };
+
   @override
   _RenderRegion createRenderObject(BuildContext context) {
     final box = _RenderRegion(
       state,
       described,
       properties: _properties,
-      textDirection: Directionality.maybeOf(context),
+      textDirection: _textDirection(context),
     );
     state._box = box;
     return box;
@@ -527,7 +603,7 @@ class const _Region({
     renderObject.state = state;
     renderObject.described = described;
     renderObject.properties = _properties;
-    renderObject.textDirection = Directionality.maybeOf(context);
+    renderObject.textDirection = _textDirection(context);
     state._box = renderObject;
     renderObject.cursorChanged();
   }

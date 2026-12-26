@@ -1,5 +1,6 @@
 ---
 title: Growing out of a control
+words: morph
 names: GlassSource, GlassSourceContent, GlassSourceDescription, GlassSourceScope
 ---
 
@@ -11,6 +12,7 @@ Lets a menu, a sheet or a page grow out of a control of your own, out of its sha
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -243,7 +245,7 @@ A `GlassSource` inside another one is only its child, so you can build a control
 
 For a presentation of your own, put a `GlassSourceScope` around the control and give it a
 `MotionSource`. A `GlassSource` below then reports to it, and `MotionSource.geometry` says where the
-body stands and how fast it moves:
+body stands:
 
 ```dart
 GlassSourceScope(
@@ -257,9 +259,8 @@ Hand the same source to a `Presentation` and the body hides while the presentati
 [Presentations](motion/presentations) has a card that grows out of its button this way.
 
 Set `presses` to false unless your presentation scales the control under the finger as a menu does.
-The scope gives you the place of the body and no more. The description and the content are read by
-the package's own menus, sheets and pages only, so pass your presentation the shape and the tint
-yourself.
+The description and the content are read by the package's own menus, sheets and pages only, so pass your
+presentation the shape and the tint yourself.
 
 ## Test it
 

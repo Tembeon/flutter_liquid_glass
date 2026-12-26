@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/painted_fills.dart';
 import '../support/swipe_rows.dart';
 
 const _leadingStrip = 10 + swipeActionWidth + 10;
@@ -60,6 +62,20 @@ List<GlassSwipeSide?> _heard(GlassSwipeActionsController controller) {
   return heard;
 }
 
+void _callAction(WidgetTester tester, String label) {
+  final node = tester.getSemantics(find.byType(RawGlassSwipeActions));
+  tester.binding.performSemanticsAction(
+    SemanticsActionEvent(
+      type: SemanticsAction.customAction,
+      viewId: tester.view.viewId,
+      nodeId: node.id,
+      arguments: CustomSemanticsAction.getIdentifier(
+        CustomSemanticsAction(label: label),
+      ),
+    ),
+  );
+}
+
 Widget _listening(
   GlassSwipeActionsController controller,
   List<Widget> rows,
@@ -96,6 +112,25 @@ class _OwnerState() extends State<_Owner> {
 }
 
 void main() {
+  testWidgets("an open row's actions are Tab stops however it opened, and "
+      'none once it closes', (tester) async {
+    final controller = _controller();
+    await tester.pumpWidget(swipeHost(_row('row', [], controller: controller)));
+    int stops() => FocusManager.instance.rootScope.traversalDescendants.length;
+    final closed = stops();
+    for (final open in [
+      () async => controller.open(),
+      () => swipeRow(tester, 'row', -swipeOpen),
+    ]) {
+      await open();
+      await tester.settleMotion();
+      expect(stops(), closed + 2);
+      controller.close();
+      await tester.settleMotion();
+      expect(stops(), closed);
+    }
+  });
+
   testWidgets('a passed controller hears a swipe open, a tap away, a scroll '
       'and another row of the group close it', (tester) async {
     final log = <String>[];
@@ -173,6 +208,56 @@ void main() {
     await tester.settleMotion();
     expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(heard, [GlassSwipeSide.trailing, null]);
+  });
+
+  testWidgets('an open row that moves to another group is the open one there '
+      'and none in the group it left', (tester) async {
+    final keys = {for (final name in 'abcd'.split('')) name: GlobalKey()};
+    final controllers = {for (final name in keys.keys) name: _controller()};
+    Future<void> pump(List<List<String>> groups) => tester.pumpWidget(
+      swipeHost(
+        Column(
+          children: [
+            for (final names in groups)
+              SwipeGroup(
+                child: Column(
+                  children: [
+                    for (final name in names)
+                      KeyedSubtree(
+                        key: keys[name],
+                        child: _row(name, [], controller: controllers[name]),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    Set<String> open() => {
+      for (final MapEntry(key: name, value: controller) in controllers.entries)
+        if (controller.openSide != null) name,
+    };
+    await pump([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
+    controllers['b']!.open();
+    controllers['c']!.open();
+    await tester.settleMotion();
+    expect(open(), {'b', 'c'});
+    await pump([
+      ['a'],
+      ['b', 'c', 'd'],
+    ]);
+    await tester.settleMotion();
+    expect(open(), {'b'});
+    controllers['a']!.open();
+    await tester.settleMotion();
+    expect(open(), {'a', 'b'});
+    controllers['d']!.open();
+    await tester.settleMotion();
+    expect(open(), {'a', 'd'});
   });
 
   testWidgets('right to left, the open side is the logical one', (
@@ -315,6 +400,54 @@ void main() {
     expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
   });
 
+  testWidgets('a full swipe runs its action once: the row it swept off takes '
+      'no tap, no swipe and no accessibility action until it has closed', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final log = <String>[];
+    final controller = _controller();
+    await tester.pumpWidget(
+      swipeHost(_row('row', log, controller: controller, destructive: true)),
+    );
+    await swipeRow(tester, 'row', -350);
+    expect(log, ['row A']);
+    for (final x in const [50.0, 200.0, 380.0]) {
+      await tester.tapAt(Offset(x, 22));
+      await tester.settleMotion();
+    }
+    await tester.dragFrom(const Offset(300, 22), const Offset(-100, 0));
+    _callAction(tester, 'A');
+    await tester.settleMotion();
+    expect(log, ['row A']);
+    expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
+
+    controller.close();
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
+    await swipeRow(tester, 'row', -350);
+    expect(log, ['row A', 'row A']);
+    semantics.dispose();
+  });
+
+  testWidgets(
+    'a second tap on an action that is closing its row runs nothing',
+    (
+      tester,
+    ) async {
+      final log = <String>[];
+      await tester.pumpWidget(swipeHost(_row('row', log)));
+      await swipeRow(tester, 'row', -swipeOpen);
+      final action = tester.getCenter(find.text('row trailing 0'));
+      await tester.tapAt(action);
+      await tester.pumpMotionFrames(4);
+      await tester.tapAt(action);
+      await tester.settleMotion();
+      expect(log, ['row A']);
+      expect(leftOf(tester, 'row'), closeTo(0, 0.5));
+    },
+  );
+
   testWidgets('a pending confirm keeps a tapped row open through a tap away, '
       'and true runs the action and closes it', (tester) async {
     final log = <String>[];
@@ -367,17 +500,7 @@ void main() {
         ),
       ),
     );
-    final node = tester.getSemantics(find.byType(RawGlassSwipeActions));
-    tester.binding.performSemanticsAction(
-      SemanticsActionEvent(
-        type: SemanticsAction.customAction,
-        viewId: tester.view.viewId,
-        nodeId: node.id,
-        arguments: CustomSemanticsAction.getIdentifier(
-          const CustomSemanticsAction(label: 'A'),
-        ),
-      ),
-    );
+    _callAction(tester, 'A');
     await tester.settleMotion();
     expect(asked, 1);
     expect(log, isEmpty);
@@ -516,7 +639,13 @@ void main() {
         ),
       ),
     );
-    await swipeRow(tester, 'row', 350);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('row')),
+    );
+    await tester.pump(glassPumpStep);
+    await finger.moveBy(const Offset(350, 0));
+    await finger.up();
+    await tester.settleMotion();
     expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(log, isEmpty);
     expect(controller.openSide, isNull);
@@ -646,5 +775,263 @@ void main() {
     expect(log, ['row A']);
     expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
+  });
+
+  group('a row that closes under the finger that drags it stays closed for '
+      'the rest of that touch, as', () {
+    late GlassSwipeActionsController controller;
+    late GlassSwipeActionsController other;
+    late ScrollController scroll;
+    late List<String> log;
+
+    Widget host({bool withTrailing = true}) => swipeHost(
+      SwipeGroup(
+        child: ListView(
+          controller: scroll,
+          children: [
+            RawGlassSwipeActions(
+              controller: controller,
+              trailing: [
+                if (withTrailing)
+                  GlassSwipeAction(title: 'A', onPressed: () => log.add('A')),
+              ],
+              leading: [
+                GlassSwipeAction(title: 'L', onPressed: () => log.add('L')),
+              ],
+              actionBuilder: (context, details) =>
+                  const SizedBox(width: swipeActionWidth),
+              child: const SizedBox(height: 44, child: Text('row')),
+            ),
+            _row('other', log, controller: other),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      ),
+    );
+
+    setUp(() {
+      controller = _controller();
+      other = _controller();
+      scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      log = [];
+    });
+
+    final closers = <String, Future<void> Function(WidgetTester tester)>{
+      'its controller closes it': (tester) async => controller.close(),
+      'another finger lands outside it': (tester) async {
+        final outside = await tester.startGesture(const Offset(200, 300));
+        addTearDown(outside.up);
+      },
+      'its list scrolls': (tester) async => unawaited(
+        scroll.animateTo(
+          30,
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.linear,
+        ),
+      ),
+      'another row of its group opens': (tester) async => other.open(),
+      'its actions go': (tester) => tester.pumpWidget(
+        host(withTrailing: false),
+      ),
+    };
+    for (final MapEntry(key: what, value: close) in closers.entries) {
+      testWidgets(what, (tester) async {
+        await tester.pumpWidget(host());
+        final finger = await tester.startGesture(const Offset(380, 22));
+        for (var i = 0; i < 4; i++) {
+          await finger.moveBy(const Offset(-20, 0));
+          await tester.pump(glassPumpStep);
+        }
+        await tester.pump(swipeCatchUp);
+        expect(leftOf(tester, 'row'), closeTo(-55, 0.5));
+        expect(controller.openSide, GlassSwipeSide.trailing);
+
+        await close(tester);
+        await tester.pump(glassPumpStep);
+        expect(controller.openSide, isNull);
+        var last = leftOf(tester, 'row');
+        for (var i = 0; i < 12; i++) {
+          await finger.moveBy(const Offset(-20, 0));
+          await tester.pump(glassPumpStep);
+          final now = leftOf(tester, 'row');
+          expect(now, inInclusiveRange(last, 0), reason: 'move $i');
+          last = now;
+        }
+        await finger.up();
+        await tester.settleMotion();
+        expect(leftOf(tester, 'row'), 0);
+        expect(controller.openSide, isNull);
+        expect(log, isEmpty);
+      });
+    }
+
+    testWidgets('its controller opens it, it opens', (tester) async {
+      await tester.pumpWidget(host());
+      final finger = await tester.startGesture(const Offset(380, 22));
+      for (var i = 0; i < 2; i++) {
+        await finger.moveBy(const Offset(-20, 0));
+        await tester.pump(glassPumpStep);
+      }
+      controller.open();
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(5, 0));
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up();
+      await tester.settleMotion();
+      expect(leftOf(tester, 'row'), closeTo(-20 - swipeActionWidth, 0.5));
+      expect(controller.openSide, GlassSwipeSide.trailing);
+    });
+  });
+
+  testWidgets('a full swipe taken away closes its row as code does: its '
+      'action scales out on the way', (tester) async {
+    const fill = Color(0xFFFF0000);
+    final controller = _controller();
+    var ran = false;
+    await tester.pumpWidget(
+      swipeHost(
+        RawGlassSwipeActions(
+          controller: controller,
+          trailing: [GlassSwipeAction(title: 'A', onPressed: () => ran = true)],
+          actionBuilder: (context, details) => const SizedBox(
+            width: swipeActionWidth,
+            child: ColoredBox(color: fill),
+          ),
+          child: const SizedBox(height: 44, child: Text('row')),
+        ),
+      ),
+    );
+    final row = tester.renderObject<RenderBox>(
+      find.byType(RawGlassSwipeActions),
+    );
+    final finger = await tester.startGesture(const Offset(380, 22));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump(glassPumpStep);
+    }
+    await tester.pump(swipeCatchUp);
+    double height() => paintedFills(row, fill).single.whole.height;
+    final whole = height();
+    expect(controller.openSide, GlassSwipeSide.trailing);
+    await finger.cancel();
+    expect(controller.openSide, isNull);
+    final heights = [whole];
+    while (leftOf(tester, 'row') < -40) {
+      await tester.pump(glassPumpStep);
+      heights.add(height());
+    }
+    expect(heights.last, lessThan(whole / 2));
+    for (final (i, now) in heights.indexed.skip(1)) {
+      expect(now, lessThanOrEqualTo(heights[i - 1]));
+    }
+    await tester.settleMotion();
+    expect(leftOf(tester, 'row'), 0);
+    expect(ran, isFalse);
+  });
+
+  testWidgets('a row whose drag is taken away opens from its controller as '
+      'one never dragged: its actions scale in', (tester) async {
+    const fill = Color(0xFFFF0000);
+    final controller = _controller();
+    await tester.pumpWidget(
+      swipeHost(
+        RawGlassSwipeActions(
+          controller: controller,
+          trailing: [GlassSwipeAction(title: 'A', onPressed: () {})],
+          actionBuilder: (context, details) => const SizedBox(
+            width: swipeActionWidth,
+            child: ColoredBox(color: fill),
+          ),
+          child: const SizedBox(height: 44, child: Text('row')),
+        ),
+      ),
+    );
+    final row = tester.renderObject<RenderBox>(
+      find.byType(RawGlassSwipeActions),
+    );
+    // How tall the action stands in the first frames that show it.
+    Future<List<double>> opening() async {
+      controller.open();
+      final heights = <double>[];
+      while (heights.length < 6) {
+        await tester.pump(glassPumpStep);
+        heights.addAll([
+          for (final shown in paintedFills(row, fill)) shown.whole.height,
+        ]);
+      }
+      await tester.settleMotion();
+      controller.close();
+      await tester.settleMotion();
+      return heights;
+    }
+
+    final untouched = await opening();
+    expect(untouched.first, lessThan(row.size.height / 4));
+    final finger = await tester.startGesture(const Offset(380, 22));
+    await finger.moveBy(const Offset(-60, 0));
+    await tester.pump(glassPumpStep);
+    await finger.cancel();
+    await tester.settleMotion();
+    for (final (i, height) in (await opening()).indexed) {
+      expect(height, moreOrLessEquals(untouched[i], epsilon: 0.5));
+    }
+  });
+
+  testWidgets('a row deleted off its place in a layout of an app leaves on the '
+      "layout's animation, as the row behind it closes up", (tester) async {
+    final controller = _controller();
+    final names = ValueNotifier(['a', 'b', 'c']);
+    addTearDown(names.dispose);
+    await tester.pumpWidget(
+      swipeHost(
+        ValueListenableBuilder(
+          valueListenable: names,
+          builder: (context, names, _) => MotionLayout(
+            layoutBuilder: (context, children) =>
+                Column(mainAxisSize: MainAxisSize.min, children: children),
+            children: [
+              for (final name in names)
+                RawGlassSwipeActions(
+                  key: ValueKey(name),
+                  controller: name == 'b' ? controller : null,
+                  trailing: [
+                    GlassSwipeAction(
+                      title: 'Delete $name',
+                      destructive: true,
+                      onPressed: () {},
+                    ),
+                  ],
+                  actionBuilder: (context, details) =>
+                      const SizedBox(width: swipeActionWidth),
+                  child: SizedBox(
+                    width: swipeHostWidth,
+                    height: 53,
+                    child: Text(name),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    final open = leftOf(tester, 'b');
+    withSpring(const Spring.response(1.5), () => names.value = ['a', 'c']);
+    double share(double from, double to, double now) =>
+        (now - from) / (to - from);
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(
+        share(open, -swipeHostWidth, leftOf(tester, 'b')),
+        moreOrLessEquals(
+          share(106, 53, tester.getTopLeft(find.text('c')).dy),
+          epsilon: 1e-3,
+        ),
+        reason: 'frame $frame',
+      );
+    }
   });
 }

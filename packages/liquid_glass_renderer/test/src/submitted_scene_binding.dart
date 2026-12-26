@@ -8,7 +8,22 @@ import 'shared.dart';
 
 /// Captures the submitted scene, without a second layer-tree traversal.
 class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
-    with SubmittedSceneCapture {}
+    with SubmittedSceneCapture {
+  // The tasks a frame posts run before the next frame, as in an app: the
+  // Flutter GPU passes it submitted are among them ([afterTasks]).
+  @override
+  Future<void> pump([
+    Duration? duration,
+    EnginePhase newPhase = EnginePhase.sendSemanticsUpdate,
+  ]) async {
+    await super.pump(duration, newPhase);
+    await runAsync(() => afterTasks(() {}));
+    // What loaded in that real time, as the first test of a process still
+    // does, goes on in the test's own zone, which flutter_test expects empty
+    // after a pump.
+    await delayed(Duration.zero);
+  }
+}
 
 /// Shared submitted-scene capture for host and device integration tests.
 mixin SubmittedSceneCapture on RendererBinding {
@@ -141,16 +156,21 @@ class _CaptureBuilder extends Fake implements ui.SceneBuilder {
   final ui.SceneBuilder delegate;
   final SubmittedSceneCapture binding;
 
+  // The one layer at the top of the scene, the view's root.
+  ui.EngineLayer? _root;
+
   @override
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #build) {
       final scene = delegate.build();
       if (binding.captureNextScene) {
         binding.captureNextScene = false;
-        final image = scene.toImage(
-          binding.captureWidth,
-          binding.captureHeight,
-        );
+        // The frame this scene is of is drawn in a task of its own, once
+        // this one ended, and so is its image.
+        final shown = sceneAgain(_root!);
+        final image = afterTasks(
+          () => shown.toImage(binding.captureWidth, binding.captureHeight),
+        ).whenComplete(shown.dispose);
         binding.captured = binding.isFlutterTester ? image : image.then(_drawn);
       }
       return scene;
@@ -175,12 +195,19 @@ class _CaptureBuilder extends Fake implements ui.SceneBuilder {
       #addPicture => delegate.addPicture,
       #addTexture => delegate.addTexture,
       #addPerformanceOverlay => delegate.addPerformanceOverlay,
+      #addPlatformView => delegate.addPlatformView,
       _ => throw UnsupportedError('${invocation.memberName}'),
     };
-    return Function.apply(
+    final result = Function.apply(
       method,
       invocation.positionalArguments,
       invocation.namedArguments,
     );
+    if (invocation.memberName == #addRetained) {
+      _root ??= invocation.positionalArguments.single as ui.EngineLayer;
+    } else if (result is ui.EngineLayer) {
+      _root ??= result;
+    }
+    return result;
   }
 }

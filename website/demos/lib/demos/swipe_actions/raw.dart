@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -41,7 +42,7 @@ class const AlbumCard(
     ],
     actionBuilder: (context, details) => Center(
       child: GlassSurface.interactive(
-        states: details.states,
+        statesListenable: details.statesListenable,
         child: SizedBox.square(
           dimension: 60,
           child: Center(child: details.action.icon),

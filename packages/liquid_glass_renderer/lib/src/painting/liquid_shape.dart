@@ -1,16 +1,29 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' show PathOperation, lerpDouble;
 
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
+import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:meta/meta.dart';
+
+part 'package:liquid_glass_renderer/src/painting/liquid_path_shape.dart';
 
 /// Represents a shape that can be used by a `LiquidGlass` widget.
 ///
 /// The set of shapes is closed and sealed: use [LiquidRoundedSuperellipse],
-/// [LiquidOval] or [LiquidRoundedRectangle]. `switch`es over a [LiquidShape]
-/// are exhaustive, and adding a shape in a future release is a compile-time
-/// error for them rather than a silent fall-through.
+/// [LiquidOval] or [LiquidRoundedRectangle], and [LiquidPathShape] for any
+/// other outline. Where a parameter takes a [LiquidShape], a dot shorthand
+/// makes one: `shape: const .roundedSuperellipse(radius: 24)`, `.oval()`,
+/// `.roundedRectangle(radius: 8)`, `.path(bubble)` or `.capsule`.
+///
+/// `switch`es over a [LiquidShape] are exhaustive, and adding a shape in a
+/// future release is a compile-time error for them rather than a silent
+/// fall-through.
 ///
 /// Every shape is also an [OutlinedBorder], so it can be used wherever Flutter
-/// accepts a [ShapeBorder], and two shapes of one kind lerp into each other.
+/// accepts a [ShapeBorder], and two shapes of one kind lerp into each other,
+/// as a [LiquidPathShape] does with any of them.
 /// The glass renderer ignores [side]; it is only painted when the shape is
 /// used as a regular border, for example in a [ShapeDecoration].
 ///
@@ -19,6 +32,32 @@ import 'package:flutter/painting.dart';
 /// pair, and nothing else a border radius can say.
 sealed class LiquidShape extends OutlinedBorder {
   const LiquidShape({super.side = BorderSide.none});
+
+  /// A [LiquidRoundedSuperellipse] with four corners of [radius].
+  const factory LiquidShape.roundedSuperellipse({
+    required double radius,
+    BorderSide side,
+  }) = LiquidRoundedSuperellipse;
+
+  /// A [LiquidOval].
+  const factory LiquidShape.oval({BorderSide side}) = LiquidOval;
+
+  /// A [LiquidRoundedRectangle] with four corners of [radius].
+  const factory LiquidShape.roundedRectangle({
+    required double radius,
+    BorderSide side,
+  }) = LiquidRoundedRectangle;
+
+  /// A [LiquidPathShape] of the outline that [pathOf] gives in a box of some
+  /// size.
+  const factory LiquidShape.path(
+    Path Function(Size size) pathOf, {
+    BorderSide side,
+  }) = LiquidPathShape;
+
+  /// A capsule. A corner radius past half the box's shorter side draws as
+  /// half of it, so these corners are as round as any box allows.
+  static const capsule = LiquidRoundedSuperellipse(radius: 10000);
 
   OutlinedBorder get _equivalentOutlinedBorder;
 
@@ -108,10 +147,6 @@ final class LiquidRoundedSuperellipse extends LiquidShape {
   ) : topRadius = lerpDouble(a.topRadius, b.topRadius, t)!,
       bottomRadius = lerpDouble(a.bottomRadius, b.bottomRadius, t)!,
       super(side: BorderSide.lerp(a.side, b.side, t));
-
-  /// A capsule. A corner radius past half the box's shorter side draws as
-  /// half of it, so these corners are as round as any box allows.
-  static const capsule = LiquidRoundedSuperellipse(radius: 10000);
 
   /// The radius of the two top corners.
   final double topRadius;

@@ -35,14 +35,15 @@ import 'package:flutter/widgets.dart';
   alt="A page titled Devices with one blue glass button, which lifts and stretches after a finger that pulls it"
 />
 
-There is no `MaterialApp` here: `WidgetsApp` is Flutter's own, and the glass widgets need nothing
-more. Three lines do the work:
+`GlassApp` takes the place of a `MaterialApp`. It does three things for the pages in it:
 
-- `precacheGlass` loads the shaders, so the first frame already shows real glass.
-- `GlassScope` stands in `builder`, above the navigator. Pages, sheets and menus are all pushed below
-  it, and take their theme, renderer and accessibility settings from it.
-- `pageRouteBuilder` says what kind of route `home` is, and `WidgetsApp` does not start without one.
-  A `GlassPageRoute` slides in as pages do on iOS and can be swiped away.
+- It loads the shaders before it shows a frame, so the first one already has real glass.
+- It puts a `GlassScope` above the navigator. Pages, sheets and menus are all pushed below it, and
+  take their theme, renderer and accessibility settings from it.
+- Its pages are `GlassPageRoute`s, which slide in as pages do on iOS and can be swiped away.
+
+[The scope's page](/guide/scope/#what-glassapp-puts-together) has the same written out, for an app
+that wants to do it itself.
 
 `GlassPageScaffold` is the page: a background, a bar at the top and your content under it. A
 `largeTitle` is the big one that stands below the bar until the page scrolls.
@@ -74,6 +75,24 @@ class OldBedName extends StatelessWidget {
 
 Write whichever you like: the package takes both.
 
+Where a parameter names the type, a dot stands for it, as in Swift. Many of the package's choices are
+values of a class of their own, and they shrink the most:
+
+```dart
+showGlassSheet<void>(
+  context: context,
+  detents: const [.medium, .large],
+  builder: (context) => GlassListRow(
+    title: const Text('Basil'),
+    accessories: const [.disclosureIndicator()],
+  ),
+);
+```
+
+These are `GlassSheetDetent.medium` and `GlassListAccessory.disclosureIndicator`. Type the dot and your
+editor lists what fits there. The samples on this site write the names out, so that each one links to its
+page.
+
 ## 2. A list with switches
 
 Add `CupertinoIcons` to the imports, a class for a device, and a list in place of the button.
@@ -89,18 +108,17 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 />
 
 `GlassListSection` is a card of rows with a header above it and a footer below, and `GlassListRow`
-puts each part in its place. A control goes into the row's `accessories`, where the row centers it
-and keeps its text clear of it.
+puts each part in its place. `GlassSwitchRow` is one with a switch at its end. Any other control goes into
+a row's `accessories`, where the row centers it and keeps its text clear of it.
 
-`GlassContentScroll` around the list tells the page's bars how far it has scrolled. That is what
-folds the large title into the bar and blurs the rows that pass under it. Give one to every page that
-scrolls.
+The page's bars follow the list by themselves: the large title folds into the bar as it scrolls, and
+the rows that pass under the bar blur.
 
 `GlassColors.systemBlue` is a light and a dark color in one. The glass widgets pick the right one
 themselves, but `Icon` and `Text` are Flutter's and cannot, so they get theirs from
 `GlassDynamicColor.resolve`. Without it a debug build stops at an assertion.
 
-A `GlassSwitch` keeps no state. It shows `value`, asks for a new one through `onChanged`, and slides
+The switch keeps no state. It shows `value`, asks for a new one through `onChanged`, and slides
 back when you do not give it, as Flutter's own does.
 
 ## 3. Tabs
@@ -137,16 +155,8 @@ an iPad the same call can put the page [beside the list](/widgets/tab-scaffold/)
 `GlassPage`, a description of it that the tab turns into a route. Its back button is there by itself:
 a chevron, which a screen reader calls by the title of the page below.
 
-A toast is a short message that goes away by itself. It needs a `GlassToaster` to show in, and
-without one `showGlassToast` throws. The toaster goes under the scope and above the navigator, so
-that a toast outlives the page that asked for it:
-
-```dart {2}
-Widget scoped(BuildContext context, Widget? child) =>
-    GlassScope(child: GlassToaster(child: child!));
-```
-
-Give your `WidgetsApp` this `builder` in place of the one from the first step.
+A toast is a short message that goes away by itself. `GlassApp` shows it above the navigator, so it
+outlives the page that asked for it.
 
 ## 5. A sheet that adds a bed
 
@@ -170,8 +180,7 @@ things are new:
   changes at once.
 
 The sheet's own bar is the same `GlassNavigationBar`, and the prominent button is the check mark
-people know from iOS 27 for "done". A form of one row has nowhere to scroll, so this list goes without
-a `GlassContentScroll`.
+people know from iOS 27 for "done".
 
 ## 6. A theme of its own
 
@@ -185,17 +194,14 @@ So far the app looks like Settings. A few colors and one `GlassThemeData` make i
 
 - `primaryColor` is the accent: buttons, the selected tab, the cursor in a text field.
 - `colorScheme` replaces colors of the system wherever the widgets use them. `label` is the color of
-  text.
+  text, `background` what every page stands on. Your pages keep their
+  `GlassColors.systemGroupedBackground`: it gives way to a `background` of yours.
 - `styles` holds one entry for each kind of widget you want to change, made by that widget's
   `styleFrom`, and says only what differs from iOS. The switch needs one, since on iOS it is green
   whatever the accent is.
 
 `moss` is a light and a dark color again, this time of your own, so dark mode is done too: the
 recording follows the theme of this site.
-
-The background of a page is not part of the theme. Pass `paper` as the `backgroundColor` of the
-devices page, the beds page and the page of one bed, in place of
-`GlassColors.systemGroupedBackground`.
 
 ## Where to go from here
 

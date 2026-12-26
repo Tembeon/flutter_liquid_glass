@@ -45,8 +45,9 @@ and one rule decides:
 A turn is always one page, and it settles in about a third of a second whatever is left of it. Past
 the first and the last page the pull gets heavier, on iOS's rubber band.
 
-A tap on the dots turns one page toward the side of the current dot it lands on. A finger that rests
-on them and then slides scrubs through the pages. A mouse doesn't drag pages, it clicks the dot of the
+A tap on the dots turns one page toward the side of the current dot it lands on, and the dot changes
+as the finger lifts. A finger that rests on them and then slides scrubs through the pages, each shown
+at once, without a turn. A mouse doesn't drag pages, it clicks the dot of the
 page it wants. [Page control](/widgets/page-control/) has the details.
 
 On a page you pushed, the view takes every horizontal drag before the [swipe
@@ -65,6 +66,56 @@ finger made: 0.32 seconds, measured on iOS. The control's taps use them too.
 />
 
 The controller stays yours: dispose it with your `State`. Without one the view makes its own.
+
+## Turn the page with a wheel
+
+A wheel that goes sideways, or any wheel with Shift held, turns one page, however short its step is. One that goes up
+and down is for the page around the view, and does nothing to the pages. Where the photographs are what the wheel is
+for, listen to it around the view. The step is then theirs, and the page around stays:
+
+```dart
+class const WheelPages({required final List<Widget> children, super.key})
+    extends StatefulWidget {
+  @override
+  State<WheelPages> createState() => _WheelPagesState();
+}
+
+class _WheelPagesState() extends State<WheelPages> {
+  final _pages = PageController();
+  var _turning = false;
+
+  void _onSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final Offset(:dx, :dy) = event.scrollDelta;
+    if (dx.abs() >= dy.abs()) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) async {
+      if (_turning) return;
+      _turning = true;
+      await _pages.animateToPage(
+        (_pages.page!.round() + dy.sign.toInt())
+            .clamp(0, widget.children.length - 1),
+        duration: GlassPageScrollPhysics.turnFromCodeDuration,
+        curve: GlassPageScrollPhysics.turnFromCodeCurve,
+      );
+      _turning = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerSignal: _onSignal,
+    child: GlassPageView(controller: _pages, children: widget.children),
+  );
+}
+```
+
+`PointerScrollEvent` and `GestureBinding` come from `package:flutter/gestures.dart`.
 
 ## Leave a gap between pages
 

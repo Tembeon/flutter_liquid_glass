@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,4 +158,145 @@ void main() {
     expect(heard, ['second', 'second']);
     expect(scope.onKeyEvent, isNull);
   });
+
+  testWidgets('over a text field a scope answers the keys the field has no use '
+      'for', (tester) async {
+    final field = FocusNode();
+    final text = TextEditingController(text: 'one two');
+    addTearDown(field.dispose);
+    addTearDown(text.dispose);
+    final heard = <LogicalKeyboardKey>[];
+    final apple = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => true,
+      _ => false,
+    };
+    const letters = [
+      LogicalKeyboardKey.keyK,
+      LogicalKeyboardKey.keyA,
+      LogicalKeyboardKey.keyZ,
+      LogicalKeyboardKey.keyC,
+    ];
+    const plain = [
+      LogicalKeyboardKey.f5,
+      LogicalKeyboardKey.keyJ,
+      LogicalKeyboardKey.backspace,
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.escape,
+    ];
+    Widget page({required bool answersInText}) => WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      home: ScopeCommands(
+        answersInText: answersInText,
+        shortcuts: {
+          for (final key in letters)
+            SingleActivator(key, meta: apple, control: !apple): _Key(key),
+          for (final key in plain) SingleActivator(key): _Key(key),
+        },
+        actions: {
+          _Key: CallbackAction<_Key>(
+            onInvoke: (intent) {
+              heard.add(intent.key);
+              return null;
+            },
+          ),
+        },
+        child: EditableText(
+          controller: text,
+          focusNode: field,
+          style: const TextStyle(),
+          cursorColor: const Color(0xFF000000),
+          backgroundCursorColor: const Color(0xFF000000),
+        ),
+      ),
+    );
+    Future<void> press() async {
+      final command = apple
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(command);
+      for (final key in letters) {
+        await tester.sendKeyEvent(key);
+      }
+      await tester.sendKeyUpEvent(command);
+      for (final key in plain) {
+        await tester.sendKeyEvent(key);
+      }
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(page(answersInText: true));
+    field.requestFocus();
+    await tester.pump();
+    await press();
+    expect(heard, [LogicalKeyboardKey.keyK, LogicalKeyboardKey.f5]);
+
+    heard.clear();
+    await tester.pumpWidget(page(answersInText: false));
+    field.requestFocus();
+    await tester.pump();
+    await press();
+    expect(heard, isEmpty);
+
+    field.unfocus();
+    await tester.pump();
+    await press();
+    expect(heard, [...letters, ...plain]);
+  }, variant: TargetPlatformVariant.all());
+
+  testWidgets('what lies around a text field and does not answer now takes no '
+      'key from the scope', (tester) async {
+    final heard = <String>[];
+    final (text, field) = (TextEditingController(), FocusNode());
+    addTearDown(text.dispose);
+    addTearDown(field.dispose);
+    const key = SingleActivator(LogicalKeyboardKey.keyK, control: true);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        home: ScopeCommands(
+          shortcuts: const {key: _Key(LogicalKeyboardKey.keyK)},
+          actions: {
+            _Key: CallbackAction<_Key>(onInvoke: (_) => heard.add('page')),
+          },
+          child: InputCommands(
+            shortcuts: const {key: _ListKey()},
+            actions: {_ListKey: _Disabled()},
+            child: EditableText(
+              controller: text,
+              focusNode: field,
+              style: const TextStyle(),
+              cursorColor: const Color(0xFF000000),
+              backgroundCursorColor: const Color(0xFF000000),
+            ),
+          ),
+        ),
+      ),
+    );
+    field.requestFocus();
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(heard, ['page']);
+  });
+}
+
+class const _Key(final LogicalKeyboardKey key) extends Intent;
+
+class const _ListKey() extends Intent;
+
+class _Disabled() extends Action<_ListKey> {
+  @override
+  bool isEnabled(_ListKey intent) => false;
+
+  @override
+  void invoke(_ListKey intent) {}
 }

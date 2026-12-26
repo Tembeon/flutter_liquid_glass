@@ -6,9 +6,16 @@ import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
+
+/// Whether every read takes a backdrop of its own, whatever `BackdropKey` it
+/// has: on the web, whose engine drops the key. A frame's plan then decides
+/// nothing, as no copy is read there either.
+@internal
+bool debugReadsApart = kIsWeb;
 
 /// Whether full glass draws in this process: loading ([FullGlassPending]),
 /// ready to draw ([FullGlassReady]), or not drawn ([FullGlassUnavailable]).
@@ -24,7 +31,9 @@ sealed class FullGlass {
   static final FullGlass _first = shaderFilters
       ? const FullGlassPending._()
       : const FullGlassUnavailable._(
-          'Impeller shader filters are unavailable.',
+          kIsWeb
+              ? 'The web has no Impeller, which full glass draws with.'
+              : 'Impeller is off, and full glass draws with it alone.',
         );
 
   static final ValueNotifier<FullGlass> _state = ValueNotifier(_first);
@@ -45,7 +54,21 @@ sealed class FullGlass {
   /// Loads the fake glass programs everywhere and, where the engine draws
   /// shader filters, every full-glass program and the Flutter GPU geometry
   /// bundle, then settles [state].
-  static Future<FullGlass> load() => _loading ??= _load();
+  static Future<FullGlass> load() {
+    if (_loading case final loading? when identical(_loadingIn, Zone.current)) {
+      return loading;
+    }
+    _loadingIn = Zone.current;
+    return _loading = switch (_state.value) {
+      FullGlassPending() => _load(),
+      final settled => Future.value(settled),
+    };
+  }
+
+  // The zone [_loading] is a future of. A widget test's stands still once the
+  // test is over, and whoever waits in another for a load its glass started
+  // waits for good: each zone waits for a future of its own.
+  static Zone? _loadingIn;
 
   /// Starts [load] after the frame being drawn, unless it started: loading
   /// creates the engine's GPU context, which a first frame need not wait
@@ -66,7 +89,7 @@ sealed class FullGlass {
   static Future<LiquidGlassSupport> precache({bool warmUp = false}) async {
     final glass = await load();
     if (warmUp && glass is FullGlassReady) {
-      await (_warmUp ??= _warm(glass));
+      await (_warmUp ??= Zone.root.run(() => _warm(glass)));
     }
     return glass.support;
   }
@@ -88,7 +111,8 @@ sealed class FullGlass {
   static void warmAgain() {
     final ran = _warmUp;
     if (ran == null) return;
-    _warmUp = ran.then((_) async {
+    _warmUp = Zone.root.run(() async {
+      await ran;
       final glass = await load();
       if (glass is FullGlassReady) await _warm(glass);
     });
@@ -107,31 +131,60 @@ sealed class FullGlass {
   static Future<FullGlass> _load() async {
     final generation = _overrideGeneration;
     final finals = FinalShaderVariant.assetKeys;
+    // A run of `flutter test` without it asks for no full glass, and an error
+    // reported there would fail the test.
+    final noGpu =
+        shaderFilters && runningUnderFlutterTest && !GeometryBundle.hasContext;
     GeometryBundle? bundle;
+    Object? failed;
     await Future.wait<void>([
       GlassShaderPrograms.precacheShaders(programs),
-      if (shaderFilters)
+      if (shaderFilters && !noGpu)
         _guard(() async {
           bundle = await GeometryBundle.load(
             geometryBundleKey,
           );
-        }),
+        }).then((error) => failed = error),
     ]);
     final loaded = finals.map(GlassShaderPrograms.cached).nonNulls.toList();
     final FullGlass found;
     if (!shaderFilters) {
       found = _first;
+    } else if (noGpu) {
+      found = const FullGlassUnavailable._(
+        'Flutter GPU is off: run the test with --enable-flutter-gpu.',
+      );
+    } else if (_found case final FullGlassReady ready) {
+      // Another load, started in another zone, was done first.
+      found = ready;
     } else if (bundle case final bundle? when loaded.length == finals.length) {
       found = FullGlassReady._(loaded, bundle);
     } else {
-      found = const FullGlassUnavailable._(
-        'A full-glass program or the Flutter GPU geometry bundle did not '
-        'load; the error was reported through FlutterError.',
+      found = FullGlassUnavailable._(
+        switch (failed) {
+          final error? when _isFlutterGpuOff(error) =>
+            'Flutter GPU is off. ${flutterGpuSwitch(defaultTargetPlatform)}',
+          final error? => 'The Flutter GPU geometry did not load: $error',
+          null =>
+            'A full-glass program did not load; the error was reported through '
+                'FlutterError.',
+        },
       );
     }
     _found = found;
     if (!_overriddenSince(generation)) _state.value = found;
     return found;
+  }
+
+  /// Has every layer draw fake glass from the next frame on, for [reason]:
+  /// full glass loaded, but drawing it fails. Holds for the life of the
+  /// process.
+  static void giveUp(String reason) {
+    final found = _found = FullGlassUnavailable._(reason);
+    _loading = Future.value(found);
+    // After the frame: the layers rebuild, which a frame being drawn takes no
+    // more of.
+    SchedulerBinding.instance.addPostFrameCallback((_) => _state.value = found);
   }
 
   /// Makes [state] say [support] for a test, as if loading full glass had
@@ -209,9 +262,39 @@ final class FullGlassUnavailable extends FullGlass {
   LiquidGlassSupport get support => LiquidGlassSupport.unavailable(reason);
 }
 
-Future<void> _guard(Future<void> Function() load) async {
+// The engine throws a plain Exception where Flutter GPU is off, so its text is
+// what tells it from a bundle that does not load.
+bool _isFlutterGpuOff(Object error) =>
+    '$error'.contains('Flutter GPU must be enabled');
+
+/// How an app on [platform] turns Flutter GPU on, which Flutter leaves off.
+@internal
+String flutterGpuSwitch(TargetPlatform platform) {
+  final how = switch (platform) {
+    TargetPlatform.iOS || TargetPlatform.macOS =>
+      'add <key>FLTEnableFlutterGPU</key><true/> to '
+          '${platform == TargetPlatform.iOS ? 'ios' : 'macos'}'
+          '/Runner/Info.plist',
+    TargetPlatform.android || TargetPlatform.fuchsia =>
+      'add <meta-data '
+          'android:name="io.flutter.embedding.android.EnableFlutterGPU" '
+          'android:value="true" /> to the <application> of '
+          'android/app/src/main/AndroidManifest.xml',
+    TargetPlatform.windows =>
+      'call project.set_enable_flutter_gpu(true) in windows/runner/main.cpp',
+    TargetPlatform.linux =>
+      'call fl_dart_project_set_enable_flutter_gpu(project, TRUE) in '
+          'linux/runner/my_application.cc',
+  };
+  return 'To turn it on, $how, then stop the app and build it again. '
+      '"flutter run --enable-flutter-gpu" turns it on for one run.';
+}
+
+// Reports what [load] throws, and gives it back.
+Future<Object?> _guard(Future<void> Function() load) async {
   try {
     await load();
+    return null;
   } on Object catch (error, stackTrace) {
     FlutterError.reportError(
       FlutterErrorDetails(
@@ -219,7 +302,15 @@ Future<void> _guard(Future<void> Function() load) async {
         stack: stackTrace,
         library: 'liquid_glass_renderer',
         context: ErrorDescription('while loading liquid glass shaders'),
+        informationCollector: () => [
+          if (_isFlutterGpuOff(error))
+            ErrorHint(
+              'Glass draws as fake glass until Flutter GPU is on. '
+              '${flutterGpuSwitch(defaultTargetPlatform)}',
+            ),
+        ],
       ),
     );
+    return error;
   }
 }

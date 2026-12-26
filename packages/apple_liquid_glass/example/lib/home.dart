@@ -43,40 +43,52 @@ class _GalleryHomeState() extends State<GalleryHome> {
     _tabs.selectedTab = tab.name;
   }
 
-  void _show(Widget page) {
+  void _show(String title, Widget page) {
     _open(GalleryTab.components);
-    _tabs.setPages(GalleryTab.components.name, [GlassPage(child: page)]);
+    _tabs.setPages(GalleryTab.components.name, [
+      GlassPage(title: title, child: page),
+    ]);
   }
 
   @override
-  Widget build(BuildContext context) => GlassTabScaffold(
-    controller: _tabs,
-    search: GlassTabBarSearch(controller: _search),
-    layout: GallerySettingsScope.of(context).value.tabLayout.policy,
-    tabs: [
-      GlassTab(
-        id: 'components',
-        icon: const Icon(CupertinoIcons.square_grid_2x2),
-        selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
-        label: const Text('Components'),
-        builder: (context) => const ComponentsPage(),
-        detailPlaceholderBuilder: (context) => const ComponentsPlaceholder(),
-      ),
-      GlassTab(
-        id: 'glass',
-        icon: const Icon(CupertinoIcons.drop),
-        selectedIcon: const Icon(CupertinoIcons.drop_fill),
-        label: const Text('Glass'),
-        builder: (context) => const GlassGalleryPage(),
-      ),
-      GlassTab(
-        id: 'motion',
-        icon: const Icon(CupertinoIcons.wind),
-        label: const Text('Motion'),
-        builder: (context) => const MotionPage(),
-      ),
-    ],
-    searchBuilder: (context) =>
-        GallerySearchPage(controller: _search, onOpen: _open, onPage: _show),
-  );
+  Widget build(BuildContext context) {
+    final beside = GlassEnvironment.of(context).isRegularWidth;
+    return GlassTabScaffold(
+      controller: _tabs,
+      search: GlassTabBarSearch(controller: _search),
+      layout: GallerySettingsScope.of(context).value.tabLayout.policy,
+      tabs: [
+        GlassTab(
+          id: 'components',
+          icon: const Icon(CupertinoIcons.square_grid_2x2),
+          selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
+          label: const Text('Components'),
+          builder: (context) => ListenableBuilder(
+            listenable: _tabs,
+            builder: (context, _) => ComponentsPage(
+              open: beside
+                  ? _tabs.pagesOf(GalleryTab.components.name).firstOrNull?.title
+                  : null,
+            ),
+          ),
+          detailPlaceholderBuilder: (context) => const ComponentsPlaceholder(),
+        ),
+        GlassTab(
+          id: 'glass',
+          icon: const Icon(CupertinoIcons.drop),
+          selectedIcon: const Icon(CupertinoIcons.drop_fill),
+          label: const Text('Glass'),
+          builder: (context) => const GlassGalleryPage(),
+        ),
+        GlassTab(
+          id: 'motion',
+          icon: const Icon(CupertinoIcons.wind),
+          label: const Text('Motion'),
+          builder: (context) => const MotionPage(),
+        ),
+      ],
+      searchBuilder: (context) =>
+          GallerySearchPage(controller: _search, onOpen: _open, onPage: _show),
+    );
+  }
 }

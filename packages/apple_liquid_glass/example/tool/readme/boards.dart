@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/looks/drop_stepper.dart';
 import 'package:apple_liquid_glass_example/looks/hold_button.dart';
@@ -193,7 +192,7 @@ class const ControlsBoard({super.key}) extends StatelessWidget {
                     ].indexed)
                       GlassSegment(value: index, label: Text(name)),
                   ],
-                  groupValue: picked,
+                  value: picked,
                   onChanged: onChanged,
                 ),
               ),

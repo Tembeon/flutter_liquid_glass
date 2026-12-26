@@ -1,7 +1,7 @@
 ---
 title: Menu
-words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu
-names: GlassContextMenu, GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuOrder, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
+words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu, MenuButton, PopupMenuItem, CheckedPopupMenuItem, MenuItemButton, showMenu
+names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuIconVisibility, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
 ---
 
 # Menu
@@ -195,6 +195,33 @@ the order carries meaning, such as text sizes from small to large.
 - `priority`: The first entry sits next to the button or the preview: a menu that opens upward reverses its entries.
 - `fixed`: The entries keep their order whichever way the menu opens.
 
+## Give an item keys
+
+`shortcut` is the [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere) that does the same as the row:
+
+```dart
+GlassMenuItem(
+  title: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+On macOS, Windows and Linux the row shows it at its end, ⌘E or Ctrl+E, and its title wraps before it. On iOS
+and Android, whose menus show no keys, a screen reader still reads them.
+
+The menu also answers the keys, so don't bind them once more:
+
+- While it is open, they run the item and close the menu, as a click does.
+- A `GlassMenuAnchor`'s keys and those of a bar button's menu work while the menu is closed too, wherever the
+  focus is in the page.
+- Those of a [menu for every row](widgets/list#give-every-row-a-menu) around a
+  [`GlassListSelection`](widgets/list-editing#select-with-a-mouse-and-keys) act on the selected rows, while the
+  list has the focus.
+- A single `GlassContextMenu` answers only while it is open. Two photos on a page would want the same keys.
+
+An item that is disabled or hidden answers nothing.
+
 ## Show what is on
 
 An item's `state` draws a check or a dash before its title. As soon as one row has a mark, all rows
@@ -237,7 +264,8 @@ List<GlassMenuEntry> _menu() => [
 
 `keepsMenuOpen` leaves the menu open after a tap, for rows people set several of. The menu holds no
 state: change yours, rebuild, and the open menu shows it. Rows you add or remove make it grow or
-shrink on a spring.
+shrink on a spring. The menu knows a row again by its title: the keyboard focus, an open submenu and a
+row just tapped stay with it as others come in above.
 
 - `off`: No mark.
 - `on`: A checkmark in the selection column.
@@ -350,8 +378,8 @@ A menu is at most 520 points tall, less where the safe area is shorter. A longer
 row under the finger that starts to scroll isn't chosen. `maxHeight` in the style's metrics makes it
 scroll sooner, here at 300 points.
 
-Only the menu itself scrolls. A submenu's card has the same limit and cuts off what is past it, so keep
-a submenu short: about ten rows fit in 520 points.
+A submenu's card has the same limit and scrolls the same way, under a header that stays in place. About
+ten rows fit in it.
 
 *Recording: A long menu of cities under the headers Europe, Asia and Oceania scrolls under a finger.*
 
@@ -386,7 +414,7 @@ People have to read a menu before they can use it. Past ten rows or so, a
 
 `GlassMenuDeferred` shows a loading row, calls your function and puts what it returns in the row's
 place. The call comes as soon as a finger touches the button, before the menu shows. A group inside a
-submenu loads when its card opens.
+submenu loads when its card opens. In a section of cells the loading row stands under them.
 
 *Recording: A Play on menu opens with This phone and a loading row. After a moment the menu grows to show three speakers.*
 
@@ -454,6 +482,7 @@ GlassMenuWidget(
       valueListenable: _light,
       builder: (context, light, _) => GlassSlider(
         value: light,
+        animated: true,
         semanticLabel: 'Brightness',
         onChanged: (light) => _light.value = light,
       ),
@@ -552,7 +581,7 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 Your parts:
 
 ```dart
-class const KeyedItem({
+final class const KeyedItem({
   required super.title,
   required super.icon,
   required super.onPressed,
@@ -622,14 +651,16 @@ GlassScope(
 
 What you leave out stays as iOS has it, the size and weight of the text included.
 
+- `backgroundColor`: `Color?`. The tint of the glass of a menu and its submenus, or null for untinted glass, the default.
+- `dimmingColor`: `Color?`. What a context menu dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `textStyle`: `TextStyle?`. The row titles, whose color also draws row glyphs, over the default 17 points in label at 96 percent.
-- `destructiveColor`: `Color?`. The titles and glyphs of destructive rows; systemRed by default.
+- `destructiveColor`: `Color?`. The titles and glyphs of destructive rows; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `highlightColor`: `Color?`. The pill under the highlighted row.
 - `secondaryColor`: `Color?`. Subtitles and section headers; secondaryLabel by default.
 - `disabledColor`: `Color?`. Disabled rows and the loading row; tertiaryLabel by default.
 - `separatorColor`: `Color?`. The hairline between groups of rows.
 - `paletteSelectionColor`: `Color?`. The platter under the selected palette cell.
-- `metrics`: `GlassMenuMetrics?`. The layout of the menu's inside: its width, its rows, its header, its separators and its cells; `GlassMenuMetrics.standard`, the measured iOS 27 menu, by default.
+- `metrics`: `GlassMenuMetrics?`. The layout of the menu's inside: its width, its rows, its header, its separators and its cells; `GlassMenuMetrics.ios`, the measured iOS 27 menu, by default.
 - `rowBuilder`: `GlassMenuRowBuilder?`. Builds a row or a cell of an item or a submenu in place of `GlassMenuRow`.
 - `headerBuilder`: `GlassMenuHeaderBuilder?`. Builds a section's header in place of `GlassMenuSectionHeader`.
 - `highlightBuilder`: `GlassMenuHighlightBuilder?`. Builds the highlight under the highlighted row in place of `GlassMenuHighlight`.
@@ -637,47 +668,72 @@ What you leave out stays as iOS has it, the size and weight of the text included
 
 ### Color the glass
 
-`GlassMenuStyle` has no field for the glass. An open menu is untinted, as on iOS, and one that grows out of a
-prominent button loses the button's tint as the label fades. The nearest way to a color of yours is a
-renderer that tints panels, set around the control that opens the menu:
+An open menu is untinted, as on iOS, and one that grows out of a prominent button loses the button's tint as
+the label fades. `backgroundColor` tints the glass of a menu and its submenus instead. A translucent color
+keeps some of what lies behind:
 
 ```dart
-final class const TintedPanels(final Color tint) extends LiquidGlassRenderer {
+GlassMenuAnchor(
+  style: const GlassMenuStyle(backgroundColor: Color(0x668E5BD0)),
+  menuChildren: [GlassMenuItem(title: 'By name', onPressed: () {})],
+  builder: (context, controller, child) =>
+      GlassButton(onPressed: controller.open, child: const Text('Sort')),
+)
+```
+
+For a body that isn't tinted glass at all, write [a renderer of your own](glass/custom-renderer) and set
+it around the control that opens the menu, or around the app. Sheets, alerts and popovers are panels too, so
+around an app it draws them all.
+
+### Give it your corners
+
+`GlassMenuMetrics.cornerRadius` is the radius of an open menu and of its submenus' cards: 32 points, or 0 for a brand without a
+round corner. The glass leaves the button in the button's shape and turns into these corners on the way. The
+plate under the finger has round ends of its own. This menu is square, and so is its plate:
+
+```dart
+class Plate extends StatelessWidget {
+  const Plate(this.details, {super.key});
+
+  final GlassMenuHighlightDetails details;
+
   @override
-  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
-    if (details.role != GlassRole.panel) {
-      return super.buildSurface(context, details);
+  Widget build(BuildContext context) => CustomPaint(
+    painter: PlatePainter(details.rrect, details.style.highlightColor!),
+    child: const SizedBox.expand(),
+  );
+}
+
+class PlatePainter extends CustomPainter {
+  PlatePainter(this.place, this.color) : super(repaint: place.inFrame);
+
+  final ValueListenable<RRect?> place;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (place.value case final row?) {
+      canvas.drawRect(row.outerRect, Paint()..color = color);
     }
-    return super.buildSurface(
-      context,
-      GlassSurfaceDetails(
-        role: details.role,
-        glass: Glass.regular(tint: tint),
-        frame: details.frame,
-        child: details.child,
-      ),
-    );
   }
 
   @override
-  bool operator ==(Object other) => other is TintedPanels && other.tint == tint;
-
-  @override
-  int get hashCode => tint.hashCode;
+  bool shouldRepaint(PlatePainter old) =>
+      old.place != place || old.color != color;
 }
 
-Widget tinted(GlassMenuAnchor menu) => GlassRendererScope(
-  renderer: const AdaptiveGlassRenderer(
-    capable: TintedPanels(Color(0x668E5BD0)),
-  ),
-  child: menu,
+Widget buildPlate(BuildContext _, GlassMenuHighlightDetails details) =>
+    Plate(details);
+
+const square = GlassMenuStyle(
+  metrics: GlassMenuMetrics(cornerRadius: 0),
+  highlightColor: brand,
+  highlightBuilder: buildPlate,
 );
 ```
 
-The menu and its submenus take the renderer of the place they open from. Sheets, alerts and popovers are
-panels too, so around a whole app this colors them all. The glass has its color from the first frame, even
-when the button has none. Where the adaptive renderer falls back to fake glass, as on the web, the menu stays
-untinted. [A renderer of your own](glass/custom-renderer) has the rest.
+A highlight fills the whole card, under the rows. Draw at `rrect` and nothing where it is null, or your color
+covers the menu.
 
 ### Draw the rows yourself
 
@@ -695,8 +751,8 @@ Draw on top of the stock parts or in their place:
 - `GlassMenuHighlight` is the plate.
 
 `GlassMenuItem` can be extended, and the row builder gets your entry back in `details.entry`. That is
-how the demo above carries a key for each item. A menu draws no key hints of its own and doesn't bind
-them either: `CallbackShortcuts` does that in the demo.
+how the demo above carries the keys of each item and draws them in small type. For keys in the platform's
+way, an item's [`shortcut`](#give-an-item-keys) is enough.
 
 - `entry`: `GlassMenuEntry`. The entry the row draws: a `GlassMenuItem` or a `GlassSubmenu`.
 - `element`: `MenuPlaced`. The row as the menu laid it out: its kind (a row or a palette, small or medium cell), its frame and the columns of its mark, glyph and title from the leading edge.
@@ -734,7 +790,7 @@ Widget build(BuildContext context) => GlassMenuAnchor(
 of 42. Titles and icons stand at fixed places across the row, so a narrower menu has to move
 `titleEnd` and `chevronCenter` too.
 
-- `titleEnd`: `double`. The end of a row's title, before the trailing chevron.
+- `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
 - `topInset`: `double`. The space above the first row.
 - `bottomInset`: `double`. The space below the last row.
 - `rowHeight`: `double`. The height of a row.
@@ -749,8 +805,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `selectionOnlyTitleStart`: `double`. The start of a row's title in a menu with a selection column and no glyphs, checked or not.
 - `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
 - `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
+- `titleEnd`: `double`. The end of a row's title, before the trailing chevron.
 - `width`: `double`. The width of the menu.
-- `chevronCenter`: `double`. The center of a submenu row's chevron and of a card header's.
 - `headerHeight`: `double`. The height of a section header.
 - `headerLabelTop`: `double`. The top of a section header's 13 pt label.
 - `headerStart`: `double`. The start of a section header's label.
@@ -763,8 +819,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `paletteCellWidth`: `double`. The width of each of five palette cells; the row keeps five cells' width, so fewer cells widen and more narrow.
 - `paletteMaxCellWidth`: `double`. The widest palette cell (three cells, SwiftUI's palette picker).
 - `paletteCellHeight`: `double`. The height of a palette cell.
-- `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
-- `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
+- `paletteImageSize`: `double`. The size of a palette cell's glyph.
+- `cornerRadius`: `double`. The radius of the corners of an open menu and of its submenus' cards, 0 for square ones; a menu lower than twice the radius ends round.
 - `palettePlatterRadius`: `double`. The corner radius of the palette platter; not measured.
 - `cellInset`: `double`. The inset of small and medium cells from the menu's sides.
 - `smallCellHeight`: `double`. The height of a small cell.
@@ -774,7 +830,8 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `mediumLabelTop`: `double`. The top of a medium cell's 12 pt label.
 - `cardHeaderHeight`: `double`. The height of a submenu card's header.
 - `widgetInset`: `double`. The inset of a free-form row from the menu's sides; this package's own (no native element).
-- `paletteImageSize`: `double`. The size of a palette cell's glyph.
+- `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
+- `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.
 
 ### Another motion
 
@@ -784,7 +841,7 @@ and `open` and `close` have no effect.
 
 - `open`: `Spring?`. The spring the menu opens on, out of its source, unless Reduce Motion is on.
 - `close`: `Spring?`. The spring the menu closes on, back into its source, unless Reduce Motion is on.
-- `holdDelay`: `double?`. Seconds a finger rests on a menu's button before the menu opens under it without a release; 0.22 by default.
+- `holdDelay`: `Duration?`. How long a finger rests on a menu's button before the menu opens under it without a release; 220 milliseconds by default.
 - `submenu`: `Spring?`. The spring a submenu card grows out of its row on and goes back into it on, at every depth.
 - `highlight`: `Spring?`. The spring the highlight slides on from one row to the next.
 
@@ -794,10 +851,13 @@ and `open` and `close` have no effect.
   a mark as checked or mixed. Focus moves into the menu as it opens and back to the control as it closes.
 - **Keys.** Arrows, Home and End move between rows, Space and Enter choose. The arrow toward the
   trailing edge opens a submenu, the other one or Escape goes back, and Escape closes the menu. Typing
-  the first letters of a title jumps to it.
-- **Mouse.** Hovering highlights a row. A submenu opens on a click.
+  the first letters of a title jumps to it, a space inside the title included. In a menu that a finger or
+  the mouse opened, the down arrow enters at the first row and the up arrow at the last.
+- **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
+  once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
+  either button; a right click on its rows does nothing.
 - **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
-  less 16 points a side.
+  less 16 points a side, and its rows leave out their icons to give the titles the room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
 - **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
   grows out of its row.
@@ -834,12 +894,12 @@ testWidgets('trips sort by distance', (tester) async {
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
 - `enabled`: `bool`, by default `true`. Whether a hold and the controller open the menu.
 - `semanticLabel`: `String?`. What accessibility calls the menu; null names it after the control's `GlassSourceDescription.semanticLabel`, or the menu's default name.
-- `order`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens upward.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens upward.
 - `style`: `GlassMenuStyle?`. The look of the menu's rows, over the theme's.
 - `sourceOf`: `MenuSource? Function(RenderBox overlay)?`. What the menu grows out of, in the coordinates of the overlay it is given, when that is not the control; null, or a call that returns null, grows it out of the control. It is read where the menu lays out, before it shows (`heldSource` carries it along after that).
 - `sourceLook`: `Widget?`. A picture of what `sourceOf` grows the menu out of, which the menu's glass carries as it grows out of it, such as the glyphs of a bar's capsule; null draws the control live.
 - `heldSource`: `MotionSource?`. What the open menu holds in place of the control, which then stays in view: whatever shows it hides it, as a bar hides the capsule of the item whose zone's source this is; null holds the control.
-- `scalesOnPress`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
+- `scalesOnTouch`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
 - `selection`: `GlassMenuSelection?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
 
 `sourceOf`, `sourceLook` and `heldSource` are for a control that is part of a larger piece of glass,
@@ -860,6 +920,7 @@ out of. The bars set them for you.
 - `keepsMenuOpen`: `bool`, by default `false`. Whether the menu stays open after the row is chosen.
 - `state`: `GlassMenuItemState`, by default `GlassMenuItemState.off`. The selection mark.
 - `onPressed`: `VoidCallback?`. Called when the row is chosen; before the menu starts closing.
+- `shortcut`: `KeyShortcut?`. The keys that do the same as the row, or null for none.
 - `onHighlightChanged`: `ValueChanged<bool>?`. Called when the row gains or loses the highlight under a finger or the keyboard.
 - `statesController`: `WidgetStatesController?`. The row's states as it shows while its card is on top, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, and disabled while it cannot be chosen.
 - `focusNode`: `FocusNode?`. The node the row takes focus with while its card is on top; null for one of the menu's own.
@@ -896,7 +957,6 @@ out of. The bars set them for you.
 - `height`: `double?`. The height of the row; measured when null.
 - `id`: `Object?`. The identity the measured height is kept under across builds; the row's place in the menu when null.
 
-- GlassContextMenu: Shows a menu beside a lifted preview of `child` when it is held, as an iOS 27 context menu does.
 - GlassMenuAnchor: Wraps a control, such as a `GlassButton`, whose glass grows into a menu of `menuChildren`, as a `UIButton` with a menu does on iOS 27.
 - GlassMenuAnchorChildBuilder: Builds the control a `GlassMenuAnchor` wraps, given the anchor's `controller` and its `child`.
 - GlassMenuCheckmark: A glass menu row's selection mark, the default one and a part a `GlassMenuStyle.rowBuilder` may keep: a checkmark for `GlassMenuItemState.on`, a dash for `GlassMenuItemState.mixed`, nothing for `GlassMenuItemState.off`.
@@ -913,9 +973,8 @@ out of. The bars set them for you.
 - GlassMenuIconVisibility: Whether a row shows its glyph: UIKit's `preferredImageVisibility`.
 - GlassMenuItem: A row that runs an action: `UIAction` or a SwiftUI `Button`.
 - GlassMenuItemState: The selection mark of a `GlassMenuItem`: UIKit's `UIMenuElementState`.
-- GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu.
+- GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu, and its corners.
 - GlassMenuMotionStyle: The springs and the hold a glass menu moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
-- GlassMenuOrder: The order of a menu's entries relative to its button or preview: `preferredMenuElementOrder`.
 - GlassMenuRow: A glass menu's row or cell, the default look and a part a `GlassMenuStyle.rowBuilder` may keep: the selection mark, the glyph, the title and the subtitle of a row, and a submenu's chevron; or a palette, small or medium cell's glyph and title.
 - GlassMenuRowBuilder: Builds a row or a cell of a glass menu from `details`; it runs when the menu builds its rows, not as the menu moves or its highlight slides.
 - GlassMenuRowDetails: What a `GlassMenuRowBuilder` builds a menu's row or cell from.

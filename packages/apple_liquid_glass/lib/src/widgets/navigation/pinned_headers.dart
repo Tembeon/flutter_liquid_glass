@@ -10,15 +10,15 @@ import 'package:flutter/widgets.dart';
 /// UIKit: a section of a plain `UITableView`, whose header pins. Flutter: a
 /// [SliverMainAxisGroup] whose first sliver is a `PinnedHeaderSliver`.
 ///
-/// Lay it out in the `CustomScrollView` of a `GlassContentScroll`: once the
+/// Lay it out in the `CustomScrollView` of a `GlassPageScaffold`: once the
 /// header's place passes the bar's far edge, which rises as a large title
 /// collapses, the header stands there over [slivers] scrolling under it, and
-/// the top scroll edge effect of the `GlassContentScroll` reaches past the bar
+/// the page's top scroll edge effect reaches past the bar
 /// by the header's height in the same frame, to cover them. The section's end
 /// pushes the header up, and it fades over its height as it goes; the edge
-/// effect lets it go once the section's end has passed the bar. Outside a
-/// `GlassContentScroll` the header pins at the scroll view's top and grows no
-/// edge effect.
+/// effect lets it go once the section's end has passed the bar. Outside a page
+/// and a `GlassContentScroll` the header pins at the scroll view's top and
+/// grows no edge effect.
 ///
 /// The header of a plain `GlassSliverListSection` pins the same way.
 ///
@@ -27,7 +27,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// See also:
 ///
-///  * `GlassContentScroll`, whose top edge effect the pinned header grows.
+///  * `GlassContentScroll`, which sets the edge effect the header grows.
 ///  * [SliverMainAxisGroup], Flutter's group of slivers, which it lays
 ///    [slivers] out as.
 class const GlassPinnedSection({
@@ -206,11 +206,16 @@ class _RenderPinnedHeader({
     final start =
         constraints.viewportMainAxisExtent - constraints.remainingPaintExtent;
     natural = start - constraints.scrollOffset;
-    final origin = math.max(natural, line) - start;
+    // A line past the end of what shows, as under a bar taller than the page
+    // is over a keyboard, leaves no room to paint in.
+    final origin = math.min(
+      math.max(natural, line) - start,
+      constraints.remainingPaintExtent,
+    );
     final paintExtent = clampDouble(
       height,
       0,
-      math.max(0, constraints.remainingPaintExtent - origin),
+      constraints.remainingPaintExtent - origin,
     );
     final layoutExtent = clampDouble(
       height - constraints.scrollOffset,

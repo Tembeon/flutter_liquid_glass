@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -203,7 +205,12 @@ void main() {
     expect(content.padding.bottom, 208 + 50);
 
     reader.move([
-      const GlassKeyboardReading(height: 90, velocity: -3000, moving: true),
+      const GlassKeyboardReading(
+        height: 90,
+        velocity: -2500,
+        period: Duration(milliseconds: 20),
+        moving: true,
+      ),
       const GlassKeyboardReading(height: 0),
     ], keyboard: GlassKeyboard.hidden);
     await tester.pump();
@@ -309,4 +316,30 @@ void main() {
     expect(media.viewInsets.bottom, 0);
     expect(keyboard, 0);
   });
+
+  testWidgets('a click on the bar keeps the focus in the text, and with it the '
+      'selection a button of the bar formats', (tester) async {
+    final text = TextEditingController(text: 'Water at dusk');
+    final focus = FocusNode();
+    addTearDown(text.dispose);
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassKeyboardBar(
+          bar: const SizedBox(key: _bar, height: 50, child: Text('Bold')),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: GlassTextField(controller: text, focusNode: focus),
+          ),
+        ),
+      ),
+    );
+    focus.requestFocus();
+    await tester.pump();
+    text.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+    await tester.tap(find.text('Bold'), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    expect(text.selection.textInside(text.text), 'Water');
+  }, variant: TargetPlatformVariant.desktop());
 }

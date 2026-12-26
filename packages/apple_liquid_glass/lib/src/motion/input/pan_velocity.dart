@@ -21,7 +21,8 @@ final class PanVelocityTracker() {
   /// Creates a tracker that has seen no move.
   this;
 
-  // A move shorter than this reads no velocity.
+  // UIKit hears one move a frame and reads no velocity from one this short;
+  // a fast mouse sends several of them in a frame.
   static const double _shortestMove = 0.001;
   static const double _stopped = 0.04;
 
@@ -30,11 +31,12 @@ final class PanVelocityTracker() {
   (Offset, double)? _before;
 
   /// Adds the touch's [position] at [time], in seconds: its down and each
-  /// move.
+  /// move. Positions within a millisecond of the last move are part of the
+  /// next one.
   void addPosition(double time, Offset position) {
     if (_last case (final at, final from)) {
       final dt = time - at;
-      if (dt <= 0) return;
+      if (dt < _shortestMove) return;
       _before = _move;
       _move = (position - from, dt);
     }
@@ -62,6 +64,6 @@ final class PanVelocityTracker() {
 
   static Offset _velocityOf((Offset, double) move) {
     final (distance, dt) = move;
-    return dt < _shortestMove ? Offset.zero : distance / dt;
+    return dt > 0 ? distance / dt : Offset.zero;
   }
 }

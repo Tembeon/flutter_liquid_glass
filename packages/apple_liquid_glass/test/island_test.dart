@@ -220,7 +220,48 @@ RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
   return found!;
 }
 
+/// Paints where the island [controller] drives draws its glass, as [read]
+/// finds it.
+class const _BodyPainter(
+  final GlassIslandController controller,
+  final void Function(Rect? body) read,
+) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => read(controller.bodyRect());
+
+  @override
+  bool shouldRepaint(_BodyPainter oldDelegate) => true;
+}
+
 void main() {
+  testWidgets('its controller tells no body in the paint of the frame that '
+      'takes the island out', (tester) async {
+    final controller = GlassIslandController();
+    final bodies = <Rect?>[];
+    Widget app({required bool island}) => scenarioApp(
+      CustomPaint(
+        foregroundPainter: _BodyPainter(controller, bodies.add),
+        child: GlassContainer(
+          child: SizedBox.square(
+            dimension: 60,
+            child: island
+                ? GlassIsland(
+                    controller: controller,
+                    child: const SizedBox.expand(),
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(island: true));
+    await tester.pump();
+    await tester.pumpWidget(app(island: true));
+    expect(bodies.last?.size, const Size.square(60));
+    await tester.pumpWidget(app(island: false));
+    expect(bodies.last, isNull);
+  });
+
   testWidgets("a container's first frame shows its islands in place", (
     tester,
   ) async {
@@ -1460,9 +1501,7 @@ void main() {
     await tester.pump();
     expectLeavingContentOver(tester, leaving);
     await tester.pumpAndSettle();
-    for (final painter in tester.renderObjectList(leavingContents)) {
-      expect(painter, paintsNothing);
-    }
+    expect(leavingContents, findsNothing);
   });
 
   testWidgets('the content of an island that leaves from the end of its '

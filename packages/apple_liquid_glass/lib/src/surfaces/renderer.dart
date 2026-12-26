@@ -33,7 +33,7 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassSurfaceDetails], what a surface asks of it.
 ///  * `FlatGlassRenderer`, the renderer without a scope above.
 @immutable
-abstract class const GlassRenderer() {
+abstract base class const GlassRenderer() {
   /// Creates a renderer.
   this;
 
@@ -43,7 +43,7 @@ abstract class const GlassRenderer() {
   /// Draws the focus ring and hover response of the surface [details]
   /// describes over its [body], the widget [buildSurface] built for it.
   ///
-  /// By default a body whose [GlassSurfaceDetails.states] hold
+  /// By default a body whose [GlassSurfaceDetails.statesListenable] hold
   /// [WidgetState.focused] gets Flutter's Cupertino focus ring outside its
   /// shape, following its frame as it moves, lifts and stretches, and one
   /// that holds [WidgetState.hovered] a pressed glass's wash at half
@@ -56,17 +56,25 @@ abstract class const GlassRenderer() {
     BuildContext context,
     GlassSurfaceDetails details,
     Widget body,
-  ) => switch (details.states) {
+  ) => switch (details.statesListenable) {
     null => body,
     final states => GlassHighlightBox(
       frame: details.frame,
-      states: states,
+      statesListenable: states,
       focusColor: details.focusColor,
       hoverColor: details.hoverColor,
       tint: details.glass.tint,
       child: body,
     ),
   };
+
+  /// Whether clear glass is dark at [context] whatever lies under it, so what
+  /// stands on it takes the dark appearance's colors in light mode too; by
+  /// default it is not.
+  ///
+  /// iOS's clear glass is under Increase Contrast and Reduce Transparency, and
+  /// so is the package's liquid and fake glass. A `GlassButton.clear` asks.
+  bool darkensClearGlass(BuildContext context) => false;
 
   /// Builds a group of surfaces that belong together; by default the
   /// surfaces are drawn on their own.
@@ -146,7 +154,7 @@ final class const GlassSurfaceDetails._({
   /// a focus ring outside the body's shape, where the frame draws it, and
   /// a hover response over the body; the package's renderers draw
   /// Flutter's Cupertino ring and a pressed body's wash at half strength.
-  final ValueListenable<Set<WidgetState>>? states,
+  final ValueListenable<Set<WidgetState>>? statesListenable,
 
   /// The color of the focus ring, resolved, or null for the renderer's: the
   /// package's derive it from the glass's tint, as Cupertino does.
@@ -176,7 +184,7 @@ final class const GlassSurfaceDetails._({
     required ValueListenable<GlassFrame> frame,
     required Widget child,
     GlassLens lens = const GlassLens.selection(),
-    ValueListenable<Set<WidgetState>>? states,
+    ValueListenable<Set<WidgetState>>? statesListenable,
     Color? focusColor,
     Color? hoverColor,
     ValueNotifier<GlassLensContent?>? lensContent,
@@ -186,10 +194,37 @@ final class const GlassSurfaceDetails._({
     frame: frame is _SameFrame ? frame : _SameFrame(frame),
     child: child,
     lens: lens,
-    states: states,
+    statesListenable: statesListenable,
     focusColor: focusColor,
     hoverColor: hoverColor,
     lensContent: lensContent,
+  );
+
+  /// These details with the given fields replaced: what a renderer hands to
+  /// the one it extends or wraps when it changes one thing about a surface.
+  ///
+  /// The rest reaches that renderer as it came, the control's states and lens
+  /// included, and so does what a later version of the package adds.
+  GlassSurfaceDetails copyWith({
+    GlassRole? role,
+    Glass? glass,
+    ValueListenable<GlassFrame>? frame,
+    Widget? child,
+    GlassLens? lens,
+    ValueListenable<Set<WidgetState>>? statesListenable,
+    Color? focusColor,
+    Color? hoverColor,
+    ValueNotifier<GlassLensContent?>? lensContent,
+  }) => GlassSurfaceDetails(
+    role: role ?? this.role,
+    glass: glass ?? this.glass,
+    frame: frame ?? this.frame,
+    lens: lens ?? this.lens,
+    statesListenable: statesListenable ?? this.statesListenable,
+    focusColor: focusColor ?? this.focusColor,
+    hoverColor: hoverColor ?? this.hoverColor,
+    lensContent: lensContent ?? this.lensContent,
+    child: child ?? this.child,
   );
 }
 
@@ -270,7 +305,8 @@ final class const GlassScrollEdgeDetails({
   this
     : assert(
         edge == AxisDirection.up || edge == AxisDirection.down,
-        'Only the top and bottom edges have an effect.',
+        'A scroll edge effect stands at AxisDirection.up or '
+        'AxisDirection.down.',
       );
 
   @override

@@ -2,7 +2,7 @@
 
 part of 'tooltip.dart';
 
-mixin _$GlassTooltipStyle on GlassStyle<GlassTooltipStyle> {
+base mixin _$GlassTooltipStyle on GlassStyle<GlassTooltipStyle> {
   GlassTooltipStyle get _self => this as GlassTooltipStyle;
 
   @override
@@ -49,11 +49,7 @@ mixin _$GlassTooltipStyle on GlassStyle<GlassTooltipStyle> {
         other.backgroundColor,
         t,
       ),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       shortcutColor: GlassDynamicColor.lerp(
         self.shortcutColor,
         other.shortcutColor,

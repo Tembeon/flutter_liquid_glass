@@ -1,6 +1,6 @@
 ---
 title: Progress and activity
-words: CircularProgressIndicator, LinearProgressIndicator, CupertinoActivityIndicator, spinner, loading
+words: CircularProgressIndicator, LinearProgressIndicator, CupertinoActivityIndicator, spinner, loading, ProgressIndicator
 names: GlassActivityIndicator, GlassActivityIndicatorBuilder, GlassActivityIndicatorDetails, GlassActivityIndicatorSize, GlassActivityIndicatorSpokes, GlassActivityIndicatorStyle, GlassProgressBar, GlassProgressView, GlassProgressViewBuilder, GlassProgressViewDetails, GlassProgressViewKind, GlassProgressViewStyle
 ---
 
@@ -50,7 +50,7 @@ class _OfflineMapState() extends State<OfflineMap> {
     role: GlassRole.panel,
     shape: const LiquidRoundedSuperellipse(radius: 26),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 16),
       child: Row(
         spacing: 20,
         children: [
@@ -63,9 +63,12 @@ class _OfflineMapState() extends State<OfflineMap> {
               semanticLabel: 'Offline map',
             ),
           ),
-          GlassButton.prominent(
-            onPressed: _loaded == 0 ? _download : _remove,
-            child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+          SizedBox(
+            width: 90,
+            child: GlassButton.prominent(
+              onPressed: _loaded == 0 ? _download : _remove,
+              child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+            ),
           ),
         ],
       ),
@@ -279,7 +282,7 @@ class _OfflineMapState() extends State<OfflineMap> {
     role: GlassRole.panel,
     shape: const LiquidRoundedSuperellipse(radius: 26),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 16),
       child: Row(
         spacing: 20,
         children: [
@@ -292,9 +295,12 @@ class _OfflineMapState() extends State<OfflineMap> {
               semanticLabel: 'Offline map',
             ),
           ),
-          GlassButton.prominent(
-            onPressed: _loaded == 0 ? _download : _remove,
-            child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+          SizedBox(
+            width: 90,
+            child: GlassButton.prominent(
+              onPressed: _loaded == 0 ? _download : _remove,
+              child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+            ),
           ),
         ],
       ),
@@ -347,7 +353,12 @@ them to something that listens. For a painter that is `repaint`, as in the ring:
 ```dart
 class Fill extends CustomPainter {
   Fill(this.details, this.color)
-    : super(repaint: Listenable.merge([details.fraction, details.opacity]));
+    : super(
+        repaint: Listenable.merge([
+          details.fraction.inFrame,
+          details.opacity.inFrame,
+        ]),
+      );
 
   final GlassProgressViewDetails details;
   final Color color;
@@ -423,14 +434,14 @@ keeps turning, so set `animating` to false there.
 ## Test it
 
 A progress view comes to rest, so `settleMotion` waits for it, for up to 10 seconds. An indicator that
-turns never does, and `settleMotion` fails on it. Step through it with `pumpMotionFrames`, and wait
-again once it has stopped:
+turns has no end, so it is not waited for, and neither is the work it stands for. Pump the time that
+takes:
 
 ```dart
 testWidgets('a backup ends', (tester) async {
   await tester.pumpWidget(const GlassTestApp(home: BackupPage()));
   await tester.tap(find.text('Back up now'));
-  await tester.pumpMotionFrames(10);
+  await tester.settleMotion();
   expect(find.bySemanticsLabel('Backing up'), findsOneWidget);
 
   await tester.pump(const Duration(seconds: 2));

@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/each_field.dart';
+
 // The bars of an iPhone 16 Pro (402 pt, 360 available): the title widths,
 // the bar's width and each button's leading edge and width in the bar.
 const _device = <(String, List<double>, double, List<(double, double)>)>[
@@ -53,11 +55,6 @@ const _device = <(String, List<double>, double, List<(double, double)>)>[
     [(4, 122.67), (118.67, 122.67), (233.33, 122.67)],
   ),
 ];
-
-typedef _Field = (
-  Object? Function(GlassTabBarMetrics m),
-  GlassTabBarMetrics Function(GlassTabBarMetrics from),
-);
 
 void main() {
   for (final (name, naturals, width, buttons) in _device) {
@@ -251,7 +248,7 @@ void main() {
       besideBadgeOverlap: 7,
       accessoryPadding: EdgeInsetsDirectional.fromSTEB(20, 10, 12, 6),
     );
-    final fields = <String, _Field>{
+    final fields = <String, EachField<GlassTabBarMetrics>>{
       'height': ((m) => m.height, (f) => a.copyWith(height: f.height)),
       'bottomInset': (
         (m) => m.bottomInset,
@@ -356,48 +353,7 @@ void main() {
       ),
     };
     expect(fields, hasLength(27));
-    final quarter = GlassTabBarMetrics.lerp(a, b, 0.25)!;
-    final threeQuarters = GlassTabBarMetrics.lerp(a, b, 0.75)!;
-    for (final MapEntry(key: name, value: (get, copy)) in fields.entries) {
-      expect(get(b), isNot(get(a)), reason: name);
-      final one = copy(b);
-      for (final MapEntry(key: other, value: (otherGet, _)) in fields.entries) {
-        expect(
-          otherGet(one),
-          other == name ? get(b) : otherGet(a),
-          reason: '$name copied, $other read',
-        );
-      }
-      expect(one, isNot(a), reason: name);
-      expect(one.hashCode, isNot(a.hashCode), reason: name);
-      expect(copy(a), a, reason: name);
-      expect(copy(a).hashCode, a.hashCode, reason: name);
-      switch ((get(a), get(b))) {
-        case (final double start, final double end):
-          expect(
-            get(quarter),
-            moreOrLessEquals(start + (end - start) / 4),
-            reason: name,
-          );
-        case (
-          final EdgeInsetsDirectional start,
-          final EdgeInsetsDirectional end,
-        ):
-          expect(
-            get(quarter),
-            EdgeInsetsDirectional.lerp(start, end, 0.25),
-            reason: name,
-          );
-        case (final bool start, final bool end):
-          expect(get(quarter), start, reason: name);
-          expect(get(threeQuarters), end, reason: name);
-        case (null, final double end):
-          expect(get(quarter), isNull, reason: name);
-          expect(get(threeQuarters), end, reason: name);
-        default:
-          fail('$name: no lerp rule for ${get(a).runtimeType}');
-      }
-    }
+    expectHoldsEachField(fields, a: a, b: b, lerp: GlassTabBarMetrics.lerp);
     for (final metrics in [a, GlassTabBarMetrics.wide]) {
       expect(metrics.titleBottom, 51);
       expect((metrics.badgeInset, metrics.badgeDrop), (5, 2));
@@ -407,6 +363,39 @@ void main() {
         metrics.accessoryPadding,
         const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
       );
+    }
+  });
+
+  test('tabs stand in their order in a bar too narrow for its own insets', () {
+    for (final metrics in [
+      GlassTabBarMetrics.compact,
+      GlassTabBarMetrics.wide,
+    ]) {
+      for (final host in TabBarHost.values) {
+        for (var count = 1; count <= 5; count++) {
+          for (var room = -10.0; room <= 60; room += 2.5) {
+            final bar = TabBarLayout.of(
+              List.filled(count, 40),
+              available: room,
+              host: host,
+              metrics: metrics,
+            );
+            final reason = '$count tabs in $room beside $host';
+            expect(bar.width, inInclusiveRange(0, 60), reason: reason);
+            var last = 0.0;
+            for (final button in bar.buttons) {
+              expect(button.width, isNonNegative, reason: reason);
+              expect(button.center, greaterThanOrEqualTo(last), reason: reason);
+              expect(
+                button.center,
+                lessThanOrEqualTo(bar.width),
+                reason: reason,
+              );
+              last = button.center;
+            }
+          }
+        }
+      }
     }
   });
 }

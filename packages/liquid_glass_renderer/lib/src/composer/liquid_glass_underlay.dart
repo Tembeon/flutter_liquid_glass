@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart'
         RenderAbstractLayoutBuilderMixin,
         RenderTapRegion,
         RenderTapRegionSurface;
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/painted_ink.dart';
 import 'package:meta/meta.dart';
 
@@ -72,31 +73,39 @@ final class LiquidGlassUnderlayEffects {
 /// `applyTransform` tells where it draws before the scene is built: from
 /// the second frame that shows it. A type that places its children while
 /// the scene is built, as `FollowerLayer` does, and any other layer type,
-/// keep the glass inside the clip above them reading, or all of it.
+/// keep the glass inside the clip above them reading, or all of it. A type
+/// that moves its children and leaves `applyTransform` as it is says that it
+/// does not: glass where they show is drawn without them.
 abstract final class LiquidGlassUnderlay {
-  static final _effects = <Type, LiquidGlassUnderlayEffects Function(Layer)>{};
-
   /// Registers how layers of type [T] draw: what [effects] returns for a
   /// layer, around its children. [effects] runs while a frame composites,
-  /// so it must be cheap. Registering [T] again replaces what it had.
+  /// so it must be cheap. Registering [T] again replaces what it had. Glass
+  /// inside the layer that reads its backdrop goes by it too.
   ///
   /// It holds for [T] exactly: a subtype can add to the scene what [effects]
   /// does not say, as only its own registration can vouch it does not. A
-  /// subtype of a layer type of Flutter's the composer copies past itself
-  /// (transform, opacity, the filters, the clips, the leader and follower
-  /// layers, annotated regions) is copied as that type, and registering it
-  /// changes nothing. A subtype of [OffsetLayer] or [ContainerLayer] itself
-  /// is not: registering it is what lets glass copy past it.
+  /// subtype of a layer type of Flutter's, such as [TransformLayer], is a type
+  /// of its own as well: registering it is what lets glass copy past it.
+  /// Flutter's own types need no registration, and one changes nothing.
   static void registerLayer<T extends ContainerLayer>(
     LiquidGlassUnderlayEffects Function(T layer) effects,
   ) {
-    _effects[T] = (layer) => effects(layer as T);
+    registeredLayers[T] = (layer) {
+      final LiquidGlassUnderlayEffects(:transform, :clip, :alpha, :blurSigma) =
+          effects(layer as T);
+      return (
+        transform: transform,
+        clip: clip,
+        alpha: alpha,
+        blurSigma: blurSigma,
+      );
+    };
   }
 
   /// Forgets how layers of type [T] draw: glass over one reads its backdrop
   /// again.
   static void unregisterLayer<T extends ContainerLayer>() {
-    _effects.remove(T);
+    registeredLayers.remove(T);
   }
 
   static final _seenThrough = <Type>{};
@@ -122,11 +131,6 @@ abstract final class LiquidGlassUnderlay {
   static void unregisterRenderObjects(Set<Type> types) =>
       _seenThrough.removeAll(types);
 }
-
-/// What [layer] adds around its children, as its type registered with
-/// [LiquidGlassUnderlay.registerLayer], or null for a type nobody registered.
-LiquidGlassUnderlayEffects? underlayEffectsOf(Layer layer) =>
-    LiquidGlassUnderlay._effects[layer.runtimeType]?.call(layer);
 
 /// What [object] paints of its own: nothing where it is one of Flutter's that
 /// lay out, clip, fade, listen or annotate, and nothing before its children

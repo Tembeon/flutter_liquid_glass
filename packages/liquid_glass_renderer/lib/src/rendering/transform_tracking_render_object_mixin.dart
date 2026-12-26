@@ -37,6 +37,24 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   /// What the view's planner hangs on this object to draw it from copies.
   PlannerAttachment? attachment;
 
+  // Whether its layer was in the view's scene in the last frame, or painted
+  // into it in this one: what holds it may paint after it and leave it out.
+  bool _inScene = false;
+
+  /// Notes, once a frame is planned, whether the frame's scene holds this
+  /// object's layer.
+  void noteScene() {
+    final inScene = layer?.attached ?? false;
+    if (_inScene && !inScene) onLeftScene();
+    _inScene = inScene;
+  }
+
+  /// This object's layer left the scene of its view while the object stays
+  /// attached, as under a page or past a list's edge.
+  @protected
+  @mustCallSuper
+  void onLeftScene() => attachment?.leftScene();
+
   /// Whether the planner of the view this is attached to reads copies of
   /// what lies under glass ([GlassFrames.readsCopies]).
   @protected
@@ -83,6 +101,7 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   }
 
   void _paintTracked(PaintingContext context, ui.Offset offset) {
+    _inScene = true;
     GlassFrames.trackedPainted(owner!);
     final tracking = (layer ??= TransformTrackingLayer())
       .._tracked = this

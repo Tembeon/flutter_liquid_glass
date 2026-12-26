@@ -1,8 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart' show ContentTransition;
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/motion/widgets.dart'
+    show ContentTransition, KeyShortcut;
 
 export 'package:apple_liquid_glass/raw.dart' show GlassSearchController;
 
@@ -29,7 +33,7 @@ const _barLabel = TextStyle(fontWeight: FontWeight.w500, height: 1.2);
 ///  * [GlassBarItem], whose look it sets.
 ///  * `GlassNavigationBarStyle` and `GlassToolbarStyle`, which hold it.
 @immutable
-class const GlassBarItemStyle({
+final class const GlassBarItemStyle({
   /// The glyphs and labels of items, resolved against [WidgetState.disabled]
   /// for an item without an action.
   ///
@@ -58,8 +62,28 @@ class const GlassBarItemStyle({
 
   /// The labels, over 17 points, medium (semibold when prominent).
   ///
+  /// Its color does nothing: [foregroundColor] colors the label, and
+  /// [prominentForegroundColor] a prominent one.
+  ///
   /// Measured (bars passport, "Metrics").
   final TextStyle? textStyle,
+
+  /// Builds each button's content in place of the glyph or label the bar draws,
+  /// the back button's too, for every bar that wears this style; a bar's own
+  /// `itemBuilder` wins over it.
+  ///
+  /// The other fields still color and size the content the builder is given.
+  final GlassBarItemBuilder? builder,
+
+  /// How an item comes and goes as the bar's items change, in place of iOS's
+  /// growth out of the middle of its capsule through a blur.
+  ///
+  /// The item wears its pose ([ContentTransition.poseAt]) where it stands, on
+  /// the bar's own springs, across the bar as it reads; the capsules, their
+  /// glass and the items that stay move as they do without it. Under Reduce
+  /// Motion the item wears its opacity alone, and a bar that cross-fades with
+  /// its page fades its items with their capsules.
+  final ContentTransition? transition,
 }) with Diagnosticable, _$GlassBarItemStyle {
   /// Creates a style.
   this;
@@ -101,9 +125,14 @@ enum GlassBarItemPriority(
 /// `AppBar`.
 ///
 /// Entries describe what the bar shows; they are not widgets, and the bar
-/// builds them. Adjacent [GlassBarItem]s share one glass capsule, as UIKit
-/// groups adjacent bar items; a [GlassBarSpacer] or a prominent
-/// [GlassBarButton] starts a capsule of its own.
+/// builds them. Adjacent icons share one glass capsule, as UIKit groups
+/// adjacent image items; a button that shows its label and a prominent one
+/// each stand in a capsule of their own, and a [GlassBarSpacer] starts a new
+/// one.
+///
+/// Measured on the iOS 27.2 simulator (bars passport, "Overflow, styles, title
+/// menu, back modes"; navigation API passport, "Several items and groups").
+/// Not measured: a custom item, which shares a capsule as an icon does.
 ///
 /// See also:
 ///
@@ -141,7 +170,8 @@ sealed class const GlassBarItem._({
   /// around it into capsules of their own, as UIKit's `hidesSharedBackground`
   /// and SwiftUI's `sharedBackgroundVisibility` do.
   ///
-  /// A prominent button always has its own.
+  /// A button that shows its label has a capsule of its own, and a prominent
+  /// button always has.
   final bool sharesBackground = true,
 
   /// Whether the item keeps its place before others when a navigation bar's
@@ -165,9 +195,11 @@ sealed class const GlassBarItem._({
     Widget? label,
     VoidCallback? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
-    bool selected,
+    bool isSelected,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -186,9 +218,11 @@ sealed class const GlassBarItem._({
     Widget? label,
     VoidCallback? onPressed,
     String? semanticLabel,
+    String? tooltip,
+    KeyShortcut? shortcut,
     List<GlassMenuEntry>? menuChildren,
     GlassMenuOrder menuOrder,
-    bool selected,
+    bool isSelected,
     Widget? badge,
     Color? tint,
     MotionSource? zoomSource,
@@ -224,6 +258,8 @@ sealed class const GlassBarItem._({
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    GlassBarItemBuilder? builder,
+    ContentTransition? transition,
   }) => GlassBarItemStyle(
     foregroundColor: GlassStyle.enabledOrDisabled(
       foregroundColor,
@@ -232,6 +268,8 @@ sealed class const GlassBarItem._({
     prominentColor: prominentColor,
     prominentForegroundColor: prominentForegroundColor,
     textStyle: textStyle,
+    builder: builder,
+    transition: transition,
   );
 }
 
@@ -254,7 +292,9 @@ typedef GlassBarItemBuilder = Widget Function(
 ///  * [GlassBarItemStyle], the look of the content the bar draws itself.
 @immutable
 final class const GlassBarItemDetails({
-  /// The button.
+  /// The button; for the back button ([isBackButton]) one the bar makes of it:
+  /// a `GlassBackChevron` and, where the bar has room for one, the title it
+  /// shows.
   required final GlassBarButton item,
 
   /// The button's states: pressed, hovered and focused as the bar hears
@@ -267,14 +307,17 @@ final class const GlassBarItemDetails({
   /// The content the bar draws by default: the glyph or label, with the
   /// selection and the badge.
   required final Widget child,
+
+  /// Whether this is a navigation bar's back button.
+  final bool isBackButton = false,
 }) {
   /// Creates the details of [item].
   this;
 }
 
-/// A button of a bar: an icon or a label, an action and maybe a menu. It
-/// shares a glass capsule with the items beside it, or stands in a tinted
-/// capsule of its own ([GlassBarButton.prominent]).
+/// A button of a bar: an icon or a label, an action and maybe a menu. An icon
+/// shares a glass capsule with the icons beside it, a label stands in one of
+/// its own, a prominent button ([GlassBarButton.prominent]) in a tinted one.
 ///
 /// See also:
 ///
@@ -288,9 +331,11 @@ final class GlassBarButton extends GlassBarItem {
     this.label,
     this.onPressed,
     this.semanticLabel,
+    this.tooltip,
+    this.shortcut,
     this.menuChildren,
     this.menuOrder = GlassMenuOrder.automatic,
-    this.selected = false,
+    this.isSelected = false,
     this.badge,
     this.tint,
     this.zoomSource,
@@ -300,7 +345,10 @@ final class GlassBarButton extends GlassBarItem {
     super.visibilityPriority,
     super.menuRepresentation,
   }) : prominent = false,
-       assert(icon != null || label != null, 'an icon or a label'),
+       assert(
+         icon != null || label != null,
+         'A GlassBarItem needs an icon or a label.',
+       ),
        super._();
 
   /// Creates a button in a capsule of its own, tinted with [tint], else
@@ -312,9 +360,11 @@ final class GlassBarButton extends GlassBarItem {
     this.label,
     this.onPressed,
     this.semanticLabel,
+    this.tooltip,
+    this.shortcut,
     this.menuChildren,
     this.menuOrder = GlassMenuOrder.automatic,
-    this.selected = false,
+    this.isSelected = false,
     this.badge,
     this.tint,
     this.zoomSource,
@@ -323,7 +373,10 @@ final class GlassBarButton extends GlassBarItem {
     super.visibilityPriority,
     super.menuRepresentation,
   }) : prominent = true,
-       assert(icon != null || label != null, 'an icon or a label'),
+       assert(
+         icon != null || label != null,
+         'A GlassBarItem needs an icon or a label.',
+       ),
        super._();
 
   /// The icon, drawn at the bar's icon size and color.
@@ -336,8 +389,23 @@ final class GlassBarButton extends GlassBarItem {
   /// Called on a tap; null disables the button.
   final VoidCallback? onPressed;
 
-  /// What screen readers announce; the label's text by default.
+  /// What screen readers announce; the label's text by default, else
+  /// [tooltip].
   final String? semanticLabel;
+
+  /// What the hint under the button says while a mouse rests on it, as a
+  /// `GlassTooltip`'s, which can't stand around an item; null for no hint,
+  /// but with a [shortcut], whose hint says the button's title.
+  final String? tooltip;
+
+  /// The keys that press the button, or null for none.
+  ///
+  /// They answer while the focus is in the page of the bar, as
+  /// `ScopeCommands` answer, and not while the button is disabled. The hint
+  /// under the button shows them, and so does its row in the overflow menu, as
+  /// [GlassMenuItem.shortcut]. They run [onPressed]: a button that only opens a
+  /// menu has none, and the items of the menu have keys of their own.
+  final KeyShortcut? shortcut;
 
   /// The menu of this button: a tap opens it, or a hold when [onPressed] takes
   /// the tap.
@@ -364,7 +432,7 @@ final class GlassBarButton extends GlassBarItem {
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
   /// selected item, badge, bare item").
-  final bool selected;
+  final bool isSelected;
 
   /// A badge on the button, usually a `GlassBadge` (UIKit
   /// `UIBarButtonItem.badge`): centered 2.83 points past the glyph's trailing
@@ -378,7 +446,7 @@ final class GlassBarButton extends GlassBarItem {
   final Widget? badge;
 
   /// The color of the button's glyph or label, and of its capsule while
-  /// [selected], as UIKit's `tintColor` on an item and SwiftUI's `tint` on a
+  /// [isSelected], as UIKit's `tintColor` on an item and SwiftUI's `tint` on a
   /// toolbar button; null for the bar's.
   ///
   /// A [prominent] button's capsule takes it, and its glyph the color that
@@ -402,10 +470,11 @@ final class GlassBarButton extends GlassBarItem {
 
   /// The button's states as it shows, for the app to follow: pressed while a
   /// finger holds it, hovered, focused while focus shows, disabled without an
-  /// action or a menu, and selected while [selected]; in a navigation bar's
+  /// action or a menu, and selected while [isSelected]; in a navigation bar's
   /// overflow menu, pressed while its row is highlighted.
   ///
-  /// The bar writes it only when they change, and never disposes it.
+  /// The bar writes it only when they change, leaves the states of the app's
+  /// own there, such as error, and never disposes it.
   final WidgetStatesController? statesController;
 
   /// The node the button takes focus with; null for one of the bar's own.
@@ -504,17 +573,17 @@ final class GlassBarSpacer extends GlassBarEntry {
 ///
 /// On an iPhone UIKit 27.2 draws a 44 point circle with the chevron alone in
 /// every mode, whatever the page below is called; only a short previous page
-/// title the page gives showed beside it, on iOS 27.0. Which given titles fit
-/// is not measured, so a given title always shows.
+/// title the page gives showed beside it, on iOS 27.0. Here a given title
+/// shows up to 250 points wide.
 ///
 /// UIKit: `UINavigationItem.BackButtonDisplayMode`.
 ///
 /// Measured on the iOS simulator (bars passport, "Overflow, styles, title menu,
 /// back modes" and "Long titles next to the back capsule").
 enum GlassBackButtonDisplayMode() {
-  /// The chevron and the previous page title the page gives, else the
-  /// chevron alone; assistive technology reads that title, else the page
-  /// below's.
+  /// The chevron and the previous page title the page gives, else, or where
+  /// that title is wider than 250 points, the chevron alone; assistive
+  /// technology reads that title, else the page below's.
   title,
 
   /// The chevron alone, read as "Back", as UIKit 27.2 draws it on an

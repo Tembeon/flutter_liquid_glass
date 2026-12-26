@@ -7,3 +7,4 @@ class TripsPage extends StatelessWidget {
 
 final menu = GlassMenuController();
 const sortItems = <GlassMenuEntry>[];
+void archive() {}

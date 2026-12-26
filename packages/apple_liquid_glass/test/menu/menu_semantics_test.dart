@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show CheckedState, SemanticsRole, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -430,4 +431,189 @@ void main() {
     );
     semantics.dispose();
   });
+
+  testWidgets('the rows of a long menu past its edge are read as hidden, a '
+      'screen reader that comes to one scrolls to it, and each reads where it '
+      'shows however far the list went', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: [
+            for (var i = 0; i < 60; i++)
+              GlassMenuItem(title: 'Row $i', onPressed: () {}),
+          ],
+          builder: (context, controller, child) => GlassButton(
+            onPressed: controller.open,
+            child: const Text('Rows'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GlassMenuAnchor));
+    await tester.settleMotion();
+    final list = tester.getRect(find.byType(Scrollable));
+    SemanticsNode row(int i) =>
+        find.semantics.glassMenuItem('Row $i').evaluate().single;
+    double topOf(int i) => row(i).transform!.getTranslation().y;
+    expect(row(0).flagsCollection.isHidden, isFalse);
+    expect(row(55).flagsCollection.isHidden, isTrue);
+
+    tester.semantics.performAction(
+      find.semantics.glassMenuItem('Row 55'),
+      SemanticsAction.showOnScreen,
+      checkForAction: false,
+    );
+    await tester.settleMotion();
+    expect(row(0).flagsCollection.isHidden, isTrue);
+    expect(row(55).flagsCollection.isHidden, isFalse);
+    expect(topOf(55), inInclusiveRange(list.top, list.bottom));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+    final (offset, top) = (scroll.position.pixels, topOf(55));
+    await tester.scrollGlassContent(find.byType(Scrollable), -offset);
+    expect(topOf(55), moreOrLessEquals(top + offset, epsilon: 1));
+    await tester.scrollGlassContent(find.byType(Scrollable), 1000);
+    expect(topOf(55), moreOrLessEquals(top + offset - 1000, epsilon: 1));
+    semantics.dispose();
+  });
+
+  testWidgets('a menu whose entries all leave while it is open is no '
+      'menu to a screen reader until some come', (tester) async {
+    final semantics = tester.ensureSemantics();
+    GlassTestWindows.iPhone.apply(tester);
+    final titles = ValueNotifier(const ['Copy', 'Share']);
+    addTearDown(titles.dispose);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: titles,
+            builder: (context, titles, _) => GlassMenuAnchor(
+              controller: controller,
+              menuChildren: [
+                for (final title in titles) GlassMenuItem(title: title),
+              ],
+              builder: (_, controller, _) => GlassButton(
+                onPressed: controller.open,
+                child: const Text('More'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    titles.value = const [];
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(controller.isOpen, isTrue);
+    titles.value = const ['Copy'];
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  for (final (name, menu) in <(String, Widget Function(bool enabled))>[
+    (
+      'an anchor',
+      (enabled) => GlassMenuAnchor(
+        enabled: enabled,
+        menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+        builder: (context, controller, child) => GlassButton(
+          onPressed: enabled ? controller.open : null,
+          child: const Text('More'),
+        ),
+      ),
+    ),
+    (
+      'a pop-up button',
+      (enabled) => GlassPopUpButton<int>(
+        value: 1,
+        menuChildren: const [
+          GlassPopUpItem(value: 1, title: 'More'),
+          GlassPopUpItem(value: 2, title: 'Copy'),
+        ],
+        onChanged: enabled ? (value) {} : null,
+      ),
+    ),
+    (
+      'a context menu',
+      (enabled) => GlassContextMenu(
+        enabled: enabled,
+        menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+        child: const Text('More'),
+      ),
+    ),
+  ]) {
+    testWidgets('$name disabled while its menu is up closes it, its rows and '
+        'the menu gone from the semantics together', (tester) async {
+      for (final frames in [6, 60]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_app(menu(true)));
+        if (name == 'a context menu') {
+          await tester.longPress(find.text('More'));
+        } else {
+          await tester.tap(find.text('More'));
+        }
+        await tester.pumpMotionFrames(frames);
+        expect(find.text('Copy'), findsOneWidget, reason: '$frames frames in');
+        await tester.pumpWidget(_app(menu(false)));
+        await tester.settleMotion();
+        expect(find.text('Copy'), findsNothing);
+      }
+    });
+  }
+
+  for (final (name, menu)
+      in <(String, Widget Function(GlassMenuController, List<GlassMenuEntry>))>[
+        (
+          'an anchor',
+          (controller, entries) => GlassMenuAnchor(
+            controller: controller,
+            menuChildren: entries,
+            child: const Text('More'),
+          ),
+        ),
+        (
+          'a context menu',
+          (controller, entries) => GlassContextMenu(
+            controller: controller,
+            menuChildren: entries,
+            child: const Text('More'),
+          ),
+        ),
+      ]) {
+    testWidgets('$name closed before its first frame and opened again with no '
+        'rows left is no menu to screen readers, and one once a row comes', (
+      tester,
+    ) async {
+      final controller = GlassMenuController();
+      final row = [GlassMenuItem(title: 'Copy', onPressed: () {})];
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(_app(menu(controller, row)));
+      controller
+        ..open()
+        ..close();
+      await tester.pumpWidget(_app(menu(controller, const [])));
+      controller.open();
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+      Iterable<SemanticsNode> menus() => _nodes(
+        tester,
+      ).where((node) => node.role == SemanticsRole.menu);
+      expect(menus(), isEmpty);
+      await tester.pumpWidget(_app(menu(controller, row)));
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull);
+      expect(menus(), hasLength(1));
+      controller.close();
+      await tester.settleMotion();
+      semantics.dispose();
+    });
+  }
 }

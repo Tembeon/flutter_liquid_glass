@@ -1,0 +1,35 @@
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:flutter/widgets.dart';
+
+Widget wheel(ValueChanged<int> onChanged) => RawGlassWheel(
+  itemCount: 12,
+  value: 4,
+  animated: true,
+  rowBuilder: (context, row) => Text('$row'),
+  onChanged: onChanged,
+);
+
+int rowsOf(RawGlassWheel wheel) => wheel.itemCount;
+
+bool turns(RawGlassWheel wheel) => wheel.animated;
+
+Widget bubble(
+  RawGlassPopover shown,
+  GlassPopoverBackgroundBuilder draw,
+) => RawGlassPopover(
+  anchor: shown.anchor,
+  motion: shown.motion,
+  backgroundBuilder: draw,
+  child: shown.child,
+);
+
+GlassPopoverBackgroundBuilder drawnBy(RawGlassPopover popover) =>
+    popover.backgroundBuilder;
+
+Widget row({required bool on}) => RawGlassListRow(
+  isSelected: on,
+  isHighlighted: on,
+  builder: (context, details) => const SizedBox(),
+);
+
+bool stands(RawGlassListRow row) => row.isSelected || row.isHighlighted;

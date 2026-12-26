@@ -34,23 +34,21 @@ class const SongsPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #docregion look
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        slivers: [
-          SliverSafeArea(
-            sliver: GlassSliverListSection(
-              layout: GlassListLayout.plain,
-              itemCount: 5200,
-              itemBuilder: (context, i) => GlassListRow(
-                leading: Cover(Photo.values[i % Photo.values.length]),
-                title: Text(_title(i)),
-                subtitle: Text(_artists[i % _artists.length]),
-                onPressed: () {},
-              ),
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            itemCount: 5200,
+            itemBuilder: (context, i) => GlassListRow(
+              leading: Cover(Photo.values[i % Photo.values.length]),
+              title: Text(_title(i)),
+              subtitle: Text(_artists[i % _artists.length]),
+              onPressed: () {},
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
     // #enddocregion look
   );

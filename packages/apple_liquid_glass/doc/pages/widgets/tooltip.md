@@ -1,5 +1,6 @@
 ---
 title: Tooltip
+words: hint, Tooltip, help tag
 names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawTooltipClaim, RawTooltipScope
 ---
 
@@ -7,7 +8,7 @@ names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassToolti
 
 Names what a mouse rests on, with the keys that do the same, and names it for screen readers too.
 
-*Recording: A mouse rests on the pencil of a row of round glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C.*
+*Recording: A mouse rests on the pencil of a row of glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C.*
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -55,11 +56,14 @@ Wrap a control in `GlassTooltip` and give it a `message`. That names a button th
 glyph, for the eye and for a screen reader, so the button needs no `semanticLabel` of its own.
 
 `shortcut` follows the message in a quieter color. Write the keys there. The tooltip shows them and
-binds nothing, so the shortcut itself is your app's.
+binds nothing, so the shortcut itself is your app's. A [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere)
+is written by its `label` as the platform writes it: `shortcut: Text(archive.label)`.
+
+The buttons of a [bar](widgets/bar-items#say-its-name-and-its-keys) take a `tooltip` of their own.
 
 The hint shows half a second after a mouse comes onto the child, whether it rests there or moves on
-it. It leaves at once when the mouse leaves or presses, and after a press it waits until the mouse has
-gone and come back. A finger never shows it. Don't put anything into a tooltip that somebody on a
+it. It leaves at once when the mouse leaves or presses, and on Escape. After a press or Escape it waits
+until the mouse has gone and come back. A finger never shows it. Don't put anything into a tooltip that somebody on a
 phone needs to know.
 
 The hint stands on the nearest `Overlay`, which every navigator brings. Above the navigator there is
@@ -128,7 +132,7 @@ GlassTooltip(
 
 ## Change its look
 
-*Recording: A mouse rests on a round glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink.*
+*Recording: A mouse rests on a glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink.*
 
 ```dart
 @override
@@ -145,7 +149,7 @@ Widget build(BuildContext context) => GlassTooltip(
     shortcutColor: Color(0xFFFFA7A0),
     waitDuration: Duration(milliseconds: 250),
     metrics: GlassTooltipMetrics(
-      radius: 14,
+      cornerRadius: 14,
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       gap: 10,
     ),
@@ -170,8 +174,8 @@ looks and waits the same.
 - `metrics`: `GlassTooltipMetrics?`. The geometry of the panel and of its place; null leaves it to the theme, then the defaults of `GlassTooltipMetrics`.
 - `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
 
-- `radius`: `double`. The radius of the panel's corners, 10 by default.
-- `padding`: `EdgeInsets`. The space around the panel's text, 10 across and 6 down by default.
+- `cornerRadius`: `double`. The radius of the panel's corners, 10 by default.
+- `padding`: `EdgeInsetsGeometry`. The space around the panel's text, 10 across and 6 down by default.
 - `shortcutGap`: `double`. The space between the message and the shortcut, 12 by default.
 - `maxWidth`: `double`. The widest the panel grows, 320 by default.
 - `gap`: `double`. The space between the child and the panel, 6 by default.
@@ -236,7 +240,7 @@ Widget build(BuildContext context) => GlassTooltip(
     shortcutColor: Color(0xFFFFA7A0),
     waitDuration: Duration(milliseconds: 250),
     metrics: GlassTooltipMetrics(
-      radius: 14,
+      cornerRadius: 14,
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       gap: 10,
     ),
@@ -265,7 +269,7 @@ class const KeycapHint({
   Widget build(BuildContext context) => CustomPaint(
     painter: const _Bubble(Color(0xFFFFD84D)),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 15, 9, 9),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 15, 9, 9),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
@@ -313,7 +317,7 @@ The builder gets a `GlassTooltipDetails`:
 - `metrics`: `GlassTooltipMetrics`. The tooltip's geometry: the tooltip places the panel by its `GlassTooltipMetrics.gap`, `GlassTooltipMetrics.margin` and `GlassTooltipMetrics.maxWidth`, and the panel draws by the rest.
 - `shortcut`: `Widget?`. What follows `message`, such as the keys of the command, or null for none (`GlassTooltip.shortcut`).
 
-Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `radius`, `padding` and
+Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `cornerRadius`, `padding` and
 `shortcutGap` are yours to read or to ignore, and so are the colors and the text style. The panel
 stands below its child and above it where the room below runs out. The details don't say which, so
 an arrow that points up, as in the yellow bubble, needs a child with room below.
@@ -362,8 +366,8 @@ class _HintState extends State<Hint> {
 `claims` counts the controls that took the message. While it is above zero your widget says nothing
 itself, or the name would be read twice.
 
-`RawGlassButton`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and `GlassMenuAnchor` take
-the message. A control of yours with its own semantics node does it too, once its state mixes in
+`RawGlassButton`, `RawGlassListRow`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and
+`GlassMenuAnchor` take the message. A control of yours with its own semantics node does it too, once its state mixes in
 `RawTooltipClaim`:
 
 ```dart
@@ -414,7 +418,7 @@ sizes and the place are the package's: nothing here is measured on iOS.
 
 - `message`: `String`. What the hint says, and what screen readers read as the tooltip of `child`.
 - `child`: `Widget`. What the hint names.
-- `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives.
+- `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, in the style's `GlassTooltipStyle.shortcutColor`, the secondary label by default; null for none. It follows the message of every region `configurationAt` gives without a shortcut of its own.
 - `enabled`: `bool`, by default `true`. Whether a resting mouse shows the hint; screen readers read `message` either way.
 - `style`: `GlassTooltipStyle?`. The look, over the theme's and the tooltip's defaults.
 - `configurationAt`: `GlassTooltipConfiguration? Function(Offset position)?`. The hint for the region of `child` at a mouse's position, in `child`'s own box, or null for no hint there; with no function the hint says `message` for the whole of `child`.

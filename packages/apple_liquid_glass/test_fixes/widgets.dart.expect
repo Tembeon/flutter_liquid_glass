@@ -65,7 +65,7 @@ Route<void> alertRoute(BuildContext context) =>
     glassAlertRoute(context: context, title: const Text('Delete?'));
 
 Future<void> actionSheet(BuildContext context) => showGlassActionSheet(
-  context: context, actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+  context: context, actions: const [GlassAlertCancel(child: Text('Cancel'))],
 );
 
 Route<void> actionSheetRoute(BuildContext context) =>
@@ -174,3 +174,8 @@ double splitDividerWidth() => GlassColumnDivider.width;
 Object? splitColumn(BuildContext context) => GlassSplitView.maybeColumnOf(context);
 
 Object? tabLayout(BuildContext context) => GlassTabScaffold.maybeLayoutOf(context);
+
+double menuWidth() => GlassMenuMetrics.ios.width;
+
+GlassSegmentedControlMetrics segmentMetrics(double height) =>
+    GlassSegmentedControlMetrics(height: height, inset: 2, padding: 10);

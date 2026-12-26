@@ -2,15 +2,11 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
+#import "glass_engine.h"
 #import "glass_platform.h"
 
-// FlutterEngine keeps engineForIdentifier: in its internal header, so it is
-// asked for at run time.
 void *glass_controller_of_engine(int64_t identifier) {
-  Class engineClass = NSClassFromString(@"FlutterEngine");
-  SEL lookup = NSSelectorFromString(@"engineForIdentifier:");
-  if (![engineClass respondsToSelector:lookup]) return NULL;
-  id engine = ((id(*)(id, SEL, int64_t))objc_msgSend)(engineClass, lookup, identifier);
+  id engine = glass_engine(identifier);
   SEL controllerSelector = NSSelectorFromString(@"viewController");
   if (![engine respondsToSelector:controllerSelector]) return NULL;
   id controller = ((id(*)(id, SEL))objc_msgSend)(engine, controllerSelector);
@@ -18,10 +14,17 @@ void *glass_controller_of_engine(int64_t identifier) {
   return (__bridge void *)controller;
 }
 
+// Nil in an app extension, where Flutter runs too and which has no shared
+// application to ask.
+UIApplication *glass_application(void) {
+  if ([NSBundle.mainBundle.bundlePath hasSuffix:@".appex"]) return nil;
+  return UIApplication.sharedApplication;
+}
+
 void *glass_controller_of_scenes(void) {
   Class flutterController = NSClassFromString(@"FlutterViewController");
   if (flutterController == nil) return NULL;
-  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+  for (UIScene *scene in glass_application().connectedScenes) {
     if (![scene isKindOfClass:[UIWindowScene class]]) continue;
     for (UIWindow *window in ((UIWindowScene *)scene).windows) {
       UIViewController *root = window.rootViewController;
@@ -32,14 +35,16 @@ void *glass_controller_of_scenes(void) {
 }
 
 // The interaction outlives a hot restart, which starts Dart over: the one
-// installed last is kept here and taken off its view when another comes.
-static id<UIInteraction> glassHinge;
+// installed last is kept on its view and taken off when another comes.
+static char glassHingeKey;
 
 void glass_install_hinge(void *view, void *interaction) {
-  id<UIInteraction> previous = glassHinge;
-  if (previous != nil) [previous.view removeInteraction:previous];
-  glassHinge = (__bridge id<UIInteraction>)interaction;
-  [(__bridge UIView *)view addInteraction:glassHinge];
+  UIView *flutterView = (__bridge UIView *)view;
+  id<UIInteraction> previous = objc_getAssociatedObject(flutterView, &glassHingeKey);
+  if (previous != nil) [flutterView removeInteraction:previous];
+  id<UIInteraction> hinge = (__bridge id<UIInteraction>)interaction;
+  objc_setAssociatedObject(flutterView, &glassHingeKey, hinge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  [flutterView addInteraction:hinge];
 }
 
 static char glassVerticalBarBehaviorKey;

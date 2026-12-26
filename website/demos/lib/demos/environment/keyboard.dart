@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/environment/_keyboard.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -48,9 +49,13 @@ class _CaptionPageState() extends State<CaptionPage> {
             ),
             child: card,
           ),
-          child: const Align(
-            alignment: Alignment.bottomCenter,
-            child: CaptionCard(),
+          child: const SafeArea(
+            top: false,
+            bottom: false,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: CaptionCard(),
+            ),
           ),
         ),
       ],
@@ -63,7 +68,7 @@ class const CaptionCard({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassSurface(
     shape: const LiquidRoundedSuperellipse(radius: 26),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 8, 8),
       child: Row(
         children: [
           const Expanded(

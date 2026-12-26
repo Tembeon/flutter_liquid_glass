@@ -161,11 +161,30 @@ class const GlassBandPane({
 
   /// See [GlassPane.covered].
   final EdgeInsetsGeometry covered = EdgeInsets.zero,
+
+  /// How much of what the box around the pane has at its leading side the
+  /// pane has too, from 0 to 1: a pane that leaves that side, or comes to it,
+  /// gives it up or takes it along the way, so its content does not jump.
+  /// Null for all of it where [frame] reaches that side, and none elsewhere.
+  final double? leading,
   super.key,
 }) extends StatelessWidget {
   /// A pane at [frame] in a box [within] big, without the display feature
   /// at [band].
   this;
+
+  /// Whether the box around [context] has anything at its leading side for a
+  /// pane that reaches it: a safe area, bars that start in from it, window
+  /// buttons or a column of bars.
+  static bool leadsAnything(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    final environment = GlassEnvironment.of(context);
+    final bars = GlassBarInset.of(context);
+    final buttons = environment.windowControls;
+    return Directionality.of(context) == TextDirection.ltr
+        ? padding.left > 0 || bars.left > 0 || buttons.left != null
+        : padding.right > 0 || bars.right > 0 || buttons.right != null;
+  }
 
   @override
   Widget build(BuildContext context) => _writePane(
@@ -176,6 +195,7 @@ class const GlassBandPane({
       right: _reachesEnd(frame.right, within.width),
       bottom: _reachesEnd(frame.bottom, within.height),
     ),
+    leading: leading,
     covered: covered,
     frame: frame,
     band: band,
@@ -191,22 +211,38 @@ bool _reachesEnd(double edge, double extent) => edge >= extent - _tolerance;
 
 typedef _Sides = ({bool left, bool top, bool right, bool bottom});
 
+double? _shareOf(double share, double? reach) =>
+    reach == null ? null : reach * share;
+
+// The [share] of [column] a pane has at its side.
+GlassBarColumn _columnBy(double share, GlassBarColumn column) => share == 1
+    ? column
+    : GlassBarColumn(
+        side: column.side!,
+        reservedWidth: column.reservedWidth * share,
+      );
+
 Widget _writePane(
   BuildContext context, {
   required _Sides sides,
   required EdgeInsetsGeometry covered,
   required Widget child,
+  double? leading,
   Rect? frame,
   Rect? band,
 }) {
-  final (:left, :top, :right, :bottom) = sides;
+  final (:top, :bottom, left: _, right: _) = sides;
   final media = MediaQuery.of(context);
   final direction = Directionality.of(context);
+  final ltr = direction == TextDirection.ltr;
   final cover = covered.resolve(direction);
+  // How much of each side the pane has.
+  final left = ltr && leading != null ? leading : (sides.left ? 1.0 : 0.0);
+  final right = !ltr && leading != null ? leading : (sides.right ? 1.0 : 0.0);
   EdgeInsets reach(EdgeInsets enclosing) => EdgeInsets.fromLTRB(
-    left ? math.max(enclosing.left, cover.left) : cover.left,
+    math.max(enclosing.left * left, cover.left),
     top ? math.max(enclosing.top, cover.top) : cover.top,
-    right ? math.max(enclosing.right, cover.right) : cover.right,
+    math.max(enclosing.right * right, cover.right),
     bottom ? math.max(enclosing.bottom, cover.bottom) : cover.bottom,
   );
   final insets = media.viewInsets;
@@ -214,9 +250,9 @@ Widget _writePane(
     padding: reach(media.padding),
     viewPadding: reach(media.viewPadding),
     viewInsets: EdgeInsets.fromLTRB(
-      left ? insets.left : 0,
+      insets.left * left,
       top ? insets.top : 0,
-      right ? insets.right : 0,
+      insets.right * right,
       bottom ? insets.bottom : 0,
     ),
   );
@@ -245,15 +281,14 @@ Widget _writePane(
   }
   final buttons = environment.windowControls;
   final controls = GlassWindowControls(
-    left: top && left ? buttons.left : null,
-    right: top && right ? buttons.right : null,
+    left: top && left > 0 ? _shareOf(left, buttons.left) : null,
+    right: top && right > 0 ? _shareOf(right, buttons.right) : null,
     lineCenter: buttons.lineCenter,
   );
   final column = environment.barColumn;
   final barInset = GlassBarInset.of(context);
-  final barLeft = left ? math.max(barInset.left, cover.left) : cover.left;
-  final barRight = right ? math.max(barInset.right, cover.right) : cover.right;
-  final ltr = direction == TextDirection.ltr;
+  final barLeft = math.max(barInset.left * left, cover.left);
+  final barRight = math.max(barInset.right * right, cover.right);
   final window = context
       .dependOnInheritedWidgetOfExactType<NavigationBarWindow>();
   final carriers = NavigationBarWindow(
@@ -263,8 +298,8 @@ Widget _writePane(
     child: GlassEnvironmentOverride(
       windowControls: controls.isEmpty ? GlassWindowControls.none : controls,
       barColumn: switch (column.side) {
-        GlassBarColumnSide.left when left => column,
-        GlassBarColumnSide.right when right => column,
+        GlassBarColumnSide.left when left > 0 => _columnBy(left, column),
+        GlassBarColumnSide.right when right > 0 => _columnBy(right, column),
         _ => GlassBarColumn.none,
       },
       occlusions: occlusions,

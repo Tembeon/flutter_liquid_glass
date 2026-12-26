@@ -71,6 +71,10 @@ label no such help: it stays the label color of the theme, which may be lost in 
 Use them inside content: in a list, on a card, or on something that is glass already. Under a finger
 they dim and stay where they are.
 
+A filled button writes in white on any accent, as iOS does, and in black on a light one once Increase
+Contrast is on. Before that, white on a light accent such as yellow is hard to read: give the theme a `primaryContrastingColor` beside its `primaryColor`, or the button a
+`foregroundColor`.
+
 ## Show an icon
 
 <Demo
@@ -185,14 +189,18 @@ keeps its glass, a prominent one trades its tint for gray.
 <Demo
   id="button/loading"
   region="look"
-  alt="A tap on Sync now puts a spinner in front of the label, which says Syncing for two seconds."
+  alt="A tap on Sync now puts a spinner in front of the label for two seconds."
 />
 
-`loading` puts a spinner before the text, and the button grows by its width. When the `child` is an
-`Icon`, the spinner stands in its place.
+With `awaitsOnPressed` the button waits for the future your `onPressed` returns. A spinner stands before
+the text until then, in place of the `child` when that is an `Icon`, and further taps do nothing. If the
+future fails, the wait ends and the error goes where an unhandled one goes, so catch it in `onPressed`
+when you have something to tell the user. Leave the parameter out for a press that opens a sheet and
+awaits its answer: the button would spin behind the sheet.
 
-A loading button still takes taps. Return early from the callback, as the demo does, and the button
-keeps its color. Pass a null `onPressed` instead, and it turns gray as every disabled button does.
+`loading` shows the same spinner for as long as you say, for work that the press did not start, or a
+label that changes with it. Such a button still takes taps. Return early from the callback and it keeps its
+color, or pass a null `onPressed` and it turns gray as every disabled button does.
 
 ## Turn something on and off
 
@@ -268,8 +276,8 @@ liquid glass. [Containers and islands](/glass/containers/) shows what else it do
 
 - `GlassClearButton.textField` is a disc that the cross is cut out of. It follows the `fontSize` you
   give it, and is 17 points across at the default 17.
-- `GlassClearButton.searchField` is the cross of a search field in a 20 point box, in the `fill` and
-  `cross` colors you give it.
+- `GlassClearButton.searchField` is the cross of a search field in a 20 point box, in the `backgroundColor` and
+  `foregroundColor` you give it.
 
 Both take a finger in 44 x 44 points and read as "Clear text" in the app's language. When they clear
 something else, say what in `semanticLabel`. A null `onPressed` disables them.
@@ -346,6 +354,8 @@ Both call the same `GlassButtonBuilder` with a `GlassButtonDetails`:
 
 <Fields of="GlassButtonDetails" />
 
+The raw core has an import of its own, `package:apple_liquid_glass/raw.dart`.
+
 `body` changes every frame of a press and the builder does not run for it. Hand it to
 `GlassSurface.live`, which draws the glass where the press has it. A look that draws no glass can
 leave it alone and read `states` instead: the builder runs again when they change.
@@ -405,8 +415,8 @@ testWidgets('a tap starts the trip', (tester) async {
 });
 ```
 
-A spinner never rests, so on a screen with a loading button `settleMotion` fails after ten seconds.
-Move it on by hand there: `tester.pumpMotionFrames(30)` runs 30 frames.
+A spinner has no end, so `settleMotion` doesn't wait for one, nor for the work behind it. On a button that
+loads, pump the time the work takes, then settle.
 
 ## Reference
 

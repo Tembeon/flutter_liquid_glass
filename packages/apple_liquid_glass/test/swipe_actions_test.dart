@@ -9,6 +9,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/list_host.dart';
+import 'support/painted_fills.dart';
+import 'support/swipe_rows.dart';
+
 Widget _app(
   List<String> log, {
   Map<ShortcutActivator, Intent>? shortcuts,
@@ -125,6 +129,71 @@ void main() {
     expect(find.byKey(const Key('trash')), findsOneWidget);
   });
 
+  testWidgets('a row carries its swipe actions and the items of a menu '
+      'around it on the one node a screen reader reads', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final log = <String>[];
+    Widget app(Widget row) => WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (context, _) => GlassTestScope(
+        child: ListView(children: [row]),
+      ),
+    );
+    Widget swiped(Widget row) => GlassSwipeActions(
+      trailing: [
+        GlassSwipeAction(
+          title: 'Delete',
+          onPressed: () => log.add('Delete'),
+        ),
+      ],
+      child: row,
+    );
+    Widget held(Widget row) => GlassContextMenu(
+      menuChildren: [
+        GlassMenuItem(title: 'Copy', onPressed: () => log.add('Copy')),
+      ],
+      child: row,
+    );
+    final row = GlassListRow(
+      title: const Text('Message'),
+      onPressed: () => log.add('Message'),
+    );
+    for (final (built, names) in [
+      (swiped(row), {'Delete'}),
+      (held(row), {'Copy'}),
+      (swiped(held(row)), {'Delete', 'Copy'}),
+      (held(swiped(row)), {'Delete', 'Copy'}),
+    ]) {
+      log.clear();
+      await tester.pumpWidget(app(built));
+      SemanticsNode node() => tester.getSemantics(find.text('Message'));
+      final ids = {
+        for (final id
+            in node().getSemanticsData().customSemanticsActionIds ??
+                const <int>[])
+          CustomSemanticsAction.getAction(id)!.label: id,
+      };
+      expect(ids.keys.toSet(), names);
+      // No node without a name around it offers them again.
+      for (var at = node().parent; at != null; at = at.parent) {
+        final data = at.getSemanticsData();
+        expect(data.customSemanticsActionIds ?? const <int>[], isEmpty);
+        expect(data.hasAction(SemanticsAction.longPress), isFalse);
+      }
+      for (final id in ids.values) {
+        node().owner!.performAction(
+          node().id,
+          SemanticsAction.customAction,
+          id,
+        );
+        await tester.settleMotion();
+      }
+      expect(log.toSet(), names);
+      await tester.pumpWidget(const SizedBox());
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a closed row is no Tab stop; an open row stops on each '
       'action, which shows its focus, and Space presses the focused one', (
     tester,
@@ -145,7 +214,7 @@ void main() {
         matching: find.byType(GlassHighlightPaint),
       ),
     );
-    expect(ring.states!.value, contains(WidgetState.focused));
+    expect(ring.statesListenable!.value, contains(WidgetState.focused));
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.settleMotion();
     expect(log, [focused]);
@@ -202,8 +271,49 @@ void main() {
           : MatrixUtils.transformRect(node.transform!, node.rect);
       expect(drawn.width, greaterThanOrEqualTo(rect.width));
     }
-    final row = tester.getSemantics(find.byType(GlassSwipeActions));
+    final row = tester.getSemantics(find.text('Message'));
     expect(row.getSemanticsData().customSemanticsActionIds, hasLength(2));
+    semantics.dispose();
+  });
+
+  testWidgets('a row with leading actions alone says nothing of the other '
+      'side, and opens to them', (tester) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassSwipeActions(
+            leading: [GlassSwipeAction(title: 'Read', onPressed: () {})],
+            child: const SizedBox(
+              width: 300,
+              height: 60,
+              child: Text('Message'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.swipeGlassRow(
+      find.text('Message'),
+      side: GlassSwipeSide.leading,
+    );
+    expect(find.text('Read'), findsOneWidget);
+  });
+
+  testWidgets('a row without actions reads as it does without swipe actions', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: Center(
+          child: GlassSwipeActions(child: Text('Message')),
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text('Message')),
+      matchesSemantics(label: 'Message'),
+    );
     semantics.dispose();
   });
 
@@ -223,6 +333,49 @@ void main() {
     await tester.settleMotion();
     expect(log, ['Flag']);
     expect(tester.getTopLeft(find.text('Message')).dx, closeTo(closed, 0.5));
+  });
+
+  testWidgets('an open row follows its strip as an action comes and as its '
+      'titles grow, so none is left under the row', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<void> show(List<String> titles, {double textScale = 1}) =>
+        tester.pumpWidget(
+          GlassTestApp(
+            home: MediaQuery.withClampedTextScaling(
+              minScaleFactor: textScale,
+              maxScaleFactor: textScale,
+              child: Center(
+                child: GlassSwipeActions(
+                  trailing: [
+                    for (final title in titles)
+                      GlassSwipeAction(title: title, onPressed: () {}),
+                  ],
+                  child: const SizedBox(
+                    width: 402,
+                    height: 60,
+                    child: Center(child: Text('Message')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    // The row's trailing edge, past which its actions show.
+    double edge() => tester.getCenter(find.text('Message')).dx + 201;
+    double lastAction() =>
+        tester.getRect(find.byType(GlassSwipeActionButton).last).left;
+
+    await show(['Delete']);
+    await _open(tester);
+    expect(edge(), closeTo(lastAction() - 10, 0.5));
+
+    await show(['Delete', 'Archive']);
+    await tester.settleMotion();
+    expect(edge(), closeTo(lastAction() - 10, 0.5));
+
+    await show(['Delete', 'Archive'], textScale: 1.3);
+    await tester.settleMotion();
+    expect(edge(), closeTo(lastAction() - 10, 0.5));
   });
 
   testWidgets('right to left, the actions open on the left and take '
@@ -263,23 +416,24 @@ void main() {
       expect(shown(tester), greaterThan(rest - 250));
     });
 
-    testWidgets('the row moves past the 25 point slop 1:1 and a full swipe '
-        'commits only at 0.77 of the row, with a 50 point step', (
-      tester,
-    ) async {
+    testWidgets('the row comes where the finger has it past the 25 point slop; '
+        'near the far edge a destructive full swipe takes it on to 29 points '
+        'short of its width, past which it resists', (tester) async {
       final log = <String>[];
       await tester.pumpWidget(_app(log));
       final rest = shown(tester);
-      final finger = await tester.startGesture(const Offset(390, 26));
-      await finger.moveBy(const Offset(-125, 0));
-      await tester.pump(glassPumpStep);
-      expect(shown(tester), moreOrLessEquals(rest - 100));
-      await finger.moveBy(const Offset(-180, 0));
-      await tester.pump(glassPumpStep);
-      expect(shown(tester), moreOrLessEquals(rest - 280));
-      await finger.moveBy(const Offset(-40, 0));
-      await tester.pump(glassPumpStep);
-      expect(shown(tester), moreOrLessEquals(rest - 320 - 50.33));
+      // The row runs from 199 to 601.
+      final finger = await tester.startGesture(const Offset(595, 26));
+      Future<void> pull(double dx, {required double to}) async {
+        await finger.moveBy(Offset(dx, 0));
+        await tester.pump(swipeCatchUp);
+        expect(shown(tester), moreOrLessEquals(rest - to, epsilon: 0.01));
+      }
+
+      await pull(-125, to: 100);
+      await pull(-220, to: 320);
+      await pull(-10, to: 373);
+      await pull(-10, to: 373 + math.pow(10, 0.7).toDouble());
       await finger.up();
       await tester.settleMotion();
       expect(log, ['Delete']);
@@ -298,25 +452,32 @@ void main() {
             .first,
       );
       Rect title() => tester.getRect(find.text('Delete'));
-      final finger = await tester.startGesture(const Offset(390, 26));
-      await finger.moveBy(const Offset(-125, 0));
-      await tester.pump(glassPumpStep);
-      await finger.moveBy(const Offset(-180, 0));
-      await tester.pump(glassPumpStep);
+      final finger = await tester.startGesture(const Offset(595, 26));
+      Future<void> pull(double dx) async {
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(Offset(dx / 10, 0));
+          await tester.pump(glassPumpStep);
+        }
+        await tester.pump(swipeCatchUp);
+      }
+
+      await pull(-125);
+      await pull(-180);
       expect(title().center.dx, moreOrLessEquals(button().center.dx));
-      await finger.moveBy(const Offset(-40, 0));
-      await tester.pump(glassPumpStep);
-      expect(title().left, moreOrLessEquals(button().left + 16));
-      await finger.moveBy(const Offset(200, 0));
-      await tester.pump(glassPumpStep);
+      void stretched() => expect(
+        title().left,
+        moreOrLessEquals(button().left + 16, epsilon: 0.1),
+      );
+      await pull(-50);
+      stretched();
+      await pull(210);
       expect(title().center.dx, moreOrLessEquals(button().center.dx));
-      await finger.moveBy(const Offset(-200, 0));
-      await tester.pump(glassPumpStep);
-      expect(title().left, moreOrLessEquals(button().left + 16));
+      await pull(-270);
+      stretched();
       await finger.up();
       await tester.pump(glassPumpStep);
       await tester.pump(glassPumpStep);
-      expect(title().left, moreOrLessEquals(button().left + 16));
+      stretched();
       await tester.settleMotion();
       expect(log, ['Delete']);
     });
@@ -327,8 +488,8 @@ void main() {
       final log = <String>[];
       await tester.pumpWidget(MotionClockScope(clock: clock, child: _app(log)));
       final rest = shown(tester);
-      final finger = await tester.startGesture(const Offset(390, 26));
-      for (final dx in const <double>[-345, 50, 50, 50, 50]) {
+      final finger = await tester.startGesture(const Offset(595, 26));
+      for (final dx in const <double>[-350, 50, 50, 50, 50]) {
         await tester.runMotionClock(clock, glassPumpStep);
         await finger.moveBy(Offset(dx, 0));
       }
@@ -359,7 +520,7 @@ void main() {
 
       await swipe(const Offset(390, 26), [-30]);
       expect(shown(tester), lessThan(rest - 100));
-      await swipe(const Offset(200, 26), [-60, 10, 10]);
+      await swipe(const Offset(400, 26), [-60, 10, 10]);
       expect(shown(tester), moreOrLessEquals(rest));
       expect(log, isEmpty);
     });
@@ -539,22 +700,41 @@ void main() {
       );
     });
 
-    testWidgets('under a finger a button grows from nothing as its place '
-        'opens, the outermost first', (tester) async {
+    testWidgets('under a finger a button grows whole in its own place, its '
+        'title with it, the outermost first', (tester) async {
       await tester.pumpWidget(both([]));
+      final row = tester.getRect(find.byType(GlassSwipeActions));
       final finger = await tester.startGesture(
         tester.getCenter(find.text('Message')),
       );
-      await finger.moveBy(const Offset(-25 - 40, 0));
-      await tester.pump(glassPumpStep);
-      expect(button(tester, 'Delete').width, greaterThan(0));
-      expect(button(tester, 'Delete').width, lessThan(60));
+      Future<void> pull(double dx) async {
+        await finger.moveBy(Offset(dx, 0));
+        await tester.pump(swipeCatchUp);
+      }
+
+      // How much a title is drawn scaled by, up and down as across.
+      double scaleOf(String title) {
+        final box = tester.renderObject<RenderBox>(find.text(title));
+        final transform = box.getTransformTo(null);
+        expect(transform.entry(0, 0), transform.entry(1, 1));
+        return transform.entry(0, 0);
+      }
+
+      await pull(-25 - 80);
+      final small = button(tester, 'Delete');
+      expect(scaleOf('Delete'), inExclusiveRange(0.3, 0.9));
       expect(find.text('Flag'), findsNothing);
-      await finger.moveBy(const Offset(-130, 0));
-      await tester.pump(glassPumpStep);
-      final delete = button(tester, 'Delete');
-      expect(find.text('Flag'), findsOneWidget);
-      expect(button(tester, 'Flag').width, lessThan(delete.width));
+      await pull(-115);
+      final whole = button(tester, 'Delete');
+      expect(scaleOf('Delete'), moreOrLessEquals(1, epsilon: 0.01));
+      expect(whole.right, moreOrLessEquals(row.right - 10, epsilon: 0.5));
+      expect(small.center.dx, moreOrLessEquals(whole.center.dx, epsilon: 0.1));
+      expect(small.center.dy, moreOrLessEquals(whole.center.dy, epsilon: 0.1));
+      expect(
+        small.width / small.height,
+        moreOrLessEquals(whole.width / whole.height, epsilon: 0.01),
+      );
+      expect(scaleOf('Flag'), inExclusiveRange(0.3, 0.9));
       await finger.up();
       await tester.settleMotion();
     });
@@ -585,10 +765,14 @@ void main() {
         row.centerLeft + const Offset(40, 0),
       );
       await finger.moveBy(const Offset(25 + 300, 0));
-      await tester.pump(glassPumpStep);
+      await tester.pump(swipeCatchUp);
       const commit = SwipeActionsMotion.commitShare * 402;
       final at = tester.getTopLeft(find.text('Message')).dx - rest;
-      expect(at, moreOrLessEquals(commit + math.pow(300 - commit, 0.7)));
+      expect(
+        at,
+        moreOrLessEquals(commit + math.pow(300 - commit, 0.7), epsilon: 0.01),
+      );
+      await tester.settleMotion();
       expect(find.text('Read'), findsNothing);
       await finger.up();
       await tester.settleMotion();
@@ -751,6 +935,48 @@ void main() {
             GlassColors.secondaryLabel,
             tester.element(find.text('Delete')),
           ),
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('an icon alone or over its title is 20 points up to XXXL and '
+        'grows with the text to 36 at AX3; beside its title it stays 17', (
+      tester,
+    ) async {
+      double? sizeOf(String title) =>
+          IconTheme.of(tester.element(find.byKey(Key(title)))).size;
+      GlassSwipeAction alone(String title) => GlassSwipeAction(
+        title: title,
+        icon: SizedBox(key: Key(title)),
+        showsTitle: false,
+        onPressed: () {},
+      );
+      for (final (text, row, size) in [
+        (14.0, 53.0, 20.0),
+        (17.0, 53.0, 20.0),
+        (23.0, 58.67, 20.0),
+        (28.0, 64.67, 24.7),
+        (33.0, 70.67, 29.4),
+        (40.0, 79.0, 36.0),
+        (53.0, 95.0, 36.0),
+      ]) {
+        await tester.pumpWidget(app([alone('Pin')], row: row, text: text));
+        await open(tester);
+        expect(
+          sizeOf('Pin'),
+          moreOrLessEquals(size, epsilon: 0.1),
+          reason: 'alone where body text is $text',
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          app([iconAndTitle('Delete')], row: row, text: text),
+        );
+        await open(tester);
+        expect(
+          sizeOf('Delete'),
+          moreOrLessEquals(row < 60 ? 17 : size, epsilon: 0.1),
+          reason: 'with a title where body text is $text',
         );
         await tester.pumpWidget(const SizedBox());
       }
@@ -928,5 +1154,58 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getTopLeft(find.text('Message')).dx, home);
     expect(controller.openSide, isNull);
+  });
+
+  testWidgets("an icon keeps inside its button in a row shorter than the text "
+      'size makes it', (tester) async {
+    const red = Color(0xFFFF0000);
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    for (final height in [30.0, 40.0, 53.0, 100.0]) {
+      await tester.pumpWidget(
+        listHost(
+          textScaler: const TextScaler.linear(3.1),
+          Align(
+            alignment: Alignment.topCenter,
+            child: GlassSwipeActions(
+              controller: controller,
+              trailing: [
+                GlassSwipeAction(
+                  title: 'Delete',
+                  showsTitle: false,
+                  icon: const Icon(IconData(0x41)),
+                  backgroundColor: red,
+                  onPressed: () {},
+                ),
+              ],
+              child: SizedBox(height: height, width: 402),
+            ),
+          ),
+        ),
+      );
+      controller.open();
+      await tester.settleMotion();
+      final button = paintedFills(
+        tester.renderObject(find.byType(GlassSwipeActions)),
+        red,
+      ).single.whole;
+      final glyph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(Icon),
+          matching: find.byType(RichText),
+        ),
+      );
+      final icon = MatrixUtils.transformRect(
+        glyph.getTransformTo(null),
+        Offset.zero & Size.square(glyph.text.style!.fontSize!),
+      );
+      expect(
+        icon.height,
+        moreOrLessEquals(math.min(36, button.height)),
+        reason: 'in a row $height tall',
+      );
+      expect(icon.center.dy, moreOrLessEquals(button.center.dy));
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,7 +45,48 @@ class _NestedState() extends State<_Nested> {
   );
 }
 
+/// Claims nothing and says nothing of a cancel, as an app's own may.
+final class _Quiet() extends Interaction {
+  @override
+  InteractionUpdate handle(InteractionInput input) => InteractionUpdate.none;
+}
+
+class _Member(final List<String> log) extends GestureArenaMember {
+  @override
+  void acceptGesture(int pointer) => log.add('won');
+
+  @override
+  void rejectGesture(int pointer) => log.add('lost');
+}
+
 void main() {
+  testWidgets('a touch the system cancels leaves no gesture arena behind', (
+    tester,
+  ) async {
+    final log = <String>[];
+    Widget region(Widget child) => InputRegion(
+      interactions: [_Quiet()],
+      child: child,
+    );
+    await tester.pumpWidget(
+      _app(region(region(const SizedBox(width: 50, height: 30)))),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(SizedBox)),
+      pointer: 7,
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.cancel();
+    await tester.pump();
+    // An arena still there would take no member more.
+    final arena = tester.binding.gestureArena;
+    arena
+      ..add(7, _Member(log))
+      ..close(7);
+    await tester.pump();
+    expect(log, ['won']);
+  });
+
   group('nested activation', () {
     late FocusNode outer;
     late FocusNode inner;

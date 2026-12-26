@@ -45,9 +45,13 @@ Where nothing raises an event, call `MotionHapticPlay.play` on the haptic, as th
 needs the `context` to find out whether haptics are on and who plays them. It plays whenever you call it,
 so leave it out of code that a key runs too.
 
+For a haptic that answers a change of your state rather than a touch, a
+[`MotionReaction`](/motion/transitions/#answer-a-change-with-a-movement) takes one along with its movement.
+
 On iOS the first haptic can arrive late, because the hardware has to wake up. `MotionHapticPlay.prepare`
 does that ahead of time. A finger that lands on a region already readies `selection` and `lightImpact`,
-so you need it for the others, such as a success at the end of a wait. On other systems it does nothing.
+so you need it for the others, such as a success at the end of a wait. On other systems, and without a
+`GlassScope`, it does nothing.
 
 <Values of="MotionHaptic" />
 

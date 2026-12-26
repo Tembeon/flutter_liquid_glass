@@ -55,7 +55,7 @@ part of 'list.dart';
 /// after a tap. Space and Enter press it. [onLongPress] is called when a
 /// finger holds the row still for 0.5 s; the fill then goes at once and the
 /// release presses nothing. A row with [onLongPress] alone does not fill. A
-/// [selected] row keeps that fill
+/// row with [isSelected] keeps that fill
 /// whatever touches do, pressable or not, and a screen reader reads it as
 /// selected; when it stops being selected the fill fades out as after a tap.
 /// Its text keeps the label color. Focused from the keyboard it
@@ -74,8 +74,8 @@ part of 'list.dart';
 /// Below a [GlassListEditing] that is editing, a row listing
 /// [GlassListAccessory.delete] or [GlassListAccessory.insert] or, where the
 /// editing selects, with an [id] shows its edit control and moves its text
-/// to 60 points; see [GlassListEditing]. In a [GlassSliverListSection] whose
-/// rows reorder it also shows the reorder control at its trailing edge
+/// to 60 points; see [GlassListEditing]. In a section whose rows reorder it
+/// also shows the reorder control at its trailing edge
 /// ([GlassListAccessory.reorder]).
 ///
 /// Fidelity. Measured on iOS 27: the sizes and insets (lists passport, "Spec -
@@ -95,7 +95,7 @@ part of 'list.dart';
 ///
 /// See also:
 ///
-///  * [RawGlassListRow], the core it is built on.
+///  * [RawGlassListRow], the core it is built on, in `raw.dart`.
 ///  * [GlassListStyle], its look.
 ///  * [GlassListSection], the card it stands on.
 ///  * [GlassSwipeActions], which gives it swipe actions.
@@ -141,10 +141,18 @@ class const GlassListRow({
   /// Whether the row takes presses.
   final bool enabled = true,
 
+  /// Whether the row does what cannot be undone, such as signing out or
+  /// deleting an account: its title and symbol take
+  /// [GlassListStyle.destructiveColor], as those of a `GlassMenuItem` do
+  /// (SwiftUI: a `Button` with the `.destructive` role in a `List`).
+  ///
+  /// It only colors the row: ask first with `showGlassAlert`.
+  final bool destructive = false,
+
   /// Whether the row is the selected one, such as the page a sidebar shows
   /// now (UIKit `isSelected` in a table that keeps its selection): it keeps
   /// its overlay fill until this turns false.
-  final bool selected = false,
+  final bool isSelected = false,
 
   /// Whether a separator stands below the row, or null for its section's
   /// choice ([GlassListSection.showsSeparators]); the last row of a section
@@ -175,16 +183,18 @@ class const GlassListRow({
   /// and back on the critically damped 0.25 s spring of UIKit's collection view
   /// lists.
   ///
-  /// The child rows themselves come and go as the list's rows do, on its table
-  /// spring.
+  /// The child rows themselves come and go on that spring too, where the
+  /// section's `rowAnimation` is automatic.
   ///
   /// Measured (list API passport, "Collection view lists animate on a faster
   /// spring").
   final bool expanded = false,
 
-  /// How deep in an outline the row stands: each level moves its content,
-  /// separator and edit control 10 points in, and an indented row's content
-  /// inset drops from 20 to 16 points, as UIKit's `indentationLevel` does.
+  /// How deep in an outline the row stands: each level moves its content and
+  /// separator 10 points in, and an indented row's content inset drops from 20
+  /// to 16 points, as UIKit's `indentationLevel` does. The edit control keeps
+  /// its place at every level; whether UIKit's moves with them is not
+  /// measured.
   ///
   /// Null for the level its section's `outlineLevelOf` gives the row's id,
   /// which a level given here must equal; 0 outside an outline.
@@ -210,15 +220,81 @@ class const GlassListRow({
   this
     : assert(
         indentationLevel == null || indentationLevel >= 0,
-        'A level is 0 or more.',
+        'GlassListRow.indentationLevel is 0 or more, not '
+        '$indentationLevel.',
       ),
       assert(
         title != null || child != null,
-        'A row needs a title or a child.',
+        'A GlassListRow needs a title, or a child in place of its texts.',
       );
 
   @override
   State<GlassListRow> createState() => _GlassListRowState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<GlassListAccessory>(
+          'accessories',
+          accessories,
+          defaultValue: const <GlassListAccessory>[],
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'destructive',
+          destructive,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'isSelected',
+          isSelected,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSeparator',
+          showsSeparator,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(DiagnosticsProperty<Object>('id', id, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>('expanded', expanded, defaultValue: false),
+      )
+      ..add(
+        IntProperty('indentationLevel', indentationLevel, defaultValue: null),
+      )
+      ..add(DiagnosticsProperty<bool>('header', header, defaultValue: false));
+  }
 }
 
 // The control a row in editing shows at its leading side.
@@ -229,6 +305,9 @@ enum _EditKind() {
 }
 
 class _GlassListRowState() extends State<GlassListRow> {
+  // The row keeps its state as its swipe to delete comes and goes around it.
+  final _held = GlobalKey();
+
   final _swipe = GlassSwipeActionsController();
 
   // The width of the leading slot, which moves the separator's start.
@@ -250,7 +329,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       clock: MotionClockScope.of(context),
     );
     _editProgress = motion.select(
-      (m) => m.progress.valueAt(m.now).clamp(0.0, 1.0),
+      (m) => m.progress.clamp(0.0, 1.0),
     );
     _editGone = motion.select((m) => m.restsOut)..addListener(_editEnded);
     return motion;
@@ -268,8 +347,53 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     motion.expand(motion.clock.now, expanded: widget.expanded);
     return _outlineTurnValue ??= motion.select(
-      (m) => m.turn.valueAt(m.now),
+      (m) => m.turn,
     );
+  }
+
+  // The selection around the row, while the row selects in it, and what the row
+  // showed of it last.
+  _GlassListSelectionState<Object>? _selection;
+  Object? _pickedId;
+  _RowPick? _pick;
+  GlassMenuController? _pickMenu;
+
+  // The list takes the keys: the row and its menu are no Tab stops there.
+  FocusNode? _rowFocus;
+  FocusNode? _menuFocus;
+
+  _RowPick? _pickFrom(
+    _GlassListSelectionState<Object>? selection,
+    Object? id, {
+    required bool menu,
+  }) {
+    if (selection != _selection) {
+      _selection?._rows.remove(this);
+      _selection = selection;
+      selection?._rows.add(this);
+    }
+    _pickedId = selection == null ? null : id;
+    return _pick = selection?.pickOf(id, menu: menu);
+  }
+
+  void _selectionChanged(_GlassListSelectionState<Object> selection) {
+    final next = selection.pickOf(
+      _pickedId,
+      menu: _MenuScope.standsOver(context),
+    );
+    if (next != _pick) setState(() {});
+  }
+
+  @override
+  void deactivate() {
+    _selection?._rows.remove(this);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _selection?._rows.add(this);
   }
 
   // How far into editing the row is: 0 for a row never edited.
@@ -279,6 +403,8 @@ class _GlassListRowState() extends State<GlassListRow> {
   @override
   void dispose() {
     _editGone?.removeListener(_editEnded);
+    _rowFocus?.dispose();
+    _menuFocus?.dispose();
     _swipe.dispose();
     _leadingWidth.dispose();
     super.dispose();
@@ -381,7 +507,8 @@ class _GlassListRowState() extends State<GlassListRow> {
     final insert = _listed(_AccessoryKind.insert);
     assert(
       delete == null || insert == null,
-      'A row deletes or inserts, not both.',
+      'A GlassListRow has GlassListAccessory.delete and '
+      'GlassListAccessory.insert at once: keep one.',
     );
     final edit = editing == null || !editing.editing
         ? null
@@ -416,7 +543,8 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     assert(
       buttons.length <= 1,
-      'A row shows one info button or outline chevron.',
+      'A GlassListRow shows one info button or outline chevron, and its '
+      'accessories have ${buttons.length}.',
     );
     final button = buttons.firstOrNull;
     assert(
@@ -424,7 +552,8 @@ class _GlassListRowState() extends State<GlassListRow> {
           !shown
               .skip(shown.indexOf(button))
               .any((a) => a._kind == _AccessoryKind.custom),
-      "An app's accessory stands before the info button or outline chevron.",
+      'A GlassListAccessory of your own stands before the info button or '
+      'the outline chevron: put it earlier in accessories.',
     );
     final outline = button?._kind == _AccessoryKind.outlineDisclosure;
     final check = shown.any((a) => a._kind == _AccessoryKind.checkmark);
@@ -440,24 +569,55 @@ class _GlassListRowState() extends State<GlassListRow> {
       'type ${id.runtimeType}, not the ${menus._idType} its '
       'GlassListContextMenu takes.',
     );
+    final around = edits || id == null
+        ? null
+        : _SelectionScope.maybeOf(context);
+    final selection = around != null && around.takes(id) ? around : null;
+    assert(() {
+      if (edits || widget.onPressed != null || !widget.enabled) return true;
+      final around = _SelectionScope.maybeOf(context);
+      if (around == null || around.widget.ids.isEmpty) return true;
+      if (id == null || !around.canHave(id)) {
+        debugTellNotSelectable(
+          around,
+          id: id,
+          type: around.idType,
+          row: widget.title ?? widget.child,
+        );
+      }
+      return true;
+    }(), 'says what is wrong');
+    final pick = _pickFrom(selection, id, menu: menus != null);
     final primary = menus == null || !menus._acts ? null : menus._act;
+    final onPressed = edit == _EditKind.select
+        ? () => editing!.toggle(id)
+        : edits
+        ? null
+        : selection != null
+        ? () => selection.tapped(id!, MotionClockScope.of(context).now)
+        : widget.onPressed ??
+              (primary == null || (editing?.editing ?? false)
+                  ? null
+                  : () => primary({id}));
     final row = RawGlassListRow(
-      onPressed: edit == _EditKind.select
-          ? () => editing!.toggle(id)
-          : edits
-          ? null
-          : widget.onPressed ??
-                (primary == null || (editing?.editing ?? false)
-                    ? null
-                    : () => primary({id})),
+      key: menus == null ? _held : null,
+      onPressed: onPressed,
       onLongPress: edits ? null : widget.onLongPress,
       enabled: widget.enabled,
-      selected: edit == _EditKind.select
+      isSelected: edit == _EditKind.select
           ? picked
-          : !edits && (widget.selected || check),
-      highlighted: edit == _EditKind.select ? picked : widget.selected,
+          : !edits && (pick?.selected ?? widget.isSelected || check),
+      isHighlighted: edit == _EditKind.select
+          ? picked
+          : pick?.selected ?? widget.isSelected,
+      isFocused: pick?.ringed,
       statesController: widget.statesController,
-      focusNode: widget.focusNode,
+      focusNode: selection == null
+          ? widget.focusNode
+          : _rowFocus ??= FocusNode(
+              debugLabel: 'GlassListRow',
+              skipTraversal: true,
+            ),
       autofocus: widget.autofocus,
       onInfoPressed: button?.onPressed,
       infoStatesController: button?.statesController,
@@ -482,7 +642,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 (outline ? _Metrics.outlineSize : _Metrics.infoSize) / 2,
       infoBuilder: turn != null
           ? (context, details) => GlassHighlightPaint(
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
               shape: const LiquidOval(),
@@ -495,14 +655,12 @@ class _GlassListRowState() extends State<GlassListRow> {
             )
           : button != null
           ? (context, details) => GlassHighlightPaint(
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
               shape: const LiquidOval(),
               child: _Glyph.info(
-                StateColors(context, _enabledLook(details.states))(
-                  look.iconColor,
-                ),
+                look.iconColor!.resolve(_enabledLook(details.states))!,
               ),
             )
           : null,
@@ -515,11 +673,19 @@ class _GlassListRowState() extends State<GlassListRow> {
         edit: edit,
         grip: grip,
         picked: picked,
+        acts: onPressed != null,
       ),
     );
-    final held = menus == null
+    var held = menus == null
         ? row
-        : _held(context, menus, row, editing: editing, id: id);
+        : _withMenu(context, menus, row, editing: editing, id: id, pick: pick);
+    if (selection != null && selection.opens && widget.enabled) {
+      final open = GlassLocalizations.of(context).openLabel;
+      held = RowActions(
+        actions: {CustomSemanticsAction(label: open): _openFromReader},
+        child: held,
+      );
+    }
     if (delete == null) return held;
     return GlassSwipeActions(
       trailingFullSwipe: false,
@@ -537,23 +703,49 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
   }
 
+  void _openFromReader() {
+    if (_pickedId case final id?) _selection?.opened(id);
+  }
+
   // A held row acts on the selection it is in, or on itself.
-  static Widget _held(
+  Widget _withMenu(
     BuildContext context,
     GlassListContextMenu<Object?> menus,
     Widget row, {
     required GlassListEditingDetails? editing,
     required Object? id,
+    required _RowPick? pick,
   }) {
     final selected =
         editing != null && editing.editing && editing.isSelected(id);
     final entries = menus._entries(
       context,
-      selected ? editing.selection : {id},
+      selected ? editing.selection : pick?.chosen ?? {id},
+    );
+    final selection = _selection;
+    assert(
+      selection == null ||
+          _MenuScope.standsOver(selection.context) ||
+          menuShortcuts(entries).isEmpty,
+      'The menu of the row of id $id shows keys that its GlassListSelection, '
+      'which has the focus, does not know of: put the GlassListContextMenu '
+      'around the GlassListSelection, not inside it.',
     );
     return GlassContextMenu(
+      controller: selection == null
+          ? null
+          : _pickMenu ??= GlassMenuController(),
+      focusNode: selection == null
+          ? null
+          : _menuFocus ??= FocusNode(
+              debugLabel: 'GlassListRow.menu',
+              skipTraversal: true,
+            ),
+      onOpen: selection == null ? null : () => selection.menuOpened(id!),
+      key: _held,
       menuChildren: entries,
       enabled: entries.isNotEmpty,
+      style: menus.style,
       child: row,
     );
   }
@@ -579,6 +771,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     required _EditKind? edit,
     required bool grip,
     required bool picked,
+    required bool acts,
   }) {
     final states = details.states;
     final edits = switch (edit) {
@@ -588,11 +781,10 @@ class _GlassListRowState() extends State<GlassListRow> {
     };
     final color = StateColors(context, states);
     final secondary = color(look.secondaryColor);
-    final icon = color(look.iconColor);
-    final markColor = StateColors(
-      context,
-      _enabledLook(states),
-    )(look.iconColor);
+    final destructive =
+        widget.destructive && !states.contains(WidgetState.disabled)
+        ? GlassDynamicColor.resolve(look.destructiveColor!, context)
+        : null;
     final scale = GlassTextScale.of(context);
     final body = GlassTextRole.body.sizeFor(scale.scaler);
     final glyphs = _Metrics.marksAt(body);
@@ -604,7 +796,9 @@ class _GlassListRowState() extends State<GlassListRow> {
       GlassTheme.textStyleOf(context, titleRole)
           .merge(look.titleTextStyle)
           .copyWith(
-            color: widget.header ? secondary : color(look.foregroundColor),
+            color:
+                destructive ??
+                (widget.header ? secondary : color(look.foregroundColor)),
           ),
     );
     final detailStyle = bodyScale.resolve(
@@ -657,9 +851,13 @@ class _GlassListRowState() extends State<GlassListRow> {
     final editEnd = _shownGrip
         ? _Metrics.gripEndInset + _Metrics.gripWidth + _Metrics.gripGap
         : restEnd;
-    // A row that highlights has more than the card's color under its control.
+    // A row that highlights has more than the card's color under its control,
+    // and one that has just gone out of the list still fades.
     final highlights =
-        widget.onPressed != null || widget.selected || edit == _EditKind.select;
+        acts ||
+        widget.onPressed != null ||
+        widget.isSelected ||
+        details.highlight.value > 0;
     final card = place != null && !highlights
         ? StateColors(context, const {})(place.look.backgroundColor)
         : null;
@@ -667,9 +865,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       style: titleStyle,
       child:
           widget.child ??
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          _Titles(
             children: [
               if (widget.title case final title?)
                 titleScale.apply(_LabelHeight(child: title)),
@@ -696,11 +892,9 @@ class _GlassListRowState() extends State<GlassListRow> {
               onSize: _measureLeading,
               child: _LeadingSlot(
                 width: _Metrics.leadingWidthAt(body),
-                child: IconTheme.merge(
-                  data: IconThemeData(
-                    size: _Metrics.leadingIconSizeAt(body),
-                    color: icon,
-                  ),
+                child: _LeadingIcons(
+                  size: _Metrics.leadingIconSizeAt(body),
+                  color: destructive ?? look.iconColor!.resolve(states)!,
                   child: leading,
                 ),
               ),
@@ -708,17 +902,20 @@ class _GlassListRowState() extends State<GlassListRow> {
             const SizedBox(width: _Metrics.leadingGap),
           ],
           Expanded(
-            child: switch (detail) {
-              null => titles,
-              final detail => _ValueRow(
-                stacked: scale.isAccessibilitySize,
-                text: titles,
-                detail: DefaultTextStyle(
-                  style: detailStyle,
-                  child: bodyScale.apply(_LabelHeight(child: detail)),
+            child: KeptChild(
+              around: (titles) => switch (detail) {
+                null => titles,
+                final detail => _ValueRow(
+                  stacked: scale.isAccessibilitySize,
+                  text: titles,
+                  detail: DefaultTextStyle(
+                    style: detailStyle,
+                    child: bodyScale.apply(_LabelHeight(child: detail)),
+                  ),
                 ),
-              ),
-            },
+              },
+              child: titles,
+            ),
           ),
         ],
       ),
@@ -729,58 +926,67 @@ class _GlassListRowState() extends State<GlassListRow> {
             ? _Metrics.headerRowHeight
             : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
       ),
-      child: _EditPadding(
-        start: start,
-        editStart: editStart,
-        end: restEnd,
-        editEnd: editEnd,
-        progress: _progress,
-        direction: Directionality.of(context),
-        child: _AccessoryRow(
-          children: [
-            text,
-            for (final accessory in shown)
-              switch (accessory._kind) {
-                _AccessoryKind.custom => GlassSolidBackdrop(
-                  color: card,
-                  child: accessory.child!,
-                ),
-                _AccessoryKind.checkmark => _Glyph.checkmark(
-                  markColor,
-                  size: glyphs.checkmark,
-                ),
-                _AccessoryKind.detail => const SizedBox.square(
-                  dimension: _Metrics.infoSize,
-                ),
-                _AccessoryKind.outlineDisclosure => const SizedBox.square(
-                  dimension: _Metrics.outlineSize,
-                ),
-                _ => _Chevron(
-                  color: color(look.disclosureColor),
-                  size: glyphs.chevron,
-                ),
-              },
-          ],
+      child: _AccessoryRow(
+        insets: _EditInsets(
+          progress: _progress,
+          editing: _editing ?? false,
+          start: start,
+          end: restEnd,
+          editStart: editStart,
+          editEnd: editEnd,
         ),
+        leading: leading == null
+            ? 0
+            : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
+        textSize: body,
+        children: [
+          text,
+          for (final accessory in shown)
+            switch (accessory._kind) {
+              _AccessoryKind.custom => GlassSolidBackdrop(
+                color: card,
+                child: accessory.child!,
+              ),
+              _AccessoryKind.checkmark => _Glyph.checkmark(
+                look.iconColor!.resolve(_enabledLook(states))!,
+                size: glyphs.checkmark,
+              ),
+              _AccessoryKind.detail => const SizedBox.square(
+                dimension: _Metrics.infoSize,
+              ),
+              _AccessoryKind.outlineDisclosure => const SizedBox.square(
+                dimension: _Metrics.outlineSize,
+              ),
+              _ => _Chevron(
+                color: color(look.disclosureColor),
+                size: glyphs.chevron,
+              ),
+            },
+        ],
       ),
     );
+    final lift = MotionDragSource.liftOf(context);
     final separated =
         place != null &&
         (!place.last || place.endSeparator) &&
         (widget.showsSeparator ?? place.separators);
-    final surface = separated
-        ? _RowSeparator(
-            color: color(look.separatorColor),
+    // The row of a section keeps its place in the tree as its separator comes
+    // and goes, with a row added after the last one or a footer.
+    final surface = place == null
+        ? row
+        : _RowSeparator(
+            color: separated ? color(look.separatorColor) : null,
             textStart: start,
             editTextStart: editStart,
-            edit: _progress,
+            edit: separated ? _progress : null,
             indent: look.separatorIndent,
             endIndent: look.separatorEndIndent ?? inset,
-            leadingWidth: leading == null ? null : _leadingWidth,
+            leadingWidth: !separated || leading == null ? null : _leadingWidth,
+            line: separated ? SwipeLine.maybeOf(context) : null,
+            lift: separated && !identical(lift, place.around) ? lift : null,
             direction: Directionality.of(context),
             child: row,
-          )
-        : row;
+          );
     final shownEdit = _shownEdit;
     final rtl = context.isRightToLeft;
     final slide = _Metrics.editingInset - start;
@@ -798,9 +1004,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               child: MotionTransition(
                 offset: _edit.select(
                   (m) => Offset(
-                    (rtl ? 1 : -1) *
-                        slide *
-                        (1 - m.progress.valueAt(m.now).clamp(0.0, 1.0)),
+                    (rtl ? 1 : -1) * slide * (1 - m.progress.clamp(0.0, 1.0)),
                     0,
                   ),
                 ),
@@ -837,7 +1041,8 @@ class _GlassListRowState() extends State<GlassListRow> {
           ),
       ],
     );
-    return (look.builder ?? _body)(
+    final builder = look.builder;
+    return (builder ?? _body)(
       context,
       GlassListRowBodyDetails(
         states: details.states,
@@ -845,8 +1050,23 @@ class _GlassListRowState() extends State<GlassListRow> {
         highlight: details.highlight,
         highlights: highlights,
         onCard: place != null,
-        style: look,
+        style: builder == null ? look : _tinted(context, look),
         content: marked,
+      ),
+    );
+  }
+
+  // [look] with the tint of its icons as it is at [context], for a builder of
+  // the app's, which may hand the color to a widget that resolves none.
+  static GlassListStyle _tinted(BuildContext context, GlassListStyle look) {
+    final tint = GlassTheme.tintOf(context);
+    final icon = look.iconColor!;
+    return look.copyWith(
+      iconColor: WidgetStateProperty.resolveWith(
+        (states) => switch (icon.resolve(states)) {
+          final GlassDynamicColor color when color.isTintOfPlace => tint,
+          final color => color,
+        },
       ),
     );
   }
@@ -870,13 +1090,32 @@ class const GlassListRowBody({
   /// The row's body details.
   required final GlassListRowBodyDetails details,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Creates a row's default body.
   this;
 
   @override
+  State<GlassListRowBody> createState() => _GlassListRowBodyState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty('highlights', details.highlights))
+      ..add(DiagnosticsProperty('onCard', details.onCard));
+  }
+}
+
+class _GlassListRowBodyState() extends State<GlassListRowBody> {
+  // The content keeps its state as the row comes to highlight, or no longer
+  // does.
+  final _content = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
-    if (!details.highlights) return details.content;
+    final details = widget.details;
+    final content = KeyedSubtree(key: _content, child: details.content);
+    if (!details.highlights) return content;
     final look = details.style;
     final press = StateColors(context, details.states)(look.overlayColor);
     // A press on a stock card on glass shifts the card's glass the rest of
@@ -886,10 +1125,13 @@ class const GlassListRowBody({
     final corners = _RowCorners.of(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       focusColor: look.focusColor,
       focusFillColor: focuses
-          ? GlassTheme.tintOf(context).withValues(alpha: _Metrics.focusFill)
+          ? GlassDynamicColorInternal.tintOfPlace(
+              GlassTheme.primaryColorOf(context) ?? GlassColors.systemBlue,
+              alpha: _Metrics.focusFill,
+            )
           : null,
       hoverColor:
           look.hoverColor ??
@@ -906,18 +1148,10 @@ class const GlassListRowBody({
               color: press,
               vibrancy: _Metrics.pressVibrancy,
               strength: details.highlight,
-              child: details.content,
+              child: content,
             )
-          : details.content,
+          : content,
     );
-  }
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(FlagProperty('highlights', value: details.highlights))
-      ..add(FlagProperty('onCard', value: details.onCard));
   }
 }
 
@@ -928,6 +1162,8 @@ class const _RowPlace({
   // Whether the last row draws a separator too.
   required final bool endSeparator,
   required final GlassListStyle look,
+  // The lift of what a drag takes with the whole section in it.
+  required final ValueListenable<double>? around,
   required super.child,
 }) extends InheritedWidget {
   static _RowPlace? maybeOf(BuildContext context) =>
@@ -939,6 +1175,7 @@ class const _RowPlace({
       separators != oldWidget.separators ||
       layout != oldWidget.layout ||
       endSeparator != oldWidget.endSeparator ||
+      !identical(around, oldWidget.around) ||
       look != oldWidget.look;
 }
 
@@ -998,7 +1235,10 @@ class _SectionLabel extends StatelessWidget {
         layout.contentInset,
         _header ? layout.headerBottom : layout.footerBottom,
       ),
+      // A node of its own, or the footer would read with the header, as one
+      // heading above the rows.
       child: Semantics(
+        container: true,
         header: _header,
         child: DefaultTextStyle.merge(
           style: style,

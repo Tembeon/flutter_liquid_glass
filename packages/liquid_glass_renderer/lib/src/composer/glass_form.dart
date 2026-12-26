@@ -18,12 +18,13 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
-import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/painted_ink.dart';
@@ -568,9 +569,10 @@ final class GlassForm implements PlanScenery {
     for (final node in _withPasses) {
       if (node.order >= order) continue;
       if (ground != null && node.end <= ground.order) continue;
-      if (node.end > order ||
-          node.holdsComposed ||
-          meets(node.bounds, footprint)) {
+      // Around the glass itself only a clip draws ([OpenNode.enterAround]).
+      if (node.end > order
+          ? node is ClipNode
+          : node.holdsComposed || meets(node.bounds, footprint)) {
         total += node.passes(flat: flat);
       }
     }
@@ -668,7 +670,7 @@ final class FormWorld {
   /// The transform from the screen to what [placing] takes, or null where
   /// all that is drawn here lies in no area.
   Matrix4? toLocal() =>
-      Matrix4.tryInvert(base)?..leftTranslateByDouble(-dx, -dy, 0, 1);
+      invertPlane(base)?..leftTranslateByDouble(-dx, -dy, 0, 1);
 
   /// Takes the values of [outside]; true when any differs.
   bool inherit(FormWorld outside) => set(

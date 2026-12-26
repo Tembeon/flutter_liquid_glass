@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -23,7 +24,13 @@ class const SunriseRefresh({
 }
 
 class _Sunrise(final GlassRefreshDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.reveal, details.spin]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.reveal.inFrame,
+          details.spin.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -64,37 +71,35 @@ class const TidesPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Tides')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          SunriseRefresh(
-            onRefresh: () =>
-                Future<void>.delayed(const Duration(milliseconds: 1600)),
-          ),
-          SliverToBoxAdapter(
-            child: Image(
-              image: Photo.coast.image,
-              height: 220,
-              fit: BoxFit.cover,
-            ),
-          ),
-          SliverSafeArea(
-            top: false,
-            sliver: GlassSliverListSection(
-              layout: GlassListLayout.plain,
-              itemCount: _tides.length,
-              itemBuilder: (context, i) => GlassListRow(
-                title: Text(_tides[i].$1),
-                subtitle: Text(_tides[i].$2),
-                detail: Text(_tides[i].$3),
-              ),
-            ),
-          ),
-        ],
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
+      slivers: [
+        SunriseRefresh(
+          onRefresh: () =>
+              Future<void>.delayed(const Duration(milliseconds: 1600)),
+        ),
+        SliverToBoxAdapter(
+          child: Image(
+            image: Photo.coast.image,
+            height: 220,
+            fit: BoxFit.cover,
+          ),
+        ),
+        SliverSafeArea(
+          top: false,
+          sliver: GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            itemCount: _tides.length,
+            itemBuilder: (context, i) => GlassListRow(
+              title: Text(_tides[i].$1),
+              subtitle: Text(_tides[i].$2),
+              detail: Text(_tides[i].$3),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

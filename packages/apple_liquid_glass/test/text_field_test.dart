@@ -1,6 +1,7 @@
-import 'dart:ui' show ColorSpace;
+import 'dart:ui' show ColorSpace, SemanticsFlag, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -45,6 +46,65 @@ Rect _box(WidgetTester tester) =>
     tester.getRect(find.byType(DecoratedBox).first);
 
 void main() {
+  testWidgets("a field's label, helper and error wear its style's text, then "
+      "the theme's, then iOS's roles", (tester) async {
+    const brand = GlassDynamicColor.withBrightness(
+      color: Color(0xFF224466),
+      darkColor: Color(0xFFAACCEE),
+    );
+    const themed = GlassTextFieldStyle(
+      labelTextStyle: TextStyle(fontWeight: FontWeight.w700, color: brand),
+      helperTextStyle: TextStyle(fontStyle: FontStyle.italic, color: brand),
+    );
+    TextStyle shown(String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style!;
+    Future<void> pump({
+      GlassTextFieldStyle? theme,
+      GlassTextFieldStyle? own,
+      String? error,
+    }) => tester.pumpWidget(
+      _app(
+        GlassTheme(
+          data: GlassThemeData(styles: [?theme]),
+          child: GlassTextField(
+            labelText: 'Name',
+            helperText: 'As on your ticket',
+            errorText: error,
+            style: own,
+          ),
+        ),
+      ),
+    );
+
+    await pump();
+    final native = (label: shown('Name'), helper: shown('As on your ticket'));
+    expect(native.label.fontSize, 17);
+    expect(native.helper.fontSize, 13);
+    await pump(theme: themed);
+    expect(shown('Name').fontWeight, FontWeight.w700);
+    expect(shown('Name').fontSize, native.label.fontSize);
+    expect(shown('Name').color, isSameColorAs(const Color(0xFF224466)));
+    expect(shown('As on your ticket').fontStyle, FontStyle.italic);
+    await pump(
+      theme: themed,
+      own: const GlassTextFieldStyle(
+        labelTextStyle: TextStyle(fontSize: 13),
+      ),
+    );
+    expect(shown('Name').fontSize, 13);
+    expect(shown('Name').fontWeight, FontWeight.w700);
+    await pump(theme: themed, error: 'No such name');
+    final red = GlassColors.systemRed.resolveFrom(
+      tester.element(find.byType(GlassTextField)),
+    );
+    expect(shown('No such name').color, isSameColorAs(red));
+    expect(shown('No such name').fontStyle, FontStyle.italic);
+  });
+
   testWidgets('each border style is as tall as iOS draws it with its text as '
       'far inside, and a field has no border by default', (tester) async {
     for (final (border, height, inset) in [
@@ -98,7 +158,7 @@ void main() {
       find
           .descendant(
             of: find.byKey(_field),
-            matching: find.byType(DecoratedBox),
+            matching: find.byType(CustomPaint),
           )
           .first,
       paints..rect(color: const Color(0xFF000000), style: PaintingStyle.stroke),
@@ -387,6 +447,88 @@ void main() {
     expect(button, findsNothing);
   });
 
+  testWidgets('a padding of its own stands around the text, the label and the '
+      'helper with it, in the reading direction, over one line and several', (
+    tester,
+  ) async {
+    Widget field({int maxLines = 1, TextDirection? direction}) => _app(
+      Directionality(
+        textDirection: direction ?? TextDirection.ltr,
+        child: GlassTextField(
+          placeholder: 'Name',
+          labelText: 'Label',
+          helperText: 'Helper',
+          maxLines: maxLines,
+          style: const GlassTextFieldStyle(
+            borderStyle: GlassTextFieldBorderStyle.roundedRect,
+            padding: EdgeInsetsDirectional.fromSTEB(20, 16, 12, 18),
+          ),
+        ),
+      ),
+    );
+    Rect bordered() => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(GlassTextField),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    for (final lines in [1, 3]) {
+      await tester.pumpWidget(field(maxLines: lines));
+      await tester.pumpAndSettle();
+      final box = bordered();
+      final text = _text(tester);
+      expect(text.left - box.left, 20, reason: '$lines');
+      expect(text.top - box.top, 16, reason: '$lines');
+      expect(box.bottom - text.bottom, 18, reason: '$lines');
+      expect(tester.getRect(find.text('Label')).left, text.left);
+      expect(tester.getRect(find.text('Helper')).left, text.left);
+    }
+    await tester.pumpWidget(field(direction: TextDirection.rtl));
+    await tester.pumpAndSettle();
+    final box = bordered();
+    expect(box.right - tester.getRect(find.text('Label')).right, 20);
+    // The box of the text itself keeps the caret's room at its right.
+    expect(box.right - tester.getRect(find.text('Name')).right, 20);
+  });
+
+  testWidgets('the text ends before the clear button by its border', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'Ann');
+    addTearDown(controller.dispose);
+    for (final (border, gap) in const [
+      (GlassTextFieldBorderStyle.none, 2.67),
+      (GlassTextFieldBorderStyle.line, 4.67),
+      (GlassTextFieldBorderStyle.bezel, 9.67),
+      (GlassTextFieldBorderStyle.roundedRect, 9.67),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          GlassTextField(
+            controller: controller,
+            clearButtonMode: GlassClearButtonMode.always,
+            style: GlassTextFieldStyle(borderStyle: border),
+          ),
+        ),
+      );
+      final button = tester.getRect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is SizedBox &&
+              widget.width == 19.67 &&
+              widget.height == 19.67,
+        ),
+      );
+      expect(
+        button.left - _text(tester).right,
+        moreOrLessEquals(gap),
+        reason: border.name,
+      );
+    }
+  });
+
   testWidgets('a clear button while editing shows only with the focus, and '
       'a disabled field shows none', (tester) async {
     final controller = TextEditingController(text: 'Ann');
@@ -510,7 +652,8 @@ void main() {
       } else {
         expect(prefix.right, box.right);
         expect(suffix.left, box.left);
-        expect(text.right, prefix.left - 7);
+        // The caret's 3 points lie past the text's right side.
+        expect(text.right - 3, prefix.left - 7);
         expect(text.left, suffix.right);
       }
     }
@@ -767,6 +910,66 @@ void main() {
     }),
   );
 
+  testWidgets(
+    "on iOS a user name's or a password's field corrects nothing, and another "
+    'as it is told',
+    (tester) async {
+      Future<bool> corrects(List<String>? hints, {bool told = true}) async {
+        await tester.pumpWidget(
+          _app(GlassTextField(autofillHints: hints, autocorrect: told)),
+        );
+        await tester.showKeyboard(find.byType(EditableText));
+        final corrected = tester
+            .widget<EditableText>(find.byType(EditableText))
+            .autocorrect;
+        await tester.pumpWidget(const SizedBox());
+        return corrected;
+      }
+
+      expect(await corrects(null), isTrue);
+      expect(await corrects(const [AutofillHints.email]), isTrue);
+      expect(await corrects(null, told: false), isFalse);
+      expect(await corrects(const [AutofillHints.username]), isFalse);
+      expect(await corrects(const [AutofillHints.password]), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets('text pasted into a field of one line stays on it, and into '
+      'one of more keeps its lines', (tester) async {
+    const pasted = 'one\r\ntwo\u2028three\u2029four\vfive\fsix\u0085seven';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? {'text': pasted} : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    Future<String> paste(Widget Function(TextEditingController) field) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(field(controller)));
+      await tester.showKeyboard(find.byType(EditableText));
+      await tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .pasteText(SelectionChangedCause.keyboard);
+      await tester.pumpWidget(const SizedBox());
+      return controller.text;
+    }
+
+    const line = 'onetwothreefourfivesixseven';
+    expect(await paste((text) => GlassTextField(controller: text)), line);
+    expect(await paste((text) => GlassSearchField(controller: text)), line);
+    expect(
+      await paste((text) => GlassTextField(controller: text, maxLines: 3)),
+      pasted,
+    );
+  });
+
   testWidgets("a disabled field's text is read only", (tester) async {
     await tester.pumpWidget(_app(const GlassTextField(enabled: false)));
     expect(
@@ -782,6 +985,29 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(focus.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('a field says whether it takes input, without which the web '
+      'types nothing into it while a screen reader is on', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final enabled in [true, false]) {
+      for (final field in [
+        GlassTextField(enabled: enabled),
+        GlassSearchField(enabled: enabled),
+      ]) {
+        await tester.pumpWidget(_app(field));
+        final node = find.semantics
+            .byPredicate((node) => node.flagsCollection.isTextField)
+            .evaluate()
+            .single;
+        expect(
+          node.flagsCollection.isEnabled,
+          enabled ? Tristate.isTrue : Tristate.isFalse,
+          reason: '${field.runtimeType}, enabled: $enabled',
+        );
+      }
+    }
+    semantics.dispose();
   });
 
   testWidgets('screen readers read the label, then the placeholder', (
@@ -800,6 +1026,52 @@ void main() {
       ),
       findsOne,
     );
+    semantics.dispose();
+  });
+
+  testWidgets('screen readers read a field apart from the texts beside it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final (name, field) in [
+      ('field', const GlassTextField(semanticLabel: 'Email')),
+      (
+        'disabled field',
+        const GlassTextField(semanticLabel: 'Email', enabled: false),
+      ),
+      ('search field', const GlassSearchField(semanticLabel: 'Email')),
+      (
+        'text view',
+        const SizedBox(
+          height: 80,
+          child: GlassTextView(semanticLabel: 'Email'),
+        ),
+      ),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          Column(
+            key: ValueKey(name),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Account'),
+              field,
+              const Text('Never shared'),
+            ],
+          ),
+        ),
+      );
+      final node = find.semantics
+          .byFlag(SemanticsFlag.isTextField)
+          .evaluate()
+          .single;
+      expect(node.label, 'Email', reason: name);
+      expect(
+        node.rect.size,
+        tester.getSize(find.byWidget(field)),
+        reason: name,
+      );
+    }
     semantics.dispose();
   });
 

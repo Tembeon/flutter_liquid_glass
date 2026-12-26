@@ -49,7 +49,16 @@ class _RenderSelectorRow({
   // a new one of the same values each time costs no layout.
   SelectorLayout get selectorLayout => _selectorLayout;
   set selectorLayout(SelectorLayout value) {
-    if (value == _selectorLayout) return;
+    final last = _selectorLayout;
+    if (value == last) return;
+    if ((last, value)
+        case (
+          TabBarSelectorLayout(host: final had),
+          TabBarSelectorLayout(host: final has),
+        )
+        when had != has && had.besideCircle == has.besideCircle) {
+      _accessoryChanged = true;
+    }
     _selectorLayout = value;
     markNeedsLayout();
   }
@@ -111,6 +120,8 @@ class _RenderSelectorRow({
     (_frames.items, markNeedsPaint),
     if (_collapse case final collapse?) ...[
       (collapse.morph, markNeedsPaint),
+      // The circle, whose place [collapse] may move on its own.
+      (_frames.body, markNeedsPaint),
       if (collapse.press case final press?) (press, markNeedsPaint),
     ],
     (_lensContent, markNeedsPaint),
@@ -127,13 +138,13 @@ class _RenderSelectorRow({
 
   // The layers the lens and the morph push, kept between paints: each
   // slot's cut around the lens and its dim; the copies' mask and fade, and
-  // each copy's zoom; the dissolving items' clip, fade, blur and move; the
-  // travelling glyph's move and fade.
-  final _cutRects = _KeptLayers<ClipRectLayer>();
+  // each copy's fade and zoom; the dissolving items' clip, fade, blur and
+  // move; the travelling glyph's move and fade.
   final _cutPaths = _KeptLayers<ClipPathLayer>();
   final _dims = _KeptLayers<OpacityLayer>();
   final _copiesMask = _KeptLayers<ClipRSuperellipseLayer>();
   final _copiesFade = _KeptLayers<OpacityLayer>();
+  final _copyFades = _KeptLayers<OpacityLayer>();
   final _copyZooms = _KeptLayers<TransformLayer>();
   final _dissolveClip = _KeptLayers<ClipRSuperellipseLayer>();
   final _dissolveFade = _KeptLayers<OpacityLayer>();
@@ -143,11 +154,11 @@ class _RenderSelectorRow({
   final _glyphFade = _KeptLayers<OpacityLayer>();
 
   late final List<_KeptLayers<Layer>> _kept = [
-    _cutRects,
     _cutPaths,
     _dims,
     _copiesMask,
     _copiesFade,
+    _copyFades,
     _copyZooms,
     _dissolveClip,
     _dissolveFade,
@@ -241,11 +252,15 @@ class _RenderSelectorRow({
       _direction == TextDirection.rtl ? mirroredIn(slot, size.width) : slot;
 
   // The box's offset in its box ancestors, up to the first that is not a
-  // box (a sliver under a scroll, which moves without a layout).
+  // box (a sliver under a scroll, which moves without a layout), or from the
+  // middle of the first that takes what it holds to its new place itself.
   Offset _origin() {
     var offset = Offset.zero;
     RenderObject node = this;
     while (node.parent is RenderBox) {
+      if (node case MotionCarrier(:final carriedCenter?)) {
+        return offset - carriedCenter;
+      }
       if (node.parentData case final BoxParentData data) offset += data.offset;
       node = node.parent!;
     }
@@ -259,6 +274,12 @@ class _RenderSelectorRow({
   // since: a box moved under new parents (a tab bar whose circle comes or
   // goes) reads offsets they have not set yet.
   Offset? _resolvedAt;
+
+  // Whether the bar's accessory has come or gone since the last resolve: the
+  // bar and its tabs then move to the width that gives them, whether the change
+  // came in a transaction or not, as the accessory itself does. A circle comes
+  // and goes with the tabs, whose change outside a transaction jumps.
+  bool _accessoryChanged = false;
   bool _moved = false;
 
   @override
@@ -305,8 +326,11 @@ class _RenderSelectorRow({
       laidOut.rects,
       shift: origin - laidOut.origin,
       mirrored: _direction == TextDirection.rtl,
-      animation: MotionTransaction.layoutAnimation,
+      animation:
+          MotionTransaction.layoutAnimation ??
+          (_accessoryChanged ? SelectorMotionInternal.accessorySpring : null),
     );
+    _accessoryChanged = false;
   }
 
   @override
@@ -396,6 +420,7 @@ class _RenderSelectorRow({
     final cutter = morph == 0 && frame.opacity >= 1 ? mask : null;
     final dims = _frames.dim.value;
     final slots = <Rect>[];
+    final shares = <double>[];
     var i = 0;
     for (final (regular, _) in _items) {
       final index = i;
@@ -409,7 +434,10 @@ class _RenderSelectorRow({
         width: regular.size.width,
         height: regular.size.height,
       );
-      if (live) slots.add(slot);
+      if (live) {
+        slots.add(slot);
+        shares.add(drawn?.$2 ?? 1);
+      }
       if (!live && drawn == null) {
         i++;
         continue;
@@ -419,32 +447,27 @@ class _RenderSelectorRow({
           context.paintChild(regular, offset + slot.topLeft);
           return;
         }
-        // The slot outside the lens, without a path operation each frame:
-        // even-odd leaves the slot less the lens and the lens past the slot,
-        // which the slot's rect clips away.
+        // Everything outside the lens, without a path operation each frame:
+        // even-odd leaves a rect around both less the lens. The rect holds
+        // the whole row, as an item may draw past its slot: a badge at the
+        // end of a wide tab does.
+        final around = slot
+            .expandToInclude(Offset.zero & size)
+            .expandToInclude(cutter.outerRect);
         final cut = Path();
         cut.fillType = PathFillType.evenOdd;
-        cut.addRect(slot);
+        cut.addRect(around);
         cut.addRSuperellipse(cutter);
-        _cutRects.keep(
+        _cutPaths.keep(
           index,
-          context.pushClipRect(
+          context.pushClipPath(
             needsCompositing,
             offset,
-            slot,
-            (context, offset) => _cutPaths.keep(
-              index,
-              context.pushClipPath(
-                needsCompositing,
-                offset,
-                slot,
-                cut,
-                (context, offset) =>
-                    context.paintChild(regular, offset + slot.topLeft),
-                oldLayer: _cutPaths.at(index),
-              ),
-            ),
-            oldLayer: _cutRects.at(index),
+            around,
+            cut,
+            (context, offset) =>
+                context.paintChild(regular, offset + slot.topLeft),
+            oldLayer: _cutPaths.at(index),
           ),
         );
       }
@@ -478,6 +501,7 @@ class _RenderSelectorRow({
         offset,
         mask,
         slots,
+        shares,
         frame: frame,
         zoom: _selectorLayout is TabBarSelectorLayout
             ? 1 + _tabBarMagnification * lift
@@ -603,13 +627,15 @@ class _RenderSelectorRow({
 
   // The selected copy of every item the lens reaches, masked by the lens
   // and each magnified about its own slot by [zoom], so every item stays
-  // on its slot while only the lens slides over it, as in UIKit. The lens
-  // shows it the way its renderer shows content.
+  // on its slot while only the lens slides over it, as in UIKit; one coming
+  // in shows by its share of [shares], as its regular look does. The lens
+  // shows them the way its renderer shows content.
   void _paintCopies(
     PaintingContext context,
     Offset offset,
     RSuperellipse mask,
-    List<Rect> slots, {
+    List<Rect> slots,
+    List<double> shares, {
     required GlassFrame frame,
     required double zoom,
   }) {
@@ -632,15 +658,29 @@ class _RenderSelectorRow({
                 ).overlaps(bounds)) {
                   continue;
                 }
-                _copyZooms.keep(
+                void zoomed(PaintingContext context, Offset offset) =>
+                    _copyZooms.keep(
+                      i,
+                      context.pushTransform(
+                        needsCompositing,
+                        offset,
+                        transform,
+                        (context, offset) =>
+                            context.paintChild(copy, offset + slot.topLeft),
+                        oldLayer: _copyZooms.at(i),
+                      ),
+                    );
+                if (shares[i] >= 1) {
+                  zoomed(context, offset);
+                  continue;
+                }
+                _copyFades.keep(
                   i,
-                  context.pushTransform(
-                    needsCompositing,
+                  context.pushOpacity(
                     offset,
-                    transform,
-                    (context, offset) =>
-                        context.paintChild(copy, offset + slot.topLeft),
-                    oldLayer: _copyZooms.at(i),
+                    Color.getAlphaFromOpacity(shares[i].clamp(0.0, 1.0)),
+                    zoomed,
+                    oldLayer: _copyFades.at(i),
                   ),
                 );
               }

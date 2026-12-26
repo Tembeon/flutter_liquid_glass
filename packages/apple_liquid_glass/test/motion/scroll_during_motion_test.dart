@@ -231,7 +231,7 @@ Widget _sliverPage(ValueListenable<int> step, ScrollController scroll) =>
             const SliverToBoxAdapter(child: SizedBox(height: 200)),
             SliverMotionList(
               ids: step == 0 ? _before : _after,
-              itemBuilder: (context, id) => _row(id as String),
+              itemBuilder: (context, id) => _row(id),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 1200)),
           ],

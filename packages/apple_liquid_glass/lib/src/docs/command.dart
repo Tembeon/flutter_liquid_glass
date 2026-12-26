@@ -72,9 +72,10 @@ class DocsCommand({
     }
     final rest = words.skip(1).toList();
     final isWhole = flags.contains('--all');
+    final isShort = flags.contains('--short');
     if (words.first == 'list') return _list(rest);
     if (!const {'search', 'show', 'api'}.contains(words.first)) {
-      return _guess(words, isWhole: isWhole);
+      return _guess(words, isWhole: isWhole, isShort: isShort);
     }
     if (rest.isEmpty) {
       err.writeln('${words.first} what?\n\n$_usage');
@@ -83,10 +84,7 @@ class DocsCommand({
     return switch (words.first) {
       'search' => _search(rest.join(' ')),
       'show' => _each(rest, (word) => _show(word, isWhole: isWhole)),
-      _ => _each(
-        rest,
-        (word) => _describe(word, isShort: flags.contains('--short')),
-      ),
+      _ => _each(rest, (word) => _describe(word, isShort: isShort)),
     };
   }
 
@@ -100,12 +98,16 @@ class DocsCommand({
     return code;
   }
 
-  int _guess(List<String> words, {required bool isWhole}) {
+  int _guess(
+    List<String> words, {
+    required bool isWhole,
+    required bool isShort,
+  }) {
     if (words case [final word]) {
       if (_pageOf(word) != null) return _show(word, isWhole: isWhole);
       final name = word.split('.').first;
       if (_className.hasMatch(name) || api.find(name) != null) {
-        return _describe(word);
+        return _describe(word, isShort: isShort);
       }
     }
     return _search(words.join(' '));
@@ -198,10 +200,21 @@ class DocsCommand({
     final [name, ...members] = word.split('.');
     final found = api.find(name);
     if (found == null) {
-      _complain(name);
+      final owners = [
+        if (members.isEmpty)
+          for (final type in api.all)
+            if (api.membersOf(type).any((member) => member.name == name)) type,
+      ];
+      if (owners case [final owner]) {
+        out.writeln('$name is a member of ${owner.name}.');
+        return _describeMember(owner, name, isShort: isShort);
+      }
+      _complain(name, owners);
       return _notFound;
     }
-    if (members.isNotEmpty) return _describeMember(found, members.join('.'));
+    if (members.isNotEmpty) {
+      return _describeMember(found, members.join('.'), isShort: isShort);
+    }
     final head = found.declaration.head;
     out.writeln("import '${found.import}';");
     final page = pages.about(name);
@@ -222,7 +235,11 @@ class DocsCommand({
     return _found;
   }
 
-  int _describeMember(PublicName type, String name) {
+  int _describeMember(
+    PublicName type,
+    String name, {
+    required bool isShort,
+  }) {
     final members = api
         .membersOf(type)
         .where((member) => member.name == name)
@@ -238,14 +255,14 @@ class DocsCommand({
       return _notFound;
     }
     for (final member in members) {
-      out
-        ..writeln('```dart\n${memberOutline(member, type, api)}\n```')
-        ..writeln(guidanceOf(member));
+      final outline = memberOutline(member, type, api);
+      out.writeln('```dart\n${isShort ? withoutDocs(outline) : outline}\n```');
+      if (!isShort) out.writeln(guidanceOf(member));
     }
     return _found;
   }
 
-  void _complain(String name) {
+  void _complain(String name, List<PublicName> owners) {
     final elsewhere = pages.about(name);
     if (elsewhere != null) {
       err.writeln(
@@ -255,13 +272,20 @@ class DocsCommand({
       return;
     }
     err.writeln('No library of these packages has the name $name.');
-    final standing = pages.standingFor(name);
-    if (standing.isEmpty) {
-      final near = nearest(name, api.names).take(5);
-      err.writeln('Names near it: ${near.join(', ')}.');
+    if (owners.isNotEmpty) {
+      final some = [for (final owner in owners.take(8)) '${owner.name}.$name'];
+      err.writeln(
+        'These types have a member of that name: ${some.join(', ')}.',
+      );
+      return;
     }
+    final standing = pages.standingFor(name);
     for (final page in standing) {
       err.writeln('What does its work here: ${page.slug} - ${page.title}.');
+    }
+    if (standing.isEmpty || name.startsWith('Glass')) {
+      final near = nearest(name, api.names).take(5);
+      err.writeln('Names near it: ${near.join(', ')}.');
     }
   }
 
@@ -287,10 +311,28 @@ class DocsCommand({
   ];
 
   int _search(String query) {
-    final sections = [
-      for (final (target, score) in search(query, _sectionEntries))
-        (target, score * _standingOf(target.$1, target.$2)),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    // Pages people call so come first, whoever else speaks of it.
+    final called = {
+      for (final page in pages.all)
+        if ([page.title, ...page.words]
+            .map(spellingOf)
+            .contains(
+              spellingOf(query),
+            ))
+          page,
+    };
+    final sections =
+        [
+          for (final (target, score) in search(query, _sectionEntries))
+            (target, score * _standingOf(target.$1, target.$2)),
+        ]..sort((a, b) {
+          final (isACalled, isBCalled) = (
+            called.contains(a.$1.$1),
+            called.contains(b.$1.$1),
+          );
+          if (isACalled != isBCalled) return isACalled ? -1 : 1;
+          return b.$2.compareTo(a.$2);
+        });
     final names = search(query, _nameEntries);
     if (sections.isEmpty && names.isEmpty) {
       err.writeln('Nothing here says anything about: $query.');

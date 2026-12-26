@@ -1,0 +1,6 @@
+dartdoc:
+  # The main import and motion.dart export what the smaller libraries hold, so
+  # a name has several homes, and dartdoc files it under the smallest: the
+  # page it should have. It warns of each such name all the same.
+  ignore:
+    - ambiguous-reexport

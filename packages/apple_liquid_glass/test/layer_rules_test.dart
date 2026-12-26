@@ -40,6 +40,7 @@ const _beyondFlutter = [
   'package:jni_flutter/',
 ];
 
+/// The motion libraries apps import.
 const _motion = {
   'motion/animation',
   'motion/input',
@@ -62,15 +63,21 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// each importing only what its row names. The measured laws stay below widgets
 /// and rendering so they replay a recording without a screen; only liquid
 /// draws with the glass renderer, surfaces take the one layer of it that is no
-/// glass (the ground of a page), and nothing but the umbrella imports
+/// glass (the ground of a page), and nothing but the umbrella and app imports
 /// liquid, so no other library picks a renderer for the app; a core knows no
-/// surface. Below widgets, a library reaches the motion libraries no higher
-/// than motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
+/// surface. App lies above all of them and holds the app widget alone. Below
+/// widgets, a library reaches the motion libraries no higher than
+/// motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
-/// `docs` is the command `dart run apple_liquid_glass:docs` and no part of an
-/// app: it imports no library here and none imports it.
+/// Below them all is `motion/app_calls`, the one door to an app's callbacks
+/// (`tellApp`), which every library that calls one goes through: it has no
+/// library file, as what an app builds its own controls on (the interactions,
+/// `ControlledValue`, a presentation) goes through it already.
+///
+/// `docs` is the commands `dart run apple_liquid_glass:docs` and `:doctor`, no
+/// part of an app: it imports no library here and none imports it.
 ///
 /// The library files are the public API: what the glass libraries share
 /// among themselves goes through their sources, in the order of the table,
@@ -78,15 +85,22 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
-    'motion/animation': {},
-    'motion/input': {'motion/animation'},
-    'motion/widgets': {'motion/animation', 'motion/input'},
+    'motion/app_calls': {},
+    'motion/animation': {'motion/app_calls'},
+    'motion/input': {'motion/app_calls', 'motion/animation'},
+    'motion/widgets': {'motion/app_calls', 'motion/animation', 'motion/input'},
     'motion/presentation': {
+      'motion/app_calls',
       'motion/animation',
       'motion/input',
       'motion/widgets',
     },
-    'foundation': {'motion/animation', 'motion/input', 'motion/widgets'},
+    'foundation': {
+      'motion/app_calls',
+      'motion/animation',
+      'motion/input',
+      'motion/widgets',
+    },
     'motion_laws': {'foundation', 'motion/animation', 'motion/input'},
     'surfaces': {
       'foundation',
@@ -98,6 +112,7 @@ final _rules = LayerRules(
     'liquid': {
       'foundation',
       'surfaces',
+      'motion/app_calls',
       'motion/animation',
       'motion/input',
       'motion/widgets',
@@ -105,11 +120,20 @@ final _rules = LayerRules(
     'raw': {
       'foundation',
       'motion_laws',
+      'motion/app_calls',
       'motion/animation',
       'motion/input',
       'motion/widgets',
     },
-    'widgets': {'foundation', 'motion_laws', 'surfaces', 'raw', ..._motion},
+    'widgets': {
+      'foundation',
+      'motion_laws',
+      'surfaces',
+      'raw',
+      'motion/app_calls',
+      ..._motion,
+    },
+    'app': {'foundation', 'surfaces', 'liquid', 'widgets'},
     'docs': {},
   },
   umbrella: 'apple_liquid_glass',
@@ -118,12 +142,12 @@ final _rules = LayerRules(
     'foundation',
     'surfaces',
     'liquid',
-    'raw',
     'widgets',
+    'app',
   },
   otherUmbrellas: const {'motion': _motion},
   unchecked: const {'motion/testing'},
-  sourceOnly: const {'docs'},
+  sourceOnly: const {'docs', 'motion/app_calls'},
   sourceSharedWithin: const {'motion'},
   otherLibrariesThroughSource: true,
   closedNamespaces: const {'motion'},
@@ -138,6 +162,13 @@ final _rules = LayerRules(
   },
   forbidden: const {
     everyLibrary: [_material, _cupertino],
+    'motion/app_calls': [
+      _widgets,
+      _rendering,
+      _services,
+      _gestures,
+      ..._beyondFlutter,
+    ],
     'motion/animation': [
       _widgets,
       _rendering,
@@ -189,9 +220,35 @@ Ban _withinMotion(Ban ban) => Ban(
 /// lib, the motion libraries included.
 const _libBans = [
   Ban(
+    'reveal-under-bars',
+    r'\bgetOffsetToReveal\(|\.showOnScreen\(\)',
+    reason:
+        'What is scrolled into view is scrolled clear of the bars, by '
+        'revealOffsetOf or showClearOfBars.',
+    allowedIn: {
+      'lib/src/motion/widgets/scroll.dart',
+      'lib/src/motion/widgets/edge_scroll.dart',
+      // Both bring a place to the top edge, not a part of it into view.
+      'lib/src/raw/section_index.dart',
+      'lib/src/widgets/controls/list_selection.dart',
+    },
+  ),
+  Ban(
     'velocity-tracker',
     r'\bVelocityTracker\b',
     reason: 'A release velocity comes from InputRegion.',
+  ),
+  Ban(
+    'pan-velocity',
+    r'\b0\.2\s*\*[^;]*\+\s*0\.8\s*\*|\*\s*0\.2\s*\+[^;]*\*\s*0\.8\b|'
+        r'\bclass _?PanSpeed\b',
+    reason:
+        "What a finger's last two moves say of its speed is UIKit's pan "
+        'velocity, PanVelocityTracker: a law that hears positions feeds it '
+        'them.',
+    allowedIn: {
+      'lib/src/motion/input/pan_velocity.dart',
+    },
   ),
   Ban(
     'clock-of-its-own',
@@ -258,6 +315,19 @@ const _memberLevelInternal = Ban(
 const _glassBans = [
   _memberLevelInternal,
   Ban(
+    'heard-a-frame-late',
+    r'\bsuper\(\s*(?:repaint|reclip|relayout):(?![^;]*\.inFrame\b)|'
+        r'\.addListener\(markNeeds(?!Semantics)|\bvoid\saddListener'
+        r'\(VoidCallback\slistener\)\s*=>\s*[\w.]+\.addListener\(listener\)',
+    reason:
+        "What draws from a value hears it in the frame's resolve phase, after "
+        'the layout that may change it: a delegate listens to `inFrame`, a '
+        'render object with addRenderListener, and a listenable made from '
+        'others is a HeardThrough (foundation/heard_in_frame.dart). A plain '
+        'listener shows the change a frame late.',
+    allowedIn: {'lib/src/foundation/heard_in_frame.dart'},
+  ),
+  Ban(
     'renderer-ground',
     r"""import 'package:liquid_glass_renderer/rendering\.dart'(?!\s+show LiquidGlassGroundLayer;)""",
     reason:
@@ -265,6 +335,15 @@ const _glassBans = [
         "the renderer's own drawing is the ground of a page, which is no "
         'glass and looks alike whichever renderer draws the glass on it.',
     bannedIn: {'lib/src/surfaces/'},
+  ),
+  Ban(
+    'content-blur',
+    r'\bImageFilter\.blur\(',
+    reason:
+        "A body's content blurs one way whichever renderer draws the body "
+        '(GlassContentLayers.blurOf).',
+    bannedIn: {'lib/src/surfaces/', 'lib/src/liquid/'},
+    allowedIn: {'lib/src/surfaces/body_content.dart'},
   ),
   Ban(
     'empty-style-defaults',
@@ -293,6 +372,20 @@ const _glassBans = [
     reason:
         'The rest of a value whose unit spans an extent is '
         'MotionRest.scale.',
+  ),
+  Ban(
+    'layer-over-a-hinge',
+    r'\bpaddingAboveKeyboardOf\b',
+    reason:
+        'A floating layer keeps to one part of a view that a hinge splits: '
+        'it reads GlassInsets.overlayPaddingOf. The files allowed place '
+        'their layer around the display features themselves.',
+    allowedIn: {
+      'lib/src/foundation/',
+      'lib/src/raw/popover.dart',
+      'lib/src/widgets/presentations/alert_view.dart',
+      'lib/src/widgets/presentations/date_picker_overlay.dart',
+    },
   ),
   Ban(
     'presence-table',
@@ -360,6 +453,8 @@ const _glassBans = [
     reason:
         'A motion runs on the clock of its place (MotionClockScope.of, '
         'Motion.clock), so a subtree replays on a clock of its own.',
+    // For a listenable over sources no clock publishes.
+    allowedIn: {'lib/src/foundation/heard_in_frame.dart'},
   ),
   Ban(
     'ValueListenableBuilder',
@@ -397,7 +492,7 @@ const _glassBans = [
   ),
   Ban(
     'motion traits written by hand',
-    r'\.traits = ',
+    r'(?<!\bthis)\.traits = ',
     reason:
         'A motion takes the preferences of its place from the MotionScope '
         'that holds it, which also holds it while it follows; a render '
@@ -413,6 +508,34 @@ const _glassBans = [
       'lib/src/surfaces/island.dart',
       'lib/src/widgets/presentations/menu_anchor.dart',
     },
+  ),
+  Ban(
+    'bar-stand',
+    r'\b_stand\s*\.\s*_\w|\b_stand\.(?:opacity|shift)\.value\s*=[^=]',
+    reason:
+        'Where the navigation bar is drawn has one writer, _BarStand: what '
+        'moves the bar tells it that the pages changed (went, follow) or gives '
+        'it a GlassBarAside. Each of the fades, rises and slides that was '
+        'written beside it jumped where two of them met.',
+    allowedIn: {'lib/src/widgets/navigation/bar_stand.dart'},
+  ),
+  Ban(
+    'bar-title-way',
+    r'\binlineTitle\s*\.\s*_(?:line|says|given|away|shift)\b',
+    reason:
+        "The way of an inline title to its room is GlassInlineTitle's: the "
+        'bar gives it the room and its layout tells where it stands. A change '
+        'kept for it elsewhere moved it long after its frame.',
+    allowedIn: {'lib/src/widgets/navigation/bar_title.dart'},
+  ),
+  Ban(
+    'toolbar-search-lift',
+    r'\bsearching\?\.value\s*=[^=]',
+    reason:
+        "How far a toolbar's search has the navigation bar out of its way is "
+        'written by _PageSearch.lift alone, for the field and for a search '
+        'that no field shows.',
+    allowedIn: {'lib/src/widgets/navigation/bar_search.dart'},
   ),
   Ban(
     'pixel-ratio',
@@ -508,12 +631,35 @@ const _glassBans = [
         'controller, with the states input keeps.',
   ),
   Ban(
+    "an app's states controller written by hand",
+    r'\b(?:\w*[cC]ontroller|\w*[sS]tates)\.value = (?!TextEditingValue)',
+    reason:
+        "A control's states reach the app's controller through ControlStates: "
+        "after a build, beside the app's own, and off it as the control goes. "
+        'A group writes the ones it holds there; a zone and a bar item that '
+        'show theirs on a controller of their own keep the same rule, which '
+        'test/control_states_controller_test.dart holds them all to.',
+    allowedIn: {
+      'lib/src/raw/control_group.dart',
+      'lib/src/raw/zone_states_mirror.dart',
+      'lib/src/widgets/navigation/bar_inputs.dart',
+    },
+  ),
+  Ban(
     'states read above the region',
     r'\bwidgetStates\.value\b',
     reason:
         'A look reads its states below the region or zone that writes '
         'them, through ControlStates.withStates, so its first build and '
         'every change show what the region wrote.',
+  ),
+  Ban(
+    'type-select',
+    r'\btoLowerCase\(\)\s*\.startsWith\(',
+    reason:
+        'What is typed to select a row by its name is matched by '
+        'TypeSelection, in a menu and in a list alike.',
+    allowedIn: {'lib/src/foundation/type_selection.dart'},
   ),
   Ban(
     'haptic-play',
@@ -538,7 +684,11 @@ const _glassBans = [
     allowedIn: {
       'lib/src/motion_laws/',
       'lib/src/liquid/scope.dart',
-      // The generated lerps of the app's own springs for a menu and a sheet.
+      // The app, which hands its scope that one.
+      'lib/src/app/app.dart',
+      // The generated lerps of the app's own springs for a swiped row, a menu
+      // and a sheet.
+      'lib/src/widgets/controls/swipe_actions.style.g.dart',
       'lib/src/widgets/presentations/menu_style.style.g.dart',
       'lib/src/widgets/presentations/sheet.style.g.dart',
     },
@@ -565,11 +715,11 @@ const _glassBans = [
     r'\bBlurStyle\.|\bMaskFilter\.blur\(',
     reason:
         'Glass casts its shadows as the renderer does '
-        '(LiquidGlassSilhouette.paintShadows); only a page or a list row '
-        'lifted under a finger, which are no glass, blur a shadow of '
+        '(LiquidGlassSilhouette.paintShadows); only a page and what a '
+        'finger lifts, which are no glass, blur a shadow of '
         'their own.',
     allowedIn: {
-      'lib/src/widgets/controls/list_render.dart',
+      'lib/src/surfaces/lift_shadow.dart',
       'lib/src/widgets/navigation/page_route_card.dart',
       'lib/src/widgets/navigation/page_route_zoom.dart',
     },
@@ -602,12 +752,46 @@ const _glassBans = [
     allowedIn: {'lib/src/raw/selector.dart'},
   ),
   Ban(
+    'a scroll behavior that forwards by hand',
+    r'\bextends ScrollBehavior\b',
+    reason:
+        'A scroll behavior over another is a ParentScrollBehavior, which '
+        "forwards everything: a method Flutter adds is the parent's in "
+        'every one of them.',
+    allowedIn: {'lib/src/widgets/controls/parent_scroll_behavior.dart'},
+  ),
+  Ban(
     'a keys-only interaction by hand',
     r'\bget takes\s*=>\s*const\s*\{(?![^}]*InputKind\.pointer)',
     reason:
         'An interaction that takes no pointer is a CommandInteraction: the '
         'keyboard and accessibility reach it, and its region or zone leaves '
         'touches to what lies under or around it.',
+  ),
+  Ban(
+    'a muted ticker read by a widget',
+    r'TickerMode\.(valuesOf|of|getNotifier|getValuesNotifier)\(',
+    reason:
+        'Whether what is built at a place follows its motion is one rule, '
+        'followsMotion. A wheel asks it as a finger lifts, where a dependency '
+        'would rebuild it; a page asks its route (isInSight).',
+    allowedIn: {'lib/src/raw/wheel.dart'},
+  ),
+  Ban(
+    'a rect mirrored by hand',
+    r'\bRect\.fromLTRB\(\s*[\w.]*\b[wW]idth - [\w.]*\bright,',
+    reason: 'A rect is reflected for a right-to-left layout by mirroredIn.',
+    allowedIn: {'lib/src/foundation/mirror.dart'},
+  ),
+  Ban(
+    'device pixels by hand',
+    r'\.(?:round|ceil|floor)(?:ToDouble)?\(\)\s*/\s*'
+        r'\w*(?:[rR]atio|[pP]ixels|\bdpr)\b',
+    reason:
+        'A length goes to the nearest device pixel by onDevicePixels, and a '
+        "text's up to the next by upToDevicePixels, which knows what single "
+        'precision leaves of a whole one.',
+    allowedIn: {'lib/src/foundation/media.dart'},
   ),
   Ban(
     'an overlay a presentation decided again',
@@ -617,7 +801,7 @@ const _glassBans = [
         'PresentationPortalController.overlay answers it. A text loupe is '
         'no presentation: it stands on the root overlay, where Flutter '
         'places its magnifier.',
-    allowedIn: {'lib/src/raw/editable.dart'},
+    allowedIn: {'lib/src/raw/text_loupe_stage.dart'},
   ),
   Ban(
     'a part settled by hand',
@@ -625,6 +809,59 @@ const _glassBans = [
     reason:
         'A part is settled at a time when it rests and nothing of its own '
         'is due after: settledAt says it once.',
+  ),
+  // What it sees is a widget's callback called by name, or one that may be
+  // null, outside an argument of `tellApp` and its fronts; a closure given to
+  // an `on...` parameter, as an interaction's, is called through the door by
+  // what takes it. The calls [_pastTheDoor] lists are in the debt.
+  Ban(
+    _appCallRule,
+    r'(?=(?:\w+\.)?on[A-Z]\w*(?:\?\.call|!)?\()'
+    r'(?<!\b(?:tellApp|notifyChanged|runOutsideBuild|tell|_ask)\(\s*\(\)\s*=>\s*'
+    r'(?:ListReorder\.giveWay\(\s*\(\)\s*=>\s*)?\(?)'
+    r'(?<!\bon[A-Z]\w*:\s*\(\w*\)\s*=>\s*)'
+    r'(?:\bwidget\.on[A-Z]\w*(?:\?\.call|!)?\(|'
+    r'(?<![.\w])(?:(?!super\.|widget\.)\w+\.)?on[A-Z]\w*(?:\?\.call|!)\(|'
+    r'\b(?:action|entry|item|_spec|_owner)\.on[A-Z]\w*\()',
+    reason:
+        "An app's callback is called through tellApp: what ends as the tree is "
+        'built is heard once the frame is over, in order, and one that throws '
+        'stops nothing.',
+    bannedIn: {
+      'lib/src/motion/',
+      'lib/src/foundation/',
+      'lib/src/surfaces/',
+      'lib/src/liquid/',
+      'lib/src/raw/',
+      'lib/src/widgets/',
+    },
+  ),
+  Ban(
+    'an offset from the start',
+    r'\b(?:pixels\s*[-<>]=?\s*[\w.]*minScrollExtent|extentBefore|extentAfter)\b',
+    reason:
+        'What stands over a scroll view answers to how far its content has '
+        'gone from its top (ScrollFromTop.fromTop): a list that grows from the '
+        'bottom counts its offset the other way.',
+    bannedIn: {
+      'lib/src/widgets/navigation/',
+      'lib/src/raw/sheet_fingers.dart',
+    },
+    // The pages of a pager lie along the reading direction.
+    allowedIn: {
+      'lib/src/widgets/navigation/page_scroll_physics.dart',
+      'lib/src/widgets/navigation/page_view.dart',
+    },
+  ),
+  Ban(
+    'a hand-written follow',
+    r'\.add(?:Render)?Listener\(markNeeds(?:Paint|Layout)\)',
+    reason:
+        'A render object hears what it draws or lays out from through '
+        'RenderMotionFollowMixin: one attach, one detach and one swap, in the '
+        "frame's render phase.",
+    // The width a row writes in its own layout, muted ticker or not.
+    allowedIn: {'lib/src/widgets/controls/swipe_actions.dart'},
   ),
   Ban(
     'a dismissal kept by a motion',
@@ -634,6 +871,44 @@ const _glassBans = [
         'PresentationHandle.isDismissing answers it at touch time.',
   ),
 ];
+
+const _appCallRule = 'app-call-past-the-door';
+
+/// The files `test/rules/debt.txt` lists for [_appCallRule], and why the calls
+/// there stand: each is behind the door already, or a wire between the
+/// package's own widgets that ends at it.
+const _pastTheDoor = {
+  'lib/src/motion/animation/changes.dart':
+      'a motion of many changes hands one that has settled to its owner, in '
+      "the clock's step",
+  'lib/src/motion/presentation/portal_remains.dart':
+      'the fade of a portal that is gone tells the overlay that shows it',
+  'lib/src/motion/presentation/shell.dart':
+      "a presentation's content tells its shell, which tells the app",
+  'lib/src/motion/widgets/input_zones_focus.dart':
+      'onEdge is asked for its answer, before the focus moves on',
+  'lib/src/motion/widgets/layout_item.dart':
+      'onLayout runs in the resolve phase of the frame it tells of, so that '
+      'what it moves is drawn there; its dartdoc forbids a rebuild',
+  'lib/src/raw/text_loupe.dart':
+      "a loupe's stand-in tells the text input that shows it",
+  'lib/src/widgets/controls/date_picker_wheels.dart':
+      "the wheels' group tells its picker, which asks the app",
+  'lib/src/widgets/navigation/column_divider.dart':
+      "a drag's start and moves, in the callbacks of a DragInteraction",
+  'lib/src/widgets/navigation/search_host.dart':
+      'the keyboard reader tells the search that holds it, in its build',
+  'lib/src/widgets/navigation/tab_scaffold_regular.dart':
+      'the side bar tells the scaffold, which writes its controller',
+  'lib/src/widgets/presentations/alert_view.dart':
+      'the view tells its alert the action chosen, which tells the app',
+  'lib/src/widgets/presentations/date_picker_overlay.dart':
+      'the overlay tells the compact picker, which tells the app',
+  'lib/src/widgets/presentations/full_screen.dart':
+      "what a Presentation's onDismissAttempt and onDismissed call",
+  'lib/src/widgets/presentations/menu_anchor_inputs.dart':
+      "a menu's own input tells its host",
+};
 
 /// The motion libraries' bans.
 const _motionBans = [
@@ -729,13 +1004,17 @@ const _motionBans = [
         'LayoutMotionOwner, and hands it to LayoutMotion.layout, which '
         'decides from it whether the layout jumps, moves or carries; a '
         'matched identity reads it where its flight starts, in '
-        'MatchParticipant.flightAnimation; a content transition and a '
-        'numeric text read it where a change starts.',
+        'MatchParticipant.flightAnimation; a content transition, a numeric '
+        'text, a size, a pose and a value builder read it where a change '
+        'starts.',
     allowedIn: {
       'lib/src/motion/widgets/content_transition.dart',
       'lib/src/motion/widgets/layout_item.dart',
       'lib/src/motion/widgets/matched_identity.dart',
       'lib/src/motion/widgets/motion_numeric_text.dart',
+      'lib/src/motion/widgets/posed.dart',
+      'lib/src/motion/widgets/size.dart',
+      'lib/src/motion/widgets/value_builder.dart',
     },
   ),
   Ban(
@@ -842,13 +1121,20 @@ const _motionBans = [
   ),
   Ban(
     'a muted ticker read by a host',
-    r'TickerMode\.(valuesOf|of|getNotifier)\(',
+    r'TickerMode\.(valuesOf|of|getNotifier|getValuesNotifier)\(',
     reason:
         'Whether a host follows its motion under a muted TickerMode is one '
         'rule, followsMotion; a render host hears its values through '
         'MotionFollow.',
     bannedIn: _motionCode,
-    allowedIn: {'lib/src/motion/widgets/follow.dart'},
+    allowedIn: {
+      'lib/src/motion/widgets/follow.dart',
+      // Heard or asked between builds, where a dependency would rebuild.
+      'lib/src/motion/widgets/controlled_value.dart',
+      'lib/src/motion/widgets/pointer_line.dart',
+      'lib/src/motion/presentation/portal.dart',
+      'lib/src/motion/presentation/route.dart',
+    },
   ),
   Ban(
     'a keys-only interaction by hand',
@@ -900,10 +1186,13 @@ const _motionBans = [
     bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
       'lib/src/motion/widgets/follow.dart',
+      'lib/src/motion/widgets/control_states.dart',
       'lib/src/motion/widgets/input_region.dart',
       'lib/src/motion/widgets/input_target.dart',
       'lib/src/motion/widgets/input_zones.dart',
       'lib/src/motion/widgets/keyboard_use.dart',
+      // A gesture is over at the motion's rest, and as its page is covered.
+      'lib/src/motion/presentation/route.dart',
       'lib/src/motion/presentation/session.dart',
       'lib/src/motion/presentation/shell.dart',
     },
@@ -964,5 +1253,15 @@ void main() {
       update: updateDebtRequested,
     );
     if (failure != null) fail(failure);
+  });
+
+  test("an app's callback called past the door is listed with its reason", () {
+    expect(
+      {
+        for (final violation in report.violations)
+          if (violation.rule == banned(_appCallRule)) violation.file,
+      },
+      _pastTheDoor.keys.toSet(),
+    );
   });
 }

@@ -61,31 +61,70 @@ void main() {
     });
   });
 
-  testWidgets(
-    'a shape collapsed by its transform idles and keeps its geometry',
-    (
-      tester,
-    ) async {
-      await tester.pumpWidget(_scene(1));
-      await tester.pump();
-      final layer = glassLayerOf(tester);
-      expect(layer.frameState, GlassFrameState.active);
-      final geometry = layer.debugGeometry;
-      expect(geometry, isNotNull);
+  for (final scaleX in [0.0, double.nan, double.infinity]) {
+    testWidgets(
+      'a shape scaled by $scaleX idles and keeps its geometry',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(_scene(1));
+        await tester.pump();
+        final layer = glassLayerOf(tester);
+        expect(layer.frameState, GlassFrameState.active);
+        final geometry = layer.debugGeometry;
+        expect(geometry, isNotNull);
 
-      await tester.pumpWidget(_scene(0));
-      await tester.pump();
-      expect(layer.frameShapes.geometries, hasLength(1));
-      expect(layer.frameShapes.drawn, isEmpty);
-      expect(layer.frameState, GlassFrameState.idle);
-      expect(layer.debugGeometry, same(geometry));
+        await tester.pumpWidget(_scene(scaleX));
+        await tester.pump();
+        expect(layer.frameShapes.geometries, hasLength(1));
+        expect(layer.frameShapes.drawn, isEmpty);
+        expect(layer.frameState, GlassFrameState.idle);
+        expect(layer.debugGeometry, same(geometry));
 
-      await tester.pumpWidget(_scene(1));
-      await tester.pump();
-      expect(layer.frameState, GlassFrameState.active);
-    },
-    skip: skipProperGlassTests,
-  );
+        await tester.pumpWidget(_scene(1));
+        await tester.pump();
+        expect(layer.frameState, GlassFrameState.active);
+      },
+      skip: skipProperGlassTests,
+    );
+  }
+
+  for (final fake in [false, true]) {
+    for (final grouped in [false, true]) {
+      testWidgets(
+        'glass draws beside a shape scaled by NaN '
+        '(fake: $fake, grouped: $grouped)',
+        (tester) async {
+          await tester.runAsync(precacheLiquidGlass);
+          Widget glass(double scaleX) => Transform(
+            transform: Matrix4.diagonal3Values(scaleX, 1, 1),
+            child: const RawGlass(
+              shape: LiquidRoundedSuperellipse(radius: 20),
+              child: SizedBox(width: 80, height: 40),
+            ),
+          );
+          final row = Row(children: [glass(double.nan), glass(1), glass(1)]);
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: RawGlassLayer(
+                fake: fake,
+                child: grouped ? LiquidGlassBlendGroup(child: row) : row,
+              ),
+            ),
+          );
+          await tester.pump();
+          final layer = tester.allRenderObjects
+              .whereType<LiquidGlassRenderObject>()
+              .toSet()
+              .single;
+          expect(layer.frameShapes.drawn, hasLength(2));
+          expect(layer.paintBounds.isFinite, isTrue);
+        },
+        skip: !fake && skipProperGlassTests,
+      );
+    }
+  }
 
   testWidgets('a hidden shape and a collapsed one count alike', (
     tester,

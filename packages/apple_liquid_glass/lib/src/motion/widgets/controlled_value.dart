@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show MotionClockInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
@@ -29,6 +28,12 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   ValueListenable<bool>? _driving;
   final MotionFollow _follow = MotionFollow.widget(following: false);
 
+  // Heard rather than depended on ([followsMotion]), as Flutter's own ticker
+  // mixins hear it: a tab shown or left turns it for every control on the tab,
+  // and nothing a control builds reads it.
+  ValueListenable<TickerModeData>? _tickerMode;
+  final MotionFollow _modeFollow = MotionFollow.widget(following: true);
+
   /// The clock the control's motion runs on.
   @protected
   MotionClock get valueClock;
@@ -48,20 +53,24 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   @visibleForOverriding
   void syncFromWidget();
 
-  /// Runs [notify] outside build/layout/paint so the parent callback can
-  /// safely rebuild, then returns to the widget's value in the build that
-  /// follows if the parent did not take the change.
+  /// Runs [notify], which tells the app of a change, outside build, layout and
+  /// paint so the parent callback can safely rebuild, then returns to the
+  /// widget's value in the build that follows if the parent did not take the
+  /// change.
   @protected
   void notifyChanged(VoidCallback notify) => runOutsideBuild(() {
+    // Before the app hears it: an app that throws took no change.
+    setState(() => _pending = true);
     notify();
-    if (mounted) setState(() => _pending = true);
   });
 
-  /// Runs [callback] immediately when safe, or defers it to the clock's next
-  /// publish phase if Flutter is currently building, laying out, or painting;
-  /// ignored once unmounted.
+  /// Runs [callback] immediately when safe, or as the frame ends if Flutter is
+  /// currently building, laying out, or painting; ignored once unmounted.
+  ///
+  /// What it tells the app is heard in its place, before what the control told
+  /// after it, as the end of a change after its last value.
   @protected
-  void runOutsideBuild(VoidCallback callback) => valueClock.runOutsideBuild(() {
+  void runOutsideBuild(VoidCallback callback) => tellAppThrough(() {
     if (!mounted) return;
     assert(() {
       DebugRebuilds.told(this);
@@ -78,6 +87,13 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     _follow.attach();
+    _modeFollow.attach();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _hearTickerMode();
   }
 
   @override
@@ -88,9 +104,20 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
 
   @override
   void dispose() {
+    _modeFollow.detach();
     _follow.detach();
     super.dispose();
   }
+
+  void _hearTickerMode() {
+    final mode = TickerMode.getValuesNotifier(context);
+    if (identical(mode, _tickerMode)) return;
+    _tickerMode = mode;
+    _modeFollow.hear([(mode, _tickerModeChanged)]);
+    _tickerModeChanged();
+  }
+
+  void _tickerModeChanged() => _follow.following = _tickerMode!.value.enabled;
 
   void _drivingChanged() {
     if (_pending && !_driving!.value) {
@@ -110,7 +137,7 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
       _pending = false;
       syncFromWidget();
     }
-    _follow.following = followsMotion(context);
+    _hearTickerMode();
     return buildControl(context);
   }
 }

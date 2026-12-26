@@ -45,6 +45,8 @@ system settings. Both cards above run the same code. The one on the right stands
 - A child that enters or leaves a `MotionLayout` only fades, whatever else its pose asks for. The
   children that remain slide to their new places as before.
 - `MotionContentTransition` and `MotionNumericText` fade in place, without blur, scale or roll.
+- `MotionReaction`, `MotionIdle` and `MotionScrollPosed` keep the opacity of their poses alone, and
+  `MotionPosed` takes its new pose at once and fades.
 - `Matched` elements don't fly across the page: one fades out in its place and the other in at its
   own. They still fly where the person turned Prefer Cross-Fade Transitions off.
 - The widgets of this package switch to their own calm versions.
@@ -109,8 +111,9 @@ MotionPlatformTraits(child: MyApp())
 
 **A value on its own knows no context** A `MotionValue` that you keep in a `State` asks `MotionTraits.platform` at each change. An override
   around the widget doesn't reach it, and neither does Reduce Motion on macOS and Windows, so its
-  animations don't switch to their `reduced` ones there. Let a `Motion` own the value and hold that
-  in a `MotionScope`, or read `MotionTraitsOverride.of` and pick the animation yourself.
+  animations don't switch to their `reduced` ones there. Let a
+  [`MotionValueBuilder`](motion/values#let-a-build-set-the-target) keep it, or a `Motion` that a
+  `MotionScope` holds, or read `MotionTraitsOverride.of` and pick the animation yourself.
 
 ## Try it
 

@@ -144,7 +144,32 @@ it and the defaults of a fresh phone for the rest.
 `GlassTester` adds an action to `WidgetTester` for nearly everything a user does to the widgets. An
 action finds its target where the screen shows it, sends the touches of a finger, and waits with
 [`settleMotion`](/testing/motion/). When the target is missing, it fails with a sentence, such as `The menu
-shows no entry Weekdays.`
+shows no entry Weekdays among Daily, Weekly.` It also fails where a finger would do nothing: on a control
+that is disabled, scrolled away or under something else, and on a finder of several controls. The failure
+names the control and what is in the way. For a switch under an alert it reads:
+
+```text
+A finger does not reach GlassSwitch at Offset(334.5, 87.2): the page, sheet, menu
+or alert over it that shows "Remove Mint?" takes the touch. Close that first.
+```
+
+Bring a control on screen with `GlassTester.scrollGlassTo`. flutter_test's `ensureVisible` leaves it at
+the edge of the list, which on a page with glass bars lies under a bar. A long menu and a long alert are
+scrolled for you.
+
+A test that expects an action to fail gives `expectLater` a closure, since the action may touch the
+screen before it fails:
+
+```dart
+testWidgets('nobody edits the beds from here', (tester) async {
+  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+
+  await expectLater(
+    () => tester.deleteGlassRow(find.glassListRow('Mint')),
+    throwsFlutterError,
+  );
+});
+```
 
 `tap(find.text(...))` works on a `GlassButton`, and stops working in these places:
 
@@ -156,10 +181,29 @@ shows no entry Weekdays.`
   holds open picks nothing until the finger has left the button, and a sheet reads the speed you let
   go at.
 
-The actions follow three verbs: `select` chooses among stops, `set` gives a continuous value, `pick`
-performs an entry.
+### A mouse in place of the finger
+
+`GlassTester.glassPointer` sets the pointer of every action after it. With a mouse they click and drag
+with one mouse, open a context menu by its secondary button, and scroll by its wheel. A pull for a
+refresh and a loupe fail, as a mouse does neither. The next test starts with a finger again.
+
+```dart
+testWidgets('the beds work with a mouse', (tester) async {
+  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+  tester.glassPointer = PointerDeviceKind.mouse;
+
+  await tester.scrollGlassTo(find.byType(GlassSlider));
+  await tester.setGlassSlider(find.byType(GlassSlider), 6);
+  expect(find.text('6 litres a bed'), findsOneWidget);
+});
+```
+
+`PointerDeviceKind` comes from `package:flutter/gestures.dart`.
 
 ### Controls
+
+Three verbs return in the names below: `select` chooses among stops, `set` gives a continuous value,
+`pick` performs an entry.
 
 The page under this test holds one of each control, and a line of text that says what they are set to:
 
@@ -231,7 +275,7 @@ testWidgets('a new bed joins the list', (tester) async {
     clearGlassField:
       'Taps the clear button, found by what a screen reader reads for it. Fails when the field shows none.',
     raiseGlassLoupe:
-      'Focuses the field, holds a long press on its text until the loupe rests over the caret, and returns the finger. Move it to move the caret, lift it to send the loupe away. The loupe shows where the test runs as iOS or Android.',
+      'Focuses the field, holds a long press on its text until the loupe rests over the caret, and returns the finger. Move it to move the caret, lift it to send the loupe away. The loupe shows where the test runs as iOS or Android; elsewhere the action fails.',
     openGlassSearch:
       'Taps the search field, or the search tab of a tab bar, which has no field until it opens. Where several searches show, pass a finder of the one to open.',
     closeGlassSearch:
@@ -255,9 +299,9 @@ testWidgets('a swiped row closes and keeps its bed', (tester) async {
 });
 ```
 
-A row may be named by anything in it, such as its title. The controls a list shows while it edits are
-there only under a `GlassListEditing` that is on, and the actions on them say so when they are
-missing.
+A row may be named by anything in it, such as its title, or by a widget of yours that builds it. The
+controls a list shows while it edits are there only under a `GlassListEditing` that is on, and the
+actions on them say so when they are missing.
 
 <Rows
   caption="Actions on lists"
@@ -274,6 +318,10 @@ missing.
       'Taps a row of a list that edits and selects. Fails where the list does not, because the same tap would press the row there.',
     reorderGlassRow:
       'Drags a row by its reorder control: down by a positive number of points, up by a negative one. One row height moves it one place.',
+    dragGlassItem:
+      'Lifts a thing that can be dragged and dropped, carries it onto what another finder finds and waits until it has landed. Over a row of a list it takes the row\'s place.',
+    liftGlassItem:
+      'Lifts such a thing and returns the finger that holds it, to look at what shows on the way. Fails on what cannot be lifted.',
     toggleGlassOutlineRow: "Taps an outline row's chevron, which expands or collapses it.",
     tapGlassRowDetail:
       "Taps a row's info button. Fails on an outline row, whose chevron stands in the same place.",
@@ -281,8 +329,10 @@ missing.
       'Touches a title on a section index and checks that the index picked that one.',
     scrollGlassContent:
       'Drags the content by some points, toward its end where positive, and holds still so that nothing glides. This is how a test collapses a large title or minimizes a tab bar. Fails when the content stops short.',
+    scrollGlassTo:
+      "Scrolls until a control or a row stands clear of the bars, and looks for one the list has not built yet. Moves nothing where a finger reaches it already.",
     pullGlassRefresh:
-      "Pulls down until the refresh starts and waits until it ends. The refresh's future has to complete within `timeout`, 10 s of test time.",
+      "Pulls down until the refresh starts and waits until it ends. The refresh's future has to complete within `timeout`, 10 s of test time. Fails when no refresh starts, as in a list that clamps.",
   })}
 />
 
@@ -303,19 +353,19 @@ testWidgets('a plant opens, and a swipe goes back', (tester) async {
 });
 ```
 
-A plain `tap` starts the push here, so the test waits by itself. A test that taps and expects at once
-finds the page still on its way in.
+The push starts with flutter_test's own `tap`, which waits for nothing, so the test calls `settleMotion`
+after it.
 
 <Rows
   caption="Actions on bars, tabs and pages"
   rows={rowsOf('GlassTester', {
-    tapGlassBarItem: 'Taps the item of a navigation bar or toolbar by its `GlassBarItem.key`, where the bar draws it.',
+    tapGlassBarItem: 'Taps the item of a navigation bar or toolbar by its title or its `GlassBarItem.key`, where the bar draws it.',
     selectGlassTab:
       'Taps a tab by its id or its title. Where the tabs hide behind a sidebar button it opens the sidebar first, and out of an open search it leaves the search first.',
     toggleGlassSidebar:
       'Taps the button that shows or hides a sidebar or the list column of a split view. Where several shells show one, pass the shell.',
     popGlassPage: 'Taps the back button. Fails unless exactly one shows.',
-    swipeGlassPageBack: 'Swipes the topmost page away from its leading edge.',
+    swipeGlassPageBack: 'Swipes the topmost page away from its leading edge, or from beside a sidebar over that edge. Fails where the page does not follow, as the first one or one whose `PopScope` refuses.',
     startGlassPageBackSwipe:
       'Swipes the page part of the way, holds it there and returns the finger, for a look at the middle of the way back.',
   })}
@@ -353,8 +403,8 @@ testWidgets('the plants sort by light', (tester) async {
     pickGlassAlertAction:
       'Taps an action of the topmost alert or action sheet by its title. An action sheet that shows as a popover draws no cancel: `dismissGlassPresentation` chooses it.',
     dismissGlassPresentation:
-      'Dismisses what a tap outside dismisses: a popover, a menu, an action sheet, a compact picker\'s calendar, or a sheet over dimming. It acts on the dimming as a screen reader does.',
-    selectGlassSheetDetent: "Taps the sheet's drag handle until it rests at a detent, one of the heights it stops at.",
+      'Dismisses what a tap outside dismisses: a popover, a menu, an action sheet, a compact picker\'s calendar, or a sheet over dimming. It acts on the dimming as a screen reader does, and on Windows and Linux by a tap.',
+    selectGlassSheetDetent: "Taps the sheet's drag handle until it rests at a detent, one of the heights it stops at. Fails on a phone in landscape, where a sheet has one height.",
     dragGlassSheet:
       'Drags the sheet by some points, down where positive, and holds still, so it settles on the detent nearest to where it was let go. Let go low enough, it leaves.',
     flingGlassSheet: 'Throws the sheet at a speed in points a second, down where positive.',
@@ -383,7 +433,7 @@ finders ask for the part.
       glassTab:
         "`find.glassTab('plants')`: a tab by its id, its semantic label or its title, in a tab bar or in a sidebar. Rows of your own `rowBuilder` are not found.",
       glassBarItem:
-        "`find.glassBarItem(ValueKey('sort'))`: an item of a navigation bar or toolbar by its key, where the bar draws it.",
+        "`find.glassBarItem('Sort')`: an item of a navigation bar or toolbar by its title or its key, where the bar draws it.",
       glassSidebarButton:
         '`find.glassSidebarButton()`: the button that shows or hides a sidebar. It reads labels, so call `tester.ensureSemantics()` first, or it throws.',
     }),

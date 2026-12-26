@@ -3,6 +3,10 @@
         "type": "vertex",
         "file": "lib/assets/shaders/gpu/tile_vertex.glsl"
     },
+    "BackendFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/backend_fragment.glsl"
+    },
     "TileShapesFragment": {
         "type": "fragment",
         "file": "lib/assets/shaders/gpu/tile_shapes_fragment.glsl"
@@ -14,6 +18,18 @@
     "TileShapesLooksFragment": {
         "type": "fragment",
         "file": "lib/assets/shaders/gpu/tile_shapes_looks_fragment.glsl"
+    },
+    "TilePathsFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_fragment.glsl"
+    },
+    "TilePathsTintFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_tint_fragment.glsl"
+    },
+    "TilePathsLooksFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_looks_fragment.glsl"
     },
     "TileFieldFragment": {
         "type": "fragment",
@@ -42,6 +58,22 @@
     "TileShapesOnlyWeightsFragment": {
         "type": "fragment",
         "file": "lib/assets/shaders/gpu/tile_shapes_only_weights_fragment.glsl"
+    },
+    "TilePathsOnlyGeometryFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_only_geometry_fragment.glsl"
+    },
+    "TilePathsOnlyTintFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_only_tint_fragment.glsl"
+    },
+    "TilePathsOnlyResponseFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_only_response_fragment.glsl"
+    },
+    "TilePathsOnlyWeightsFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/tile_paths_only_weights_fragment.glsl"
     },
     "TileFieldOnlyGeometryFragment": {
         "type": "fragment",

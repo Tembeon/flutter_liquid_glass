@@ -19,27 +19,31 @@ class const GlassSheetBand({required final Widget child, super.key})
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    // The same widgets with a band and without one: a fold that opens under
+    // the sheet keeps the state of its content.
     final band = media.verticalBand;
-    if (band == null) return child;
-    final width = band.center.dx;
-    final inner = width - band.left;
-    final part = Offset.zero & Size(width, media.size.height);
+    final width = band?.center.dx ?? media.size.width;
     return Padding(
       padding: EdgeInsets.only(right: media.size.width - width),
       child: MediaQuery(
-        data: media.copyWith(
-          size: part.size,
-          padding: media.padding.copyWith(right: inner),
-          viewPadding: media.viewPadding.copyWith(right: inner),
-          viewInsets: media.viewInsets.copyWith(right: 0),
-          displayFeatures: [
-            for (final feature in media.displayFeatures)
-              if (feature.bounds != band && feature.bounds.overlaps(part))
-                feature,
-          ],
-        ),
+        data: band == null ? media : _leftOf(band, media),
         child: child,
       ),
+    );
+  }
+
+  static MediaQueryData _leftOf(Rect band, MediaQueryData media) {
+    final part = Offset.zero & Size(band.center.dx, media.size.height);
+    final inner = part.width - band.left;
+    return media.copyWith(
+      size: part.size,
+      padding: media.padding.copyWith(right: inner),
+      viewPadding: media.viewPadding.copyWith(right: inner),
+      viewInsets: media.viewInsets.copyWith(right: 0),
+      displayFeatures: [
+        for (final feature in media.displayFeatures)
+          if (feature.bounds != band && feature.bounds.overlaps(part)) feature,
+      ],
     );
   }
 }
@@ -60,19 +64,27 @@ class _SheetViewState()
     final layout = m.lastLayout;
     if (layout == null) return null;
     return (
-      m.height,
+      m.laidHeight,
       m.visibleRect(layout.size.height),
       m.zoom,
       m.liquid?.rounding,
       m.bottomRadius,
       m.fill,
-      m.hasEvents,
+      _raised.isNotEmpty,
     );
   });
-  late final _scroll = ScrollHandoffController(_SheetHandoff(this));
+  // What the motion raised and the sheet has not answered yet.
+  final List<SheetEvent> _raised = [];
+  // The touches on the sheet, on the page above it and in its content, one of
+  // which may drag it.
+  late final _fingers = _SheetFingers(this);
   // The sheet's container, whose place on the screen a source the sheet
   // zooms out of is placed against.
   final _container = GlobalKey();
+  // How the container lies on the screen, read as its size reaches the law:
+  // a build may have it out of the tree, on its way to another place.
+  Matrix4 _toScreen = Matrix4.identity();
+  final _contentKey = GlobalKey();
   // The source's look while the sheet zooms, stretched over the container:
   // its size and how opaque it is, and the container in the sheet's
   // coordinates.
@@ -90,6 +102,15 @@ class _SheetViewState()
   // whatever a later build gives.
   late final GlassSheetController? _controller = _spec.controller;
   late final GlassStackHost? _stackedOn = _spec.stackedOn;
+  // Whether the sheet below is docked, which leaves a band of it showing
+  // above this one: heard as it changes. A host of the app's own is read as
+  // the sheet's place is.
+  late final MotionSelection<bool>? _belowDocked = switch (_stackedOn) {
+    GlassSheetStackHost(:final _sheet?) => _sheet.widget.sheet.motion.select(
+      (m) => m.dock >= 1,
+    ),
+    _ => null,
+  };
   late final GlassSheetStackHost? _stackHost = _spec.stackHost;
   final _frame = ValueNotifier(
     _Frame(
@@ -177,7 +198,7 @@ class _SheetViewState()
   ) {
     final zoom = motion.zoom;
     final width = motion.lastLayout?.size.width ?? 0;
-    final height = motion.height;
+    final height = motion.laidHeight;
     if (zoom == null || width <= 0 || height <= 0) return null;
     final rect = zoom.rect;
     final scale = math.max(rect.width / width, rect.height / height);
@@ -209,8 +230,6 @@ class _SheetViewState()
   // The app's detent while its resolver makes it inactive: the sheet rests
   // at the active detent nearest its height meanwhile, and returns to it.
   GlassSheetDetent? _wanted;
-  GlassSizeClass _horizontalSizeClass = GlassSizeClass.compact;
-  GlassSizeClass _verticalSizeClass = GlassSizeClass.regular;
   // The layout the law last took, which orders the detents the drag handle
   // steps through.
   final _laidOut = ValueNotifier<SheetLayout?>(null);
@@ -218,74 +237,30 @@ class _SheetViewState()
   late final List<Interaction> _detentInput = [
     CommandInteraction(onAdjust: (input) => _step(input.time, input.command)),
   ];
-  // NEAR: over a control or a list that wants the touch too, the drag
-  // starts past the gesture arena's 18 point slop, where UIKit's pan,
-  // begun after another gesture failed, starts from where it began.
-  late final _drag = DragInteraction(
-    axis: Axis.vertical,
-    contendsWithControls: true,
-    global: true,
-    onStart: _dragStart,
-    onUpdate: _dragUpdate,
-    // A finger that held still before it lifted releases at the speed of
-    // its last moves, as UIKit's sheet pan reads it.
-    onEnd: (details) =>
-        _release(_SheetPull.sheet, details.time, details.velocity.dy),
-    onCancel: (_) {
-      if (_pulledBy(_SheetPull.sheet)) _motion?.dragCancel(_frameTime);
-    },
-  );
-  late final List<Interaction> _interactions = [_SheetTouch(this), _drag];
-  EdgeInsets _padding = EdgeInsets.zero;
-  bool _insetBothSides = false;
-  double _topOffset = SheetLayout.phoneTopOffset;
-  bool _banded = false;
-  SheetStance _stance = const EdgeAttachedSheetStance();
+  // Where the sheet stands, which [_stand] alone writes, from its first
+  // dependencies on.
+  _SheetPlace? _stands;
+  _SheetPlace get _place => _stands!;
+  SheetStance get _stance => _place.stance;
   bool get _fullScreen => _stance is FullScreenSheetStance;
-  // Where the sheet stands clear of the window's edges, in the window, or
-  // null where it hangs from the bottom edge across the window.
-  Rect? get _detached => switch (_stance) {
-    FloatingSheetStance(:final frame) || FormSheetStance(:final frame) => frame,
-    EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
-  };
   // The keyboard the sheet lays out over: where the guide sends it, the
   // keyboard's rest while UIKit announces it moving.
   late final GlassKeyboardGuide _guide = GlassKeyboardGuide(
     clock: widget.sheet.motion.clock,
   );
-  double _keyboard = 0;
   // The keyboard in this frame, which the content's insets read.
   double _liveKeyboard = 0;
   double _restKeyboard = 0;
   double _keyboardCover = 0;
   // This sheet as the presentation it stacks on reads it.
   late final _SheetPresence _presence = _SheetPresence(this);
-  double _coverOpacity = 0;
-  // What is stacked on the presentation stacked on this one adds to this
-  // one's cover, all the way in.
-  double _deepCover = 0;
+  // What the sheet dims what lies under it with, alpha included.
+  final _dimming = ValueNotifier(const Color(0x00000000));
   double? _fitted;
-  double _dragY = 0;
-  // Which drag moves the sheet while its motion drags: a second finger's
-  // waits until the first one's ends.
-  _SheetPull _pull = _SheetPull.sheet;
-  // The stamp of the latest event of a touch on the sheet, which a drag
-  // the content's scrollable hands on happens at.
-  double _stamp = 0;
-  int? _touch;
-  bool _touchDragged = false;
-  Offset _touchFrom = Offset.zero;
-  // Where the touch went down on the screen: a finger that travels past
-  // the drag slop from it is no tap, whatever drags with it, the sheet's
-  // own drag or a scroll view that hands its drags to the sheet.
-  Offset _touchAt = Offset.zero;
-  // Whether the touch landed on a control of the content, a bar button
-  // say, whose tap is its own and no tap on the drag handle band.
-  bool _touchOnControl = false;
+  // What measures it, anew each time [_fitted] is forgotten: one that stays
+  // tells no height it has told.
+  Key _fit = UniqueKey();
   final _dragHandleRegion = GlobalKey();
-  // The page's touches above the sheet, which pick the sheet up as they
-  // cross its top edge.
-  InputCapture? _exterior;
   final _body = GlobalKey();
 
   @override
@@ -294,8 +269,7 @@ class _SheetViewState()
   SheetMotion? get _motion =>
       widget.sheet.motion.isLaidOut ? widget.sheet.motion : null;
 
-  // The top corners' radius: the sheet's cornerRadius, else UIKit's 38.
-  double _topRadius = _SheetLook.topRadius;
+  double get _topRadius => _place.topRadius;
 
   bool get _dismissing => _spec.dismissing.value;
 
@@ -317,87 +291,96 @@ class _SheetViewState()
   @override
   void initState() {
     super.initState();
-    assert(_spec.detents.isNotEmpty, 'a sheet rests at a detent');
+    assert(
+      _spec.detents.isNotEmpty,
+      'The detents of a sheet are empty: name a height it rests at, such '
+      'as GlassSheetDetent.medium.',
+    );
     _detent.value = math.max(
       0,
       detents.indexOf(_spec.initialDetent ?? detents[0]),
     );
-    _frames.addListener(_stepped);
+    _frames
+      // What a layout or a source it moves changes shows in its own frame.
+      ..addRenderListener(_publish)
+      ..addListener(_stepped);
+    widget.sheet.motion.host = _raised.add;
     _controller?._attach(this);
     _stack.addListener(_publish);
     _stackHost?._sheet = this;
-    _stackedOn?.stack(_presence);
+    _belowDocked?.addListener(_restand);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _guide.read(context, jump: true);
-    _place();
-    final dim = GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    );
-    widget.sheet.motion.dimOpacity = dim;
-    _coverOpacity = SheetLayout.stackCover * dim;
-    _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
-    _keyboard = _guide.target;
+    _readDimming();
     _liveKeyboard = GlassKeyboard.heightOf(context);
     _restKeyboard = GlassKeyboard.of(context).restHeight;
-    (_exterior ??= InputCapture(
-      context: context,
-      interactions: [_ExteriorPan(this)],
-    )).arm();
+    _fingers.arm(context);
     widget.sheet.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
       context,
     )?.bottomLeft.x;
-    _resolveCorners();
-    _relayout(_now);
+    _stand();
+    _publish();
   }
 
-  // Where the sheet stands in its window, and the room its law lays it out
-  // in.
-  void _place() {
-    final padding = MediaQuery.paddingOf(context);
-    final window = MediaQuery.sizeOf(context);
-    _insetBothSides = padding.left > 0 && padding.right > 0;
-    _stance = _stanceAt(
+  void _readDimming() {
+    final dimming = glassDimmingColorOf(context, _spec.dimmingColor);
+    _dimming.value = dimming;
+    widget.sheet.motion.dimOpacity = dimming.a;
+  }
+
+  // Read as it is heard: a dock that turns and turns back between two steps of
+  // the clock is then told again, where the selection would else tell of none.
+  bool get _overDocked => switch (_stackedOn) {
+    null || GlassSheetStackHost(_sheet: null) => false,
+    final host => _belowDocked?.value ?? host.dock >= 1,
+  };
+
+  // Whether the sheet is stacked on what it was shown from: a card is not.
+  bool _stacked = false;
+
+  void _restack() {
+    final host = _stackedOn;
+    final stacks = host != null && _stance is! FormSheetStance;
+    if (stacks == _stacked) return;
+    _stacked = stacks;
+    if (stacks) {
+      host.stack(_presence);
+    } else {
+      host?.unstack(_presence);
+    }
+  }
+
+  // Whether what the sheet was shown from draws itself under it: a card's
+  // sheet does not either.
+  bool get _stacks =>
+      _stacked &&
+      switch (_stackedOn) {
+        GlassSheetStackHost(:final _sheet?) =>
+          _sheet._stance is! FormSheetStance,
+        _ => true,
+      };
+
+  // Reads where the sheet stands and, where that or its detents changed, lays
+  // it out there; whether it did.
+  bool _stand({bool detentsChanged = false}) {
+    final place = _placeOf(
       context,
-      sizing: _spec.sizing,
-      placement: _spec.placement,
+      _spec,
       detented: _detents.any((detent) => !detent.isLarge),
       keyboard: _guide.target,
-      formSize: _spec.formSize,
+      overDocked: _overDocked,
     );
-    final detached = _detached;
-    final environment = GlassEnvironment.of(context);
-    _horizontalSizeClass = environment.horizontalSizeClass;
-    _verticalSizeClass = environment.verticalSizeClass;
-    _topOffset = SheetLayout.topOffsetFor(
-      phone: environment.formFactor == GlassFormFactor.phone,
-      homeIndicator: MediaQuery.viewPaddingOf(context).bottom > 0,
-      compactWidth: environment.horizontalSizeClass == GlassSizeClass.compact,
-      compactHeight: environment.verticalSizeClass == GlassSizeClass.compact,
-    );
-    // Over a docked sheet, a stacked one leaves a band of it showing above.
-    final band = (_stackedOn?.dock ?? 0) >= 1 ? _topOffset : 0.0;
-    _banded = band > 0;
-    _padding = detached != null
-        ? EdgeInsets.only(
-            top: detached.top,
-            bottom: window.height - detached.bottom,
-          )
-        : EdgeInsets.only(
-            top: _fullScreen ? 0 : padding.top + band,
-            bottom: padding.bottom,
-          );
-  }
-
-  void _resolveCorners() {
-    final cornerRadius = _spec.cornerRadius;
-    _topRadius =
-        cornerRadius ??
-        (_detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
-    widget.sheet.motion.preferredRadius = cornerRadius;
+    if (place == _stands && !detentsChanged) return false;
+    final was = _stands?.stance is FormSheetStance;
+    _stands = place;
+    _restack();
+    if (was != _stance is FormSheetStance) _stack.restacked();
+    widget.sheet.motion.preferredRadius = place.cornerRadius;
+    return _layout(_now, widget.sheet.motion.lastLayout?.size);
   }
 
   @override
@@ -405,33 +388,36 @@ class _SheetViewState()
     super.didUpdateWidget(oldWidget);
     assert(
       identical(oldWidget.sheet.motion, widget.sheet.motion),
-      'a sheet keeps its law',
+      'A RawGlassSheet was given another motion: give the sheet the same '
+      'one in every build, or another key.',
     );
-    final old = oldWidget.sheet;
-    if (old.cornerRadius != _spec.cornerRadius ||
-        old.formSize != _spec.formSize ||
-        old.sizing != _spec.sizing ||
-        old.placement != _spec.placement) {
-      _place();
-      _resolveCorners();
-      _relayout(_now);
-    }
+    if (oldWidget.sheet.dimmingColor != _spec.dimmingColor) _readDimming();
+    _restand();
+  }
+
+  void _restand() {
+    if (_stand()) _publish();
   }
 
   @override
   void dispose() {
-    _stackedOn?.unstack(_presence);
+    _belowDocked?.removeListener(_restand);
+    if (_stacked) _stackedOn?.unstack(_presence);
     _stack
       ..removeListener(_publish)
       ..dispose();
     final host = _stackHost;
     if (identical(host?._sheet, this)) host?._sheet = null;
     _guide.dispose();
+    _dimming.dispose();
     _controller?._detach(this);
-    _exterior?.dispose();
-    _frames.removeListener(_stepped);
+    _fingers.dispose();
+    _frames
+      ..removeRenderListener(_publish)
+      ..removeListener(_stepped);
+    final motion = widget.sheet.motion;
+    if (motion.host == _raised.add) motion.host = null;
     _laidOut.dispose();
-    _scroll.dispose();
     _frame.dispose();
     _fill.dispose();
     _glassShare.dispose();
@@ -441,11 +427,9 @@ class _SheetViewState()
 
   void _stepped() {
     _deliver();
-    _publish();
-    if (_stance is FormSheetStance &&
-        _coverOf(widget.sheet.motion) != _keyboardCover) {
-      setState(() {});
-    }
+    // A sheet that comes over a keyboard builds its content before its first
+    // layout says where it rests.
+    if (_coverOf(widget.sheet.motion) != _keyboardCover) setState(() {});
   }
 
   // How much of the content, in its own points, the keyboard covers. A
@@ -460,7 +444,7 @@ class _SheetViewState()
     final drawn = motion.visibleRect(layout.size.height);
     if (drawn.height <= 0) return 0;
     final over = drawn.bottom - (layout.size.height - _liveKeyboard);
-    return over.clamp(0.0, drawn.height) * motion.height / drawn.height;
+    return over.clamp(0.0, drawn.height) * motion.laidHeight / drawn.height;
   }
 
   @override
@@ -472,6 +456,9 @@ class _SheetViewState()
     if (at < 0) return;
     _wanted = null;
     motion.animateTo(_now, at);
+    // A sheet the keyboard has raised may stand there already: it stays
+    // there once the keyboard has gone.
+    _detent.value = i;
     _deliver();
   }
 
@@ -481,31 +468,37 @@ class _SheetViewState()
     GlassSheetDetent? selected,
     GlassSheetDetent? largestUndimmedDetent,
   }) {
-    assert(detents.isNotEmpty, 'a sheet rests at a detent');
+    assert(
+      detents.isNotEmpty,
+      'The detents of a sheet are empty: name a height it rests at, such '
+      'as GlassSheetDetent.medium.',
+    );
     if (_dismissing) return;
+    // The law tells of its detents by their index in those it has now.
+    _deliver();
     final current = _wanted ?? detent;
     var keep = detents.indexOf(current);
     if (keep < 0 && selected != null) keep = detents.indexOf(selected);
     if (keep < 0) keep = _nearestIn(detents);
     bool fitted(List<GlassSheetDetent> list) => list.any((d) => d.isFitted);
-    bool detented(List<GlassSheetDetent> list) => list.any((d) => !d.isLarge);
     final refit = fitted(detents) != fitted(_detents);
-    final replace = detented(detents) != detented(_detents);
     _detents = List.unmodifiable(detents);
     _largestUndimmed = largestUndimmedDetent;
     _wanted = null;
     if (refit) {
       _content = null;
       _fitted = null;
+      _fit = UniqueKey();
     }
-    if (replace) {
-      _place();
-      _resolveCorners();
-    }
-    _detent.point(keep, changed: detents[keep] != current);
-    _keepDetent();
-    setState(() {});
-    _relayout(_now);
+    _detent.point(
+      keep,
+      changed: detents[keep] != current,
+      layOut: () {
+        _keepDetent();
+        setState(() {});
+        if (_stand(detentsChanged: true)) _publish();
+      },
+    );
   }
 
   // The position in [detents] of the detent nearest the height the sheet
@@ -545,7 +538,9 @@ class _SheetViewState()
   void _deliver() {
     final motion = _motion;
     if (motion == null) return;
-    for (final event in motion.drainEvents()) {
+    final raised = List.of(_raised);
+    _raised.clear();
+    for (final event in raised) {
       if (!mounted) return;
       switch (event) {
         case SheetDetentChanged(:final index, :final byUser):
@@ -553,24 +548,38 @@ class _SheetViewState()
           // UIKit reports a detent the user picks, not one set from code.
           if (byUser) {
             _wanted = null;
-            _spec.onDetentChanged?.call(detent);
+            final at = detent;
+            tellApp(() => _spec.onDetentChanged?.call(at));
           }
         case SheetDismissed() || SheetDismissRefused():
-          if (!_dismissing) _spec.onDismiss();
+          if (!_dismissing) tellApp(_spec.onDismiss);
       }
     }
   }
 
   bool get _dismissAllowed => _spec.canDismiss();
 
+  // Reads where the container stands on the screen, which a window that grows
+  // changes without its size. The last one stands while a build has it out of
+  // the tree.
+  void _readPlace() {
+    final box = switch (_container.currentContext) {
+      RenderObjectElement(:final renderObject) => renderObject,
+      _ => null,
+    };
+    if (box == null || !box.attached) return;
+    _toScreen = box.getTransformTo(null);
+    widget.sheet.motion.origin = MatrixUtils.transformPoint(
+      _toScreen,
+      Offset.zero,
+    );
+  }
+
   // The container's size reaches the law in the frame's resolve phase, so
   // the sheet's first frame draws it where it starts.
   void _sized(double t, Size size) {
     if (!mounted) return;
-    final box = _container.currentContext?.findRenderObject();
-    if (box is RenderBox && box.attached) {
-      widget.sheet.motion.origin = box.localToGlobal(Offset.zero);
-    }
+    _readPlace();
     _layout(t, size);
     _publish();
   }
@@ -583,10 +592,6 @@ class _SheetViewState()
     _layout(t, widget.sheet.motion.lastLayout?.size);
   }
 
-  void _relayout(double t) {
-    if (_layout(t, widget.sheet.motion.lastLayout?.size)) _publish();
-  }
-
   SheetLayout _layoutOf(
     Size size, {
     required List<GlassSheetDetent> detents,
@@ -594,16 +599,16 @@ class _SheetViewState()
     GlassSheetDetent? largestUndimmed,
   }) => SheetLayout(
     size: size,
-    padding: _padding,
-    keyboard: _keyboard,
+    padding: _place.padding,
+    keyboard: _place.keyboard,
     fittedHeight: _fitted,
     detents: detents,
     selected: selected,
     largestUndimmed: largestUndimmed,
     stance: _stance,
-    topOffset: _topOffset,
-    horizontalSizeClass: _horizontalSizeClass,
-    verticalSizeClass: _verticalSizeClass,
+    topOffset: _place.topOffset,
+    horizontalSizeClass: _place.horizontalSizeClass,
+    verticalSizeClass: _place.verticalSizeClass,
   );
 
   bool _layout(double t, Size? size, {bool resolve = false}) {
@@ -662,8 +667,7 @@ class _SheetViewState()
     _laidOut.value = motion.lastLayout;
     // The law keeps its place among the heights, not its detent, when the
     // detents change or one turns inactive or active.
-    final raised = layout.keyboardOverSheet > 0 && !layout.fullScreen;
-    if (!raised && !motion.isDragging && !motion.isDismissing) {
+    if (!layout.raised && !motion.isDragging && !motion.isDismissing) {
       final at = motion.indexOfDetent(shown);
       if (at != motion.index) {
         motion.animateTo(t, at);
@@ -693,7 +697,7 @@ class _SheetViewState()
     final motion = _motion;
     if (motion == null) return;
     final size = motion.lastLayout!.size;
-    final h = motion.height;
+    final h = motion.laidHeight;
     final drawn = motion.visibleRect(size.height);
     var bottom = Radius.circular(motion.bottomRadius);
     var top = Radius.circular(motion.topRadiusFor(_topRadius));
@@ -713,11 +717,20 @@ class _SheetViewState()
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
     final stacked = _stack._top;
     var hidden = false;
-    var cover = 0.0;
+    var cover = const Color(0x00000000);
     if (stacked != null) {
-      cover =
-          stacked.dimming *
-          (_coverOpacity + _deepCover * stacked.stackedDimming);
+      // A sheet dims this one as it dims the page; another presentation
+      // stacked here says no color, so this sheet's own stands in.
+      final color = stacked is _SheetPresence
+          ? stacked.dimmingColor
+          : _dimming.value;
+      final share =
+          SheetLayout.stackCover +
+          (SheetLayout.deepStackCover - SheetLayout.stackCover) *
+              stacked.stackedDimming;
+      cover = color.withValues(
+        alpha: (color.a * stacked.dimming * share).clamp(0.0, 1.0),
+      );
       if (motion.dock > 0) {
         // A sheet stacked on this one presses it back as it comes in at
         // its largest, not while it floats over it: the top corners round
@@ -730,10 +743,10 @@ class _SheetViewState()
             recede: stacked.recede,
             width: size.width,
             top: drawn.top,
-            fullTop: _padding.top,
-            topOffset: _topOffset,
-            banded: _banded,
-            insetBothSides: _insetBothSides,
+            fullTop: _place.padding.top,
+            topOffset: _place.topOffset,
+            banded: _place.banded,
+            insetBothSides: _place.insetBothSides,
           );
           transform.setFrom(
             Matrix4.translationValues(recede.shift.dx, recede.shift.dy, 0)
@@ -764,42 +777,13 @@ class _SheetViewState()
     );
     _fill.value = motion.fill;
     _glassShare.value = 1 - motion.fill;
-  }
-
-  void _down(PointerDownInput input) {
-    _stamp = input.time;
-    final motion = _motion;
-    if (motion == null || _dismissing || _touch != null) return;
-    _touch = input.pointer;
-    _touchDragged = false;
-    _touchFrom = input.position;
-    _touchAt = input.globalPosition;
-    _touchOnControl = _controlAt(input.globalPosition);
-    motion.press(_stamp);
-  }
-
-  void _move(PointerMoveInput input) {
-    _stamp = input.time;
-    if (input.pointer == _touch &&
-        (input.globalPosition - _touchAt).distance > _drag.slop) {
-      _touchDragged = true;
-    }
-  }
-
-  void _up(int pointer, double t, {required bool lifted}) {
-    _stamp = t;
-    if (pointer != _touch) return;
-    _touch = null;
-    final motion = _motion;
-    if (motion == null) return;
-    if (!motion.isDragging) motion.unpress(_stamp);
-    if (lifted &&
-        !_touchDragged &&
-        !_touchOnControl &&
-        _touchFrom.dy < SheetMotion.dragHandleHitHeight) {
-      motion.tapDragHandle(_stamp);
-    }
-    _deliver();
+    _controller?._drawnAt(this, _now, () {
+      _readPlace();
+      return MatrixUtils.transformRect(
+        _toScreen,
+        MatrixUtils.transformRect(transform, Offset.zero & body),
+      );
+    });
   }
 
   // Whether a region that acts lies under [global] in the sheet, other than
@@ -817,116 +801,6 @@ class _SheetViewState()
           !identical(entry.target, handle) && InputRegion.actsAt(entry.target),
     );
   }
-
-  // The sheet's top on the screen as drawn, or null before its first
-  // layout.
-  double? get _drawnTop {
-    final box = _body.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero).dy;
-  }
-
-  // Whether a touch at [global] lands on the page above a sheet that leaves
-  // the page live: undimmed, floating, at rest under no other finger.
-  bool _exteriorAbove(Offset global) {
-    final motion = _motion;
-    if (motion == null || _dismissing || _fullScreen || _detached != null) {
-      return false;
-    }
-    if (_touch != null || motion.isDragging) return false;
-    if (motion.dimming > 0 || motion.dock >= 1) return false;
-    final top = _drawnTop;
-    return top != null && global.dy < top;
-  }
-
-  // Picks the sheet up at its [top] edge, which the finger at [y] has just
-  // crossed: the top goes to the finger at once.
-  bool _exteriorPick(double t, double top, double y) {
-    final motion = _motion;
-    if (motion == null || _dismissing || _touch != null || motion.isDragging) {
-      return false;
-    }
-    motion.dismissible = _dismissAllowed;
-    _pull = _SheetPull.sheet;
-    motion.dragStart(t, top);
-    motion.dragUpdate(t, y);
-    _deliver();
-    return true;
-  }
-
-  void _exteriorMove(double t, double y) {
-    final motion = _motion;
-    if (motion == null || !motion.isDragging) return;
-    motion.dragUpdate(t, y);
-  }
-
-  // Whether the finger that drags the sheet waits for another one's pull to
-  // end.
-  bool _dragWaits = false;
-
-  void _dragStart(DragInteractionDetails details) {
-    _touchDragged = true;
-    _dragWaits = _motion?.isDragging ?? false;
-    // The translation has the slop taken out, so the sheet catches up to
-    // the finger less the slop at once, as UIKit's pan does when it begins.
-    if (!_dragWaits) _pullSheet(details, from: 0);
-  }
-
-  void _pullSheet(DragInteractionDetails details, {required double from}) {
-    final motion = _motion;
-    if (motion == null || _dismissing) return;
-    motion.dismissible = _dismissAllowed;
-    _pull = _SheetPull.sheet;
-    motion.dragStart(details.time, from, at: _grip(motion));
-    motion.dragUpdate(details.time, details.translation.dy);
-  }
-
-  // Where the touch holds the sheet, in its container's coordinates.
-  Offset? _grip(SheetMotion motion) =>
-      _touch == null ? null : _touchAt - motion.origin;
-
-  bool _pulledBy(_SheetPull pull) =>
-      _pull == pull && (_motion?.isDragging ?? false);
-
-  void _dragUpdate(DragInteractionDetails details) {
-    if (_dragWaits && !(_motion?.isDragging ?? false)) {
-      _dragWaits = false;
-      _pullSheet(details, from: details.translation.dy);
-      return;
-    }
-    if (!_pulledBy(_SheetPull.sheet)) return;
-    _motion?.dragUpdate(details.time, details.translation.dy);
-  }
-
-  void _release(_SheetPull pull, double t, double velocity) {
-    if (!_pulledBy(pull)) return;
-    _motion?.dragEnd(math.max(t, _frameTime), velocity);
-    _deliver();
-  }
-
-  void _scrollDragBy(double delta) {
-    final motion = _motion;
-    if (motion == null || _dismissing) return;
-    final t = math.max(_stamp, _frameTime);
-    if (!motion.isDragging) {
-      motion.dismissible = _dismissAllowed;
-      _pull = _SheetPull.content;
-      _dragY = 0;
-      motion.dragStart(t, 0, at: _grip(motion));
-    }
-    if (_pull != _SheetPull.content) return;
-    _dragY += delta;
-    motion.dragUpdate(t, _dragY);
-  }
-
-  bool get _canExpand {
-    final motion = _motion;
-    if (motion == null) return false;
-    return motion.height < motion.heights.last - 0.5;
-  }
-
-  // Whether another finger drags the sheet than the one that scrolls.
-  bool get _heldBeside => _pulledBy(_SheetPull.sheet);
 
   // The content widget is reused while its builder holds, so a rebuild of
   // the chrome (each keyboard-inset frame) leaves the builder alone. A
@@ -954,8 +828,11 @@ class _SheetViewState()
     final builder = _spec.builder;
     if (content == null || builder != _contentBuilder) {
       _contentBuilder = builder;
+      // Detents that come to fit the content, or no longer do, wrap it
+      // another way: the key keeps its state.
       final app = PrimaryScrollController(
-        controller: _scroll,
+        key: _contentKey,
+        controller: _fingers.scroll,
         child: Builder(builder: builder),
       );
       content = _content = detents.any((d) => d.isFitted)
@@ -963,7 +840,11 @@ class _SheetViewState()
               alignment: Alignment.topCenter,
               child: SizedBox(
                 width: double.infinity,
-                child: MotionMeasure(onSize: _fittedHeight, child: app),
+                child: MotionMeasure(
+                  key: _fit,
+                  onSize: _fittedHeight,
+                  child: app,
+                ),
               ),
             )
           : app;
@@ -1082,7 +963,7 @@ class _SheetViewState()
 
   // The scale of the sheet floating on a screen of this width: the target
   // keeps its 44 points on screen at the smallest scale the sheet rests at.
-  double _floatingScale(BuildContext context) => _detached != null
+  double _floatingScale(BuildContext context) => _place.detached != null
       ? 1
       : 1 - 2 * SheetMotion.floatingInset / MediaQuery.sizeOf(context).width;
 
@@ -1126,7 +1007,7 @@ class _SheetViewState()
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final content = _contentFor();
-    final detached = _detached;
+    final detached = _place.detached;
     final keyboard = _keyboardCover = _coverOf(widget.sheet.motion);
     final inner = _sheetMedia(
       media,
@@ -1150,7 +1031,9 @@ class _SheetViewState()
       keyboard: keyboard,
       restKeyboard: widget.sheet.motion.keyboardOverAtRest(_restKeyboard),
       compactWidth: _stance is FormSheetStance,
-      child: content,
+      // Most frames move the sheet and leave its content as it is: only the
+      // chrome around it paints in them.
+      child: RepaintBoundary(child: content),
     );
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's
@@ -1177,7 +1060,7 @@ class _SheetViewState()
                   container: true,
                   explicitChildNodes: true,
                   child: InputRegion(
-                    interactions: _interactions,
+                    interactions: _fingers.interactions,
                     child: Stack(
                       key: _body,
                       fit: StackFit.expand,
@@ -1253,13 +1136,16 @@ class _SheetViewState()
 // A sheet as the presentation it stacks on reads it: a view over its motion
 // and over what is stacked on it in turn.
 final class _SheetPresence(final _SheetViewState _sheet)
+    extends HeardThrough
     implements GlassStackedPresence {
   SheetMotion get _motion => _sheet.widget.sheet.motion;
 
-  late final Listenable _changes = Listenable.merge([
+  @override
+  late final List<Listenable> sources = [
     _motion.select((m) => (m.entry, m.dock, m.presence, m.dimming)),
     _sheet._stack,
-  ]);
+    _sheet._dimming,
+  ];
 
   @override
   double get entry => _motion.entry;
@@ -1273,38 +1159,28 @@ final class _SheetPresence(final _SheetViewState _sheet)
   @override
   double get dimming => _motion.dimming;
 
+  Color get dimmingColor => _sheet._dimming.value;
+
   @override
   PresenceStatus get presence => _motion.presence;
 
   @override
   double get stackedDimming => _sheet._stack._top?.dimming ?? 0;
-
-  @override
-  void addListener(VoidCallback listener) => _changes.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _changes.removeListener(listener);
 }
 
 // A sheet's capsule as a page in it reads it: a view over its motion that
 // notifies only when the share or the height changes.
 final class _SheetCapsule(final SheetMotion _motion)
+    extends HeardThrough
     implements GlassSheetCapsule {
-  late final MotionSelection<Object?> _changes = _motion.select(
-    (m) => m.isLaidOut ? (m.capsule, m.capsuleHeight) : null,
-  );
+  @override
+  late final List<Listenable> sources = [
+    _motion.select((m) => m.isLaidOut ? (m.capsule, m.capsuleHeight) : null),
+  ];
 
   @override
   double get share => _motion.isLaidOut ? _motion.capsule : 0;
 
   @override
   double get height => _motion.isLaidOut ? _motion.capsuleHeight : 0;
-
-  @override
-  void addListener(VoidCallback listener) => _changes.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _changes.removeListener(listener);
 }

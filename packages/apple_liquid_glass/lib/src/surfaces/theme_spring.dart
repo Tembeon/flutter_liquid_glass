@@ -23,8 +23,10 @@ class _GlassThemeSpringState() extends State<GlassThemeSpring> {
   late final _progress = _motion.select((m) => m.progress);
   late GlassThemeData _from = widget.data;
 
+  // By what the builder hears: a spring over in one long frame is told by the
+  // value drawn before it, which the motion's own progress leaves unread.
   GlassThemeData get _shown =>
-      GlassThemeData.lerp(_from, widget.data, _motion.progress);
+      GlassThemeData.lerp(_from, widget.data, _progress.value);
 
   @override
   void didUpdateWidget(GlassThemeSpring oldWidget) {

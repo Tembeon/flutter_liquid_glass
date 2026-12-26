@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -123,6 +124,9 @@ final class const FlutterHapticPlayer() implements MotionHapticPlayer {
         HapticFeedback.errorNotification().ignore();
     }
   }
+
+  @override
+  String toString() => 'FlutterHapticPlayer()';
 }
 
 /// Turns the haptics of the input regions below it on or off, and gives
@@ -254,14 +258,17 @@ void playHaptic(
       _lastSelectionByClock[clock] = _SelectionThrottle(now, frameStamp);
     }
   }
-  player.play(haptic, intensity: intensity);
+  // An app's player that throws ends no touch: a haptic plays in the middle
+  // of one.
+  tellApp(() => player.play(haptic, intensity: intensity));
 }
 
 /// Readies the haptics of the control at [context] as a finger lands on
 /// it, unless a scope there turns haptics off.
 @internal
-void touchBeganHaptics(BuildContext context) =>
-    _playerAt(context)?.touchBegan();
+void touchBeganHaptics(BuildContext context) {
+  if (_playerAt(context) case final player?) tellApp(player.touchBegan);
+}
 
 // The player at [context], or null where a scope turns haptics off.
 MotionHapticPlayer? _playerAt(BuildContext context) {

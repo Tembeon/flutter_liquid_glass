@@ -1,14 +1,19 @@
 part of 'list.dart';
 
-/// Paints a row's separator over it.
+/// Paints a row's separator over it, or nothing without a [color] or while its
+/// [line] hides.
 class const _RowSeparator({
-  required final Color color,
+  required final Color? color,
   required final double textStart,
   required final double editTextStart,
   required final ValueListenable<double>? edit,
   required final double? indent,
   required final double endIndent,
   required final ValueListenable<double>? leadingWidth,
+  required final SwipeLine? line,
+
+  // How lifted the row is: one in the hand stands beside no other.
+  required final ValueListenable<double>? lift,
   required final TextDirection direction,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
@@ -22,6 +27,8 @@ class const _RowSeparator({
         indent: indent,
         endIndent: endIndent,
         leadingWidth: leadingWidth,
+        line: line,
+        lift: lift,
         direction: direction,
       )..following = followsMotion(context);
 
@@ -38,27 +45,31 @@ class const _RowSeparator({
       ..indent = indent
       ..endIndent = endIndent;
     renderObject.leadingWidth = leadingWidth;
+    renderObject.line = line;
+    renderObject.lift = lift;
     renderObject.direction = direction;
     renderObject.following = followsMotion(context);
   }
 }
 
 class _RenderRowSeparator({
-  required var Color _color,
+  required var Color? _color,
   required var double _textStart,
   required var double _editTextStart,
   required var ValueListenable<double>? _edit,
   required var double? _indent,
   required var double _endIndent,
   required var ValueListenable<double>? _leadingWidth,
+  required var SwipeLine? _line,
+  required var ValueListenable<double>? _lift,
   required var TextDirection _direction,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
     _hear();
   }
 
-  Color get color => _color;
-  set color(Color value) {
+  Color? get color => _color;
+  set color(Color? value) {
     if (value == _color) return;
     _color = value;
     markNeedsPaint();
@@ -115,6 +126,29 @@ class _RenderRowSeparator({
     markNeedsPaint();
   }
 
+  SwipeLine? get line => _line;
+  set line(SwipeLine? value) {
+    if (value == _line) return;
+    _line = value;
+    _hear();
+    _lineChanged();
+  }
+
+  ValueListenable<double>? get lift => _lift;
+  set lift(ValueListenable<double>? value) {
+    if (identical(value, _lift)) return;
+    _lift = value;
+    _hear();
+    markNeedsPaint();
+  }
+
+  // Whether the separator hid as it was last painted.
+  bool _hidden = false;
+
+  void _lineChanged() {
+    if ((_line?.hides ?? false) != _hidden) markNeedsPaint();
+  }
+
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -123,6 +157,8 @@ class _RenderRowSeparator({
   }
 
   void _hear() => motionFollow.hear([
+    if (_line case final line?) (line.swiped, _lineChanged),
+    if (_lift case final lift?) (lift, markNeedsPaint),
     if (_leadingWidth case final width?) (width, markNeedsPaint),
     if (_edit case final edit?) (edit, markNeedsPaint),
   ]);
@@ -130,6 +166,9 @@ class _RenderRowSeparator({
   @override
   void paint(PaintingContext context, Offset offset) {
     super.paint(context, offset);
+    _hidden = _line?.hides ?? false;
+    final color = _color;
+    if (_hidden || color == null) return;
     final end = _endIndent;
     final ltr = _direction == TextDirection.ltr;
     final content = switch (_edit) {
@@ -144,7 +183,8 @@ class _RenderRowSeparator({
     final left = ltr ? start : end;
     final right = size.width - (ltr ? end : start);
     final line = Paint();
-    line.color = _color;
+    final lies = 1 - (_lift?.value ?? 0).clamp(0.0, 1.0);
+    line.color = color.withValues(alpha: color.a * lies);
     context.canvas.drawRect(
       Rect.fromLTRB(
         left,
@@ -154,6 +194,89 @@ class _RenderRowSeparator({
       ).shift(offset),
       line,
     );
+  }
+}
+
+/// The insets of a row's content, in the reading direction, out of editing
+/// and in it, and how far between the two the row stands.
+@immutable
+class const _EditInsets({
+  // How far into editing the row is, and whether it goes there or back.
+  required final ValueListenable<double> progress,
+  required final bool editing,
+  required final double start,
+  required final double end,
+  required final double editStart,
+  required final double editEnd,
+}) {
+  // The progress the row comes to rest at.
+  double get rest => editing ? 1 : 0;
+
+  double startAt(double t) => lerpDouble(start, editStart, t)!;
+  double endAt(double t) => lerpDouble(end, editEnd, t)!;
+
+  // How much less room than at rest the content has on the way.
+  double get narrows {
+    final more = editStart + editEnd - start - end;
+    return editing ? -more : more;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _EditInsets &&
+      identical(other.progress, progress) &&
+      other.editing == editing &&
+      other.start == start &&
+      other.end == end &&
+      other.editStart == editStart &&
+      other.editEnd == editEnd;
+
+  @override
+  int get hashCode =>
+      Object.hash(progress, editing, start, end, editStart, editEnd);
+}
+
+/// The text of a row, laid out.
+abstract interface class const _RowText() {
+  // How much of its width the text and the detail left free, or null where
+  // an app's own widget has all of it.
+  double? get free;
+}
+
+/// The title of a row over its subtitle.
+class const _Titles({required super.children}) extends Column {
+  this
+    : super(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+      );
+
+  @override
+  _RenderTitles createRenderObject(BuildContext context) => _RenderTitles(
+    textDirection: getEffectiveTextDirection(context),
+  );
+}
+
+class _RenderTitles({required super.textDirection})
+    extends RenderFlex
+    implements _RowText {
+  this
+    : super(
+        direction: Axis.vertical,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+      );
+
+  @override
+  double free = 0;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    free = size.width;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      free = math.min(free, size.width - child.size.width);
+    }
   }
 }
 
@@ -191,7 +314,8 @@ class _RenderValueRow({
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ValueRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData>
+    implements _RowText {
   // What floating point leaves of two widths that fit exactly.
   static const double _fitTolerance = 1e-3;
 
@@ -315,7 +439,45 @@ class _RenderValueRow({
     );
     this.size = size;
     (_text.parentData! as _ValueRowParentData).offset = text;
-    (_detail.parentData! as _ValueRowParentData).offset = detail;
+    _detailRest = detail;
+    _trails = !_stacks(_widthOf(constraints));
+    _placeDetail();
+    free = switch (_text) {
+      _RowText(:final free?) =>
+        _trails ? free : math.min(free, size.width - _detail.size.width),
+      _ => null,
+    };
+  }
+
+  Offset _detailRest = Offset.zero;
+  bool _trails = false;
+
+  @override
+  double? free;
+
+  // How far the detail stands from where it lies beside the text, in the
+  // reading direction.
+  double get detailTravel => _detailTravel;
+  double _detailTravel = 0;
+  set detailTravel(double value) {
+    if (value == _detailTravel) return;
+    _detailTravel = value;
+    _placeDetail();
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  // Under the text the detail goes with it.
+  void _placeDetail() {
+    final travel = !_trails
+        ? 0.0
+        : _direction == TextDirection.ltr
+        ? _detailTravel
+        : -_detailTravel;
+    (_detail.parentData! as _ValueRowParentData).offset = _detailRest.translate(
+      travel,
+      0,
+    );
   }
 
   @override
@@ -336,26 +498,118 @@ class _RenderValueRow({
 /// that leaves the text less than half the row, the text keeps its longest
 /// word, up to half the row, and the accessories narrow to what is left: an
 /// accessory never runs past the row's end.
-class const _AccessoryRow({required super.children})
-    extends MultiChildRenderObjectWidget {
+///
+/// Into and out of editing the content lays out once, as it rests, and its
+/// ends move to their places with the marks. Content that would not fit
+/// between the insets of the way like that, and an app's own, whose width is
+/// all there is, lays out between the insets of each frame.
+class const _AccessoryRow({
+  required final _EditInsets insets,
+
+  // The width of the leading slot and the gap after it, or zero without one.
+  required final double leading,
+
+  // The size of the row's text.
+  required final double textSize,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderAccessoryRow createRenderObject(BuildContext context) =>
-      _RenderAccessoryRow(Directionality.of(context));
+      _RenderAccessoryRow(
+        Directionality.of(context),
+        insets,
+        leading,
+        textSize,
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderAccessoryRow renderObject,
-  ) => renderObject.direction = Directionality.of(context);
+  ) => renderObject
+    ..direction = Directionality.of(context)
+    ..insets = insets
+    ..leading = leading
+    ..textSize = textSize
+    ..following = followsMotion(context);
 }
 
-class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {}
+class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {
+  // Where the last layout put the child.
+  Offset rest = Offset.zero;
+}
 
-class _RenderAccessoryRow(var TextDirection _direction)
-    extends RenderBox
+class _RenderAccessoryRow(
+  var TextDirection _direction,
+  var _EditInsets _insets,
+  var double _leading,
+  var double _textSize,
+) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _AccessoryRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _AccessoryRowParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _AccessoryRowParentData>,
+        RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  _EditInsets get insets => _insets;
+  set insets(_EditInsets value) {
+    if (value == _insets) return;
+    if (value.rest != _insets.rest && _heightWas != null) {
+      _heightWas = (height: size.height, at: _insets.progress.value);
+    }
+    _insets = value;
+    _moves = true;
+    _hear();
+    markNeedsLayout();
+  }
+
+  void _hear() => motionFollow.hear([
+    (_insets.progress, () => _moves ? _move() : markNeedsLayout()),
+  ]);
+
+  // Whether the content lies as it rests and moves, or lies where the
+  // insets stand.
+  bool _moves = true;
+
+  double get _laidAt => _moves ? _insets.rest : _insets.progress.value;
+
+  double get _inset => _insets.startAt(_laidAt) + _insets.endAt(_laidAt);
+
+  // The content beside the row's leading symbol, or null for an app's own.
+  _RowText? get _content => switch (_text) {
+    RenderPadding(child: RenderFlex(lastChild: final _RowText content)) =>
+      content,
+    _ => null,
+  };
+
+  bool get _fits =>
+      _insets.progress.value == _insets.rest ||
+      switch (_content?.free) {
+        null => _insets.narrows == 0,
+        final free => free + _fitTolerance >= _insets.narrows,
+      };
+
+  void _move() {
+    final sign = _direction == TextDirection.ltr ? 1 : -1;
+    final now = _insets.progress.value;
+    final start = _insets.startAt(now) - _insets.startAt(_laidAt);
+    final end = _insets.endAt(_laidAt) - _insets.endAt(now);
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      final data = child.parentData! as _AccessoryRowParentData;
+      data.offset = data.rest.translate(
+        sign * (child == firstChild ? start : end),
+        0,
+      );
+    }
+    if (_content case final _RenderValueRow row) {
+      row.detailTravel = end - start;
+    }
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
   // What floating point leaves of two widths that fit exactly.
   static const double _fitTolerance = 1e-3;
 
@@ -363,6 +617,24 @@ class _RenderAccessoryRow(var TextDirection _direction)
   set direction(TextDirection value) {
     if (value == _direction) return;
     _direction = value;
+    markNeedsLayout();
+  }
+
+  double get leading => _leading;
+  set leading(double value) {
+    if (value == _leading) return;
+    _leading = value;
+    markNeedsLayout();
+  }
+
+  // Text of another size is as tall at once, also on the way into or out of
+  // editing.
+  double get textSize => _textSize;
+  set textSize(double value) {
+    if (value == _textSize) return;
+    _textSize = value;
+    _heightWas = null;
+    _contentHeight = null;
     markNeedsLayout();
   }
 
@@ -397,11 +669,11 @@ class _RenderAccessoryRow(var TextDirection _direction)
 
   @override
   double computeMinIntrinsicWidth(double height) =>
-      _sum((child) => child.getMinIntrinsicWidth(height));
+      _sum((child) => child.getMinIntrinsicWidth(height)) + _inset;
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      _sum((child) => child.getMaxIntrinsicWidth(height));
+      _sum((child) => child.getMaxIntrinsicWidth(height)) + _inset;
 
   // The widths the accessories take in [width], last first, each at most
   // what is left once [floor] is kept for the text, from [widthOf].
@@ -425,6 +697,23 @@ class _RenderAccessoryRow(var TextDirection _direction)
     width - accessories.fold(0.0, (sum, w) => sum + w + _Metrics.gap),
   );
 
+  // The width the text is laid out in where [room] is left for it. A row too
+  // narrow for its leading slot lets the slot reach past that room, as nothing
+  // squeezes it.
+  double _laidWidth(double room) => math.max(room, _leading);
+
+  // The leading slot and the gap after it as last laid out: an image wider
+  // than the slot's least makes it wider than [leading].
+  double get _slotWidth => switch (_text) {
+    RenderPadding(
+      child: RenderFlex(
+        firstChild: RenderProxyBox(child: final _RenderLeadingSlot slot),
+      ),
+    ) =>
+      slot.laidWidth + _Metrics.leadingGap,
+    _ => 0,
+  };
+
   // The accessories' widths in [width], laid out again with the text's
   // floor where they leave the text less than half the row.
   List<double> _fit(
@@ -444,14 +733,15 @@ class _RenderAccessoryRow(var TextDirection _direction)
       ? constraints.maxWidth
       : getMaxIntrinsicWidth(double.infinity);
 
-  double _height(double width, double Function(RenderBox, double) of) {
+  double _height(double extent, double Function(RenderBox, double) of) {
+    final width = math.max<double>(0, extent - _inset);
     final widths = _fit(
       width,
       (child, room) =>
           math.min(child.getMaxIntrinsicWidth(double.infinity), room),
     );
     final accessories = _accessories;
-    var height = of(_text, _textWidth(width, widths));
+    var height = of(_text, _laidWidth(_textWidth(width, widths)));
     for (var i = 0; i < accessories.length; i++) {
       height = math.max(height, of(accessories[i], widths[i]));
     }
@@ -472,7 +762,8 @@ class _RenderAccessoryRow(var TextDirection _direction)
     BoxConstraints constraints,
     ChildLayouter layout,
   ) {
-    final width = _widthOf(constraints);
+    final extent = _widthOf(constraints);
+    final width = math.max<double>(0, extent - _inset);
     final maxHeight = constraints.maxHeight;
     final laid = <RenderBox, Size>{};
     final widths = _fit(
@@ -484,23 +775,23 @@ class _RenderAccessoryRow(var TextDirection _direction)
     );
     final sizes = [for (final child in _accessories) laid[child]!];
     final textWidth = _textWidth(width, widths);
-    final text = layout(
+    final laidWidth = _laidWidth(textWidth);
+    Size layText(double width) => layout(
       _text,
-      BoxConstraints(
-        minWidth: textWidth,
-        maxWidth: textWidth,
-        maxHeight: maxHeight,
-      ),
+      BoxConstraints.tightFor(width: width).copyWith(maxHeight: maxHeight),
     );
+    var text = layText(laidWidth);
+    if (_slotWidth > laidWidth) text = layText(_slotWidth);
     final height = sizes.fold(text.height, (h, s) => math.max(h, s.height));
-    final size = constraints.constrain(Size(width, height));
+    final size = constraints.constrain(Size(extent, height));
     final ltr = _direction == TextDirection.ltr;
     Offset at(double start, Size child) => Offset(
       ltr ? start : size.width - start - child.width,
       (size.height - child.height) / 2,
     );
-    final offsets = [at(0, text)];
-    var start = textWidth;
+    var start = _insets.startAt(_laidAt);
+    final offsets = [at(start, text)];
+    start += textWidth;
     for (final child in sizes) {
       start += _Metrics.gap;
       offsets.add(at(start, child));
@@ -515,13 +806,55 @@ class _RenderAccessoryRow(var TextDirection _direction)
 
   @override
   void performLayout() {
-    final (size, offsets) = _place(constraints, ChildLayoutHelper.layoutChild);
-    this.size = size;
+    if (_insets.progress.value == _insets.rest) _moves = true;
+    var placed = _place(constraints, ChildLayoutHelper.layoutChild);
+    if (_moves && !_fits) {
+      _moves = false;
+      placed = _place(constraints, ChildLayoutHelper.layoutChild);
+    }
+    final (laid, offsets) = placed;
+    size = constraints.constrain(Size(laid.width, _heightFor(laid.height)));
+    final down = (size.height - laid.height) / 2;
     var child = firstChild;
     for (final offset in offsets) {
-      (child!.parentData! as _AccessoryRowParentData).offset = offset;
+      (child!.parentData! as _AccessoryRowParentData).rest = offset.translate(
+        0,
+        down,
+      );
       child = childAfter(child);
     }
+    _move();
+  }
+
+  // The height of the content as last laid out, and the height the row stood at
+  // as that changed on the way, and when.
+  double? _contentHeight;
+  ({double height, double at})? _heightWas;
+
+  // The height of a row whose content lays out [height] tall now. Content that
+  // lies between the insets of the way wraps anew at some point of it: from
+  // there the row goes to its new height with what is left of the way, and the
+  // rows below never jump.
+  double _heightFor(double height) {
+    final (last, now) = (_contentHeight, _insets.progress.value);
+    _contentHeight = height;
+    if (_moves) {
+      _heightWas = null;
+      return height;
+    }
+    if (last != null && last != height) {
+      _heightWas = (height: size.height, at: now);
+    }
+    final was = _heightWas;
+    if (was == null) return height;
+    final left = _insets.rest - was.at;
+    return left == 0
+        ? height
+        : lerpDouble(
+            was.height,
+            height,
+            ((now - was.at) / left).clamp(0.0, 1.0),
+          )!;
   }
 
   @override
@@ -532,9 +865,20 @@ class _RenderAccessoryRow(var TextDirection _direction)
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
 
+  // On its way the detail shows past the end of the text's box, which hits
+  // nothing there.
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (defaultHitTestChildren(result, position: position)) return true;
+    final row = _content;
+    if (row is! _RenderValueRow || row.detailTravel == 0) return false;
+    final detail = row._detail;
+    return result.addWithPaintTransform(
+      transform: detail.getTransformTo(this),
+      position: position,
+      hitTest: (result, local) => detail.hitTest(result, position: local),
+    );
+  }
 }
 
 /// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
@@ -573,11 +917,15 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
   double computeMaxIntrinsicWidth(double height) =>
       math.max(_width, child?.getMaxIntrinsicWidth(height) ?? 0);
 
+  /// The width of the last layout, for the row, which is no parent of it.
+  double laidWidth = 0;
+
   @override
   void performLayout() {
     final child = this.child;
     if (child == null) {
       size = constraints.constrain(Size(_width, 0));
+      laidWidth = size.width;
       return;
     }
     child.layout(constraints.loosen(), parentUsesSize: true);
@@ -587,6 +935,7 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
         child.size.height,
       ),
     );
+    laidWidth = size.width;
     (child.parentData! as BoxParentData).offset = Offset(
       (size.width - child.size.width) / 2,
       (size.height - child.size.height) / 2,
@@ -601,20 +950,16 @@ class const _LabelHeight({required super.child})
     extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderLabelHeight(GlassTraits.of(context).viewPixelRatio);
+      _RenderLabelHeight(GlassTraitsInternal.viewPixelRatioAt(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderLabelHeight).pixelRatio = GlassTraits.of(context)
-        .viewPixelRatio;
+    (renderObject as _RenderLabelHeight).pixelRatio =
+        GlassTraitsInternal.viewPixelRatioAt(context);
   }
 }
 
 class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
-  // The engine reports line heights in single precision: a line of
-  // exactly 47 pixels can come back a millionth of a pixel over.
-  static const double _pixelTolerance = 1e-3;
-
   double get pixelRatio => _pixelRatio;
   set pixelRatio(double value) {
     if (value == _pixelRatio) return;
@@ -631,16 +976,20 @@ class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
     if (rounded <= 0) return height;
     final lines = (height / rounded).round();
     if (lines < 1 || (lines * rounded - height).abs() > 0.01) return height;
-    return (lines * line * _pixelRatio - _pixelTolerance).ceilToDouble() /
-        _pixelRatio;
+    return upToDevicePixels(lines * line, _pixelRatio);
   }
 
+  // The text [child] is as tall as, itself or under proxies; its own size is
+  // its parent's alone to read.
   static RenderParagraph? _paragraph(RenderBox child) {
     RenderObject? box = child;
     while (box is RenderProxyBox) {
       box = box.child;
     }
-    return box is RenderParagraph && box.size == child.size ? box : null;
+    if (box is! RenderParagraph) return null;
+    // A paragraph under other boxes is not this one's to read the size of.
+    final size = box.constraints.constrain(box.textSize);
+    return size == child.size ? box : null;
   }
 
   @override
@@ -680,15 +1029,19 @@ class _RenderLabelHeight(var double _pixelRatio) extends RenderProxyBox {
 /// A lifted row's shadow outside its card, black at 0.2 with a blur of 16,
 /// 2 down, scaled by [lift] as it lands; inside the card nothing, as the
 /// lifted fill shows what lies under it. Every row has one, so lifting a
-/// row keeps its elements, and the touch that lifted it.
+/// row keeps its elements, and the touch that lifted it. Over the row it draws
+/// the [edges] of a grouped card.
 class const _LiftShadow({
   required final ValueListenable<double>? lift,
   required final BorderRadius radius,
+
+  // The lines a grouped card draws over the row's edges, or null.
+  required final _EdgeLines? edges,
   required Widget super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderLiftShadow createRenderObject(BuildContext context) =>
-      _RenderLiftShadow(lift, radius);
+      _RenderLiftShadow(lift, radius, edges);
 
   @override
   void updateRenderObject(
@@ -697,20 +1050,29 @@ class const _LiftShadow({
   ) {
     renderObject
       ..lift = lift
-      ..radius = radius;
+      ..radius = radius
+      ..edges = edges;
   }
 }
 
 class _RenderLiftShadow(
   var ValueListenable<double>? _lift,
   var BorderRadius _radius,
-) extends RenderProxyBox {
+  var _EdgeLines? _edges,
+) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_lift case final lift?) (lift, markNeedsPaint),
+  ]);
+
   ValueListenable<double>? get lift => _lift;
   set lift(ValueListenable<double>? value) {
     if (identical(value, _lift)) return;
-    if (attached) _lift?.removeRenderListener(markNeedsPaint);
     _lift = value;
-    if (attached) _lift?.addRenderListener(markNeedsPaint);
+    _hear();
     markNeedsPaint();
   }
 
@@ -721,203 +1083,26 @@ class _RenderLiftShadow(
     markNeedsPaint();
   }
 
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _lift?.addRenderListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    _lift?.removeRenderListener(markNeedsPaint);
-    super.detach();
+  _EdgeLines? get edges => _edges;
+  set edges(_EdgeLines? value) {
+    if (value == _edges) return;
+    _edges = value;
+    markNeedsPaint();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
     final lift = _lift?.value ?? 0;
+    // A canvas no one draws on is a layer of its own.
     if (lift > 0) {
-      final box = offset & size;
       final card = LiquidRoundedSuperellipse.vertical(
         top: _radius.topLeft.x,
         bottom: _radius.bottomLeft.x,
       );
-      const reach = _Metrics.liftShadowBlur * 3;
-      final outside = Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(box.inflate(reach))
-        ..addPath(card.getOuterPath(box), Offset.zero);
-      final canvas = context.canvas;
-      canvas.save();
-      canvas.clipPath(outside);
-      final shadow = Paint();
-      shadow.color = Color.fromRGBO(
-        0,
-        0,
-        0,
-        _Metrics.liftShadowOpacity * lift,
-      );
-      shadow.maskFilter = MaskFilter.blur(
-        BlurStyle.normal,
-        _Metrics.liftShadowBlur * lift,
-      );
-      canvas.drawPath(
-        card.getOuterPath(
-          box.shift(Offset(0, _Metrics.liftShadowOffset * lift)),
-        ),
-        shadow,
-      );
-      canvas.restore();
+      paintLiftShadow(context.canvas, offset & size, card.getOuterPath, lift);
     }
     super.paint(context, offset);
-  }
-}
-
-/// A row's content inset at its start and end, moving from [start] and
-/// [end] to [editStart] and [editEnd] as the row goes into editing
-/// ([progress]), laid out again each frame of the change.
-class const _EditPadding({
-  required final double start,
-  required final double editStart,
-  required final double end,
-  required final double editEnd,
-  required final ValueListenable<double> progress,
-  required final TextDirection direction,
-  required Widget super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderEditPadding createRenderObject(BuildContext context) =>
-      _RenderEditPadding(
-        start: start,
-        editStart: editStart,
-        end: end,
-        editEnd: editEnd,
-        progress: progress,
-        direction: direction,
-      )..following = followsMotion(context);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderEditPadding renderObject,
-  ) {
-    renderObject
-      ..start = start
-      ..editStart = editStart
-      ..end = end
-      ..editEnd = editEnd
-      ..progress = progress
-      ..direction = direction
-      ..following = followsMotion(context);
-  }
-}
-
-class _RenderEditPadding({
-  required var double _start,
-  required var double _editStart,
-  required var double _end,
-  required var double _editEnd,
-  required var ValueListenable<double> _progress,
-  required var TextDirection _direction,
-}) extends RenderShiftedBox with RenderMotionFollowMixin {
-  this : super(null) {
-    _hear();
-  }
-
-  double get start => _start;
-  set start(double value) {
-    if (value == _start) return;
-    _start = value;
-    markNeedsLayout();
-  }
-
-  double get editStart => _editStart;
-  set editStart(double value) {
-    if (value == _editStart) return;
-    _editStart = value;
-    markNeedsLayout();
-  }
-
-  double get end => _end;
-  set end(double value) {
-    if (value == _end) return;
-    _end = value;
-    markNeedsLayout();
-  }
-
-  double get editEnd => _editEnd;
-  set editEnd(double value) {
-    if (value == _editEnd) return;
-    _editEnd = value;
-    markNeedsLayout();
-  }
-
-  ValueListenable<double> get progress => _progress;
-  set progress(ValueListenable<double> value) {
-    if (identical(value, _progress)) return;
-    _progress = value;
-    _hear();
-    markNeedsLayout();
-  }
-
-  TextDirection get direction => _direction;
-  set direction(TextDirection value) {
-    if (value == _direction) return;
-    _direction = value;
-    markNeedsLayout();
-  }
-
-  void _hear() => motionFollow.hear([(_progress, markNeedsLayout)]);
-
-  EdgeInsets get _insets {
-    final p = _progress.value;
-    final start = lerpDouble(_start, _editStart, p)!;
-    final end = lerpDouble(_end, _editEnd, p)!;
-    return _direction == TextDirection.ltr
-        ? EdgeInsets.only(left: start, right: end)
-        : EdgeInsets.only(left: end, right: start);
-  }
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      child?.getMinIntrinsicHeight(math.max(0, width - _insets.horizontal)) ??
-      0;
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      child?.getMaxIntrinsicHeight(math.max(0, width - _insets.horizontal)) ??
-      0;
-
-  @override
-  double computeMinIntrinsicWidth(double height) =>
-      (child?.getMinIntrinsicWidth(height) ?? 0) + _insets.horizontal;
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      (child?.getMaxIntrinsicWidth(height) ?? 0) + _insets.horizontal;
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) {
-    final insets = _insets;
-    final inner = child?.getDryLayout(constraints.deflate(insets)) ?? Size.zero;
-    return constraints.constrain(
-      Size(inner.width + insets.horizontal, inner.height),
-    );
-  }
-
-  @override
-  void performLayout() {
-    final insets = _insets;
-    final child = this.child;
-    if (child == null) {
-      size = constraints.constrain(Size(insets.horizontal, 0));
-      return;
-    }
-    child.layout(constraints.deflate(insets), parentUsesSize: true);
-    (child.parentData! as BoxParentData).offset = Offset(insets.left, 0);
-    size = constraints.constrain(
-      Size(child.size.width + insets.horizontal, child.size.height),
-    );
+    _edges?.paint(context.canvas, offset & size);
   }
 }
 
@@ -1062,6 +1247,10 @@ class const _SliverCardFill({
   required final Widget fill,
   required final BorderRadius corners,
   required final Widget rows,
+
+  // When the card shows, or null for one that always does.
+  final ValueListenable<bool>? parted,
+  super.key,
 }) extends SlottedMultiChildRenderObjectWidget<_CardSlot, RenderObject> {
   @override
   Iterable<_CardSlot> get slots => _CardSlot.values;
@@ -1074,20 +1263,44 @@ class const _SliverCardFill({
 
   @override
   _RenderSliverCardFill createRenderObject(BuildContext context) =>
-      _RenderSliverCardFill(corners);
+      _RenderSliverCardFill(corners, parted)
+        ..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderSliverCardFill renderObject,
   ) {
-    renderObject.corners = corners;
+    renderObject
+      ..corners = corners
+      ..parted = parted
+      ..following = followsMotion(context);
   }
 }
 
-class _RenderSliverCardFill(var BorderRadius _corners)
-    extends RenderSliver
-    with SlottedContainerRenderObjectMixin<_CardSlot, RenderObject> {
+class _RenderSliverCardFill(
+  var BorderRadius _corners,
+  var ValueListenable<bool>? _parted,
+) extends RenderSliver
+    with
+        SlottedContainerRenderObjectMixin<_CardSlot, RenderObject>,
+        RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_parted case final parted?) (parted, markNeedsPaint),
+  ]);
+
+  ValueListenable<bool>? get parted => _parted;
+  set parted(ValueListenable<bool>? value) {
+    if (identical(value, _parted)) return;
+    _parted = value;
+    _hear();
+    markNeedsPaint();
+  }
+
   BorderRadius get corners => _corners;
   set corners(BorderRadius value) {
     if (value == _corners) return;
@@ -1143,7 +1356,7 @@ class _RenderSliverCardFill(var BorderRadius _corners)
   void paint(PaintingContext context, Offset offset) {
     final rows = _rows;
     if (rows == null || !geometry!.visible) return;
-    if (_fill case final fill?) {
+    if (_fill case final fill? when _parted?.value ?? true) {
       if (_corners == BorderRadius.zero) {
         _clip.layer = null;
         context.paintChild(fill, offset);

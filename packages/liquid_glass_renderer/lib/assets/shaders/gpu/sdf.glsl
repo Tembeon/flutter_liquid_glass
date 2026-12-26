@@ -64,6 +64,11 @@ struct SceneSample {
     // refraction, lighting and antialiasing.
     vec2 normal;
     vec2 opticalNormal;
+    // How long `normal` would be had no two surfaces met in it: that of the
+    // shapes themselves, which a stretched one has shorter than 1. Where the
+    // two sides of a join cancel out, `normal` is short beside it and its
+    // direction says nothing.
+    float slope;
 #if SCENE_LOOKS
     Look look;
 #endif
@@ -91,7 +96,11 @@ vec4 getShapeGradients(
     vec2 exact;
     vec2 optical;
     if (primitive.x == SHAPE_ELLIPSE) {
-        exact = normalize(localPoint / max(halfSize * halfSize, 1e-4));
+        // A point at the very center, which has no direction of its own, faces
+        // the nearest edge as the points beside it do.
+        exact = normalize(
+            (localPoint + 1e-4) / max(halfSize * halfSize, 1e-4)
+        );
         optical = exact;
     } else {
         vec2 side = vec2(
@@ -141,7 +150,8 @@ vec2 leanToCenter(
     );
 }
 
-// Smooth-union radius for two surfaces with normals na and nb:
+// Smooth-union radius for two surfaces with normals na and nb, whose shapes'
+// own are as long as [slopes] multiplied (SceneSample.slope):
 // k sin^2(theta / 2) = k (1 - cos theta) / 2, theta the angle between them.
 // Zero where the surfaces are aligned, such as the collinear sides of shapes
 // in a row, and the full blend where they face each other across a gap. A
@@ -149,11 +159,16 @@ vec2 leanToCenter(
 // keeps them straight while concave joins and bridges still round. On an
 // iOS 27 device, the necks between native glass in one container give this
 // radius within one percent.
-float angularBlendRadius(float k, vec2 na, vec2 nb) {
-    // Divided by the lengths so only the angle counts: gradients of stretched
-    // shapes and of blended groups can be shorter than 1. The empty-pixel
-    // reach a strip's quad carries assumes a radius of k at most.
-    float cosine = dot(na, nb) / max(length(na) * length(nb), 1e-8);
+//
+// Shapes joined already face two ways at once along the middle of their join:
+// their normal goes to nothing there and comes out turned round, and a third
+// shape would blend by none of k on one side of it and all on the other. By as
+// much as it is shorter than its shapes' own it counts as no direction, half
+// of k, and the join of three has no step. For two shapes this is the angle.
+float angularBlendRadius(float k, vec2 na, vec2 nb, float slopes) {
+    // The empty-pixel reach a strip's quad carries assumes a radius of k at
+    // most.
+    float cosine = dot(na, nb) / max(slopes, 1e-8);
     return k * clamp(0.5 * (1.0 - cosine), 0.0, 1.0);
 }
 
@@ -312,12 +327,94 @@ float aloneHalfMinor(int index) {
 }
 #endif
 
+#ifdef SHAPE_PATHS
+// The field of a path at a point of its grid, node (i, j) at (i, j), from the
+// texture that holds the fields of the draw's paths.
+//
+// RGBA32F is not filterable on every GPU, so the four nodes around the point
+// are read nearest and mixed here.
+vec4 pathFieldAt(vec2 grid, vec4 nodes, vec2 texel) {
+    vec2 cell = min(floor(grid), nodes.xy - 2.0);
+    vec2 f = grid - cell;
+    vec2 at = nodes.zw + cell;
+    vec4 a = textureLod(uPathFields, (at + vec2(0.5, 0.5)) * texel, 0.0);
+    vec4 b = textureLod(uPathFields, (at + vec2(1.5, 0.5)) * texel, 0.0);
+    vec4 c = textureLod(uPathFields, (at + vec2(0.5, 1.5)) * texel, 0.0);
+    vec4 d = textureLod(uPathFields, (at + vec2(1.5, 1.5)) * texel, 0.0);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// The path of shape row [index]. Past its grid the distance goes on from the
+// point of the edge nearest the grid's own nearest point, so it and its
+// gradient stay continuous there (PathShapeBody.marginFor says how near).
+SceneSample getPathSample(
+    int index,
+    vec2 p,
+    vec4 primitive,
+    vec4 inverseBasis,
+    vec4 placement
+) {
+    int row = index * PATH_ROW_VEC4S;
+    vec4 toGrid = uRseData[row + PATH_GRID];
+    vec4 nodes = uRseData[row + PATH_NODES];
+    vec2 delta = p - placement.xy;
+    vec2 localPoint = vec2(
+        inverseBasis.x * delta.x + inverseBasis.y * delta.y,
+        inverseBasis.z * delta.x + inverseBasis.w * delta.y
+    );
+    vec2 grid = localPoint * toGrid.x + toGrid.yz;
+    vec2 inGrid = clamp(grid, vec2(0.0), nodes.xy - 1.0);
+    vec4 field = pathFieldAt(inGrid, nodes, uRseData[row + PATH_BODY].yz);
+    float localDistance = field.r * toGrid.w;
+    vec2 gradient = field.gb;
+    vec2 past = (grid - inGrid) / toGrid.x;
+    if (dot(past, past) > 0.0) {
+        vec2 fromEdge = past +
+            gradient * (localDistance / max(length(gradient), 1e-4));
+        localDistance = length(fromEdge);
+        gradient = fromEdge / max(localDistance, 1e-4);
+    }
+    SceneSample resultSample;
+    resultSample.distance = localDistance * placement.z;
+    resultSample.halfMinor = uShapeLens[index].x;
+    // By the inverse basis transposed, as getShapeGradients.
+    resultSample.normal = vec2(
+        inverseBasis.x * gradient.x + inverseBasis.z * gradient.y,
+        inverseBasis.y * gradient.x + inverseBasis.w * gradient.y
+    ) * placement.z;
+    // Two sides of the path meet where its own gradient is short.
+    resultSample.slope =
+        length(resultSample.normal) / max(length(gradient), 1e-4);
+    resultSample.opticalNormal = resultSample.normal;
+    if (uShapeLens[index].y > 0.0) {
+        vec2 leant = resultSample.normal + leanToCenter(
+            localPoint,
+            primitive.yz,
+            inverseBasis,
+            placement.z,
+            uShapeLens[index].y
+        );
+        resultSample.opticalNormal =
+            leant * (length(resultSample.normal) / max(length(leant), 1e-4));
+    }
+#if SCENE_LOOKS
+    resultSample.look = lookAt(index);
+#endif
+    return resultSample;
+}
+#endif
+
 // A single shape is never blended, so it skips the exact-corner gradient.
 SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
     int baseIndex = index * SHAPE_ROW_VEC4S;
     vec4 primitive = uShapeData[baseIndex + SHAPE_PRIMITIVE];
     vec4 inverseBasis = uShapeData[baseIndex + SHAPE_INVERSE_BASIS];
     vec4 placement = uShapeData[baseIndex + SHAPE_PLACEMENT];
+#ifdef SHAPE_PATHS
+    if (primitive.x == SHAPE_PATH) {
+        return getPathSample(index, p, primitive, inverseBasis, placement);
+    }
+#endif
     SceneSample resultSample;
     resultSample.distance = getShapeDistance(
         index,
@@ -375,6 +472,7 @@ SceneSample getShapeSampleFromArray(int index, vec2 p, bool blended) {
 #ifdef SHAPE_ALONE
     resultSample.opticalNormal = gradients.zw;
 #else
+    resultSample.slope = length(gradients.xy);
     // As long as it was: a smooth union reads how long the gradients are.
     resultSample.opticalNormal = uShapeLens[index].y > 0.0
         ? normalize(gradients.zw + lean) * length(gradients.zw)
@@ -390,7 +488,8 @@ SceneSample smoothUnionSample(SceneSample a, SceneSample b, float k) {
     if (k <= 0.0) {
         return a.distance <= b.distance ? a : b;
     }
-    float blend = angularBlendRadius(k, a.normal, b.normal);
+    float blend =
+        angularBlendRadius(k, a.normal, b.normal, a.slope * b.slope);
     float e = max(blend - abs(a.distance - b.distance), 0.0);
     float distance = min(a.distance, b.distance) -
         e * e * kSmoothUnionDepth / max(blend, 1e-4);
@@ -405,6 +504,7 @@ SceneSample smoothUnionSample(SceneSample a, SceneSample b, float k) {
     // field's gradient does.
     float gradientWeightA = smoothMinWeight(a.distance, b.distance, blend);
     result.normal = mix(b.normal, a.normal, gradientWeightA);
+    result.slope = mix(b.slope, a.slope, gradientWeightA);
     result.opticalNormal = mix(
         b.opticalNormal,
         a.opticalNormal,
@@ -423,6 +523,7 @@ SceneSample emptySceneSample() {
     empty.halfMinor = 0.0;
     empty.normal = vec2(0.0);
     empty.opticalNormal = vec2(0.0);
+    empty.slope = 0.0;
 #if SCENE_LOOKS
     empty.look = Look(vec4(0.0), vec4(0.0), vec4(0.0));
 #endif

@@ -18,7 +18,7 @@ class _VisitDayState() extends State<VisitDay> {
       for (final day in const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
         GlassSegment(value: day, label: Text(day), enabled: day != 'Sun'),
     ],
-    groupValue: _day,
+    value: _day,
     onChanged: (day) => setState(() => _day = day),
     semanticLabel: 'Day of the visit',
   );

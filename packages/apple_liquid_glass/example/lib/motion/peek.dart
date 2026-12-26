@@ -53,7 +53,7 @@ class _PeekSectionState() extends State<PeekSection> {
     dim: (motion) => 0.25 * motion.shown.progressAt(motion.now),
     modal: (motion) => motion.presence != PresenceStatus.leaving,
     builder: (context, motion) => _PeekPanel(motion: motion),
-    semanticsLabel: 'Peek',
+    semanticLabel: 'Peek',
   );
 
   late final _reactionsPresentation = Presentation<Object?, _ReactionsMotion>(
@@ -64,7 +64,7 @@ class _PeekSectionState() extends State<PeekSection> {
     ),
     modal: (motion) => motion.presence != PresenceStatus.leaving,
     builder: (context, motion) => _ReactionsBar(motion: motion),
-    semanticsLabel: 'Reactions',
+    semanticLabel: 'Reactions',
   );
 
   Rect _anchor() {
@@ -99,53 +99,63 @@ class _PeekSectionState() extends State<PeekSection> {
               Image(image: Wallpaper.dunes.image, fit: BoxFit.cover),
               Padding(
                 padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    PresentationPortal(
-                      controller: _peek,
-                      presentation: _peekPresentation,
-                      child: MotionSourceBox(
-                        source: _peekSource,
-                        borderRadius: BorderRadius.circular(22),
-                        child: GlassButton(
-                          onPressed: _peek.present,
-                          child: const Text('Peek'),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      PresentationPortal(
+                        controller: _peek,
+                        presentation: _peekPresentation,
+                        child: MotionSourceBox(
+                          source: _peekSource,
+                          borderRadius: BorderRadius.circular(22),
+                          child: GlassButton(
+                            onPressed: _peek.present,
+                            child: const Text('Peek'),
+                          ),
                         ),
                       ),
-                    ),
-                    PresentationPortal(
-                      controller: _reactions,
-                      presentation: _reactionsPresentation,
-                      child: InputRegion(
-                        key: _reactionsKey,
-                        interactions: _hold,
-                        semantics: const SemanticsProperties(
-                          label: 'Reactions',
-                        ),
-                        child: const GlassSurface(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  CupertinoIcons.heart,
-                                  color: Color(0xFFFFFFFF),
-                                ),
-                                SizedBox(width: 8),
-                                PhotoText('Hold to react', size: 17),
-                              ],
+                      PresentationPortal(
+                        controller: _reactions,
+                        presentation: _reactionsPresentation,
+                        child: InputRegion(
+                          key: _reactionsKey,
+                          interactions: _hold,
+                          semantics: const SemanticsProperties(
+                            label: 'Reactions',
+                          ),
+                          child: GlassSurface(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    CupertinoIcons.heart,
+                                    color: inkOn(
+                                      context,
+                                      const Glass.regular(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const PhotoText(
+                                    'Hold to react',
+                                    size: 17,
+                                    glass: Glass.regular(),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    PhotoText(_reaction),
-                  ],
+                      PhotoText(_reaction),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -253,12 +263,14 @@ class _PeekPanelState() extends State<_PeekPanel> {
 
   void _end(DragInteractionDetails details) {
     final motion = widget.motion;
+    // A finger that rested before it lifted throws nothing.
+    final velocity = details.heldStill ? 0.0 : details.velocity.dy;
     final dismissal = Projection.normal.exitFor(
       motion.drag.valueAt(details.time),
-      details.velocity.dy,
+      velocity,
       [ProjectionExit(threshold: motion.panel.height / 3)],
     );
-    motion.release(details.time, details.velocity.dy);
+    motion.release(details.time, velocity);
     if (dismissal != null) {
       PresentationHandle.of(context).dismiss(DismissTrigger.interaction);
     }
@@ -469,7 +481,7 @@ class _ReactionsBarState() extends State<_ReactionsBar> {
 /// The finger after the hold: it hovers the reactions as it slides and
 /// picks the one it lifts over.
 final class _ReactionsFollower(final _PeekSectionState section)
-    implements PointerFollower {
+    extends PointerFollower {
   @override
   void down(PointerDownInput input) {}
 

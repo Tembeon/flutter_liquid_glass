@@ -25,7 +25,7 @@ export 'package:apple_liquid_glass/motion/input.dart' show ValueCommand;
 ///  * [AdjustValueIntent], the intent that steps a value.
 ///  * `ContextMenuInput`, what a host turns it into.
 ///  * `SecondaryClickInteraction`, which answers it.
-class const ContextMenuIntent() extends Intent {
+final class const ContextMenuIntent() extends Intent {
   /// Asks for the context menu.
   this;
 
@@ -55,7 +55,7 @@ class const ContextMenuIntent() extends Intent {
 ///  * [ContextMenuIntent], the intent that asks for a menu.
 ///  * [AdjustInput], what a region turns it into.
 ///  * `ValueCommand`, the steps there are.
-class const AdjustValueIntent(
+final class const AdjustValueIntent(
   /// The step asked for.
   final ValueCommand command,
 ) extends Intent {

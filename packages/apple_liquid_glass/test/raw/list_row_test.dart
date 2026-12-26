@@ -34,7 +34,7 @@ Widget _row(
   bool selected = false,
 }) => RawGlassListRow(
   enabled: enabled,
-  selected: selected,
+  isSelected: selected,
   onPressed: pressable ? () => log.pressed++ : null,
   onInfoPressed: infoPressable ? () => log.info++ : null,
   infoCenterInset: 31,
@@ -114,6 +114,12 @@ void main() {
         hasSelectedState: true,
         isSelected: true,
       ),
+    );
+    await tester.pumpWidget(_app(_row(log, enabled: false, pressable: false)));
+    expect(
+      tester.getSemantics(find.text('Wi-Fi')),
+      matchesSemantics(label: 'Wi-Fi', hasEnabledState: true),
+      reason: 'drawn as disabled, it says so',
     );
     semantics.dispose();
   });

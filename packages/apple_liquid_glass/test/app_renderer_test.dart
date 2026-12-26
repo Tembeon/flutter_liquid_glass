@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +63,7 @@ void main() {
                     GlassSegment(value: 'a', label: Text('One')),
                     GlassSegment(value: 'b', label: Text('Two')),
                   ],
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
               ),
@@ -89,6 +91,39 @@ void main() {
     await gesture.up();
     await tester.settleMotion();
     expect(shadows, paintsNothing);
+  });
+
+  test("a renderer that changes one thing of a surface's details keeps "
+      'the rest', () {
+    final frame = ValueNotifier(const GlassFrame());
+    final states = ValueNotifier(<WidgetState>{});
+    final content = ValueNotifier<GlassLensContent?>(null);
+    addTearDown(frame.dispose);
+    addTearDown(states.dispose);
+    addTearDown(content.dispose);
+    const child = SizedBox();
+    final details = GlassSurfaceDetails(
+      role: GlassRole.lens,
+      glass: const Glass.regular(),
+      frame: frame,
+      lens: const GlassLens.sliderThumb(),
+      statesListenable: states,
+      focusColor: const Color(0xFF010203),
+      hoverColor: const Color(0xFF040506),
+      lensContent: content,
+      child: child,
+    );
+
+    final clear = details.copyWith(glass: const Glass.clear());
+    expect(clear.glass, const Glass.clear());
+    expect(clear.role, GlassRole.lens);
+    expect(clear.frame, details.frame);
+    expect(clear.lens, const GlassLens.sliderThumb());
+    expect(clear.statesListenable, same(states));
+    expect(clear.focusColor, const Color(0xFF010203));
+    expect(clear.hoverColor, const Color(0xFF040506));
+    expect(clear.lensContent, same(content));
+    expect(clear.child, same(child));
   });
 
   test("the lens laws an app's renderer reads are the package's", () {

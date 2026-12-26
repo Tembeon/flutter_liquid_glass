@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,6 +92,33 @@ void main() {
     await tester.pump();
     expect(steps, [4, 5, 6]);
     expect(ends, [6]);
+  });
+
+  testWidgets('a key to the least value under a held half ends the change '
+      'there, even where the app does not rebuild', (tester) async {
+    final ends = <double>[];
+    final steps = <double>[];
+    await tester.pumpWidget(
+      _app(
+        GlassStepper(
+          value: 3,
+          autofocus: true,
+          onChanged: steps.add,
+          onChangeEnd: ends.add,
+        ),
+      ),
+    );
+    await tester.pump();
+    final gesture = await tester.startGesture(
+      _half(tester, GlassStepperHalf.increment),
+    );
+    await holdStepper(tester, 0.55);
+    expect(steps, [4]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    expect(steps, [4, 0]);
+    await gesture.up();
+    await tester.pump();
+    expect(ends, [0]);
   });
 
   testWidgets("the divider takes the style's color", (tester) async {

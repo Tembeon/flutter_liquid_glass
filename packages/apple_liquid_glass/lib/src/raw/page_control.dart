@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
@@ -53,7 +56,8 @@ final class const GlassPageControlDetails({
   required final double? progress,
 
   /// The states the control is in: [WidgetState.disabled] while it ignores
-  /// input, and what its input region writes (pressed, hovered, focused).
+  /// input, and what its input region writes (pressed, dragged while a finger
+  /// scrubs, hovered, focused).
   required final Set<WidgetState> states,
 
   /// The control's states as they change, or null for a look that shows
@@ -192,10 +196,10 @@ final class const GlassPageControlPose({
 ///
 ///  * [RawGlassPageControl.timer], which runs one.
 ///  * `GlassPageControl`, which takes one as `timer`.
-class GlassPageControlTimer({
-  /// Seconds a page lasts; a page that starts takes it, the one running
+base class GlassPageControlTimer({
+  /// How long a page lasts; a page that starts takes it, the one running
   /// keeps its own.
-  required var double duration,
+  required var Duration duration,
 
   /// Whether the timer goes on from the first page after the last.
   var bool resetsToInitialPageAfterEnd = false,
@@ -204,8 +208,11 @@ class GlassPageControlTimer({
   /// timer on the current page, full.
   var bool Function(int page)? shouldAdvanceToPage,
 }) extends ChangeNotifier {
-  /// Creates a paused timer that gives each page [duration] seconds.
+  /// Creates a paused timer that gives each page [duration].
   this;
+
+  double get _seconds =>
+      duration.inMicroseconds / Duration.microsecondsPerSecond;
 
   _RawGlassPageControlState? _control;
   bool _running = false;
@@ -243,6 +250,27 @@ class GlassPageControlTimer({
   void _detach(_RawGlassPageControlState control) {
     if (identical(_control, control)) _control = null;
   }
+}
+
+/// Takes the pages a scrub on the page control below picks, in place of its
+/// [RawGlassPageControl.onChanged], for pages that turn to a tapped page and
+/// show a scrubbed one at once.
+@internal
+class const PageControlScrubs({
+  /// Called with each page the scrub steps onto.
+  required final ValueChanged<int> onScrubbed,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Hands the scrubs on [child]'s page control to [onScrubbed].
+  this;
+
+  /// Who takes the scrubs of the page control at [context], or null.
+  static ValueChanged<int>? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PageControlScrubs>()?.onScrubbed;
+
+  @override
+  bool updateShouldNotify(PageControlScrubs oldWidget) => false;
 }
 
 /// A page control with the measured motion of iOS 27's `UIPageControl` and
@@ -435,7 +463,8 @@ class _RawGlassPageControlState()
     extends State<RawGlassPageControl>
     with
         ControlStates<RawGlassPageControl>,
-        ControlledValue<RawGlassPageControl> {
+        ControlledValue<RawGlassPageControl>,
+        RowActionsClaim<RawGlassPageControl> {
   late final PageControlMotion _motion = PageControlMotion(
     count: _count,
     page: _page,
@@ -478,7 +507,7 @@ class _RawGlassPageControlState()
     }
     _motion.pauseTimer(now);
     if (timer == null) return;
-    _motion.startTimerPage(now, timer.duration);
+    _motion.startTimerPage(now, timer._seconds);
     if (timer.isRunning) _motion.resumeTimer(now);
   }
 
@@ -500,12 +529,20 @@ class _RawGlassPageControlState()
       if (!timer.resetsToInitialPageAfterEnd) return _stopTimer(timer, t);
       next = 0;
     }
-    if (timer.shouldAdvanceToPage?.call(next) == false) {
-      return _stopTimer(timer, t);
-    }
-    _motion.startTimerPage(t, timer.duration);
+    // An app that throws gave no page either: a timer that said it runs on
+    // would stand at its end, and resume nothing.
+    final advances = askApp(
+      () => timer.shouldAdvanceToPage?.call(next) ?? true,
+      otherwise: false,
+    );
+    if (!advances) return _stopTimer(timer, t);
+    // A wait longer than the next page, as an app that was away has, turns one
+    // page: the app shows none of those between, and the next starts now.
+    final now = _motion.clock.frameTime;
+    final late = now - t >= timer._seconds;
+    _motion.startTimerPage(late ? now : t, timer._seconds);
     notifyChanged(() {
-      if (next != _page) widget.onChanged?.call(next);
+      if (next != _page) tellApp(() => widget.onChanged?.call(next));
     });
   }
 
@@ -552,7 +589,7 @@ class _RawGlassPageControlState()
     if (page == _motion.page) return;
     _motion.setPage(_motion.clock.now, page);
     if (_timer case final timer?) {
-      _motion.startTimerPage(_motion.clock.now, timer.duration);
+      _motion.startTimerPage(_motion.clock.now, timer._seconds);
     }
   }
 
@@ -587,8 +624,16 @@ class _RawGlassPageControlState()
     switch (event) {
       case PageControlPicked(:final page, :final scrubbed):
         if (scrubbed) _input.feel(page);
+        if (_timer case final timer?) {
+          _motion.startTimerPage(_motion.now, timer._seconds);
+        }
         notifyChanged(() {
-          if (page != _page) widget.onChanged?.call(page);
+          if (page == _page) return;
+          if (scrubbed) {
+            final scrubs = PageControlScrubs.maybeOf(context);
+            if (scrubs != null) return scrubs(page);
+          }
+          tellApp(() => widget.onChanged?.call(page));
         });
     }
   }
@@ -605,7 +650,7 @@ class _RawGlassPageControlState()
       ValueCommand.toMaximum => _count - 1,
       ValueCommand.increaseLarge || ValueCommand.decreaseLarge => _page,
     }.clamp(0, _count - 1);
-    if (next != _page) widget.onChanged?.call(next);
+    if (next != _page) tellApp(() => widget.onChanged?.call(next));
   }
 
   Size get _size => _vertical ? _motion.size.flipped : _motion.size;
@@ -637,37 +682,42 @@ class _RawGlassPageControlState()
     String value(int page) =>
         widget.semanticFormatterCallback?.call(page, count) ??
         strings.pageValue(page, count);
-    return InputRegion(
-      interactions: _interactions,
-      enabled: enabled,
-      statesController: widgetStates,
-      feedback: _feedback,
-      focusNode: widget.focusNode,
-      autofocus: widget.autofocus,
-      semantics: SemanticsProperties(
-        label: widget.semanticLabel,
-        value: count == 0 ? null : value(page + 1),
-        increasedValue: count == 0 ? null : value(math.min(page + 2, count)),
-        decreasedValue: count == 0 ? null : value(math.max(page, 1)),
-      ),
-      reach: glassTargetReach,
-      child: SizedBox.fromSize(
-        size: _size,
-        // Its layer keeps a timer's fill out of the page's picture, which
-        // glass may be reading.
-        child: VisibleTickerMode(
-          child: MotionScope(
-            motion: _motion,
-            child: withStates(
-              (context, states) => widget.builder(
-                context,
-                GlassPageControlDetails(
-                  pose: _pose,
-                  progress:
-                      widget.progress ??
-                      (_timer == null ? null : _motion.timerProgress),
-                  states: states,
-                  statesListenable: widgetStates,
+    // The dots keep to the middle of a place that stretches them.
+    return CenteredControl(
+      child: InputRegion(
+        interactions: _interactions,
+        enabled: enabled,
+        statesController: widgetStates,
+        feedback: _feedback,
+        focusNode: widget.focusNode,
+        autofocus: widget.autofocus,
+        semantics: SemanticsProperties(
+          label: widget.semanticLabel,
+          value: count == 0 ? null : value(page + 1),
+          increasedValue: count == 0 ? null : value(math.min(page + 2, count)),
+          decreasedValue: count == 0 ? null : value(math.max(page, 1)),
+          onLongPress: onRowLongPress,
+          customSemanticsActions: rowActions,
+        ),
+        reach: glassTargetReach,
+        child: SizedBox.fromSize(
+          size: _size,
+          // Its layer keeps a timer's fill out of the page's picture, which
+          // glass may be reading.
+          child: VisibleTickerMode(
+            child: MotionScope(
+              motion: _motion,
+              child: withStates(
+                (context, states) => widget.builder(
+                  context,
+                  GlassPageControlDetails(
+                    pose: _pose,
+                    progress:
+                        widget.progress ??
+                        (_timer == null ? null : _motion.timerProgress),
+                    states: states,
+                    statesListenable: widgetStates,
+                  ),
                 ),
               ),
             ),

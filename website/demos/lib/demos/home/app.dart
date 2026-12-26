@@ -51,7 +51,9 @@ class const PlacesPage({
         ),
       ],
     ),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         children: [
           for (final photo in Photo.values.skip(skip))

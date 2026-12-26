@@ -4,6 +4,7 @@
 // the bar draws is its GlassContainer's, held by bar_glass_record_test.
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
@@ -337,6 +338,30 @@ void main() {
       expect(motion.isSettled, isTrue);
     });
 
+    test('a group still coming in goes on with its item where the group '
+        'beside it goes meanwhile', () {
+      final motion = BarItemMotion();
+      GlassBarCapsuleLayout at(double cx, double width, String item) =>
+          _capsule(('trailing', cx), trailing, cx, width, 84, [item]);
+      motion
+        ..setLayout(0, [at(350, 44, 'add')])
+        ..setLayout(1, [at(350, 44, 'add'), at(270, 90, 'done')])
+        ..advance(1.15);
+      final before = motion.itemFrame('done')!.presence;
+      expect(before, inExclusiveRange(0.05, 0.95));
+      motion.setLayout(1.15, [at(327, 90, 'done')]);
+      expect(
+        motion.itemFrame('done')!.presence,
+        moreOrLessEquals(before, epsilon: 1e-6),
+      );
+      motion.advance(3);
+      expect(
+        motion.itemFrame('done')!.presence,
+        moreOrLessEquals(1, epsilon: 1e-6),
+      );
+      expect(motion.isSettled, isTrue);
+    });
+
     test('a cross-fade changes every group in place, none from a survivor; '
         'a zoom morphs them as a push does', () {
       List<bool> apartWith(BarTransition spec) {
@@ -388,6 +413,138 @@ void main() {
         }
       }
       expect(motion.capsules.where((c) => !c.leaving), hasLength(3));
+    });
+
+    for (final next in [BarTransition.standard, BarTransition.crossFade]) {
+      test('an item that leaves while a cross-fade still draws it where it '
+          'was goes from there, as ${next.inPlace ? 'another cross-fade' : 'a '
+                    "replacement"} takes it', () {
+        final motion = BarItemMotion()
+          ..traits = const MotionTraits(reduceMotion: true);
+        GlassBarCapsuleLayout one(double cx, String item) =>
+            _capsule(item, trailing, cx, 48, 24, [item], anonymous: false);
+        motion.setLayout(0, [one(112, 'item')]);
+        motion.setLayout(1, [
+          one(350, 'item'),
+        ], transition: BarTransition.crossFade);
+        motion.advance(1.05);
+        final was = motion.itemFrame('item')!;
+        expect(was.center.dx, 112);
+        // The capsule goes on with another item in it.
+        motion.setLayout(1.05, [
+          _capsule('item', trailing, 350, 48, 24, ['other'], anonymous: false),
+        ], transition: next);
+        var last = was.presence;
+        for (var t = 1.05; t < 1.6; t += 1 / 60) {
+          motion.advance(t);
+          final frame = motion.itemFrame('item');
+          if (frame == null || frame.presence < 0.01) break;
+          expect(frame.center.dx, 112, reason: '$t');
+          expect(frame.presence, inInclusiveRange(last - 0.1, last + 1e-6));
+          last = frame.presence;
+        }
+        expect(last, lessThan(0.15));
+      });
+    }
+
+    // Where the capsule stood before the change under test.
+    for (final (how, before) in [
+      ('came in place', <GlassBarCapsuleLayout>[]),
+      (
+        'came from another place',
+        [
+          _capsule('c', trailing, 300, 48, 24, ['old'], anonymous: false),
+        ],
+      ),
+    ]) {
+      test('an item that takes the place of another grows out of the middle of '
+          'a capsule that keeps its box, also in one that $how', () {
+        final motion = BarItemMotion();
+        GlassBarCapsuleLayout one(String item) =>
+            _capsule('c', trailing, 100, 48, 24, [item], anonymous: false);
+        motion.setLayout(0, before);
+        motion.setLayout(1, [one('play')]);
+        motion.advance(5);
+        expect(motion.isSettled, isTrue);
+        motion.setLayout(5, [one('pause')]);
+        motion.advance(5.001);
+        final frame = motion.itemFrame('pause')!;
+        expect(frame.presence, 0);
+        expect(
+          frame.scale,
+          moreOrLessEquals(BarTransition.standard.appearScale),
+        );
+        expect(frame.center.dx, 100);
+      });
+    }
+
+    for (final (name, motionOf, disturb) in [
+      (
+        'Reduce Motion goes off',
+        () => BarItemMotion()..traits = const MotionTraits(reduceMotion: true),
+        (BarItemMotion motion) => motion.traits = const MotionTraits(),
+      ),
+      (
+        'a change of another look comes',
+        BarItemMotion.new,
+        (BarItemMotion motion) => motion.setLayout(1.1, [
+          _capsule('b', trailing, 200, 180, 24, ['b'], anonymous: false),
+        ], transition: BarTransition.standard),
+      ),
+    ]) {
+      test('what comes and goes in a bar looks as it set out to while $name in '
+          'the middle', () {
+        final motion = motionOf();
+        GlassBarCapsuleLayout one(String item) => _capsule(
+          item,
+          trailing,
+          200,
+          180,
+          24,
+          [item],
+          anonymous: false,
+        );
+        motion.setLayout(0, [one('a')]);
+        motion.setLayout(1, [one('b')], transition: BarTransition.search);
+        motion.advance(1.1);
+        List<double> looks() => [
+          for (final item in motion.items) ...[item.scale, item.blur],
+          for (final capsule in motion.capsules) capsule.rect.width,
+        ];
+        final before = looks();
+        disturb(motion);
+        motion.advance(1.1001);
+        final after = looks();
+        expect(after, hasLength(before.length));
+        for (final (i, look) in after.indexed) {
+          expect(look, moreOrLessEquals(before[i], epsilon: 0.05));
+        }
+      });
+    }
+
+    test('an item gone from a capsule that still fades in stays gone as the '
+        'capsule has come', () {
+      final motion = BarItemMotion()
+        ..traits = const MotionTraits(reduceMotion: true);
+      GlassBarCapsuleLayout one(double cx, String item) =>
+          _capsule('c', trailing, cx, 48, 24, [item], anonymous: false);
+      motion.setLayout(0, [one(112, 'item')]);
+      motion.setLayout(1, [
+        one(350, 'item'),
+      ], transition: BarTransition.crossFade);
+      // Late in the cross-fade, so that the item's own way out ends after it.
+      motion.advance(1.35);
+      motion.setLayout(1.35, [
+        one(350, 'other'),
+      ], transition: BarTransition.standard);
+      var last = 1.0;
+      for (var t = 1.35; t < 2.5; t += 1 / 60) {
+        motion.advance(t);
+        final presence = motion.itemFrame('item')?.presence ?? 0;
+        expect(presence, lessThanOrEqualTo(last), reason: '$t');
+        last = presence;
+      }
+      expect(last, 0);
     });
 
     test('a group with an id keeps it, the others pair by place', () {

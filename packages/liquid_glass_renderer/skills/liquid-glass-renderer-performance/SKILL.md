@@ -24,7 +24,7 @@ package.
   as Flutter's `BackdropFilter` does. One backdrop read anywhere makes
   Impeller render the whole frame offscreen. Every read splits the frame
   again.
-- Fake glass pays the same read and blur as full glass.
+- Fake glass pays for the same read and blur as full glass.
 
 ## Rules
 
@@ -50,13 +50,14 @@ package.
   backdrop.
 - Even with the composer, glass reads the backdrop itself in these cases: over
   a platform view, over a `BackdropFilter`, over a layer type the composer
-  does not know, and where its layer is rotated or skewed, or scaled in a way
-  that a copy does not follow. Such glass also looks different: it blurs, but
-  has no milky fill. Replace a `BackdropFilter` under glass with a
-  `LiquidGlassBackdropFilter`. Register a custom layer type with
-  `LiquidGlassUnderlay.registerLayer`.
+  does not know, and where its layer is rotated, skewed or mirrored. Such glass
+  also looks different: it blurs, but has no milky fill. Replace a
+  `BackdropFilter` under glass with a `LiquidGlassBackdropFilter`. Register a
+  custom layer type with `LiquidGlassUnderlay.registerLayer`. To turn glass, turn
+  the `LiquidGlass` inside an upright layer.
 - Rows of a list that each hold glass beside an avatar or a title share one
-  read of the page. A `CustomPaint` in the row, before its glass, keeps the
+  read of the page, where the glass of two rows doesn't touch: leave 2 points
+  or more between them. A `CustomPaint` in the row, before its glass, keeps the
   rows apart, three passes for each: the composer cannot tell where it draws.
   Give it a `RepaintBoundary`. A render object of your own that only lays out
   or listens does the same until you name its type once with

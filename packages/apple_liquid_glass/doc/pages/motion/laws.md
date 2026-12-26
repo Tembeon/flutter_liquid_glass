@@ -17,7 +17,7 @@ import 'package:flutter/semantics.dart' show SemanticsProperties;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/laws/_plot.dart';
 
-class SkyInput(final SwitchMotion motion) extends PressInteraction {
+final class SkyInput(final SwitchMotion motion) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.vertical};
 
@@ -203,7 +203,7 @@ along its track, so a vertical one hands over the height, with up as on:
 `website/demos/lib/demos/laws/sky_switch.dart`
 
 ```dart
-class SkyInput(final SwitchMotion motion) extends PressInteraction {
+final class SkyInput(final SwitchMotion motion) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.vertical};
 
@@ -279,12 +279,13 @@ final motion = SwitchMotion(
 );
 ```
 
-`SwitchShown` says that a drag has flipped what the switch shows, which can happen several times before
-the finger lifts. `SwitchChanged` comes once, with the value to keep.
+`SwitchShown` says that a touch has flipped what the switch shows: a tap as it lifts, a drag each time it
+goes far enough. `SwitchChanged` comes once, with the value to keep.
 
-The slider, the lens and the page control call an `onEvent` too. `SheetMotion` and `MenuMotion` collect
-their events instead, and you take them with `drainEvents` after each step. The other laws have nothing to
-announce: you read them.
+The slider, the lens, the page control, the sheet and the menu call an `onEvent` too, inside the command or the
+step that raises the event. A menu may choose a row in the clock's step, where the other motions of the frame have
+not moved yet, and that is no place to run an app's action: keep the event and act on it in a listener of the motion.
+The other laws have nothing to announce: you read them.
 
 ## Where the numbers come from
 

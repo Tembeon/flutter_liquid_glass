@@ -36,9 +36,10 @@ extension _MenuHits on MenuMotion {
     final local = position - frame.topLeft;
     final top = topCard;
     final card = cards[top];
-    final at = top == 0
-        ? local + Offset(0, scrollOffset)
-        : local - card.rect.topLeft;
+    final at = _stack.contentAt(
+      top,
+      top == 0 ? local : local - card.rect.topLeft,
+    );
     return card.layout.elements.any(
       (MenuPlaced element) =>
           element.kind == MenuPlacedKind.widget && element.rect.contains(at),

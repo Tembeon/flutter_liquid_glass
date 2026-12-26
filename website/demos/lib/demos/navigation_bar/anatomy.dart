@@ -14,25 +14,25 @@ class const BarsWithRulers({super.key}) extends StatelessWidget {
     navigationBar: GlassNavigationBar(
       title: const Text('Title'),
       leading: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.xmark),
           semanticLabel: 'Close',
           onPressed: () {},
         ),
       ],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.search),
           semanticLabel: 'Search',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.share),
           semanticLabel: 'Share',
           onPressed: () {},
         ),
         const GlassBarSpacer(),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'Add',
           onPressed: () {},
@@ -41,18 +41,18 @@ class const BarsWithRulers({super.key}) extends StatelessWidget {
     ),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.tray),
           semanticLabel: 'Archive',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.folder),
           semanticLabel: 'Move',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(label: const Text('Reply'), onPressed: () {}),
+        GlassBarItem(label: const Text('Reply'), onPressed: () {}),
       ],
     ),
     child: Builder(

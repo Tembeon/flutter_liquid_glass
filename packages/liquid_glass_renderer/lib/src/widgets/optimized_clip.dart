@@ -2,10 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape, PathShapeBody;
 import 'package:liquid_glass_renderer/src/rendering/live_paint_size.dart';
 
 /// Clips its child to [shape] with Impeller's specialized clip layers for
-/// ovals, rounded rects and superellipses, or not at all while
+/// ovals, rounded rects and superellipses, a path as it is, or not at all
+/// while
 /// [clipBehavior] is [Clip.none].
 ///
 /// With a [live] frame the clip follows the frame's shape and rect size at
@@ -52,7 +55,32 @@ class OptimizedClip extends StatelessWidget {
         clipBehavior: clipBehavior,
         child: child,
       ),
+      final LiquidPathShape shape => ClipPath(
+        clipper: _OutlineClipper(shape),
+        clipBehavior: clipBehavior,
+        child: child,
+      ),
     };
+  }
+}
+
+/// Clips to the outline of [shape], and again once a hot reload has it
+/// measured anew: its function stays equal as its code changes.
+class _OutlineClipper extends CustomClipper<Path> {
+  _OutlineClipper(this.shape);
+
+  final LiquidPathShape shape;
+  PathShapeBody? _clipped;
+
+  @override
+  Path getClip(Size size) => (_clipped = shape.bodyIn(size)).path;
+
+  @override
+  bool shouldReclip(_OutlineClipper oldClipper) {
+    if (oldClipper.shape != shape) return true;
+    final before = oldClipper._clipped;
+    if (before == null) return false;
+    return !identical(_clipped = shape.bodyIn(before.size), before);
   }
 }
 
@@ -138,6 +166,16 @@ class _RenderLiveClip extends RenderProxyBox with LivePaintSize {
         offset,
         bounds,
         shape.getOuterPath(bounds),
+        super.paint,
+        clipBehavior: _clipBehavior,
+        oldLayer: old is ClipPathLayer ? old : null,
+      ),
+      // The one path of the outline: a new one each paint would be a new clip.
+      LiquidPathShape() => context.pushClipPath(
+        needsCompositing,
+        offset,
+        bounds,
+        shape.bodyIn(bounds.size).path,
         super.paint,
         clipBehavior: _clipBehavior,
         oldLayer: old is ClipPathLayer ? old : null,

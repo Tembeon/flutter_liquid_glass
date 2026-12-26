@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/painting.dart'
     show AxisDirection, axisDirectionIsReversed;
 import 'package:meta/meta.dart';
@@ -28,8 +29,14 @@ abstract final class PageControlTuning() {
   /// The gap between two indicators.
   static const double spacing = 8;
 
-  /// The width of the current indicator while it shows a progress.
-  static const double progressIndicatorWidth = 27.33;
+  /// The width of the current indicator while it shows a progress, where a
+  /// page's indicator is [indicatorSize]: two of them and the gap between.
+  ///
+  /// Fitted to the iOS 27.2 simulator's 27.33 at Large and 32 at the
+  /// accessibility text sizes, where five pages are 140 wide; the text sizes
+  /// between are not measured (NEAR).
+  static double progressWidthFor(double indicatorSize) =>
+      2 * indicatorSize + spacing;
 
   /// How far a timer's fill grows from one frame to the next, a pixel of an
   /// iPhone's screen, where iOS draws every frame: NEAR.
@@ -127,11 +134,11 @@ abstract final class PageControlTuning() {
 /// Without a progress every dot is [indicatorSize] wide and a
 /// page change is instant, as UIKit's is, but for the window of a control
 /// of more pages than it shows, which glides on a critically damped spring of
-/// response 0.15 s. With a progress the current indicator is a capsule 27.33
-/// points wide whose fill shows the progress; when the page changes, the old
-/// capsule shrinks to a dot and the new one grows on a spring of response
-/// 0.398 s and damping 0.927 while the old fill fades out on one of 0.381 s
-/// and 0.963. Times are seconds.
+/// response 0.15 s. With a progress the current indicator is a capsule as wide
+/// as two dots and their gap whose fill shows the progress; when the page
+/// changes, the old capsule shrinks to a dot and the new one grows on a spring
+/// of response 0.398 s and damping 0.927 while the old fill fades out on one of
+/// 0.381 s and 0.963. Times are seconds.
 ///
 /// The platter and the old fill rest within [MotionRest.opacity] and the
 /// widths within [MotionRest.length]: invisible, NEAR. A scrub stops at the
@@ -206,7 +213,7 @@ final class PageControlMotion({
   // A value of the layout as the window glides: between its values for
   // the two whole windows the gliding one lies between (UIKit lays the
   // window out again from the moving page each frame; how its edge
-  // indicators scale in between is not read, so they scale linearly).
+  // indicators scale in between was not measured: they scale linearly).
   double _gliding(double Function(int first) of) {
     if (!_windowed) return of(0);
     final last = count - PageControlTuning.windowSlots;
@@ -219,7 +226,8 @@ final class PageControlMotion({
 
   /// The scale an indicator draws at: 1, smaller in the window's slots
   /// next to pages beyond it, and 0 for a page outside it.
-  double scaleOf(int index) => _gliding((first) => _scaleIn(index, first));
+  double scaleOf(int index) =>
+      followed(_gliding((first) => _scaleIn(index, first)));
 
   double _scaleIn(int index, int first) {
     if (!_windowed) return 1;
@@ -252,9 +260,11 @@ final class PageControlMotion({
       _fade.restsAt(now) &&
       _widths.every((width) => width.restsAt(now));
 
-  double _restWidth(bool current, bool progress) => current && progress
-      ? PageControlTuning.progressIndicatorWidth
-      : indicatorSize;
+  double _restWidth(bool current, bool progress) =>
+      current && progress ? _progressWidth : indicatorSize;
+
+  double get _progressWidth =>
+      PageControlTuning.progressWidthFor(indicatorSize);
 
   /// The box of one page's indicator where footnotes are [footnote] points:
   /// 8.67 up to Medium, 9.67 at Large, 11 at Extra Large, 12 from Extra
@@ -271,7 +281,7 @@ final class PageControlMotion({
 
   /// The box of one page's indicator, which the text size sets
   /// ([indicatorSizeFor]).
-  double get indicatorSize => _indicatorSize;
+  double get indicatorSize => followed(_indicatorSize);
   double _indicatorSize = PageControlTuning.indicatorSize;
   set indicatorSize(double value) {
     if (value == _indicatorSize) return;
@@ -280,11 +290,11 @@ final class PageControlMotion({
     changed();
   }
 
-  /// Whether the current indicator shows a progress: a capsule 27.33 points
-  /// wide, its page changes on springs.
+  /// Whether the current indicator shows a progress: a capsule
+  /// ([PageControlTuning.progressWidthFor]), its page changes on springs.
   ///
   /// A change puts every indicator at its width at once.
-  bool get showsProgress => _showsProgress;
+  bool get showsProgress => followed(_showsProgress);
   set showsProgress(bool value) {
     if (value == _showsProgress) return;
     _showsProgress = value;
@@ -305,7 +315,7 @@ final class PageControlMotion({
 
   /// Whether the control never shows its platter, and so drops the
   /// platter's padding and height: one page is a 9.67 point square.
-  bool get platterless => _platterless;
+  bool get platterless => followed(_platterless);
   set platterless(bool value) {
     if (value == _platterless) return;
     _platterless = value;
@@ -354,9 +364,7 @@ final class PageControlMotion({
   late final _timer = own(
     MotionValue<double>(
       0,
-      restDistance: () =>
-          PageControlTuning.timerStep /
-          PageControlTuning.progressIndicatorWidth,
+      restDistance: () => PageControlTuning.timerStep / _progressWidth,
     ),
   );
   double _timerDuration = 0;
@@ -373,9 +381,6 @@ final class PageControlMotion({
   /// Measured on the iOS 27.2 simulator (page-control-api passport, "The end
   /// of the last page, refusal, attached durations").
   double get timerProgress => _timer.valueAt(now).clamp(0.0, 1.0);
-
-  /// Whether a timer runs through the pages.
-  bool get isTiming => _timing;
 
   /// A page starts at time [t] for a timer: its progress goes back to 0,
   /// and it lasts [duration] seconds, running on if the timer runs.
@@ -427,7 +432,11 @@ final class PageControlMotion({
   /// scrub goes on.
   int get count => _widths.length;
   set count(int value) {
-    assert(value >= 0, 'count must not be negative');
+    assert(
+      value >= 0,
+      'PageControlMotion.count is the number of pages, 0 or more, not '
+      '$value.',
+    );
     if (value == count) return;
     final t = now;
     while (_widths.length > value) {
@@ -441,7 +450,7 @@ final class PageControlMotion({
     if (page != _page) {
       _page = page;
       if (_showsProgress && value > 0) {
-        _widths[page].retarget(t, PageControlTuning.progressIndicatorWidth);
+        _widths[page].retarget(t, _progressWidth);
       }
     }
     final start = _windowFor(_page);
@@ -460,22 +469,22 @@ final class PageControlMotion({
   }
 
   /// The current page.
-  int get page => _page;
+  int get page => followed(_page);
 
   /// Whether a finger is on the control.
-  bool get isTouched => _touched;
+  bool get isTouched => followed(_touched);
 
   /// Whether a finger scrubs through the pages: it has rested 0.15 s on a
   /// control that [scrubs].
-  bool get isScrubbing => _scrubbing;
+  bool get isScrubbing => followed(_scrubbing);
 
   /// When the finger on the control starts to scrub, or null when it
   /// scrubs already or never will.
-  double? get scrubsAt => _scrubsAt;
+  double? get scrubsAt => followed(_scrubsAt);
 
   /// When a scrub whose finger jogs past the first or last dot next steps
   /// the page, or null when it does not walk.
-  double? get walksAt => _walksAt;
+  double? get walksAt => followed(_walksAt);
 
   /// A finger touched the control at [x], measured from the start of the
   /// dots; a [precise] pointer (a mouse or a trackpad) picks the indicator
@@ -733,7 +742,7 @@ final class PageControlMotion({
       return;
     }
     _widths[previous].retarget(t, indicatorSize);
-    _widths[next].retarget(t, PageControlTuning.progressIndicatorWidth);
+    _widths[next].retarget(t, _progressWidth);
     _fade.snap(t, 1);
     _fade.retarget(t, 0);
     _fading = previous;
@@ -741,23 +750,25 @@ final class PageControlMotion({
 
   /// The width of indicator [index].
   double width(int index) =>
-      index >= 0 && index < count ? _widths[index].valueAt(now) : 0;
+      followed(index >= 0 && index < count ? _widths[index].valueAt(now) : 0);
 
   /// The opacity of the fill of indicator [index]: 1 on the current page,
   /// fading on the page just left, 0 elsewhere.
   double fillOpacity(int index) {
+    final _ = now;
     if (index == _page) return 1;
     if (index == _fading) return _fade.valueAt(now).clamp(0.0, 1.0);
     return 0;
   }
 
-  /// The width of all indicators and the gaps between them.
+  /// The width of all indicators and the gaps between them, as they rest.
   double get contentWidth {
+    final _ = now;
     if (count == 0) return 0;
     final (first, end) = _shown;
     var w = PageControlTuning.spacing * (end - first - 1);
     for (var i = first; i < end; i++) {
-      w += width(i);
+      w += _widths[i].target;
     }
     return w;
   }
@@ -782,11 +793,15 @@ final class PageControlMotion({
 
   /// The size of the control: the dots between the platter's paddings, 16
   /// points taller than an indicator, or the dots alone when [platterless].
-  Size get size => Size(
-    contentWidth + 2 * _padding,
-    _platterless
-        ? indicatorSize
-        : indicatorSize + PageControlTuning.platterRise,
+  ///
+  /// It is the size at rest while the widths of the dots are on their way.
+  Size get size => followed(
+    Size(
+      contentWidth + 2 * _padding,
+      _platterless
+          ? indicatorSize
+          : indicatorSize + PageControlTuning.platterRise,
+    ),
   );
 
   /// Each page's indicator box in the control's box, laid along its width:
@@ -816,12 +831,14 @@ final class PageControlMotion({
   /// The position along the dots, from their start, of a touch at [x] along
   /// the control's box; a [direction] that runs from the far end (left or
   /// up) counts from that end.
-  double contentX(double x, {required AxisDirection direction}) =>
-      (axisDirectionIsReversed(direction) ? size.width - x : x) - _padding;
+  double contentX(double x, {required AxisDirection direction}) => followed(
+    (axisDirectionIsReversed(direction) ? size.width - x : x) - _padding,
+  );
 
   /// The center of indicator [index] from the start of the dots; a page
   /// outside the window stands at the window's end nearest it.
   double center(int index) {
+    final _ = now;
     if (index < 0 || index >= count) return 0;
     return _gliding((first) => _centerIn(index, first));
   }
@@ -842,7 +859,7 @@ final class PageControlMotion({
 /// See also:
 ///
 ///  * [PageControlMotion], which raises them.
-sealed class const PageControlEvent();
+abstract final class const PageControlEvent();
 
 /// A touch picked [page]: a tap on one side of the current page's dot, or a
 /// scrubbing finger ([scrubbed]) that moved the control to another page.

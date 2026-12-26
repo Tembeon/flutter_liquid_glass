@@ -2,6 +2,7 @@ import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 5,
+  still: 1.8,
   before: (tester) => tester.tap(find.text('Add a stop')),
   steps: [
     Tap(0.6, find.text('Camps')),

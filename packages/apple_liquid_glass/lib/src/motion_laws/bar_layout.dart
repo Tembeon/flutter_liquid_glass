@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/foundation/bar_metrics.dart';
+import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -34,7 +35,7 @@ enum GlassBarButtonKind() {
 ///  * [GlassBarCapsuleSpec], the capsule its buttons share.
 ///  * [layoutGlassBar], which places them.
 @immutable
-class const GlassBarButtonSpec(
+final class const GlassBarButtonSpec(
   /// The button's identity across layouts.
   final Object id,
 
@@ -69,7 +70,7 @@ class const GlassBarButtonSpec(
 ///  * [GlassBarButtonSpec], one of its buttons.
 ///  * [layoutGlassBar], which places them.
 @immutable
-class const GlassBarCapsuleSpec(
+final class const GlassBarCapsuleSpec(
   /// The buttons, in reading order.
   final List<GlassBarButtonSpec> buttons, {
 
@@ -110,7 +111,7 @@ class const GlassBarCapsuleSpec(
 /// before it: the [index]-th repeat of [id] in reading order (from 1), as
 /// UIKit's unique semantic id pairs a semantic id with an index.
 @immutable
-class const GlassBarItemId(
+final class const GlassBarItemId(
   /// The id the button carries.
   final Object id,
 
@@ -271,10 +272,10 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
     for (final c in out)
       GlassBarCapsuleLayout(
         c.id,
-        _mirror(c.rect, width),
+        mirroredIn(c.rect, width),
         items: [
           for (final i in c.items)
-            GlassBarItemLayout(i.id, _mirror(i.rect, width)),
+            GlassBarItemLayout(i.id, mirroredIn(i.rect, width)),
         ],
         segment: c.segment,
         anonymous: c.anonymous,
@@ -899,7 +900,8 @@ GlassBarCapsuleLayout _capsule(
   final buttons = spec.buttons;
   assert(
     !spec.flexible || buttons.length == 1,
-    'A flexible capsule holds one button.',
+    'A GlassBarCapsuleSpec that is flexible holds one button, and got '
+    '${buttons.length}.',
   );
   // A glyph wider than the button widens it unpadded (NEAR: no wider glyph
   // is read).
@@ -960,6 +962,3 @@ GlassBarCapsuleLayout _shift(GlassBarCapsuleLayout c, double left) {
     anonymous: c.anonymous,
   );
 }
-
-Rect _mirror(Rect r, double width) =>
-    Rect.fromLTRB(width - r.right, r.top, width - r.left, r.bottom);

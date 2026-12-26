@@ -11,15 +11,6 @@ reads or runs whatever a machine can read or run, builds the site, and fails whe
 holds. This page is for you if you want to know how far to trust what you read here, or if you are
 about to change it.
 
-<dl class="figures not-content">
-  {figures.map(([value, text]) => (
-    
-      <dt>{value}</dt>
-      <dd>{text}</dd>
-    
-  ))}
-</dl>
-
 ## What is checked
 
 | On a page | Comes from | The check fails when |
@@ -48,8 +39,8 @@ around it, resolves it with the analyzer, and reports the errors at the line of 
 first import out of the first test on [Testing an app](testing/overview), and it says:
 
 ```text wrap
-website/src/content/docs/testing/overview.mdx:49: No import brings "MotionClock". (missing_import)
-website/src/content/docs/testing/overview.mdx:55: No import brings "GlassSwitch". (missing_import)
+website/src/content/docs/testing/overview.mdx:61: No import brings "MotionClock". (missing_import)
+website/src/content/docs/testing/overview.mdx:67: No import brings "GlassSwitch". (missing_import)
 ```
 
 A whole file has to import what it uses, because you will paste it. A shorter sample may take names
@@ -70,8 +61,8 @@ were also run, and what they print is copied from a run.
 - **The recording** is that widget, drawn frame by frame with the real glass shader, while a script
   moves a finger over it. The clock stands still until the recorder has read a frame. Nothing is
   filmed, so the same file gives the same clip. On a Mac the GPU draws the frames, in an app that
-  shows no window. Elsewhere `flutter_tester` draws them on the processor, which gives the same picture
-  and takes ten times as long or more.
+  shows no window. Elsewhere `flutter_tester` draws them on the processor, which gives nearly the same
+  picture and takes ten times as long or more.
 - **The live version** is the same widget built for the web, where it draws fake glass. A test lays
   each one out as wide as a phone and fails when something doesn't fit.
 
@@ -104,7 +95,7 @@ included.
 
 ## Every public name has a page
 
-The <a href={sourceUrl('website/src/nav.mjs')}>site map</a> lists the source files each page answers
+The site map lists the source files each page answers
 for. A new file that no page claims fails the check, with the names in it, so a widget cannot arrive
 without someone deciding where it is explained. The list at the end of a page shows the names of its
 files that the text did not reach.
@@ -114,8 +105,9 @@ files that the text did not reach.
 A change to the packages or to the site runs the check in CI, on its pull request and again on `main`.
 That run does without recordings. It also checks the lab's code.
 
-Publishing is started by hand. It draws the clips whose demos changed, builds the live versions, runs
-the check once more, this time with every recording required, and puts the site online.
+Publishing is started by hand. It takes the recordings a Mac has uploaded and stops if a demo changed
+since. Then it builds the live versions, runs the check once more, this time with every recording
+required, and puts the site online.
 
 On your machine, in `website/`:
 

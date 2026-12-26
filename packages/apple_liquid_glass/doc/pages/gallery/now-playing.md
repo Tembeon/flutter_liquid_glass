@@ -1,5 +1,6 @@
 ---
 title: Now playing
+words: music player, audio player, album art, artwork, color from image, dominant color, palette_generator
 ---
 
 # Now playing
@@ -12,6 +13,7 @@ A music app in one file. The mini player opens into a full screen by zoom, and t
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -96,31 +98,29 @@ class _MusicAppState() extends State<MusicApp> {
       preferredSize: const Size.fromHeight(76),
       child: MiniPlayer(_player),
     ),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => GridView.count(
-          crossAxisCount: 2,
-          childAspectRatio: 0.79,
-          mainAxisSpacing: 14,
-          crossAxisSpacing: 14,
-          padding: MediaQuery.paddingOf(
-            context,
-          ).add(const EdgeInsets.symmetric(horizontal: 16)),
-          children: [
-            for (final track in Player.queue)
-              GestureDetector(
-                onTap: () => _player.play(track),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Art(track.art, radius: 14)),
-                    const SizedBox(height: 7),
-                    Names(track),
-                  ],
-                ),
+    child: Builder(
+      builder: (context) => GridView.count(
+        crossAxisCount: 2,
+        childAspectRatio: 0.79,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        padding: MediaQuery.paddingOf(
+          context,
+        ).add(const EdgeInsets.symmetric(horizontal: 16)),
+        children: [
+          for (final track in Player.queue)
+            GestureDetector(
+              onTap: () => _player.play(track),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Art(track.art, radius: 14)),
+                  const SizedBox(height: 7),
+                  Names(track),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     ),
   );
@@ -157,7 +157,7 @@ class _MiniPlayerState() extends State<MiniPlayer> {
           semanticLabel: 'Now playing',
           builder: (context, details) => GlassSurface.live(
             frame: details.body,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             glass: Glass.regular(
               tint: widget.player.track.tint.withValues(alpha: 0.3),
             ),
@@ -233,47 +233,51 @@ class const PlayerPage(final Player player, {super.key})
           ),
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 28, 36),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          spacing: 26,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Names(track, large: true)),
-                _button(CupertinoIcons.star, 'Favorite'),
-              ],
-            ),
-            Scrubber(player),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _button(
-                  CupertinoIcons.backward_fill,
-                  'Previous',
-                  size: 64,
-                  onPressed: () => player.skip(-1),
-                ),
-                GlassButton.prominent(
-                  onPressed: player.toggle,
-                  semanticLabel: player.playing ? 'Pause' : 'Play',
-                  style: GlassButton.styleFrom(
-                    minimumSize: const Size.square(88),
-                    iconSize: 40,
+      SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 36),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 26,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Names(track, large: true)),
+                  _button(CupertinoIcons.star, 'Favorite'),
+                ],
+              ),
+              Scrubber(player),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _button(
+                    CupertinoIcons.backward_fill,
+                    'Previous',
+                    size: 64,
+                    onPressed: () => player.skip(-1),
                   ),
-                  child: Icon(player.icon),
-                ),
-                _button(
-                  CupertinoIcons.forward_fill,
-                  'Next',
-                  size: 64,
-                  onPressed: () => player.skip(1),
-                ),
-              ],
-            ),
-            const Volume(),
-          ],
+                  GlassButton.prominent(
+                    onPressed: player.toggle,
+                    semanticLabel: player.playing ? 'Pause' : 'Play',
+                    style: GlassButton.styleFrom(
+                      minimumSize: const Size.square(88),
+                      iconSize: 40,
+                    ),
+                    child: Icon(player.icon),
+                  ),
+                  _button(
+                    CupertinoIcons.forward_fill,
+                    'Next',
+                    size: 64,
+                    onPressed: () => player.skip(1),
+                  ),
+                ],
+              ),
+              const Volume(),
+            ],
+          ),
         ),
       ),
     ],
@@ -308,6 +312,8 @@ class const Scrubber(final Player player, {super.key}) extends StatelessWidget {
         GlassSlider(
           value: at,
           max: player.track.seconds.toDouble(),
+          // Another track starts over.
+          animated: true,
           showsThumb: false,
           semanticLabel: 'Position',
           semanticFormatterCallback: _clock,
@@ -448,7 +454,7 @@ class _MiniPlayerState() extends State<MiniPlayer> {
           semanticLabel: 'Now playing',
           builder: (context, details) => GlassSurface.live(
             frame: details.body,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             glass: Glass.regular(
               tint: widget.player.track.tint.withValues(alpha: 0.3),
             ),
@@ -553,6 +559,8 @@ class const Scrubber(final Player player, {super.key}) extends StatelessWidget {
         GlassSlider(
           value: at,
           max: player.track.seconds.toDouble(),
+          // Another track starts over.
+          animated: true,
           showsThumb: false,
           semanticLabel: 'Position',
           semanticFormatterCallback: _clock,
@@ -593,8 +601,47 @@ bar out from under it.
 
 - Put the albums in a `GlassTabScaffold` and the row of the mini player in its `bottomAccessory`: the
   scaffold draws the glass for it, above the tab bar.
-- Take the tint from the picture: average the pixels of a small copy of it once, when a track loads.
+- [Let a finger pull the bar open](gallery/pull-up-player), and not only a tap.
+- Take the tint from the picture, as below.
 - Give each album a menu on a long press with a `GlassContextMenu`.
+
+### Take the color from the picture
+
+The colors here are written down beside each track. For covers from a server, average a small copy of the
+picture once, when a track loads. Strong colors count for more, or most pictures come out brown, and a
+lightness of at most 0.36 keeps white text readable:
+
+```dart
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+
+Future<Color> tintOf(ImageProvider picture) async {
+  final loaded = Completer<ui.Image>();
+  final stream = ResizeImage(picture, width: 12, height: 12).resolve(ImageConfiguration.empty);
+  final listener = ImageStreamListener(
+    (info, _) => loaded.complete(info.image),
+    onError: loaded.completeError,
+  );
+  stream.addListener(listener);
+  final bytes = (await (await loaded.future).toByteData())!;
+  stream.removeListener(listener);
+
+  var red = 0.0, green = 0.0, blue = 0.0, sum = 0.0;
+  for (var at = 0; at < bytes.lengthInBytes; at += 4) {
+    final color = Color.fromARGB(255, bytes.getUint8(at), bytes.getUint8(at + 1), bytes.getUint8(at + 2));
+    final HSVColor(:saturation, :value) = HSVColor.fromColor(color);
+    final weight = 0.01 + saturation * saturation * value;
+    red += color.r * weight;
+    green += color.g * weight;
+    blue += color.b * weight;
+    sum += weight;
+  }
+  final mean = HSLColor.fromColor(Color.from(alpha: 1, red: red / sum, green: green / sum, blue: blue / sum));
+  return mean.withLightness(mean.lightness.clamp(0.2, 0.36)).toColor();
+}
+```
 
 The widgets of this page: [page transitions](widgets/page-route),
 [raw controls](widgets/raw), [slider](widgets/slider), [button](widgets/button),

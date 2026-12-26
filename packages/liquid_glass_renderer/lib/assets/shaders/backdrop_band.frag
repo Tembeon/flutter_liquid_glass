@@ -48,11 +48,12 @@ void main() {
     // hold a row past the band, which a read on its last row would weigh.
     highp vec2 low = max(uBounds.xy, uShown.xy * uScale + 0.5);
     highp vec2 high = min(uBounds.zw, uShown.zw * uScale - 0.5);
-    vec4 color =
-        texture(uCopyTexture, clamp(uv, low * invSize, high * invSize));
-    if (uLevelCoarsest > 0.0) {
-        color = levelBlur(uCopyTexture, color, uv, sigma);
-    }
+    vec4 color = copyBlurAt(
+        uCopyTexture,
+        clamp(uv, low * invSize, high * invSize),
+        uv,
+        sigma
+    );
     coverage *= bandCover(mask, sigma, uFadesOut);
     vec3 rgb = color.a > 0.0 ? color.rgb / color.a : vec3(0.0);
     if (uFillAt.x > 0.0) {

@@ -12,7 +12,7 @@ PhotoLook look = PhotoLook.original;
 
 void onChanged(PhotoLook look) {}
 
-GlassSegmentedStyle looksStyle = GlassSegmentedControl.styleFrom();
+GlassSegmentedControlStyle looksStyle = GlassSegmentedControl.styleFrom();
 
 class PhotoTrack extends StatelessWidget {
   const PhotoTrack({super.key});

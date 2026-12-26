@@ -1,0 +1,64 @@
+---
+title: Note editor
+description: A note with headings, lists and names that complete under the caret, and a bar whose styles take the place of the keyboard.
+---
+
+import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
+
+<Demo
+  id="safe_area_bar/note"
+  alt="A name is typed after an at sign and picked from a glass bubble under it. A tap on the styles button lowers the keyboard, and a panel with four styles stands in its place under the bar, which stays still. A tap on Heading makes the line larger, and the keyboard comes back over the panel."
+  caption="The keyboard is drawn by the demo; on a phone it is the system's."
+/>
+
+The text of the note is one string with a mark at the start of a line, as in Markdown, so it saves and syncs as
+text.
+
+## How it is built
+
+### The controller draws the text
+
+`NoteController` finds the lines and the names, and answers `buildTextSpan` with a span for each. The range a
+keyboard still composes is underlined in whatever style its line has, so Japanese in a title stays as large as the
+title:
+
+<Source path="website/demos/lib/demos/safe_area_bar/note.dart" region="text" title="The text" />
+
+### Names complete under the caret
+
+The popover points at the at sign with `GlassAnchor.text`, so it stands still while the name grows, and
+`takesFocus: false` leaves the keyboard up. While it shows, the arrows, Return and Escape go to it and not into the
+text. A name that Escape sent away stays away until the next at sign:
+
+<Source path="website/demos/lib/demos/safe_area_bar/note.dart" region="mention" title="The names" />
+
+While a keyboard composes, Return is the keyboard's: it takes the word it offers.
+
+### Styles where the keyboard was
+
+`GlassKeyboardBar.panel` lowers the keyboard and stands in its place. The bar doesn't move, and the text keeps its
+caret, so a style lands on the line that has it:
+
+<Source path="website/demos/lib/demos/safe_area_bar/note.dart" region="look" title="The page" />
+
+### Undo is a listenable
+
+`UndoHistoryController` tells whether there is something to undo. The button listens to it alone, so a letter typed
+builds a button and not the page:
+
+<Source path="website/demos/lib/demos/safe_area_bar/note.dart" region="bar" title="The bar" />
+
+## Accessibility
+
+The panel reads after the bar. A name typed whole needs no list: the names go once it is there.
+
+## Take it further
+
+- Put pictures and checklists between two texts: each is a child of the `ListView`.
+- Search the note with `revealGlassText`, as [Text view](/widgets/text-view/#write-an-editor) shows.
+- Fold the bar into one button while somebody reads, with two islands of one id:
+  [Containers](/glass/containers/#fly-from-place-to-place).
+
+The widgets of this page: [bars of your own](/widgets/safe-area-bar/), [popover](/widgets/popover/),
+[text field](/widgets/text-field/), [list](/widgets/list/) and [button](/widgets/button/).

@@ -6,7 +6,7 @@ description: >-
   package: a new page, settings, lists, tabs, navigation, sheets, menus,
   alerts, toasts, forms, search, theming, dark mode, a control of your own,
   or a move from Material or Cupertino. Use it too when glass looks flat, gray
-  or like a plain blur. Covers GlassScope, GlassTabScaffold, GlassPageScaffold,
+  or like a plain blur. Covers GlassApp, GlassScope, GlassTabScaffold, GlassPageScaffold,
   GlassButton, GlassListSection, showGlassSheet, GlassMenuAnchor, GlassSurface
   and the other Glass widgets.
 ---
@@ -48,14 +48,14 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | For | Use | Page |
 | --- | --- | --- |
 | an app with tabs, a sidebar on a tablet | `GlassTabScaffold` of `GlassTab`s | `widgets/tab-scaffold` |
-| tabs whose pages a router keeps | `GlassFloatingTabBar` | `guide/existing-app#with-go_router` |
+| tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
-| buttons in a bar | `GlassBarButton`, `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
+| buttons in a bar | `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
 | a push, a page that zooms out of a card | `GlassTabStack.of(context).push(GlassPage(...))`, `GlassPageRoute` | `widgets/page-route` |
-| `ListTile`s, a settings page | `GlassListSection` of `GlassListRow`s | `widgets/list` |
+| `ListTile`s, a settings page | `GlassListSection` of `GlassListRow`s, `GlassSwitchRow` for a switch | `widgets/list` |
 | `Dismissible`, swipe to delete | `GlassSwipeActions` | `widgets/swipe-actions` |
 | `showModalBottomSheet` | `showGlassSheet` | `widgets/sheet` |
-| `showDialog`, an action sheet | `showGlassAlert`, `showGlassActionSheet` | `widgets/alert` |
+| `showDialog`, an action sheet | `showGlassConfirmation` for yes or no, `showGlassAlert`, `showGlassActionSheet` | `widgets/alert` |
 | `PopupMenuButton`, a long press menu | `GlassMenuAnchor`, `GlassContextMenu` | `widgets/menu`, `widgets/context-menu` |
 | `DropdownMenu` | `GlassPopUpButton` | `widgets/pop-up-button` |
 | `SnackBar` | `showGlassToast` | `widgets/toast` |
@@ -66,16 +66,18 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | progress, pull to refresh | `GlassProgressView`, `GlassActivityIndicator`, `GlassSliverRefreshControl` | `widgets/progress`, `widgets/refresh` |
 | glass behind a widget of your own | `GlassSurface` | `glass/surface` |
 | glass that merges, splits, turns into other glass | `GlassContainer` of `GlassIsland`s | `glass/containers` |
-| a control with your look and iOS behavior | its `style`, then a `Raw*` core | `guide/customization`, `widgets/raw` |
+| loading, empty and offline pages, filter chips, a photo viewer, an AI assistant, a player pulled up from its bar, a chart, a slide to confirm, a token field, a color picker, a command palette | not widgets: copy the block and change it | `gallery/page-states`, `gallery/filter-chips` and so on, all in `list gallery` |
+| a control with your look and iOS behavior | its `style`, then a `Raw*` core, from `package:apple_liquid_glass/raw.dart` | `guide/customization`, `widgets/raw` |
 
-More names, one by one: `guide/from-cupertino` and
-`guide/existing-app#what-takes-the-place-of-what`. Whole small apps to take
+More names, one by one: `guide/from-material` and `guide/from-cupertino`. An
+old page that meets a glass one: `guide/existing-app`. Whole small apps to take
 from: `list gallery`.
 
 ## Setting up an app
 
 A missing step doesn't fail. The app draws a simpler glass, and it looks like a
-bug in the widgets. `guide/install` has each step in full.
+bug in the widgets. `dart run apple_liquid_glass:doctor` names what is missing,
+and `guide/install` has each step in full.
 
 1. Flutter GPU is off by default, and without it every glass is fake glass, a
    blur that bends nothing. Turn it on in each platform folder the app ships:
@@ -85,15 +87,27 @@ bug in the widgets. `guide/install` has each step in full.
      android:value="true" />` inside `<application>` of the main
      `AndroidManifest.xml`.
    - Windows, Linux: one line in `main.cpp` and in `my_application.cc`.
-2. `await precacheGlass()` before `runApp`. Otherwise the first frames draw fake
-   glass and then change.
-3. One `GlassScope` in the `builder` of the app's `WidgetsApp`, `MaterialApp`
-   or `CupertinoApp`. There it stands above the navigator. Inside `home` or a
-   page it doesn't reach sheets, alerts and pushed pages, and they come up flat
-   and gray.
-4. `GlassToaster` right under the scope, if the app shows toasts.
+2. A new app is a `GlassApp`, or a `GlassApp.router` for a router. It does the
+   next steps itself.
+3. An app that stays a `MaterialApp` or a `CupertinoApp` awaits
+   `precacheGlass()` before `runApp`. Otherwise the first frames draw fake glass
+   and then change.
+4. Such an app puts one `GlassScope` in its `builder`. There it stands above the
+   navigator. Inside `home` or a page it doesn't reach sheets, alerts and pushed
+   pages, and they come up flat and gray.
+5. `GlassToaster` goes right under that scope, if the app shows toasts.
+6. An old body in a `GlassPageScaffold` goes into a `SafeArea`: the page runs
+   under its bars, where a `Scaffold` started below its `AppBar`.
 
 The iOS Simulator and the web draw fake glass with every step done.
+
+Dart's dot shorthands work wherever the parameter names the type:
+`detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,
+`actions: const [.destructive(value: true, child: Text('Delete'))]`,
+`state: on ? .on : .off`,
+`shape: const .roundedSuperellipse(radius: 24)`.
+Follow the style of the app's code. The docs write the names out. A color needs
+its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
 
 ## What compiles and is still wrong
 
@@ -102,27 +116,45 @@ The iOS Simulator and the web draw fake glass with every step done.
   `GlassDynamicColor.resolve(GlassColors.systemRed, context)`. The app's accent
   for something you draw yourself is `GlassTheme.tintOf(context)`, already
   resolved.
-- **Scrolling.** A page's scroll view goes inside a `GlassContentScroll`. The
-  bars then follow it, the large title folds, and content starts below the bar.
-  A `ListView` with a `padding` of its own no longer keeps clear of the bars or
-  the keyboard. Give it `MediaQuery.paddingOf(context)` plus yours, with the
-  `context` of a `Builder` right around the list.
+- **Scrolling.** The bars of a `GlassPageScaffold` follow its scroll view by
+  themselves. A `GlassContentScroll` around it sets how it does, and a scroll
+  view inside a `PageView` or outside a page scaffold needs one. A `ListView`
+  with a `padding` of its own no longer keeps clear of the bars or the keyboard.
+  Give it `MediaQuery.paddingOf(context)` plus yours, with the `context` of a
+  `Builder` right around the list. Over a keyboard, as in a chat, take a
+  `CustomScrollView` with a `SliverSafeArea` instead: the list above builds its
+  rows again in every frame of the keyboard.
+- **Beside a sidebar.** In a wide window the sidebar lies over the page. Bars and
+  `GlassListSection` keep clear of it, a card or a control straight in a
+  `ListView` or a `GlassSafeAreaBar` doesn't. Put it in a
+  `SafeArea(top: false, bottom: false, ...)`, and look at each tab once in a
+  window 1180 wide.
 - **A value under a finger.** A slider reports every frame of a drag. Keep the
   value in a `ValueNotifier` and put a `ValueListenableBuilder` around the
   slider and one around what shows the value. A `setState` in the page builds
   the whole page each time, and the phone gets warm.
 - **Alerts.** An action closes the alert by itself. A `Navigator.pop` in its
-  callback closes the page below as well. The future completes with the action.
+  callback closes the page below as well. The future
+  completes with the action's `value`, null when cancelled: a `GlassAlertAction`
+  needs a `value`, `GlassAlertCancel` is the way out, and `GlassAlertCommand`
+  only runs its `onPressed`.
+- **Menus.** A `GlassMenuAnchor` with only a `child` opens on a hold. For a tap,
+  give it a `builder` whose button has `onPressed: controller.open`.
 - **Sheets that ask before closing.** Use a `PopScope` inside the sheet when it
   depends on what was typed, and `isDismissible: false` when it always asks.
   Ask from `onDismissAttempt`.
 - **Growing out of a control.** Give the control and `showGlassSheet` or
   `GlassPage` the same `MotionSource`: a bar item takes it as `zoomSource`,
-  anything else stands in a `GlassZoomSource`.
+  anything else stands in a `GlassZoomSource`. Its `openRoute` opens the page or
+  the sheet as a button does, and `pullToOpen` lets a finger pull it open.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button
   that shows only an icon needs a `semanticLabel`.
+- **The same style at many call sites** belongs in the theme: for all buttons or
+  rows in `GlassThemeData.styles`, for some of them under a name in `variants`,
+  worn as `style: GlassTheme.variantOf(context, Look.danger)`
+  (`guide/theme#looks-with-a-name`).
 - **Light and dark** are not in the theme. The app follows the system. To force
-  one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the scope, or
+  one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the app, or
   wrap a part of the app in a `GlassTraitsOverride`.
 - **Window width.** Don't branch on it. `GlassTabScaffold` moves between a tab
   bar and a sidebar and keeps the pages' state.
@@ -144,9 +176,11 @@ into colored blobs, and under Reduce Transparency glass keeps a wide blur.
 ## Before you say it is done
 
 - `flutter analyze` finds every name that doesn't exist.
-- `grep -rl EnableFlutterGPU ios macos android` names one file for each of these
-  folders the app has. Nothing else tells you that one is missing: the app runs,
-  with fake glass there.
+- `dart run apple_liquid_glass:doctor` finds a missing step of the setup. The app
+  runs without it, with fake or flat glass. `--fix` turns Flutter GPU on in the
+  platform folders.
+- Run the app and read the log: lines that start with `apple_liquid_glass:` or
+  `liquid_glass_renderer:` name a mistake and its remedy.
 - A widget test finds what compiles and doesn't work, such as an unresolved
   color or a page that overflows at a large text size. Use the
   `apple-liquid-glass-test-widget-tests` skill, from `apple_liquid_glass_test`.
@@ -164,24 +198,14 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const GardenApp());
-}
+void main() => runApp(const GardenApp());
 
 class GardenApp extends StatelessWidget {
   const GardenApp({super.key});
 
   @override
-  Widget build(BuildContext context) => WidgetsApp(
-    color: const Color(0xFF34C759),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      theme: const GlassThemeData(primaryColor: GlassColors.systemGreen),
-      child: GlassToaster(child: child!),
-    ),
+  Widget build(BuildContext context) => GlassApp(
+    theme: const GlassThemeData(primaryColor: GlassColors.systemGreen),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(
@@ -216,19 +240,16 @@ class _PlantsPageState extends State<PlantsPage> {
   var _watered = false;
 
   Future<void> _empty() async {
-    final chosen = await showGlassAlert(
+    final agreed = await showGlassConfirmation(
       context: context,
       title: const Text('Delete every plant?'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Delete')),
-      ],
+      confirmLabel: const Text('Delete'),
+      destructive: true,
     );
-    if (!mounted || !(chosen?.isDestructive ?? false)) return;
+    if (!agreed || !mounted) return;
     showGlassToast(
       context: context,
-      builder: (context, toast) =>
-          const GlassToast(title: Text('Every plant deleted')),
+      toast: const GlassToast(title: Text('Every plant deleted')),
     );
   }
 
@@ -251,55 +272,40 @@ class _PlantsPageState extends State<PlantsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: const Text('Watered today'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _watered,
-                      onChanged: (on) => setState(() => _watered = on),
-                    ),
-                  ),
-                ],
-              ),
-              GlassListRow(
-                title: const Text('Fern'),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => GlassTabStack.of(context).push(
-                  const GlassPage(
-                    title: 'Fern',
-                    child: GlassPageScaffold(
-                      navigationBar: GlassNavigationBar(title: Text('Fern')),
-                      child: Center(child: Text('Water weekly')),
-                    ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            GlassSwitchRow(
+              title: const Text('Watered today'),
+              value: _watered,
+              onChanged: (on) => setState(() => _watered = on),
+            ),
+            GlassListRow(
+              title: const Text('Fern'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () => GlassTabStack.of(context).push(
+                const GlassPage(
+                  title: 'Fern',
+                  child: GlassPageScaffold(
+                    navigationBar: GlassNavigationBar(title: Text('Fern')),
+                    child: Center(child: Text('Water weekly')),
                   ),
                 ),
               ),
-            ],
-          ),
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: Text(
-                  'Delete all',
-                  style: TextStyle(
-                    color: GlassDynamicColor.resolve(
-                      GlassColors.systemRed,
-                      context,
-                    ),
-                  ),
-                ),
-                onPressed: _empty,
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Delete all'),
+              destructive: true,
+              onPressed: _empty,
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }

@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -8,9 +11,53 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassScrollIndicatorShade;
-export 'package:apple_liquid_glass/motion/widgets.dart'
-    show RenderMotionFollowMixin;
-export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
+
+part 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.style.g.dart';
+
+/// The look of a [GlassScrollIndicator]; a null field leaves it to the theme's
+/// style, then iOS's.
+///
+/// In a theme it reaches the indicators of every page and text view:
+///
+/// ```dart
+/// const GlassThemeData(
+///   styles: [
+///     GlassScrollIndicatorStyle(color: Color(0xB3FF6A3D), thickness: 5),
+///   ],
+/// )
+/// ```
+///
+/// UIKit: `indicatorStyle`, which picks one of three colors. Flutter:
+/// `ScrollbarThemeData`.
+///
+/// See also:
+///
+///  * [GlassScrollIndicator], which wears it.
+///  * `GlassContentScroll.showsIndicators`, which leaves the indicators out.
+@immutable
+final class const GlassScrollIndicatorStyle({
+  /// The indicator, its alpha included; by default iOS's black at 0.35, white
+  /// at 0.5 in dark, or what [GlassScrollIndicator.shade] and
+  /// [GlassScrollIndicator.luma] say.
+  ///
+  /// In the indicator's own style it wins over [GlassScrollIndicator.shade] and
+  /// [GlassScrollIndicator.luma]; an indicator given one of those keeps it
+  /// under a theme's color.
+  final Color? color,
+
+  /// How thick the indicator is at rest; 3 points by default
+  /// ([ScrollIndicatorMotion.restingThickness]).
+  final double? thickness,
+
+  /// How thick it grows under a finger that holds it; 8 points by default
+  /// ([ScrollIndicatorMotion.expandedThickness]), and no less than
+  /// [thickness].
+  final double? heldThickness,
+}) extends GlassStyle<GlassScrollIndicatorStyle>
+    with _$GlassScrollIndicatorStyle {
+  /// Creates a style.
+  this;
+}
 
 /// iOS 27's scroll indicator over the scroll view [child]: hidden at rest, it
 /// fades in as the content scrolls and out a second after it stops, and a
@@ -20,25 +67,33 @@ export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
 /// `flashScrollIndicators()`). SwiftUI: `scrollIndicators(_:)` and
 /// `scrollIndicatorsFlash(trigger:)`. Flutter: `RawScrollbar`.
 ///
-/// `GlassContentScroll` puts one over each vertical scroll view it hosts, so
+/// `GlassPageScaffold` puts one over each vertical scroll view it hosts, so
 /// an app builds one itself only over a scroll view of its own. [controller]
 /// is the scroll view's, attached to that one scroll view; the indicator
 /// follows its position below build, so a frame of scroll repaints the
 /// indicator and builds nothing, and a hidden indicator paints nothing.
 ///
 /// The track keeps clear of the scroll view's adjusted [insets] and of the
-/// display's [displayCorners] ([ScrollIndicatorMotion.thumbRect]). A press
-/// on the indicator takes no touch unless the indicator shows whole and no
-/// fade runs; then a press held [ScrollIndicatorMotion.grabDelay] widens it,
-/// and once the finger moves it narrows again and the content follows, so
-/// the indicator moves with the finger point for point. Anywhere else a touch
-/// reaches the scroll view as if no indicator were there.
+/// display's [displayCorners] ([ScrollIndicatorMotion.thumbRect]). A press on
+/// the indicator takes no touch unless the indicator shows whole and no fade
+/// runs; then a press held [ScrollIndicatorMotion.grabDelay] widens it, and
+/// once the finger moves it narrows again and the content follows, so the
+/// indicator moves with the finger point for point. Let go while the finger
+/// moves, the content goes on at the speed it had under it and slows down as
+/// after a pan; let go still, it stays. Under a finger that holds it still the
+/// indicator fades out when it was due to, and the first move shows it again at
+/// once. Anywhere else a touch reaches the scroll view as if no indicator were
+/// there.
 ///
 /// Measured on the iOS 27.2 simulator (scroll API passport, "Scroll
-/// indicators"); measured (scroll indicator passport).
+/// indicators"); measured (scroll indicator passport). NEAR: the speed the
+/// content goes on at, measured at one speed of the finger: 1128 points a
+/// second let the content go at 5190. NEAR: an indicator whose finger stops in
+/// the middle of a scrub shows until it lifts, not measured.
 ///
 /// See also:
 ///
+///  * [GlassScrollIndicatorStyle], its look.
 ///  * [ScrollIndicatorMotion], its geometry, fades and springs.
 ///  * `GlassContentScroll.showsIndicators`, which turns it off over a page's
 ///    scroll views.
@@ -74,6 +129,9 @@ class const GlassScrollIndicator({
   /// and fades out, as UIKit's `flashScrollIndicators()` does, when the
   /// content does not fit.
   final ValueListenable<Object?>? flashTrigger,
+
+  /// The look, over the theme's and iOS's.
+  final GlassScrollIndicatorStyle? style,
   super.key,
 }) extends StatefulWidget {
   /// Creates a scroll indicator over the scroll view [child] that
@@ -82,6 +140,56 @@ class const GlassScrollIndicator({
 
   @override
   State<GlassScrollIndicator> createState() => _GlassScrollIndicatorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<ScrollController>('controller', controller))
+      ..add(EnumProperty<Axis>('axis', axis, defaultValue: Axis.vertical))
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'insets',
+          insets,
+          defaultValue: EdgeInsets.zero,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'displayCorners',
+          displayCorners,
+          defaultValue: BorderRadius.zero,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassScrollIndicatorShade>(
+          'shade',
+          shade,
+          defaultValue: GlassScrollIndicatorShade.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'luma',
+          luma,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<Object?>>(
+          'flashTrigger',
+          flashTrigger,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassScrollIndicatorStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
@@ -136,13 +244,11 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
 
   bool _grabbableAt(Offset position) => _box?.grabbableAt(position) ?? false;
 
-  void _held(double t) => _motion
-    ..show(t)
-    ..setExpanded(t, expanded: true);
+  // A hold leaves the hide as it was due: the indicator fades under a still
+  // finger, and the scrub's first move shows it again.
+  void _held(double t) => _motion.setExpanded(t, expanded: true);
 
-  void _let(double t) => _motion
-    ..setExpanded(t, expanded: false)
-    ..flash(t);
+  void _let(double t) => _motion.setExpanded(t, expanded: false);
 
   void _scrubStarted(DragInteractionDetails details) {
     final box = _box;
@@ -161,27 +267,41 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
   void _scrubbed(DragInteractionDetails details) {
     final drag = _drag;
     if (drag == null) return;
-    final along = switch (widget.axis) {
-      Axis.vertical => details.translation.dy,
-      Axis.horizontal => details.translation.dx,
-    };
+    final along = _along(details.translation);
     final moved = (along - _travel) * _ratio;
     _travel = along;
     if (moved == 0) return;
     drag.update(
       DragUpdateDetails(
         globalPosition: Offset.zero,
-        delta: switch (widget.axis) {
-          Axis.vertical => Offset(0, -moved),
-          Axis.horizontal => Offset(-moved, 0),
-        },
+        delta: _offsetOf(-moved),
         primaryDelta: -moved,
       ),
     );
   }
 
-  void _scrubEnded(DragInteractionDetails details) =>
-      _drag?.end(DragEndDetails(primaryVelocity: 0));
+  // The content keeps the speed it had under the finger.
+  void _scrubEnded(DragInteractionDetails details) {
+    final velocity = details.heldStill
+        ? 0.0
+        : -_along(details.velocity) * _ratio;
+    _drag?.end(
+      DragEndDetails(
+        velocity: Velocity(pixelsPerSecond: _offsetOf(velocity)),
+        primaryVelocity: velocity,
+      ),
+    );
+  }
+
+  Offset _offsetOf(double along) => switch (widget.axis) {
+    Axis.vertical => Offset(0, along),
+    Axis.horizontal => Offset(along, 0),
+  };
+
+  double _along(Offset offset) => switch (widget.axis) {
+    Axis.vertical => offset.dy,
+    Axis.horizontal => offset.dx,
+  };
 
   void _scrubCancelled(double t) => _dropDrag();
 
@@ -193,8 +313,18 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
 
   void _dragGone() => _drag = null;
 
+  // A shade or a luma given here is nearer than the theme's color.
+  Color? _colorOf(BuildContext context) =>
+      widget.style?.color ??
+      (widget.luma != null ||
+              widget.shade != GlassScrollIndicatorShade.automatic
+          ? null
+          : GlassTheme.styleOf<GlassScrollIndicatorStyle>(context)?.color);
+
   @override
   Widget build(BuildContext context) => _IndicatorBox(
+    style: GlassTheme.givenStyle(context, widget.style),
+    color: _colorOf(context),
     controller: widget.controller,
     motion: _motion,
     axis: widget.axis,
@@ -224,22 +354,36 @@ final class _Grab(
   bool accepts(PointerDownInput down) =>
       super.accepts(down) && _grabbable(down.position);
 
+  // From the touch on the indicator until the hold grabs it or fails.
+  bool _undecided = false;
+
+  @override
+  bool get goesBeforeDrags => _undecided;
+
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput && !accepts(input)) {
-      return InteractionUpdate.none;
+    if (input is PointerDownInput) {
+      if (!accepts(input)) return InteractionUpdate.none;
+      _undecided = true;
     }
-    return _hold.handle(input);
+    return _decided(_hold.handle(input));
   }
 
   @override
   double? get nextDue => _hold.nextDue;
 
   @override
-  InteractionUpdate advance(double time) => _hold.advance(time);
+  InteractionUpdate advance(double time) => _decided(_hold.advance(time));
+
+  InteractionUpdate _decided(InteractionUpdate update) {
+    if (update.claims || update.fails) _undecided = false;
+    return update;
+  }
 }
 
 class const _IndicatorBox({
+  required final GlassScrollIndicatorStyle? style,
+  required final Color? color,
   required final ScrollController controller,
   required final ScrollIndicatorMotion motion,
   required final Axis axis,
@@ -265,6 +409,7 @@ class const _IndicatorBox({
           luma: luma,
           flashTrigger: flashTrigger,
         )
+        .._wear(style, GlassDynamicColor.maybeResolve(color, context))
         ..following = followsMotion(context)
         .._follow(scrollable);
 
@@ -284,6 +429,7 @@ class const _IndicatorBox({
       ..textDirection = Directionality.of(context)
       ..luma = luma
       ..flashTrigger = flashTrigger
+      .._wear(style, GlassDynamicColor.maybeResolve(color, context))
       .._follow(scrollable)
       ..following = followsMotion(context);
   }
@@ -412,6 +558,30 @@ class RenderGlassScrollIndicator({
     markNeedsPaint();
   }
 
+  /// The color the indicator is drawn in whatever its shade and the backdrop
+  /// ([GlassScrollIndicatorStyle.color]), or null.
+  Color? get color => _color;
+  Color? _color;
+
+  /// How thick the indicator is now, between its resting thickness and the one
+  /// it has under a finger.
+  double get thickness => _resting + (_held - _resting) * _motion.expansion;
+  double _resting = ScrollIndicatorMotion.restingThickness;
+  double _held = ScrollIndicatorMotion.expandedThickness;
+
+  void _wear(GlassScrollIndicatorStyle? style, Color? color) {
+    final resting = style?.thickness ?? ScrollIndicatorMotion.restingThickness;
+    final held = math.max(
+      resting,
+      style?.heldThickness ?? ScrollIndicatorMotion.expandedThickness,
+    );
+    if (color == _color && resting == _resting && held == _held) return;
+    _color = color;
+    _resting = resting;
+    _held = held;
+    markNeedsPaint();
+  }
+
   /// The backdrop luma, or null ([GlassScrollIndicator.luma]).
   ValueListenable<double>? get luma => _luma;
   set luma(ValueListenable<double>? value) {
@@ -438,8 +608,11 @@ class RenderGlassScrollIndicator({
   void _hear() {
     final position = _positionOf(_controller);
     if (!identical(position, _position)) {
+      final was = _scrolling;
       _position = position;
       _scrolling = position?.isScrollingNotifier.value ?? false;
+      // The end of the scroll is told by the position that has gone.
+      if (was && !_scrolling) _motion.hide(_motion.clock.now);
     }
     motionFollow.hear([
       (_selection, markNeedsPaint),
@@ -451,8 +624,23 @@ class RenderGlassScrollIndicator({
   }
 
   void _scrolled() {
-    if (!identical(_positionOf(_controller), _position)) _hear();
+    if (!identical(_positionOf(_controller), _position)) {
+      _hear();
+      // The scroll that tells of the position began before it was heard.
+      if (_scrolling) {
+        _scrolling = false;
+        _scrollingChanged();
+      }
+    }
     markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    // The scroll view may have replaced its position, and disposed the one
+    // heard here, since the indicator was built.
+    if (!identical(_positionOf(_controller), _position)) _hear();
+    super.attach(owner);
   }
 
   bool get _overflows {
@@ -466,12 +654,12 @@ class RenderGlassScrollIndicator({
     final scrolling = _position?.isScrollingNotifier.value ?? false;
     if (scrolling == _scrolling) return;
     _scrolling = scrolling;
-    if (!_overflows) return;
     final t = _motion.clock.now;
-    if (scrolling) {
-      _motion.show(t);
-    } else {
-      _motion.flash(t);
+    if (_overflows) {
+      scrolling ? _motion.show(t) : _motion.flash(t);
+    } else if (!scrolling) {
+      // The rows came to fit during the scroll. They may overflow again.
+      _motion.hide(t);
     }
   }
 
@@ -479,6 +667,9 @@ class RenderGlassScrollIndicator({
     final value = _flashTrigger?.value;
     if (value == _flashed) return;
     _flashed = value;
+    // The scroll view builds after the indicator, and nothing tells of its
+    // position until it scrolls.
+    if (!identical(_positionOf(_controller), _position)) _hear();
     if (_overflows) _motion.flash(_motion.clock.now);
   }
 
@@ -496,7 +687,7 @@ class RenderGlassScrollIndicator({
       axis: _axis,
       offset: position.pixels - position.minScrollExtent,
       range: position.maxScrollExtent - position.minScrollExtent,
-      thickness: _motion.thickness,
+      thickness: thickness,
       insets: _insets,
       corners: _displayCorners,
       reversed: axisDirectionIsReversed(position.axisDirection),
@@ -542,13 +733,14 @@ class RenderGlassScrollIndicator({
     final rect = thumb;
     if (rect == null) return;
     final base = switch (_luma) {
+      _ when _color != null => _color!,
       final luma? => ScrollIndicatorMotion.lumaColor(luma.value),
       null => ScrollIndicatorMotion.colorForShade(_shade, _brightness),
     };
     context.canvas.drawRRect(
       RRect.fromRectAndRadius(
         rect.shift(offset),
-        Radius.circular(_motion.cornerRadius),
+        Radius.circular(thickness / 2),
       ),
       Paint()..color = base.withValues(alpha: base.a * opacity),
     );

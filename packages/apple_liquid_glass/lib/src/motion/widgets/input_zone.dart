@@ -105,7 +105,7 @@ final class const InputZoneFrame(
 ///  * [InputZoneFrame], where a zone lies in a frame.
 ///  * `InputRegion`, the same for a box.
 @immutable
-class const InputZone<T extends Object>({
+final class const InputZone<T extends Object>({
   /// What the zone stands for; unique among the host's zones.
   ///
   /// The host keeps the zone's focus node, session and states across rebuilds
@@ -151,6 +151,9 @@ class const InputZone<T extends Object>({
   final PressReach reach = PressReach.box,
 
   /// Whether the zone takes focus when it first appears.
+  ///
+  /// A zone that fades in takes it once it shows, unless something beside
+  /// it has taken the focus by then.
   final bool autofocus = false,
 
   /// The focus node the zone takes focus with, or null for one of its own.

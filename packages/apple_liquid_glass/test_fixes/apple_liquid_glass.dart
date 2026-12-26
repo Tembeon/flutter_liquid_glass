@@ -165,32 +165,31 @@ GlassLens sliderLens() => GlassLens.thumb();
 Object? stackHost(BuildContext context) =>
     GlassPresentationBoundary.stackHostOf(context);
 
-Widget defaultIndicator(ScrollController controller, Widget child) =>
-    GlassScrollIndicator(controller: controller, style: GlassScrollIndicatorStyle.automatic, child: child);
-
-GlassScrollIndicatorStyle indicatorShade(GlassScrollIndicator indicator) => indicator.style;
-
 Color indicatorColor(Brightness brightness) =>
     ScrollIndicatorMotion.colorForStyle(GlassScrollIndicatorStyle.automatic, brightness);
-
-void resetIndicator(RenderGlassScrollIndicator render) {
-  if (render.style != GlassScrollIndicatorStyle.automatic) render.style = GlassScrollIndicatorStyle.automatic;
-}
-
-RenderGlassScrollIndicator indicatorRender(ScrollController controller) => RenderGlassScrollIndicator(
-  controller: controller,
-  motion: ScrollIndicatorMotion(),
-  axis: Axis.vertical,
-  insets: EdgeInsets.zero,
-  displayCorners: BorderRadius.zero,
-  style: GlassScrollIndicatorStyle.automatic,
-  brightness: Brightness.light,
-  textDirection: TextDirection.ltr,
-  luma: null,
-  flashTrigger: null,
-  following: true,
-);
 
 Set<PopoverArrowDirection> popoverSides() => PopoverArrowDirection.any;
 
 MenuMetrics menuMetrics() => MenuMetrics.standard;
+
+Widget surface(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
+    GlassSurface.live(frame: frame, states: states, child: const SizedBox());
+
+Object? surfaceStates(GlassSurface surface) => surface.states;
+
+Widget island(MotionSelection<GlassFrame> frame, WidgetStatesController states) =>
+    GlassIsland.live(id: 1, frame: frame, states: states, child: const SizedBox());
+
+Widget highlighted(WidgetStatesController states) =>
+    GlassHighlightPaint(states: states, child: const SizedBox());
+
+void follow(GlassHighlight highlight, WidgetStatesController states) {
+  if (highlight.states == null) highlight.states = states;
+}
+
+GlassSurfaceDetails unfocused(GlassSurfaceDetails details) =>
+    details.copyWith(states: ValueNotifier(const {}));
+
+Object swipeStates(GlassSwipeActionDetails details) => details.states;
+
+Object rowStates(GlassTabSidebarRowDetails details) => details.states;

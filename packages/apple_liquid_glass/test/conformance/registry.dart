@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart'
     show GlassSidebarGlyph;
 import 'package:flutter/widgets.dart';
@@ -175,6 +176,23 @@ final List<Entry> registry = [
       builder: (context, value, set) => GlassSwitch(
         value: value,
         semanticLabel: 'Wi-Fi',
+        onChanged: enabled ? set : null,
+      ),
+    ),
+  ),
+  Entry(
+    'GlassSwitchRow',
+    covers: const ['GlassSwitchRow'],
+    kind: Kind.toggle,
+    part: find.byType(GlassSwitch),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => Held<bool>(
+      probe: probe,
+      initial: false,
+      builder: (context, value, set) => GlassSwitchRow(
+        title: const Text('Wi-Fi'),
+        value: value,
         onChanged: enabled ? set : null,
       ),
     ),
@@ -434,7 +452,7 @@ final List<Entry> registry = [
       probe: probe,
       initial: 1,
       builder: (context, value, set) => GlassSegmentedControl<int>(
-        groupValue: value,
+        value: value,
         semanticLabel: 'View',
         onChanged: enabled ? set : null,
         segments: const [
@@ -659,7 +677,7 @@ final List<Entry> registry = [
       enabled: enabled,
       rowBuilder: (context, details) =>
           ValueListenableBuilder<Set<WidgetState>>(
-            valueListenable: details.states,
+            valueListenable: details.statesListenable,
             builder: (context, states, child) {
               if (details.index == 1) probe.states = states;
               return child!;
@@ -1152,7 +1170,8 @@ final List<Entry> registry = [
       probe: probe,
       initial: 4,
       builder: (context, value, set) => RawGlassWheel(
-        count: 12,
+        itemCount: 12,
+        looping: true,
         value: value,
         semanticLabel: 'Hour',
         rowLabel: (row) => '$row',
@@ -1495,13 +1514,29 @@ final List<Entry> registry = [
         context: context,
         title: const Text(overlayText),
         actions: [
-          const GlassAlertAction.cancel(child: Text('Cancel')),
-          GlassAlertAction(
+          const GlassAlertCancel(child: Text('Cancel')),
+          GlassAlertCommand(
             onPressed: () => probe.add('inside'),
             child: const Text('OK'),
           ),
         ],
       ),
+    ),
+  ),
+  Entry(
+    'showGlassConfirmation',
+    covers: const ['showGlassConfirmation'],
+    kind: Kind.overlay,
+    dismissible: false,
+    marker: find.text(overlayText),
+    inside: find.text('OK'),
+    build: (probe, {required enabled}) => Opener(
+      show: (context) => showGlassConfirmation(
+        context: context,
+        title: const Text(overlayText),
+        confirmLabel: const Text('OK'),
+        cancelLabel: const Text('Cancel'),
+      ).then((agreed) => agreed ? probe.add('inside') : null),
     ),
   ),
   Entry(
@@ -1515,11 +1550,11 @@ final List<Entry> registry = [
         context: context,
         title: const Text(overlayText),
         actions: [
-          GlassAlertAction(
+          GlassAlertCommand(
             onPressed: () => probe.add('inside'),
             child: const Text('Share'),
           ),
-          const GlassAlertAction.cancel(child: Text('Cancel')),
+          const GlassAlertCancel(child: Text('Cancel')),
         ],
       ),
     ),
@@ -1535,7 +1570,7 @@ final List<Entry> registry = [
         context: context,
         semanticLabel: 'Sheet',
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-        builder: (context) => _content(probe),
+        builder: (context) => _content(probe, buttonHeight: _sheetButtonHeight),
       ),
     ),
   ),
@@ -1551,7 +1586,7 @@ final List<Entry> registry = [
         semanticLabel: 'Sheet',
         showDragHandle: true,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-        builder: (context) => _content(probe),
+        builder: (context) => _content(probe, buttonHeight: _sheetButtonHeight),
       ),
     ),
   ),
@@ -1673,6 +1708,8 @@ final List<Entry> registry = [
 
 /// Public widgets that take no input, each with the reason.
 const Map<String, String> nonInteractive = {
+  'GlassApp':
+      'the app around the pages: its navigator and its pages take the input',
   'GlassMenuRow':
       "a part of a menu's look, drawn from its details inside the row's "
       'semantics and zone; it takes no input',
@@ -1683,6 +1720,9 @@ const Map<String, String> nonInteractive = {
       "a part of a menu's look, painted from its details; it takes no "
       "input",
   'GlassMenuCheckmark': "a row's selection mark; it draws and takes no input",
+  'GlassPopoverBackground':
+      "a part of a popover's look, drawn from its details under the "
+      'content; it takes no input',
   'GlassSheetBackground':
       "a part of a sheet's look, drawn from its details under the "
       "content; it "
@@ -1705,9 +1745,6 @@ const Map<String, String> nonInteractive = {
       "screen readers do not reach, as UIKit's indicator; "
       'scroll_indicator_test holds its grab and scroll_indicator_motion_test '
       'its geometry',
-  'RenderGlassScrollIndicator':
-      'render object backing GlassScrollIndicator; '
-      'not a standalone interactive control',
   'GlassActivityIndicatorSpokes':
       "a part of an activity indicator's look, drawn from its details; it"
       " "
@@ -1849,8 +1886,12 @@ const Map<String, String> nonInteractive = {
   'GlassListContextMenu':
       'gives list rows their context menus; the rows and GlassContextMenu '
       'take the input',
+  'GlassListDrag':
+      'says what a section does with a drag; its rows take the input',
   'GlassListEditing':
       'puts the rows below into editing; the rows take the input',
+  'GlassListSelection':
+      'the rows it selects take the input: list_selection_test holds its keys',
   'GlassListSection': 'lays out rows and a header; its rows are entries',
   'GlassPinnedSection':
       'pins a header over a section of slivers; the slivers take the input',
@@ -1887,6 +1928,9 @@ const Map<String, String> nonInteractive = {
       "GlassSliverRefreshControl's core, a sliver its scroll view pulls; "
       'refresh_controller_test holds its controller and builder',
   'GlassMagnifier': 'draws what lies under it, magnified',
+  'GlassLoupe':
+      'magnifies its child where a listenable says; it takes no input, and '
+      'loupe_test holds where it stands',
   'GlassBackdropFill':
       'draws what lies under it through a colour matrix; it takes no input',
   'GlassMaterialScope':
@@ -1910,6 +1954,7 @@ const Map<String, String> nonInteractive = {
   'GlassTab':
       'a tab of a GlassTabScaffold, which its GlassTabBar shows as a '
       'GlassTabDestination',
+  'GlassTabDrop': 'says what a tab does with a drop; the tab bar is an entry',
   'GlassTabScaffold':
       'switches tabs and keeps the stack of each; its tab bar is an entry',
   'GlassTheme': 'provides the theme to its subtree',
@@ -1920,6 +1965,7 @@ const Map<String, String> nonInteractive = {
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
   'LensMotion': 'the lens law; a control runs it, it takes no input',
   'MenuRowSpec': 'describes a menu row to the layout law',
+  'MenuMotion': 'the menu law; a menu anchor runs it',
   'PageControlMotion': 'the page control law; a control runs it',
   'RawGlassList': 'animates the layout of keyed children',
   'RawGlassReorderHandle':
@@ -1928,6 +1974,7 @@ const Map<String, String> nonInteractive = {
   'RawTooltipScope': "gives a tooltip's message to the raw controls under it",
   'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
   'ScrollEdgeMasked': 'masks content under the scroll edge bands',
+  'SheetMotion': 'the sheet law; a sheet runs it',
   'SliderMotion': 'the slider law; a control runs it',
   'SwipeGroup':
       'keeps one swiped row of its subtree open; the rows are entries',
@@ -1935,8 +1982,8 @@ const Map<String, String> nonInteractive = {
   'GlassFloatingTabBar':
       'places a GlassTabBar over its body; the tab bar is an entry',
   'GlassToastAction':
-      "marks a toast's action, the app's own widget, so the toast stays "
-      'while a screen reader navigates; toast_test holds it',
+      "a toast's action: a GlassButton.plain, which is an entry, or the "
+      "app's own widget; toast_test holds what it does to the toast",
   'GlassToaster':
       'shows toasts over the app, which keeps its input; toast_test holds '
       'them',
@@ -2088,16 +2135,24 @@ List<GlassMenuEntry> _menu(Probe probe) => [
   ),
 ];
 
-Widget _content(Probe probe) => Column(
+Widget _content(Probe probe, {double buttonHeight = 44}) => Column(
   mainAxisSize: MainAxisSize.min,
   children: [
     const Padding(
       padding: EdgeInsets.all(16),
       child: Text(overlayText),
     ),
-    ProbeButton(label: 'Inside', onPressed: () => probe.add('inside')),
+    ProbeButton(
+      label: 'Inside',
+      height: buttonHeight,
+      onPressed: () => probe.add('inside'),
+    ),
   ],
 );
+
+// A floating sheet is the full-width sheet scaled down (`SheetMotion`), its
+// content too: a button laid out this tall is 44 points on the screen.
+const _sheetButtonHeight = 46.0;
 
 const _dividerExemptions = {
   'tap-target': Exemption(
@@ -2140,12 +2195,11 @@ Widget _resizableSplit(Probe probe, {GlassSplitViewStyle? style}) =>
         controller: controller,
         mode: GlassSplitViewMode.beside,
         primaryWidth: const GlassWidthRange(
-          minimum: 0,
+          min: 0,
           preferred: 160,
-          maximum: 400,
+          max: 400,
         ),
-        minimumSecondaryWidth: 160,
-        resizable: true,
+        minSecondaryWidth: 160,
         style: style,
         primary: const SizedBox.expand(),
         secondary: const SizedBox.expand(),
@@ -2164,6 +2218,8 @@ Widget _splitOf(
   builder: (context, controller) => GlassSplitView(
     controller: controller,
     mode: mode,
+    // The button alone: the divider is a control too.
+    resizable: false,
     sidebarButtonBuilder: builder,
     primary: const GlassPageScaffold(
       navigationBar: GlassNavigationBar(title: Text('List')),
@@ -2180,12 +2236,14 @@ final class _ToldSplit(final Probe probe) extends GlassSplitViewController {
   @override
   void show(GlassSplitViewColumn column) {
     probe.add('show ${column.name}');
+    if (probe.ignores) return;
     super.show(column);
   }
 
   @override
   void hide(GlassSplitViewColumn column) {
     probe.add('hide ${column.name}');
+    if (probe.ignores) return;
     super.hide(column);
   }
 }

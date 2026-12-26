@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'presentations/support.dart' show backGesture;
 
 GlassBarItem _item(String name) => GlassBarItem(
   label: Text(name),
@@ -52,6 +55,35 @@ Iterable<Rect> _glass(WidgetTester tester) => [
 ];
 
 void main() {
+  testWidgets('a bar at rest whose width changes stands there at once and asks '
+      'for no more frames', (tester) async {
+    for (final toolbar in [false, true]) {
+      Widget app(double width) => _app(
+        width,
+        toolbar: toolbar,
+        direction: TextDirection.ltr,
+        leading: ['Back'],
+        trailing: ['Edit', 'Share'],
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(app(700));
+      await tester.settleMotion();
+      for (final width in [690.0, 400.0, 790.0]) {
+        await tester.pumpWidget(app(width));
+        var frames = 0;
+        while (tester.binding.hasScheduledFrame && frames < 60) {
+          await tester.pump(const Duration(milliseconds: 16));
+          frames++;
+        }
+        expect(
+          frames,
+          lessThanOrEqualTo(4),
+          reason: '$width wide, toolbar $toolbar',
+        );
+      }
+    }
+  });
+
   for (final toolbar in [false, true]) {
     for (final direction in TextDirection.values) {
       testWidgets('an item that stays through a change of a '
@@ -151,4 +183,108 @@ void main() {
       });
     }
   }
+
+  testWidgets('a bar in a window of another width class stands at the edges of '
+      'its layout at once, a finger held on an item or not', (tester) async {
+    for (final held in [null, 'Back', 'More']) {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Page'),
+              leading: [_item('Back')],
+              trailing: [_item('More')],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = held == null
+          ? null
+          : await tester.startGesture(tester.getCenter(find.text(held)));
+      await tester.pumpMotionFrames(12);
+      double centerOf(String name) {
+        final box = tester.renderObject<RenderBox>(find.text(name));
+        return MatrixUtils.transformPoint(
+          box.getTransformTo(null),
+          box.size.center(Offset.zero),
+        ).dx;
+      }
+
+      for (final window in [
+        GlassTestWindows.iPadFull,
+        GlassTestWindows.iPadWindowSmallest,
+      ]) {
+        window.apply(tester);
+        await tester.pumpMotionFrames(1);
+        final first = [centerOf('Back'), centerOf('More')];
+        await tester.pumpMotionFrames(40);
+        expect(
+          first,
+          [
+            for (final name in ['Back', 'More'])
+              moreOrLessEquals(centerOf(name), epsilon: 0.5),
+          ],
+          reason: 'held $held, $window',
+        );
+      }
+      await finger?.up();
+      await tester.settleMotion();
+    }
+  });
+
+  // The bar of the page on its way back holds islands that have left and are
+  // still built: the containers of the tests assert that they are recorded
+  // where the window moves them.
+  testWidgets('a page let go of twice keeps its bar in a window that changes', (
+    tester,
+  ) async {
+    for (final frames in [2, 14, 40]) {
+      GlassTestWindows.iPadWindowSmallest.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      Widget page(String name) => GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(name),
+          trailing: [_item('More $name')],
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          navigatorKey: navigator,
+          home: GlassTabScaffold(
+            tabs: [
+              for (final name in ['One', 'Other'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text('Tab $name'),
+                  builder: (_) => page(name),
+                ),
+            ],
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page('Two')),
+        ),
+      );
+      await tester.pumpMotionFrames(2);
+      navigator.currentState!.pop();
+      await tester.pumpMotionFrames(frames);
+      await backGesture(tester, 'startBackGesture', progress: 0.3);
+      await tester.pumpMotionFrames(frames);
+      GlassTestWindows.iPadFull.apply(tester);
+      await tester.pumpMotionFrames(2);
+      expect(tester.takeException(), isNull, reason: '$frames frames');
+      await backGesture(tester, 'cancelBackGesture');
+      await tester.settleMotion();
+      expect(find.text('More One').hitTestable(), findsOneWidget);
+    }
+  });
 }

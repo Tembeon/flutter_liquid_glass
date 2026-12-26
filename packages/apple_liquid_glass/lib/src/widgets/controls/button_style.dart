@@ -29,7 +29,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/button_style.style.g.dart'
 ///  * [GlassButton], the button it styles.
 ///  * `ButtonStyle`, Flutter's style of the same shape.
 @immutable
-class const GlassButtonStyle({
+final class const GlassButtonStyle({
   /// The tint of a glass button's glass, or the fill of a gray, tinted or
   /// filled one; an untinted glass button's resolves to null, and a plain
   /// button draws no body to color but the fill of its selected state.
@@ -92,6 +92,9 @@ class const GlassButtonStyle({
   /// ignores the other fields but [shape], still its outline, and
   /// [backgroundColor], still the tint a menu or a sheet that grows out of it
   /// starts from.
+  ///
+  /// It may keep the default one's [GlassButtonLabel], and the
+  /// [GlassButtonFill] of a button without glass.
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassButtonBuilder? builder,

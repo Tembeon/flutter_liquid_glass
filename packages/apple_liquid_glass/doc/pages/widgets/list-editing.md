@@ -1,11 +1,11 @@
 ---
 title: Editing, moving and selecting rows
-words: ReorderableListView, reorder, drag handle, select rows
+words: ReorderableListView, reorder, drag handle, select rows, multi select, EditButton, select the next row, scroll to the selected row
 ---
 
 # Editing, moving and selecting rows
 
-An editing mode for lists. Rows show a minus, a plus, a ring to select or a grip to drag, and move as the data changes.
+An editing mode for lists, with a minus, a plus, a ring or a grip on each row, and a selection by mouse and keys as on a desktop.
 
 *Recording: Edit turns on, and each song of a queue shows a red minus and a grip. A finger drags a song up two places, a minus opens Delete, the song goes, and Done ends the editing.*
 
@@ -42,20 +42,18 @@ class _QueuePageState() extends State<QueuePage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: GlassListEditing<String>(
-        editing: _editing,
-        child: ListView(
-          children: [
-            GlassListSection(
-              ids: [..._songs],
-              onReorderItem: (from, to) => setState(
-                () => _songs.insert(to, _songs.removeAt(from)),
-              ),
-              children: [for (final song in _songs) _row(song)],
+    child: GlassListEditing<String>(
+      editing: _editing,
+      child: ListView(
+        children: [
+          GlassListSection(
+            ids: [..._songs],
+            onReorderItem: (from, to) => setState(
+              () => _songs.insert(to, _songs.removeAt(from)),
             ),
-          ],
-        ),
+            children: [for (final song in _songs) _row(song)],
+          ),
+        ],
       ),
     ),
   );
@@ -168,7 +166,7 @@ line:
 
 ```dart
 GlassListSection(
-  ids: [...songs],
+  ids: songs,
   onReorderItem: (from, to) => setState(() => songs.insert(to, songs.removeAt(from))),
   children: [for (final song in songs) GlassListRow(title: Text(song))],
 )
@@ -181,9 +179,45 @@ when the row lands where it was.
 
 - To keep one row in place, list `GlassListAccessory.reorder(hidden: true)` on it. Others can still
   move past it.
-- If the ids change while a finger holds a row, the drag ends and the rows go back without a call. That
-  takes a new list, as `[...songs]` makes: a row removed from the very list you passed throws instead.
+- If the ids change while a finger holds a row, the drag ends and the rows go back without a call.
 - A row moves inside its own section only.
+
+For rows that always show their grip and can be swiped away as well, as in the queue of a music player,
+leave the editing out and put the parts together: a `RawGlassList` for the order, and in each row a
+`RawGlassReorderHandle` as an accessory of its own:
+
+```dart
+RawGlassList(
+  ids: songs,
+  onReorderItem: (from, to) => setState(() => songs.insert(to, songs.removeAt(from))),
+  itemBuilder: (context, song) => GlassSwipeActions(
+    trailing: [
+      GlassSwipeAction(
+        title: 'Remove',
+        destructive: true,
+        onPressed: () => withSpring(Spring.smooth, () => setState(() => songs.remove(song))),
+      ),
+    ],
+    child: GlassListRow(
+      title: Text('$song'),
+      accessories: [
+        GlassListAccessory.custom(
+          RawGlassReorderHandle(
+            child: SizedBox.square(
+              dimension: 44,
+              child: Center(
+                child: GlassListRowMark.reorder(color: GlassTheme.colorsOf(context).tertiaryLabel),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+)
+```
+
+It is a sliver, for a `CustomScrollView`.
 
 For a move across several screens, offer another way too, such as "Move to top" in a menu.
 
@@ -244,6 +278,138 @@ assert.
 A [context menu for every row](widgets/list#give-every-row-a-menu) works on the selection while the
 list is being edited: held on a selected row, its builder gets all the selected ids.
 
+## Select with a mouse and keys
+
+The ring is for a finger. On a desktop, and on an iPad with a pointer, people select rows in a list that is
+not being edited: they click, hold Shift, hold Command. `GlassListSelection` goes around the scroll view and
+does that with the same `GlassListSelectionController`:
+
+*Recording: A list of messages. A click selects one, a Shift-click the three below it, the arrow keys move the selection up, and a right click on the selected rows opens a menu that says Archive 3.*
+
+```dart
+final _selection = GlassListSelectionController<String>({'Ada Holm'});
+
+void _archive(Set<String> senders) => withSpring(
+  Spring.smooth,
+  () => setState(() => _senders.removeWhere(senders.contains)),
+);
+
+Widget _list() => GlassListContextMenu<String>(
+  menuBuilder: (context, senders) => [
+    GlassMenuItem(
+      title: senders.length == 1 ? 'Archive' : 'Archive ${senders.length}',
+      onPressed: () => _archive(senders),
+    ),
+  ],
+  child: GlassListSelection<String>(
+    controller: _selection,
+    ids: _senders,
+    labelOf: (sender) => sender,
+    onPrimaryAction: (senders) => debugPrint('open $senders'),
+    autofocus: true,
+    child: CustomScrollView(
+      slivers: [
+        SliverSafeArea(
+          sliver: GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            ids: _senders,
+            itemCount: _senders.length,
+            itemBuilder: (context, i) => GlassListRow(
+              title: Text(_senders[i]),
+              subtitle: Text(_subjects[_senders[i]]!),
+            ),
+          ),
+        ),
+      ],
+    ),
+  ),
+);
+```
+
+`ids` are all the rows in the order they show, also those out of view and those of other sections. A row
+whose id is not among them can't be selected. A row in it selects when it is tapped and doesn't run its
+`onPressed`; what opens a row is `onPrimaryAction`.
+
+| | |
+| --- | --- |
+| Click | Selects the row alone |
+| Command-click, Control-click outside of Apple's platforms | Adds the row or takes it out |
+| Shift-click | Selects from the last clicked row to this one |
+| Up, Down, Page Up, Page Down, Home, End | Move the selection and scroll to it. With Shift they stretch it |
+| Control with one of these keys, outside of Apple's platforms | Moves the ring and leaves the selection. Control-Space then adds the row or takes it out |
+| Command-A, Control-A | Selects all |
+| Escape | Goes from several rows back to one. With one row the key goes on, to close a sheet for example |
+| Letters | Go to the next row whose `labelOf` starts with them. A space inside a name counts as one |
+| Return, a double click, the action "Open" of a screen reader | Call `onPrimaryAction` with the selected ids |
+| Space | Picks up the row in a [`MotionDragSource`](motion/drag-and-drop#keyboard-pointer-and-screen-reader), to carry it by keys |
+
+- Tab stops once at the list and not at each row. A switch inside a row keeps its own stop.
+- When the selected row leaves the list, the next arrow goes on from its place.
+- Set `multiple` to false for a list that shows one thing at a time, such as a sidebar.
+- A [context menu for every row](widgets/list#give-every-row-a-menu) gets all the selected ids when it is
+  opened on one of them. A right click on another row acts on that row, and outside of Apple's platforms
+  selects it too.
+- An item of that menu with a [`shortcut`](widgets/menu#give-an-item-keys) acts on the selected rows without
+  opening it, while the list has the focus. For that the `GlassListContextMenu` goes around the
+  `GlassListSelection`. Its keys come before those above: an item that shows Return or Space has it.
+- Only the rows that change are built, so a held arrow key costs the same in a list of 5,000.
+
+### Open what is selected
+
+A click selects and opens nothing, so that two rows can be chosen. Where the content of the one selected row shows
+beside the list, as in a mail window, listen to the controller and open it there:
+
+```dart
+selection.addListener(() {
+  if (selection.value.length == 1) openLetter(selection.value.single);
+});
+```
+
+The arrows then open one letter after another. The page that opens in the
+[column beside](widgets/split-view#navigate-inside-a-column) leaves the focus in the list, so they go on.
+
+Keep the `GlassListSelection` around the list at every width. A phone's tap selects its row too, and the letter is
+pushed over the list. If you put the widget there only in a wide window, the list starts over from its top when the
+window crosses that width.
+
+### Move the selection from code
+
+`selectNext` and `selectPrevious` do what the arrows do: they move the selection from the row the keys are at and
+scroll to it. The focus stays where it is, so a key for the whole page can call them, and the arrows go on from
+there:
+
+```dart
+ScopeCommands(
+  shortcuts: const {
+    SingleActivator(LogicalKeyboardKey.keyJ): NextLetterIntent(),
+    SingleActivator(LogicalKeyboardKey.keyK): PreviousLetterIntent(),
+  },
+  actions: {
+    NextLetterIntent: CallbackAction<NextLetterIntent>(
+      onInvoke: (_) => selection.selectNext(),
+    ),
+    PreviousLetterIntent: CallbackAction<PreviousLetterIntent>(
+      onInvoke: (_) => selection.selectPrevious(),
+    ),
+  },
+  child: letterList,
+)
+```
+
+Call `selectNext` before you take the selected row away, and one key empties an inbox:
+
+```dart
+void archive(String letter) {
+  selection.selectNext();
+  withSpring(Spring.smooth, () => setState(() => letters.remove(letter)));
+}
+```
+
+A change of the controller's `value` selects and doesn't scroll.
+
+For a grid of your own, `KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click
+means with the keys held now.
+
 ## Accessories in editing
 
 A row hides its chevron, its info button and its switch while it is edited. An accessory of your own
@@ -270,6 +436,9 @@ GlassListAccessory.custom(
 
 `GlassListRowMark.delete`, `GlassListRowMark.multiselect` and the other marks draw the stock controls
 in a row of your own. They take no touch, so give them one.
+
+To move rows from one section to another, without editing, give the sections a
+[`GlassListDrag`](motion/drag-and-drop).
 
 To reorder things that are not list rows, take `RawGlassList` and put a `RawGlassReorderHandle` into
 each:
@@ -336,12 +505,13 @@ A `planner` changes how rows come and go. `ListRowPlanner`, the default, is what
 ## Accessibility
 
 - **Screen reader.** The grip reads "Reorder" and offers Move up and Move down, which move the row one
-  place and call `onReorderItem`. A selected row reads as selected.
+  place, call `onReorderItem` and say where the row stands then. A selected row reads as selected.
 - **Keys.** The minus, the plus and each row that can be selected are Tab stops. Space or Enter
-  presses them.
+  presses them. The rows of a `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a
+  screen reader reads each row the keys reach.
 - **Right to left.** The controls stand at the right and the grip at the left.
-- **Reduce Motion.** Rows that come or go no longer slide in or out. The others still move to their
-  new places.
+- **Reduce Motion.** Rows with `GlassListRowAnimation.left` or `GlassListRowAnimation.right` fade in
+  place. The other animations stay as they are, and rows still move to their new places.
 
 ## Test it
 
@@ -368,6 +538,17 @@ testWidgets('a song leaves the queue', (tester) async {
 - `child`: `Widget`. The rows, usually in one or more list sections.
 - `selection`: `GlassListSelectionController<T>?`. The ids of the selected rows; editing selects while it has one, and a tap on a row in editing toggles the row's id in it. Null for editing that does not select.
 
+### GlassListSelection
+
+- `controller`: `GlassListSelectionController<T>`. The ids of the selected rows.
+- `ids`: `List<T>`. The ids of all rows that can be selected, in the order they show, those scrolled out of view and those of every section included.
+- `child`: `Widget`. The list, with its scroll view.
+- `labelOf`: `String Function(T id)?`. What typed letters are matched with, usually the title of the row of an id; null for a list that does not answer letters.
+- `onPrimaryAction`: `ValueChanged<Set<T>>?`. Called with the selection on Return, on a double click and by the action "Open" of a screen reader; null leaves them alone.
+- `multiple`: `bool`, by default `true`. Whether more than one row can be selected at a time.
+- `focusNode`: `FocusNode?`. The list's focus node, or null for its own.
+- `autofocus`: `bool`, by default `false`. Whether the list takes the focus when it first appears.
+
 ### GlassListAccessory.delete
 
 - `onPressed`: `VoidCallback`. Called when the accessory is pressed: the info button, the outline chevron, the insert control, or the Delete action of the delete one.
@@ -389,6 +570,9 @@ testWidgets('a song leaves the queue', (tester) async {
 - `itemBuilder`: `Widget Function(BuildContext context, Object id)`. Builds the row of an id.
 - `planner`: `LayoutPlanner`, by default `const ListRowPlanner()`. How a change of the rows animates.
 - `onReorderItem`: `void Function(int fromIndex, int toIndex)?`. Called when a dragged row is dropped somewhere else, with the index it had and the index it takes once moved; null for a list whose rows do not reorder.
+- `drag`: `GlassListDrag<Object>?`. Lets rows be picked up and dropped into this list and others; null for rows that stay in their list.
+- `dragRadius`: `BorderRadius?`. The corners of a row in the hand of a `drag`, or null for a row that has a look of its own: with them it lies on a platter with a shadow.
+- `cardBuilder`: `Widget Function(BuildContext context, ValueListenable<bool> parted, Widget rows)?`. Puts something around the sliver of the rows of a list with a `drag`, such as the card they stand on, given whether a drag parts them (`MotionDragRows.parted`).
 
 ### RawGlassReorderHandle
 

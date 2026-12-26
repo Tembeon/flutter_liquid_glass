@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -10,7 +12,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/foundation.dart' show GlassSegmentedMetrics;
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassSegmentedControlMetrics;
 export 'package:apple_liquid_glass/raw.dart' show GlassSelectorDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/segmented_control.style.g.dart';
@@ -35,8 +38,8 @@ final class const GlassSegment<T>({
   /// Whether the segment can be selected (UIKit `setEnabled(_:forSegmentAt:)`).
   ///
   /// A disabled segment draws its label in a disabled gray and its icon at half
-  /// alpha ([GlassSegmentedStyle.foregroundColor]); a touch on it selects
-  /// nothing and the arrow keys skip it.
+  /// alpha ([GlassSegmentedControlStyle.foregroundColor]); a touch on it
+  /// selects nothing and the arrow keys skip it.
   final bool enabled = true,
 
   /// The width of the segment in points, or null to share the room with
@@ -64,9 +67,9 @@ final class const GlassSegment<T>({
 /// See also:
 ///
 ///  * [GlassSegmentedControl], the control it styles.
-///  * [GlassSegmentedMetrics], its geometry.
+///  * [GlassSegmentedControlMetrics], its geometry.
 @immutable
-class const GlassSegmentedStyle({
+final class const GlassSegmentedControlStyle({
   /// The track (UIKit `backgroundColor`); [GlassColors.tertiarySystemFill]
   /// by default.
   final WidgetStateProperty<Color?>? backgroundColor,
@@ -96,6 +99,8 @@ class const GlassSegmentedStyle({
   /// so it keeps its size at every text size and the theme's text styles
   /// leave it.
   ///
+  /// Its color does nothing: [foregroundColor] colors the label.
+  ///
   /// Measured on the iOS 27.2 simulator (segmented control passport,
   /// "Recheck").
   final WidgetStateProperty<TextStyle?>? textStyle,
@@ -112,21 +117,25 @@ class const GlassSegmentedStyle({
 
   /// The control's geometry: its height, the lens's inset and a segment's
   /// padding; null leaves it to the theme, then iOS's
-  /// ([GlassSegmentedMetrics.ios]).
+  /// ([GlassSegmentedControlMetrics.ios]).
   ///
   /// The lens rests by it and lifts over its segment by iOS's points, and a
   /// [builder] lays out by it too. The labels keep [textStyle]'s size.
   ///
   /// Fidelity. Only iOS's metrics are measured; others move by the same
-  /// laws ([GlassSegmentedMetrics]).
-  final GlassSegmentedMetrics? metrics,
+  /// laws ([GlassSegmentedControlMetrics]).
+  final GlassSegmentedControlMetrics? metrics,
 
   /// Builds the control's look in place of the default one; the control then
   /// ignores [backgroundColor] and [thumbColor].
   ///
+  /// It may keep the default one's [GlassSelectorBody] and
+  /// [GlassSelectorLens].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSelectorBuilder? builder,
-}) extends GlassStyle<GlassSegmentedStyle> with _$GlassSegmentedStyle {
+}) extends GlassStyle<GlassSegmentedControlStyle>
+    with _$GlassSegmentedControlStyle {
   /// Creates a style.
   this;
 }
@@ -138,7 +147,7 @@ class const GlassSegmentedStyle({
 /// `.pickerStyle(.segmented)`. Flutter: `CupertinoSlidingSegmentedControl`.
 ///
 /// Pass one [GlassSegment] per choice, each with its value and label, and
-/// the selected value as [groupValue] (null selects none); set it again in
+/// the selected value as [value] (null selects none); set it again in
 /// [onChanged], or the control returns to it. With [onChanged] and
 /// [onReselected] both null the control is disabled; a single
 /// [GlassSegment] turns off through its `enabled`. Segments share the
@@ -152,7 +161,7 @@ class const GlassSegmentedStyle({
 ///     GlassSegment(value: 'day', label: Text('Day')),
 ///     GlassSegment(value: 'week', label: Text('Week')),
 ///   ],
-///   groupValue: range,
+///   value: range,
 ///   onChanged: (value) => setState(() => range = value),
 /// )
 /// ```
@@ -186,15 +195,15 @@ class const GlassSegmentedStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassSelector], the core it is built on.
-///  * [GlassSegmentedStyle], its look.
+///  * [RawGlassSelector], the core it is built on, in `raw.dart`.
+///  * [GlassSegmentedControlStyle], its look.
 ///  * `GlassTabBar`, the selector of an app's tabs.
 ///  * `CupertinoSlidingSegmentedControl`, Flutter's iOS control.
 class GlassSegmentedControl<T> extends StatelessWidget {
-  /// Creates a segmented control showing [groupValue] selected.
+  /// Creates a segmented control showing [value] selected.
   const GlassSegmentedControl({
     required this.segments,
-    required this.groupValue,
+    required this.value,
     required this.onChanged,
     this.onReselected,
     this.proportionalWidth = false,
@@ -224,7 +233,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     super.key,
-  }) : groupValue = null,
+  }) : value = null,
        onReselected = null,
        _momentary = true;
 
@@ -235,16 +244,16 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   /// The value of the selected segment, or null for none
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
-  final T? groupValue;
+  final T? value;
 
   /// Called with the value of the segment the user selects; with [onReselected]
   /// null too, the control is disabled.
   ///
-  /// A control whose [groupValue] does not follow returns to it.
+  /// A control whose [value] does not follow returns to it.
   final ValueChanged<T>? onChanged;
 
   /// Called with the selected segment's value when the user selects it
-  /// again: to deselect it, set [groupValue] to null.
+  /// again: to deselect it, set [value] to null.
   final ValueChanged<T>? onReselected;
 
   /// Whether segments are as wide as their labels rather than equal (UIKit
@@ -252,7 +261,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   final bool proportionalWidth;
 
   /// The look, over the theme's and the control's defaults.
-  final GlassSegmentedStyle? style;
+  final GlassSegmentedControlStyle? style;
 
   /// Where the control writes its states, or null for its own.
   final WidgetStatesController? statesController;
@@ -283,7 +292,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-control passport,
   /// "Spec").
-  static const defaultDisabledForegroundColor =
+  static const _defaultDisabledForegroundColor =
       GlassDynamicColor.withBrightnessAndContrast(
         color: Color(0x73868686),
         darkColor: Color(0x598C8C8C),
@@ -295,7 +304,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-control passport,
   /// "Spec").
-  static const defaultTextStyle = TextStyle(
+  static const _defaultTextStyle = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w400,
   );
@@ -305,14 +314,14 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (segmented-control passport,
   /// "Spec").
-  static const defaultSelectedTextStyle = TextStyle(
+  static const _defaultSelectedTextStyle = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,
   );
 
   /// A style from plain colors, text styles and metrics; a null value
   /// leaves the field to the theme, then the default.
-  static GlassSegmentedStyle styleFrom({
+  static GlassSegmentedControlStyle styleFrom({
     Color? backgroundColor,
     Color? thumbColor,
     Color? foregroundColor,
@@ -320,9 +329,9 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     TextStyle? selectedTextStyle,
     Color? focusColor,
     Color? hoverColor,
-    GlassSegmentedMetrics? metrics,
+    GlassSegmentedControlMetrics? metrics,
     GlassSelectorBuilder? builder,
-  }) => GlassSegmentedStyle(
+  }) => GlassSegmentedControlStyle(
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
     thumbColor: GlassStyle.allOrNull(thumbColor),
     foregroundColor: GlassStyle.allOrNull(foregroundColor),
@@ -338,38 +347,61 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     builder: builder,
   );
 
-  GlassSegmentedStyle _defaults(BuildContext context) => GlassSegmentedStyle(
-    backgroundColor: const WidgetStatePropertyAll(
-      GlassColors.tertiarySystemFill,
-    ),
-    thumbColor: const WidgetStatePropertyAll(defaultThumbColor),
-    foregroundColor: WidgetStateMapper<Color?>({
-      WidgetState.disabled: defaultDisabledForegroundColor,
-      WidgetState.any: GlassTheme.colorsOf(context).label,
-    }),
-    textStyle: const WidgetStateMapper<TextStyle?>({
-      WidgetState.selected: defaultSelectedTextStyle,
-      WidgetState.any: defaultTextStyle,
-    }),
-    metrics: GlassSegmentedMetrics.ios,
-  );
+  GlassSegmentedControlStyle _defaults(BuildContext context) =>
+      GlassSegmentedControlStyle(
+        backgroundColor: const WidgetStatePropertyAll(
+          GlassColors.tertiarySystemFill,
+        ),
+        thumbColor: const WidgetStatePropertyAll(defaultThumbColor),
+        foregroundColor: WidgetStateMapper<Color?>({
+          WidgetState.disabled: _defaultDisabledForegroundColor,
+          WidgetState.any: GlassTheme.colorsOf(context).label,
+        }),
+        textStyle: const WidgetStateMapper<TextStyle?>({
+          WidgetState.selected: _defaultSelectedTextStyle,
+          WidgetState.any: _defaultTextStyle,
+        }),
+        metrics: GlassSegmentedControlMetrics.ios,
+      );
 
   int? get _selectedIndex {
     for (var i = 0; i < segments.length; i++) {
-      if (segments[i].value == groupValue) return i;
+      if (segments[i].value == value) return i;
     }
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      debugCheckDistinct(
+        segments.map((segment) => segment.value),
+        owner: 'GlassSegmentedControl',
+        whose: 'segments',
+        called: 'value',
+        because:
+            'A segment stands for its value, which says whether it is '
+            'selected and what onChanged is told.',
+      ),
+      'the values of the segments differ',
+    );
+    if (value case final value?) {
+      debugTellNoneHas(
+        context,
+        value,
+        values: segments.map((segment) => segment.value),
+        control: 'GlassSegmentedControl<$T>',
+        whose: 'segments',
+        shown: 'lens',
+      );
+    }
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;
     return RawGlassSelector(
       itemCount: segments.length,
       itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
-      selectedIndex: groupValue == null ? null : _selectedIndex,
+      selectedIndex: value == null ? null : _selectedIndex,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
@@ -424,13 +456,59 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassSegment<T>>('segments', segments))
+      ..add(
+        DiagnosticsProperty<T>('value', value, defaultValue: null),
+      )
+      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChanged', onChanged))
+      ..add(
+        ObjectFlagProperty<ValueChanged<T>>.has('onReselected', onReselected),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'proportionalWidth',
+          proportionalWidth,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSegmentedControlStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 /// A segment's label in its style, as wide as the wider of its regular and
 /// selected looks.
 class const _SegmentLabel({
   required final GlassSegment<Object?> segment,
-  required final GlassSegmentedStyle look,
+  required final GlassSegmentedControlStyle look,
   required final Set<WidgetState> states,
 }) extends StatelessWidget {
   Widget _styled(
@@ -470,7 +548,7 @@ class const _SegmentLabel({
     final other = selected
         ? states.difference({WidgetState.selected})
         : {...states, WidgetState.selected};
-    final scale = GlassTextScale.fixed(context, followsBoldText: false);
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final label = scale.apply(
       _WiderOf(
         shown: _styled(context, scale, states),
@@ -483,11 +561,16 @@ class const _SegmentLabel({
       hoverColor: look.hoverColor,
       inside: true,
       wash: true,
-      child: SizedBox.expand(
-        child: Center(
-          child: label,
-        ),
-      ),
+      // Text is not cut to the control: a script with tall lines keeps its
+      // middle on the control's. An image or a box takes the control's height.
+      child: segment.label is Text
+          ? OverflowBox(
+              minWidth: 0,
+              minHeight: 0,
+              maxHeight: double.infinity,
+              child: label,
+            )
+          : SizedBox.expand(child: Center(child: label)),
     );
   }
 }

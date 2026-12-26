@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
-    show MotionClockInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
@@ -27,7 +26,6 @@ final class PresentationSession({
   VoidCallback? _lease;
   bool _isDismissing = false;
   bool _disposed = false;
-  Object? _result;
   ScrollPosition? _scrollable;
   ScrollPosition? _followed;
   MotionSelection<bool>? _modality;
@@ -51,7 +49,7 @@ final class PresentationSession({
   ValueListenable<bool> get modal => _modal;
 
   /// The result the presentation completes with.
-  Object? get result => _result;
+  Object? result;
 
   /// How focus traversal behaves at the content's edges: Tab stays inside
   /// while the presentation is modal, as in a dialog; [otherwise] while it
@@ -73,6 +71,8 @@ final class PresentationSession({
     );
     motion.traits = environment.traits;
     final source = presentation.source;
+    source?.debugTellHolders();
+    source?.givePull(environment.time, motion);
     final lease = motion.hidesSource ? source?.lease() : null;
     if (source != null && motion is Sourced) {
       (motion as Sourced).sourceMoved(environment.time, source.geometry);
@@ -80,7 +80,7 @@ final class PresentationSession({
     motion.open(environment.time);
     _motion = motion;
     _lease = lease;
-    _result = null;
+    result = null;
     _setDismissing(false);
     final modality = _modality = presentation.changesModality
         ? motion.select(presentation.modalOf)
@@ -91,11 +91,11 @@ final class PresentationSession({
   }
 
   /// Whether the policy lets [trigger] through; a refusal calls the
-  /// presentation's `onVeto`.
+  /// presentation's `onDismissAttempt`.
   bool admits(DismissTrigger trigger) {
     final presentation = _presentation();
     if (presentation.dismiss.allows(trigger)) return true;
-    presentation.onVeto?.call(trigger);
+    tellApp(() => presentation.onDismissAttempt?.call(trigger));
     return false;
   }
 
@@ -110,14 +110,23 @@ final class PresentationSession({
   /// result to the navigator before its leave may start.
   void markDismissing(Object? result) {
     _setDismissing(true);
-    _result = result;
+    this.result = result;
   }
 
   /// Starts the motion's leave at its clock's time; false when there is
   /// nothing to close, which ends the presentation at once.
+  ///
+  /// A source the motion no longer hides shows from here on
+  /// ([Presented.hidesSource]).
   bool startLeave() {
     final motion = _motion;
-    return motion != null && motion.leave(motion.clock.now);
+    if (motion == null) return false;
+    final leaves = motion.leave(motion.clock.now);
+    if (!motion.hidesSource) {
+      _lease?.call();
+      _lease = null;
+    }
+    return leaves;
   }
 
   /// [markDismissing] with [result], then [startLeave].
@@ -132,7 +141,7 @@ final class PresentationSession({
     final motion = _motion;
     if (motion == null) return;
     _setDismissing(false);
-    _result = null;
+    result = null;
     motion.open(motion.clock.now);
   }
 
@@ -182,12 +191,12 @@ final class PresentationSession({
     }
   }
 
-  // A change reported while the frame builds, lays out or paints applies
-  // in the clock's coming publish phase, before the next frame builds.
+  // A change reported while the frame builds, lays out or paints applies as
+  // the frame ends, before the next one builds.
   void _modalityChanged() {
     final modality = _modality;
     if (modality == null || modality.value == _modal.value) return;
-    modality.clock.runOutsideBuild(() {
+    tellApp(() {
       if (!_disposed && _modality != null) _modal.value = _modality!.value;
     });
   }
@@ -201,11 +210,6 @@ final class PresentationSession({
       if (!_disposed) _dismissing.value = _isDismissing;
     }
 
-    final motion = _motion;
-    if (motion == null) {
-      apply();
-    } else {
-      motion.clock.runOutsideBuild(apply);
-    }
+    _motion == null ? apply() : tellApp(apply);
   }
 }

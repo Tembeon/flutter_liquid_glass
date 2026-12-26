@@ -94,6 +94,111 @@ void main() {
     expect(left(), 0);
   });
 
+  testWidgets('the raised child is drawn above the others, where it was, '
+      'until another one is', (tester) async {
+    Widget layout(String? raised) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        raised: raised == null ? null : ValueKey(raised),
+        layoutBuilder: (context, children) => Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(children: children),
+        ),
+        children: [
+          for (final id in const ['a', 'b', 'c']) _row(id),
+        ],
+      ),
+    );
+    List<String> drawn() {
+      final layers = <Layer>[];
+      void visit(Layer layer) {
+        layers.add(layer);
+        if (layer is! ContainerLayer) return;
+        for (
+          var child = layer.firstChild;
+          child != null;
+          child = child.nextSibling
+        ) {
+          visit(child);
+        }
+      }
+
+      visit(tester.binding.renderViews.single.debugLayer!);
+      Layer of(String id) {
+        RenderObject? box = tester.renderObject(find.byKey(ValueKey(id)));
+        while (box is! LayoutProbeBox) {
+          box = box!.parent;
+        }
+        return box.debugLayer!;
+      }
+
+      return ['a', 'b', 'c']
+        ..sort((a, b) => layers.indexOf(of(a)) - layers.indexOf(of(b)));
+    }
+
+    await tester.pumpWidget(layout(null));
+    expect(drawn(), ['a', 'b', 'c']);
+    final at = tester.getTopLeft(find.byKey(const ValueKey('a')));
+    await tester.pumpWidget(layout('a'));
+    expect(drawn(), ['b', 'c', 'a']);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('a'))), at);
+    await tester.pumpWidget(layout('b'));
+    expect(drawn(), ['a', 'c', 'b']);
+    await tester.pumpWidget(layout(null));
+    expect(drawn(), ['a', 'b', 'c']);
+  });
+
+  testWidgets('the raised child takes the touches where it covers the others, '
+      'and what the layout wraps them in hears them', (tester) async {
+    final heard = <String>[];
+    Widget card(String id, double top) => Positioned(
+      key: ValueKey(id),
+      top: top,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => heard.add(id),
+        child: const SizedBox.square(dimension: 50),
+      ),
+    );
+    Widget layout(String? raised) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        raised: raised == null ? null : ValueKey(raised),
+        layoutBuilder: (context, children) => Listener(
+          onPointerDown: (_) => heard.add('down'),
+          child: Stack(children: children),
+        ),
+        children: [card('a', 0), card('b', 20)],
+      ),
+    );
+    await tester.pumpWidget(layout(null));
+    await tester.tapAt(const Offset(10, 35));
+    expect(heard, ['down', 'b']);
+    heard.clear();
+    await tester.pumpWidget(layout('a'));
+    await tester.tapAt(const Offset(10, 35));
+    expect(heard, ['down', 'a']);
+    heard.clear();
+    await tester.tapAt(const Offset(10, 60));
+    expect(heard, ['down', 'b']);
+  });
+
+  testWidgets('it says that a raised key of another type raises nothing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MotionLayout(
+          raised: const ValueKey<String?>('a'),
+          layoutBuilder: (context, children) => Column(children: children),
+          children: [_row('a')],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isFlutterError);
+  });
+
   testWidgets('a removal under withSpring starts where the rows were drawn '
       'and slides without building', (tester) async {
     await tester.pumpWidget(
@@ -346,15 +451,34 @@ void main() {
     final rows = tester.state<_LabeledRowsState>(find.byType(_LabeledRows));
     withSpring(_spring, () => rows.change(['b', 'a']));
     await tester.pumpAndSettle();
-    // The root semantics node is in physical pixels.
-    SemanticsNode? node = tester.getSemantics(find.bySemanticsLabel('a'));
-    var rect = node.rect;
-    while (node != null) {
-      final transform = node.transform;
-      if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
-      node = node.parent;
-    }
-    expect(rect.top / tester.view.devicePixelRatio, 20);
+    expect(_readAt(tester, 'a').top, 20);
+    semantics.dispose();
+  });
+
+  testWidgets('accessibility reads a child that came in where it rests, '
+      'though its presence settles after its place', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: _LabeledRows(
+            ids: ['a'],
+            planner: LayoutPlanner.flip(
+              insert: MotionPose(offset: Offset(0, -10), opacity: 0),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rows = tester.state<_LabeledRowsState>(find.byType(_LabeledRows));
+    withSpring(
+      const Spring.response(0.4, dampingRatio: 0.85),
+      () => rows.change(['a', 'b']),
+    );
+    await tester.pumpAndSettle();
+    expect(_readAt(tester, 'b').top, 20);
     semantics.dispose();
   });
 
@@ -598,6 +722,47 @@ void main() {
     expect(_top(tester, 'c'), 20);
     expect(adopted!.value.rect.top, inExclusiveRange(20, 40));
     expect(_top(tester, 'd'), inExclusiveRange(40, 60));
+  });
+
+  testWidgets('a leaving child takes no focus', (tester) async {
+    final nodes = [FocusNode(), FocusNode(), FocusNode()];
+    final ids = ValueNotifier([0, 1, 2]);
+    addTearDown(() {
+      ids.dispose();
+      for (final node in nodes) {
+        node.dispose();
+      }
+    });
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: FocusTraversalGroup(
+          child: ValueListenableBuilder(
+            valueListenable: ids,
+            builder: (context, shown, _) => MotionLayout(
+              layoutBuilder: (context, children) => Column(children: children),
+              children: [
+                for (final id in shown)
+                  Focus(
+                    key: ValueKey(id),
+                    focusNode: nodes[id],
+                    child: const SizedBox.square(dimension: 20),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    nodes[0].requestFocus();
+    await tester.pump();
+    withSpring(_spring, () => ids.value = [0, 2]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(nodes[1].context, isNotNull, reason: 'it is still leaving');
+    nodes[0].nextFocus();
+    await tester.pump();
+    expect(nodes[2].hasPrimaryFocus, isTrue);
   });
 
   testWidgets('a child reads leavingOf from the build that lets it go until '
@@ -903,12 +1068,109 @@ void main() {
     expect(debugDrawnClocks(probeOf('a')), [same(clock)]);
     expect(debugDrawnClocks(probeOf('b')), isEmpty);
   });
+
+  testWidgets('a child on its way out of a layout given another width keeps to '
+      'the side it stood at, and comes back there', (tester) async {
+    late StateSetter set;
+    var ids = ['fills', 'start', 'end', 'stays'];
+    var width = 300.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: MotionLayout(
+                  layoutBuilder: (context, children) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                  children: [
+                    for (final id in ids)
+                      SizedBox(
+                        key: ValueKey(id),
+                        height: 20,
+                        width: double.infinity,
+                        child: Align(
+                          alignment: id == 'end'
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: SizedBox(
+                            key: ValueKey('$id body'),
+                            width: id == 'fills' ? double.infinity : 40,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    Rect body(String id) => tester.getRect(find.byKey(ValueKey('$id body')));
+
+    withSpring(_spring, () => set(() => ids = ['stays']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    set(() => width = 120);
+    await tester.pump();
+    void inPlace(String reason) {
+      expect(
+        (body('fills').left, body('fills').right),
+        (0, 120),
+        reason: reason,
+      );
+      expect(body('start').left, 0, reason: reason);
+      expect(body('end').right, 120, reason: reason);
+    }
+
+    inPlace('leaving');
+    withSpring(
+      _spring,
+      () => set(() => ids = ['fills', 'start', 'end', 'stays']),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      inPlace('back, frame $i');
+    }
+    await tester.pumpAndSettle();
+    inPlace('at rest');
+
+    set(() => width = 300);
+    await tester.pump();
+    withSpring(_spring, () => set(() => ids = ['stays']));
+    set(() => width = 120);
+    await tester.pump();
+    inPlace('gone in the frame of the change');
+  });
 }
 
-class const _LabeledRows({required final List<String> ids})
-    extends StatefulWidget {
+class const _LabeledRows({
+  required final List<String> ids,
+  final LayoutPlanner? planner,
+}) extends StatefulWidget {
   @override
   State<_LabeledRows> createState() => _LabeledRowsState();
+}
+
+/// Where accessibility reads the node labelled [label], in logical pixels.
+Rect _readAt(WidgetTester tester, String label) {
+  // The root semantics node is in physical pixels.
+  SemanticsNode? node = tester.getSemantics(find.bySemanticsLabel(label));
+  var rect = node.rect;
+  while (node != null) {
+    final transform = node.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+    node = node.parent;
+  }
+  final ratio = tester.view.devicePixelRatio;
+  return Rect.fromPoints(rect.topLeft / ratio, rect.bottomRight / ratio);
 }
 
 class _LabeledRowsState() extends State<_LabeledRows> {
@@ -918,6 +1180,7 @@ class _LabeledRowsState() extends State<_LabeledRows> {
 
   @override
   Widget build(BuildContext context) => MotionLayout(
+    planner: widget.planner,
     layoutBuilder: (context, children) => Column(
       mainAxisSize: MainAxisSize.min,
       children: children,
@@ -934,7 +1197,7 @@ class _LabeledRowsState() extends State<_LabeledRows> {
   );
 }
 
-class const _Snapping() extends LayoutPlanner {
+final class const _Snapping() extends LayoutPlanner {
   @override
   MotionAnimation? get animation => const Spring.response(0.3);
 

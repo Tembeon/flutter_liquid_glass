@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -25,6 +24,7 @@ class _GuestsState() extends State<Guests> {
     planner: _arrivals,
     layoutBuilder: (context, guests) => Wrap(
       alignment: WrapAlignment.center,
+      runAlignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: guests,
@@ -51,7 +51,7 @@ class _GuestsState() extends State<Guests> {
     mainAxisSize: MainAxisSize.min,
     spacing: 20,
     children: [
-      SizedBox(width: 320, height: 104, child: Center(child: _row())),
+      SizedBox(width: 320, height: 104, child: _row()),
       GlassButton(onPressed: _invite, child: const Text('Invite')),
     ],
   );
@@ -62,7 +62,7 @@ class const _Badge(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 48,
-    padding: const EdgeInsets.only(left: 6, right: 16),
+    padding: const EdgeInsetsDirectional.only(start: 6, end: 16),
     decoration: ShapeDecoration(
       shape: const StadiumBorder(),
       color: GlassDynamicColor.resolve(

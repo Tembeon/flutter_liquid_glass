@@ -13,6 +13,8 @@ void main() {
     debugWarmUpDraws = null;
     await tester.runAsync(precacheLiquidGlass);
     expect(debugWarmUpDraws, isNull, reason: 'warm-up is opt-in');
+    // Where another test has warmed up already, from the start.
+    FullGlass.warmAgain();
     await tester.runAsync(() => precacheLiquidGlass(warmUp: true));
     expect(
       debugWarmUpDraws?.programs,

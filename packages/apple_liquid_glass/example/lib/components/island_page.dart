@@ -102,7 +102,11 @@ class _IslandPageState() extends State<IslandPage> {
     ),
   );
 
-  Widget _glyph(IconData icon) => Icon(icon, color: _white, size: 22);
+  Widget _glyph(IconData icon) => Icon(
+    icon,
+    color: inkOn(context, const Glass.regular()),
+    size: 22,
+  );
 
   Widget _container(Widget child) => GlassContainer(
     spacing: _spacing.roundToDouble(),
@@ -183,14 +187,6 @@ class _IslandPageState() extends State<IslandPage> {
           ),
         ],
       ),
-      const SizedBox(height: 10),
-      const SizedBox(
-        width: 296,
-        child: PhotoText(
-          'A new island grows out of the nearest one',
-          size: 13,
-        ),
-      ),
     ],
   );
 
@@ -212,7 +208,7 @@ class _IslandPageState() extends State<IslandPage> {
                   #like,
                   key: const ValueKey(#liked),
                   size: const Size(120, 48),
-                  child: const PhotoText('Liked'),
+                  child: const PhotoText('Liked', glass: Glass.regular()),
                 ),
               )
             else
@@ -295,7 +291,7 @@ class _IslandPageState() extends State<IslandPage> {
                 ? _island(
                     #wide,
                     size: const Size(128, 56),
-                    child: const PhotoText('New'),
+                    child: const PhotoText('New', glass: Glass.regular()),
                   )
                 : null,
           ),
@@ -303,7 +299,7 @@ class _IslandPageState() extends State<IslandPage> {
           _island(
             #big,
             size: const Size(76, 56),
-            child: const PhotoText('Big'),
+            child: const PhotoText('Big', glass: Glass.regular()),
           ),
         ],
       ),
@@ -395,7 +391,7 @@ class _IslandPageState() extends State<IslandPage> {
       GlassListRow(
         child: GlassSegmentedControl<_Tint>(
           semanticLabel: 'Color of the tint',
-          groupValue: _tint,
+          value: _tint,
           segments: [
             for (final tint in _Tint.values)
               GlassSegment(value: tint, label: Text(tint.title)),
@@ -416,7 +412,11 @@ class _IslandPageState() extends State<IslandPage> {
       id,
       size: const Size(64, 44),
       glass: clear ? const Glass.clear() : const Glass.regular(),
-      child: PhotoText(clear ? 'Clear' : 'Regular', size: 13),
+      child: PhotoText(
+        clear ? 'Clear' : 'Regular',
+        size: 13,
+        glass: clear ? const Glass.clear() : const Glass.regular(),
+      ),
     );
     Widget place(Widget? island) =>
         SizedBox(width: 64, height: 44, child: island);

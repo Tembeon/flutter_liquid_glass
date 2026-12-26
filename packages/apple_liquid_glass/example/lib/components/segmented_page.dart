@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/stage.dart';
 import 'package:apple_liquid_glass_example/looks/day_track.dart';
@@ -25,8 +26,8 @@ enum _Level(@override final String title, @override final String note)
   ),
   parts(
     'Parts',
-    'GlassSegmentedStyle.builder: the stock GlassSelectorLens kept, over a '
-        'sky that turns with it. Drag the lens through the day.',
+    'GlassSegmentedControlStyle.builder: the stock GlassSelectorLens kept, '
+        'over a sky that turns with it. Drag the lens through the day.',
   ),
   raw(
     'Raw',
@@ -35,7 +36,7 @@ enum _Level(@override final String title, @override final String note)
   ),
   size(
     'Size',
-    'GlassSegmentedMetrics half again as high, with larger labels.',
+    'GlassSegmentedControlMetrics half again as high, with larger labels.',
   ),
 }
 
@@ -89,21 +90,22 @@ class _SegmentedPageState() extends State<SegmentedPage> {
   ValueChanged<int>? get _onChanged =>
       _enabled ? (picked) => setState(() => _picked = picked) : null;
 
-  Widget _control(GlassSegmentedStyle? style) => GlassSegmentedControl<int>(
-    segments: [
-      for (var i = 0; i < _count; i++)
-        GlassSegment(
-          value: i,
-          label: _usesIcons ? Icon(_icons[i]) : Text(_names[i]),
-          semanticLabel: _names[i],
-        ),
-    ],
-    groupValue: _picked.clamp(0, _count - 1),
-    proportionalWidth: _proportional,
-    semanticLabel: 'Time of day',
-    style: style,
-    onChanged: _onChanged,
-  );
+  Widget _control(GlassSegmentedControlStyle? style) =>
+      GlassSegmentedControl<int>(
+        segments: [
+          for (var i = 0; i < _count; i++)
+            GlassSegment(
+              value: i,
+              label: _usesIcons ? Icon(_icons[i]) : Text(_names[i]),
+              semanticLabel: _names[i],
+            ),
+        ],
+        value: _picked.clamp(0, _count - 1),
+        proportionalWidth: _proportional,
+        semanticLabel: 'Time of day',
+        style: style,
+        onChanged: _onChanged,
+      );
 
   static GlassSelectorBuilder _parts({
     required Widget Function(GlassSelectorDetails details) body,
@@ -138,7 +140,7 @@ class _SegmentedPageState() extends State<SegmentedPage> {
     );
     return switch (level) {
       _Level.ios => _control(
-        xray ? GlassSegmentedStyle(builder: stock) : null,
+        xray ? GlassSegmentedControlStyle(builder: stock) : null,
       ),
       _Level.style => _control(
         GlassSegmentedControl.styleFrom(
@@ -180,7 +182,7 @@ class _SegmentedPageState() extends State<SegmentedPage> {
       ),
       _Level.size => _control(
         GlassSegmentedControl.styleFrom(
-          metrics: const GlassSegmentedMetrics(
+          metrics: const GlassSegmentedControlMetrics(
             height: 48,
             inset: 3,
             padding: 14,
@@ -314,7 +316,7 @@ class _SegmentedPageState() extends State<SegmentedPage> {
                     for (final room in _rooms)
                       GlassSegment(value: room, label: Text(room)),
                   ],
-                  groupValue: _room,
+                  value: _room,
                   onChanged: (room) => setState(() => _room = room),
                 ),
               ),
@@ -376,7 +378,7 @@ class const _PreviewSegments({
         GlassSegment(value: 0, label: Text('Day')),
         GlassSegment(value: 1, label: Text('Night')),
       ],
-      groupValue: picked,
+      value: picked,
       onChanged: onChanged,
       style: switch (level) {
         _Level.ios || _Level.raw => null,
@@ -409,7 +411,7 @@ class const _PreviewSegments({
           ),
         ),
         _Level.size => GlassSegmentedControl.styleFrom(
-          metrics: const GlassSegmentedMetrics(
+          metrics: const GlassSegmentedControlMetrics(
             height: 44,
             inset: 3,
             padding: 8,

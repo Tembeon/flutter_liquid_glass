@@ -1,0 +1,53 @@
+---
+title: Shelf
+description: Thousands of prints in two columns or three. Two fingers take the grid from the one to the other, and a filter slides what is left together.
+---
+
+import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
+
+<Demo
+  id="blocks/shelf"
+  alt="A grid of photo prints in two columns. Two fingers close and the prints shrink and slide into three columns under them. A tap on the tag fades the dear prints out and the others close up, a second tap brings them back, and two fingers open the grid to two columns again."
+/>
+
+`Print` and `PrintCell` are the parts to replace. `PinchGrid` takes any items with a good `==`.
+
+## How it is built
+
+### Only what is in view
+
+A `MotionLayout` builds all its children, so `PinchGrid` gives it the cells in view and no others:
+
+<Source path="website/demos/lib/demos/blocks/shelf.dart" region="grid" title="The grid" />
+
+- A `SliverLayoutBuilder` says how far the list is scrolled, and from that follow the first and the last cell.
+- The `SizedBox` as tall as all the rows stands **inside** `layoutBuilder`. Around the `MotionLayout` it would be a
+  new room with every filter, and the cells that leave [would jump along with it](/motion/layout/#what-it-doesnt-do).
+- A `MotionItemSize` gives a cell every size on its way.
+
+A tap in the bar changes the items or the columns inside `withSpring`, and that is all it does. Tap again halfway and
+the cells turn around.
+
+### The fingers hold the cells
+
+<Source path="website/demos/lib/demos/blocks/shelf.dart" region="pinch" title="The pinch" />
+
+While fingers pinch, the layout stays at two columns. `LayoutMotion.holdItem` draws each cell between the place it has
+and the one it would have in three. The cell between the fingers stays where it is: in the middle of thousands its row
+is hundreds of points from where it was, so the scroll goes along with it as the columns change. `releaseItem` then
+lets the cells spring to their places.
+
+## Accessibility
+
+Not everybody can pinch. The button in the bar does the same, for one finger, a key and a screen reader. Under Reduce
+Motion cells come and go by their opacity.
+
+## Take it further
+
+- Open a print out of its cell: put a [`GlassZoomSource`](/widgets/page-route/#zoom-out-of-a-card) in it, one
+  `MotionSource` a print.
+- Filter by [chips](/gallery/filter-chips/) or by a [price range](/gallery/price-range/).
+
+The parts of this page: [layouts that animate](/motion/layout/), [pinch and turn](/motion/gestures/#pinch-and-turn)
+and [bar items](/widgets/bar-items/).

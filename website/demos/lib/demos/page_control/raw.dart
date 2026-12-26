@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -25,7 +25,7 @@ class _MoonWeekState() extends State<MoonWeek> {
 
 class _Moons(final MotionSelection<GlassPageControlPose> pose)
     extends CustomPainter {
-  this : super(repaint: pose);
+  this : super(repaint: pose.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

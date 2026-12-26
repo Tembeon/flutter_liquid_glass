@@ -1,6 +1,9 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart'
     show LayoutMotionHosting;
+import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
+    show restOf;
+import 'package:apple_liquid_glass/src/motion/widgets/carrier.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
@@ -232,24 +235,33 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
   }
 
   /// Hands [rects] to `LayoutMotion.layout` with the frame's layout
-  /// animation and, when that changed the items, tells [onLayout] and the
-  /// probes of [host]; [arrived] as `LayoutMotion.layout` takes it.
+  /// animation and, when that changed the items, tells the probes of
+  /// [host] and [onLayout]; [arrived] and [still] as `LayoutMotion.layout`
+  /// takes them.
   void place(
     LayoutProbeHost host,
     Map<Object, Rect> rects, {
     Set<Object>? arrived,
+    Set<Object> still = const {},
   }) {
     final change = motion.layout(
       motion.clock.now,
       rects,
       animation: _animation,
       arrived: arrived,
+      still: still,
       delay: _muted ? 0 : MotionTransaction.layoutWait(motion.clock),
     );
+    host.paintMoved();
     if (change == null) return;
-    onLayout?.call(change);
+    // Before the app hears it: an app that throws leaves this frame's children
+    // where they start from.
     host.markProbesChanged();
+    onLayout?.call(change);
   }
+
+  /// Whether a change laid out in this frame moves.
+  bool get moves => motion.moves(_animation);
 
   /// Follows a change of the given motion from [previous].
   void motionUpdated(LayoutMotion? previous) {
@@ -281,9 +293,9 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
     final hears = ghosts.isNotEmpty;
     if (hears == _hearsGhosts) return;
     _hearsGhosts = hears;
-    _follow.hear([
-      if (hears) (motion.select((m) => ghosts.where(m.contains).length), _left),
-    ]);
+    // Each item that goes, not how many are left: one that leaves as another
+    // goes keeps their number.
+    _follow.hear([if (hears) (motion.select((m) => m.dropped), _left)]);
   }
 
   void _left() {
@@ -307,6 +319,14 @@ mixin LayoutProbeHost on MotionResolveHost {
   void markProbesChanged() {
     for (final probe in probes) {
       probe.markNeedsCompositedLayerUpdate();
+    }
+  }
+
+  /// Marks what draws its item itself for paint where the frame's layout has
+  /// put the item elsewhere.
+  void paintMoved() {
+    for (final probe in probes) {
+      probe._paintMoved();
     }
   }
 }
@@ -371,7 +391,7 @@ abstract class LayoutProbeBox(
 
   /// Whether the item left and is drawn leaving.
   required var bool ghost,
-}) extends RenderProxyBox with RenderMotionDrawnMixin {
+}) extends RenderProxyBox with RenderMotionDrawnMixin implements MotionCarrier {
   /// Draws the item [entry] of [motion].
   this;
 
@@ -433,11 +453,13 @@ abstract class LayoutProbeBox(
   void _follow() {
     if (!attached) return;
     _entry.item.addRenderListener(_itemChanged);
+    restOf(_entry.item)?.addRenderListener(_cameToRest);
     _entry.probe = this;
   }
 
   void _unfollow() {
     _entry.item.removeRenderListener(_itemChanged);
+    restOf(_entry.item)?.removeRenderListener(_cameToRest);
     if (identical(_entry.probe, this)) _entry.probe = null;
   }
 
@@ -445,11 +467,37 @@ abstract class LayoutProbeBox(
     if (_drawsItem || !moving) drawnChanged();
   }
 
+  // Where the layout had the item as its content was last painted.
+  Rect? _paintedAt;
+
+  // A descendant that draws the item draws it from where the layout put it,
+  // and that has changed after the frame's layout. A painter hears its
+  // `repaint` a frame later, and until then what it drew would stand at the
+  // new place already, before it sets out from the old one.
+  void _paintMoved() {
+    if (_drawsItem || motion.hostLaidOut(id) == _paintedAt) return;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _paintedAt = motion.hostLaidOut(id);
+    super.paint(context, offset);
+  }
+
+  // An item may reach the last place it is drawn at before it rests, as one
+  // whose presence settles past 1 does.
+  void _cameToRest() => markNeedsSemanticsUpdate();
+
   @override
   bool get isRepaintBoundary => true;
 
   @override
   bool get moving => !motion.itemRests(id);
+
+  // [drawnTransform] puts it where the item is.
+  @override
+  Offset get carriedCenter => laidOutSize.center(Offset.zero);
 
   /// The move, scale and turn the item's motion gives the child, or null
   /// at identity or while a descendant draws the item.

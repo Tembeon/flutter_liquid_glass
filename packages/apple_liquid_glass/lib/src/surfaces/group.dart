@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// How the surfaces of a [GlassGroup] fuse.
@@ -64,6 +65,18 @@ class const GlassGroup({
 
   @override
   State<GlassGroup> createState() => _GlassGroupState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassMerge>(
+        'merge',
+        merge,
+        defaultValue: const GlassMerge.none(),
+      ),
+    );
+  }
 }
 
 class _GlassGroupState() extends State<GlassGroup> {

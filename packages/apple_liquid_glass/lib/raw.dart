@@ -16,9 +16,10 @@
 /// to a presentation that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
-/// of their own. A core runs the measured motion of its control and takes
-/// its input, focus, keys and semantics; it gives its builder where each
-/// part of the control is and the control's states, and the builder
+/// of their own. The main import, `apple_liquid_glass.dart`, leaves it out:
+/// import it beside that one. A core runs the measured motion of its control
+/// and takes its input, focus, keys and semantics; it gives its builder where
+/// each part of the control is and the control's states, and the builder
 /// draws.
 ///
 /// It promises that a frame of motion does not rebuild the builder: a
@@ -51,7 +52,13 @@ export 'src/raw/date_picker_values.dart'
         GlassDatePickerWeekdayDetails;
 export 'src/raw/keyboard_guide.dart' show GlassKeyboardGuide, MotionClock;
 export 'src/raw/list.dart'
-    show LayoutPlanner, RawGlassList, RawGlassReorderHandle;
+    show
+        GlassListDrag,
+        LayoutPlanner,
+        MotionDragOperation,
+        MotionDrop,
+        RawGlassList,
+        RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;
 export 'src/raw/page_control.dart'
@@ -65,8 +72,8 @@ export 'src/raw/page_control.dart'
 export 'src/raw/popover.dart'
     show
         GlassPopoverArrowDirection,
+        GlassPopoverBackgroundBuilder,
         GlassPopoverDetails,
-        GlassPopoverGlassBuilder,
         PopoverMotion,
         PopoverShape,
         RawGlassPopover;
@@ -86,9 +93,10 @@ export 'src/raw/search_field.dart'
         GlassSearchFieldDetails,
         GlassSearchFieldHost,
         GlassTextScale,
-        MotionValue,
+        MotionSelection,
         PointerFollower,
-        RawGlassSearchField;
+        RawGlassSearchField,
+        RenderListening;
 export 'src/raw/section_index.dart'
     show
         GlassSectionIndexBuilder,
@@ -147,6 +155,7 @@ export 'src/raw/source.dart'
         GlassSourceDescription,
         GlassSourceScope,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
@@ -165,6 +174,7 @@ export 'src/raw/swipe_actions.dart'
         GlassSwipeActionsController,
         GlassSwipeSide,
         RawGlassSwipeActions,
+        Spring,
         SwipeGroup;
 export 'src/raw/switch.dart'
     show
@@ -176,6 +186,7 @@ export 'src/raw/text_field.dart'
     show GlassTextFieldBuilder, GlassTextFieldDetails, RawGlassTextField;
 export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
+export 'src/raw/text_place.dart' show revealGlassText;
 export 'src/raw/tooltip_scope.dart' show RawTooltipClaim, RawTooltipScope;
 export 'src/raw/wheel.dart'
     show

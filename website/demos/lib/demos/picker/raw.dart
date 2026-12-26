@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -38,7 +39,8 @@ class _TunerState() extends State<Tuner> {
     width: 330,
     height: 230,
     child: RawGlassWheel(
-      count: _stations.length,
+      itemCount: _stations.length,
+      looping: true,
       value: _station,
       onChanged: (row) => setState(() => _station = row),
       cylinder: const GlassPickerCylinder(height: 230, row: 60),
@@ -52,7 +54,7 @@ class _TunerState() extends State<Tuner> {
         maxHeight: 72,
         child: GlassSurface(
           glass: const Glass.clear(),
-          states: details.statesListenable,
+          statesListenable: details.statesListenable,
           child: const SizedBox.expand(),
         ),
       ),

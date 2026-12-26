@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/looks/leaf_dots.dart';
@@ -61,7 +62,7 @@ class _PageControlPageState() extends State<PageControlPage> {
   final _pages = PageController();
   final _stories = PageController();
   final _storyTimer = GlassPageControlTimer(
-    duration: 2.5,
+    duration: const Duration(milliseconds: 2500),
     resetsToInitialPageAfterEnd: true,
   );
   var _count = 5;
@@ -145,7 +146,7 @@ class _PageControlPageState() extends State<PageControlPage> {
         GlassPageControlStyle(
           builder: (context, details) => GlassSurface(
             glass: const Glass.clear(),
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             child: _parts(platter: _clear)(context, details),
           ),
         ),
@@ -164,7 +165,12 @@ class _PageControlPageState() extends State<PageControlPage> {
 
   Widget _photo(Widget child, {double height = 220}) => ClipRSuperellipse(
     borderRadius: const BorderRadius.all(Radius.circular(28)),
-    child: SizedBox(height: height, child: child),
+    // The photos are dark in light mode too, and the current page's dot is
+    // white: on a light platter it would not show.
+    child: GlassTraitsOverride(
+      data: const GlassTraitsOverrideData(brightness: Brightness.dark),
+      child: SizedBox(height: height, child: child),
+    ),
   );
 
   Widget _onStage(BuildContext context, _Level level) => SizedBox(

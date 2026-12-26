@@ -48,6 +48,18 @@ Two `Matched` that take turns at the same spot of the tree need different keys. 
 updates one into the other, and there is no second place to fly from. The covers above use the
 record for it.
 
+## Parts of a page that zooms
+
+When a page [zooms out of a widget](/widgets/page-route/#zoom-out-of-a-card), a `Matched` in the
+`GlassZoomSource` and one with the same `id` on the page are one part. It doesn't fly on a spring of
+its own: it stands as far between its two places as the zoom has come. So a cover grows with the page
+under a finger, turns back with it, and shrinks home with it. Full-screen pages and sheets that zoom do
+the same. [A player to pull up](/gallery/pull-up-player/) shows it.
+
+Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
+`MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
+`MatchedZoomPart`.
+
 ## One thing that moves between many
 
 A selection that slides from tab to tab is the same idea with a single id. An empty `Matched` behind
@@ -109,6 +121,29 @@ is, as if it weren't there.
 
 The child takes touches at its new place from the start, not where it is drawn on the way. Set
 `hitPolicy` to `MotionHitPolicy.drawn` for one that a finger should catch in flight.
+
+## Send one more thing across
+
+A cheer flies from its button to a friend's count, a coin into the purse, and the button stays. Nothing changes its
+place there, so there is nothing to match. `showMotionFlight` sends a widget of its own from one `MotionSource` to
+another, over all that lies between:
+
+<Demo
+  id="matched/cheer"
+  region="look"
+  alt="Two friends in a list with a count beside their names. A tap on the orange thumb sends a second thumb in an arc to the count, which bounces and goes up by one. Three quick taps send three on their way at once."
+/>
+
+- `onArrived` is the moment to change your data. A [`MotionReaction`](/motion/transitions/#answer-a-change-with-a-movement)
+  around the place lets it answer.
+- Both places may move meanwhile, as in a list that scrolls. What flies goes along.
+- `rise` bends the way up, or down below 0. `poseAt` says how the thing looks at each part of it, and fades it out at
+  the end if you leave it away.
+- It is a picture of what happened. Touches go through it and a screen reader doesn't hear of it, so the count has to
+  tell the same.
+- Where one of the places is off the screen it arrives at once, and under Reduce Motion it shows at its end and fades.
+
+A `MotionSourceBox` goes around each place, as under [Open something from a widget](#open-something-from-a-widget).
 
 ## Take part with more than a child
 

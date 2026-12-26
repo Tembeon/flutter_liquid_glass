@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -155,37 +156,126 @@ void main() {
       a.target = 1;
       b.target = 2;
       a.target = 3;
-    }, completion: ends.add);
+    }, onComplete: ends.add);
     clock.advanceTo(0.2);
     expect(ends, isEmpty);
     clock.advanceTo(3);
     expect(ends, [true]);
     expect(a.value, 3);
 
-    withSpring(spring, () => a.target = 0, completion: ends.add);
+    withSpring(spring, () => a.target = 0, onComplete: ends.add);
     clock.advanceTo(3.1);
     withSpring(spring, () => a.target = 5);
     expect(ends, [true, false]);
-    withSpring(spring, () => b.target = 0, completion: ends.add);
+    withSpring(spring, () => b.target = 0, onComplete: ends.add);
     b.snap(3.2, 7);
     expect(ends, [true, false, false]);
     clock.advanceTo(10);
     expect(ends, [true, false, false]);
   });
 
+  test('a completion waits for what the bodies inside its own send, and a '
+      'change among them does not end it', () {
+    final a = value();
+    final b = value();
+    final ends = <String>[];
+    withSpring(spring, () {
+      withSpring(
+        const Spring.response(2),
+        () => a.target = 1,
+        onComplete: (done) => ends.add('first $done'),
+      );
+      withSpring(
+        spring,
+        () => a.target = 2,
+        onComplete: (done) => ends.add('second $done'),
+      );
+      withAnimation(const TimingCurve.linear(duration: 4), () => b.target = 1);
+    }, onComplete: (done) => ends.add('all $done'));
+    expect(ends, ['first false']);
+    clock.advanceTo(3.9);
+    expect(ends, ['first false', 'second true']);
+    clock.advanceTo(5);
+    expect(ends, ['first false', 'second true', 'all true']);
+
+    withSpring(spring, () {
+      withSpring(spring, () => a.target = 0);
+    }, onComplete: (done) => ends.add('again $done'));
+    clock.advanceTo(5.1);
+    withSpring(spring, () => a.target = 5);
+    expect(ends.last, 'again false');
+  });
+
   test('a completion runs at once where nothing moves, and waits out a '
       'delay', () {
     final a = value();
     final ends = <bool>[];
-    withSpring(spring, () {}, completion: ends.add);
+    withSpring(spring, () {}, onComplete: ends.add);
     expect(ends, [true]);
-    withSpring(Spring.immediate, () => a.target = 1, completion: ends.add);
+    withSpring(Spring.immediate, () => a.target = 1, onComplete: ends.add);
     expect(ends, [true, true]);
-    withSpring(spring, () => a.target = 2, delay: 0.5, completion: ends.add);
+    withSpring(spring, () => a.target = 2, delay: 0.5, onComplete: ends.add);
     clock.advanceTo(0.45);
     expect(ends, [true, true]);
     clock.advanceTo(3);
     expect(ends, [true, true, true]);
+  });
+
+  test('a completion inside a delayed jump waits for it', () {
+    final a = value();
+    final ends = <String>[];
+    withSpring(
+      Spring.immediate,
+      () => withSpring(
+        spring,
+        () => a.target = 1,
+        onComplete: (done) => ends.add('inner $done'),
+      ),
+      delay: 0.5,
+      onComplete: (done) => ends.add('outer $done'),
+    );
+    expect(ends, isEmpty);
+    clock.advanceTo(0.45);
+    expect(a.value, 0);
+    expect(ends, isEmpty);
+    clock.advanceTo(0.55);
+    expect(a.value, 1);
+    expect(ends, unorderedEquals(['inner true', 'outer true']));
+
+    ends.clear();
+    withoutAnimation(
+      () => withSpring(
+        spring,
+        () => a.target = 2,
+        onComplete: (done) => ends.add('jumped $done'),
+      ),
+    );
+    expect(a.value, 2);
+    expect(ends, ['jumped true']);
+  });
+
+  test('a body that throws ends what it interrupted, and leaves nothing for '
+      'the next', () {
+    final v = value();
+    for (final run in <void Function(void Function())>[
+      withoutAnimation,
+      (body) => withSpring(spring, body),
+      (body) => withTransaction(MotionTransactionKey(0), 1, body),
+    ]) {
+      final ends = <bool>[];
+      v.snap(clock.now, 0);
+      withSpring(spring, () => v.target = 10, onComplete: ends.add);
+      expect(
+        () => run(() {
+          v.target = 20;
+          throw StateError('the body');
+        }),
+        throwsStateError,
+      );
+      expect(ends, [false]);
+      v.target = 30;
+      expect(v.value, 30, reason: 'no body is open');
+    }
   });
 
   test('a completion runs once the change that ends it is made and no body '
@@ -196,7 +286,7 @@ void main() {
     withSpring(
       spring,
       () => a.target = 1,
-      completion: (_) {
+      onComplete: (_) {
         targetHeard = a.target;
         b.target = 3;
       },
@@ -209,9 +299,54 @@ void main() {
     withSpring(
       spring,
       () => a.target = 0,
-      completion: (_) => targetHeard = a.target,
+      onComplete: (_) => targetHeard = a.target,
     );
     a.snap(0.1, 7);
     expect(targetHeard, 7);
+  });
+
+  testWidgets('a value taken over in a build tells its completion as that '
+      'frame ends, where the app may set its state', (tester) async {
+    final offset = MotionValue<double>(0, clock: MotionClock.instance);
+    final heard = <bool>[];
+    late StateSetter setState;
+    late StateSetter rebuild;
+    var to = 10.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            StatefulBuilder(
+              builder: (context, set) {
+                setState = set;
+                return const SizedBox();
+              },
+            ),
+            StatefulBuilder(
+              builder: (context, set) {
+                rebuild = set;
+                if (offset.target != to) {
+                  withSpring(spring, () => offset.target = to);
+                }
+                return const SizedBox();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    withSpring(
+      spring,
+      () => offset.target = 5,
+      onComplete: (finished) => setState(() => heard.add(finished)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    rebuild(() => to = 20);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    expect(heard, [false]);
+    await tester.pumpAndSettle();
+    expect(heard, [false]);
   });
 }

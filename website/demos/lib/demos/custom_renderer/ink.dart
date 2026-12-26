@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -7,7 +9,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 // #docregion renderer
-class const InkRenderer() extends GlassRenderer {
+final class const InkRenderer() extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
     final dark = GlassTraits.of(context).brightness == Brightness.dark;
@@ -158,7 +160,7 @@ class _DeskState() extends State<Desk> {
         spacing: 22,
         children: [
           GlassSegmentedControl<bool>(
-            groupValue: _inked,
+            value: _inked,
             onChanged: (inked) => setState(() => _inked = inked),
             segments: const [
               GlassSegment(value: false, label: Text('Glass')),

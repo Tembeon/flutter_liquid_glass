@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/segmented_metrics.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_values.dart';
@@ -13,7 +15,8 @@ import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
 import 'package:flutter/animation.dart' show Curve;
 import 'package:flutter/foundation.dart';
 
-export 'package:apple_liquid_glass/foundation.dart' show GlassSegmentedMetrics;
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassSegmentedControlMetrics;
 
 /// The UIKit control whose motion and geometry a selector takes.
 ///
@@ -87,7 +90,7 @@ final class const SegmentedSelectorLayout({
 
   /// The control's geometry: a look of another size gives its own, and the
   /// lens rests and lifts by it.
-  final GlassSegmentedMetrics metrics = GlassSegmentedMetrics.ios,
+  final GlassSegmentedControlMetrics metrics = GlassSegmentedControlMetrics.ios,
 
   /// Whether the segments act rather than stay selected (UIKit
   /// `isMomentary`): a touch on a segment calls at its down as the selector
@@ -135,13 +138,29 @@ final class const SegmentedSelectorLayout({
   @override
   double get height => metrics.height;
 
+  /// The fixed widths and, for each other segment, the widest claim among them
+  /// in whole points, so equal segments cut no label; with [proportional] each
+  /// segment's own claim.
+  ///
+  /// Measured on the iOS 27.2 simulator: One, Two and Three make a control 165
+  /// points wide, three times the widest.
   @override
   double natural(List<double> items) {
-    var total = 0.0;
+    var set = 0.0;
+    var free = 0;
+    var claimed = 0.0;
+    var widest = 0.0;
     for (var i = 0; i < items.length; i++) {
-      total += SelectorGeometry._fixed(fixed, i) ?? metrics.claim(items[i]);
+      if (SelectorGeometry._fixed(fixed, i) case final width?) {
+        set += width;
+        continue;
+      }
+      final claim = metrics.claim(items[i]);
+      free++;
+      claimed += claim;
+      widest = math.max(widest, claim);
     }
-    return total;
+    return set + (proportional ? claimed : free * widest.ceilToDouble());
   }
 
   @override
@@ -300,7 +319,7 @@ final class const SelectorGeometry._({
     double width,
     List<double> items,
     List<double?>? fixed,
-    GlassSegmentedMetrics metrics, {
+    GlassSegmentedControlMetrics metrics, {
     required bool proportional,
   }) {
     final count = items.length;
@@ -396,11 +415,11 @@ final class SelectorMotion._({
   bool get tabBar => kind == GlassSelectorMotion.tabBar;
 
   /// The selection lens, or null before the first layout.
-  LensMotion? get lens => _lens;
+  LensMotion? get lens => followed(_lens);
 
   /// The flex of the whole control: its lens's [LensMotion.chrome], or
   /// [LensMotion.chromeAtRest] without a lens.
-  FlexValues get chrome => _lens?.chrome ?? LensMotion.chromeAtRest;
+  FlexValues get chrome => followed(_lens?.chrome ?? LensMotion.chromeAtRest);
 
   /// How much a tab bar's lens shows: it fades out over 0.25 s, easing in
   /// and out, when the selection leaves the bar for its prominent tab, and
@@ -444,17 +463,17 @@ final class SelectorMotion._({
   }
 
   /// The item the selector shows selected.
-  int get selected => _pending ?? _lens!.selected;
+  int get selected => followed(_pending ?? _lens!.selected);
 
   /// Selects an item of those laid out next, without travel: where the
   /// selected item went in a change of the items.
   set selected(int index) => _pending = index;
 
   /// Whether a finger is carrying the lens.
-  bool get isDragging => _lens?.isDragging ?? false;
+  bool get isDragging => followed(_lens?.isDragging ?? false);
 
   /// The slot under [x] along the track, or -1 before the first layout.
-  int slotAt(double x) => _lens?.slotAt(x) ?? -1;
+  int slotAt(double x) => followed(_lens?.slotAt(x) ?? -1);
 
   /// Where [key] is drawn in the selector's box and its opacity, or null
   /// once it is gone.
@@ -484,7 +503,18 @@ final class SelectorMotion._({
     MotionAnimation? animation,
   }) {
     final before = size;
-    _anchor += shift;
+    // The bar where it is drawn, as [rects] are: the geometry runs in reading
+    // order.
+    final drawn = mirrored
+        ? geometry.bar.shift(
+            Offset(
+              geometry.size.width - geometry.bar.left - geometry.bar.right,
+              0,
+            ),
+          )
+        : geometry.bar;
+    // The lens goes sideways alone: what goes up or down stays with it.
+    _anchor += Offset(shift.dx, 0);
     items.planner = tabBar
         ? _TabChangePlanner(_bounds, mirrored: mirrored)
         : _SegmentChangePlanner(_bounds, mirrored: mirrored);
@@ -493,7 +523,7 @@ final class SelectorMotion._({
       {
         for (final MapEntry(:key, :value) in rects.entries)
           key: value.shift(_anchor),
-        _bounds: geometry.bar.shift(_anchor),
+        _bounds: drawn.shift(_anchor),
       },
       animation: animation,
     );
@@ -505,7 +535,7 @@ final class SelectorMotion._({
       glow.flex = FlexSpec.forSize(geometry.bar.size);
     }
     size = geometry.size;
-    bar = geometry.bar;
+    bar = drawn;
     _lenses = geometry.lenses;
     final pending = _pending;
     _pending = null;
@@ -549,6 +579,16 @@ final class SelectorMotion._({
 /// Package-internal members of [SelectorMotion].
 @internal
 extension SelectorMotionInternal on SelectorMotion {
+  /// Whether [id], of those in [SelectorMotion.items], is an item, and not
+  /// the bar's own bounds.
+  bool isItem(Object id) => !identical(id, SelectorMotion._bounds);
+
+  /// The spring a tab bar and its tabs move on as the bar's accessory comes or
+  /// goes: the one of a change of tabs.
+  ///
+  /// Not measured by itself.
+  static const Spring accessorySpring = _TabChangePlanner.slots;
+
   /// A motion for [kind], with [selected] chosen at its first layout.
   ///
   /// [isSelectable] says whether an item can take the selection and [onEvent]
@@ -599,14 +639,14 @@ extension SelectorMotionInternal on SelectorMotion {
     lens.select(t, index, notify: notify);
   }
 
-  /// Puts the lens at [index] at [t] without travel.
+  /// Puts the lens at [index] at [t] without travel; among items that
+  /// changed, their layout does.
   void place(double t, int index) {
     final lens = _lens;
-    if (lens == null) {
+    if (lens == null || _pending != null) {
       _pending = index;
       return;
     }
-    _pending = null;
     lens.place(t, index);
   }
 

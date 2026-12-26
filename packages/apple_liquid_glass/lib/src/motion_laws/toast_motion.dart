@@ -35,24 +35,24 @@ abstract final class ToastMotion() {
   );
 
   /// How far up a toast travels before a release dismisses it.
-  static const double dismissTravel = 16;
+  static const double _dismissTravel = 16;
 
   /// How fast up a release dismisses a toast however far it traveled, in
   /// points a second.
-  static const double dismissVelocity = 300;
+  static const double _dismissVelocity = 300;
 
   /// Whether a release [travel] points from its place, moving at [velocity]
   /// points a second (both negative up), dismisses the toast: it travelled past
-  /// [dismissTravel] or flicks up faster than [dismissVelocity].
+  /// 16 points or flicks up faster than 300 points a second.
   ///
   /// Its momentum carries it nowhere.
   static bool dismisses(double travel, double velocity) =>
       _dismissal.passes(travel, velocity);
 
   static const ProjectionExit _dismissal = ProjectionExit(
-    threshold: -dismissTravel,
+    threshold: -_dismissTravel,
     direction: ProjectionDirection.backward,
-    flickVelocity: dismissVelocity,
+    flickVelocity: _dismissVelocity,
   );
 }
 

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/picker/_card.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -45,10 +46,9 @@ class _ScorePickerState() extends State<ScorePicker> {
       SizedBox(
         width: 96,
         child: RawGlassWheel(
-          count: 20,
+          itemCount: 20,
           value: goals,
           onChanged: onChanged,
-          looping: false,
           cylinder: _cylinder,
           overAndUnderCenterOpacity: 0.4,
           semanticLabel: team,

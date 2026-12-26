@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/message_bubble.dart';
 import 'package:apple_liquid_glass_example/looks/season_bar.dart';
@@ -335,25 +336,23 @@ class _GreenhouseState() extends State<_Greenhouse> {
       largeTitle: Text(title),
       previousPageTitle: 'Tab bar',
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final row in rows)
-                GlassListRow(
-                  leading: const SettingsIcon(
-                    icon: CupertinoIcons.tree,
-                    color: GlassColors.systemGreen,
-                  ),
-                  title: Text(row),
-                  subtitle: Text(title),
-                  onPressed: () => _ask(context, row),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final row in rows)
+              GlassListRow(
+                leading: const SettingsIcon(
+                  icon: CupertinoIcons.tree,
+                  color: GlassColors.systemGreen,
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(row),
+                subtitle: Text(title),
+                onPressed: () => _ask(context, row),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 
@@ -509,7 +508,7 @@ class _QuestionsState() extends State<_Questions> {
             builder: (context, details) => GlassIsland.live(
               id: 'send',
               frame: details.body,
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               child: details.label,
             ),
             child: const SizedBox.square(

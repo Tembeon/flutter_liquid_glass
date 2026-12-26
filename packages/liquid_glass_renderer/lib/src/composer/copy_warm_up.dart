@@ -197,6 +197,7 @@ final class _CopyReadLayer extends Layer {
       blur: _read.blur,
       frost: _read.frost,
       copySize: _bounds.size,
+      content: _bounds.size,
       draw: () => builder.addPicture(origin, _copy),
     );
     PinnedLayers.pop(builder);

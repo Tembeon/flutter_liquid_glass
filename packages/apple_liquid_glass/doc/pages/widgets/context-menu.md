@@ -1,6 +1,7 @@
 ---
 title: Context menu
-words: CupertinoContextMenu, long press menu, right click
+words: CupertinoContextMenu, long press menu, right click, ContextMenuAction, CupertinoContextMenuAction
+names: GlassContextMenu, GlassMenuOrder
 ---
 
 # Context menu
@@ -84,7 +85,7 @@ class const PhotoCard(
         ),
         if (favorite)
           const Align(
-            alignment: Alignment.bottomLeft,
+            alignment: AlignmentDirectional.bottomStart,
             child: Padding(
               padding: EdgeInsets.all(10),
               child: Icon(
@@ -127,6 +128,9 @@ The finger can go on from there: slide onto a row and lift to choose it. Lift on
 everything stays open. Pull the open view and it follows a few points. A tap outside, a tap on the
 view, Escape or Back closes.
 
+If the view can be [dragged](motion/drag-and-drop), as an item of a `SliverMotionDragList` can, a finger that
+goes on takes it along and the menu closes. Lift first, then tap a row.
+
 The menu stands 16 points below the view, or above it where there is no room below. A view near an
 edge moves in until all of it fits. The timing and the lift are measured on an iPhone 16 Pro.
 
@@ -139,7 +143,12 @@ starts there with a fresh state, and a `GlobalKey` inside the child would be in 
 such state outside the child, or draw the copy yourself with `previewBuilder`.
 
 What `previewBuilder` returns fades in as the view lifts: the same photo with its caption, or the first
-lines of a message. It is laid out at the size of the lifted child, so it can't be larger than that.
+lines of a message. It keeps the size it takes by itself, 300 by 200 points say, centered on the child and shrunk only
+where the window is too small. Its corners are rounded by 32 points.
+
+A widget that takes all the room it gets, such as a whole page, fills the width of the window and shrinks with it: 370 by
+528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
+size of the lifted child.
 
 *Recording: A card with a photo of a mountain lake is held. As it lifts, its caption gains a second line with the height and the water nearby.*
 
@@ -207,8 +216,6 @@ Widget build(BuildContext context) => GlassContextMenu(
 The menu and the dimming go at once, and the photo grows into the page. Going back zooms the page into
 the child where it stands in the grid. If the callback pushes nothing, the menu closes as usual.
 
-**Note** Without `onPreviewPressed` a tap on the preview closes the menu.
-
 ## Give a whole list one menu
 
 `GlassListContextMenu` goes around a list instead of a row. `menuBuilder` gets the ids of the rows
@@ -227,6 +234,8 @@ GlassListContextMenu<String>(
 )
 ```
 
+The rows' menus take the theme's `GlassMenuStyle`, or the `style` you give here.
+
 A held row lifts without the card behind it, so by itself it is plain text over a dimmed list. Draw the
 card's color in the `builder` of the section's style, as the demo on the
 [list](widgets/list#give-every-row-a-menu) page does.
@@ -240,7 +249,7 @@ By default the items keep the order you give, below the view or above it. With
 
 A right click opens the menu at once, without lifting the view or dimming the page. The menu stands 16
 points below the pointer, or above it where there is no room below. That distance is this package's
-own, not a measurement of iPadOS.
+own, not a measurement of iPadOS. A click beside the open menu closes it, with either button.
 
 *Recording: A right click on a photo of a coast opens a small menu at the pointer. A click elsewhere closes it, and a second right click opens it there.*
 
@@ -282,8 +291,8 @@ and Space and Enter stay with it. In the open menu the keys are those of a
 - **Screen reader.** Every enabled item with an `onPressed` is offered as a custom action on the view,
   without opening the menu. Items of a submenu read with its name, as in "Sort by, Name". Rows of a
   `GlassMenuDeferred` are not known until the menu opens, so they are left out.
-- **Reduce Motion.** The view keeps its size and its place. The menu still grows out of it, and closes
-  by fading as it slides a little toward the view.
+- **Reduce Motion.** The view doesn't grow under the finger. Its copy still lifts over it with the menu, and
+  the menu closes by fading as it slides a little toward the view.
 - **Large text and right to left.** As in a [menu](widgets/menu#accessibility).
 
 `semanticLabel` names the menu for a screen reader.
@@ -313,13 +322,13 @@ testWidgets('a held photo can be deleted', (tester) async {
 
 - `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
 - `child`: `Widget`. What is held.
-- `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child`.
+- `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
 - `enabled`: `bool`, by default `true`. Whether a hold opens the menu.
 - `semanticLabel`: `String?`. What accessibility reads for the menu.
-- `order`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens above the preview: in their own order by default, as UIKit's context menus keep them.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens above the preview: in their own order by default, as UIKit's context menus keep them.
 - `style`: `GlassMenuStyle?`. The look of the menu's rows, over the theme's.
 - `onPreviewPressed`: `ValueChanged<MotionSource>?`. Called with the open preview as a source when a tap lands on it, as UIKit calls `willPerformPreviewActionForMenuWith`; null leaves a tap there closing the menu.
 - `statesController`: `WidgetStatesController?`. Receives the states of the held view's region: hovered, focused and pressed as input sets them, and any an app sets itself, such as selected, which input leaves; null for the menu's own.

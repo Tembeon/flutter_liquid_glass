@@ -1,8 +1,11 @@
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Builds the button of a [GlassPopUpButton] from [details]: its label and
@@ -108,7 +111,7 @@ class const GlassPopUpButton<T>({
   final GlassMenuStyle? style,
 
   /// The order of the menu's entries when opening upward or downward.
-  final GlassMenuOrder order = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
   /// Opens and closes the button's menu from code, or null.
   final GlassMenuController? controller,
@@ -119,8 +122,8 @@ class const GlassPopUpButton<T>({
   /// Called when the menu has gone.
   final VoidCallback? onClose,
 
-  /// What the menu is called for screen readers, or null for the button's
-  /// label.
+  /// What the menu is called for screen readers; null takes the button's
+  /// own `semanticLabel`, or `GlassLocalizations.menuLabel` where it has none.
   final String? semanticLabel,
 
   /// The states of the button, which [builder] is given to hand to its
@@ -137,6 +140,50 @@ class const GlassPopUpButton<T>({
 
   @override
   State<GlassPopUpButton<T>> createState() => _GlassPopUpButtonState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<T>('value', value))
+      ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChanged', onChanged))
+      ..add(ObjectFlagProperty<GlassPopUpButtonBuilder>.has('builder', builder))
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<GlassMenuOrder>(
+          'menuOrder',
+          menuOrder,
+          defaultValue: GlassMenuOrder.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
@@ -221,15 +268,47 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     return null;
   }
 
-  void _report(Object? value) => widget.onChanged?.call(value as T);
+  void _debugTellNoTitle() {
+    final value = widget.value;
+    if (value == null || _entries.any(_defers)) return;
+    debugTellNoneHas(
+      context,
+      value,
+      values: _valuesIn(_entries),
+      control: 'GlassPopUpButton<$T>',
+      whose: 'options',
+      shown: 'title',
+    );
+  }
+
+  static Iterable<Object?> _valuesIn(List<GlassMenuEntry> entries) => [
+    for (final entry in entries)
+      ...switch (entry) {
+        GlassPopUpItem<Object?>(:final value) => [value],
+        GlassMenuSection(:final children) ||
+        GlassSubmenu(:final children) => _valuesIn(children),
+        _ => const [],
+      },
+  ];
+
+  void _report(Object? value) {
+    assert(
+      value is T,
+      'A $T is what this GlassPopUpButton chooses, and one of its '
+      'GlassPopUpItems holds $value, a ${value.runtimeType}.',
+    );
+    tellApp(() => widget.onChanged?.call(value as T));
+  }
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onChanged != null;
+    final title = _titleIn(_entries);
+    if (kDebugMode && title == null) _debugTellNoTitle();
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(child: Text(_titleIn(_entries) ?? '', maxLines: 1)),
+        Flexible(child: Text(title ?? '', maxLines: 1)),
         const SizedBox(width: _PopUpChevrons.gap),
         const _PopUpChevrons(),
       ],
@@ -245,7 +324,7 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     return GlassMenuAnchor(
       controller: widget.controller,
       style: widget.style,
-      order: widget.order,
+      menuOrder: widget.menuOrder,
       semanticLabel: widget.semanticLabel,
       onOpen: widget.onOpen,
       onClose: widget.onClose,

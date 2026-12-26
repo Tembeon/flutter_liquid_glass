@@ -73,10 +73,10 @@ Presentation<T, _Panel> _presentation<T>(
           }),
         ),
   modal: (_) => log.modalNow,
-  onVeto: log.attempts.add,
+  onDismissAttempt: log.attempts.add,
   onDismissed: (Object? result) => log.finished.add(result as String?),
   barrierLabel: 'Dismiss',
-  semanticsLabel: label,
+  semanticLabel: label,
 );
 
 class _Route._(
@@ -132,6 +132,59 @@ Widget _app({GlobalKey<NavigatorState>? key, Widget? home}) => WidgetsApp(
 );
 
 void main() {
+  testWidgets('a touch a route is pushed under goes on where keepTouch asked '
+      'for it, through nested navigators too, and is cancelled elsewhere', (
+    tester,
+  ) async {
+    for (final keeps in [true, false]) {
+      final heard = <String>[];
+      final outer = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        WidgetsApp(
+          key: UniqueKey(),
+          navigatorKey: outer,
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: Navigator(
+            onGenerateRoute: (settings) => PageRouteBuilder<void>(
+              settings: settings,
+              pageBuilder: (context, _, _) => Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerMove: (event) {
+                  if (keeps) keepTouch(context, event.pointer);
+                  heard.add('move');
+                },
+                onPointerUp: (_) => heard.add('up'),
+                onPointerCancel: (_) => heard.add('cancel'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(const Offset(100, 100));
+      await gesture.moveBy(const Offset(0, 5));
+      unawaited(
+        outer.currentState!.push(
+          PageRouteBuilder<void>(pageBuilder: (_, _, _) => const SizedBox()),
+        ),
+      );
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 5));
+      outer.currentState!.pop();
+      await tester.pump();
+      await gesture.up();
+      expect(
+        heard,
+        keeps ? ['move', 'move', 'up'] : ['move', 'cancel'],
+        reason: 'kept: $keeps',
+      );
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('the push completes at the open and the route goes at the '
       "close's end", (tester) async {
     final nav = GlobalKey<NavigatorState>();
@@ -321,6 +374,32 @@ void main() {
     expect(below.invoked, [true]);
   });
 
+  testWidgets('a route dismissed under a page that covers it goes at once', (
+    tester,
+  ) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(key: nav));
+    final route = _Route();
+    nav.currentState!.push(route);
+    await tester.pump();
+    route.log.motion!.rest();
+    await tester.pump();
+    nav.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    route.dismiss(DismissTrigger.programmatic, 'result');
+    await tester.pumpAndSettle();
+    expect(route.finished, ['result']);
+    expect(route.isActive, isFalse);
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(nav.currentState!.canPop(), isFalse);
+    expect(route.finished, ['result']);
+  });
+
   testWidgets('a refused trigger is reported as a veto; Back on the first '
       'route goes to whatever is outside the navigator', (tester) async {
     final nav = GlobalKey<NavigatorState>();
@@ -402,6 +481,34 @@ void main() {
     await tester.pump();
     expect(find.text('page'), findsNothing);
     expect(page.finished, ['back']);
+  });
+
+  testWidgets('a page popped before it is built goes and leaves the building '
+      'tree alone', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(key: nav));
+    // The page below followed another one before, so it waits for this one's
+    // end to follow it.
+    unawaited(
+      nav.currentState!.push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    final page = _Page();
+    unawaited(nav.currentState!.push(page));
+    nav.currentState!.pop('early');
+    page.log.motion!.end();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(page.finished, ['early']);
+    expect(page.isActive, isFalse);
+    expect(nav.currentState!.canPop(), isFalse);
   });
 
   testWidgets('an interaction shows the page below until it ends, and a '

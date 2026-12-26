@@ -1,5 +1,29 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/widgets.dart';
 
 bool leaves(MatchParticipant participant) => participant.leaves;
 
 bool boxLeaves(MatchedParticipant participant) => participant.leaves;
+
+void open(MotionValue<double> card, void Function(bool finished) ended) {
+  withSpring(Spring.snappy, () => card.target = 1, onComplete: ended);
+  withAnimation(
+    const TimingCurve.easeOut(),
+    () => card.target = 0,
+    onComplete: (finished) => ended(finished),
+  );
+}
+
+Presentation<void, M> named<M extends Presented>(Presentation<void, M> old) =>
+    Presentation(
+      motion: old.motion,
+      builder: old.builder,
+      semanticLabel: old.semanticLabel,
+      onDismissAttempt: old.onDismissAttempt,
+    );
+
+const total = MotionText('12', semanticLabel: 'twelve');
+
+String? spoken(MotionText text) => text.semanticLabel;
+
+MotionDragLook dragLook(BuildContext context) => MotionDragScope.of(context);

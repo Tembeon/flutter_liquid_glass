@@ -22,7 +22,8 @@ content it opens. Put a `GlassPageScaffold` with a `GlassNavigationBar` in each,
 over its own column. The sidebar button appears in those bars by itself: in the sidebar's while it
 shows, in the content's while it is hidden. A content page without a bar leaves no button to bring
 the sidebar back. The sidebar's scaffold takes the sidebar's tint, unless you give it a
-`backgroundColor`.
+`backgroundColor`, and the cells of a grouped list there a shade of it. The rows of a plain list stand on
+the sidebar's own color.
 
 Show the secondary column when the user picks something: `controller.show(GlassSplitViewColumn.secondary)`.
 Side by side that does nothing, because the column is there. In a narrow window it pushes the page,
@@ -97,12 +98,15 @@ Further pages slide in. In a narrow window all of them stand on the sidebar in o
 takes off, top first: take it out of your list there. Your own changes to the list don't call it.
 Give each page a `key` that names what it shows, so it keeps its state from one mode to the other.
 
+A page that opens beside the list leaves the focus in the list when it is there, so the arrow keys go on from row
+to row. A field in the page with `autofocus` still takes it, and so does a page with `requestFocus` set to true.
+
 To open a page, add it to the list. `controller.show(GlassSplitViewColumn.secondary)` pushes nothing
 in such a view, since it has no page to push.
 
 ## Let a hand resize the sidebar
 
-With `resizable`, the line between the columns can be dragged.
+The line between the columns can be dragged, unless `resizable` is false.
 
 <Demo
   id="split_view/resize"
@@ -110,7 +114,7 @@ With `resizable`, the line between the columns can be dragged.
   alt="A finger drags the divider and the sidebar widens to its limit, then drags it far to the left and the sidebar folds away. The sidebar button brings it back."
 />
 
-- The sidebar stops at its `minimum`. Pull 50 points further and it folds away. Come back in the same
+- The sidebar stops at its `min`. Pull 50 points further and it folds away. Come back in the same
   drag and it returns at the width it had. Without a sidebar button it stops at the minimum and
   never folds.
 - A double tap on the line returns the sidebar to its preferred width.
@@ -118,8 +122,8 @@ With `resizable`, the line between the columns can be dragged.
 
 `primaryWidth` is a `GlassWidthRange`: where the sidebar starts and how far a hand takes it.
 `GlassWidthRange.fraction` starts it at a share of the view, such as half, and `preferredIn` is the
-width that comes to. `minimumSecondaryWidth` is what the content keeps beside it: the sidebar stops
-there even short of its `maximum`.
+width that comes to. `minSecondaryWidth` is what the content keeps beside it: the sidebar stops
+there even short of its `max`.
 
 The slide of the sidebar, its fold and the divider are this package's own; iOS was not measured for
 them.
@@ -199,6 +203,27 @@ What you leave null comes from the theme.
 <Fields of="GlassSplitViewStyle" />
 
 <Fields of="GlassColumnDividerStyle" />
+
+The divider is empty until a mouse is over it. With a `builder` in its style you draw what stands there,
+in the 16 points a hand can grab. The drag, the keys and the cursor stay. `child` is the stock grabber:
+
+```dart
+GlassSplitViewStyle(
+  dividerStyle: GlassColumnDividerStyle(
+    builder: (context, details) => Stack(
+      alignment: Alignment.center,
+      children: [
+        const SizedBox(width: 1, child: ColoredBox(color: brand)),
+        details.child,
+      ],
+    ),
+  ),
+)
+```
+
+Put a `GlassColumnDividerStyle` in the theme and the edge of a tab scaffold's sidebar takes it too.
+
+<Fields of="GlassColumnDividerDetails" />
 
 `sidebarButtonBuilder` replaces the button. Your widget gets `GlassSidebarButtonDetails`:
 

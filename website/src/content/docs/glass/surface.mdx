@@ -95,8 +95,9 @@ same thing.
 
 <Fields of="GlassFrame" />
 
-- **Touches stay with the layout.** The box that was laid out takes the finger, wherever the body is
-  drawn.
+- **Touches stay with the layout.** The shape in the box that was laid out takes the finger, wherever
+  the body is drawn. On liquid and fake glass the child gets no touch in a corner the shape leaves out,
+  and on flat glass the whole box takes it.
 - **Springs overshoot.** `drawnOpacity`, `drawnTintAmount` and `drawnLift` are the values a renderer
   draws, held between 0 and 1.
 - **A tint in a frame is a plain color.** Resolve a dynamic one with `GlassDynamicColor.resolve`
@@ -113,7 +114,7 @@ stays on the glass while it moves, scales and stretches:
 
 ```dart
 class Seam(final ValueListenable<GlassFrame> frame) extends CustomPainter {
-  this : super(repaint: frame);
+  this : super(repaint: frame.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -167,7 +168,7 @@ Stack(
 
 ## Accessibility
 
-- **Focus and hover.** Give `states` the control's states. A surface in `WidgetState.focused` draws a
+- **Focus and hover.** Give `statesListenable` the control's states. A surface in `WidgetState.focused` draws a
   ring outside its edge in `focusColor` while the keyboard is in use, and one in `WidgetState.hovered`
   brightens by `hoverColor`. A transparent color turns either off.
 - **Reduce Motion.** An interactive surface glows and holds still.

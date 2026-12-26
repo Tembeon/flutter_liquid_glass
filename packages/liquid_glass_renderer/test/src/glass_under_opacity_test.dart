@@ -150,9 +150,9 @@ void _fadeTest(
             children: [
               const CustomPaint(painter: _Stripes()),
               if (arrangement == _Arrangement.overBackdropFilter)
-                const BackdropFilter(
+                BackdropFilter(
                   filter: identityColorFilter,
-                  child: SizedBox.expand(),
+                  child: const SizedBox.expand(),
                 ),
               if (animated)
                 FadeTransition(opacity: opacity, child: faded)

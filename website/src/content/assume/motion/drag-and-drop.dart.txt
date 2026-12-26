@@ -1,0 +1,52 @@
+import 'package:apple_liquid_glass/motion.dart';
+
+class Message {
+  const Message();
+}
+
+class MessageRow extends StatelessWidget {
+  const MessageRow(this.message, {super.key});
+  final Message message;
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class ArchiveIcon extends StatelessWidget {
+  const ArchiveIcon({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class ChoresPage extends StatelessWidget {
+  const ChoresPage({super.key});
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class Chores {
+  List<String> get done => const [];
+}
+
+late Chores chores;
+late List<Message> messages;
+late Set<Message> selected;
+void archive(List<Message> messages) {}
+
+class Task {
+  final String name;
+  Task(this.name);
+}
+
+class Photo {}
+
+class FavoritesPage extends StatelessWidget {
+  const FavoritesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+List<Task> today = [];
+List<Task> later = [];
+List<Photo> favorites = [];
+List<GlassTab> tabs = [];

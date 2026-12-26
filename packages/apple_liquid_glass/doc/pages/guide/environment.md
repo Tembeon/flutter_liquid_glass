@@ -1,6 +1,6 @@
 ---
 title: Windows and size classes
-words: MediaQuery, responsive, ipad, tablet, foldable, breakpoints, screen size
+words: MediaQuery, responsive, ipad, tablet, foldable, breakpoints, screen size, keyboard, soft keyboard, keyboard height, viewInsets, hide keyboard, dismiss keyboard
 names: GlassBarColumn, GlassBarColumnSide, GlassEnvironment, GlassEnvironmentOverride, GlassFormFactor, GlassInsets, GlassKeyboard, GlassKeyboardDismissBehavior, GlassKeyboardDismissRegion, GlassKeyboardGuide, GlassKeyboardInsets, GlassKeyboardPhase, GlassKeyboardReading, GlassSizeClass, GlassWindowControls, glassKeyboardDuration
 ---
 
@@ -63,8 +63,9 @@ The 668 was measured on iPadOS: a window is compact at 667 points and regular at
 between the sizes Apple documents for a regular iPhone Pro Max and for its smaller neighbors. On an
 iPhone or an iPad the scope asks UIKit for its own answer, and the numbers fill in everywhere else.
 
-Several widgets turn on the class by themselves. In a regular width a
-[tab scaffold](widgets/tab-scaffold) trades its tab bar for a sidebar. In a compact one a
+Several widgets turn on the class by themselves. A
+[tab scaffold](widgets/tab-scaffold#decide-where-the-tabs-go) trades its tab bar for a sidebar from 1024 points of width, in a
+window no taller than it is wide. In a compact width a
 [split view](widgets/split-view) stacks its columns and a [popover](widgets/popover) opens as a
 sheet. Use those before you branch on your own.
 
@@ -103,13 +104,31 @@ the two, and read the room below the scaffold, because the page's own `context` 
 nothing of the bars:
 
 ```dart
-GlassContentScroll(
-  child: Builder(
-    builder: (context) => ListView(
-      padding: MediaQuery.paddingOf(context).add(const EdgeInsets.all(16)),
-      children: const [Text('Fern'), Text('Cactus')],
-    ),
+Builder(
+  builder: (context) => ListView(
+    padding: MediaQuery.paddingOf(context).add(const EdgeInsets.all(16)),
+    children: const [Text('Fern'), Text('Cactus')],
   ),
+)
+```
+
+The list builds again whenever that room changes, and under a keyboard that comes up it changes in
+every frame. Where a list has much to build, as a chat does, take a `SliverSafeArea`: it moves the
+rows and builds none of them.
+
+```dart
+CustomScrollView(
+  slivers: [
+    SliverSafeArea(
+      sliver: SliverPadding(
+        padding: const EdgeInsets.all(16),
+        sliver: SliverList.builder(
+          itemCount: 200,
+          itemBuilder: (context, i) => Text('Message $i'),
+        ),
+      ),
+    ),
+  ],
 )
 ```
 
@@ -121,8 +140,7 @@ Two helpers go further:
   clear of the keyboard too, and of a fold.
 
 The side margin of a phone's page also depends on its width: 16 points, and 20 from 414 points wide.
-`GlassEnvironment.phoneLayoutMargin` gives it, from `GlassEnvironment.compactPhoneMargin`,
-`GlassEnvironment.widePhoneMargin` and `GlassEnvironment.widePhoneWidth`.
+`GlassEnvironment.phoneLayoutMargin` gives it.
 
 ## Window buttons
 
@@ -130,7 +148,7 @@ An iPad app in a window has its close, minimize and zoom buttons at the top left
 are not part of the safe area. Only the first row of bars makes room: its first item moves past the
 buttons, while the title stays on the window's center and the content below stays where it was.
 
-On an iPad the `GlassScope` reads where they are. A desktop app that hides its title bar says so itself, at
+From iPadOS 27.1 on the `GlassScope` reads where they are. A desktop app that hides its title bar says so itself, at
 the top of its tree:
 
 ```dart
@@ -145,8 +163,9 @@ GlassEnvironmentOverride(
 
 `GlassWindowControls.left` and `GlassWindowControls.right` run from the window's edge to the far side
 of the last button. Set `GlassWindowControls.lineCenter` if you can't move the buttons yourself.
-Otherwise center them `GlassWindowControls.rowCenter`, 22 points, below the top padding, on the line
-of the bar's items. `GlassWindowControls.none` takes the room away again, and
+Otherwise center them on the line of the bar's items, which `GlassWindowControls.rowCenterOf` gives. In
+a desktop window without a title bar that is 30 points below the edge, as the bar stands 8 points
+under it. `GlassWindowControls.none` takes the room away again, and
 `GlassWindowControls.isEmpty` tells a bar of your own that there is nothing to avoid.
 
 ## A phone that folds
@@ -326,8 +345,7 @@ testWidgets(
 );
 ```
 
-Keep the `variant`: the size classes, the fold and the Duo's column come out as on iOS only in a test that
-runs as iOS.
+Keep the `variant`: the Duo's column is there only in a test that runs as iOS.
 
 A `GlassTestKeyboard` moves the keyboard. The scope reads it in place of iOS through
 `GlassScope.keyboardReader`, one `GlassKeyboardReading` a frame:

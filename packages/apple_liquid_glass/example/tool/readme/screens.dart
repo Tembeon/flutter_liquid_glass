@@ -48,20 +48,18 @@ class const TabScreen({super.key}) extends StatelessWidget {
                 ),
               ],
             ),
-            child: GlassContentScroll(
-              child: Builder(
-                builder: (context) => ListView(
-                  padding:
-                      MediaQuery.paddingOf(context) +
-                      const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    for (final photo in photos)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _Card(photo),
-                      ),
-                  ],
-                ),
+            child: Builder(
+              builder: (context) => ListView(
+                padding:
+                    MediaQuery.paddingOf(context) +
+                    const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final photo in photos)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _Card(photo),
+                    ),
+                ],
               ),
             ),
           ),
@@ -170,8 +168,8 @@ Future<void> _askToDelete(BuildContext context) => showGlassAlert(
   title: const Text('Delete this photo?'),
   message: const Text('It goes from all your trips.'),
   actions: [
-    const GlassAlertAction.cancel(child: Text('Cancel')),
-    GlassAlertAction(
+    const GlassAlertCancel(child: Text('Cancel')),
+    GlassAlertCommand(
       isDefaultAction: true,
       child: const Text('Keep'),
       onPressed: () {},

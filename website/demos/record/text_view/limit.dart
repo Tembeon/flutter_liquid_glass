@@ -8,7 +8,7 @@ final script = Script(
   still: 3.4,
   before: asIos,
   steps: onIos([
-    Tap(0.4, find.byType(GlassTextField)),
+    Tap(0.4, find.byType(GlassTextView)),
     const Type(
       0.8,
       3.2,

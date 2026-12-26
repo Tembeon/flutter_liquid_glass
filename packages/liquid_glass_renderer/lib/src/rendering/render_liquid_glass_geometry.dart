@@ -3,6 +3,8 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
+    show MeasuredPathShape;
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
@@ -116,6 +118,20 @@ mixin LiquidGlassShapeRenderObject on RenderBox {
   /// layout size.
   Size get paintSize;
 
+  /// What the shape draws in at [paintSize], in its own coordinates: its box,
+  /// and what a [LiquidPathShape] has outside it.
+  Rect get drawnBounds {
+    final box = Offset.zero & paintSize;
+    if (shape case final LiquidPathShape path) {
+      // Its bounds alone: glass that does not show is not measured.
+      final outline = path.bodyIn(paintSize).bounds;
+      if (outline.isFinite && !outline.isEmpty) {
+        return box.expandToInclude(outline);
+      }
+    }
+    return box;
+  }
+
   /// Where a live frame draws the shape's body in its box, at [paintSize]
   /// and scaled about its center.
   LiquidGlassBody get body;
@@ -168,6 +184,10 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
 
   GeometryCache? _geometry;
 
+  // What the layer its shapes were last gathered for has glass wear that
+  // sets nothing of its own.
+  LayerDefaults? _gatheredOn;
+
   int _revision = 0;
 
   /// Marks the geometry to be gathered again and kept if its shapes'
@@ -185,6 +205,13 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
   void markGeometryToRebuild() {
     _geometryState = LiquidGlassGeometryState.toRebuild;
     _renderLink?.markDirty();
+  }
+
+  @override
+  void reassemble() {
+    MeasuredPathShape.debugForget();
+    markGeometryToRebuild();
+    super.reassemble();
   }
 
   Matrix4? _lastTransformToLayer;
@@ -331,22 +358,21 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
     return (childChanged: childChanged, transform: toLayer);
   }
 
-  /// Tells the geometry that its layer's defaults changed, which its shapes
-  /// that set none of their own wear.
-  @internal
-  void layerDefaultsChanged() => markGeometryToCompare();
-
   /// Whether [candidate] was current before polling compositor motion.
   @internal
   bool hasCurrentGeometryCache(GeometryCache candidate) =>
       identical(_geometry, candidate) &&
       _geometryState == LiquidGlassGeometryState.updated;
 
-  /// Builds the geometry again where it is stale, during the layer's paint or
-  /// before a retained frame is composited. It paints no children and
-  /// encodes no geometry.
+  /// Builds the geometry again where it is stale or was gathered for other
+  /// [defaults], during the layer's paint or before a retained frame is
+  /// composited. It paints no children and encodes no geometry.
   @internal
   GeometryCache? maybeRebuildGeometry(LayerDefaults defaults) {
+    if (_gatheredOn != defaults) {
+      _gatheredOn = defaults;
+      markGeometryToCompare();
+    }
     final cached = _geometry;
     if (cached != null && _geometryState == LiquidGlassGeometryState.updated) {
       return cached;

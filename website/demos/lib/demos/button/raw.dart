@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -19,7 +20,7 @@ class _RecordButtonState() extends State<RecordButton> {
     semanticLabel: _recording ? 'Stop recording' : 'Record',
     builder: (context, details) => GlassSurface.live(
       frame: details.body,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       glass: const Glass.clear(),
       child: SizedBox.square(
         dimension: 76,

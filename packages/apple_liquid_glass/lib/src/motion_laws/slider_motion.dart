@@ -2,7 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart'
+    show InteractionSession, PanVelocityTracker;
 import 'package:apple_liquid_glass/src/foundation/slider_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
@@ -40,49 +43,51 @@ abstract final class SliderTuning() {
 
 /// The motion of an iOS 27 slider: value, thumb lens and track stretch.
 ///
-/// Only the thumb is a handle: a press on it lifts the thumb lens, a tap
-/// or a drag that starts on the track does nothing, except on a slider
-/// without [showsThumb], whose whole track is the handle. A drag begins once
-/// the finger has moved [panSlop] pixels and maps its travel beyond that
-/// distance onto the value by the full track width, as UIKit's pan
-/// removes its hysteresis from the translation (a drag whose start had to
-/// wait counts from where it begins, see [pointerMove]). So the thumb
-/// trails the finger and never catches up with it: when the value reaches
-/// an end, the finger leads the thumb by the slop plus the thumb width
-/// times the travel left, and only past that point does the track
-/// stretch. The thumb follows the value directly. On release the value
-/// springs ([SliderTuning.releaseSpring], from the release speed) onto where
-/// the release speed projects it ([Projection.fast], when that is at least
-/// [tickProjectionThreshold]), held between the ends, as UIKit's slider
-/// does: its pan's speed is the newest two moves, the newer weighted 0.2 and
-/// the one before 0.8, so a finger that stopped before it lifted releases
-/// at the speed of its last moves however long ago they were. Past either end
-/// the whole track stretches toward the finger on a rubber band and gets
-/// thinner ([stretch]); on release, after [releaseHold], the finger's travel
-/// past the end springs back onto it on [SliderTuning.releaseSpring] from the
-/// release speed, and the stretch follows it through the band.
+/// Only the thumb is a handle: a press on it lifts the thumb lens, a tap or a
+/// drag that starts on the track does nothing, except on a slider without
+/// [showsThumb], whose whole track is the handle. A drag begins once the finger
+/// has moved [panSlop] pixels and maps its travel beyond that distance onto the
+/// value by the full track width, as UIKit's pan removes its hysteresis from
+/// the translation (a drag whose start had to wait counts from where it begins,
+/// see [pointerMove]). So the thumb trails the finger and never catches up with
+/// it: when the value reaches an end, the finger leads the thumb by the slop
+/// plus the thumb width times the travel left, and only past that point does
+/// the track stretch. The thumb follows the value directly. On release the
+/// value springs ([SliderTuning.releaseSpring], from the release speed) onto
+/// where the release speed projects it ([Projection.fast], when that is at
+/// least 10 points), held between the ends, as UIKit's slider does: at its
+/// pan's speed ([PanVelocityTracker]), so a finger that stopped before it
+/// lifted releases at the speed of its last moves however long ago they were.
+/// Past either end the whole track stretches toward the finger on a rubber band
+/// and gets thinner ([stretch]); on release, after [releaseHold], the finger's
+/// travel past the end springs back onto it on [SliderTuning.releaseSpring]
+/// from the release speed, and the stretch follows it through the band.
 ///
-/// The fill ends under the thumb center, except within [fillRamp] of
-/// either end, where it runs linearly to the track end, so a full slider
-/// is filled to its end and an empty one shows no fill.
+/// The fill ends under the thumb center, except within a fiftieth of either
+/// end, where it runs linearly to the track end, so a full slider is filled to
+/// its end and an empty one shows no fill. A slider without a thumb
+/// ([showsThumb]) fills the value's share of the whole track.
 ///
 /// With [ticks] (two or more) the value snaps to evenly spaced stops: the
-/// reported value is the stop nearest to where the finger maps, and the
-/// thumb and fill show that place through a detent curve: at a fraction u
-/// of the way from the stop to the midpoint between two stops they have
-/// left the stop by u to the power [tickExponent] of that way, so the
-/// thumb sits near a stop and moves over to the next one only close to the
-/// midpoint, with no smoothing and no dependence on the finger's speed. A
-/// fast finger crosses that band within a frame or two and the thumb seems
-/// to jump stop to stop; a slow one shows it between. After a release the
-/// place springs ([SliderTuning.releaseSpring], from the release
-/// speed) onto the stop nearest to where the release speed projects it
-/// ([Projection.fast], when that is at least [tickProjectionThreshold]),
-/// seen through the same curve, without a glide.
+/// reported value is the stop nearest to where the finger maps, and the thumb
+/// and fill show that place through a detent curve: at a fraction u of the way
+/// from the stop to the midpoint between two stops they have left the stop by u
+/// to the power [tickExponent] of that way, so the thumb sits near a stop and
+/// moves over to the next one only close to the midpoint, with no smoothing and
+/// no dependence on the finger's speed. A fast finger crosses that band within
+/// a frame or two and the thumb seems to jump stop to stop; a slow one shows it
+/// between. After a release the place springs ([SliderTuning.releaseSpring],
+/// from the release speed) onto the stop nearest to where the release speed
+/// projects it ([Projection.fast], when that is at least 10 points), seen
+/// through the same curve, without a glide.
 ///
 /// Without [snapsToTicks] (UIKit's `allowsTickValuesOnly = false`) the ticks
 /// only catch: the value tracks the finger freely and takes a stop only within
-/// [tickZone] of the track from it, as UIKit's does.
+/// [tickZone] of the track from it. There the thumb and fill go through the
+/// detent curve too, over that zone instead of half a step, so the thumb slows
+/// down onto the stop and off it again without a jump; the speed of a release
+/// carries the place on from where the finger left it, and onto the stop where
+/// it ends in a zone.
 /// [enabledMin] and [enabledMax] bound where a drag or its glide can take the
 /// value, UIKit's `enabledRange`, which draws nothing at rest.
 ///
@@ -94,8 +99,8 @@ abstract final class SliderTuning() {
 /// to [onEvent] as the command or the glide that raises it runs.
 ///
 /// Measured on a device: the pan, the stops and their release, the track's
-/// stretch and its return. Fitted to the device: the glide (slider passport,
-/// "Spec").
+/// stretch and its return. Fitted to the device: the glide. Not
+/// measured: the ticks that only catch (slider passport, "Spec").
 ///
 /// See also:
 ///
@@ -107,9 +112,7 @@ final class SliderMotion({
   required double value,
   var int _ticks = 0,
 
-  /// Whether the value snaps to the ticks; without, they only catch it
-  /// within [tickZone].
-  var bool snapsToTicks = true,
+  var bool _snapsToTicks = true,
   var GlassSliderMetrics _metrics = GlassSliderMetrics.ios,
 
   /// Hears each event the slider raises.
@@ -145,7 +148,7 @@ final class SliderMotion({
   }
 
   /// The slider's geometry; a new one takes effect at once.
-  GlassSliderMetrics get metrics => _metrics;
+  GlassSliderMetrics get metrics => followed(_metrics);
   set metrics(GlassSliderMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
@@ -164,11 +167,12 @@ final class SliderMotion({
   /// travel past it.
   ///
   /// Measured on a device (slider passport, "Spec").
-  static const double panSlop = 10;
+  static const double panSlop = InteractionSession.panHysteresis;
 
   /// Minimum hit-target width/height of a glass slider's thumb (`48 x 48` pt).
   ///
-  /// Measured (slider passport, "Hit target, intrinsic size & fluid settings").
+  /// Not measured (slider passport, "Hit target, intrinsic
+  /// size & fluid settings").
   static const double minThumbHitSize = 48;
 
   /// The most the track ever stretches past an end, scaled by
@@ -187,17 +191,17 @@ final class SliderMotion({
   /// Measured (slider passport, "Spec").
   static const double drift = 0.27;
 
-  /// The share of its thickness a fully stretched track keeps, unless
-  /// [minSquish] takes more.
+  /// The share of its thickness a fully stretched track keeps, unless 4 points
+  /// takes more.
   ///
   /// Measured (slider passport, "Spec").
-  static const double squish = 0.92;
+  static const double _squish = 0.92;
 
   /// The least a fully stretched track loses of its thickness, scaled by
   /// [GlassSliderMetrics.scale].
   ///
   /// Measured (slider passport, "Spec").
-  static const double minSquish = 4;
+  static const double _minSquish = 4;
 
   /// Seconds the stretched track holds still after a release before its
   /// return starts.
@@ -212,7 +216,7 @@ final class SliderMotion({
   /// thumb center to the track end.
   ///
   /// Fitted to film (slider passport, "Spec").
-  static const double fillRamp = 0.0198;
+  static const double _fillRamp = 0.0198;
 
   /// The exponent of the stepped slider's detent curve: at a fraction u of the
   /// way from a stop to the midpoint between two stops, the thumb has left the
@@ -225,7 +229,7 @@ final class SliderMotion({
   /// the finger left the thumb at.
   ///
   /// Measured on a device (slider passport, "Spec").
-  static const double tickProjectionThreshold = 10;
+  static const double _tickProjectionThreshold = 10;
 
   /// The number of tick marks the value snaps to; below two the slider is
   /// continuous.
@@ -233,14 +237,33 @@ final class SliderMotion({
   /// A value set between stops, or held when the stops change, shows at
   /// the nearest stop, a tie at the lower one, and raises no
   /// event: UIKit snaps at rest without writing back.
-  int get ticks => _ticks;
+  int get ticks => followed(_ticks);
   set ticks(int value) {
     if (_ticks == value) return;
     final wasStepped = _stepped;
     _ticks = value;
+    _restep(wasStepped: wasStepped);
+  }
+
+  /// Whether the value snaps to the ticks; without, they only catch it
+  /// within [tickZone].
+  bool get snapsToTicks => followed(_snapsToTicks);
+  set snapsToTicks(bool value) {
+    if (_snapsToTicks == value) return;
+    final wasStepped = _stepped;
+    _snapsToTicks = value;
+    _restep(wasStepped: wasStepped);
+  }
+
+  void _restep({required bool wasStepped}) {
     lens.follow(now);
-    if (!_stepped) return;
-    final stop = _stopNear(this.value);
+    if (!_stepped) {
+      _detented = false;
+      return;
+    }
+    // What a drag gives back when it is taken is a stop too.
+    if (_press case final press?) press.value = _caught(_enabled(press.value));
+    final stop = _stopNear(value);
     if (wasStepped && stop == _value) return;
     _programmatic = false;
     _releasing = false;
@@ -256,27 +279,55 @@ final class SliderMotion({
   /// The share of the track about each stop within which a slider that
   /// does not snap takes the stop.
   ///
-  /// Measured (slider passport, "Spec").
+  /// Not measured (slider passport, "Spec").
   static const double tickZone = 0.05;
 
   /// The least and the most a drag or its glide can take the value to, 0
   /// to 1.
-  double enabledMin = 0;
+  ///
+  /// Bounds that come to leave out where a glide goes turn it back to them.
+  double get enabledMin => followed(_enabledMin);
+  set enabledMin(double value) {
+    if (value == _enabledMin) return;
+    _enabledMin = value;
+    _reaim();
+  }
+
+  double _enabledMin = 0;
 
   /// See [enabledMin].
-  double enabledMax = 1;
+  double get enabledMax => followed(_enabledMax);
+  set enabledMax(double value) {
+    if (value == _enabledMax) return;
+    _enabledMax = value;
+    _reaim();
+  }
 
-  double _enabled(double x) => x.clamp(enabledMin, enabledMax);
+  double _enabledMax = 1;
 
-  // A value that does not snap, taken by a stop within [tickZone] of it.
+  double _enabled(double x) =>
+      x.clamp(_enabledMin, math.max(_enabledMin, _enabledMax));
+
+  // Turns a glide to an end the bounds no longer hold back to them, at its
+  // speed; the value a drag gives back when it is taken lies in them too.
+  void _reaim() {
+    if (_press case final press?) press.value = _caught(_enabled(press.value));
+    if (!_releasing) return;
+    final target = _caught(_enabled(_settle.target));
+    if (target == _settle.target) return;
+    _settle.retarget(now, target, spring: SliderTuning.releaseSpring);
+    lens.follow(now);
+  }
+
+  // The value at place [x]: the stop near it, if one takes it.
   double _caught(double x) {
     if (ticks < 2) return x;
-    final stop = _stopNear(x);
-    return (x - stop).abs() <= tickZone ? stop : x;
+    final stop = _enabledStopNear(x);
+    return snapsToTicks || (x - stop).abs() <= tickZone ? stop : x;
   }
 
   /// The length of the track.
-  double get width => _width;
+  double get width => followed(_width);
 
   /// Changes the track width without feeding the relayout into flex.
   set width(double value) {
@@ -295,8 +346,8 @@ final class SliderMotion({
   bool _releasing = false;
   late final MotionValue<double> _settle;
 
-  /// Whether a stepped slider shows its place through the detent curve:
-  /// from a drag on, until the value is set from outside.
+  /// Whether a slider with ticks shows its place, [_settle]'s, through the
+  /// detent curve: from a drag on, until the value is set from outside.
   bool _detented = false;
 
   /// The thumb's lens; it follows the thumb.
@@ -312,16 +363,29 @@ final class SliderMotion({
   /// [MotionRest.length] along [travel].
   double get _valueRest => MotionRest.scale(travel);
 
-  /// The rest of the place a stepped slider shows through the detent
-  /// curve: the swing whose curved image moves the thumb less than
-  /// [MotionRest.length]. Within half a step of a stop the curve shows a
-  /// swing r as `half * (r / half)^tickExponent`.
+  /// The rest of a place shown through the detent curve that comes to a
+  /// stop: the swing whose curved image moves the thumb less than
+  /// [MotionRest.length]. Within [_detentReach] of a stop the curve shows a
+  /// swing r as `reach * (r / reach)^tickExponent`.
   double _settleRest() {
     final rest = _valueRest;
-    if (!_stepped || !_detented) return rest;
+    if (!_curved ||
+        _caught(_settle.target) != _enabledStopNear(_settle.target)) {
+      return rest;
+    }
+    final reach = _detentReach;
+    if (rest >= reach) return rest;
+    return reach * math.pow(rest / reach, 1 / tickExponent);
+  }
+
+  bool get _curved => _detented && ticks >= 2;
+
+  // How far on either side of a stop the detent curve holds the thumb: to
+  // the midpoint between two stops, or where the ticks only catch, over the
+  // zone they do it in.
+  double get _detentReach {
     final half = 0.5 / (ticks - 1);
-    if (rest >= half) return rest;
-    return half * math.pow(rest / half, 1 / tickExponent);
+    return snapsToTicks ? half : math.min(half, tickZone);
   }
 
   /// The current value, 0 to 1.
@@ -329,17 +393,17 @@ final class SliderMotion({
 
   /// The value last reported in a [SliderChanged], or set from
   /// outside.
-  double get reportedValue => _reported;
+  double get reportedValue => followed(_reported);
 
   /// Whether the finger is dragging the thumb.
-  bool get isDragging => _press?.dragging ?? false;
+  bool get isDragging => followed(_press?.dragging ?? false);
 
   /// Whether the value is still springing onto where a release sent it.
-  bool get isGliding => _releasing;
+  bool get isGliding => followed(_releasing);
 
   /// Whether an animated [setValue] is moving the thumb.
   bool get isAnimatingValueChange =>
-      _programmatic && !_settle.restsAt(now, _valueRest);
+      followed(_programmatic && !_settle.restsAt(now, _valueRest));
 
   /// How far the track stretches past an end: the finger's travel past it
   /// through a [RubberBand] of [stretchAmount], positive past the maximum
@@ -369,17 +433,22 @@ final class SliderMotion({
   double get position => _positionAt(now);
 
   /// The right end of the fill, stretch included: under the thumb center,
-  /// running out to the track end within [fillRamp] of either end.
+  /// running out to the track end within a fiftieth of either end; the value's
+  /// share of the track without a thumb.
+  ///
+  /// Measured without a thumb on the iOS 27.2 simulator (slider passport,
+  /// "Recheck").
   double get fillEnd {
     final u = position;
+    final ends = trackEnds;
+    if (width <= 0) return ends.left;
+    if (!showsThumb) return ends.left + u * (ends.right - ends.left);
     final half = metrics.thumbSize.width / 2;
-    final slope = half / fillRamp + travel;
+    final slope = half / _fillRamp + travel;
     final center = metrics.thumbCenterAt(width, u);
     final end = u < 0.5
         ? math.min(center, slope * u)
         : width - math.min(width - center, slope * (1 - u));
-    final ends = trackEnds;
-    if (width <= 0) return ends.left;
     return ends.left + end * (ends.right - ends.left) / width;
   }
 
@@ -403,7 +472,13 @@ final class SliderMotion({
   ///
   /// Measured on the iOS 27.2 simulator (slider passport, "Thumbless and
   /// default drag mapping, overdrag stretch").
-  bool showsThumb = true;
+  bool get showsThumb => followed(_showsThumb);
+  bool _showsThumb = true;
+  set showsThumb(bool value) {
+    if (value == _showsThumb) return;
+    _showsThumb = value;
+    changed();
+  }
 
   late final MotionValue<double> _pressed = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
@@ -422,8 +497,8 @@ final class SliderMotion({
     final amount = stretchAmount * metrics.scale;
     final f = amount < 1 ? 0.0 : stretch.abs() / amount;
     final squished = math.min(
-      squish * rest,
-      rest - minSquish * metrics.scale,
+      _squish * rest,
+      rest - _minSquish * metrics.scale,
     );
     return rest * (1 - f) + squished * f;
   }
@@ -463,13 +538,21 @@ final class SliderMotion({
     advance(t);
     final press = _press;
     if (press == null) return;
-    press._release.add(t, x);
+    press.pan.addPosition(t, Offset(x, 0));
     if (!press.dragging) {
       final travel = x - press.downX;
       if (!begin && travel.abs() < panSlop) return;
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
-      press.from = _stepped ? _positionAt(t) : _value;
+      if (ticks >= 2 && !_detented) {
+        // The thumb stands where a value set from outside put it: from here on
+        // the curve shows it there, and holds a release on the track.
+        _settle.snap(t, _placeShownAt(_settle.valueAt(t)));
+        _detented = true;
+      }
+      press.from = _settle.valueAt(t);
+      if (_value != _reported) _set(_caught(_enabled(_value)));
+      press.value = _value;
       return;
     }
     final raw = press.from + (x - press.anchor) / width;
@@ -477,6 +560,8 @@ final class SliderMotion({
     _overshoot.snap(t, travel - travel.clamp(0.0, width));
     lens.follow(t);
     final clamped = _enabled(raw.clamp(0.0, 1.0));
+    _detented = true;
+    _settle.snap(t, clamped);
     if (!_stepped) {
       final caught = _caught(clamped);
       if (caught != _value &&
@@ -488,9 +573,7 @@ final class SliderMotion({
       _set(caught);
       return;
     }
-    _detented = true;
-    _settle.snap(t, clamped);
-    final stop = _stopNear(clamped);
+    final stop = _enabledStopNear(clamped);
     if (stop != _value) _emit(SliderFelt(detent: stop > 0 && stop < 1));
     _set(stop);
   }
@@ -502,11 +585,11 @@ final class SliderMotion({
     advance(t);
     final press = _press;
     if (press == null) return;
-    final velocity = press._release.speed;
+    final velocity = press.pan.velocity.dx;
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
-    if (!press.dragging) return;
+    if (!press.dragging) return _resume(t);
     if (_stepped) {
       _releaseStretch(t, velocity);
       _settleOnStop(t, velocity);
@@ -515,26 +598,37 @@ final class SliderMotion({
     }
     final v = width > 0 ? velocity / width : 0.0;
     final past = width > 0 ? _overshoot.target / width : 0.0;
-    final target = _enabled(
-      _projection.landing(_value + past, v).clamp(0.0, 1.0),
+    final place = _settle.valueAt(t);
+    final target = _caught(
+      _enabled(_projection.landing(place + past, v).clamp(0.0, 1.0)),
     );
     // UIKit springs the unclamped place from the release speed: the value
     // takes the speed when it moves, the travel past an end only otherwise.
-    _releaseStretch(t, target == _value ? velocity : 0);
+    _releaseStretch(t, target == place ? velocity : 0);
+    if (target != place) {
+      _settle
+        ..snap(t, place)
+        ..setVelocity(t, v)
+        ..retarget(t, target, spring: SliderTuning.releaseSpring);
+      lens.follow(t);
+    }
+    // A place that only settles onto the stop that has the value already
+    // changes nothing more.
     if (target == _value) {
       _emit(SliderChangeEnded(_value));
-      return;
+    } else {
+      _releasing = true;
     }
-    _releasing = true;
-    _settle
-      ..snap(t, _value)
-      ..setVelocity(t, v)
-      ..retarget(t, target, spring: SliderTuning.releaseSpring);
-    lens.follow(t);
+  }
+
+  // A press that caught the thumb on its way to a value set from outside, and
+  // never dragged it, lets it go on.
+  void _resume(double t) {
+    if (_value != _reported) setValue(t, _reported, animated: true);
   }
 
   Projection get _projection => Projection.fast.copyWith(
-    minDistance: width > 0 ? tickProjectionThreshold / width : 0,
+    minDistance: width > 0 ? _tickProjectionThreshold / width : 0,
   );
 
   /// The touch was cancelled; the value stays where it is, or, with
@@ -547,24 +641,41 @@ final class SliderMotion({
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
-    if (!press.dragging) return;
+    if (!press.dragging) return _resume(t);
     if (revert) {
       _overshoot.snap(t, 0);
-      _set(_stepped ? _stopNear(press.from) : press.from);
-      _settle.snap(t, press.from);
+      _set(press.value);
+      _detented = false;
+      if (_stepped) {
+        // The drag may have caught the thumb on its way to a stop.
+        _settle
+          ..snap(t, press.from)
+          ..retarget(t, _value);
+      } else {
+        _settle.snap(t, _value);
+      }
       lens.follow(t);
     }
     _releaseStretch(t, 0);
-    if (_stepped && !revert) _settleOnStop(t, 0);
+    if (ticks >= 2 && !revert) {
+      _settleOnStop(t, 0);
+    } else if (_enabled(_value) case final within
+        when !revert && within != _value) {
+      // The bounds narrowed under a finger that did not move since.
+      _settle.retarget(t, within, spring: SliderTuning.releaseSpring);
+      lens.follow(t);
+      _releasing = true;
+      return;
+    }
     _emit(SliderChangeEnded(_value));
   }
 
-  /// Sends a released stepped slider's place, moving at [speed] pixels per
-  /// second, to the stop its projection picks.
+  /// Sends a released place among ticks, moving at [speed] pixels per second,
+  /// to the stop that takes its projection.
   void _settleOnStop(double t, double speed) {
     final from = _settle.valueAt(t);
     final v = width > 0 ? speed / width : 0.0;
-    final stop = _stopNear(_projection.landing(from, v));
+    final stop = _caught(_enabled(_projection.landing(from, v)));
     _settle.setVelocity(t, v);
     _settle.retarget(t, stop, spring: SliderTuning.releaseSpring);
     _set(stop);
@@ -579,21 +690,36 @@ final class SliderMotion({
 
   double _stopNear(double x) => _stopIndex(x) / (ticks - 1);
 
-  /// Where a stepped slider shows place [p]: the nearest stop plus the
-  /// way to the midpoint on that side times its fraction to the power
-  /// [tickExponent]. Beyond the outer stops the place shows as it is, held
-  /// on the track (UIKit rubber-bands a release overshoot there).
-  double _detent(double p) {
+  // The stop nearest to [x] a drag may take the value to: one within the
+  // enabled bounds, where they hold any.
+  double _enabledStopNear(double x) {
     final steps = ticks - 1;
-    final i = _stopIndex(p);
-    final stop = i / steps;
-    final half = 0.5 / steps;
-    final low = i == 0 ? stop : stop - half;
-    final high = i == steps ? stop : stop + half;
-    final edge = p <= stop ? low : high;
-    if (edge == stop) return p.clamp(0.0, 1.0);
-    final u = (p.clamp(low, high) - stop) / half;
-    return stop + half * math.pow(u, tickExponent);
+    final first = (enabledMin * steps - 1e-6).ceil();
+    final last = (enabledMax * steps + 1e-6).floor();
+    final index = _stopIndex(x);
+    return (first > last ? index : index.clamp(first, last)) / steps;
+  }
+
+  /// Where a slider with ticks shows place [p]: the nearest enabled stop plus
+  /// [_detentReach] on that side times the fraction of it to the power
+  /// [tickExponent]. Out of every stop's reach, and beyond the outer stops,
+  /// the place shows as it is, held on the track (UIKit rubber-bands a release
+  /// overshoot there).
+  double _detent(double p) {
+    final stop = _enabledStopNear(p);
+    final reach = _detentReach;
+    final u = (p - stop) / reach;
+    if (u.abs() >= 1 || p <= 0 || p >= 1) return p.clamp(0.0, 1.0);
+    return stop + reach * math.pow(u, tickExponent);
+  }
+
+  // The place [_detent] shows at [shown].
+  double _placeShownAt(double shown) {
+    final stop = _enabledStopNear(shown);
+    final reach = _detentReach;
+    final u = (shown - stop) / reach;
+    if (u.abs() >= 1 || shown <= 0 || shown >= 1) return shown;
+    return stop + reach * u.sign * math.pow(u.abs(), 1 / tickExponent);
   }
 
   /// Sets the value without a touch: the thumb jumps there, or with
@@ -602,7 +728,8 @@ final class SliderMotion({
   ///
   /// The animated thumb stays between the ends; on iOS the spring's
   /// overshoot at an end stretches the track instead (not reproduced). A
-  /// stepped slider jumps.
+  /// stepped slider jumps. A press on its way stops the thumb: a drag takes
+  /// it from there, and a press that ends without one lets it go on.
   void setValue(double t, double value, {bool animated = false}) {
     advance(t);
     final shown = _positionAt(t);
@@ -639,11 +766,11 @@ final class SliderMotion({
     if (_settle.restsAt(t, _valueRest)) {
       _releasing = false;
       _settle.snap(t, _settle.target);
-      _set(_caught(_settle.target));
+      _set(_settle.target);
       _emit(SliderChangeEnded(_value));
       return;
     }
-    _set(_enabled(_valueAt(t)));
+    _set(_caught(_enabled(_valueAt(t))));
   }
 
   void _stopGlide() {
@@ -681,9 +808,8 @@ final class SliderMotion({
 
   double _positionAt(double t) {
     if (_programmatic) return _settle.valueAt(t).clamp(0.0, 1.0);
-    if (!_stepped) return _valueAt(t);
-    final p = _settle.valueAt(t);
-    return _detented ? _detent(p) : p;
+    if (_curved) return _detent(_settle.valueAt(t));
+    return _stepped ? _settle.valueAt(t) : _valueAt(t);
   }
 
   double _thumbAt(double t) =>
@@ -691,45 +817,28 @@ final class SliderMotion({
       (1 + drift / 2) * _stretchAt(t);
 }
 
-class _Press(double t, final double downX) {
-  this : _release = _PanSpeed(t, downX);
-
-  bool dragging = false;
-  double anchor = 0;
-  double from = 0;
-  final _PanSpeed _release;
+/// Where a key takes a slider's value.
+@internal
+extension SliderMotionSteps on SliderMotion {
+  /// The value a drag that ends at [x] leaves: within the enabled bounds, and
+  /// on an enabled stop of a slider that snaps.
+  double reachable(double x) =>
+      _stepped ? _enabledStopNear(_enabled(x)) : _enabled(x);
 }
 
-// The speed UIKit's pan gives a slider at its release (slider passport,
-// "Spec"), from the newest two moves: the newer weighs 0.2 and the one before
-// 0.8, however long ago they were; a move under a millisecond reads as still,
-// and the lift adds none.
-class _PanSpeed(var double _t, var double _x) {
-  static const double _older = 0.8;
-  static const double _shortest = 0.001;
-
-  ({double dx, double dt})? _newest;
-  ({double dx, double dt})? _before;
-
-  void add(double t, double x) {
-    final dt = t - _t;
-    if (dt > 0) {
-      _before = _newest;
-      _newest = (dx: x - _x, dt: dt);
-    }
-    _t = t;
-    _x = x;
+class _Press(double t, final double downX) {
+  this {
+    pan.addPosition(t, Offset(downX, 0));
   }
 
-  double get speed {
-    final newest = _speedOf(_newest);
-    final before = _before;
-    if (before == null || before.dt <= 0) return newest;
-    return (1 - _older) * newest + _older * _speedOf(before);
-  }
+  final pan = PanVelocityTracker();
+  bool dragging = false;
+  double anchor = 0;
 
-  static double _speedOf(({double dx, double dt})? move) =>
-      move == null || move.dt < _shortest ? 0 : move.dx / move.dt;
+  // The place and the value the drag picked up, apart while a thumb caught on
+  // its way to a stop.
+  double from = 0;
+  double value = 0;
 }
 
 /// Where a slider's track ends, stretch included.
@@ -764,7 +873,7 @@ final class const SliderTrackEnds({
 /// See also:
 ///
 ///  * [SliderMotion], which raises them.
-sealed class const SliderEvent();
+abstract final class const SliderEvent();
 
 /// The user changed the value to [value], 0 to 1.
 final class const SliderChanged(

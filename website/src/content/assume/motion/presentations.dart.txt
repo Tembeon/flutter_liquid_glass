@@ -1,2 +1,6 @@
 Rect? _home;
 final _frame = MotionRect(Rect.zero);
+
+late final PresentedProgress _player;
+const _travel = 600.0;
+var _from = 0.0;

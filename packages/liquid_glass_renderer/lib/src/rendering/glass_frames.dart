@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
@@ -98,6 +99,17 @@ final class GlassPlanning {
   final CopyWarmUp? warmUp;
 }
 
+/// Has an image of the whole view, at its own pixel ratio, draw glass as the
+/// frame does, from the copies in it, and says nothing of glass that reads its
+/// own backdrop there: for a test that looks at a frame through `toImage`. Any
+/// other image draws such glass elsewhere.
+bool debugPlansImagesAsFrames = false;
+
+/// Whether an image of the whole view draws glass as the frame does
+/// ([debugPlansImagesAsFrames]): never in a release build.
+@internal
+bool get plansImagesAsFrames => !kReleaseMode && debugPlansImagesAsFrames;
+
 /// The glass of one view, seen once a frame between paint and compositing.
 ///
 /// A child [PipelineOwner] of the view's owner. Flutter flushes a child owner
@@ -123,6 +135,12 @@ final class GlassPlanning {
 /// that attaches there, tracked ([track]) or a host ([host]), and dropped and
 /// disposed when the last one detaches, so a view owner that is disposed never
 /// holds one.
+///
+/// Another child of the view's owner may lay the view out again while Flutter
+/// flushes the children one by one, and glass may come or go in that layout,
+/// where the view's owner can take no child and let none go. Glass that comes
+/// joins such a child for the frame, which flushes it in its own turn, and the
+/// view's owner after it; the last that goes leaves after the frame.
 @internal
 final class GlassFrames extends PipelineOwner {
   GlassFrames._(this._view) : super(onSemanticsUpdate: _noSemantics);
@@ -130,8 +148,50 @@ final class GlassFrames extends PipelineOwner {
   factory GlassFrames._adopt(PipelineOwner owner) {
     if (_of(owner) case final frames?) return frames;
     final frames = GlassFrames._(owner);
-    owner.adoptChild(frames);
+    _byView[owner] = frames;
+    final helper = _inFrame ? _helperOf(owner) : null;
+    if (helper == null) {
+      owner.adoptChild(frames);
+    } else {
+      helper.adoptChild(frames);
+      // After the frame: only then does nothing flush the view's children.
+      SchedulerBinding.instance.addPostFrameCallback((_) => frames._moveIn());
+    }
     return frames;
+  }
+
+  // The child of [view] that is no view's own: one that may lay [view] out
+  // again in its turn.
+  static PipelineOwner? _helperOf(PipelineOwner view) {
+    PipelineOwner? helper;
+    view.visitChildren((child) {
+      if (child is! GlassFrames && child.rootNode == null) helper ??= child;
+    });
+    return helper;
+  }
+
+  // The owner this is a child of: the view's, or in the frame it was made in a
+  // helper of the view's.
+  PipelineOwner? get _parent {
+    PipelineOwner? parent;
+    void look(PipelineOwner owner) => owner.visitChildren((child) {
+      if (identical(child, this)) parent = owner;
+    });
+    look(_view);
+    if (parent == null) {
+      _view.visitChildren((child) {
+        if (child.rootNode == null) look(child);
+      });
+    }
+    return parent;
+  }
+
+  // Moves from the helper that held this for its first frame to the view.
+  void _moveIn() {
+    final parent = _parent;
+    if (parent == null || identical(parent, _view)) return;
+    parent.dropChild(this);
+    _view.adoptChild(this);
   }
 
   /// How every view's glass is planned: [GlassPlanning.direct] until
@@ -180,8 +240,19 @@ final class GlassFrames extends PipelineOwner {
   GlassPlanner get _planner {
     if (_held case final held?) return held;
     _heldFrom = _planning;
-    return _held = _planning.newPlanner();
+    return _held = (_readsDirectly ? GlassPlanning.direct : _planning)
+        .newPlanner();
   }
+
+  /// The plans in a row that may throw before the view's glass gives up what
+  /// it is planned by.
+  static const int failuresBorne = 3;
+
+  // The plans that threw since the last that did not.
+  int _failures = 0;
+
+  // Whether the view's glass gave up the planning it had for [DirectReads].
+  bool _readsDirectly = false;
 
   // Whether the planner read copies when the view last painted.
   bool? _paintedForCopies;
@@ -233,7 +304,7 @@ final class GlassFrames extends PipelineOwner {
   ) {
     final frames = _of(owner);
     if (frames == null || !frames._tracked.remove(tracked)) return;
-    frames._dropIfEmpty(owner);
+    frames._dropIfEmpty();
   }
 
   /// Plans the scenes of [owner]'s view for [holder], a render object that
@@ -252,13 +323,80 @@ final class GlassFrames extends PipelineOwner {
   ) {
     final frames = _of(owner);
     if (frames == null || !frames._hosts.remove(holder)) return;
-    frames._dropIfEmpty(owner);
+    frames._dropIfEmpty();
   }
 
-  void _dropIfEmpty(PipelineOwner owner) {
+  /// Marks the semantics of [box], whose child a frame moved by paint alone,
+  /// once it rests: at the end of the first frame of its view that did not
+  /// move it again, or after which none is asked for, and at least every
+  /// [semanticsHeldFor] of a move that goes on.
+  ///
+  /// A screen reader's focus does not chase what moves, and a frame that
+  /// marks one node has Flutter gather and send the semantics around it. This
+  /// asks for no frame of its own.
+  static void markSemanticsAtRest(RenderObject box) {
+    final owner = box.owner;
+    if (owner?.semanticsOwner == null) return;
+    final frames = _of(owner!);
+    if (frames == null) return box.markNeedsSemanticsUpdate();
+    final since = SchedulerBinding.instance.currentSystemFrameTimeStamp;
+    final held = frames._unread[box];
+    frames._unread[box] = (since: held?.since ?? since, goesOn: true);
+  }
+
+  /// The longest a move by paint alone goes on before the semantics hear
+  /// where it is ([markSemanticsAtRest]).
+  static const semanticsHeldFor = Duration(milliseconds: 500);
+
+  // The moves the semantics have not heard of, and whether each went on since
+  // the view last painted.
+  final Map<RenderObject, ({Duration since, bool goesOn})> _unread = {};
+
+  void _readRested() {
+    if (_unread.isEmpty) return;
+    final scheduler = SchedulerBinding.instance;
+    final now = scheduler.currentSystemFrameTimeStamp;
+    final more = scheduler.hasScheduledFrame;
+    _unread
+      ..removeWhere((box, move) {
+        if (more &&
+            move.goesOn &&
+            box.attached &&
+            now - move.since < semanticsHeldFor) {
+          return false;
+        }
+        if (box.attached) box.markNeedsSemanticsUpdate();
+        return true;
+      })
+      ..updateAll((_, move) => (since: move.since, goesOn: false));
+  }
+
+  // Whether the view's layout of this frame is over and its paint is not: a
+  // layout in between runs while Flutter flushes the view's children.
+  bool _laidOut = false;
+
+  void _dropIfEmpty() {
     if (_tracked.isNotEmpty || _hosts.isNotEmpty) return;
-    owner.dropChild(this);
+    if (_laidOut && _inFrame) {
+      // After the frame: only then does nothing flush the view's children.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _laidOut = false;
+        if (_parent != null) _dropIfEmpty();
+      });
+      return;
+    }
+    for (final box in _unread.keys) {
+      if (box.attached) box.markNeedsSemanticsUpdate();
+    }
+    _parent?.dropChild(this);
+    _byView[_view] = null;
     dispose();
+  }
+
+  @override
+  void flushLayout() {
+    super.flushLayout();
+    _laidOut = true;
   }
 
   // The pipeline owner of the view whose scene [layer] is in, if a view's.
@@ -267,13 +405,10 @@ final class GlassFrames extends PipelineOwner {
     _ => null,
   };
 
-  static GlassFrames? _of(PipelineOwner owner) {
-    GlassFrames? found;
-    owner.visitChildren((child) {
-      if (child is GlassFrames) found = child;
-    });
-    return found;
-  }
+  // Each tracked object that paints asks for it.
+  static final _byView = Expando<GlassFrames>();
+
+  static GlassFrames? _of(PipelineOwner view) => _byView[view];
 
   /// The glass of the views under [root] and its descendant owners, for
   /// benches and tests.
@@ -329,7 +464,7 @@ final class GlassFrames extends PipelineOwner {
     _of(owner)?._painted = true;
   }
 
-  // The frame this view's glass was planned in.
+  // The frame this view's glass was last planned in, if in any.
   Duration? _planned;
 
   /// What this view's glass saw since it was adopted.
@@ -391,10 +526,35 @@ final class GlassFrames extends PipelineOwner {
   @override
   void flushPaint() {
     super.flushPaint();
+    _laidOut = false;
+    _readRested();
     census.frames++;
     census.tracked += _tracked.length;
-    final root = _root();
-    if (root == null) return;
+    if (_root() case final root?) {
+      if (debugSeedsOpacities) _seedOpacities();
+      _planFrame(root);
+    } else {
+      // The glass painted, and what stands around it then left it out: its
+      // atlases are drawn all the same.
+      FlutterGpuGeometryRenderer.flush();
+    }
+    for (final tracked in _tracked) {
+      tracked.noteScene();
+    }
+  }
+
+  void _seedOpacities() {
+    for (final tracked in _tracked) {
+      if (tracked.layer case final layer?) SeededOpacityLayer.seedAbove(layer);
+    }
+    for (final host in _hosts) {
+      if (host.backdropFilterLayer case final layer?) {
+        SeededOpacityLayer.seedAbove(layer);
+      }
+    }
+  }
+
+  void _planFrame(ContainerLayer root) {
     _inPlan = true;
     final clock = kReleaseMode ? null : (Stopwatch()..start());
     try {
@@ -402,10 +562,73 @@ final class GlassFrames extends PipelineOwner {
       // filled.
       _plan(_planner, root, painted: () => _painted, sites: _sites());
       _painted = false;
-      _planned = SchedulerBinding.instance.currentFrameTimeStamp;
+      _failures = 0;
+    } on Object catch (error, stackTrace) {
+      _planFailed(error, stackTrace);
     } finally {
+      if (_inFrame) _planned = SchedulerBinding.instance.currentFrameTimeStamp;
       _inPlan = false;
       if (clock != null) census.planMicroseconds += clock.elapsedMicroseconds;
+    }
+  }
+
+  // Shows the frame all the same: thrown on, the error would leave this frame
+  // and each after it without a scene, and the app standing still. The glass
+  // reads its own backdrop in this frame, and a new planner, which holds
+  // nothing of the one that threw, plans the next. Where that throws as well,
+  // [failuresBorne] in a row, the view's glass is planned by [DirectReads],
+  // and where those throw, every glass of the app is fake.
+  void _planFailed(Object error, StackTrace stackTrace) {
+    _failures++;
+    if (_failures <= failuresBorne) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'liquid_glass_renderer',
+          context: ErrorDescription("while planning a view's glass"),
+        ),
+      );
+    }
+    final failed = _held;
+    _held = null;
+    try {
+      failed?.dispose();
+    } on Object {
+      // What broke its plan can break its end, and the plan's is reported.
+    }
+    _painted = true;
+    if (_failures >= failuresBorne) {
+      if (!_readsDirectly) {
+        _readsDirectly = true;
+        _failures = 0;
+      } else if (_failures == failuresBorne) {
+        FullGlass.giveUp('Planning it threw $error.');
+      }
+    }
+    for (final site in _sites().toList()) {
+      try {
+        _readBackdropOf(site);
+      } on Object {
+        // It fails as the plan did, which is reported, and draws what it last
+        // did.
+      }
+    }
+    try {
+      // The atlases the sites placed since the plan drew its own.
+      FlutterGpuGeometryRenderer.flush();
+    } on Object {
+      // As above.
+    }
+  }
+
+  // Has [site] read its own backdrop, where no plan covers it.
+  void _readBackdropOf(FrameSite site) {
+    if (_view.rootNode case RenderView(:final configuration)) {
+      site
+        ..prepare(ViewPixels(configuration.devicePixelRatio))
+        ..readOwnBackdrop()
+        ..endFrame();
     }
   }
 
@@ -458,11 +681,14 @@ final class GlassFrames extends PipelineOwner {
   static ContainerLayer? _rootOf(Layer? layer) =>
       layer == null || !layer.attached ? null : _topOf(layer);
 
+  // Whether a frame is being drawn: a view off the screen, which an app draws
+  // into an image, may be flushed in none, and there is no time of it then.
+  static bool get _inFrame =>
+      SchedulerBinding.instance.schedulerPhase ==
+      SchedulerPhase.persistentCallbacks;
+
   static bool _plannedAhead(Layer layer) {
-    if (SchedulerBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
-      return false;
-    }
+    if (!_inFrame) return false;
     final owner = _viewOwnerOf(layer);
     if (owner == null) return false;
     final frames = _of(owner);
@@ -544,6 +770,10 @@ final class GlassFrames extends PipelineOwner {
     // planner shows its plan again.
     frames?._painted = true;
     final planner = _planning.newPlanner();
+    assert(
+      planner.readsCopies || _debugWarnImage(),
+      'Told once, and never fails.',
+    );
     try {
       _plan(
         planner,
@@ -557,6 +787,31 @@ final class GlassFrames extends PipelineOwner {
     }
   }
 
+  /// Whether a debug build said that an image was taken of glass that reads
+  /// its own backdrop, which it says once.
+  @visibleForTesting
+  static bool debugWarnedImage = false;
+
+  static bool _debugWarnImage() {
+    if (debugWarnedImage ||
+        plansImagesAsFrames ||
+        FullGlass.state.value is! FullGlassReady) {
+      return true;
+    }
+    debugWarnedImage = true;
+    debugPrint(
+      'liquid_glass_renderer: an image was taken of glass that reads its own '
+      'backdrop. Such glass draws where it lies on the screen, which is '
+      "elsewhere in an image of less than the whole view or at another "
+      'pixelRatio than its own. Glass over copies draws right in any image: '
+      'install the composer (installLiquidGlassComposer), and in a test set '
+      'debugLiquidGlassReadsCopies to true. An image of the whole view at its '
+      'own pixelRatio is right as it is: set debugPlansImagesAsFrames around '
+      'it.',
+    );
+    return true;
+  }
+
   static ContainerLayer _topOf(Layer layer) {
     var top = layer;
     while (top.parent != null) {
@@ -566,8 +821,7 @@ final class GlassFrames extends PipelineOwner {
   }
 
   static bool _inFrameUnregistered(ContainerLayer root) =>
-      SchedulerBinding.instance.schedulerPhase ==
-          SchedulerPhase.persistentCallbacks &&
+      _inFrame &&
       switch (_viewOwnerOf(root)) {
         final owner? => _of(owner) == null,
         null => false,

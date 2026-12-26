@@ -1,7 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
+    show SwipeContentMotion;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -9,7 +13,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/raw.dart'
-    show GlassSwipeAction, GlassSwipeActionDetails, GlassSwipeActionsController;
+    show
+        GlassSwipeAction,
+        GlassSwipeActionDetails,
+        GlassSwipeActionsController,
+        GlassSwipeSide;
 
 part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart';
 
@@ -25,29 +33,35 @@ part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart
 ///  * [GlassSwipeActions], the row it styles.
 ///  * [GlassSwipeActionButton], the action it draws by default.
 @immutable
-class const GlassSwipeActionsStyle({
-  /// What the moved row is drawn on: systemGray5 by default.
+final class const GlassSwipeActionsStyle({
+  /// What a swiped row is drawn on, until it starts home: systemGray5 by
+  /// default.
   final Color? swipedColor,
 
   /// What shows behind the open strip: the page's background, as UIKit cuts
   /// the card there. A list section sets its page's (systemGroupedBackground,
   /// systemBackground in a plain list) where the theme sets none; outside a
-  /// section it is systemGroupedBackground.
+  /// section it is systemGroupedBackground. A [GlassColorScheme.background]
+  /// takes the place of both.
   final Color? revealColor,
 
   /// The fill of an action that does not destroy: systemGray3 by default.
   final Color? backgroundColor,
 
-  /// The fill of a destructive action: systemRed by default.
+  /// The fill of a destructive action: the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? destructiveBackgroundColor,
 
   /// The color of an action's label on the style's fills: white by default.
-  /// On an action's own [GlassSwipeAction.backgroundColor] the label takes
-  /// white or black, whichever reads on it.
+  /// On an action's own [GlassSwipeAction.backgroundColor], and on a
+  /// [GlassColorScheme.destructive] of the app's, the label takes white or
+  /// black, whichever reads on it.
   final Color? foregroundColor,
 
   /// The title's style, before the text size setting scales it: the footnote
   /// role by default.
+  ///
+  /// Its color does nothing: [foregroundColor] colors the title.
   final TextStyle? textStyle,
 
   /// The ring around an action focused from the keyboard; null derives it
@@ -61,13 +75,66 @@ class const GlassSwipeActionsStyle({
 
   /// Builds each action in place of [GlassSwipeActionButton]; the row then
   /// draws its actions with no other field but [swipedColor] and
-  /// [revealColor].
+  /// [revealColor], and by [motion].
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSwipeActionBuilder? builder,
+
+  /// The springs the row and its actions move on in place of the measured
+  /// ones.
+  ///
+  /// It merges field by field. Null leaves it to the theme's style, then the
+  /// measured motion.
+  final GlassSwipeActionsMotionStyle? motion,
 }) extends GlassStyle<GlassSwipeActionsStyle> with _$GlassSwipeActionsStyle {
   /// Creates a style.
   this;
+}
+
+/// The springs a swiped row and its actions move on in place of the measured
+/// iOS 27 ones; a null field leaves it to the theme's style, then the measured
+/// motion.
+///
+/// ```dart
+/// const GlassSwipeActionsStyle(
+///   motion: GlassSwipeActionsMotionStyle(
+///     actionSpring: Spring.bouncy,
+///     stagger: Duration(milliseconds: 50),
+///   ),
+/// )
+/// ```
+///
+/// The rest of the law stays measured: how the row follows a finger, where a
+/// full swipe takes over, and how a deleted row leaves. Under Reduce Motion
+/// the row moves on the measured springs, whatever this says.
+///
+/// See also:
+///
+///  * [GlassSwipeActionsStyle.motion], which holds it.
+///  * `GlassMenuMotionStyle` and `GlassSheetMotionStyle`, the same for menus
+///    and sheets.
+@immutable
+final class const GlassSwipeActionsMotionStyle({
+  /// The spring the row opens, closes and settles on.
+  final Spring? spring,
+
+  /// The spring the actions scale on: in as the row opens, out as it closes,
+  /// and under a finger to what it has opened of each one's place.
+  final Spring? actionSpring,
+
+  /// The time between two actions that scale in as the row opens, the
+  /// outermost first; none by default.
+  final Duration? stagger,
+}) with Diagnosticable, _$GlassSwipeActionsMotionStyle {
+  /// Creates a style.
+  this;
+
+  /// The style between [a] and [b] at [t].
+  static GlassSwipeActionsMotionStyle? lerp(
+    GlassSwipeActionsMotionStyle? a,
+    GlassSwipeActionsMotionStyle? b,
+    double t,
+  ) => _$lerpGlassSwipeActionsMotionStyle(a, b, t);
 }
 
 /// A row that a finger swipes sideways to show its actions: [trailing]
@@ -81,40 +148,44 @@ class const GlassSwipeActionsStyle({
 /// settles open or closed by the direction of a release faster than 50
 /// points a second, by how far it stands open below that; a full swipe
 /// ([trailingFullSwipe], [leadingFullSwipe]) commits only as the finger
-/// moves the row most of its width and performs the side's first action on
+/// moves the row most of its width, or, for a destructive action, comes near
+/// the far edge of the list, and performs the side's first action on
 /// release, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
 /// trailing one with the row swept off, for the app to remove, any other with
 /// the row on its way home; a quick short
-/// flick only opens the row. A tap on the open row closes it, and so does a
+/// flick only opens the row. A row the app removes from a section's `ids`
+/// while it stands open or swept off, or as its action runs, is covered by its
+/// first action as the rows below close up; one already closing goes on
+/// closing. A tap on the open row closes it, and so does a
 /// scroll, or a swipe of another row of the same `GlassListSection` or
 /// `GlassSliverListSection`. A [controller] opens and closes it from code
 /// and hears which side is open; an action's [GlassSwipeAction.confirm]
 /// holds the row until it answers.
 ///
-/// It draws UIKit 27.2's look, which [style] changes: the moved row turns
-/// systemGray5 with a round end toward the actions, the strip behind them
-/// shows the page's background, and each action is a [GlassSwipeActionButton]
-/// 8 points shorter than the strip under the row (44 in a 53 point row), up
-/// to 80 where its side has an action with a title alone and up to 50
-/// otherwise, in its fill (systemRed for a destructive one, systemGray3
-/// otherwise): a white title in the footnote style, 13 points at the default
-/// text size and up to 17 at XXL, with 12 points on each side, or an
-/// [GlassSwipeAction.icon], 60 points wide alone and 50, a circle, once its
-/// side's buttons are capped at 50 tall. The actions of a side with a title
-/// alone have corners of 16 points, the others are capsules. The buttons of a
-/// side share the widest one's width where the row holds them so, else each
-/// takes its own; where the row does not hold even that, an action with an icon
-/// drops its title, as it does when the title is taller than its button. Where
-/// every action of a side has an icon and a title and the strip is 60 points
-/// tall or more with room for a button 30 tall, the icon stands in a capsule 60
-/// wide (a 50 point circle once there is room for one) with the title beneath
-/// it, 4 points below, in secondaryLabel, as iOS stands them at the
-/// accessibility text sizes. They grow from nothing as the strip opens, the
-/// first stretching past the others in a full swipe, and scale in on release. A
-/// destructive first action stretched past the commit stands its content at its
-/// edge toward the row, 16 points in (32 for an icon alone), and hides a title
-/// beneath its icon, until the swipe comes back under the commit or the row is
-/// back inside its strip.
+/// It draws UIKit 27.2's look, which [style] changes: the swiped row turns
+/// systemGray5, until it starts home, with corners of 26 points toward the
+/// actions (a round end where it is up to 52 tall), the strip behind them shows
+/// the page's background, and each action is a [GlassSwipeActionButton] 8
+/// points shorter than the strip under the row (44 in a 53 point row), up to 80
+/// where its side has an action with a title alone and up to 50 otherwise, in
+/// its fill (systemRed for a destructive one, systemGray3 otherwise): a white
+/// title in the footnote style, 13 points at the default text size and up to 17
+/// at XXL, with 12 points on each side, or an [GlassSwipeAction.icon], 60
+/// points wide alone and 50, a circle, once its side's buttons are capped at 50
+/// tall. The actions of a side with a title alone have corners of 16 points,
+/// the others are capsules. The buttons of a side share the widest one's width
+/// where the row holds them so, else each takes its own; where the row does not
+/// hold even that, an action with an icon drops its title, as it does when the
+/// title is taller than its button. Where every action of a side has an icon
+/// and a title and the strip is 60 points tall or more with room for a button
+/// 30 tall, the icon stands in a capsule 60 wide (a 50 point circle once there
+/// is room for one) with the title beneath it, 4 points below, in
+/// secondaryLabel, as iOS stands them at the accessibility text sizes. Each
+/// scales in whole, about its middle, as the strip opens; in a full swipe the
+/// first stretches past the others. A destructive first action
+/// stretched past the commit stands its content at its edge toward the row, 16
+/// points in (32 for an icon alone), and hides a title beneath its icon, until
+/// the swipe comes back under the commit or the row is back inside its strip.
 ///
 /// Accessibility offers the actions as custom actions of the row, as UIKit
 /// does, which is also how iOS's Full Keyboard Access reaches them (its
@@ -124,36 +195,37 @@ class const GlassSwipeActionsStyle({
 /// inside its edge and a mouse over it washes it, by the rule of the glass
 /// controls (an approximation, not measured).
 ///
-/// Fidelity. Measured on the iOS 27.2 simulator: the geometry, colors and
-/// growth (swipe actions passport, "Geometry", "Look" and "The drag"). Fitted
-/// to the iOS 27.2 simulator's frames: the springs (swipe actions passport,
-/// "Springs and the presentation layer"). NEAR: UIKit's strip trails the row by
-/// a few points under a finger; the buttons' fade follows their scale; a
-/// row a full swipe sends home springs there where UIKit's jumps and its strip
-/// collapses over 0.8 s; the separator moves with the row, where a table keeps
-/// it in place; a stretched action's content moves to its edge in the commit's
-/// frame, where UIKit's moves inside the commit's animation, on a curve not
+/// Fidelity. Measured on the iOS 27.2 simulator: the geometry and colors (swipe
+/// actions passport, "Geometry" and "Look"), and that the separators above and
+/// below a swiped row of a list hide, as in UIKit's list layout, where a table
+/// keeps the one below; on the iOS 27.3 simulator: how the actions come in and
+/// go. Fitted to the same frames: the springs. NEAR: the separators come back
+/// as the row starts home, with its own ground, a frame not measured; a
+/// stretched action's content goes to its edge from the commit on a spring of
+/// 0.18 s, where UIKit's moves inside the commit's animation, on a curve not
 /// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
 /// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
-/// draws 31.33 and 37.33), as if from the strip's whole points; how an action
-/// with an icon over its title grows while the strip opens is not measured (its
-/// button grows first, the title is cut by the room).
+/// draws 31.33 and 37.33), as if from the strip's whole points.
+///
+/// NEAR: an icon alone or over its title is 20 points up to XXXL and 36 at AX3,
+/// measured at Large and AX3; in between it grows with the body text, and past
+/// AX3 it stays 36.
 ///
 /// NEAR, ours: the footnote title's sizes and the icon over its title in a tall
 /// strip; in UIKit both follow the font, and its code names no size for them.
 ///
 /// See also:
 ///
-///  * [RawGlassSwipeActions], the core it is built on.
+///  * [RawGlassSwipeActions], the core it is built on, in `raw.dart`.
 ///  * [GlassSwipeAction], one of its actions.
 ///  * [GlassSwipeActionsStyle], its look.
 ///  * `GlassListRow`, a row it usually wraps.
 class const GlassSwipeActions({
-  /// The trailing actions, the first at the trailing edge.
-  required final List<GlassSwipeAction> trailing,
-
   /// The row.
   required final Widget child,
+
+  /// The trailing actions, the first at the trailing edge.
+  final List<GlassSwipeAction> trailing = const [],
 
   /// The leading actions, the first at the leading edge.
   final List<GlassSwipeAction> leading = const [],
@@ -195,13 +267,21 @@ class const GlassSwipeActions({
   static const double _capsule = 1000;
 
   /// The room on each side of a title, an icon's width inside its 60 point
-  /// capsule alone and its glyph's size there, and its room and gap before
-  /// a title.
+  /// capsule alone, and its room and gap before a title.
   static const double _titlePadding = 12;
   static const double _iconWidth = 36;
-  static const double _iconGlyph = 20;
   static const double _iconRoom = 20;
   static const double _iconGap = 4;
+
+  /// The size of an icon alone or over its title where body text is [body]
+  /// points: 20 up to the largest size before the accessibility ones, from
+  /// there with the text to 36 at AX3, which fills a 50 point circle.
+  static double _iconGlyphAt(double body) {
+    final sizes = GlassTextRole.body.sizes;
+    final (standard, largest) = (sizes[6], sizes[9]);
+    final t = (body - standard) / (largest - standard);
+    return lerpDouble(20, _iconWidth, t.clamp(0, 1))!;
+  }
 
   static double _maxHeightOf(List<GlassSwipeAction> side) =>
       side.any((action) => action.icon == null)
@@ -211,9 +291,11 @@ class const GlassSwipeActions({
   static GlassSwipeActionsStyle _defaultsOf(BuildContext context) =>
       GlassSwipeActionsStyle(
         swipedColor: GlassColors.systemGray5,
-        revealColor: GlassColors.systemGroupedBackground,
+        revealColor:
+            GlassTheme.colorSchemeOf(context)?.background ??
+            GlassColors.systemGroupedBackground,
         backgroundColor: GlassColors.systemGray3,
-        destructiveBackgroundColor: GlassColors.systemRed,
+        destructiveBackgroundColor: GlassTheme.colorsOf(context).destructive,
         foregroundColor: const Color(0xFFFFFFFF),
         textStyle: GlassTheme.textStyleOf(context, GlassTextRole.footnote),
       );
@@ -228,6 +310,9 @@ class const GlassSwipeActions({
       leadingFullSwipe: leadingFullSwipe,
       controller: controller,
       statesController: statesController,
+      spring: look.motion?.spring,
+      actionSpring: look.motion?.actionSpring,
+      stagger: look.motion?.stagger ?? Duration.zero,
       swipedColor: GlassDynamicColor.resolve(look.swipedColor!, context),
       revealColor: GlassDynamicColor.resolve(look.revealColor!, context),
       actionBuilder:
@@ -236,6 +321,61 @@ class const GlassSwipeActions({
               GlassSwipeActionButton(details: details, style: style),
       child: child,
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<GlassSwipeAction>(
+          'trailing',
+          trailing,
+          defaultValue: const <GlassSwipeAction>[],
+        ),
+      )
+      ..add(
+        IterableProperty<GlassSwipeAction>(
+          'leading',
+          leading,
+          defaultValue: const <GlassSwipeAction>[],
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'trailingFullSwipe',
+          trailingFullSwipe,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'leadingFullSwipe',
+          leadingFullSwipe,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSwipeActionsController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSwipeActionsStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -254,10 +394,10 @@ _ActionKind _kindOf(GlassSwipeAction action) => action.icon == null
 
 /// An action of a [GlassSwipeActions] row in UIKit 27.2's look, the part a
 /// [GlassSwipeActionsStyle.builder] may keep: its fill on a rounded rectangle
-/// (beside a title alone) or a capsule, its label centered and cut by the
-/// edge while it grows, or, a destructive action stretched by a full swipe,
-/// at its edge toward the row; an action with an icon and a title also
-/// stands its title beneath its icon where the room calls for it.
+/// (beside a title alone) or a capsule, its label centered, or, on a
+/// destructive action stretched by a full swipe, at its edge toward the row; an
+/// action with an icon and a title also stands its title beneath its icon where
+/// the room calls for it.
 ///
 /// It sizes itself by the actions of its side
 /// ([GlassSwipeActionDetails.actions]) and draws with [style] over the
@@ -287,7 +427,16 @@ class const GlassSwipeActionButton({
   static const double _stretchedIconInset = 32;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => details.action.destructive
+      ? _ContentAtEdge(
+          atEdge: details.fullSwiped,
+          builder: _button,
+        )
+      : _button(context, null);
+
+  // The button, its content gone to its edge toward the row by [atEdge], or
+  // always in the middle.
+  Widget _button(BuildContext context, ValueListenable<double>? atEdge) {
     final look = GlassTheme.resolveStyle(
       context,
       style,
@@ -302,11 +451,16 @@ class const GlassSwipeActionButton({
               : look.backgroundColor!),
       context,
     );
+    final ownFill =
+        action.backgroundColor != null ||
+        action.destructive &&
+            GlassTheme.colorSchemeOf(context)?.destructive != null &&
+            GlassTheme.givenStyle(context, style)?.foregroundColor == null;
     final foreground = GlassDynamicColor.resolve(
       action.foregroundColor ??
-          (action.backgroundColor == null
-              ? look.foregroundColor!
-              : GlassTheme.contentColorOf(context)(fill)),
+          (ownFill
+              ? GlassTheme.contentColorOf(context)(fill)
+              : look.foregroundColor!),
       context,
     );
     final icon = action.icon;
@@ -340,18 +494,22 @@ class const GlassSwipeActionButton({
       fill: fill,
       squared: squared,
       inset: inset,
+      atEdge: atEdge,
       label: label,
+    );
+    final iconSize = GlassSwipeActions._iconGlyphAt(
+      GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
     );
     final alone = icon == null
         ? null
         : pill(
             inset:
                 _stretchedIconInset -
-                (GlassSwipeActions._iconWidth - GlassSwipeActions._iconGlyph) /
-                    2,
-            label: glyph(
-              GlassSwipeActions._iconWidth,
-              GlassSwipeActions._iconGlyph,
+                (GlassSwipeActions._iconWidth - iconSize) / 2,
+            // A row shorter than the text size makes it holds a smaller icon.
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: glyph(GlassSwipeActions._iconWidth, iconSize),
             ),
           );
     return _ActionLayout(
@@ -361,7 +519,7 @@ class const GlassSwipeActionButton({
         (action) => _kindOf(action) == _ActionKind.iconAndTitle,
       ),
       compact: details.compact,
-      stretched: action.destructive ? details.fullSwiped : null,
+      stretched: atEdge,
       children: [
         if (kind != _ActionKind.icon)
           pill(
@@ -389,32 +547,28 @@ class const GlassSwipeActionButton({
     required Color fill,
     required bool squared,
     required double inset,
+    required ValueListenable<double>? atEdge,
     required Widget label,
   }) {
     final radius = BorderRadius.all(
       Radius.circular(squared ? 16 : GlassSwipeActions._capsule),
     );
     final leading = details.side == GlassSwipeSide.leading;
+    const middle = EdgeInsetsDirectional.symmetric(
+      horizontal: GlassSwipeActions._titlePadding,
+    );
+    final edge = leading
+        ? EdgeInsetsDirectional.only(end: inset)
+        : EdgeInsetsDirectional.only(start: inset);
     final placed = MotionDriven(
       template: () {
-        final towardRow =
-            details.action.destructive && details.fullSwiped.value;
+        final share = atEdge?.value ?? 0;
         return OverflowBox(
-          alignment: towardRow
-              ? leading
-                    ? AlignmentDirectional.centerEnd
-                    : AlignmentDirectional.centerStart
-              : Alignment.center,
+          alignment: AlignmentDirectional(leading ? share : -share, 0),
           minWidth: 0,
           maxWidth: double.infinity,
           child: Padding(
-            padding: !towardRow
-                ? const EdgeInsets.symmetric(
-                    horizontal: GlassSwipeActions._titlePadding,
-                  )
-                : leading
-                ? EdgeInsetsDirectional.only(end: inset)
-                : EdgeInsetsDirectional.only(start: inset),
+            padding: EdgeInsetsDirectional.lerp(middle, edge, share)!,
           ),
         );
       },
@@ -425,7 +579,7 @@ class const GlassSwipeActionButton({
       child: ColoredBox(
         color: fill,
         child: GlassHighlightPaint(
-          states: details.states,
+          statesListenable: details.statesListenable,
           focusColor: look.focusColor,
           hoverColor: look.hoverColor,
           shape: LiquidRoundedRectangle(radius: radius.topLeft.x),
@@ -436,6 +590,63 @@ class const GlassSwipeActionButton({
       ),
     );
   }
+}
+
+/// Has the content of a destructive action go to its edge toward the row as a
+/// full swipe stretches the action, and back ([SwipeContentMotion]).
+class const _ContentAtEdge({
+  required final ValueListenable<bool> atEdge,
+  required final Widget Function(
+    BuildContext context,
+    ValueListenable<double> share,
+  )
+  builder,
+}) extends StatefulWidget {
+  @override
+  State<_ContentAtEdge> createState() => _ContentAtEdgeState();
+}
+
+class _ContentAtEdgeState() extends State<_ContentAtEdge> {
+  late final _motion = SwipeContentMotion(clock: MotionClockScope.of(context));
+  late final _share = _motion.select((m) => m.atEdge);
+  bool _stood = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.atEdge.addListener(_turn);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_stood) return;
+    _stood = true;
+    _motion.stand(_motion.clock.now, atEdge: widget.atEdge.value);
+  }
+
+  @override
+  void didUpdateWidget(_ContentAtEdge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.atEdge, widget.atEdge)) return;
+    oldWidget.atEdge.removeListener(_turn);
+    widget.atEdge.addListener(_turn);
+    _turn();
+  }
+
+  @override
+  void dispose() {
+    widget.atEdge.removeListener(_turn);
+    super.dispose();
+  }
+
+  void _turn() => _motion.turn(_motion.clock.now, atEdge: widget.atEdge.value);
+
+  @override
+  Widget build(BuildContext context) => MotionScope(
+    motion: _motion,
+    child: Builder(builder: (context) => widget.builder(context, _share)),
+  );
 }
 
 /// Stands an action's button in its room as iOS 27.2 does: the button
@@ -458,10 +669,10 @@ class const _ActionLayout({
   required final bool stacks,
   required final ValueListenable<bool> compact,
 
-  /// Whether a full swipe stretches the action with its content at its
-  /// edge toward the row, a destructive one's: an icon over its title then
-  /// takes the room and the title hides.
-  required final ValueListenable<bool>? stretched,
+  /// How far a full swipe has taken the content of the action it stretches to
+  /// its edge toward the row, a destructive one's: an icon over its title takes
+  /// the room and the title fades with it.
+  required final ValueListenable<double>? stretched,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
@@ -514,7 +725,7 @@ class _RenderActionLayout({
   required var double _maxHeight,
   required var bool _stacks,
   required var ValueListenable<bool> _compact,
-  required var ValueListenable<bool>? _stretched,
+  required var ValueListenable<double>? _stretched,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ActionLayoutParentData>,
@@ -563,15 +774,15 @@ class _RenderActionLayout({
   set compact(ValueListenable<bool> value) {
     if (identical(value, _compact)) return;
     if (attached) {
-      _compact.removeListener(markNeedsLayout);
-      value.addListener(markNeedsLayout);
+      _compact.removeRenderListener(markNeedsLayout);
+      value.addRenderListener(markNeedsLayout);
     }
     _compact = value;
     markNeedsLayout();
   }
 
-  ValueListenable<bool>? get stretched => _stretched;
-  set stretched(ValueListenable<bool>? value) {
+  ValueListenable<double>? get stretched => _stretched;
+  set stretched(ValueListenable<double>? value) {
     if (identical(value, _stretched)) return;
     _stretched = value;
     _hear();
@@ -585,12 +796,12 @@ class _RenderActionLayout({
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _compact.addListener(markNeedsLayout);
+    _compact.addRenderListener(markNeedsLayout);
   }
 
   @override
   void detach() {
-    _compact.removeListener(markNeedsLayout);
+    _compact.removeRenderListener(markNeedsLayout);
     super.detach();
   }
 
@@ -695,9 +906,11 @@ class _RenderActionLayout({
       final top = (room - column) / 2;
       button = _alone!;
       height = stacked;
-      width = _stretched?.value ?? false
-          ? size.width
-          : math.min(size.width, whole);
+      width = lerpDouble(
+        math.min(size.width, whole),
+        size.width,
+        _stretched?.value ?? 0,
+      )!;
       _at(
         title,
         Offset(
@@ -744,17 +957,20 @@ class _RenderActionLayout({
     if (button == null) return;
     context.paintChild(button, offset + _of(button));
     final title = _title;
-    if (!_stacked || title == null || (_stretched?.value ?? false)) return;
-    if (title.size.width <= size.width) {
-      context.paintChild(title, offset + _of(title));
-      return;
-    }
-    context.pushClipRect(
-      needsCompositing,
-      offset,
-      Offset.zero & size,
-      (context, offset) => context.paintChild(title, offset + _of(title)),
-    );
+    final left = 1 - (_stretched?.value ?? 0);
+    if (!_stacked || title == null || left <= 0) return;
+    void paintTitle(PaintingContext context, Offset offset) =>
+        title.size.width <= size.width
+        ? context.paintChild(title, offset + _of(title))
+        : context.pushClipRect(
+            needsCompositing,
+            offset,
+            Offset.zero & size,
+            (context, offset) => context.paintChild(title, offset + _of(title)),
+          );
+    left >= 1
+        ? paintTitle(context, offset)
+        : context.pushOpacity(offset, (left * 255).round(), paintTitle);
   }
 
   @override

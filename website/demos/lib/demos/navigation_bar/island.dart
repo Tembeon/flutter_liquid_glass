@@ -26,7 +26,7 @@ class _CookingPageState() extends State<CookingPage> {
       title: const Text('Cacio e pepe'),
       trailing: [
         if (_docked)
-          GlassBarButton(
+          GlassBarItem(
             key: const ValueKey(#timer),
             label: const Text('8:40'),
             semanticLabel: 'Pasta timer, 8 minutes 40',
@@ -62,18 +62,21 @@ class const TimerCard({required final VoidCallback onDock, super.key})
   Widget build(BuildContext context) => GestureDetector(
     behavior: HitTestBehavior.opaque,
     onTap: onDock,
-    child: const SizedBox(
+    child: SizedBox(
       width: 300,
       height: 130,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('Pasta'),
-          Text(
-            '8:40',
-            style: TextStyle(fontSize: 52, fontWeight: FontWeight.w300),
-          ),
-        ],
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.2,
+        child: const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Pasta'),
+            Text(
+              '8:40',
+              style: TextStyle(fontSize: 52, fontWeight: FontWeight.w300),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -82,13 +85,16 @@ class const TimerCard({required final VoidCallback onDock, super.key})
 class const Steps(final List<String> steps, {super.key})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        Image(image: Photo.dunes.image, height: 250, fit: BoxFit.cover),
-        for (final step in steps) GlassListRow(title: Text(step)),
-      ],
-    ),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      Image(image: Photo.dunes.image, height: 250, fit: BoxFit.cover),
+      for (final step in steps)
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: GlassListRow(title: Text(step)),
+        ),
+    ],
   );
 }
 // #enddocregion

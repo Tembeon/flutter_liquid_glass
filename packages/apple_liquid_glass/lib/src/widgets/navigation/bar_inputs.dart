@@ -79,8 +79,12 @@ final class _ItemInput(final Object id) {
   bool get zoomHeld => _zoom?.source.isHidden ?? false;
 
   /// Stops writing the item's states and showing its zoom source: the bar
-  /// no longer builds it, or its zones go.
-  void detach() {
+  /// no longer builds it, or its zones go. One that [leaves] the screen takes
+  /// what its input showed with it; another bar may show it on.
+  void detach({bool leaves = true}) {
+    if (_states case final states? when leaves) {
+      ControlStates.release(states, shown: states.value);
+    }
     _stopStates();
     _zoom?.leave();
     _zoom = null;
@@ -94,17 +98,36 @@ final class _ItemInput(final Object id) {
     _highlighted = false;
   }
 
+  // A change a build brings is told once the frame is over, as what listens on
+  // the controller may be a widget that cannot build in it.
   void _write() {
-    final controller = _states;
-    if (controller == null) return;
-    final states = _itemStates(
+    if (_states case final states? when !setEquals(states.value, _next)) {
+      tellApp(() {
+        if (identical(states, _states)) states.value = _next;
+      });
+    }
+  }
+
+  // What the item shows, with the states of the app's own on its controller.
+  Set<WidgetState> get _next => {
+    for (final state in _states!.value)
+      if (!_ownStates.contains(state)) state,
+    ..._itemStates(
       _zone?.value ?? const {},
       enabled: _enabled,
       selected: _selected,
       highlighted: _highlighted,
-    );
-    if (!setEquals(controller.value, states)) controller.value = states;
-  }
+    ),
+  };
+
+  static const _ownStates = {
+    WidgetState.pressed,
+    WidgetState.hovered,
+    WidgetState.focused,
+    WidgetState.dragged,
+    WidgetState.disabled,
+    WidgetState.selected,
+  };
 }
 
 // An item's states: what its zone hears but disabled and selected, pressed

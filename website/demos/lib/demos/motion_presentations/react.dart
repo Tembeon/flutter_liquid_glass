@@ -29,7 +29,7 @@ class _HoldToReactState() extends State<HoldToReact> {
     motion: (environment) =>
         _open = ReactMotion(_barRect(), clock: environment.clock),
     builder: (context, motion) => ReactBar(motion),
-    semanticsLabel: 'Reactions',
+    semanticLabel: 'Reactions',
   );
   // #enddocregion hold
 
@@ -84,7 +84,7 @@ class _HoldToReactState() extends State<HoldToReact> {
   );
 }
 
-class const _Finger(final _HoldToReactState _state) implements PointerFollower {
+final class _Finger(final _HoldToReactState _state) extends PointerFollower {
   @override
   void down(PointerDownInput input) {}
 

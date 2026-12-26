@@ -4,6 +4,7 @@
 // element; timing: what a match holds is its appearance).
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -34,6 +35,7 @@ class const _Bar({
   final Map<String, Color> tints = const {},
   final GlassRenderer? renderer,
   final GlassIslandTransition transition = GlassIslandTransition.matched,
+  super.key,
 }) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
@@ -43,6 +45,10 @@ class _BarState() extends State<_Bar> {
   late List<(String, List<String>)> capsules = widget.capsules;
   late Map<String, Color> tints = widget.tints;
   bool clear = false;
+  // The union of each item it names, in place of its capsule's.
+  Map<String, String?> unions = const {};
+
+  void showUnions(Map<String, String?> next) => setState(() => unions = next);
 
   void show(List<(String, List<String>)> next) =>
       setState(() => capsules = next);
@@ -61,7 +67,7 @@ class _BarState() extends State<_Bar> {
           GlassIsland(
             key: ValueKey(id),
             id: id,
-            union: name,
+            union: unions.containsKey(id) ? unions[id] : name,
             glass: clear
                 ? Glass.clear(tint: tints[id])
                 : Glass.regular(tint: tints[id]),
@@ -88,6 +94,64 @@ class _BarState() extends State<_Bar> {
       reduceMotion: widget.reduceMotion,
       prefersCrossFade: false,
       renderer: widget.renderer,
+    );
+  }
+}
+
+/// An island a letter of [letters] in a row, in a MotionLayout when [slides].
+class const _Letters(
+  final String letters, {
+  required final bool slides,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_Letters> createState() => _LettersState();
+}
+
+class _LettersState() extends State<_Letters> {
+  late String letters = widget.letters;
+  Map<String, String> unions = const {};
+
+  void show(String next, {Map<String, String> unions = const {}}) =>
+      withGlassContainerAnimation(
+        () => setState(() {
+          letters = next;
+          this.unions = unions;
+        }),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final islands = [
+      for (final letter in letters.split(''))
+        Padding(
+          key: ValueKey(letter),
+          padding: const EdgeInsets.all(4),
+          child: GlassIsland(
+            id: letter,
+            union: unions[letter],
+            child: SizedBox(
+              width: 60,
+              height: _height,
+              child: Center(child: Text(letter)),
+            ),
+          ),
+        ),
+    ];
+    Widget row(List<Widget> children) =>
+        Row(mainAxisSize: MainAxisSize.min, children: children);
+    return GlassPageScaffold(
+      child: Center(
+        child: GlassContainer(
+          spacing: 16,
+          child: widget.slides
+              ? MotionLayout(
+                  layoutBuilder: (context, children) => row(children),
+                  children: islands,
+                )
+              : row(islands),
+        ),
+      ),
     );
   }
 }
@@ -202,6 +266,40 @@ const _blue = Color(0xFF0A84FF);
 const _red = Color(0xFFFF453A);
 
 void main() {
+  for (final (name, turn) in [
+    ('turned about its upright', Matrix4.rotationY(0.9)),
+    ('turned in the screen', Matrix4.rotationZ(0.3)),
+  ]) {
+    testWidgets("a union in a container $name has its body over its members' "
+        'content', (tester) async {
+      await tester.pumpWidget(
+        Transform(
+          alignment: Alignment.center,
+          transform: turn,
+          child: const _Bar(
+            capsules: [
+              ('one', ['a', 'b']),
+            ],
+            renderer: LiquidGlassRenderer(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final host = tester.renderObject<RenderBox>(find.byType(GlassContainer));
+      final body = tester.allRenderObjects.whereType<RenderLiquidGlass>().first;
+      expect(
+        MatrixUtils.transformRect(
+          body.getTransformTo(host),
+          Offset.zero & body.size,
+        ),
+        within(
+          distance: 1e-6,
+          from: Offset.zero & const Size(2 * _item, _height),
+        ),
+      );
+    });
+  }
+
   testWidgets("a union born in a cut, under Reduce Motion or in its "
       "container's first frame draws one body in that frame: the "
       'container builds one surface at its bounds, and its members none of '
@@ -372,6 +470,47 @@ void main() {
       }
       await tester.pump(glassPumpStep);
     }
+  });
+
+  testWidgets('a container that moves in the tree the frame after a cut took a '
+      'union out of it draws the unions it has', (tester) async {
+    final container = GlobalKey();
+    late StateSetter setState;
+    var names = ['a', 'b'];
+    var moved = false;
+    await tester.pumpWidget(
+      scenarioApp(
+        StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            final glass = GlassContainer(
+              key: container,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final name in names)
+                    GlassIsland(
+                      key: ValueKey(name),
+                      id: name,
+                      union: name,
+                      child: const SizedBox(width: _item, height: _height),
+                    ),
+                ],
+              ),
+            );
+            return moved ? RepaintBoundary(child: glass) : glass;
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    withoutAnimation(() => setState(() => names = ['a']));
+    await tester.pump(glassPumpStep);
+    setState(() => moved = true);
+    await tester.pump(glassPumpStep);
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(_unions(tester), hasLength(1));
   });
 
   testWidgets('members joining a union inside the layout of a lazy list or '
@@ -834,6 +973,38 @@ void main() {
     expect(_content(tester, 'y').width, _item);
   });
 
+  testWidgets('members back in any frame after their union left whole draw one '
+      'body again, their glass changed or not', (tester) async {
+    const both = [
+      ('a', ['x']),
+      ('b', ['y', 'z']),
+    ];
+    for (final tint in [null, _red]) {
+      for (var frames = 1; frames < 80; frames++) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(const _Bar(slides: true, capsules: both));
+        await tester.pump();
+        withGlassContainerAnimation(
+          () => _bar(tester).show(const [
+            ('a', ['x']),
+          ]),
+        );
+        await tester.pumpMotionFrames(frames);
+        withGlassContainerAnimation(
+          () => _bar(tester)
+            ..show(both)
+            ..restyle({'y': ?tint, 'z': ?tint}),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          (_own(tester, 'y'), _own(tester, 'z'), _unions(tester).length),
+          (null, null, 2),
+          reason: 'back after $frames frames, tint $tint',
+        );
+      }
+    }
+  });
+
   testWidgets('a member back while its content shrinks into its union grows '
       'again from where it is, with no jump', (tester) async {
     await tester.pumpWidget(
@@ -932,4 +1103,505 @@ void main() {
     expect(_unions(tester).single.tint, _red);
     expect(_unionSurface(tester).glass.isClear, isTrue);
   });
+
+  testWidgets("islands freed of a tinted union turn from the union's tint into "
+      'their own', (tester) async {
+    await tester.pumpWidget(
+      const _Bar(
+        capsules: [
+          ('one', ['a', 'b', 'c']),
+        ],
+        tints: {'a': _blue},
+      ),
+    );
+    await tester.settleMotion();
+    withGlassContainerAnimation(
+      () => _bar(tester).showUnions(const {'a': null, 'b': null, 'c': null}),
+    );
+    await tester.pump(glassPumpStep);
+    var alpha = _own(tester, 'b')!.tint?.a ?? 0;
+    expect(alpha, moreOrLessEquals(_blue.a, epsilon: 0.02));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      final next = _own(tester, 'b')!.tint?.a ?? 0;
+      expect(next, moreOrLessEquals(alpha, epsilon: 0.15), reason: 'frame $i');
+      alpha = next;
+    }
+    expect(alpha, moreOrLessEquals(0, epsilon: 0.01));
+  });
+
+  testWidgets('a container may move in the frame after its last union was cut '
+      'out of it', (tester) async {
+    final container = GlobalKey();
+    final controller = GlassContainerController();
+    Widget app({required bool shown, required bool moved}) {
+      final bar = GlassContainer(
+        key: container,
+        controller: controller,
+        spacing: 12,
+        child: Center(
+          child: shown
+              ? const GlassIsland(
+                  union: 'bar',
+                  child: SizedBox(width: _item, height: _height),
+                )
+              : null,
+        ),
+      );
+      return scenarioApp(
+        moved ? Padding(padding: EdgeInsets.zero, child: bar) : bar,
+      );
+    }
+
+    await tester.pumpWidget(app(shown: true, moved: false));
+    await tester.settleMotion();
+    controller.cut();
+    await tester.pumpWidget(app(shown: false, moved: false));
+    await tester.pumpWidget(app(shown: false, moved: true));
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(
+      [
+        for (final body
+            in tester.probeGlassContainer(find.byKey(container)).unions)
+          if (body.isShown) body.rect,
+      ],
+      isEmpty,
+    );
+  });
+
+  testWidgets('a union whose members leave the container as others leave it '
+      'goes on as the islands it is left to: no glass of its own fades under '
+      'theirs', (tester) async {
+    final row = ValueNotifier<Map<String, String?>>(const {});
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassContainer(
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: row,
+              builder: (_, row, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final MapEntry(key: id, value: union) in row.entries)
+                    GlassIsland(
+                      key: ValueKey(id),
+                      id: id,
+                      union: union,
+                      child: const SizedBox(width: 60, height: 48),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    // Where the glass of each body shows, from the left on screen, with the
+    // island whose own it is, or null for a body of the container.
+    List<(Object?, double, double)> bodies() => [
+      for (final element in find.byType(GlassSurface).evaluate())
+        if ((element.widget as GlassSurface).frame?.value
+            case GlassFrame(
+              rect: final rect?,
+              :final opacity,
+            )
+            when opacity > 0)
+          () {
+            final box = element.renderObject! as RenderBox;
+            final island = element
+                .findAncestorWidgetOfExactType<GlassIsland>()
+                ?.id;
+            final left = box.localToGlobal(Offset(rect.left, 0)).dx;
+            return (island, left, rect.width);
+          }(),
+    ];
+
+    for (final freed in [
+      ['a'],
+      ['b'],
+      ['c'],
+      ['b', 'c'],
+    ]) {
+      withoutAnimation(
+        () => row.value = const {'a': 'one', 'b': 'one', 'c': 'one'},
+      );
+      await tester.settleMotion();
+      final left = tester.getTopLeft(find.byKey(const ValueKey('a'))).dx;
+      row.value = {for (final id in freed) id: null};
+      await tester.pump();
+      final first = bodies();
+      expect(first.map((body) => body.$1), freed);
+      expect(first.first.$2, moreOrLessEquals(left), reason: '$freed');
+      expect(
+        first.fold<double>(0, (sum, body) => sum + body.$3),
+        moreOrLessEquals(180),
+        reason: '$freed',
+      );
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(glassPumpStep);
+        expect(bodies().map((body) => body.$1), everyElement(isNotNull));
+      }
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('islands freed of a union whose body goes on as another split '
+      'off it as off one that keeps a member', (tester) async {
+    Future<List<List<GlassFrame?>>> freed(String kept) async {
+      await tester.pumpWidget(
+        _Bar(
+          key: UniqueKey(),
+          capsules: const [
+            ('one', ['a', 'b', 'c']),
+          ],
+        ),
+      );
+      await tester.settleMotion();
+      withGlassContainerAnimation(
+        () => _bar(tester).showUnions({'a': kept, 'b': null, 'c': null}),
+      );
+      final frames = <List<GlassFrame?>>[];
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        frames.add([_own(tester, 'b'), _own(tester, 'c')]);
+      }
+      return frames;
+    }
+
+    final split = await freed('one');
+    // Glass of their own at full strength would lie twice over the body.
+    expect(split.first.map((body) => body!.opacity), everyElement(0));
+    expect(split.last.map((body) => body!.opacity), everyElement(1));
+    for (final (i, frame) in (await freed('another')).indexed) {
+      for (final (j, body) in frame.indexed) {
+        final as = split[i][j]!;
+        expect(body!.rect, rectMoreOrLessEquals(as.rect!, epsilon: 1e-6));
+        expect(body.opacity, moreOrLessEquals(as.opacity, epsilon: 1e-6));
+      }
+    }
+  });
+
+  testWidgets('a union that forms as one of its islands still grows out of its '
+      'neighbour draws from the first of them', (tester) async {
+    await tester.pumpWidget(
+      const _Bar(
+        capsules: [
+          ('one', ['a', 'b']),
+        ],
+      ),
+    );
+    final bar = _bar(tester)
+      ..showUnions(const {'a': null, 'b': null, 'c': null});
+    await tester.settleMotion();
+    withGlassContainerAnimation(
+      () => bar.show(const [
+        ('one', ['a', 'b', 'c']),
+      ]),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    final stood = tester
+        .probeGlassContainer()
+        .island(find.byKey(const ValueKey('a')))!
+        .rect;
+    withGlassContainerAnimation(() => bar.showUnions(const {}));
+    await tester.pump(glassPumpStep);
+    final union = tester.probeGlassContainer().unions.single;
+    expect(union.opacity, 1);
+    expect(union.rect, rectMoreOrLessEquals(stood, epsilon: 1));
+    await tester.settleMotion();
+    expect(
+      tester.probeGlassContainer().unions.single.rect.width,
+      moreOrLessEquals(3 * _item),
+    );
+  });
+
+  testWidgets('content that comes in with its union in a still page is read '
+      'once the page moves again', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final page = ValueNotifier((shown: false, still: false, labels: 1));
+    addTearDown(page.dispose);
+    await tester.pumpWidget(
+      scenarioApp(
+        ValueListenableBuilder(
+          valueListenable: page,
+          builder: (context, page, _) => TickerMode(
+            enabled: !page.still,
+            child: GlassContainer(
+              spacing: 12,
+              child: page.shown
+                  ? GlassIsland(
+                      union: 'u',
+                      child: Text('in ${page.labels}'),
+                    )
+                  : const SizedBox(width: _item, height: _height),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    page.value = (shown: false, still: true, labels: 1);
+    await tester.pump();
+    page.value = (shown: true, still: true, labels: 1);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expect(tester.takeException(), isNull, reason: 'frame $i');
+      page.value = (shown: true, still: true, labels: 2 + i);
+    }
+    page.value = (shown: true, still: false, labels: 1);
+    await tester.settleMotion();
+    expect(find.semantics.byLabel('in 1'), findsOne);
+    semantics.dispose();
+  });
+
+  testWidgets('a member that joins a union while the row still takes it in '
+      'keeps its content where it was drawn', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    // In the frames named, the item still flies to its place, which the
+    // change that joins it to a union moves once more.
+    for (final slides in [false, true]) {
+      for (final frames in [4, 17, 22]) {
+        final row = GlobalKey<_LettersState>();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: _Letters('abc', slides: slides, key: row),
+          ),
+        );
+        await tester.settleMotion();
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(3);
+        row.currentState!.show('bcd');
+        await probe.pump(frames);
+        row.currentState!.show('abcd', unions: {'c': 'two', 'd': 'two'});
+        await probe.pump(60);
+        expect(
+          probe.takeJumps(),
+          isEmpty,
+          reason: 'slides $slides, joined after $frames frames',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  group('nothing drawn jumps as', () {
+    const one = {'a': 'one', 'b': 'one', 'c': 'one', 'd': 'one'};
+    const pairs = {'a': 'one', 'b': 'one', 'c': 'two', 'd': 'two'};
+    const front = {'a': 'one', 'b': 'one'};
+    const none = <String, String>{};
+    // Each step, its letters and unions, and the frames it runs.
+    for (final (name, slides, start, steps) in [
+      (
+        'an island that split off its union leaves with its glass',
+        true,
+        ('abcd', front),
+        [('abcd', none, 14), ('acd', none, 60)],
+      ),
+      (
+        'an island leaves while its content is on its way into a union',
+        true,
+        ('abcd', none),
+        [('bcd', one, 5), ('bd', one, 60)],
+      ),
+      (
+        'an island that still materializes alone joins a union',
+        false,
+        ('', none),
+        [('a', none, 9), ('a', front, 60)],
+      ),
+      (
+        'an island nearly at rest joins a union as its row moves',
+        true,
+        ('ac', front),
+        [('cd', front, 41), ('bcd', front, 23), ('abcd', one, 60)],
+      ),
+      (
+        'an island leaves a union while its identity flies',
+        true,
+        ('ac', none),
+        [('acd', front, 9), ('acd', one, 13), ('ac', one, 60)],
+      ),
+      (
+        'layout moves an island whose content had nearly come in',
+        true,
+        ('abcd', one),
+        [('abc', one, 6), ('abcd', one, 19), ('abd', none, 60)],
+      ),
+      (
+        'a union that still fades in is left to its one island',
+        false,
+        ('ab', one),
+        [('abc', pairs, 15), ('abc', front, 60)],
+      ),
+      (
+        'an island that swelled before it joined a union has its glass',
+        false,
+        ('bd', none),
+        [('abd', none, 6), ('ab', one, 7), ('b', none, 60)],
+      ),
+      (
+        'an island joins a union again while its glass still goes into one',
+        true,
+        ('abcd', front),
+        [('bcd', pairs, 6), ('bd', one, 60)],
+      ),
+      (
+        'a union ends before its body reached a member',
+        true,
+        ('abd', none),
+        [('ab', one, 2), ('ab', none, 60)],
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final row = GlobalKey<_LettersState>();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: _Letters(start.$1, slides: slides, key: row),
+          ),
+        );
+        row.currentState!.show(start.$1, unions: start.$2);
+        await tester.settleMotion();
+        final probe = GlassContinuityProbe(tester);
+        await probe.pump(3);
+        for (final (letters, unions, frames) in steps) {
+          row.currentState!.show(letters, unions: unions);
+          await probe.pump(1);
+          for (final surface in tester.widgetList<GlassSurface>(
+            find.byType(GlassSurface),
+          )) {
+            final width = surface.frame?.value.rect?.width ?? 0;
+            expect(width, isNonNegative);
+          }
+          await probe.pump(frames - 1);
+        }
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
+  });
+
+  testWidgets('an island that comes back as another widget while the image of '
+      'its content still leaves goes on from there, and shows once', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const one = {'a': 'one', 'b': 'one', 'c': 'one'};
+    const none = <String, String>{};
+    // Whether the unions it left and came back to stand, and whether it had
+    // just split off its union as it left.
+    for (final (name, before, left, back) in [
+      ('in its union', one, one, one),
+      ('out of its union', one, none, none),
+      ('split off, back in a union', one, none, one),
+    ]) {
+      final row = GlobalKey<_LettersState>();
+      await tester.pumpWidget(
+        GlassTestApp(home: _Letters('abc', slides: false, key: row)),
+      );
+      row.currentState!.show('abc', unions: before);
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      if (left != before) {
+        row.currentState!.show('abc', unions: left);
+        await probe.pump(4);
+      }
+      row.currentState!.show('bc', unions: left);
+      await probe.pump(6);
+      row.currentState!.show('abc', unions: back);
+      for (var i = 0; i < 60; i++) {
+        await probe.pump(1);
+        expect(
+          probe.drawn.where(
+            (draw) =>
+                draw.startsWith('image (_RenderMemberLeaves') &&
+                !draw.contains('opacity 0.0'),
+          ),
+          isEmpty,
+          reason: '$name, frame $i',
+        );
+      }
+      if (back == one && left == one) {
+        expect(probe.takeJumps(), isEmpty, reason: name);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  // A centred row of islands closes up as one leaves it, so its box moves by
+  // half the island's place in one frame.
+  for (final (:name, :first, :last, :back) in [
+    (name: 'freed of its union', first: 'one', last: null, back: false),
+    (name: 'back in its union', first: 'one', last: 'one', back: true),
+  ]) {
+    testWidgets('content of an island $name leaves a row that closes up from '
+        'where it stands', (tester) async {
+      late StateSetter set;
+      String? union = first;
+      var ids = back ? ['b', 'c', 'd'] : ['a', 'b', 'c', 'd'];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: StatefulBuilder(
+              builder: (_, setState) {
+                set = setState;
+                return GlassContainer(
+                  spacing: 16,
+                  child: MotionLayout(
+                    layoutBuilder: (_, children) =>
+                        Row(mainAxisSize: .min, children: children),
+                    children: [
+                      for (final id in ids)
+                        Padding(
+                          key: ValueKey(id),
+                          padding: const .all(4),
+                          child: GlassIsland(
+                            id: id,
+                            union: 'ab'.contains(id) ? union : null,
+                            child: SizedBox(
+                              width: 60,
+                              height: 48,
+                              child: Center(child: Text(id)),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      void change(VoidCallback values) =>
+          withGlassContainerAnimation(() => set(values));
+      if (back) {
+        change(() => union = null);
+        await tester.pumpMotionFrames(24);
+        change(() => ids = ['a', 'b', 'c', 'd']);
+        await tester.pumpMotionFrames(3);
+      }
+      change(() => union = first);
+      await tester.pumpMotionFrames(24);
+      change(() => union = last);
+      await tester.pumpMotionFrames(5);
+
+      final was = tester.getCenter(find.text('a')).dx;
+      change(() => ids = ['b', 'c', 'd']);
+      await tester.pump(glassPumpStep);
+      expect(
+        tester.getCenter(find.text('a')).dx,
+        moreOrLessEquals(was, epsilon: 5),
+      );
+      await tester.settleMotion();
+      expect(find.text('a'), findsNothing);
+    });
+  }
 }

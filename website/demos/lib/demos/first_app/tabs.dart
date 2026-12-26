@@ -4,22 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const GreenhouseApp());
-}
+void main() => runApp(const GreenhouseApp());
 
 // #docregion look
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => GlassApp(
     title: 'Greenhouse',
-    color: const Color(0xFF34C759),
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: child!),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(
@@ -59,25 +51,23 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Beds')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            children: [
-              for (final bed in planted)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          children: [
+            for (final bed in planted)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -111,40 +101,32 @@ class _DevicesPageState() extends State<DevicesPage> {
     ),
   ];
 
-  Widget _row(Device device) => GlassListRow(
+  Widget _row(Device device) => GlassSwitchRow(
     leading: Icon(
       device.icon,
       color: GlassDynamicColor.resolve(device.color, context),
     ),
     title: Text(device.name),
-    accessories: [
-      GlassListAccessory.custom(
-        GlassSwitch(
-          value: device.on,
-          onChanged: (on) => setState(() => device.on = on),
-        ),
-      ),
-    ],
+    value: device.on,
+    onChanged: (on) => setState(() => device.on = on),
   );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Devices')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Water'),
-            children: [for (final device in _water) _row(device)],
-          ),
-          GlassListSection(
-            header: const Text('Climate'),
-            footer: const Text('The vents close when it rains.'),
-            children: [for (final device in _climate) _row(device)],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Water'),
+          children: [for (final device in _water) _row(device)],
+        ),
+        GlassListSection(
+          header: const Text('Climate'),
+          footer: const Text('The vents close when it rains.'),
+          children: [for (final device in _climate) _row(device)],
+        ),
+      ],
     ),
   );
 }

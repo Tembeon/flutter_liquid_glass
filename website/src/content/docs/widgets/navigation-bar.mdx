@@ -22,12 +22,12 @@ the middle and items on both sides:
 - `title` stands in the row. `largeTitle` stands below it and folds into it.
 - `leading` and `trailing` take [bar items](/widgets/bar-items/): buttons, menus and spacers.
 
-Items next to each other share one capsule of glass. When the list changes, the capsules change with
-it: they split, merge and stretch, and an item that stays moves to its new place. You rebuild with
-the new list and the bar works out the rest.
+Icons next to each other share one capsule of glass, and a text button has one of its own. When the
+list changes, the capsules change with it: they split, merge and stretch, and an item that stays moves
+to its new place. You rebuild with the new list and the bar works out the rest.
 
-The bar has no background. Its page scrolls under it, so put the page's scroll view in a
-`GlassContentScroll`, which gives the bar its edge effect and tells the large title when to fold.
+The bar has no background. Its page scrolls under it, and the page draws an edge effect there that keeps
+the title readable, and folds the large title as the content scrolls.
 
 ## Pick a title
 
@@ -37,9 +37,12 @@ The bar has no background. Its page scrolls under it, so put the page's scroll v
   alt="A list switches a notebook's bar between a title in the row, a title with a line under it, a large title, a large title with a line under it and a large title in the row."
 />
 
-A large title is 34 point bold and makes the bar 52 points taller. As the page scrolls it slides
-under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
+A large title is 34 point bold and makes the bar 52 points taller, and both grow with the system's
+text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
+
+A phone held sideways has no height to spare, so its bar shows the title in the row and no large one, as
+on iOS. An iPad's keeps it.
 
 - `subtitle` sets a second line under the title in the row. The title shrinks to 15 points to make
   room. Under a large title it shows once that has folded.
@@ -66,6 +69,10 @@ the bar stays: capsules turn into the next page's capsules and an item both page
 place. During a swipe back they lean toward the page below as the finger moves, and finish when it
 lets go.
 
+iOS slides the bar away in 0.2 seconds when a page hides it, and can shrink it as the content scrolls
+(`navigationBarMinimization`). Neither is here: a scaffold that loses its `navigationBar` shows without
+it at once.
+
 A page without a navigation bar slides the shared bar away with the page that has it. On any other
 route a bar belongs to its page and slides with it.
 
@@ -86,7 +93,7 @@ yourself, with the stock chevron, until the page below has moved to `GlassPageRo
 GlassNavigationBar(
   title: const Text('Playback'),
   leading: [
-    GlassBarButton(
+    GlassBarItem(
       icon: const GlassBackChevron(),
       semanticLabel: GlassLocalizations.of(context).backButtonLabel,
       onPressed: () => Navigator.maybePop(context),
@@ -97,8 +104,8 @@ GlassNavigationBar(
 
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
-yourself and show the words beside the chevron, up to 250 points of them. `backButtonDisplayMode`
-changes both:
+yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
+`backButtonDisplayMode` changes both:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
 - `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron
@@ -193,7 +200,20 @@ clock and the battery beside it stay as your app set them: change those with Flu
 `SystemUiOverlayStyle`.
 
 `itemBuilder` draws the inside of each button. It keeps the capsule, the touch, the keys and the
-morph. [Bar items](/widgets/bar-items/#draw-them-yourself) shows how.
+morph. [Bar items](/widgets/bar-items/#draw-them-yourself) shows how. The back button goes through it as
+well, with `GlassBarItemDetails.isBackButton` set, and its capsule takes the width of what you build:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Trip'),
+  itemBuilder: (context, details) => details.isBackButton
+      ? Icon(CupertinoIcons.arrow_left, color: details.foregroundColor)
+      : details.child,
+)
+```
+
+To draw the items of every bar your way, give the builder to the `GlassBarItemStyle` in the theme's bar
+styles. A bar's own `itemBuilder` wins over it.
 
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
@@ -223,7 +243,7 @@ with the bar, ask the bar for its measures instead of copying numbers:
 
 - `GlassNavigationBar.heightOf` gives the height of the row: 54 points, 58 on iPhone Duo.
 - `GlassNavigationBar.sideInsetOf` gives the distance from the side of the page: 16 points, 20 on
-  iPhone Duo and on phones wider than 402 points in portrait, 10 in an iPad or desktop window
+  iPhone Duo and on phones at least 414 points wide in portrait, 10 in an iPad or desktop window
   [wide enough to be regular](/guide/environment/).
 - `GlassNavigationBar.itemPaddingOf` gives the insets of the items, for a widget that should stand
   where they do.
@@ -238,8 +258,8 @@ with the bar, ask the bar for its measures instead of copying numbers:
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
 - **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the bar keeps its height. A large title doesn't grow, and one in the row
-  grows from 34 points to 38 at most.
+  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
+  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.

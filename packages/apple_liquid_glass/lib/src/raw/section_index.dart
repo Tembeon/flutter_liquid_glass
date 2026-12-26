@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -193,7 +195,7 @@ class const RawGlassSectionIndex({
 
   /// Where the index publishes its states, or null for its own.
   ///
-  /// The index is its only writer: what else writes to it is written over.
+  /// The index writes its own states there and leaves the ones an app adds.
   final WidgetStatesController? statesController,
 
   /// The index's focus node, or null for its own.
@@ -302,10 +304,11 @@ class _RawGlassSectionIndexState()
   }
 
   void _select(int index) {
-    widget.onSelected?.call(index);
-    _jump(index);
+    // Before the app hears it: a pick stands whatever the app makes of it.
     setState(() => _current = index);
     _range.value = _rangeOf(index);
+    tellApp(() => widget.onSelected?.call(index));
+    _jump(index);
   }
 
   void _jump(int title) {
@@ -412,13 +415,17 @@ class _RawGlassSectionIndexState()
   static Widget _plainTitle(
     BuildContext context,
     GlassSectionIndexTitleDetails details,
-  ) => Text(
-    details.title,
-    maxLines: 1,
-    softWrap: false,
-    overflow: TextOverflow.visible,
-    textScaler: GlassTextScale.fixed(context).scaler,
-  );
+  ) {
+    final scale = GlassTextScale.fixed(context).inRow;
+    return Text(
+      details.title,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.visible,
+      textScaler: scale.scaler,
+      textHeightBehavior: scale.lineBehavior,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -635,6 +642,12 @@ class const GlassSectionIndexTarget({
       (renderObject as _RenderSectionTarget)
         ..sections = _SectionsScope.maybeOf(context)
         ..offset = offset;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(DoubleProperty('offset', offset, defaultValue: 0));
+  }
 }
 
 class _RenderSectionTarget({required var _Sections? _sections})
@@ -712,10 +725,16 @@ class _RenderSectionTarget({required var _Sections? _sections})
     super.performLayout();
   }
 
+  // A list that moves in the tree as it stands is not laid out again.
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (start != null) _sections?.add(this);
+  }
+
   @override
   void detach() {
     _sections?.remove(this);
-    start = null;
     _expected = null;
     super.detach();
   }

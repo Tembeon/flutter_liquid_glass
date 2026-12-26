@@ -91,7 +91,8 @@ void main() {
     expect(drops(), hasLength(10));
     await tester.tap(find.bySemanticsLabel('Take a drop'));
     await tester.tap(find.bySemanticsLabel('Take a drop'));
-    await _frames(tester, 10);
+    // Each shrinks away first.
+    await _frames(tester, 40);
     expect(drops(), hasLength(8));
   });
 

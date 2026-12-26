@@ -74,6 +74,49 @@ GlassFrame _islandBody(WidgetTester tester) => tester
 bool _lifted(GlassFrame frame) => frame.scaleX > 1 || frame.scaleY > 1;
 
 void main() {
+  for (final union in [false, true]) {
+    testWidgets("a press on ${union ? 'a union' : 'an island'} of a turned "
+        'card glows under the finger', (tester) async {
+      Future<Offset> glowAt(Matrix4 turn) async {
+        MotionClock.debugReset();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _app(
+            Transform(
+              alignment: Alignment.center,
+              transform: turn,
+              child: union
+                  ? _union()
+                  : GlassContainer(
+                      child: GlassIsland(
+                        interactive: true,
+                        child: SizedBox.fromSize(size: _item * 2),
+                      ),
+                    ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final island = tester.renderObject<RenderBox>(
+          find.byType(GlassIsland).first,
+        );
+        final press = await tester.startGesture(
+          island.localToGlobal(const Offset(8, 12)),
+        );
+        await tester.pumpMotionFrames(20);
+        final glow = (union ? _unionBody(tester) : _islandBody(tester)).glow!;
+        await press.up();
+        await tester.pumpAndSettle(glassPumpStep);
+        return glow.center;
+      }
+
+      expect(
+        await glowAt(Matrix4.rotationY(0.9)),
+        within(distance: 1e-6, from: await glowAt(Matrix4.identity())),
+      );
+    });
+  }
+
   testWidgets("two fingers on two members of a union: the union's body "
       'follows the first, a second lifting leaves it lifted and the first '
       'lifting releases it', (tester) async {

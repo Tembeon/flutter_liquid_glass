@@ -12,7 +12,7 @@ class const LookPicker({
   @override
   // #docregion look
   Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-    groupValue: look,
+    value: look,
     onChanged: onChanged,
     segments: [
       for (final look in PhotoLook.values)

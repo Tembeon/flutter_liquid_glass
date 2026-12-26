@@ -17,29 +17,27 @@ class const GlassGalleryPage({super.key}) extends StatelessWidget {
       largeTitle: const Text('Glass'),
       trailing: galleryItems(context),
     ),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) {
-          final padding = MediaQuery.paddingOf(context);
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              padding.left + 16,
-              padding.top + 4,
-              padding.right + 16,
-              padding.bottom + 24,
-            ),
-            children: const [
-              VisibleTickerMode(child: _Bends()),
-              _Kinds(),
-              _Outlines(),
-              _Fuses(),
-              _Layers(),
-              _Renderers(),
-              _Brightness(),
-            ],
-          );
-        },
-      ),
+    child: Builder(
+      builder: (context) {
+        final padding = MediaQuery.paddingOf(context);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            padding.left + 16,
+            padding.top + 4,
+            padding.right + 16,
+            padding.bottom + 24,
+          ),
+          children: const [
+            VisibleTickerMode(child: _Bends()),
+            _Kinds(),
+            _Outlines(),
+            _Fuses(),
+            _Layers(),
+            _Renderers(),
+            _Brightness(),
+          ],
+        );
+      },
     ),
   );
 }
@@ -214,18 +212,22 @@ class _KindsState() extends State<_Kinds> {
     text:
         'Clear glass passes the page through. Regular glass frosts it, so '
         'a label on it reads over anything. A tint colors either.',
-    control: Row(
-      children: [
-        for (final (index, tint) in _tints.indexed)
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: _Swatch(
-              color: tint,
-              selected: index == _tint,
-              onPressed: () => setState(() => _tint = index),
+    control: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, tint) in _tints.indexed)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: _Swatch(
+                color: tint,
+                selected: index == _tint,
+                onPressed: () => setState(() => _tint = index),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     ),
     child: Stack(
       fit: StackFit.expand,
@@ -243,8 +245,19 @@ class _KindsState() extends State<_Kinds> {
                   child: GlassSurface(
                     shape: const LiquidRoundedSuperellipse(radius: 30),
                     glass: glass,
-                    child: Center(
-                      child: PhotoText(name, size: 20, weight: FontWeight.w600),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: PhotoText(
+                            name,
+                            size: 20,
+                            weight: FontWeight.w600,
+                            glass: glass,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -323,7 +336,7 @@ class _OutlinesState() extends State<_Outlines> {
         GlassSegment(value: _Outline.rounded, label: Text('Rounded')),
         GlassSegment(value: _Outline.oval, label: Text('Oval')),
       ],
-      groupValue: _outline,
+      value: _outline,
       onChanged: (outline) => setState(() => _outline = outline),
     ),
     child: Stack(
@@ -338,7 +351,7 @@ class _OutlinesState() extends State<_Outlines> {
             height: _outline == _Outline.capsule ? 84 : 150,
             child: GlassSurface(
               shape: switch (_outline) {
-                _Outline.capsule => LiquidRoundedSuperellipse.capsule,
+                _Outline.capsule => LiquidShape.capsule,
                 _Outline.squircle => const LiquidRoundedSuperellipse(
                   radius: 44,
                 ),

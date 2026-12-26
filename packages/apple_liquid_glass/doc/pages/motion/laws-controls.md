@@ -1,6 +1,6 @@
 ---
 title: Controls and lenses
-names: ActivityMotion, DatePickerCalendarMotion, DatePickerLabelMotion, DatePickerMotion, DatePickerPlacement, FlexLaw, FlexValues, GlassPickerCylinder, GlassPressContent, GlassPressMotion, GlassPressing, GlassSwipeSide, HoldRepeat, LensEvent, LensMotion, LensSelected, LensSlot, ListEditMotion, ListReorder, ListReorderPlacement, ListRowHighlightMotion, ListRowPlanner, OutlineDisclosureMotion, PageControlEvent, PageControlMotion, PageControlPicked, ProgressMotion, RefreshMotion, ScrollIndicatorMotion, SegmentHighlightMotion, SegmentedSelectorLayout, SelectorGeometry, SelectorLayout, SliderChangeEnded, SliderChanged, SliderEvent, SliderFelt, SliderMotion, SliderTrackEnds, SmallLensMotion, SwipeActionsMotion, SwipeRelease, SwipeReleaseResult, SwitchChanged, SwitchEvent, SwitchMotion, SwitchShown, TabBarSelectorLayout, TextLoupeMotion, TouchGlowMotion, placeDatePicker
+names: ActivityMotion, DatePickerCalendarMotion, DatePickerLabelMotion, DatePickerMotion, DatePickerPlacement, FlexLaw, FlexValues, GlassPickerCylinder, GlassPressContent, GlassPressMotion, GlassPressing, GlassSwipeSide, HoldRepeat, LensEvent, LensMotion, LensSelected, LensSlot, ListEditMotion, ListReorder, ListReorderPlacement, ListRowHighlightMotion, ListRowPlanner, OutlineDisclosureMotion, PageControlEvent, PageControlMotion, PageControlPicked, ProgressMotion, RefreshMotion, ScrollIndicatorMotion, SegmentHighlightMotion, SegmentedSelectorLayout, SelectorGeometry, SelectorLayout, SliderChangeEnded, SliderChanged, SliderEvent, SliderFelt, SliderMotion, SliderTrackEnds, SmallLensMotion, SwipeActionsMotion, SwipeButtonPlacement, SwipeRelease, SwipeReleaseResult, SwitchChanged, SwitchEvent, SwitchMotion, SwitchShown, TabBarSelectorLayout, TextLoupeMotion, TouchGlowMotion, placeDatePicker
 ---
 
 # Controls and lenses
@@ -279,7 +279,7 @@ class _ShutterRailState() extends State<ShutterRail> {
   );
 }
 
-class RailFinger(final SliderMotion motion) extends PointerFollower {
+final class RailFinger(final SliderMotion motion) extends PointerFollower {
   @override
   void down(PointerDownInput input) =>
       motion.pointerDown(input.time, input.position.dx);
@@ -400,9 +400,9 @@ with stops ends at the release, since its value is settled by then.
 
 ### Switch
 
-`SwitchMotion` runs a thumb between two ends. A tap toggles at the release. A drag moves the thumb across as
-soon as it has gone 25 points toward the other side, and back again after 25 points the other way. That only
-changes what the switch shows; `value` follows when the finger lifts. A drag that never got that far counts
+`SwitchMotion` runs a thumb between two ends. A tap toggles at the release. A drag takes the thumb
+along with the finger, and once it has gone 25 points toward the other side the switch shows the other
+state, and the first one again after 25 points the other way. `value` follows when the finger lifts. A drag that never got that far counts
 as a tap.
 
 | | |
@@ -434,9 +434,28 @@ void grab(double t) => lens.lift(t);
 void drop(double t) => lens.unlift(t);
 ```
 
-Its values are methods that take the time to answer for, `lens.progress(lens.now)` in a selection. `progress`
-goes from 0 to 1 as it turns into glass, `size` is how large it is by then, and `scaleX`, `scaleY` and
-`shift` deform it as it speeds up. A lens stays up for at least 0.22 seconds, so a quick tap
+`frameAt` gives the lens as a surface draws it, resting where you say. Hand the frame to a live surface of the
+lens role, and the bead looks and moves as a slider's:
+
+```dart
+MotionSelection<GlassFrame> frameOf(SmallLensMotion lens) => lens.select(
+  (lens) => lens.frameAt(lens.now, Offset(handle.valueAt(lens.now), 14)),
+);
+
+Widget bead(MotionSelection<GlassFrame> frame) => GlassSurface.live(
+  role: GlassRole.lens,
+  lens: const GlassLens.sliderThumb(),
+  glass: const Glass.regular(tint: Color(0xFFFFFFFF)),
+  frame: frame,
+  child: const SizedBox.expand(),
+);
+```
+
+A white bead on a white row needs an edge at rest: give the `GlassLens` a `restingShadow`.
+
+To draw it some other way, read its values. They are methods that take the time to answer for,
+`lens.progress(lens.now)` in a selection. `progress` goes from 0 to 1 as it turns into glass, `size` is how
+large it is by then, and `scaleX`, `scaleY` and `shift` deform it as it speeds up. A lens stays up for at least 0.22 seconds, so a quick tap
 still shows it. When its position takes a new course, call `follow`; when it jumps, `resetFlex`.
 
 ## Move a selection
@@ -475,7 +494,7 @@ Draw the lens around `center`, `size` large, scaled by `scaleX` and `scaleY`, an
 
 `SelectorLayout` works out the slots. It is what [`RawGlassSelector`](widgets/raw) takes to look like one
 control or the other: `SegmentedSelectorLayout` shares the width equally, by content or by fixed widths, in the
-sizes of `GlassSegmentedMetrics`, and `TabBarSelectorLayout` lays out a floating bar. Call `geometry` with the
+sizes of `GlassSegmentedControlMetrics`, and `TabBarSelectorLayout` lays out a floating bar. Call `geometry` with the
 width there is and the natural width of each item to get a `SelectorGeometry` for a drawing of your own.
 
 `SegmentHighlightMotion` dims the label under the finger to 20 %, over 0.47 seconds, and brings it back in
@@ -669,7 +688,7 @@ overlap add up. Select its two values, `fraction` and `opacity`, to draw them:
 ```dart
 const barWidth = 300.0;
 final motion = ProgressMotion(progress: 0)..travel = barWidth;
-final fraction = motion.select((m) => m.fraction.valueAt(m.now));
+final fraction = motion.select((m) => m.fraction);
 
 void play(double seconds) => motion.run(motion.clock.now, 0, 1, seconds);
 ```
@@ -716,10 +735,16 @@ they would stand after the swap. `ListReorder.giveWay` runs that change on the r
 
 ### Swipe a row open
 
-`SwipeActionsMotion` moves a row off its actions. Before the first touch tell it the `rowWidth` and how many
-buttons each side has, `trailingCount` and `leadingCount`: a side with none does not move. Then `grab`, `drag`
-and `release`. `drag` takes the finger's travel without the first 25 points. Draw the row at `offset` and each
-button `buttonWidth` wide.
+`SwipeActionsMotion` moves a row off its actions. Before the first touch tell it the `rowWidth`, how many
+buttons each side has, `trailingCount` and `leadingCount`, and how wide each of them is, `trailingButtons` and
+`leadingButtons`: a side with none does not move. Set `trailingDestructive` or `leadingDestructive` where the first
+action deletes. Then `grab`, `drag` and `release`. `drag` takes the finger's
+travel without the first 25 points. For the shorter commit near the far edge of the list, tell it also where the
+finger is in the list, `touchX`, and how wide the list is, `listWidth`. Draw the row at `offset`.
+
+`buttons` has a `SwipeButtonPlacement` for each button of the side that is open: how far its middle stands in from
+the edge, how wide to lay it out, and the scale and opacity to draw it with. Lay a button out whole and scale it
+about its middle, and its label is never cut.
 
 `release` answers with a `SwipeReleaseResult`: the `GlassSwipeSide` it was on and a `SwipeRelease`.
 
@@ -730,13 +755,19 @@ button `buttonWidth` wide.
 | | |
 | --- | --- |
 | The row starts to move after | 25 points |
+| It follows the finger | on a spring of 0.18 s, so a little behind it |
+| A button scales in | from 40 points into its place to 20 past it, and shows from a scale of 0.3 on |
 | A release goes by its direction above | 50 points a second, and by half the strip below |
 | A full swipe commits at | 52.5 % of the row, and at least 20 points past the buttons |
-| One that deletes commits | about 86 points short of the row's width, 51 on the leading side |
-| The row settles | on a spring of 0.49 s without overshoot |
+| One that deletes commits | 29 points short of the row's width, 64 on the leading side, and at least 20 points past the buttons |
+| Near the far edge of the list it commits | from two thirds of that, half in a list 414 points wide or more, and past the buttons |
+| A row taken open commits | at the same place, so on a shorter pull |
+| The row settles | on a spring of 0.49 s without overshoot, its buttons on one with a little |
 
 Past the last button a row without a full swipe follows by the power 0.7 of the excess: 10 points of finger
-give 5 of row.
+give 5 of row, and its buttons grow with it by up to a tenth. Past the commit of a full swipe the row follows the
+same way. Near the far edge an action that deletes takes the row to where it commits at once, and the row keeps
+that lead for the rest of the touch. A finger that moves back from there undoes the commit.
 
 ## Pick a page, a row or a day
 
@@ -799,7 +830,7 @@ on when it is flung faster than 300 points a second, and otherwise to the nearer
 
 `TextLoupeMotion` raises a loupe over a line of text. Call `open` with the caret and the point the finger aims
 at, `move` as it goes and `close` at the end. Then draw a capsule at `bodyAt`, as visible as `opacityAt` says,
-and the text under it `zoomAt` times larger about `zoomCenterShownAt`.
+and in it the text `zoomAt` times larger, so that its point `zoomCenter` shows at `zoomCenterShownAt`.
 
 It is 115 x 85 points, stands 75 above the line and magnifies 1.25 times. The body follows a finger in steady
 motion by 0.084 seconds, and comes no closer than 8 points to the left side of its bounds or 16 to the right.
@@ -829,7 +860,7 @@ timeline as well as over text.
 - ListReorder: UIKit's reorder drag of a table row: where the held row stands as it moves, how the rows that give way move, and how a dropped row lands.
 - ListReorderPlacement: Where `ListReorder.place` stands a held row: its index among the rows and where its place starts.
 - ListRowHighlightMotion: The highlight of a tappable list row (UIKit `UITableViewCell` in a table).
-- ListRowPlanner: Plans a list change as UIKit's table animates it: every row moves on one critically damped spring of response 0.3 (stiffness 438.65, damping 41.89), whatever spring the change came with, and a row that leaves or arrives wears `rowAnimation`'s pose.
+- ListRowPlanner: Plans a list change as UIKit's table animates it: every row moves on one critically damped spring of response 0.3 (stiffness 438.65, damping 41.89), whatever spring the change came with, and a row that leaves or arrives wears `rowAnimation`'s pose. Poses of the app's own may bring a spring of their own (`GlassListRowAnimation.animation`).
 - OutlineDisclosureMotion: The turn of an outline row's disclosure chevron: 0 pointing forward, 1 pointing down, a quarter turn on the critically damped 0.25 s spring a UIKit collection view list moves on, not the 0.3 s table spring of the rows (`ListEditMotion`).
 - PageControlEvent: What a `PageControlMotion` tells its host.
 - PageControlMotion: The motion of an iOS 27 page control's indicators.
@@ -848,7 +879,8 @@ timeline as well as over text.
 - SliderMotion: The motion of an iOS 27 slider: value, thumb lens and track stretch.
 - SliderTrackEnds: Where a slider's track ends, stretch included.
 - SmallLensMotion: The small liquid lens of a switch's or slider's thumb.
-- SwipeActionsMotion: How far a swiped row is moved (negative toward its trailing edge, which shows its trailing actions; positive toward its leading edge), where it goes when the finger lets go, and where its action buttons stand.
+- SwipeActionsMotion: How far a swiped row is moved (negative toward its trailing edge, which shows its trailing actions; positive toward its leading edge), where it goes when the finger lets go, and how its action buttons come and go.
+- SwipeButtonPlacement: Where a button of a swiped row stands, and how much of it shows.
 - SwipeRelease: Where a released swiped row goes.
 - SwipeReleaseResult: Where a swiped row goes as the finger lets go, and the side it stood on.
 - SwitchChanged: The user toggled the switch to `on`.

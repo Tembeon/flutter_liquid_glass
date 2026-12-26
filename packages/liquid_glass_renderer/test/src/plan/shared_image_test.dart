@@ -1,20 +1,24 @@
 @Tags(['composer'])
 library;
 
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
+import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/plan/compile.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
 const _screen = Rect.fromLTWH(0, 0, 411, 914);
 const _list = Rect.fromLTWH(0, 120, 411, 490);
 const _rowHeight = 55.0;
+const _basis = PlanBasis(screen: _screen, devicePixelRatio: 2.625);
 
 final class _Scene implements PlanScenery {
   @override
@@ -24,7 +28,7 @@ final class _Scene implements PlanScenery {
   final DirtyLog dirty = DirtyLog();
 
   @override
-  bool get sitesAsBefore => false;
+  bool sitesAsBefore = false;
 
   @override
   ReadLimit limitUnder(SiteFacts site) => ReadLimit.none;
@@ -286,4 +290,137 @@ void main() {
       hasLength(1),
     );
   });
+
+  test('reads share an image only of what they show alike, which holds all '
+      'they show and nothing that changed since', () {
+    var shared = 0;
+    var held = 0;
+    for (var seed = 0; seed < 300; seed++) {
+      final random = Random(seed);
+      T mostly<T>(T usual, T other) => random.nextInt(5) > 0 ? usual : other;
+      final sites = <WritableSiteFacts Function(double scroll)>[
+        // Glass under some of the rows, which their images hold.
+        for (var i = random.nextInt(3); i > 0; i--)
+          _placed(
+            order: 8 - i * 3,
+            floor: 7 - i * 3,
+            look: const FilterLook(
+              key: 'glass',
+              need: FrostNeed(8, share: 2),
+              glass: GlassLook(),
+            ),
+            drawn:
+                Offset(
+                  random.nextDouble() * 300,
+                  120 + random.nextDouble() * 400,
+                ) &
+                const Size(100, 100),
+          ),
+        for (var i = 1 + random.nextInt(7); i >= 0; i--)
+          _placed(
+            order: 60 - i * 4,
+            floor: mostly(9, random.nextInt(9)),
+            clip: mostly(_list, const Rect.fromLTWH(0, 150, 411, 300)),
+            look: FilterLook(
+              key: i,
+              need: PlainNeed(share: mostly(1, 2)),
+            ),
+            drawn: Rect.fromLTWH(mostly(16, 300), 505 - i * 55, 80, 54),
+            pointwise: true,
+          ),
+      ];
+      final scrolls = random.nextInt(3) == 0;
+      final quiet = random.nextBool() ? 25 : 3;
+      final scene = _Scene();
+      final ledger = PlanLedger();
+      final changes = <(int frame, int order, Rect where)>[];
+      GlassPlan? last;
+      var scroll = 0.0;
+      for (var frame = 100; frame < 160; frame++) {
+        scene.sitesAsBefore = last != null && !scrolls;
+        if (scrolls) scroll += random.nextInt(9) - 3;
+        scene.sites = [for (final site in sites) site(scroll)];
+        scene.dirty.clear();
+        if (random.nextInt(quiet) == 0) {
+          final order = random.nextInt(12);
+          final where = Rect.fromLTWH(0, random.nextDouble() * 700, 411, 40);
+          scene.dirty.add(order, where);
+          changes.add((frame, order, where));
+        }
+        final kept = last == null
+            ? null
+            : keepPlan(last, scene, ledger, _basis, frame);
+        kept?.$2.applyTo(ledger, frame);
+        final plan = last = kept?.$1 ?? _plan(scene, ledger, frame);
+        for (final read in plan.reads) {
+          if (read.source is! ImageRead || !read.lead.ask.pointwise) continue;
+          final reason = 'seed $seed frame $frame order ${read.lead.order}';
+          final from = read.imageOf ?? read;
+          final shown = read.footprint.intersect(read.lead.clip!);
+          if (!shown.isEmpty) {
+            expect(encloses(from.layout.room!, shown), isTrue, reason: reason);
+          }
+          if (from != read) {
+            shared++;
+            expect(from.source, read.source, reason: reason);
+            expect(from.imageOf, isNull, reason: reason);
+            expect(from.stop, read.stop, reason: reason);
+            expect(from.nested, read.nested, reason: reason);
+            expect(from.lead.clip, read.lead.clip, reason: reason);
+            expect(from.layout.share, read.layout.share, reason: reason);
+            expect(from.layout.drawsLike(read.layout), isTrue, reason: reason);
+          }
+          if (read.source != const ImageRead(held: true)) continue;
+          held++;
+          final bought = ledger.reads[from.lead.id]!.boughtAt!;
+          expect(
+            changes.where(
+              (change) =>
+                  change.$1 > bought &&
+                  change.$2 < read.stop &&
+                  meets(change.$3, shown),
+            ),
+            isEmpty,
+            reason: '$reason bought $bought',
+          );
+        }
+      }
+    }
+    expect(shared, greaterThan(5000));
+    expect(held, greaterThan(5000));
+  });
+}
+
+// A site that draws at [drawn], moved up by what the list scrolled where it
+// is a row.
+WritableSiteFacts Function(double scroll) _placed({
+  required int order,
+  required int floor,
+  required FilterLook look,
+  required Rect drawn,
+  Rect? clip,
+  bool pointwise = false,
+}) {
+  final site = WritableSiteFacts(Object());
+  return (scroll) {
+    final at = pointwise ? drawn.translate(0, -scroll) : drawn;
+    return site
+      ..placeInWalk(
+        order: order,
+        index: order,
+        state: StateChain.root,
+        clip: clip,
+      )
+      ..takeAsk(
+        SiteAsk(
+          drawn: at,
+          reads: pointwise ? at : at.inflate(8),
+          noJoin: pointwise ? NoJoin.noGeometry : null,
+          pointwise: pointwise,
+          look: look,
+        ),
+      )
+      ..settleFloor(floor)
+      ..settleCopyFloor(floor, null);
+  };
 }

@@ -96,6 +96,8 @@ class _CircleTabBarState() extends State<_CircleTabBar> {
     shown: widget.circle != null,
     clock: MotionClockScope.of(context),
   );
+  late final _shown = _motion.select((motion) => motion.shown);
+  late final _slide = _motion.select((motion) => motion.slide);
   late final _gone = _motion.select((motion) => motion.isGone);
   // The circle shown, or the one going.
   late Widget? _circle = widget.circle;
@@ -173,8 +175,8 @@ class _CircleTabBarState() extends State<_CircleTabBar> {
               child: IgnorePointer(
                 ignoring: widget.circle == null,
                 child: MotionTransition(
-                  opacity: _motion.shown,
-                  translateX: _motion.slide,
+                  opacity: _shown,
+                  translateX: _slide,
                   child: circle,
                 ),
               ),
@@ -194,6 +196,9 @@ class _CircleBarSlotLayout({
   required final GlassTabBarMetrics metrics,
   required final bool hosts,
 }) extends SingleChildLayoutDelegate {
+  Rect _groupIn(Size size) =>
+      tabBarGroupGeometry(size: size, metrics: metrics).group;
+
   @override
   Size getSize(BoxConstraints constraints) => constraints.constrain(
     Size(
@@ -205,10 +210,7 @@ class _CircleBarSlotLayout({
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     final size = getSize(constraints);
-    final width = math.min(
-      size.width,
-      metrics.hostedMaximum ?? double.infinity,
-    );
+    final width = _groupIn(size).width;
     final room = hosts
         ? math.max<double>(
             0,
@@ -220,17 +222,13 @@ class _CircleBarSlotLayout({
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final width = math.min(
-      size.width,
-      metrics.hostedMaximum ?? double.infinity,
-    );
-    final start = (size.width - width) / 2;
+    final group = _groupIn(size);
     final barTop = (size.height - childSize.height) / 2;
     final barStart = !hosts
         ? (size.width - childSize.width) / 2
         : rtl
-        ? start + width - childSize.width
-        : start;
+        ? group.right - childSize.width
+        : group.left;
     return Offset(barStart, barTop);
   }
 
@@ -248,7 +246,7 @@ class _CircleSlotLayout({
   required final GlassTabBarMetrics metrics,
   required final ValueListenable<double>? minimized,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: minimized);
+  this : super(relayout: minimized?.inFrame);
 
   Rect _rectIn(Size size) {
     final g = tabBarGroupGeometry(
@@ -293,7 +291,7 @@ class const _ActionCircle({
       builder: (context, details) => GlassIsland.live(
         id: _BarIsland.circle,
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: details.label,
       ),
       child: Builder(
@@ -335,19 +333,15 @@ class const _ProminentCircle({
     return MergeSemantics(
       child: Semantics(
         selected: selected,
-        value: switch (badge) {
-          final GlassBadge badge => badge.semanticsValue(context),
-          _ => null,
-        },
+        value: destination.valueAt(context),
         child: RawGlassButton(
           onPressed: destination.enabled ? onPressed : null,
-          semanticLabel:
-              destination.semanticLabel ?? glassLabelTextOf(destination.label),
+          semanticLabel: destination.reading,
           builder: (context, details) => GlassIsland.live(
             id: _BarIsland.circle,
             role: GlassRole.bar,
             frame: details.body,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             child: details.label,
           ),
           child: Builder(
@@ -366,9 +360,7 @@ class const _ProminentCircle({
                 children: [
                   LayoutId(
                     id: _CirclePart.glyph,
-                    child: selected
-                        ? destination.selectedIcon ?? destination.icon
-                        : destination.icon,
+                    child: destination.glyphOf(selected: selected),
                   ),
                   if (badge != null)
                     LayoutId(

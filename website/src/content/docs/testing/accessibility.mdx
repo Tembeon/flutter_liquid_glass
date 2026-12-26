@@ -241,14 +241,13 @@ testWidgets('the note field rides the keyboard', (tester) async {
 ```
 
 The window is 874 points tall and the keyboard covers 336 of them. Halfway through, a finger drags
-the keyboard down to 200 and holds it there, and the field has to be under the finger, not where the
-drag began.
+the keyboard down to 200 and holds it there, and the field has to come down with it.
 
 <Rows
   caption="Moving a test's keyboard"
   rows={rowsOf('GlassKeyboardTester', {
     raiseGlassKeyboard:
-      "Shows the keyboard as iOS does: it announces the height, sets the view's inset and waits for the motion.",
+      "Shows the keyboard as iOS does: it announces the height, eases the view's inset to it and waits for the motion.",
     dragGlassKeyboard:
       'Drags it through a list of heights, one a frame, and holds the last. The page follows only under a `GlassKeyboardDismissRegion`, which is what lets a finger drag the keyboard on iOS.',
     lowerGlassKeyboard: 'Hides it, with a finger on it or not.',

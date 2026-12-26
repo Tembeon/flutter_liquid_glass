@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show PresentationEdge;
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart';
 import 'package:flutter/foundation.dart';
@@ -31,6 +33,9 @@ export 'package:apple_liquid_glass/foundation.dart'
 /// presentation deeper than where it was shown: a presentation shown from
 /// it dims its tint, one shown from under it does not, and a
 /// [GlassTintAdjustment] around the control it opened from does not reach it.
+/// Its bars are its own: a navigation bar in it takes no sidebar button and no
+/// search field that a split view or a tab scaffold gives the bars of the page
+/// it was shown from.
 ///
 /// Not reset: the window: a route lays out in the navigator's, and a portal
 /// reads its geometry from the overlay.
@@ -79,7 +84,7 @@ class const GlassPresentationBoundary({
       child: GlassMaterialScope.opaque(
         child: DefaultTextStyle(
           style: const TextStyle(),
-          child: GlassPlaceStyle(child: child),
+          child: GlassPlaceStyle(child: PresentationEdge(child: child)),
         ),
       ),
     );

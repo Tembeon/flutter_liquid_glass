@@ -4,9 +4,13 @@ GlassContainerBody
 GlassContainerBodyKind
 GlassContainerProbe
 GlassContainerProbing
+GlassContinuityProbe
+GlassCost
+GlassCostTester
 GlassFinders
 GlassFrameWork
 GlassFrameWorkTester
+GlassJump
 GlassKeyboardTester
 GlassSemanticsFinders
 GlassTestApp
@@ -21,3 +25,4 @@ MotionHapticCall
 MotionHapticEvent
 MotionHapticRecorder
 glassPumpStep
+setUpGlassGoldens

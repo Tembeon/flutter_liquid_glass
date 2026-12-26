@@ -37,6 +37,7 @@ class _CityMapState() extends State<CityMap> {
       isDismissible: false,
       semanticLabel: 'Places',
       builder: (context) => GlassPageScaffold(
+        backgroundColor: GlassColors.systemGroupedBackground,
         toolbar: GlassToolbar(
           items: [
             GlassBarItem.search(

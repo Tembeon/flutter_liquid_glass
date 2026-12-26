@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,43 +32,43 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
-    GlassAlertAction? result;
+    bool? result;
     await tester.pumpWidget(_app(const Center(child: Text('Delete'))));
     unawaited(
       showGlassAlert(
         context: _context,
         title: const Text('Delete the note?'),
         actions: [
-          const GlassAlertAction.cancel(child: Text('Cancel')),
+          const GlassAlertCancel(child: Text('Cancel')),
           GlassAlertAction.destructive(
+            value: true,
             child: const Text('Delete'),
             onPressed: () => log.add('delete'),
           ),
         ],
-      ).then((action) => result = action),
+      ).then((answer) => result = answer),
     );
     await tester.settleMotion();
     expect(find.text('Delete'), findsNWidgets(2));
     await tester.pickGlassAlertAction('Delete');
     expect(log, ['delete']);
-    expect(result?.isDestructive, isTrue);
+    expect(result, isTrue);
     expect(find.text('Delete the note?'), findsNothing);
   });
 
   testWidgets('pickGlassAlertAction and dismissGlassPresentation choose in an '
       'action sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-    final results = <GlassAlertAction?>[];
+    final results = <String?>[];
     await tester.pumpWidget(_app(const SizedBox.expand()));
     Future<void> show() async {
       unawaited(
         showGlassActionSheet(
           context: _context,
           title: const Text('Share the photo'),
-          actions: [
-            const GlassAlertAction(child: Text('Mail')),
-            cancel,
+          actions: const [
+            GlassAlertAction(value: 'Mail', child: Text('Mail')),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ).then(results.add),
       );
@@ -80,15 +81,14 @@ void main() {
     await tester.pickGlassAlertAction('Cancel');
     await show();
     await tester.dismissGlassPresentation();
-    expect(results.map((action) => action?.isCancel), [false, true, true]);
+    expect(results, ['Mail', null, null]);
     expect(find.text('Share the photo'), findsNothing);
   });
 
   testWidgets('dismissGlassPresentation chooses the cancel action of an '
       'action sheet shown as a popover, which draws none', (tester) async {
     _iPad.apply(tester);
-    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-    GlassAlertAction? result;
+    String? result = 'open';
     final source = GlobalKey();
     await tester.pumpWidget(
       _app(Center(child: SizedBox.square(key: source, dimension: 44))),
@@ -98,16 +98,16 @@ void main() {
         context: _context,
         anchor: GlassAnchor.context(source.currentContext!),
         actions: const [
-          GlassAlertAction(child: Text('Mail')),
-          cancel,
+          GlassAlertAction(value: 'Mail', child: Text('Mail')),
+          GlassAlertCancel(child: Text('Cancel')),
         ],
-      ).then((action) => result = action),
+      ).then((answer) => result = answer),
     );
     await tester.settleMotion();
     expect(find.text('Mail'), findsOneWidget);
     expect(find.text('Cancel'), findsNothing);
     await tester.dismissGlassPresentation();
-    expect(result, same(cancel));
+    expect(result, isNull);
     expect(find.text('Mail'), findsNothing);
   });
 
@@ -255,8 +255,8 @@ void main() {
                 context: context,
                 title: const Text('Delete the photo?'),
                 actions: [
-                  const GlassAlertAction.cancel(child: Text('Cancel')),
-                  GlassAlertAction.destructive(
+                  const GlassAlertCancel(child: Text('Cancel')),
+                  GlassAlertCommand.destructive(
                     child: const Text('Delete'),
                     onPressed: () => log.add('deleted'),
                   ),
@@ -283,7 +283,7 @@ void main() {
     await tester.pumpWidget(_app(const SizedBox.expand()));
     final toast = showGlassToast(
       context: _context,
-      builder: (context, entry) => const GlassToast(title: Text('Copied')),
+      toast: const GlassToast(title: Text('Copied')),
     );
     final frames = await tester.settleMotion();
     expect(glassPumpStep * frames, lessThan(GlassToaster.duration));
@@ -395,6 +395,41 @@ void main() {
     );
     expect(log, ['copy', 'mail']);
     expect(find.semantics.glassMenuItem('Mail'), findsNothing);
+  });
+
+  testWidgets('openGlassContextMenu holds a child that is empty where it is '
+      'held, as a finger does, but not one that something covers', (
+    tester,
+  ) async {
+    const held = Key('held');
+    Widget app({required bool covered}) => GlassTestApp(
+      home: Stack(
+        alignment: Alignment.center,
+        children: [
+          const GlassContextMenu(
+            menuChildren: [GlassMenuItem(title: 'Copy')],
+            child: SizedBox(key: held, width: 120, height: 80),
+          ),
+          if (covered)
+            const SizedBox.expand(child: ColoredBox(color: Color(0xFF000000))),
+        ],
+      ),
+    );
+    await tester.pumpWidget(app(covered: false));
+    await tester.openGlassContextMenu(find.byKey(held));
+    expect(find.semantics.glassMenuItem('Copy'), findsOne);
+    await tester.dismissGlassPresentation();
+    await tester.pumpWidget(app(covered: true));
+    await expectLater(
+      tester.openGlassContextMenu(find.byKey(held)),
+      throwsA(
+        isFlutterError.having(
+          (error) => error.message,
+          'message',
+          contains('something else takes the touch there'),
+        ),
+      ),
+    );
   });
 
   testWidgets('pickGlassContextMenuItem holds a list row under a list '
@@ -985,4 +1020,140 @@ void main() {
     );
     expect(sheet.detent, GlassSheetDetent.medium);
   });
+
+  testWidgets('selectGlassSheetDetent in landscape says that a phone gives a '
+      'sheet one height there', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const Text('Filters'),
+      ),
+    );
+    await tester.settleMotion();
+    final filters = find.text('Filters');
+    await tester.selectGlassSheetDetent(filters, GlassSheetDetent.medium);
+    await expectLater(
+      tester.selectGlassSheetDetent(filters, GlassSheetDetent.large),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          allOf(
+            startsWith('The sheet rests at GlassSheetDetent.medium'),
+            contains('compact in height'),
+          ),
+        ),
+      ),
+    );
+    await tester.dragGlassSheetAway(filters);
+    expect(filters, findsNothing);
+  });
+
+  testWidgets('an action on a sheet fails where the finder finds nothing in '
+      'one, and under an alert', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(_app(const Center(child: Text('Home'))));
+    final actions = <Future<void> Function(Finder)>[
+      (sheet) => tester.selectGlassSheetDetent(sheet, GlassSheetDetent.large),
+      (sheet) => tester.dragGlassSheet(sheet, 40),
+      (sheet) => tester.flingGlassSheet(sheet, 900),
+      tester.dragGlassSheetAway,
+    ];
+    for (final act in actions) {
+      for (final finder in [find.text('Home'), find.text('Filters')]) {
+        await expectLater(
+          act(finder),
+          throwsGlassFailure(
+            'An action takes one widget inside an open sheet, and the finder '
+            'finds none',
+          ),
+        );
+      }
+    }
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const Text('Filters'),
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      showGlassAlert(
+        context: _context,
+        title: const Text('Reset?'),
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
+      ),
+    );
+    await tester.settleMotion();
+    for (final act in actions) {
+      await expectLater(
+        act(find.text('Filters')),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            contains('alert over it that shows "Reset?"'),
+          ),
+        ),
+      );
+    }
+  });
+
+  testWidgets('dismissGlassPresentation dismisses a sheet, a popover and a '
+      'menu on every platform, and not one that stays', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final source = GlobalKey();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassContextMenu(
+            key: source,
+            menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+            child: const SizedBox.square(dimension: 60),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        detents: const [GlassSheetDetent.medium],
+        builder: (context) => const Text('Filters'),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.dismissGlassPresentation();
+    expect(find.text('Filters'), findsNothing);
+    unawaited(
+      showGlassPopover<void>(
+        context: _context,
+        anchor: GlassAnchor.context(source.currentContext!),
+        builder: (context) => const Text('Details'),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.dismissGlassPresentation();
+    expect(find.text('Details'), findsNothing);
+    await tester.openGlassContextMenu(find.byType(GlassContextMenu));
+    await tester.dismissGlassPresentation();
+    expect(find.semantics.glassMenuItem('Copy'), findsNothing);
+    unawaited(
+      showGlassSheet<void>(
+        context: _context,
+        isDismissible: false,
+        detents: const [GlassSheetDetent.medium],
+        builder: (context) => const Text('Terms'),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      tester.dismissGlassPresentation(),
+      throwsGlassFailure('No presentation that a tap outside dismisses'),
+    );
+    expect(find.text('Terms'), findsOneWidget);
+  }, variant: TargetPlatformVariant.all());
 }

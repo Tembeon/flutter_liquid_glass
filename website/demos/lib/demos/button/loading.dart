@@ -3,27 +3,15 @@ import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-class const SyncButton({super.key}) extends StatefulWidget {
-  @override
-  State<SyncButton> createState() => _SyncButtonState();
-}
-
-class _SyncButtonState() extends State<SyncButton> {
-  var _syncing = false;
-
+class const SyncButton({super.key}) extends StatelessWidget {
   // #docregion look
-  Future<void> _sync() async {
-    if (_syncing) return;
-    setState(() => _syncing = true);
-    await Future<void>.delayed(const Duration(seconds: 2));
-    if (mounted) setState(() => _syncing = false);
-  }
+  Future<void> _sync() => Future<void>.delayed(const Duration(seconds: 2));
 
   @override
   Widget build(BuildContext context) => GlassButton.prominent(
     onPressed: _sync,
-    loading: _syncing,
-    child: Text(_syncing ? 'Syncing' : 'Sync now'),
+    awaitsOnPressed: true,
+    child: const Text('Sync now'),
   );
   // #enddocregion look
 }

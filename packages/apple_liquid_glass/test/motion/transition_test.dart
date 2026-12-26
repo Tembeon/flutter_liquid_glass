@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart'
     show MotionTransitionLayerScene;
+import 'package:apple_liquid_glass/src/motion/widgets/transition.dart'
+    show RenderMotionTransition;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,34 @@ class _RenderCounted() extends RenderBox {
 
   @override
   void paint(PaintingContext context, Offset offset) => paints++;
+}
+
+class const _Assembled({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderAssembled createRenderObject(BuildContext context) =>
+      _RenderAssembled();
+}
+
+/// Counts how often the semantics node it forms is put together.
+class _RenderAssembled() extends RenderProxyBox {
+  int assembled = 0;
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    config.isSemanticBoundary = true;
+  }
+
+  @override
+  void assembleSemanticsNode(
+    SemanticsNode node,
+    SemanticsConfiguration config,
+    Iterable<SemanticsNode> children,
+  ) {
+    assembled++;
+    super.assembleSemanticsNode(node, config, children);
+  }
 }
 
 Widget _app(Widget child) =>
@@ -482,6 +512,70 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a child that a value written during the frame shows is read '
+      'from the next one', (tester) async {
+    final opacity = MotionSignal<double>(0);
+    var label = 'before';
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            MotionTransition(
+              opacity: opacity,
+              child: Semantics(label: 'faded', child: const Text('in')),
+            ),
+            StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                // The clock published this frame before it was built.
+                if (label == 'after') opacity.write(opacity.clock.now, 1);
+                return Semantics(label: label, child: const Text('beside'));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(semanticLabels(tester), isNot(contains(startsWith('faded'))));
+    rebuild(() => label = 'after');
+    await tester.pump(frame);
+    expect(tester.takeException(), isNull);
+    await tester.pump(frame);
+    expect(tester.takeException(), isNull);
+    expect(semanticLabels(tester), contains(startsWith('faded')));
+  });
+
+  testWidgets('a child kept from semantics has nothing around it read again '
+      'as it fades', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final fade = MotionValue<double>(0.1);
+    await tester.pumpWidget(
+      _app(
+        _Assembled(
+          child: ExcludeSemantics(
+            child: MotionTransition(opacity: fade, child: const Text('in')),
+          ),
+        ),
+      ),
+    );
+    final around = tester.renderObject<_RenderAssembled>(
+      find.byType(_Assembled),
+    );
+    fade.animate(
+      fade.clock.now,
+      1,
+      animation: const TimingCurve.linear(duration: 1),
+    );
+    await tester.pump(frame);
+    around.assembled = 0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(frame);
+    }
+    expect(around.assembled, 0);
+    semantics.dispose();
+  });
+
   testWidgets('the child semantics move with the values in the frame they '
       'come to rest, the last value reached before it too', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -615,6 +709,29 @@ void main() {
     expect(layer.debugSubtreeNeedsAddToScene, isTrue);
     look(-0.2);
     expect(layer.alpha, 0);
+  });
+
+  testWidgets('the corners of the clip follow the reading direction', (
+    tester,
+  ) async {
+    const corners = BorderRadiusDirectional.only(topStart: Radius.circular(8));
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: direction,
+          child: const MotionTransition(
+            borderRadius: corners,
+            child: SizedBox(width: 10, height: 10),
+          ),
+        ),
+      );
+      expect(
+        tester
+            .renderObject<RenderMotionTransition>(find.byType(MotionTransition))
+            .borderRadius,
+        corners.resolve(direction),
+      );
+    }
   });
 
   testWidgets('a MotionTransition and its render object describe what '

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -11,8 +12,12 @@ import 'fixtures/frames.dart';
 import 'fixtures/resolve_rounds.dart';
 import 'fixtures/semantics.dart';
 
-final class _Card() extends Motion with Presented, Sourced {
-  late final Presence _show = own(Presence(openAnimation: Spring.snappy));
+final class _Card({final MotionAnimation? leaveAnimation, super.clock})
+    extends Motion
+    with Presented, Sourced {
+  late final Presence _show = own(
+    Presence(openAnimation: Spring.snappy, leaveAnimation: leaveAnimation),
+  );
   int leaves = 0;
   int tapped = 0;
   final List<SourceGeometry?> sources = [];
@@ -43,8 +48,17 @@ final class _Card() extends Motion with Presented, Sourced {
   void sourceMoved(double t, SourceGeometry? geometry) => sources.add(geometry);
 }
 
+/// A card with nothing to close: its leave ends the presentation at once.
+final class _Vanishing() extends _Card {
+  @override
+  bool leave(double t) {
+    _show.snap(t, 0);
+    return false;
+  }
+}
+
 /// A card that follows Android's predictive back.
-final class _BackCard() extends _Card with PredictiveBack {
+final class _BackCard({super.clock}) extends _Card with PredictiveBack {
   final List<String> back = [];
   double? velocity;
   late final MotionValue<double> drag = own(
@@ -174,9 +188,9 @@ Presentation<String, _Card> _presentation(
       : modal
       ? null
       : (_) => false,
-  onVeto: vetoes?.add,
+  onDismissAttempt: vetoes?.add,
   onDismissed: dismissed?.add,
-  semanticsLabel: label,
+  semanticLabel: label,
   semanticsRole: role,
   barrierLabel: barrierLabel,
   initialFocus: named ? initialFocus : null,
@@ -395,7 +409,12 @@ void main() {
   });
 
   for (final make in _shells) {
-    final name = make().name;
+    final sample = make();
+    final name = sample.name;
+    // Android's predictive back moves a route, which a portal is not.
+    final takesPredictiveBack = sample is! _PortalShell;
+    // Tab stays inside a popup's or a portal's loop, not inside a page's.
+    final changesModality = !(sample is _RouteShell && sample.page);
 
     group(name, () {
       testWidgets('opens at the commit and goes once its leave ends', (
@@ -451,6 +470,110 @@ void main() {
         expect(dismissed, [null]);
         expect(find.byKey(_contentKey), findsNothing);
         expect(shell.isPresented, isFalse);
+      });
+
+      testWidgets('a motion that is gone at once on its own takes the '
+          'presentation with it', (tester) async {
+        final shell = make();
+        final card = _Card(leaveAnimation: Spring.immediate);
+        final dismissed = <String?>[];
+        await shell.pump(tester, const SizedBox.expand());
+        await shell.present(
+          tester,
+          Presentation(
+            motion: (_) => card,
+            onDismissed: dismissed.add,
+            builder: (context, motion) =>
+                const SizedBox.expand(key: _contentKey),
+          ),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        card.leaveOnOwn(MotionClock.instance.now);
+        await tester.pump();
+        await untilRest(tester);
+        expect(dismissed, [null]);
+        expect(find.byKey(_contentKey), findsNothing);
+        expect(shell.isPresented, isFalse);
+      });
+
+      testWidgets('an onDismissed that throws is reported, and nothing of the '
+          'presentation is left', (tester) async {
+        final shell = make();
+        final made = <_Card>[];
+        await shell.pump(tester, const SizedBox.expand());
+        for (var i = 0; i < 2; i++) {
+          await shell.present(
+            tester,
+            Presentation(
+              motion: (environment) {
+                made.add(_Card());
+                return made.last;
+              },
+              onDismissed: (_) => throw StateError('the app'),
+              builder: (context, motion) => GestureDetector(
+                key: _contentKey,
+                behavior: HitTestBehavior.opaque,
+                onTap: () => PresentationHandle.of(
+                  context,
+                ).dismiss(DismissTrigger.programmatic),
+              ),
+            ),
+          );
+          await tester.pump();
+          await untilRest(tester);
+          await tester.tap(find.byKey(_contentKey));
+          await untilRest(tester);
+          expect(tester.takeException(), isStateError);
+          expect(find.byKey(_contentKey), findsNothing);
+          expect(shell.isPresented, isFalse);
+        }
+        expect(made, hasLength(2));
+      });
+
+      testWidgets('a leave that a page covers ends there: nothing of it is '
+          'left when the page goes back', (tester) async {
+        final shell = make();
+        final made = <_Card>[];
+        final dismissed = <String?>[];
+        final source = MotionSource();
+        await shell.pump(
+          tester,
+          Align(
+            alignment: Alignment.topLeft,
+            child: MotionSourceBox(
+              source: source,
+              child: const SizedBox(width: 50, height: 50),
+            ),
+          ),
+        );
+        await shell.present(
+          tester,
+          _presentation(made, dismissed: dismissed, source: source),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        final navigator = Navigator.of(tester.element(find.byKey(_contentKey)));
+        await tester.tap(find.byKey(_contentKey));
+        unawaited(
+          navigator.push(
+            PageRouteBuilder<void>(
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) => const SizedBox.expand(),
+            ),
+          ),
+        );
+        await untilRest(tester);
+        expect(made.single.leaves, 1);
+        expect(dismissed, ['tapped']);
+        expect(source.isHidden, isFalse);
+        expect(shell.isPresented, isFalse);
+        navigator.pop();
+        await tester.pump();
+        expect(find.byKey(_contentKey), findsNothing);
+        await untilRest(tester);
+        expect(dismissed, ['tapped']);
       });
 
       testWidgets('Escape and Back dismiss only as the policy lets them', (
@@ -596,38 +719,46 @@ void main() {
         );
       });
 
-      testWidgets('a cancelled predictive back springs the presentation back', (
-        tester,
-      ) async {
-        final shell = make();
-        if (shell is _PortalShell) return;
-        final made = <_Card>[];
-        await shell.pump(tester, const SizedBox.expand());
-        await shell.present(tester, _presentation(made, predictive: true));
-        await tester.pump();
-        await untilRest(tester);
-        final card = made.single as _BackCard;
-        await _backGesture(tester, 'startBackGesture');
-        await _backGesture(
-          tester,
-          'updateBackGestureProgress',
-          progress: 0.4,
+      if (takesPredictiveBack) {
+        testWidgets(
+          'a cancelled predictive back springs the presentation back',
+          (
+            tester,
+          ) async {
+            final shell = make();
+            final made = <_Card>[];
+            await shell.pump(tester, const SizedBox.expand());
+            await shell.present(tester, _presentation(made, predictive: true));
+            await tester.pump();
+            await untilRest(tester);
+            final card = made.single as _BackCard;
+            await _backGesture(tester, 'startBackGesture');
+            await _backGesture(
+              tester,
+              'updateBackGestureProgress',
+              progress: 0.4,
+            );
+            await tester.pump(frame);
+            await tester.pump(frame);
+            await _backGesture(tester, 'cancelBackGesture');
+            await tester.pump(frame);
+            expect(card.back.last, 'cancelled');
+            final navigator = tester.state<NavigatorState>(
+              find.byType(Navigator),
+            );
+            expect(navigator.userGestureInProgress, isTrue);
+            await untilRest(tester);
+            expect(card.drag.value, 0);
+            expect(card.leaves, 0);
+            expect(shell.isPresented, isTrue);
+            expect(navigator.userGestureInProgress, isFalse);
+          },
         );
-        await tester.pump(frame);
-        await tester.pump(frame);
-        await _backGesture(tester, 'cancelBackGesture');
-        await tester.pump(frame);
-        expect(card.back.last, 'cancelled');
-        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-        expect(navigator.userGestureInProgress, isTrue);
-        await untilRest(tester);
-        expect(card.drag.value, 0);
-        expect(card.leaves, 0);
-        expect(shell.isPresented, isTrue);
-        expect(navigator.userGestureInProgress, isFalse);
-      });
+      }
 
-      for (final commits in [true, false]) {
+      for (final commits in [
+        if (takesPredictiveBack) ...[true, false],
+      ]) {
         testWidgets(
           commits
               ? 'focus returns to the page below after a committed '
@@ -636,7 +767,6 @@ void main() {
                     'predictive back',
           (tester) async {
             final shell = make();
-            if (shell is _PortalShell) return;
             final below = FocusNode(debugLabel: 'below');
             final inside = FocusNode(debugLabel: 'inside');
             addTearDown(below.dispose);
@@ -974,63 +1104,64 @@ void main() {
             FocusHighlightStrategy.automatic;
       });
 
-      testWidgets('Tab follows a modality that changes while it shows', (
-        tester,
-      ) async {
-        final shell = make();
-        if (shell is _RouteShell && shell.page) return;
-        final made = <_Card>[];
-        final first = FocusNode();
-        final second = FocusNode();
-        final outside = FocusNode();
-        FocusManager.instance.highlightStrategy =
-            FocusHighlightStrategy.alwaysTraditional;
-        await shell.pump(
+      if (changesModality) {
+        testWidgets('Tab follows a modality that changes while it shows', (
           tester,
-          Focus(focusNode: outside, child: const SizedBox.expand()),
-        );
-        await shell.present(
-          tester,
-          _presentation(
-            made,
-            focus: first,
-            initialFocus: second,
-            startsModal: false,
-          ),
-        );
-        await tester.pump();
-        await tester.pump();
-        Future<List<FocusNode?>> tabs() async {
-          first.requestFocus();
+        ) async {
+          final shell = make();
+          final made = <_Card>[];
+          final first = FocusNode();
+          final second = FocusNode();
+          final outside = FocusNode();
+          FocusManager.instance.highlightStrategy =
+              FocusHighlightStrategy.alwaysTraditional;
+          await shell.pump(
+            tester,
+            Focus(focusNode: outside, child: const SizedBox.expand()),
+          );
+          await shell.present(
+            tester,
+            _presentation(
+              made,
+              focus: first,
+              initialFocus: second,
+              startsModal: false,
+            ),
+          );
           await tester.pump();
-          final visited = <FocusNode?>[];
-          for (var i = 0; i < 3; i++) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-            visited.add(FocusManager.instance.primaryFocus);
+          await tester.pump();
+          Future<List<FocusNode?>> tabs() async {
+            first.requestFocus();
+            await tester.pump();
+            final visited = <FocusNode?>[];
+            for (var i = 0; i < 3; i++) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+              visited.add(FocusManager.instance.primaryFocus);
+            }
+            return visited;
           }
-          return visited;
-        }
 
-        if (shell is _PortalShell) expect(await tabs(), contains(outside));
-        made.single.setModal(modal: true);
-        await tester.pump();
-        await tester.pump();
-        expect(await tabs(), [second, first, second]);
-        expect(
-          first.nearestScope?.traversalEdgeBehavior,
-          TraversalEdgeBehavior.closedLoop,
-        );
-        made.single.setModal(modal: false);
-        await tester.pump();
-        await tester.pump();
-        if (shell is _PortalShell) expect(await tabs(), contains(outside));
-        FocusManager.instance.highlightStrategy =
-            FocusHighlightStrategy.automatic;
-        await tester.pumpWidget(const SizedBox());
-        first.dispose();
-        second.dispose();
-        outside.dispose();
-      });
+          if (shell is _PortalShell) expect(await tabs(), contains(outside));
+          made.single.setModal(modal: true);
+          await tester.pump();
+          await tester.pump();
+          expect(await tabs(), [second, first, second]);
+          expect(
+            first.nearestScope?.traversalEdgeBehavior,
+            TraversalEdgeBehavior.closedLoop,
+          );
+          made.single.setModal(modal: false);
+          await tester.pump();
+          await tester.pump();
+          if (shell is _PortalShell) expect(await tabs(), contains(outside));
+          FocusManager.instance.highlightStrategy =
+              FocusHighlightStrategy.automatic;
+          await tester.pumpWidget(const SizedBox());
+          first.dispose();
+          second.dispose();
+          outside.dispose();
+        });
+      }
 
       testWidgets('Tab cycles inside a modal presentation', (tester) async {
         final shell = make();
@@ -1127,6 +1258,46 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           opener.dispose();
           other.dispose();
+        }
+      });
+
+      testWidgets('taken away with the tree around it, it tells an app that '
+          'rebuilds on it', (tester) async {
+        for (final leaving in [false, true]) {
+          final reason = leaving ? 'on its way out' : 'at rest';
+          final shell = make();
+          final told = ValueNotifier(0);
+          await shell.pump(tester, const SizedBox.expand());
+          await shell.present(
+            tester,
+            Presentation(
+              motion: (_) => _Card(),
+              builder: (context, motion) =>
+                  const SizedBox.expand(key: _contentKey),
+              onDismissed: (_) => told.value++,
+            ),
+          );
+          await tester.pump();
+          await untilRest(tester);
+          if (leaving) {
+            PresentationHandle.of(
+              tester.element(find.byKey(_contentKey)),
+            ).dismiss(DismissTrigger.programmatic);
+            await tester.pump(frame);
+            expect(told.value, 0, reason: reason);
+          }
+          await tester.pumpWidget(
+            ValueListenableBuilder(
+              valueListenable: told,
+              builder: (context, count, _) =>
+                  Text('told $count', textDirection: TextDirection.ltr),
+            ),
+          );
+          expect(tester.takeException(), isNull, reason: reason);
+          expect(told.value, 1, reason: reason);
+          await tester.pump();
+          expect(find.text('told 1'), findsOneWidget, reason: reason);
+          told.dispose();
         }
       });
 
@@ -1396,6 +1567,36 @@ void main() {
   });
 
   group('portal', () {
+    testWidgets('presented again as it ends at once, it shows', (tester) async {
+      final controller = PresentationPortalController();
+      final dismissed = <String?>[];
+      await tester.pumpWidget(
+        _app(
+          PresentationPortal(
+            controller: controller,
+            presentation: Presentation<String, _Vanishing>(
+              motion: (_) => _Vanishing(),
+              onDismissed: dismissed.add,
+              builder: (context, motion) =>
+                  const SizedBox.expand(key: _contentKey),
+            ),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      controller.present();
+      await tester.pump();
+      await untilRest(tester);
+      controller
+        ..dismiss(DismissTrigger.programmatic)
+        ..present();
+      await tester.pump();
+      await untilRest(tester);
+      expect(dismissed, [null]);
+      expect(controller.isPresented, isTrue);
+      expect(find.byKey(_contentKey), findsOneWidget);
+    });
+
     testWidgets('answers the root overlay, under a nested one too', (
       tester,
     ) async {
@@ -1899,6 +2100,66 @@ void main() {
       expect(nav.currentState!.userGestureInProgress, isFalse);
     });
 
+    testWidgets('a back gesture ends at the speed of its moves, however they '
+        'fall on the frames', (tester) async {
+      final clock = ManualMotionClock();
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MotionClockScope(
+          clock: clock,
+          child: _app(const SizedBox.expand(), key: nav),
+        ),
+      );
+      Future<void> run() async {
+        for (var i = 0; i < 120; i++) {
+          clock.advanceTo(clock.now + 1 / 60);
+          await tester.pump();
+        }
+      }
+
+      Future<double?> velocityOf(List<(double, double)> moves) async {
+        final card = _BackCard(clock: clock);
+        final route = PresentationRoute<String>(
+          presentation: Presentation<String, _BackCard>(
+            motion: (_) => card,
+            builder: (context, motion) => const SizedBox.expand(),
+          ),
+        );
+        unawaited(nav.currentState!.push(route));
+        await run();
+        await _backGesture(tester, 'startBackGesture');
+        final start = clock.now;
+        for (final (time, progress) in moves) {
+          clock.advanceTo(start + time);
+          await _backGesture(
+            tester,
+            'updateBackGestureProgress',
+            progress: progress,
+          );
+        }
+        await _backGesture(tester, 'commitBackGesture');
+        await run();
+        expect(route.isActive, isFalse);
+        return card.velocity;
+      }
+
+      expect(
+        await velocityOf([
+          for (var i = 1; i <= 12; i++) ((i ~/ 2) / 60, i / 120),
+        ]),
+        closeTo(1, 1e-9),
+        reason: 'two moves in each frame',
+      );
+      expect(
+        await velocityOf([
+          for (var i = 1; i <= 12; i++) (i / 60, i / 60),
+          (12 / 60 + 1e-5, 0.21),
+        ]),
+        closeTo(1, 1e-9),
+        reason: 'the last move an instant after the one before',
+      );
+    });
+
     test('a committed back leaves with the gesture velocity', () {
       final fade = _Fade()..open(0);
       fade.advance(3);
@@ -1917,4 +2178,64 @@ void main() {
       expect(fade.progress, lessThan(fromRest.progress));
     });
   });
+
+  // Flutter unmounts the deeper element first.
+  for (final deeper in [0, 1]) {
+    testWidgets('of two portals that go in one frame, neither gives the focus '
+        'to what fades out of the other, portal $deeper first', (tester) async {
+      final controllers = [
+        for (var i = 0; i < 2; i++) PresentationPortalController(),
+      ];
+      final presentations = [
+        for (var i = 0; i < 2; i++)
+          Presentation<void, _Card>(
+            motion: (_) => _Card(),
+            builder: (context, motion) => const Focus(
+              autofocus: true,
+              child: SizedBox.expand(),
+            ),
+          ),
+      ];
+      var there = true;
+      late StateSetter setState;
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: StatefulBuilder(
+            builder: (context, set) {
+              setState = set;
+              return Column(
+                children: [
+                  if (there)
+                    for (final (i, presentation) in presentations.indexed)
+                      _wrapped(
+                        PresentationPortal(
+                          controller: controllers[i],
+                          presentation: presentation,
+                          child: const SizedBox(width: 10, height: 10),
+                        ),
+                        times: i == deeper ? 2 : 1,
+                      ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      for (final controller in controllers) {
+        controller.present();
+        await pumpFrames(tester, 4);
+      }
+      setState(() => there = false);
+      await pumpFrames(tester, 80);
+      final focused = FocusManager.instance.primaryFocus;
+      expect(focused?.context?.mounted, isTrue, reason: '$focused');
+    });
+  }
 }
+
+Widget _wrapped(Widget child, {required int times}) =>
+    times == 0 ? child : _wrapped(Center(child: child), times: times - 1);

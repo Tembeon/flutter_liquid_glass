@@ -23,11 +23,15 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
+/// They have one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the size, the columns, the
-/// units and the rules for zero and for values set from code (date picker
-/// passport, "Recheck: count-down layout"; date picker API passport, "Time,
-/// dateAndTime and countDownTimer wheels"). The wheels' rows and fade are the
-/// calendar's month and year wheels'.
+/// units, the band 9 points in from either side and the rules for zero and
+/// for values set from code (date picker passport, "Recheck: count-down
+/// layout"; date picker API passport, "Time, dateAndTime and countDownTimer
+/// wheels"). The wheels' rows and fade are the calendar's month and year
+/// wheels'.
 ///
 /// See also:
 ///
@@ -40,6 +44,9 @@ class const GlassCountDownPicker({
 
   /// Called with the duration when a wheel comes to rest on a new row;
   /// null disables the wheels.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<Duration>? onChanged,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to
@@ -67,11 +74,12 @@ class const GlassCountDownPicker({
   this
     : assert(
         minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
-        'minuteInterval must divide 60 and lie in 1 to 30.',
+        'minuteInterval divides an hour: 1, 2, 3, 4, 5, 6, 10, 12, 15, '
+        '20 or 30, not $minuteInterval.',
       );
 
   /// The size of the wheels.
-  static const Size _size = Size(320, 216);
+  static const Size _size = Size(320, WheelLook.height);
 
   /// The duration the wheels show for [value]: floored to [minuteInterval],
   /// at least one interval and at most 23 hours and the last multiple of
@@ -86,14 +94,48 @@ class const GlassCountDownPicker({
 
   @override
   State<GlassCountDownPicker> createState() => _CountDownState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Duration>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<Duration>>.has('onChanged', onChanged),
+      )
+      ..add(IntProperty('minuteInterval', minuteInterval, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassDatePickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
-class _CountDownState() extends State<GlassCountDownPicker> {
+class _CountDownState()
+    extends State<GlassCountDownPicker>
+    with _AnsweredWheels<GlassCountDownPicker> {
   late int _hours;
   late int _minutes;
-  // Whether a duration was reported since the widget last changed: the
-  // answer, the same duration or none, is what the wheels show next.
-  bool _asked = false;
 
   int get _step => widget.minuteInterval;
 
@@ -106,15 +148,14 @@ class _CountDownState() extends State<GlassCountDownPicker> {
   @override
   void didUpdateWidget(GlassCountDownPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final asked = _asked;
-    _asked = false;
-    if (asked ||
-        widget.value != oldWidget.value ||
-        widget.minuteInterval != oldWidget.minuteInterval) {
+    if (widget.value != oldWidget.value ||
+        widget.minuteInterval != oldWidget.minuteInterval ||
+        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
       _sync();
     }
   }
 
+  @override
   void _sync() {
     final shown = GlassCountDownPicker.shownFor(
       widget.value,
@@ -124,25 +165,28 @@ class _CountDownState() extends State<GlassCountDownPicker> {
     _minutes = shown.inMinutes % 60;
   }
 
-  void _rested(int _) {
+  void _rested() {
     if (_hours == 0 && _minutes == 0) setState(() => _minutes = _step);
     final shown = GlassCountDownPicker.shownFor(
       widget.value,
       minuteInterval: _step,
     );
     if (_hours == shown.inHours && _minutes == shown.inMinutes % 60) return;
-    _asked = true;
-    widget.onChanged?.call(Duration(hours: _hours, minutes: _minutes));
+    _ask(
+      () => widget.onChanged?.call(
+        Duration(hours: _hours, minutes: _minutes),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget _buildWheels(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
     final enabled = widget.onChanged != null;
     const geometry = _MonthYearMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
-    final fixed = GlassTextScale.fixed(context);
+    final fixed = GlassTextScale.fixed(context).inRow;
     final unit = fixed.resolve(
       GlassTheme.textStyleOf(
         context,
@@ -170,13 +214,13 @@ class _CountDownState() extends State<GlassCountDownPicker> {
         look: wheelLook,
         count: count,
         looping: looping,
-        animatesValue: true,
+        animated: true,
         text: text,
         value: value,
         label: label,
         alignment: AlignmentDirectional.centerEnd,
         padding: EdgeInsetsDirectional.only(end: end - digitsEnd),
-        onChanged: enabled ? _rested : null,
+        enabled: enabled,
         onRowChanged: onRowChanged,
         part: part,
         context: context,
@@ -186,72 +230,81 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       start: start,
       top: _CountDownMetrics.unitTop,
       child: IgnorePointer(
-        child: Text(
-          text,
-          style: unit,
-          maxLines: 1,
-          textScaler: fixed.scaler,
+        // The wheels say what they count.
+        child: ExcludeSemantics(
+          child: Text(
+            text,
+            style: unit,
+            maxLines: 1,
+            textScaler: fixed.scaler,
+            textHeightBehavior: fixed.lineBehavior,
+          ),
         ),
       ),
     );
     return _WheelGroup(
       wheels: 2,
+      onTurnEnd: _rested,
       enabled: enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       statesController: widget.statesController,
       builder: (context, parts) => DefaultTextStyle(
         style: look.labelStyle(context, fixed),
-        child: SizedBox.fromSize(
-          size: GlassCountDownPicker._size,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: GlassWheelFrame(
-                  bandColor: wheelLook.bandColor!,
-                  bandHeight: _MonthYearMetrics.band,
-                  fade: geometry.fade,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      column(
-                        start: 0,
-                        end: _CountDownMetrics.minutesStart,
-                        digitsEnd: _CountDownMetrics.hoursEnd,
-                        count: 24,
-                        looping: false,
-                        value: _hours,
-                        text: (int i) => '$i',
-                        label: loc.hourLabel,
-                        onRowChanged: (row, laps) =>
-                            setState(() => _hours = row),
-                        part: parts[0],
-                      ),
-                      column(
-                        start: _CountDownMetrics.minutesStart,
-                        end: _CountDownMetrics.minutesColumnEnd,
-                        digitsEnd: _CountDownMetrics.minutesEnd,
-                        count: 60 ~/ _step,
-                        looping: true,
-                        value: _minutes ~/ _step,
-                        text: (int i) => '${i * _step}',
-                        label: loc.minuteLabel,
-                        onRowChanged: (row, laps) =>
-                            setState(() => _minutes = row * _step),
-                        part: parts[1],
-                      ),
-                    ],
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox.fromSize(
+            size: GlassCountDownPicker._size,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: pickerFrame(
+                    look: wheelLook,
+                    bandHeight: _MonthYearMetrics.band,
+                    bandInset: _WheelMetrics.bandInset,
+                    fade: geometry.fade,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        column(
+                          start: 0,
+                          end: _CountDownMetrics.minutesStart,
+                          digitsEnd: _CountDownMetrics.hoursEnd,
+                          count: 24,
+                          looping: false,
+                          value: _hours,
+                          text: loc.formatDigits,
+                          label: loc.hourLabel,
+                          onRowChanged: (row, laps) =>
+                              setState(() => _hours = row),
+                          part: parts[0],
+                        ),
+                        column(
+                          start: _CountDownMetrics.minutesStart,
+                          end: _CountDownMetrics.minutesColumnEnd,
+                          digitsEnd: _CountDownMetrics.minutesEnd,
+                          count: 60 ~/ _step,
+                          looping: true,
+                          value: _minutes ~/ _step,
+                          text: (int i) => loc.formatDigits(i * _step),
+                          label: loc.minuteLabel,
+                          onRowChanged: (row, laps) =>
+                              setState(() => _minutes = row * _step),
+                          part: parts[1],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              units(
-                _CountDownMetrics.hoursUnit,
-                loc.countDownHoursUnit(_hours),
-              ),
-              units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
-            ],
+                units(
+                  _CountDownMetrics.hoursUnit,
+                  loc.countDownHoursUnit(_hours),
+                ),
+                units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
+              ],
+            ),
           ),
         ),
       ),

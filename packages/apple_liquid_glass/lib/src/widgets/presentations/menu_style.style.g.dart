@@ -2,7 +2,7 @@
 
 part of 'menu_style.dart';
 
-mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
+base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   GlassMenuStyle get _self => this as GlassMenuStyle;
 
   @override
@@ -10,6 +10,8 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassMenuStyle(
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       destructiveColor: self.destructiveColor ?? other.destructiveColor,
       highlightColor: self.highlightColor ?? other.highlightColor,
@@ -28,6 +30,8 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassMenuStyle copyWith({
+    Color? backgroundColor,
+    Color? dimmingColor,
     TextStyle? textStyle,
     Color? destructiveColor,
     Color? highlightColor,
@@ -43,6 +47,8 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   }) {
     final self = _self;
     return GlassMenuStyle(
+      backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
       textStyle: textStyle ?? self.textStyle,
       destructiveColor: destructiveColor ?? self.destructiveColor,
       highlightColor: highlightColor ?? self.highlightColor,
@@ -64,11 +70,17 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassMenuStyle(
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
         t,
       ),
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
+        t,
+      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       destructiveColor: GlassDynamicColor.lerp(
         self.destructiveColor,
         other.destructiveColor,
@@ -114,6 +126,8 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassMenuStyle &&
+        other.backgroundColor == self.backgroundColor &&
+        other.dimmingColor == self.dimmingColor &&
         other.textStyle == self.textStyle &&
         other.destructiveColor == self.destructiveColor &&
         other.highlightColor == self.highlightColor &&
@@ -132,6 +146,8 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
+      self.backgroundColor,
+      self.dimmingColor,
       self.textStyle,
       self.destructiveColor,
       self.highlightColor,
@@ -151,6 +167,20 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<TextStyle>(
         'textStyle',
@@ -256,7 +286,7 @@ mixin _$GlassMenuMotionStyle on Diagnosticable {
   GlassMenuMotionStyle copyWith({
     Spring? open,
     Spring? close,
-    double? holdDelay,
+    Duration? holdDelay,
     Spring? submenu,
     Spring? highlight,
   }) {
@@ -305,7 +335,11 @@ mixin _$GlassMenuMotionStyle on Diagnosticable {
       DiagnosticsProperty<Spring>('close', self.close, defaultValue: null),
     );
     properties.add(
-      DoubleProperty('holdDelay', self.holdDelay, defaultValue: null),
+      DiagnosticsProperty<Duration>(
+        'holdDelay',
+        self.holdDelay,
+        defaultValue: null,
+      ),
     );
     properties.add(
       DiagnosticsProperty<Spring>('submenu', self.submenu, defaultValue: null),
@@ -330,7 +364,7 @@ GlassMenuMotionStyle? _$lerpGlassMenuMotionStyle(
   return GlassMenuMotionStyle(
     open: GlassStyle.lerpNullable(Spring.lerp)(a.open, b.open, t),
     close: GlassStyle.lerpNullable(Spring.lerp)(a.close, b.close, t),
-    holdDelay: GlassStyle.lerpNullable(lerpDouble)(a.holdDelay, b.holdDelay, t),
+    holdDelay: t < 0.5 ? a.holdDelay : b.holdDelay,
     submenu: GlassStyle.lerpNullable(Spring.lerp)(a.submenu, b.submenu, t),
     highlight: GlassStyle.lerpNullable(Spring.lerp)(
       a.highlight,

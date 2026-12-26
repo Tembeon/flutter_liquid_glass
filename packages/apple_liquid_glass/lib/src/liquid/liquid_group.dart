@@ -149,7 +149,7 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
       _groupClear = clear;
       _writeFrame();
     }
-    runAfterBuild(() {
+    tellApp(() {
       if (mounted) setState(() {});
     });
   }
@@ -315,13 +315,11 @@ class _LiquidLensState() extends State<_LiquidLens> {
 
 /// Whether a lens's frame lifts it above its rest.
 final class _Lifted(final ValueListenable<GlassFrame> frame)
+    extends HeardThrough
     implements ValueListenable<bool> {
   @override
   bool get value => frame.value.lift > GlassFrame.restingLift;
 
   @override
-  void addListener(VoidCallback listener) => frame.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => frame.removeListener(listener);
+  Iterable<Listenable> get sources => [frame];
 }

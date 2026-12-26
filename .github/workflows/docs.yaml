@@ -25,6 +25,7 @@ on:
       - packages/**
       - tool/api_listing/**
       - tool/docs_api/**
+      - tool/liquid_glass_test/**
       - website/**
   pull_request:
     branches:
@@ -67,6 +68,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Install the site
         working-directory: website
@@ -86,9 +89,14 @@ jobs:
 
       - name: Test the tools
         run: |
-          (cd tool/docs_api && dart test)
+          # Every test but the demos played in dark, which draw what they do
+          # in light. `expanded` names the failed tests in the last lines.
+          (cd tool/docs_api && dart test -r expanded)
           (cd website/demos && dart run tool/registry.dart && flutter analyze &&
-            flutter test --name "has its room on a phone" test/demos_test.dart)
+            flutter test -r expanded test/apps test/blocks test/held_still_test.dart &&
+            flutter test -r expanded test/demos_test.dart \
+              --name "every script has its demo|has its room on a phone|plays in light" &&
+            flutter test -r expanded test/continuity_test.dart)
 
   build:
     name: Build
@@ -120,6 +128,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Install the site
         working-directory: website

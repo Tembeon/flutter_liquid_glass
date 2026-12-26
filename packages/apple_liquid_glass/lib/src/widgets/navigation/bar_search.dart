@@ -1,5 +1,48 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 
+// Where a page's toolbar search has the page's bar.
+sealed class const _SearchStand();
+
+// The field stands in its run, among the page's items.
+final class const _SearchAtRest() extends _SearchStand;
+
+// The bar lays the page out focused: the field and its close button above the
+// keyboard, [keyboard] high, the other items gone.
+final class const _SearchFocused(final double keyboard) extends _SearchStand;
+
+// The bar is laid out at rest, and the field still on its way back there.
+final class const _SearchReturning() extends _SearchStand;
+
+// A page's toolbar search as its bar lays it out.
+final class _PageSearch() {
+  _SearchStand stand = const _SearchAtRest();
+
+  bool get focused => stand is _SearchFocused;
+
+  // The page's lift its navigation bar rises out of the search's way by
+  // (PageLift.searchingOf), or null.
+  ValueNotifier<double>? searching;
+
+  // How far the search has the navigation bar out of its way, 0 to 1.
+  double get lift => searching?.value ?? 0;
+  set lift(double value) => searching?.value = value;
+
+  // What assistive technology reads for the close button, or null for the
+  // localized "Close".
+  String? closeLabel;
+
+  // Ends the search, as the close button does; the field's slot sets it.
+  VoidCallback? end;
+
+  // The search item's controller, which says whether the search is open
+  // while no slot hosts the field.
+  GlassSearchController? controller;
+
+  // The State of the field's slot while one is built: its motion then says
+  // where the search stands.
+  State? slot;
+}
+
 // A toolbar's search field on its capsule. It hosts the field's search: as
 // the search turns to the focus or back, the bar heads to the other
 // configuration on the search's spring ([_Bar.searchTurned]), and between
@@ -34,7 +77,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
   );
 
   // The field draws no glass of its own: its capsule is the bar's.
-  final _glass = MotionValue<double>(0);
+  final _glass = MotionSelection<double>(() => 0);
 
   ValueListenable<double>? _keyboard;
   VoidCallback? _end;
@@ -75,7 +118,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
         ..slot = null
         ..end = null;
       if (!widget.item.controller.isOpen) {
-        search.searching?.value = 0;
+        search.lift = 0;
         widget.bar.searchGone(page!);
       }
     }
@@ -95,7 +138,7 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
 
   // The page's search holds its lift only while the page lives
   // ([GlassBarClient.dispose]): the field may leave after it.
-  void _rose() => _page?._search?.searching?.value = _rise.value;
+  void _rose() => _page?._search?.lift = _rise.value;
 
   void _turn() {
     final page = _page;
@@ -147,7 +190,8 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
     assert(
       field is! GlassSearchField ||
           identical(field.controller, item.controller),
-      "A search item's GlassSearchField takes the item's controller.",
+      'The GlassSearchField of a search item has another controller than '
+      'the item: give both the same GlassSearchController.',
     );
     return MotionScope(
       motion: _motion,

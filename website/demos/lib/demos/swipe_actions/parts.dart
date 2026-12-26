@@ -30,9 +30,7 @@ class const Alarms({super.key}) extends StatelessWidget {
               onPressed: () {},
             ),
           ],
-          child: RepaintBoundary(
-            child: GlassListRow(title: Text(time), subtitle: Text(days)),
-          ),
+          child: GlassListRow(title: Text(time), subtitle: Text(days)),
         ),
     ],
   );

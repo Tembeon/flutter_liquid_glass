@@ -20,16 +20,17 @@ finger is more than 70 points off the button, as a press does on iOS.
 
 ## Worth taking
 
-**Let the animation decide.** There is no timer. A `completion` hears `true` only if the value
+**Let the animation decide.** There is no timer. An `onComplete` hears `true` only if the value
 arrived, and `false` if another change took it over first. Letting go is such a change, so an early
 release cancels the action by itself. `TimingCurve` comes from
-`package:apple_liquid_glass/motion.dart`, the rest from the package's main library:
+`package:apple_liquid_glass/motion.dart`, the button's core from `raw.dart` beside it, and the rest
+from the package's main library:
 
 ```dart
 withAnimation(
-  TimingCurve(duration: seconds, curve: Curves.linear),
+  TimingCurve.linear(duration: seconds),
   () => ring.target = 1,
-  completion: (filled) {
+  onComplete: (filled) {
     if (filled && held && mounted) onConfirmed();
   },
 );
@@ -57,7 +58,7 @@ onPressed: () {
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// A round glass button for an action that should not happen by accident: a
@@ -105,9 +106,9 @@ class _HoldButtonState() extends State<HoldButton> {
     if (_held == (_ring.target == 1)) return;
     if (_held) {
       withAnimation(
-        TimingCurve(duration: widget.seconds, curve: Curves.linear),
+        TimingCurve.linear(duration: widget.seconds),
         () => _ring.target = 1,
-        completion: (filled) {
+        onComplete: (filled) {
           if (filled && _held && mounted) widget.onConfirmed();
         },
       );
@@ -130,7 +131,7 @@ class _HoldButtonState() extends State<HoldButton> {
       semanticLabel: widget.semanticLabel,
       builder: (context, details) => GlassSurface.live(
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: CustomPaint(
           foregroundPainter: _RingPainter(_ring, widget.color),
           child: Center(

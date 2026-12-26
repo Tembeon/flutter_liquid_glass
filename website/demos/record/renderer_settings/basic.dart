@@ -19,7 +19,7 @@ final script = Script(
       5.2,
       find.byType(ThreeKinds),
       at: const Alignment(0.98, -0.8),
-      by: const Offset(0, 340),
+      by: const Offset(0, 330),
       curve: Curves.easeInOutCubic,
     ),
   ],

@@ -37,12 +37,12 @@ class const ConcertsPage({super.key}) extends StatelessWidget {
       ),
       largeTitle: const Text('Concerts'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.search),
           semanticLabel: 'Search',
           onPressed: () {},
         ),
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.ticket),
           semanticLabel: 'My tickets',
           onPressed: () {},
@@ -50,14 +50,16 @@ class const ConcertsPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #enddocregion look
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.city.image, height: 160, fit: BoxFit.cover),
-          for (final (name, time) in _concerts)
-            GlassListRow(title: Text(name), subtitle: Text(time)),
-        ],
-      ),
+    child: ListView(
+      children: [
+        Image(image: Photo.city.image, height: 160, fit: BoxFit.cover),
+        for (final (name, time) in _concerts)
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: GlassListRow(title: Text(name), subtitle: Text(time)),
+          ),
+      ],
     ),
   );
 }

@@ -310,8 +310,8 @@ class _ToolPanelState() extends State<ToolPanel> {
   var _open = false;
 
   late final _glass = widget.motion.select((motion) {
-    final across = motion.across.valueAt(motion.now);
-    final down = motion.down.valueAt(motion.now);
+    final across = motion.across;
+    final down = motion.down;
     return GlassFrame(
       shape: const LiquidRoundedSuperellipse(radius: 24),
       rect: Rect.fromLTWH(
@@ -326,13 +326,13 @@ class _ToolPanelState() extends State<ToolPanel> {
     for (var i = 0; i < _tools.length; i++)
       widget.motion.select(
         (motion) => Offset(
-          lerpDouble(i * 48.0 + 10, 12, motion.across.valueAt(motion.now))!,
-          lerpDouble(0, i * 48.0 + 6, motion.down.valueAt(motion.now))!,
+          lerpDouble(i * 48.0 + 10, 12, motion.across)!,
+          lerpDouble(0, i * 48.0 + 6, motion.down)!,
         ),
       ),
   ];
   late final _names = widget.motion.select(
-    (motion) => motion.down.valueAt(motion.now).clamp(0.0, 1.0),
+    (motion) => motion.down.clamp(0.0, 1.0),
   );
 
   void _toggle() {
@@ -395,10 +395,10 @@ class _SidebarDemoState() extends State<SidebarDemo> {
       seconds: 1,
       lines: [
         Line('Across', GlassColors.systemBlue, () {
-          return _motion.across.valueAt(_motion.now);
+          return _motion.across;
         }),
         Line('Down', GlassColors.systemOrange, () {
-          return _motion.down.valueAt(_motion.now);
+          return _motion.down;
         }),
       ],
     ),
@@ -413,8 +413,8 @@ class _SidebarDemoState() extends State<SidebarDemo> {
 
 `TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
 `across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the
-height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both are `MotionValue`s
-from 0 for the bar to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
+height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both run from 0 for the bar
+to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
 started together they would only scale.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
@@ -483,8 +483,8 @@ Nothing here checks that the buttons fit. Ask that first:
 
 Both take `more`, the button that opens the menu, and priorities, one number for each button: the highest leaves
 last. What they return is ready to lay out, with `more` in its place, and `overflowed` lists the ids for your menu.
-A trailing side of a single button never goes into it. In a navigation bar the title gives way too, at a point that
-depends on its kind:
+In a navigation bar a single trailing button does not go into it by itself, and the title gives way too, at a point
+that depends on its kind:
 
 | `GlassBarTitleKind` | When it gives way |
 | --- | --- |
@@ -526,7 +526,7 @@ final frames = resolveGlassArrangement(
   const GlassArrangementLayout.split(
     primary: GlassSplitProperties(
       width: GlassDimensionRange(
-        minimum: GlassDimension.absolute(320),
+        min: GlassDimension.absolute(320),
         preferred: GlassDimension.fractional(0.4),
       ),
     ),
@@ -611,7 +611,7 @@ the opacity of the bar that leaves.
 
 `NavigationPopMotion` answers one question: does the page go back or stay? It predicts where the finger would be 0.35
 seconds after it lets go. The page goes if that is past 187.5 points, or past half the page where that is less. Make
-one for each swipe, feed it positions from the first touch on, and ask:
+one for each swipe, feed it how far the finger has gone from the first touch on, and ask:
 
 ```dart
 final pop = NavigationPopMotion(402);

@@ -52,6 +52,16 @@ abstract class OpenNode extends FormNode {
   /// [footprint].
   void enter(SceneOut out, Rect footprint) {}
 
+  /// Adds to [out] what the layer applies to what it holds, around a read of
+  /// [footprint] whose own glass it holds.
+  ///
+  /// Only where the layer puts what it holds, and what it clips: an opacity, a
+  /// filter or a mask draws all it holds once, the glass with it. Drawn in the
+  /// copy too, it showed twice in the glass: the frost on a card that faded in
+  /// showed the page through the card, 54 levels off its backdrop
+  /// (glass_in_a_pass_test).
+  void enterAround(SceneOut out, Rect footprint) => enter(out, footprint);
+
   /// The passes [enter] costs a copy: one for each layer it pushes that is
   /// drawn apart, and what a blur takes beside. A [flat] copy
   /// ([SceneOut.flat]) leaves some of them out.
@@ -129,13 +139,18 @@ abstract class OpenNode extends FormNode {
         break;
       }
     }
+    // A clip painted again at the rect it had keeps that instance of it, and
+    // hands its context another: what Flutter always pushes in its parent's
+    // context is told by the value. A leader taken for a context of its own
+    // lay off its place by its own offset, and glass over it did not show it
+    // (repainted_clip_test).
     final above = outside.canvas;
     final inPlace = own != null && above != null
-        ? identical(own, above)
+        ? identical(own, above) || paintsInPlace && own == above
         : paintsInPlace;
     final step = moves;
     if (inPlace && step != null) {
-      return world.placeCanvas(above ?? own, outside.canvasShift - step);
+      return world.placeCanvas(own ?? above, outside.canvasShift - step);
     }
     return world.placeCanvas(own ?? ownCanvas, freshShift(outside));
   }
@@ -296,83 +311,83 @@ abstract class OpenNode extends FormNode {
   }
 }
 
-// A copy replays these layers, so each case trusts that Flutter's layer draws
-// in `addToScene` what its fields say, and that a container of a listed type
-// adds nothing of its own. A new layer type in Flutter, or a listed one that
-// starts to draw differently, is what to check here on an upgrade. A
-// container of another type is trusted only to place its children where
-// `applyTransform` says ([ForeignNode]); no copy replays it.
 FormNode _nodeOf(Layer layer) {
   switch (layer) {
     case GlassSlotLayer():
       return OutputNode(layer);
     case LiquidGlassGroundLayer():
       return GroundNode(layer);
-    case PictureLayer():
-      return PictureNode(layer);
-    // A list of videos under glass takes 17 passes on the Pixel 6a, against
-    // 50 reading the backdrop, and a video's moving bars stay whole across
-    // the glass's edge on the iPhone 16 Pro.
-    case TextureLayer():
-      return VolatileNode(layer, VolatileKind.texture);
-    case PlatformViewLayer():
-      return VolatileNode(layer, VolatileKind.platformView);
     case OpacitySeedLayer():
       return OwnNode(layer);
-    case BackdropFilterLayer():
-      return BackdropFilterNode(layer);
     case LiquidGlassBackdropFilterLayer():
       return SiteNode(layer, FilterPlanSite.of(layer), layer.site);
     case TransformTrackingLayer(:final tracked?):
       return SiteNode(layer, TrackedPlanSite.of(tracked), layer);
-    case TransformLayer():
-      return TransformNode(layer);
-    case FollowerLayer():
-      return FollowerNode(layer);
-    case OpacityLayer():
-      return AlphaNode(layer);
-    case ImageFilterLayer():
-      return FilterNode(layer);
     case ThinOffsetLayer():
       return ShiftNode(layer);
-    case OffsetLayer() when layer.runtimeType == OffsetLayer:
-      return ShiftNode(layer);
-    case ColorFilterLayer():
-      return ColorNode(layer);
     case LiquidGlassSeededMaskLayer():
       return SeedMaskNode(layer);
-    case ShaderMaskLayer():
-      return MaskNode(layer);
-    case ClipRectLayer() ||
-        ClipRRectLayer() ||
-        ClipRSuperellipseLayer() ||
-        ClipPathLayer() ||
-        NativeClipLayer():
+    case NativeClipLayer() || ReadClipLayer():
       return ClipNode(layer as ContainerLayer);
-    case LeaderLayer():
-      return ShiftNode(layer);
-    case AnnotatedRegionLayer():
+    case PlatformViewLayer():
+      return VolatileNode(layer, VolatileKind.platformView);
+    case BackdropFilterLayer():
+      return BackdropFilterNode(layer);
+    // Its type argument leaves no one type to compare it with.
+    case AnnotatedRegionLayer() || SeededOpacityLayer():
       return PlainNode(layer as ContainerLayer);
-    case ContainerLayer() when layer.runtimeType == ContainerLayer:
-      return PlainNode(layer);
-    case ContainerLayer() when underlayEffectsOf(layer) != null:
-      return EffectsNode(layer);
-    case ContainerLayer():
-      return ForeignNode(layer);
-    case _:
-      return VolatileNode(layer, VolatileKind.unknownLayer);
   }
+  if (_flutterNodeOf(layer) case final node?) return node;
+  if (layer is! ContainerLayer) {
+    return VolatileNode(layer, VolatileKind.unknownLayer);
+  }
+  return layerEffectsOf(layer) != null
+      ? EffectsNode(layer)
+      : ForeignNode(layer);
 }
+
+// The node of a layer of one of Flutter's own types, or null for another.
+//
+// A copy replays these layers, so each case trusts that Flutter's layer draws
+// in `addToScene` what its fields say. A new layer type in Flutter, or a
+// listed one that starts to draw differently, is what to check here on an
+// upgrade. A subclass may draw what its parent's fields do not say, so it is
+// of a type of its own: no copy replays it until it is registered with
+// `LiquidGlassUnderlay`, and a container is trusted only to place its
+// children where `applyTransform` says ([ForeignNode]).
+FormNode? _flutterNodeOf(Layer layer) => switch (layer.runtimeType) {
+  const (PictureLayer) => PictureNode(layer as PictureLayer),
+  // A list of videos under glass takes 17 passes on the Pixel 6a, against
+  // 50 reading the backdrop, and a video's moving bars stay whole across
+  // the glass's edge on the iPhone 16 Pro.
+  const (TextureLayer) => VolatileNode(layer, VolatileKind.texture),
+  const (TransformLayer) => TransformNode(layer as TransformLayer),
+  const (FollowerLayer) => FollowerNode(layer as FollowerLayer),
+  const (OpacityLayer) => AlphaNode(layer as OpacityLayer),
+  const (ImageFilterLayer) => FilterNode(layer as ImageFilterLayer),
+  const (ColorFilterLayer) => ColorNode(layer as ColorFilterLayer),
+  const (ShaderMaskLayer) => MaskNode(layer as ShaderMaskLayer),
+  const (OffsetLayer) ||
+  const (LeaderLayer) => ShiftNode(layer as ContainerLayer),
+  const (ClipRectLayer) ||
+  const (ClipRRectLayer) ||
+  const (ClipRSuperellipseLayer) ||
+  const (ClipPathLayer) => ClipNode(layer as ContainerLayer),
+  const (ContainerLayer) => PlainNode(layer as ContainerLayer),
+  _ => null,
+};
 
 // A repaint boundary the walk stands in.
 final class _Boundary {
-  _Boundary(this._object, this.world);
+  _Boundary(this._object, this.world)
+    : _painted = PaintedPast(_object, ownPaintOf);
 
   final RenderObject _object;
 
   // What its layer gives its children.
   final FormWorld world;
 
+  final PaintedPast _painted;
   int _pastAt = -1;
   Rect? _past;
 
@@ -389,12 +404,12 @@ final class _Boundary {
     return object == null ? null : _Boundary(object, world);
   }
 
-  // What it paints past its bounds ([paintedPast]), read once in a [frame]
+  // What it paints past its bounds ([PaintedPast]), read once in a [frame]
   // that painted it.
   Rect? pastIn(int frame) {
     if (_pastAt != frame) {
       _pastAt = frame;
-      _past = paintedPast(_object, ownPaintOf);
+      _past = _painted.read();
     }
     return _past;
   }

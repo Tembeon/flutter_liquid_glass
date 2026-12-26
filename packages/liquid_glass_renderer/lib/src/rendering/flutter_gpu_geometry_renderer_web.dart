@@ -1,4 +1,4 @@
-import 'dart:ui' show FilterQuality;
+import 'dart:ui' show FilterQuality, Image;
 
 import 'package:flutter/foundation.dart';
 
@@ -10,6 +10,9 @@ import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 /// `flutter_gpu`, so none loads.
 @internal
 abstract final class GeometryBundle {
+  /// The web has no Flutter GPU.
+  static bool get hasContext => false;
+
   /// Always fails on the web.
   static Future<GeometryBundle> load(String assetKey) =>
       Future<GeometryBundle>.error(
@@ -34,7 +37,10 @@ class FlutterGpuGeometryRenderer {
       );
 
   /// Nothing is ever drawn on the web.
-  static void flush() {}
+  static bool flush() => false;
+
+  /// No image is taken of an atlas on the web.
+  static bool lacksPasses(Image image) => false;
 
   /// No atlas is bound on the web.
   static FilterQuality get atlasTableFilter => FilterQuality.none;

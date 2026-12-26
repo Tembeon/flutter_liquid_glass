@@ -74,29 +74,26 @@ class _TripsPageState() extends State<TripsPage> {
   Widget build(BuildContext context) => GlassSplitView(
     controller: _columns,
     primaryWidth: const GlassWidthRange(
-      minimum: 230,
+      min: 230,
       preferred: 264,
-      maximum: 340,
+      max: 340,
     ),
-    resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final shelf in Shelf.values)
-                  GlassListRow(
-                    leading: Icon(shelf.icon),
-                    title: Text(shelf.title),
-                    selected: shelf == _shelf,
-                    onPressed: () => _choose(shelf),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final shelf in Shelf.values)
+                GlassListRow(
+                  leading: Icon(shelf.icon),
+                  title: Text(shelf.title),
+                  isSelected: shelf == _shelf,
+                  onPressed: () => _choose(shelf),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: GlassPageScaffold(
@@ -110,9 +107,7 @@ class _TripsPageState() extends State<TripsPage> {
           ),
         ],
       ),
-      child: GlassContentScroll(
-        child: ListView(children: [_cards()]),
-      ),
+      child: ListView(children: [_cards()]),
     ),
   );
   // #enddocregion split
@@ -167,7 +162,7 @@ class const TripCard(
             children: [
               Image(image: trip.photo.image, fit: BoxFit.cover),
               Align(
-                alignment: Alignment.bottomLeft,
+                alignment: AlignmentDirectional.bottomStart,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: TripTitle(trip, size: 22),
@@ -319,7 +314,7 @@ class _PlanState() extends State<Plan> {
               for (final way in const ['Train', 'Car', 'Plane'])
                 GlassSegment(value: way, label: Text(way)),
             ],
-            groupValue: _way,
+            value: _way,
             onChanged: (way) => setState(() => _way = way),
           ),
           const Spacer(),

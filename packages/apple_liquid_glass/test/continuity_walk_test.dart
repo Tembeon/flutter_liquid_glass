@@ -1,0 +1,1009 @@
+// Holds the whole library to motion: whatever happens to a screen, at any
+// moment of any animation, nothing it draws jumps (support/continuity.dart).
+//
+// A failure names its scene, its seed, the frame and what was done before it.
+// The suite walks the seeds that found a jump since fixed. To walk others, when
+// hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with
+// CONTINUITY_FROM, or those of CONTINUITY_LIST=9003,9018, in one scene with
+// CONTINUITY_SCENE. Not every jump such a
+// walk names is one to fix: a jump small beside what moves, or two changes in
+// the frames of one another, takes a look at what was drawn:
+// CONTINUITY_TRACE=240-250 prints that of those frames.
+
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/widgets.dart' show GlassListRow;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/continuity_scenes.dart';
+import 'support/device_time.dart';
+import 'support/screen_at_rest.dart';
+
+const _seeds = int.fromEnvironment('CONTINUITY_SEEDS');
+const _from = int.fromEnvironment('CONTINUITY_FROM');
+const _list = String.fromEnvironment('CONTINUITY_LIST');
+const _only = String.fromEnvironment('CONTINUITY_SCENE');
+const _steps = int.fromEnvironment('CONTINUITY_STEPS', defaultValue: 40);
+const _out = String.fromEnvironment('CONTINUITY_OUT');
+final _trace = [
+  for (final frame in const String.fromEnvironment(
+    'CONTINUITY_TRACE',
+  ).split('-'))
+    ?int.tryParse(frame),
+];
+
+/// The seeds of each scene that jumped before the jumps they found were fixed,
+/// and one of the scene that never did.
+const _walked = {
+  'letters dragged to tabs': [1, 403, 82001],
+  'letters dragged between lists': [1, 4, 120020],
+  'letters chosen by mouse and keys': [2, 3],
+  'submenus under a mouse': [1, 2],
+  'an editor and its inspector': [1, 95013],
+  'reactions in shapes of their own': [1],
+  'a map under a sheet': [1, 300, 302],
+  'a letter written in a bar': [1],
+  'a photo caught by a finger': [
+    1,
+    82007,
+    82050,
+    82057,
+    98001,
+    120005,
+    120010,
+    150003,
+    160047,
+  ],
+  'tabs': [6],
+  'bars': [9],
+  'a menu': [3, 8],
+  'a sheet': [13],
+  'a popover': [0],
+  'a zoom from a row': [7],
+  'controls': [0],
+  'islands': [8, 13, 71009, 71013],
+  'a column of islands': [0, 3, 8, 11],
+  'a layout of islands': [6, 8, 10, 11, 16, 107, 113, 123, 71001, 71008, 71047],
+  'a split view': [13],
+  'a chat': [10, 95014, 110005],
+  'a form': [0, 99002, 130018],
+  'swipe rows': [1, 92126],
+  'rows changed at once': [0, 92129, 130006],
+  'a resized split view': [6, 120037],
+  'a page list': [1, 3, 7, 12],
+};
+
+/// The scenes of what ends its way as it set out where Reduce Motion is
+/// switched in the middle of it (`SetOutTraits`), with nothing cut.
+const _endAsTheyBegan = {
+  'a menu',
+  'submenus under a mouse',
+  'a sheet',
+  'a popover',
+  'a map under a sheet',
+};
+
+class _Walk(final WidgetTester tester, final Scene scene, int seed) {
+  final random = math.Random(seed);
+  final stage = Stage();
+  final keyboard = GlassTestKeyboard();
+  final List<(int, String)> log = [];
+  final List<String> found = [];
+  late final probe = GlassContinuityProbe(tester)
+    // What a popover holds stands there at once under Reduce Motion
+    // (`RawGlassPopover`).
+    ..cuts = (jump) =>
+        jump.frame < reducedUntil && jump.widget.startsWith('"body"') ||
+        islands.explains(jump) ||
+        jump.frame < switchedUntil && !_endAsTheyBegan.contains(scene.name) ||
+        // A popover that its side squeezes stands back from its source as more
+        // of it is missing: "A step of the source moves its edges by twice
+        // that" (`popover_motion.dart`).
+        jump.frame < anchored &&
+            jump.size < 15 &&
+            jump.widget.contains('_PopoverLayout') ||
+        // A picker in a hand or on its way takes the app's value as it stops,
+        // "jumping to it".
+        jump.frame < wheeled &&
+            jump.widget.contains('_FixedExtentScrollable') ||
+        // The glass of a bar button that another takes the place of while it
+        // materializes out: the same law.
+        jump.frame < rebarred &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains(
+              RegExp('_Bodies < _IslandHost.*_BarIslands'),
+            ) ||
+        // The accessory of a bar that does not minimize comes and goes at once
+        // (`GlassTabBar.bottomAccessory`).
+        stage.on('minimizes') &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains('_Accessory') ||
+        // A photo that its page has zoomed back into lies in the page below
+        // again, whose edge cuts it where that recedes under the next page.
+        pushed &&
+            scene.name == 'a photo caught by a finger' &&
+            jump.value == 'reveal' &&
+            jump.widget.contains('GlassZoomSource') ||
+        // The handles of a selection go with it at once.
+        jump.value == 'vanishes' &&
+            jump.widget.contains('_SelectionHandleOverlay') ||
+        // "It ends at once with its place: where a page covers the portal"
+        // (`PresentationPortal`): the menu of a page another comes in over.
+        jump.frame < _pagesMoving &&
+            (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
+                jump.value == 'appears' &&
+                    jump.widget.contains('_CapsuleLook')) ||
+        // A list of pages that changes while they are on their way.
+        jump.frame < mixedUntil &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
+        // Nor does it say what a page of another kind under them goes by: as
+        // the one that was going ends, it stands by the next at once.
+        jump.frame < mixedUntil &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.widget.startsWith(RegExp('"(F|f)oreign')) ||
+        // Cut to its room it is another text, in the middle under its title.
+        jump.widget.startsWith('"A subtitle"') &&
+            const {'left', 'right'}.contains(jump.value) ||
+        // "One materializing out materializes in from its own start"
+        // (`GlassIslandMotion.comeBack`).
+        const {'vanishes', 'opacity'}.contains(jump.value) &&
+            _back.entries.any(
+              (back) =>
+                  jump.frame < back.value &&
+                  (jump.widget.contains("[<'${back.key}'>]") ||
+                      jump.widget.contains('_Bodies < _IslandHost')),
+            ) ||
+        // "Turned to leave now, it leaves from its full size and presence"
+        // (`GlassIslandMotion.holdsAt`, `GlassIslandMotion.momentumAt`).
+        jump.frame < turned &&
+            const {'appears', 'opacity', 'blur'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('_IslandHost|GlassIsland')) ||
+        // "An inserted row comes down from one row up", "a deleted row stays
+        // while the rows below slide over it" (`ListRowPlanner`): with none
+        // over them they stand there at once.
+        jump.frame < listed &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('GlassListRow|_SliverRow')) ||
+        // A focus ring shows with a key and goes with a finger or a mouse, goes
+        // from one item of a bar to the next at once, as it does where a menu
+        // that opens or closes or a button that is disabled moves the focus,
+        // and the row that a key chooses is scrolled to at once.
+        jump.frame < ringed &&
+            (const {'appears', 'vanishes'}.contains(jump.value) ||
+                jump.widget.startsWith('fill (_RenderBarItems')) &&
+            jump.widget.contains(
+              RegExp('^fill .(RenderGlassHighlight|_RenderBarItems)'),
+            ) ||
+        jump.frame < keyed &&
+            jump.widget.contains(
+              RegExp('^fill .RenderGlassHighlight|_SliverRow|GlassListRow'),
+            ) ||
+        // A calendar marks the day that is picked at once.
+        const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.startsWith('fill (_RenderDayCell') ||
+        // What a hand carries is lifted by a scale that Reduce Motion leaves
+        // out: a switch of the setting takes it or gives it back.
+        jump.frame == switched && jump.widget.contains('< _Mover <') ||
+        jump.frame == _refaded &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('_BarIslands|_BarItem')) ||
+        // What a button shows fades into its menu in less than 100 ms, and so
+        // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`).
+        jump.frame == long &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains(
+              RegExp('GlassSourceContent|GlassMenuRow < _MenuElement'),
+            ) ||
+        // What a tab's badge says stands there with it.
+        jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
+        // "A toolbar that a pop brings back shows its items at once"
+        // (`BarTransition.toolbarPop`).
+        // A page put in place of another by its list changes the bars at once,
+        // "added or put in place of another" (`GlassBarHost.presented`), and so
+        // does a column that Reduce Motion gives another width.
+        jump.frame < poppedUntil &&
+            (const {'appears', 'opacity'}.contains(jump.value) ||
+                jump.value == 'vanishes' && scene.name != 'bars') &&
+            (jump.widget.contains('_BarIslands') ||
+                jump.widget.contains('_BarItem') ||
+                jump.widget.contains('GlassSearchField'));
+  late final TurnedIslands islands;
+  int reducedUntil = 0;
+  int poppedUntil = 0;
+  int mixedUntil = 0;
+  int switchedUntil = 0;
+  int _pagesMoving = 0;
+  bool pushed = false;
+  Object? top;
+  List<String> _list = const [];
+
+  // Until when an island that came back may start over.
+  final Map<String, int> _back = {};
+  Set<String> _shown = const {};
+  int turned = 0;
+  String _listRows = '';
+  int listed = 0;
+  int keyed = 0;
+  int ringed = 0;
+  bool movedUnseen = false;
+  int rebarred = 0;
+  int barred = -99;
+  int anchored = 0;
+  int movedAt = -9;
+  int sheetAskedAt = -9;
+  int wheeled = 0;
+  int turnedAt = -9;
+  int uncut = -1;
+  int _refaded = -1;
+  int _itemsChanged = -100;
+  String _items = '';
+  int switched = -1;
+  int long = -1;
+  late String _open = stage.mail.open;
+  FocusNode? _focused;
+  String _stacked = '';
+  (String?, bool)? front;
+  late final Duration Function() now = pinDeviceTime(tester);
+  Size size = GlassTestWindows.iPhone.size;
+  double raised = 0;
+  double text = 1;
+  bool dark = false;
+  bool cut = false;
+  TestGesture? mouse;
+  Offset at = Offset.zero;
+
+  Future<void> start() async {
+    islands = TurnedIslands(stage, scene);
+    now();
+    if (scene.window case final window?) {
+      size = window;
+      _applyWindow();
+    } else {
+      GlassTestWindows.iPhone.apply(tester);
+    }
+    addTearDown(stage.dispose);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(continuityApp(stage, scene, keyboard: keyboard));
+    await tester.settleMotion();
+    probe.sample();
+  }
+
+  // [driven] is how far a finger went before it.
+  Future<void> frame([
+    Duration step = glassPumpStep,
+    double driven = 0,
+  ]) async {
+    await tester.pump(step);
+    final shown = {
+      for (final id in const ['a', 'b', 'c', 'd'])
+        if (!stage.on('no $id')) id,
+    };
+    for (final id in shown.difference(_shown)) {
+      _back[id] = probe.frame + 4;
+    }
+    // While a match holds what comes, or it still materializes.
+    if (_shown
+        .difference(shown)
+        .any(
+          (id) => probe.frame < (_back[id] ?? 0) + 40,
+        )) {
+      turned = probe.frame + 4;
+    }
+    _shown = shown;
+    if (FocusManager.instance.primaryFocus case final focused
+        when focused != _focused) {
+      _focused = focused;
+      ringed = math.max(ringed, probe.frame + 3);
+    }
+    // Another folder shows its letters in place of those of the last.
+    if (stage.mail.open != _open) {
+      _open = stage.mail.open;
+      cut = true;
+    }
+    // The items of a bar materialize under Reduce Motion, and start over as
+    // they turn in the middle of it (`GlassIslandMotion.momentumAt`).
+    if ('${stage['swapped']} ${stage['extra']}' case final items
+        when items != _items) {
+      if (stage.reduced && probe.frame - _itemsChanged < 60) {
+        _refaded = probe.frame + 1;
+      }
+      _items = items;
+      _itemsChanged = probe.frame;
+    }
+    // A row whose detail finds no more room beside its title has it below, as
+    // text breaks into lines.
+    if (_detailsBelow() case final stacked when stacked != _stacked) {
+      _stacked = stacked;
+      cut = true;
+    }
+    if ('${stage.mail.letters} ${stage.gone} ${stage.order}' case final rows
+        when rows != _listRows) {
+      _listRows = rows;
+      listed = probe.frame + 30;
+    }
+    // A tab or the search's page stands in place of another at once, and shows
+    // as it was left for up to two frames more.
+    final front = (stage.tabs.selectedTab, stage.search.isOpen);
+    if (front != this.front && scene.name.contains('tabs')) {
+      uncut = probe.frame + 4;
+    }
+    // However the toolbar's search ends, the navigation bar is back in place at
+    // once (`SearchMotionInternal.toolbarBarSpring`).
+    if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
+      uncut = probe.frame + 4;
+    }
+    this.front = front;
+    final pushed = stage.navigator.currentState?.canPop() ?? false;
+    Object? top = stage.pages;
+    stage.nested.currentState?.popUntil((route) {
+      top = (route, stage.pages);
+      return true;
+    });
+    if (this.pushed != pushed || top != this.top) {
+      poppedUntil = probe.frame + 4;
+    }
+    // Of a list that changes by more than its last page the navigator moves
+    // that one alone (`DefaultTransitionDelegate`): the others stand or are
+    // gone.
+    final list = stage.pages;
+    final (shorter, longer) = list.length < _list.length
+        ? (list, _list)
+        : (_list, list);
+    if (!listEquals(list, _list) &&
+        (longer.length != shorter.length + 1 ||
+            !listEquals(longer.sublist(0, shorter.length), shorter))) {
+      uncut = probe.frame + 3;
+    }
+    // One that changes again while its last page, or one the app pushed over
+    // it, is on its way puts other pages under that one, or takes those there:
+    // they come and go in one frame, some as it ends.
+    final changed = !listEquals(list, _list);
+    if (changed && probe.frame < _pagesMoving) {
+      uncut = probe.frame + 3;
+      mixedUntil = probe.frame + 60;
+    }
+    if (changed || this.top != null && top != this.top) {
+      _pagesMoving = probe.frame + 60;
+    }
+    _list = list;
+    if (stage.reduced && scene.name == 'a resized split view') {
+      poppedUntil = probe.frame + 4;
+    }
+    this
+      ..pushed = pushed
+      ..top = top;
+    // What the app moves on under a page that covers it is where it would be
+    // two frames after it is back, as every muted animation is.
+    final unseen = _movesUnseen;
+    if (movedUnseen && !unseen) uncut = probe.frame + 4;
+    movedUnseen = unseen;
+    if (probe.frame < uncut) cut = true;
+    if (stage.reduced) reducedUntil = probe.frame + 60;
+    final error = tester.takeException();
+    if (error != null) {
+      log.add((probe.frame, 'ERROR $error'.split('\n').take(6).join(' ')));
+      found.add('$error at\n${_told(probe.frame)}');
+    }
+    probe.sample(step: step, cut: cut, driven: driven);
+    cut = false;
+    if (_trace case [final from, final to]
+        when probe.frame >= from && probe.frame <= to) {
+      debugPrint('---- ${probe.frame}\n${probe.drawn.join('\n')}');
+    }
+  }
+
+  // The folders of the mail whose number of letters stands under their name.
+  String _detailsBelow() {
+    if (scene.name != 'letters chosen by mouse and keys') return '';
+    return [
+      for (final folder in stage.mail.letters.keys)
+        if (find.textContaining(RegExp('^$folder \\d+\$')) case final detail
+            when detail.evaluate().isNotEmpty)
+          for (final title in find.text(folder).evaluate())
+            if (title.widget case final Text title)
+              if (find.byWidget(title) case final name
+                  when find
+                      .ancestor(of: name, matching: find.byType(GlassListRow))
+                      .evaluate()
+                      .isNotEmpty)
+                if (tester.getTopLeft(detail.first).dy >
+                    tester.getBottomLeft(name.first).dy - 1)
+                  folder,
+    ].join(' ');
+  }
+
+  bool get _onForeign {
+    var on = false;
+    stage.nested.currentState?.popUntil((route) {
+      on = route is PageRouteBuilder;
+      return true;
+    });
+    return on;
+  }
+
+  // What gives a bar other buttons.
+  static final _changesBar = RegExp(
+    '^(push|pop|pages .*|no pages|extra item|swapped item|!?toolbar|count|'
+    r'tool|!?search opens|!?search closes|secondary|primary|hide primary)$',
+  );
+
+  bool get _movesUnseen {
+    // The app's own animation of an anchor, half a second long.
+    final covered = switch (stage.home.currentContext) {
+      final home? => !TickerMode.valuesOf(home).enabled,
+      null => false,
+    };
+    if (covered && (movedUnseen || probe.frame < anchored)) return true;
+    if (!stage.scroll.hasClients) return false;
+    final ScrollPosition(:isScrollingNotifier, :context) =
+        stage.scroll.positions.first;
+    return isScrollingNotifier.value &&
+        !TickerMode.valuesOf(context.storageContext).enabled;
+  }
+
+  Future<void> frames(int count) async {
+    for (var i = 0; i < count; i++) {
+      await frame();
+    }
+  }
+
+  String _told(int frame) => [
+    for (final (at, what) in log)
+      if (at <= frame && at > frame - 90) '    after $at: $what',
+  ].join('\n');
+
+  bool get _isMac => scene.platform == TargetPlatform.macOS;
+
+  void collect() {
+    for (final jump in probe.takeJumps()) {
+      found.add('$jump\n${_told(jump.frame)}');
+    }
+  }
+
+  Future<void> act() async {
+    final pick = random.nextInt(22 + scene.deeds.length);
+    if (pick >= 22) return _do(scene.deeds[pick - 22]);
+    final (name, action) = switch (pick) {
+      < 12 => () {
+        final MapEntry(:key, :value) = scene.actions.entries.elementAt(
+          random.nextInt(scene.actions.length),
+        );
+        return (key, () => value(stage));
+      }(),
+      12 || 13 || 14 || 15 => (_isMac ? 'mouse' : 'finger', null),
+      16 => (
+        'dark',
+        () {
+          dark = !dark;
+          tester.platformDispatcher.platformBrightnessTestValue = dark
+              ? Brightness.dark
+              : Brightness.light;
+        },
+      ),
+      17 => ('keyboard', null),
+      18 => (
+        'reduced',
+        () => stage.change(() => stage.reduced = !stage.reduced),
+      ),
+      19 => ('100 ms', null),
+      20 => ('muted', null),
+      _ => ('window', null),
+    };
+    log.add((probe.frame, stage.reduced ? '$name (reduced)' : name));
+    switch (name) {
+      case 'finger':
+        await _finger();
+      // A Mac has no screen to touch.
+      case 'mouse':
+        await _mouse();
+      case 'keyboard':
+        await _moveKeyboard(raised > 0 ? 0 : 300);
+      case '100 ms':
+        long = probe.frame + 1;
+        await frame(const Duration(milliseconds: 100));
+      case 'muted':
+        // A menu over what the app stills is gone at once, and what was on its
+        // way there stands where it heads, within two frames.
+        uncut = probe.frame + 3;
+        stage.change(() => stage.muted = true);
+        await frames(1 + random.nextInt(6));
+        // What was muted shows as it was left for up to two frames, then where
+        // it would be (`VisibleTickerMode`).
+        stage.change(() => stage.muted = false);
+        for (var i = 0; i < 3; i++) {
+          cut = true;
+          await frame();
+        }
+      case 'window':
+        // What is placed over the window, as glass by its box and a menu by
+        // its rows, follows in the frame after the one that lays it out.
+        uncut = probe.frame + 3;
+        switch (random.nextInt(3)) {
+          case 0:
+            size = size.flipped;
+            GlassTestWindow(
+              'w',
+              size: size,
+              padding: size.width > size.height
+                  ? const EdgeInsets.only(left: 62, right: 62, bottom: 21)
+                  : const EdgeInsets.only(top: 62, bottom: 34),
+              devicePixelRatio: 3,
+            ).apply(tester);
+            _dropKeyboard();
+          case 1:
+            text = text == 1 ? 1.35 : 1;
+            tester.platformDispatcher.textScaleFactorTestValue = text;
+          case _:
+            stage.change(() => stage.rtl = !stage.rtl);
+        }
+        await frame();
+      case _:
+        if (name == 'dark' || name.startsWith('!')) cut = true;
+        if (name.startsWith('!')) {
+          uncut = probe.frame + 4;
+        }
+        if (name == 'reduced') switched = probe.frame + 1;
+        // The app is not on the screen as its user turns Reduce Motion on or
+        // off: what was under way ends as it began, or at once.
+        if (name == 'reduced') {
+          switchedUntil = math.max(probe.frame + 30, _pagesMoving);
+        }
+        if (_changesBar.hasMatch(name)) {
+          if (probe.frame - barred < 40) rebarred = probe.frame + 4;
+          barred = probe.frame;
+        }
+        // No hand takes a page back within a frame or two of asking for it.
+        if (RegExp(
+          r'^(push|open \d+|pop|pages .*|no pages|secondary|primary|'
+          r'hide primary)$',
+        ).hasMatch(name)) {
+          if (probe.frame - turnedAt < 3) uncut = probe.frame + 4;
+          turnedAt = probe.frame;
+        }
+        // What a glass page that goes back moves of a page of another kind
+        // under it is Flutter's to place once one more comes over that: it
+        // stands there at once (`ModalRoute.receivedTransition`).
+        if (name == 'foreign' && probe.frame < _pagesMoving && _onForeign) {
+          cut = true;
+        }
+        // No hand asks for a sheet and for another over it in the next frame,
+        // one where the other was, nor for a detent and for another before the
+        // sheet has set out.
+        if (const {'over', 'low', 'half', 'medium', 'large'}.contains(name)) {
+          if (probe.frame - sheetAskedAt < 3) uncut = probe.frame + 6;
+          sheetAskedAt = probe.frame;
+        }
+        if (name == '!hour') wheeled = probe.frame + 120;
+        if (name == 'anchor moves') {
+          // Turned back before it was drawn on its way, the app's own animation
+          // starts over from where its first frame would have it.
+          if (probe.frame - movedAt < 2) cut = true;
+          movedAt = probe.frame;
+          anchored = probe.frame + 36;
+        }
+        action!();
+        islands.turned(probe.frame + 1);
+    }
+  }
+
+  void _applyWindow() => GlassTestWindow(
+    'w',
+    size: size,
+    padding: const EdgeInsets.only(top: 24, bottom: 20),
+    devicePixelRatio: 2,
+  ).apply(tester);
+
+  // The keyboard leaves with the window it stood in.
+  void _dropKeyboard() {
+    raised = 0;
+    keyboard
+      ..move([const GlassKeyboardReading(height: 0)])
+      ..announce(GlassKeyboard.hidden);
+    tester.setGlassKeyboardInset(0);
+  }
+
+  // As iOS moves it: announced first, then in each frame.
+  Future<void> _moveKeyboard(double to) async {
+    final heights = [
+      for (var i = 1; i <= 16; i++)
+        raised + (to - raised) * Curves.easeInOut.transform(i / 16),
+    ];
+    keyboard
+      ..move([
+        for (final height in heights)
+          GlassKeyboardReading(height: height, moving: true),
+        GlassKeyboardReading(height: to),
+      ])
+      ..announce(
+        GlassKeyboard(
+          phase: to > 0
+              ? GlassKeyboardPhase.showing
+              : GlassKeyboardPhase.hiding,
+          restHeight: to,
+          duration: glassKeyboardDuration,
+        ),
+      );
+    for (final height in heights) {
+      tester.setGlassKeyboardInset(height);
+      await frame();
+    }
+    raised = to;
+    keyboard.announce(
+      to > 0
+          ? GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: to)
+          : GlassKeyboard.hidden,
+    );
+  }
+
+  Future<void> _do(Deed deed) async {
+    log.add((probe.frame, deed.name));
+    switch (deed) {
+      case Deed.carry:
+        await _carry();
+      case Deed.mouse:
+        await _mouse();
+      case Deed.keys:
+        await _keys();
+      case Deed.grab:
+        final by = random.nextInt(3) == 0
+            ? Offset(random.nextDouble() * 40 - 10, 0)
+            : Offset(
+                random.nextDouble() * 8 - 4,
+                random.nextDouble() * 30 - 6,
+              );
+        await _drag(_anywhere(), by, moves: 4 + random.nextInt(14));
+      case Deed.hold:
+        final fields = find.byType(EditableText).evaluate().toList();
+        if (fields.isEmpty) return;
+        final field = tester.getRect(
+          find.byWidget(fields[random.nextInt(fields.length)].widget),
+        );
+        await _drag(
+          field.topLeft +
+              Offset(random.nextDouble() * field.width, field.height / 2),
+          Offset(random.nextDouble() * 8 - 4, random.nextDouble() * 2 - 1),
+          held: 40,
+          moves: 10 + random.nextInt(20),
+        );
+      case Deed.swipe:
+        await _drag(
+          _anywhere(),
+          random.nextInt(3) == 0
+              ? Offset(0, random.nextDouble() * 24 - 12)
+              : Offset(random.nextDouble() * 40 - 20, 0),
+          moves: 6 + random.nextInt(16),
+        );
+      case Deed.resize:
+        uncut = probe.frame + 3;
+        size = scene.sizes[random.nextInt(scene.sizes.length)];
+        log.add((probe.frame, '$size'));
+        _applyWindow();
+        _dropKeyboard();
+        await frame();
+    }
+  }
+
+  // The text on the screen that a deed goes to: any, or one of [like].
+  Finder? _text([Pattern? like]) {
+    final window =
+        Offset.zero & tester.view.physicalSize / tester.view.devicePixelRatio;
+    final texts = [
+      for (final element
+          in (like == null ? find.byType(Text) : find.textContaining(like))
+              .hitTestable()
+              .evaluate())
+        if (tester.getCenter(find.byWidget(element.widget).first) case final at
+            when window.contains(at))
+          find.byWidget(element.widget).first,
+    ];
+    return texts.isEmpty ? null : texts[random.nextInt(texts.length)];
+  }
+
+  // In [count] frames to [to], each as far as the last but for the first ones.
+  Future<void> _glide(TestGesture pointer, Offset to, int count) async {
+    final step = (to - at) / count.toDouble();
+    for (var i = 0; i < count; i++) {
+      at += step;
+      await pointer.moveTo(at, timeStamp: now());
+      await frame(glassPumpStep, step.distance);
+    }
+  }
+
+  Future<void> _carry() async {
+    final letter = _text('letter');
+    if (letter == null) return;
+    at = tester.getCenter(letter);
+    log.add((probe.frame, 'carries ${letter.evaluate().first.widget}'));
+    final finger = await tester.startGesture(at);
+    await frames(40);
+    for (var i = 0; i < 1 + random.nextInt(3); i++) {
+      final to = _text();
+      if (to == null) break;
+      await _glide(finger, tester.getCenter(to), 12 + random.nextInt(20));
+      log.add((probe.frame, 'rests at $at'));
+      await frames(random.nextInt(3) == 0 ? 70 : random.nextInt(12));
+    }
+    await finger.up(timeStamp: now());
+    log.add((probe.frame, 'drops'));
+  }
+
+  Future<void> _mouse() async {
+    var mouse = this.mouse;
+    if (mouse == null) {
+      mouse = this.mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: at);
+      addTearDown(mouse.removePointer);
+    }
+    final to = _text();
+    if (to == null) return;
+    await _glide(mouse, tester.getCenter(to), 6 + random.nextInt(12));
+    log.add((probe.frame, 'mouse at $at'));
+    await frames(random.nextInt(2) == 0 ? 0 : random.nextInt(40));
+    if (random.nextInt(3) == 0) return;
+    final held = switch (random.nextInt(5)) {
+      0 => LogicalKeyboardKey.metaLeft,
+      1 => LogicalKeyboardKey.shiftLeft,
+      _ => null,
+    };
+    if (held != null) await tester.sendKeyDownEvent(held);
+    final buttons = random.nextInt(5) == 0 ? kSecondaryButton : kPrimaryButton;
+    log.add((probe.frame, 'clicks $buttons ${held?.keyLabel}'));
+    ringed = probe.frame + 3;
+    // A hand gives each click a pointer of its own.
+    final pointer = tester.nextPointer;
+    await tester.sendEventToBinding(
+      PointerDownEvent(
+        timeStamp: now(),
+        kind: PointerDeviceKind.mouse,
+        device: 1,
+        pointer: pointer,
+        position: at,
+        buttons: buttons,
+      ),
+    );
+    await frames(3);
+    await tester.sendEventToBinding(
+      PointerUpEvent(
+        timeStamp: now(),
+        kind: PointerDeviceKind.mouse,
+        device: 1,
+        pointer: pointer,
+        position: at,
+      ),
+    );
+    if (held != null) await tester.sendKeyUpEvent(held);
+  }
+
+  Future<void> _keys() async {
+    const keys = [
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+      LogicalKeyboardKey.arrowRight,
+      LogicalKeyboardKey.arrowLeft,
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.escape,
+      LogicalKeyboardKey.tab,
+    ];
+    final held = switch (random.nextInt(4)) {
+      0 => LogicalKeyboardKey.shiftLeft,
+      _ => null,
+    };
+    if (held != null) await tester.sendKeyDownEvent(held);
+    for (var i = 0; i < 1 + random.nextInt(4); i++) {
+      final key = keys[random.nextInt(keys.length)];
+      log.add((probe.frame, '${held?.keyLabel} ${key.keyLabel}'));
+      await tester.sendKeyEvent(key);
+      ringed = keyed = probe.frame + 3;
+      await frames(1 + random.nextInt(8));
+    }
+    if (held != null) await tester.sendKeyUpEvent(held);
+  }
+
+  Offset _anywhere() {
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    return Offset(
+      window.width * (0.05 + 0.9 * random.nextDouble()),
+      window.height * (0.05 + 0.9 * random.nextDouble()),
+    );
+  }
+
+  Future<void> _drag(
+    Offset from,
+    Offset by, {
+    required int moves,
+    int held = 0,
+  }) async {
+    log.add((probe.frame, 'at $from by $by'));
+    final gesture = await tester.startGesture(from);
+    ringed = probe.frame + 3;
+    await frames(held);
+    for (var i = 0; i < moves; i++) {
+      final step = by * math.min(1, i / 4);
+      await gesture.moveBy(step, timeStamp: now());
+      await frame(glassPumpStep, step.distance);
+    }
+    await gesture.up(timeStamp: now());
+  }
+
+  Future<void> _finger() async {
+    final window = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final from = Offset(
+      window.width * (0.05 + 0.9 * random.nextDouble()),
+      window.height * (0.05 + 0.93 * random.nextDouble()),
+    );
+    final gesture = await tester.startGesture(from);
+    ringed = probe.frame + 3;
+    final by = switch (random.nextInt(4)) {
+      0 || 1 => Offset.zero,
+      2 => Offset(random.nextDouble() * 24 - 12, 0),
+      _ => Offset(0, random.nextDouble() * 24 - 12),
+    };
+    log.add((probe.frame, 'at $from by $by'));
+    final count = 2 + random.nextInt(by == Offset.zero ? 5 : 16);
+    for (var i = 0; i < count; i++) {
+      final step = by * math.min(1, i / 4);
+      await gesture.moveBy(step, timeStamp: now());
+      await frame(glassPumpStep, step.distance);
+    }
+    await gesture.up(timeStamp: now());
+  }
+
+  // Closes what the walk opened, and brings the app's scroll views to their
+  // start, as those of an app built there are.
+  Future<void> _close({bool again = false}) async {
+    final pages = stage.pages;
+    // The menu of a row, of a bar or of a pop-up button, which no controller of
+    // the app closes, after a card open on it, while it has the focus. With
+    // none open, Escape goes back a page on iOS.
+    if (!again) {
+      for (var i = 0; i < 2; i++) {
+        if (scene.platform != TargetPlatform.macOS &&
+            find.semantics.byLabel('Dismiss menu').evaluate().isEmpty) {
+          break;
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.settleMotion();
+      }
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (stage.menu.isOpen) stage.menu.close();
+    if (scene.window != null) stage.split.showsPrimary = null;
+    stage.search.closeView();
+    stage.barSearch.closeView();
+    // The tab bar stands as a scroll or a tap left it.
+    for (var i = 0; i < 2; i++) {
+      stage.turn('minimizes');
+      await tester.settleMotion();
+    }
+    // A page the app pushed may lie between those of its list, which no list
+    // builds there.
+    stage.change(() => stage.pages = const []);
+    await tester.settleMotion();
+    for (final key in [stage.navigator, stage.nested]) {
+      key.currentState?.popUntil((route) => route.isFirst);
+    }
+    stage.change(() => stage.pages = pages);
+    await tester.settleMotion();
+    // A page that goes gives the focus back.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.settleMotion();
+    for (final text in [stage.field, stage.notes]) {
+      text.selection = const TextSelection.collapsed(offset: -1);
+    }
+    // A list lays rows out again on the way, and corrects its offset by what
+    // they have grown since: it is at its start once it has laid out them all.
+    for (var i = 0; i < 20; i++) {
+      final away = [
+        for (final ScrollableState(:position, :widget)
+            in tester.stateList<ScrollableState>(
+              find.byType(Scrollable, skipOffstage: false),
+            ))
+          // A column that never showed is not laid out.
+          if (widget.controller is! FixedExtentScrollController &&
+              position.hasContentDimensions &&
+              position.pixels != position.minScrollExtent)
+            position,
+      ];
+      if (away.isEmpty) break;
+      for (final position in away) {
+        position.jumpTo(position.minScrollExtent);
+      }
+      await tester.settleMotion();
+    }
+    // A field asked to take the focus while a list had none of it takes it as
+    // the list builds it, and with it a caret.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.settleMotion();
+    for (final text in [stage.field, stage.notes]) {
+      text.selection = const TextSelection.collapsed(offset: -1);
+    }
+    await tester.settleMotion();
+  }
+
+  // At rest, once what the walk opened is closed, the screen is one built there
+  // at once.
+  Future<void> _compare() async {
+    stage
+      ..change(() {
+        stage
+          ..muted = false
+          ..reduced = false
+          ..renewed += 1;
+      })
+      ..toast?.dismiss();
+    if (raised > 0) await _moveKeyboard(0);
+    await _close();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.settleMotion();
+    final walked = await ScreenAtRest.of(tester);
+    // Tab opens a search it comes to.
+    await _close(again: true);
+    await tester.pumpWidget(const SizedBox());
+    await tester.settleMotion();
+    await tester.pumpWidget(continuityApp(stage, scene, keyboard: keyboard));
+    await tester.settleMotion();
+    final built = await ScreenAtRest.of(tester);
+    final error = tester.takeException();
+    found.addAll([
+      if (error != null) 'at rest: $error',
+      for (final how in walked.differencesFrom(built)) 'at rest: $how',
+    ]);
+  }
+
+  Future<void> run() async {
+    final semantics = tester.ensureSemantics();
+    await start();
+    for (var step = 0; step < _steps; step++) {
+      await act();
+      await frames(1 + random.nextInt(24));
+      if (random.nextInt(6) == 0) {
+        log.add((probe.frame, 'rest'));
+        await frames(60);
+      }
+    }
+    await frames(90);
+    collect();
+    await _compare();
+    await tester.pumpWidget(const SizedBox());
+    await tester.settleMotion();
+    await tester.pump(const Duration(seconds: 10));
+    semantics.dispose();
+  }
+}
+
+void main() {
+  for (final scene in continuityScenes) {
+    if (_only.isNotEmpty && scene.name != _only) continue;
+    for (final seed
+        in _list.isNotEmpty
+            ? [for (final seed in _list.split(',')) int.parse(seed)]
+            : _seeds > 0
+            ? [for (var i = 0; i < _seeds; i++) _from + i]
+            : _walked[scene.name] ?? const <int>[]) {
+      testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
+        final walk = _Walk(tester, scene, seed);
+        await walk.run();
+        if (_out.isNotEmpty) {
+          File(_out).writeAsStringSync(
+            '==== ${scene.name} $seed\n${walk.found.join('\n')}\n',
+            mode: FileMode.append,
+          );
+        }
+        if (walk.found.isNotEmpty) {
+          fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
+        }
+      }, variant: TargetPlatformVariant.only(scene.platform));
+    }
+  }
+}

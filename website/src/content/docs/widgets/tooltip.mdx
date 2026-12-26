@@ -11,7 +11,7 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 <Demo
   id="tooltip/basic"
-  alt="A mouse rests on the pencil of a row of round glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C."
+  alt="A mouse rests on the pencil of a row of glass buttons and a small glass hint says Pencil P under it. It moves to the scissors, and after half a second the hint there says Cut out C."
 />
 
 ## Use it
@@ -20,11 +20,14 @@ Wrap a control in `GlassTooltip` and give it a `message`. That names a button th
 glyph, for the eye and for a screen reader, so the button needs no `semanticLabel` of its own.
 
 `shortcut` follows the message in a quieter color. Write the keys there. The tooltip shows them and
-binds nothing, so the shortcut itself is your app's.
+binds nothing, so the shortcut itself is your app's. A [`KeyShortcut`](/motion/keyboard/#one-shortcut-everywhere)
+is written by its `label` as the platform writes it: `shortcut: Text(archive.label)`.
+
+The buttons of a [bar](/widgets/bar-items/#say-its-name-and-its-keys) take a `tooltip` of their own.
 
 The hint shows half a second after a mouse comes onto the child, whether it rests there or moves on
-it. It leaves at once when the mouse leaves or presses, and after a press it waits until the mouse has
-gone and come back. A finger never shows it. Don't put anything into a tooltip that somebody on a
+it. It leaves at once when the mouse leaves or presses, and on Escape. After a press or Escape it waits
+until the mouse has gone and come back. A finger never shows it. Don't put anything into a tooltip that somebody on a
 phone needs to know.
 
 The hint stands on the nearest `Overlay`, which every navigator brings. Above the navigator there is
@@ -72,7 +75,7 @@ GlassTooltip(
 <Demo
   id="tooltip/style"
   region="look"
-  alt="A mouse rests on a round glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink."
+  alt="A mouse rests on a glass button with a red microphone. The hint under it is dark blue with white text: Record a voice note, and Cmd R in pink."
 />
 
 `GlassTooltipStyle` belongs in the theme more often than on one tooltip, so that every hint of an app
@@ -102,7 +105,7 @@ The builder gets a `GlassTooltipDetails`:
 
 <Fields of="GlassTooltipDetails" />
 
-Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `radius`, `padding` and
+Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `cornerRadius`, `padding` and
 `shortcutGap` are yours to read or to ignore, and so are the colors and the text style. The panel
 stands below its child and above it where the room below runs out. The details don't say which, so
 an arrow that points up, as in the yellow bubble, needs a child with room below.
@@ -151,8 +154,8 @@ class _HintState extends State<Hint> {
 `claims` counts the controls that took the message. While it is above zero your widget says nothing
 itself, or the name would be read twice.
 
-`RawGlassButton`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and `GlassMenuAnchor` take
-the message. A control of yours with its own semantics node does it too, once its state mixes in
+`RawGlassButton`, `RawGlassListRow`, `RawGlassSelector`, `RawGlassSwitch`, `RawGlassSlider` and
+`GlassMenuAnchor` take the message. A control of yours with its own semantics node does it too, once its state mixes in
 `RawTooltipClaim`:
 
 ```dart

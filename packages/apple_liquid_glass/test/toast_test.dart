@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +14,13 @@ import 'presentations/support.dart' show motionOnTestClock, toastWindow;
 const _page = Key('page');
 const _metrics = GlassToastMetrics();
 
-Widget _app({Widget? home, List<String>? log, int? maxShown}) => GlassTestApp(
+Widget _app({
+  Widget? home,
+  List<String>? log,
+  int? maxShown,
+  GlassThemeData theme = const GlassThemeData(),
+}) => GlassTestApp(
+  theme: theme,
   builder: (context, child) => maxShown == null
       ? GlassToaster(child: child!)
       : GlassToaster(maxShown: maxShown, child: child!),
@@ -36,8 +42,12 @@ GlassToastEntry _toast(
 }) => showGlassToast(
   context: context,
   duration: duration,
-  builder: (context, toast) =>
-      GlassToast(title: Text(title), action: action?.call(toast)),
+  toast: Builder(
+    builder: (context) => GlassToast(
+      title: Text(title),
+      action: action?.call(GlassToastEntry.of(context)),
+    ),
+  ),
 );
 
 BuildContext _context(WidgetTester tester) => tester.element(find.byKey(_page));
@@ -52,6 +62,171 @@ Rect _rect(WidgetTester tester, String title) => tester.getRect(
 Future<void> _pumpRest(WidgetTester tester) => tester.pumpMotionFrames(90);
 
 void main() {
+  testWidgets('a toast lays out what has no intrinsic width', (tester) async {
+    toastWindow.apply(tester);
+    Widget laidOut(String text) =>
+        LayoutBuilder(builder: (context, constraints) => Text(text));
+    for (final (title, action, beside) in [
+      ('Moved', 'Undo', true),
+      ('Moved to the archive of the year', 'Undo what I just did now', false),
+    ]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassToast(title: laidOut(title), action: laidOut(action)),
+          ),
+        ),
+      );
+      expect(
+        tester.getTopLeft(find.text(action)).dx >
+            tester.getTopRight(find.text(title)).dx,
+        beside,
+        reason: title,
+      );
+    }
+  });
+
+  testWidgets('a toast whose action a screen reader kept past its time goes '
+      'once the screen reader is off', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    final navigates = ValueNotifier(true);
+    addTearDown(navigates.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, page) => ValueListenableBuilder(
+          valueListenable: navigates,
+          builder: (context, on, _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(accessibleNavigation: on),
+            child: GlassToaster(child: page!),
+          ),
+        ),
+        home: const SizedBox.expand(key: _page),
+      ),
+    );
+    final toast = _toast(
+      _context(tester),
+      'Deleted',
+      action: (toast) =>
+          GlassButton.plain(onPressed: () {}, child: const Text('Undo')),
+    );
+    await _pumpRest(tester);
+    await tester.pump(GlassToaster.duration * 2);
+    await _pumpRest(tester);
+    expect(toast.isShown, isTrue);
+    navigates.value = false;
+    await tester.pump();
+    await _pumpRest(tester);
+    expect(toast.isShown, isFalse);
+  });
+
+  testWidgets('a toast a screen reader kept past its time stays as the text '
+      'size changes', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    final scale = ValueNotifier<double>(1);
+    addTearDown(scale.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, page) => ValueListenableBuilder(
+          valueListenable: scale,
+          builder: (context, scale, _) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              accessibleNavigation: true,
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: GlassToaster(child: page!),
+          ),
+        ),
+        home: const SizedBox.expand(key: _page),
+      ),
+    );
+    final toast = _toast(
+      _context(tester),
+      'Deleted',
+      action: (toast) =>
+          GlassButton.plain(onPressed: () {}, child: const Text('Undo')),
+    );
+    await _pumpRest(tester);
+    await tester.pump(GlassToaster.duration * 2);
+    await _pumpRest(tester);
+    scale.value = 1.5;
+    await tester.pump();
+    await _pumpRest(tester);
+    expect(toast.isShown, isTrue);
+  });
+
+  testWidgets("an action is in the theme's color, and under Increase Contrast "
+      "in the label's, where a button's style gives it none", (tester) async {
+    Future<Color?> action({
+      bool highContrast = false,
+      GlassThemeData theme = const GlassThemeData(),
+    }) async {
+      toastWindow.apply(tester);
+      motionOnTestClock(tester);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        GlassTraitsOverride(
+          data: GlassTraitsOverrideData(highContrast: highContrast),
+          child: _app(theme: theme),
+        ),
+      );
+      _toast(
+        _context(tester),
+        'Archived',
+        action: (_) =>
+            GlassToastAction(onPressed: () {}, child: const Text('Undo')),
+      );
+      await _pumpRest(tester);
+      return tester
+          .renderObject<RenderParagraph>(find.text('Undo'))
+          .text
+          .style
+          ?.color;
+    }
+
+    const label = Color(0xFF000000);
+    expect(await action(), isNot(isSameColorAs(label)));
+    expect(await action(highContrast: true), isSameColorAs(label));
+    expect(
+      await action(
+        highContrast: true,
+        theme: GlassThemeData(
+          styles: [
+            GlassButton.styleFrom(foregroundColor: const Color(0xFF7A1F5C)),
+          ],
+        ),
+      ),
+      isSameColorAs(const Color(0xFF7A1F5C)),
+    );
+  });
+
+  testWidgets('an action dismisses its toast and acts, once', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    late GlassToastEntry toast;
+    final shown = <bool>[];
+    toast = _toast(
+      _context(tester),
+      'Archived',
+      action: (_) => GlassToastAction(
+        onPressed: () => shown.add(toast.isShown),
+        child: const Text('Undo'),
+      ),
+    );
+    await _pumpRest(tester);
+    expect(toast.hasAction, isTrue);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(shown, [false]);
+    await tester.tap(find.text('Undo'), warnIfMissed: false);
+    await _pumpRest(tester);
+    expect(shown, [false]);
+    expect(find.text('Archived'), findsNothing);
+  });
+
   testWidgets('a toast stands at the top center under the safe area and '
       'leaves after its duration', (tester) async {
     toastWindow.apply(tester);
@@ -62,7 +237,7 @@ void main() {
     final rect = _rect(tester, 'Copied');
     expect(rect.top, 50 + _metrics.margin);
     expect(rect.center.dx, 200);
-    expect(rect.height, _metrics.radius * 2);
+    expect(rect.height, _metrics.cornerRadius * 2);
     await tester.pump(GlassToaster.duration);
     expect(toast.isShown, isFalse);
     await _pumpRest(tester);
@@ -245,7 +420,7 @@ void main() {
       ),
     );
     await _pumpRest(tester);
-    expect(_rect(tester, 'Moved to Archive').height, _metrics.radius * 2);
+    expect(_rect(tester, 'Moved to Archive').height, _metrics.cornerRadius * 2);
     await tester.tap(find.text('Undo'));
     await tester.pump();
     expect(log, ['undo']);
@@ -415,6 +590,48 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('a finger catches a toast on its way back where it stands', (
+    tester,
+  ) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    _toast(_context(tester), 'Copied');
+    await _pumpRest(tester);
+    final rest = _rect(tester, 'Copied');
+    Future<TestGesture> pull(double by) async {
+      final finger = await tester.startGesture(rest.center);
+      await finger.moveBy(Offset(0, by.sign * 10));
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(Offset(0, by / 4));
+        await tester.pump(glassPumpStep);
+      }
+      return finger;
+    }
+
+    for (final pulled in [-14.0, 60.0]) {
+      final finger = await pull(pulled);
+      await tester.pump(const Duration(milliseconds: 500));
+      await finger.up();
+      await tester.pumpMotionFrames(6);
+      final at = _rect(tester, 'Copied').top - rest.top;
+      expect(at * pulled.sign, greaterThan(3));
+      // The slop, then a hair: the toast stays where it was, within the
+      // frame it goes on until the finger takes it.
+      final again = await tester.startGesture(rest.center);
+      await again.moveBy(Offset(0, pulled.sign * 10.01));
+      await again.moveBy(Offset(0, pulled.sign * 0.01));
+      await tester.pump(Duration.zero);
+      expect(
+        _rect(tester, 'Copied').top - rest.top,
+        moreOrLessEquals(at, epsilon: 1.5),
+      );
+      await again.cancel();
+      await _pumpRest(tester);
+      expect(_rect(tester, 'Copied'), rest);
+    }
+  });
+
   testWidgets('a toast with an action stays while a screen reader '
       'navigates; one without leaves', (tester) async {
     toastWindow.apply(tester);
@@ -454,11 +671,11 @@ void main() {
     );
     final undo = showGlassToast(
       context: context,
-      builder: (context, toast) => body(
+      toast: body(
         'Moved to Archive',
         GlassToastAction(
           child: GlassButton.plain(
-            onPressed: toast.dismiss,
+            onPressed: () {},
             child: const Text('Undo'),
           ),
         ),
@@ -466,13 +683,50 @@ void main() {
     );
     final notice = showGlassToast(
       context: context,
-      builder: (context, toast) => body('Copied', null),
+      toast: body('Copied', null),
     );
     await _pumpRest(tester);
     expect([undo.hasAction, notice.hasAction], [isTrue, isFalse]);
     await tester.pump(GlassToaster.duration * 2);
     expect(undo.isShown, isTrue);
     expect(notice.isShown, isFalse);
+  });
+
+  testWidgets('a toast of the app dismisses itself through its entry', (
+    tester,
+  ) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    final page = _context(tester);
+    final toast = showGlassToast(
+      context: page,
+      duration: null,
+      toast: Builder(
+        builder: (context) => GlassButton.plain(
+          onPressed: GlassToastEntry.of(context).dismiss,
+          child: const Text('Close'),
+        ),
+      ),
+    );
+    await _pumpRest(tester);
+    final inside = tester.element(find.text('Close'));
+    expect(GlassToastEntry.maybeOf(inside), same(toast));
+    expect(GlassToastEntry.maybeOf(page), isNull);
+    expect(
+      () => GlassToastEntry.of(page),
+      throwsA(
+        isFlutterError.having(
+          (error) => '$error',
+          'says where the entry comes from',
+          contains('showGlassToast returns'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Close'));
+    expect(toast.isShown, isFalse);
+    await _pumpRest(tester);
+    expect(find.text('Close'), findsNothing);
   });
 
   testWidgets('a toast whose action goes before it times out leaves under a '
@@ -487,7 +741,7 @@ void main() {
     addTearDown(undoable.dispose);
     final toast = showGlassToast(
       context: _context(tester),
-      builder: (context, toast) => ValueListenableBuilder(
+      toast: ValueListenableBuilder(
         valueListenable: undoable,
         builder: (context, undoable, _) => undoable
             ? GlassToast(
@@ -539,6 +793,26 @@ void main() {
       () => _toast(_context(tester), 'Copied'),
       throwsA(isA<FlutterError>()),
     );
+  });
+
+  testWidgets('toasts too many for the room a keyboard leaves on a phone in '
+      'landscape keep the newest at the top', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    for (final title in ['Copied', 'Saved', 'Sent']) {
+      showGlassToast(
+        context: _context(tester),
+        duration: null,
+        toast: GlassToast(title: Text(title), subtitle: const Text('In Mail')),
+      );
+    }
+    await _pumpRest(tester);
+    final newest = _rect(tester, 'Sent');
+    tester.setGlassKeyboardInset(209);
+    await _pumpRest(tester);
+    expect(tester.takeException(), isNull);
+    expect(_rect(tester, 'Sent'), newest);
   });
 
   testWidgets('a toaster at the bottom shows its toasts above the keyboard', (

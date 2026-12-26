@@ -28,22 +28,22 @@ class _NewAlbumState() extends State<NewAlbum> {
   // #docregion look
   Future<void> _create() async {
     _name.clear();
-    final chosen = await showGlassAlert(
+    final create = await showGlassAlert(
       context: context,
       title: const Text('New album'),
       message: const Text('Name it, you can change it later.'),
       textFields: [GlassAlertTextField(controller: _name, placeholder: 'Name')],
       actions: [
-        const GlassAlertAction.cancel(child: Text('Cancel')),
+        const GlassAlertCancel(child: Text('Cancel')),
         GlassAlertAction(
+          value: true,
           isDefaultAction: true,
           enabledListenable: _hasName,
           child: const Text('Create'),
         ),
       ],
     );
-    if (chosen == null || chosen.isCancel) return;
-    debugPrint('Created ${_name.text}.');
+    if (create ?? false) debugPrint('Created ${_name.text}.');
   }
   // #enddocregion look
 

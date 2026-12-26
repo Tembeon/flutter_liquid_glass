@@ -3,11 +3,12 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart'
     show PopoverTuning;
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/sheet.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,8 @@ import 'package:flutter/rendering.dart' show SemanticsRole;
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
+export 'package:apple_liquid_glass/raw.dart'
+    show GlassPopoverBackgroundBuilder, GlassPopoverDetails;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
 
@@ -29,17 +32,36 @@ part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart'
 ///  * [showGlassPopover], which wears it.
 ///  * [GlassSheetStyle], the style of the sheet a popover adapts to.
 @immutable
-class const GlassPopoverStyle({
+final class const GlassPopoverStyle({
   /// The default text of the content, over 17 points in label.
   ///
   /// Measured on the iOS 27.2 simulator: 17 points is iOS's body size
   /// (typography passport, "Text styles and Dynamic Type").
   final TextStyle? textStyle,
 
-  /// The tint of the popover's glass, or null for clear glass
+  /// The tint of the popover's glass, or null for untinted glass
   /// (`popoverPresentationController.backgroundColor`); on a phone, where
   /// the popover presents as a sheet, the sheet's background.
   final Color? backgroundColor,
+
+  /// What the popover dims the page with at its full strength, alpha included;
+  /// null for nothing, as iOS's, whatever the theme's
+  /// [GlassColorScheme.dimming].
+  ///
+  /// It is for a popover that explains one thing and wants the rest of the page
+  /// quiet. A popover that adapts to a sheet dims with it in place of the
+  /// sheet's own. The popover reads whether it dims once, as it shows, from the
+  /// context it is shown from.
+  final Color? dimmingColor,
+
+  /// How the popover comes and goes in place of growing out of its arrow's tip
+  /// and shrinking back into it; null for that.
+  ///
+  /// The arrow's tip stays the point a transition scales and turns the popover
+  /// about, whatever its [ContentTransition.alignment], and its blur is left
+  /// out. A popover that adapts to a sheet moves as a sheet
+  /// (`GlassSheetStyle.motion`).
+  final GlassPresentationMotionStyle? motion,
 
   /// How much further in from the screen's sides the popover keeps, past the 10
   /// points it always keeps and the safe area, as UIKit's
@@ -48,7 +70,21 @@ class const GlassPopoverStyle({
   /// A popover that adapts to a sheet takes none: the sheet spans the screen.
   ///
   /// Measured: the 10 points (popover passport, "Sizes").
-  final EdgeInsets? margin,
+  final EdgeInsetsGeometry? margin,
+
+  /// Builds what stands under the content and its arrow in place of
+  /// [GlassPopoverBackground], which it may keep, such as a speech bubble of
+  /// the app's own drawn along the details' shape.
+  ///
+  /// The popover keeps its place, its motion, its dismissal and its
+  /// semantics. What the builder returns grows out of the arrow's tip with the
+  /// content, but fades only as it draws itself by the details' opacity. It
+  /// runs when the shape changes, not as the popover opens. [backgroundColor]
+  /// is the builder's to draw, and a popover that adapts to a sheet has the
+  /// sheet's background.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassPopoverBackground].
+  final GlassPopoverBackgroundBuilder? backgroundBuilder,
 }) extends GlassStyle<GlassPopoverStyle> with _$GlassPopoverStyle {
   /// Creates a style.
   this;
@@ -60,27 +96,29 @@ class const GlassPopoverStyle({
 /// UIKit: a view controller presented with `.popover`. SwiftUI: `popover`.
 /// Flutter: none.
 ///
-/// It points at [anchor] and follows it in the frame it moves, as the
-/// anchor's widget reflows or slides with a page; an anchor whose widget
-/// leaves keeps the popover where it pointed. The content
-/// takes its own size, at most 1024 points and the screen less 10 points a
-/// side; along a side where it takes all the room it is offered, however much,
-/// as a list does, it has no size of its own and takes UIKit's default instead,
-/// 320 points across and 480 down, within the screen. The popover places it
-/// above, below, after or before the source as UIKit does and joins an arrow to
-/// it, glass and arrow one body, 10 points from the screen's sides and up to
-/// the safe area above and below. [permittedArrowDirections] limits it to the
-/// sides whose arrow points one of these ways; it is not empty, and holds every
-/// direction by default. Where no side holds it, it goes where it
-/// keeps most of itself and is squeezed into the room beside or below the
-/// source, or with `canOverlapAnchor` keeps its size and covers the source
-/// (UIKit `canOverlapSourceViewRect`, false by default; [placePopover]). It
-/// grows out of the arrow's tip on a spring of response 0.345 and shrinks back
-/// into it on one of 0.373; under Reduce Motion it only fades. A tap outside,
-/// Escape, Back (Android's predictive back shrinking it with the gesture) and a
-/// screen reader's dismiss close it, and so does a scroll of what it was shown
-/// from. Screen readers hear a dialog, named by [semanticLabel] when given, and
-/// find the dimming as [GlassLocalizations.popoverDismissLabel].
+/// It points at [anchor] and follows it in the frame it moves, as the anchor's
+/// widget reflows or slides with a page; an anchor whose widget leaves keeps
+/// the popover where it pointed. The content takes its own size, at most 1024
+/// points and the screen less the safe area, at least 10 points a side; along a
+/// side where it takes all the room it is offered, however much, as a list
+/// does, it has no size of its own and takes UIKit's default instead, 320
+/// points across and 480 down, within the screen. The popover places it above,
+/// after, below or before the source as UIKit does and joins an arrow to it,
+/// glass and arrow one body, up to the safe area and at least 10 points from
+/// the screen's sides. [permittedArrowDirections] limits it to the sides whose
+/// arrow points one of these ways; it is not empty, and holds every direction
+/// by default. It goes to the side that keeps most of it, and where that is too
+/// small is squeezed into the room beside or below the source, or with
+/// `canOverlapAnchor` keeps its size and covers the source (UIKit
+/// `canOverlapSourceViewRect`, false by default; [placePopover]). Open, it
+/// keeps its side while the source moves, and travels to another that shows
+/// more of it. It grows out of the arrow's tip on a spring of response 0.345
+/// and shrinks back into it on one of 0.373; under Reduce Motion it only fades.
+/// A tap outside, Escape, Back (Android's predictive back shrinking it with the
+/// gesture) and a screen reader's dismiss close it, and so does a scroll of
+/// what it was shown from. Screen readers hear a dialog, named by
+/// [semanticLabel] when given, and find the dimming as
+/// [GlassLocalizations.popoverDismissLabel].
 ///
 /// With `isDismissible` false only Back and `Navigator.pop` close it, as
 /// UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up
@@ -97,6 +135,13 @@ class const GlassPopoverStyle({
 /// close. [GlassPopoverStyle.margin] keeps it further in from the screen's
 /// sides. A popover that adapts to a sheet takes neither: the sheet is
 /// modal and spans the screen.
+///
+/// With `takesFocus` false beside it the focus stays where it is, so the user
+/// types on while the popover shows: names to complete, at a
+/// `GlassAnchor.text`. The keyboard stays up and has the keys, Escape too, and
+/// a tap in the popover leaves the text its focus. The page keeps its accent,
+/// which turns gray under any other popover. A sheet it adapts to takes
+/// the focus all the same: pass [GlassPopoverAdaptation.none].
 ///
 /// Where the window is compact, [adaptation] decides per axis what the
 /// popover presents as ([GlassPopoverAdaptation]): by default a sheet at its
@@ -119,9 +164,9 @@ class const GlassPopoverStyle({
 /// whose content is compact across, the popover adapts too.
 ///
 /// [style] sets the text of the content, the tint of the glass and the margin
-/// over the theme's ([GlassPopoverStyle]). The popover is [RawGlassPopover]
-/// with the popover's glass and the content's look; build on that core for a
-/// popover of another look.
+/// over the theme's, and takes a builder for another background
+/// ([GlassPopoverStyle]). The popover is [RawGlassPopover], in `raw.dart`, with
+/// the popover's glass and the content's look.
 ///
 /// Fidelity. Measured: the default size, the 1024 point cap and the 10 point
 /// margins (popover passport, "Sizes"); at runtime UIKit takes its larger
@@ -138,7 +183,7 @@ class const GlassPopoverStyle({
 ///
 ///  * [glassPopoverRoute], the route it pushes.
 ///  * [showGlassSheet], what it adapts to in a compact window.
-///  * [RawGlassPopover], its core.
+///  * [RawGlassPopover], its core, in `raw.dart`.
 ///  * `GlassMenuAnchor`, a menu on a control.
 Future<T?> showGlassPopover<T>({
   required BuildContext context,
@@ -151,30 +196,35 @@ Future<T?> showGlassPopover<T>({
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = true,
+  bool takesFocus = true,
   bool isDismissible = true,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassPopoverRoute<T>(
-    context: context,
-    builder: builder,
-    anchor: anchor,
-    adaptation: adaptation,
-    permittedArrowDirections: permittedArrowDirections,
-    canOverlapAnchor: canOverlapAnchor,
-    style: style,
-    semanticLabel: semanticLabel,
-    modal: modal,
-    isDismissible: isDismissible,
-    onDismissAttempt: onDismissAttempt,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(debugCheckCanShow(context, 'showGlassPopover'), 'a place to show it');
+  return showPresentation(
+    context,
+    glassPopoverRoute<T>(
+      context: context,
+      builder: builder,
+      anchor: anchor,
+      adaptation: adaptation,
+      permittedArrowDirections: permittedArrowDirections,
+      canOverlapAnchor: canOverlapAnchor,
+      style: style,
+      semanticLabel: semanticLabel,
+      modal: modal,
+      takesFocus: takesFocus,
+      isDismissible: isDismissible,
+      onDismissAttempt: onDismissAttempt,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassPopover] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, and the
@@ -226,6 +276,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
   GlassPopoverStyle? style,
   String? semanticLabel,
   bool modal = true,
+  bool takesFocus = true,
   bool isDismissible = true,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
@@ -233,18 +284,17 @@ PresentationRoute<T> glassPopoverRoute<T>({
 }) {
   if (adaptation.adaptsTo(GlassEnvironment.of(context)) ==
       GlassPopoverAdaptsTo.sheet) {
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      const GlassPopoverStyle(),
-    );
-    return glassSheetRoute<T>(
+    return adaptedSheetRoute<T>(
       context: context,
       builder: builder,
-      style: GlassSheetStyle(
-        textStyle: look.textStyle,
-        backgroundColor: look.backgroundColor,
-      ),
+      styleOf: (context) {
+        final look = GlassTheme.givenStyle(context, style);
+        return GlassSheetStyle(
+          textStyle: look?.textStyle,
+          backgroundColor: look?.backgroundColor,
+          dimmingColor: look?.dimmingColor,
+        );
+      },
       semanticLabel: semanticLabel,
       isDismissible: isDismissible,
       onDismissAttempt: onDismissAttempt,
@@ -252,11 +302,20 @@ PresentationRoute<T> glassPopoverRoute<T>({
       routeSettings: routeSettings,
     );
   }
+  assert(
+    takesFocus || !modal,
+    'A popover that holds the page takes the focus: with takesFocus false '
+    'pass modal: false.',
+  );
   final opening = anchorLaidOut(anchor, caller: 'showGlassPopover');
+  final given = GlassTheme.givenStyle(context, style);
+  final dimmingColor = given?.dimmingColor;
+  final direction = Directionality.of(context);
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, PopoverMotion>(
-      motion: (environment) => PopoverMotion(clock: environment.clock),
+      motion: (environment) =>
+          popoverMotionOf(given?.motion, direction, environment.clock),
       builder: (context, motion) => GlassPresentationBoundary(
         level: GlassInterfaceLevel.elevated,
         child: _PopoverView(
@@ -264,26 +323,56 @@ PresentationRoute<T> glassPopoverRoute<T>({
           anchor: opening,
           permitted: permittedArrowDirections,
           canOverlapSource: canOverlapAnchor,
+          takesFocus: takesFocus,
           style: style,
           builder: builder,
         ),
       ),
+      dim: dimmingColor == null ? null : (motion) => motion.opacity,
+      dimBuilder: dimmingColor == null
+          ? null
+          : (context) => ColoredBox(
+              color: GlassDynamicColor.resolve(dimmingColor, context),
+            ),
       dismiss: isDismissible
           ? DismissPolicy.all
           : const DismissPolicy({DismissTrigger.back}),
-      semanticsLabel: semanticLabel,
+      semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
       barrierLabel: isDismissible
           ? GlassLocalizations.of(context).popoverDismissLabel
           : null,
       modal: modal ? null : (_) => false,
-      onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
+      takesFocus: takesFocus,
+      onDismissAttempt: onDismissAttempt == null
+          ? null
+          : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
       dismissesOnScroll: isDismissible,
       dismissesOnOutsideTap: modal,
     ),
   );
 }
+
+/// The motion of a popover on [clock]: the measured one, with what [style]
+/// gives in its place, across the screen as [direction] reads.
+@internal
+PopoverMotion popoverMotionOf(
+  GlassPresentationMotionStyle? style,
+  TextDirection direction,
+  MotionClock clock,
+) => PopoverMotion(
+  openAnimation: style?.open ?? PopoverTuning.presentSpring,
+  leaveAnimation: style?.close ?? PopoverTuning.dismissSpring,
+  look: switch (style?.transition) {
+    final transition? => (progress) => transition.wornAt(
+      progress,
+      direction: direction,
+    ),
+    null => null,
+  },
+  clock: clock,
+);
 
 /// [anchor] with where it is as [caller] shows what points at it; throws
 /// where it is not laid out: its widget is gone or has no size yet.
@@ -368,6 +457,7 @@ class const _PopoverView({
   required final GlassAnchor anchor,
   required final Set<GlassPopoverArrowDirection> permitted,
   required final bool canOverlapSource,
+  required final bool takesFocus,
   required final GlassPopoverStyle? style,
   required final WidgetBuilder builder,
 }) extends StatefulWidget {
@@ -376,8 +466,11 @@ class const _PopoverView({
 }
 
 class _PopoverViewState() extends State<_PopoverView> {
-  late final MotionSelection<double> _opacity = widget.motion.select(
+  late final MotionSelection<double> _progress = widget.motion.select(
     (m) => m.opacity,
+  );
+  late final MotionSelection<double> _opacity = widget.motion.select(
+    (m) => m.pose.opacity,
   );
 
   @override
@@ -393,9 +486,11 @@ class _PopoverViewState() extends State<_PopoverView> {
       motion: widget.motion,
       permittedArrowDirections: widget.permitted,
       canOverlapAnchor: widget.canOverlapSource,
-      margin: look.margin ?? EdgeInsets.zero,
-      glassBuilder: (context, details) =>
-          PopoverGlass(details: details, tint: look.backgroundColor),
+      margin:
+          look.margin?.resolve(Directionality.of(context)) ?? EdgeInsets.zero,
+      backgroundBuilder: (context, details) =>
+          look.backgroundBuilder?.call(context, details) ??
+          GlassPopoverBackground(details: details, color: look.backgroundColor),
       child: MotionTransition(
         opacity: _opacity,
         child: GlassLookText(
@@ -415,40 +510,49 @@ class _PopoverViewState() extends State<_PopoverView> {
                 windowControls: GlassWindowControls.none,
                 barColumn: GlassBarColumn.none,
                 occlusions: const [],
-                child: GlassOwnBars(child: Builder(builder: widget.builder)),
+                child: Builder(builder: widget.builder),
               ),
             ),
           ),
         ),
       ),
     );
-    return GlassTintDimming(progress: _opacity, child: popover);
+    // Where the user types on, the page is not set back: its accent would turn
+    // grey with every name to complete.
+    return widget.takesFocus
+        ? GlassTintDimming(progress: _progress, child: popover)
+        : popover;
   }
 }
 
-/// The glass of a popover: its content box and arrow as one outline, tinted
-/// [tint].
-@internal
-class const PopoverGlass({
+/// A glass popover's background, the default one and a part a
+/// [GlassPopoverStyle.backgroundBuilder] may keep: glass in the outline of the
+/// content and its arrow, tinted [color].
+///
+/// See also:
+///
+///  * [GlassPopoverDetails], what it draws.
+///  * [GlassPopoverStyle.backgroundColor], its tint.
+class const GlassPopoverBackground({
   /// The popover's shape and presence.
   required final GlassPopoverDetails details,
 
-  /// The tint of the glass, or null for clear glass.
-  final Color? tint,
+  /// The tint of the glass, or null for untinted glass.
+  final Color? color,
   super.key,
 }) extends StatefulWidget {
-  /// The glass of the popover [details] describes.
+  /// Creates the default background for [details].
   this;
 
   @override
-  State<PopoverGlass> createState() => _PopoverGlassState();
+  State<GlassPopoverBackground> createState() => _GlassPopoverBackgroundState();
 }
 
-class _PopoverGlassState() extends State<PopoverGlass> {
+class _GlassPopoverBackgroundState() extends State<GlassPopoverBackground> {
   late MotionSelection<GlassFrame> _frame = _frameNow();
 
   @override
-  void didUpdateWidget(PopoverGlass oldWidget) {
+  void didUpdateWidget(GlassPopoverBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
     // A selection hears only the motions it reads, never a new shape: a new
     // selection is what makes the glass take the shape in this frame. The
@@ -478,7 +582,7 @@ class _PopoverGlassState() extends State<PopoverGlass> {
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     role: GlassRole.panel,
-    glass: switch (widget.tint) {
+    glass: switch (widget.color) {
       final tint? => Glass.regular(
         tint: GlassDynamicColor.resolve(tint, context),
       ),

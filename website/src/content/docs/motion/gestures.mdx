@@ -23,6 +23,9 @@ not when the frame ran.
 | A button that lights up under the finger | `PressInteraction` |
 | One or more taps, with nothing shown before the release | `TapInteraction` |
 | Something that follows the finger | `DragInteraction` |
+| A dial that one finger turns | `TurnInteraction` |
+| Something two fingers zoom and turn | `PinchInteraction` |
+| A chart that a resting finger reads, and two measure | `PointInteraction` |
 | A press held still | `LongPressInteraction` |
 | A pointer that rests, without taking the touch | `DwellInteraction` |
 | A right click | `SecondaryClickInteraction` |
@@ -57,9 +60,10 @@ fails once the finger strays more than the touch slop, 18 points by default.
 
 With `count: 2` the second tap has 0.3 s to land, and has to land within the same slop of the first.
 A region that wants both a single and a double tap joins them with `Interaction.exclusively`, as the
-photo above does. The single tap then waits out the 0.3 s. Leave the double tap away where the single
-one should feel instant, or where keys and screen readers matter: a key can't tap twice, and Space
-[runs the double tap](/motion/input/#make-one-gesture-wait-for-another).
+photo above does. The single tap then waits out the 0.3 s, and its `t` is still when the finger left:
+start what it moves at the motion's `clock.now`, or it sets out a third of a second along. Leave the
+double tap away where the single one should feel instant, or where keys and screen readers matter: a
+key can't tap twice, and Space [runs the double tap](/motion/input/#make-one-gesture-wait-for-another).
 
 <Params of="TapInteraction" />
 
@@ -81,6 +85,21 @@ The release carries `DragInteractionDetails.velocity`. Hand it to the value, the
 the disc goes on at the speed it had. [Follow and throw](/motion/follow/) has the tools for where it
 should land.
 
+A finger that stops and then lifts still reports the speed of its last moves, as on iOS. Where the release
+decides something, such as whether a card closes, count that as no speed, or a card the reader has put down
+flies off:
+
+```dart
+DragInteraction(
+  axis: Axis.vertical,
+  onEnd: (drag) {
+    final speed = drag.heldStill ? 0.0 : drag.velocity.dy;
+    final closes = Projection.normal.landing(drag.translation.dy, speed) > 150;
+    debugPrint(closes ? 'close' : 'stay');
+  },
+)
+```
+
 Positions stay in the coordinates the region had when the finger landed, so a drag may move its own region.
 Two arguments measure the travel another way:
 
@@ -88,6 +107,10 @@ Two arguments measure the travel another way:
   be scaled with it.
 - `followsTextDirection` mirrors it in a right-to-left layout, for a drag along a line of reading. A
   drag with `global` is not mirrored.
+
+Two fingers on a trackpad drag as one finger on the screen does, from where the mouse pointer is. A pan
+keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
+`trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
 
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
@@ -99,9 +122,166 @@ Every callback but `onCancel` gets the same details:
 
 <Fields of="DragInteractionDetails" />
 
+`startPosition` says which part of the thing the finger took: a card held by its lower edge leans the other
+way as it is dragged.
+
 Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view or the system takes the
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger
-left it.
+left it. It also runs as the page goes away under the finger, so leave the `context` alone in there: a haptic
+or a theme read from it throws then.
+
+## Turn
+
+<Demo
+  id="motion_gestures/dial"
+  region="turn"
+  alt="A disc of glass with a ring of ticks. A finger turns it to the right and the minutes in its middle climb. A flick to the left lets it run back, slower and slower, to rest on a tick."
+/>
+
+A finger on a dial goes around, and a `DragInteraction` measures along a line. `TurnInteraction` counts the angle
+about the middle of its region, in radians and clockwise: through as many turns as the finger makes, with no jump
+where an angle starts over.
+
+- It takes the finger at contact, as a slider's thumb does. In a scroll view the scroll has 0.15 s to begin first.
+- `TurnInteractionDetails.velocity` is the speed around the middle. A finger that leaves outward has none. Give it to
+  the value and [glide to a stop](/motion/follow/#glide-to-a-stop), and the dial runs out like a wheel with a
+  weight. `pointsPerUnit` is what the rim travels for one unit of your value.
+- A finger that crosses the middle would throw the dial half around, so within `innerRadius` it turns nothing.
+- `center` moves what it turns about, for a half dial at the foot of a page.
+
+Keys don't turn: the dial above has a [`CommandInteraction`](#keys-and-screen-readers-alone) beside it. To see how
+such a gesture is written, or for one that listens for more, go through [Build a control](/motion/own-control/).
+
+<Params of="TurnInteraction" />
+
+<Fields of="TurnInteractionDetails" />
+
+## Pinch and turn
+
+<Demo
+  id="motion_gestures/pinch"
+  region="pinch"
+  alt="A photo print. Two fingers part and turn on it, and it grows and turns between them. They let go, and it springs back to its size."
+/>
+
+A `PinchInteraction` starts once two fingers have moved 10 points against each other: apart, together or
+around. `PinchInteractionDetails.scale` counts from 1 there and `PinchInteractionDetails.rotation` from 0, so
+nothing jumps.
+
+Growing is half of it. What lies between the fingers has to stay between them, and that moves the photo too.
+`PinchInteractionDetails.carry` works it out: give it a point as it is drawn, how much you let the photo
+grow and turn in this call, and it says where the point goes. Here `_place` is where the middle of a map lies
+on the screen, `_zoom` how many times it is enlarged:
+
+```dart
+late final _pinch = PinchInteraction(
+  movesWithOneFinger: () => true,
+  wheelZooms: true,
+  onStart: (_) => _began = (zoom: _zoom.value, turn: _turn.value),
+  onUpdate: (pinch) {
+    final zoom = (_began.zoom * pinch.scale).clamp(0.5, 8.0);
+    final turn = _began.turn + pinch.rotation;
+    _place.target = pinch.carry(
+      _place.target,
+      scaledBy: zoom / _zoom.target,
+      turnedBy: turn - _turn.target,
+    );
+    _zoom.target = zoom;
+    _turn.target = turn;
+  },
+  onEnd: _throw,
+);
+```
+
+ Give it what you draw and not what the fingers
+asked for, and a photo that resists past its largest size stays under them as well.
+
+A finger that joins or leaves changes neither number, and a finger left alone still carries the photo. The
+pinch ends as the last one lifts, with the speed of all three: `velocity`, `scaleVelocity` and
+`rotationVelocity`.
+
+For a photo that one finger moves while it is larger than the screen, answer that in `movesWithOneFinger`:
+
+```dart
+PinchInteraction(
+  movesWithOneFinger: () => _scale.target > 1,
+  onStart: (pinch) => _from = _scale.value,
+  onUpdate: (pinch) => _scale.target = _from * pinch.scale,
+)
+```
+
+A second finger then takes over from the first without a break. While the photo has its own size, one finger
+belongs to the pages or the list around it. The [photo viewer](/gallery/photo-viewer/) is built this way. To
+keep a `DragInteraction` beside a pinch, list the pinch first: fingers that part pinch, and fingers that move
+side by side drag.
+
+A map that a mouse should zoom as well says `wheelZooms: true`, and the wheel zooms with no key held. Leave it
+out for a photo in a page that scrolls, since the page would no longer hear the wheel over the photo.
+
+A pinch or a turn on a trackpad arrives here too, and so does a wheel with Control held, or Command on a
+Mac. The wheel has no beginning and no end, so its steps make one pinch until it rests for 0.2 s.
+`trackpadPinches` turns both off. If the region itself moves with the fingers, set `global`.
+
+Not everybody can put two fingers on a screen, and a key can't. Put a
+[`CommandInteraction`](#keys-and-screen-readers-alone) with `onAdjust` beside the pinch, as the print above
+does: the arrow keys and a screen reader's increase and decrease zoom then. A screen reader has to say what it
+changed, so a region that adjusts and has a `value` in its `semantics` needs an `increasedValue` and a
+`decreasedValue` too. Without them Flutter stops at an assertion.
+
+### Throw it
+
+What the fingers let go of glides on by itself. `PinchInteractionDetails.velocity` is a speed in both
+directions, and a `MotionValue` of an `Offset` takes it with
+[`ScrollDeceleration.glide`](/motion/follow/#glide-to-a-stop):
+
+```dart
+void _throw(PinchInteractionDetails pinch) {
+  if (pinch.heldStill) return;
+  final at = _place.value;
+  final speed = pinch.velocity;
+  _place.velocity = speed;
+  withAnimation(
+    ScrollDeceleration.normal.glide(),
+    () => _place.target = Offset(
+      Projection.normal.landing(at.dx, speed.dx),
+      Projection.normal.landing(at.dy, speed.dy),
+    ),
+  );
+}
+```
+
+A finger that lands during the glide catches it. In `onStart` set each target to its value, outside of a
+`withSpring`, or the thing jumps to where it was going.
+
+<Params of="PinchInteraction" />
+
+<Fields of="PinchInteractionDetails" />
+
+## Point
+
+<Demo
+  id="blocks/year_chart"
+  region="read"
+  alt="A chart of a week. A finger rests on a bar and a glass bubble with its minutes springs up and rides along with it. Two fingers rest and a blue band shows the span between them."
+/>
+
+A finger that rests on a chart wants to know what is there. `PointInteraction` starts after 0.2 s of rest, holds the
+finger from then on and says where it goes. A second finger makes the place a span:
+`PointInteractionDetails.other` is where it is, and null while one finger points alone.
+
+- A finger that moves at once isn't pointing. The page scrolls, a `DragInteraction` beside it drags, and two fingers
+  that part are a `PinchInteraction`'s. All of them can share a chart.
+- The first finger that lifts from a span ends it, and `onEnd` hears both places, for a span that should stay.
+- A mouse points where it rests, with no button held, and chooses a span by dragging. A click is left to a press
+  beside it. `hovers: false` leaves the resting mouse out.
+
+A chart that should answer at the touch, and that nobody zooms, is served by a
+[`FollowInteraction`](/motion/follow/#hear-where-the-finger-is). Give either one a `CommandInteraction` for the arrow
+keys and a screen reader.
+
+<Params of="PointInteraction" />
+
+<Fields of="PointInteractionDetails" />
 
 ## Hold
 
@@ -139,6 +319,11 @@ no long press, so offer what the hold does a second way.
 - `TravelLimit.touchSlop` follows the platform's own setting.
 - `TravelLimit.distance` is a number of points from where the finger landed.
 - `TravelLimit.reach` lets it go anywhere the region's `PressReach` holds a press.
+
+To drag what a finger holds, run one gesture after the other:
+`LongPressInteraction(...).sequenced(DragInteraction(slop: 0, ...))`. The drag hears the rest of the same
+touch, and a finger that moves at once still scrolls the page. [Inbox](/gallery/inbox/#hold-first-then-drag)
+is an example.
 
 ## Rest on it
 
@@ -188,6 +373,7 @@ CommandInteraction(
 )
 ```
 
+`onAdjust` gets a `ValueCommand`, such as `ValueCommand.increase` or `ValueCommand.toMinimum`, in `input.command`.
 `onActivate` hears Space, Enter and a screen reader's tap, `onAdjust` the
 [keys that change a value](/motion/keyboard/#keys-that-change-a-value) and a screen reader's swipe up or
 down. `onDismiss` answers a screen reader's dismiss gesture alone, not the Escape key. A region that

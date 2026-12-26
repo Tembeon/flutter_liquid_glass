@@ -1,5 +1,6 @@
 ---
 title: Velocity, projection and follow
+words: snap, FrictionSimulation, FixedExtentScrollPhysics, targetContentOffset, momentum
 names: FollowInteraction, PanVelocityTracker, PointerFollower, Projection, ProjectionDirection, ProjectionExit, RubberBand
 ---
 
@@ -71,6 +72,74 @@ stops in ascending order for this. An empty list throws.
 
 `Projection.copyWith` changes one of them on a ready projection.
 
+## Glide to a stop
+
+*Recording: A ruler of thin lines under a blue mark, and 25 min above it. A flick to the left sends the lines past, they slow down, and one comes to rest under the mark. A flick back does the same the other way.*
+
+```dart
+late final List<Interaction> _interactions = [
+  DragInteraction(
+    axis: Axis.horizontal,
+    followsTextDirection: true,
+    onStart: (_) => _from = _band.invert(_tape.value),
+    onUpdate: (drag) =>
+        _tape.target = _band.apply(_from - drag.translation.dx),
+    onEnd: (drag) => _glide(-drag.velocity.dx),
+    onCancel: (_) => _glide(0),
+  ),
+  CommandInteraction(
+    onAdjust: (input) => _turnTo(switch (input.command) {
+      ValueCommand.increase => _minuteAt(_tape.target) + 1,
+      ValueCommand.decrease => _minuteAt(_tape.target) - 1,
+      ValueCommand.increaseLarge => _minuteAt(_tape.target) + 5,
+      ValueCommand.decreaseLarge => _minuteAt(_tape.target) - 5,
+      ValueCommand.toMinimum => 0,
+      ValueCommand.toMaximum => _last,
+    }),
+  ),
+];
+
+void _glide(double speed) {
+  final stop = _minuteAt(Projection.normal.landing(_tape.value, speed));
+  _tape.velocity = speed;
+  withAnimation(
+    ScrollDeceleration.normal.glide(),
+    () => _tape.target = stop * _apart,
+  );
+}
+```
+
+A spring reaches its stop in the time it was given, however hard the throw was. A ruler, a dial or a row of
+cards that somebody spins should run out like a scroll view, and still rest on a mark. Pick the stop
+nearest the landing, hand the value its speed and send it there with `ScrollDeceleration.glide`.
+
+The glide is the throw itself, a little longer or shorter, so it ends on the stop: a flick at 1000 points a
+second takes about 2.3 s, as in a list. A throw too slow for its stop is drawn there as a page is, in 0.4 s
+from rest. One that hits the end of the row passes the last stop a little and comes back. It can be caught at
+any point, and goes on from there at its speed.
+
+A dial that counts stops and not points says how far apart they are for the finger, since that decides how
+slow is at rest. A finger that turns it has its speed from a [`TurnInteraction`](motion/gestures#turn):
+
+```dart
+void _spin(double stopsPerSecond) {
+  _x.velocity = stopsPerSecond;
+  withAnimation(
+    ScrollDeceleration.normal.glide(pointsPerUnit: 14),
+    () => _x.target = Projection.normal
+        .landing(_x.value, stopsPerSecond)
+        .roundToDouble(),
+  );
+}
+```
+
+`ScrollDeceleration.fast` runs out sooner; project with `Projection.fast` then. For pages that turn one at a
+time take `PagingPhysics`: see [Moving with a scroll](motion/scroll).
+
+- `deceleration`: `ScrollDeceleration`, by default `ScrollDeceleration.normal`. The deceleration of a throw left to itself.
+- `pointsPerUnit`: `double`, by default `1`. How many logical pixels one unit of the value covers, by which the glide knows how slow is at rest.
+- `reduced`: `MotionAnimation?`. The alternative animation to use under Reduce Motion, or null to keep this animation.
+
 ## Close it or bring it back
 
 A card dragged down either leaves or returns. A `ProjectionExit` is that line, and `Projection.exitFor`
@@ -134,10 +203,112 @@ Without the inverse the card jumps inward at the touch, since its shown place wo
 time. `RubberBand.overshoot` gives only the part past the end, for a stretch or a shadow that grows with
 the pull. An end at `double.infinity` never resists.
 
+A card out on the band moves slower than the finger, and it should leave at its own speed. Multiply the
+finger's by `RubberBand.slopeAt`, or a fast release throws the card far past where the band held it:
+
+```dart
+void _letGo(PointerUpInput input) {
+  final raw = _raw + input.position.dx - _start;
+  _x
+    ..setVelocity(input.time, input.velocity.dx * _band.slopeAt(raw))
+    ..retarget(input.time, 0);
+}
+```
+
 - `min`: `double`. The lower end; `double.negativeInfinity` for none.
 - `max`: `double`. The upper end; `double.infinity` for none.
 - `dimension`: `double`. How far past an end a raw position can ever show.
 - `coefficient`: `double`, by default `defaultCoefficient`. The slope at the edge.
+
+## Drag a drawer, in both reading directions
+
+A drawer puts the three together: a rubber band past its end, a projection that decides where it settles, and
+the finger's speed for the spring. It can be caught at any point.
+
+```dart
+class Drawer extends StatefulWidget {
+  const Drawer({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<Drawer> createState() => _DrawerState();
+}
+
+class _DrawerState extends State<Drawer> {
+  static const double _width = 280;
+  static const _band = RubberBand(-_width, 0, dimension: 60);
+
+  // From -_width, closed, to 0, open, whichever side it stands on.
+  final _place = MotionValue<double>(-_width);
+  late final _shift = MotionSelection(
+    () => Directionality.of(context) == TextDirection.rtl
+        ? -_place.value
+        : _place.value,
+  );
+  var _from = 0.0;
+
+  late final _drag = DragInteraction(
+    axis: Axis.horizontal,
+    followsTextDirection: true,
+    onStart: (drag) => _from = _band.invert(_place.value),
+    onUpdate: (drag) =>
+        _place.target = _band.apply(_from + drag.translation.dx),
+    onEnd: (drag) => _settle(
+      drag.velocity.dx * _band.slopeAt(_from + drag.translation.dx),
+    ),
+    onCancel: (t) => _settle(0),
+  );
+
+  void _settle(double velocity) {
+    final lands = Projection.fast.landing(_place.value, velocity);
+    _place.velocity = velocity;
+    withSpring(
+      Spring.snappy,
+      () => _place.target = lands > -_width / 2 ? 0 : -_width,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => InputRegion(
+    interactions: [_drag],
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: MotionTransition(
+        translateX: _shift,
+        child: SizedBox(width: _width, child: widget.child),
+      ),
+    ),
+  );
+}
+```
+
+`followsTextDirection` is the half that is easy to miss. In Arabic the drawer stands on the right and opens to
+the left, and the drag then reports a pull to the left as a positive distance and speed. So `_place` means the
+same in both directions, and only the drawing turns it around: an offset is left and right, whatever the
+language.
+
+## Hear where the finger is
+
+A `DragInteraction` says nothing for the first ten points, since the finger may still scroll. A chart that
+reads out what lies under the finger, or a grid that picks a color, answers from the moment it lands.
+`FollowInteraction.callbacks` does:
+
+```dart
+late final List<Interaction> _reads = [
+  FollowInteraction.callbacks(
+    onMoved: (t, position) => _x.target = position.dx,
+    onLeft: (t) => withSpring(Spring.smooth, () => _x.target = 0),
+    role: InteractionRole.control,
+  ),
+];
+```
+
+`onMoved` hears the place the finger touched and each one it moves to, `onLeft` that it lifted or was taken
+away. With the role of a control it waits, as a press does, for a scroll view to begin a scroll, so a page
+of charts still scrolls. The [scrub chart](gallery/scrub-chart) and the [color
+picker](gallery/color-picker) are built on it. A chart that also zooms or scrolls sideways waits for the finger to
+rest, with a [`PointInteraction`](motion/gestures#point).
 
 ## Follow a finger without taking it
 
@@ -158,7 +329,7 @@ A press is recognized at the release. List the follower before it, as here, and 
 press it hears `cancel`. The follower itself is a motion that takes the inputs:
 
 ```dart
-final class GlowMotion() extends Motion implements PointerFollower {
+final class GlowMotion() extends Motion with PointerFollower {
   late final place = own(MotionValue(Offset.zero));
   late final glow = own(Presence(openAnimation: Spring.smooth));
 
@@ -180,9 +351,6 @@ final class GlowMotion() extends Motion implements PointerFollower {
 
   @override
   void cancel(PointerCancelInput input) => _fade(input.time);
-
-  @override
-  void hover(PointerHoverInput input) {}
 
   void _fade(double t) {
     advance(t);

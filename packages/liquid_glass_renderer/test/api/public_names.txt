@@ -37,6 +37,7 @@ LiquidGlassLayer
 LiquidGlassLayerFrame
 LiquidGlassLens
 LiquidGlassMaskFade
+LiquidGlassOutlineRings
 LiquidGlassPassKind
 LiquidGlassPassWork
 LiquidGlassPathSilhouette
@@ -63,6 +64,7 @@ LiquidGlassUnderlay
 LiquidGlassUnderlayEffects
 LiquidGlassVisibility
 LiquidOval
+LiquidPathShape
 LiquidRoundedRectangle
 LiquidRoundedSuperellipse
 LiquidShape
@@ -70,6 +72,7 @@ RenderLiquidGlassBackdropFilter
 debugLiquidGlassReadsCopies
 debugOverrideLiquidGlassSupport
 debugPaintLiquidGlassGeometry
+debugPlansImagesAsFrames
 debugPrintLiquidGlassFrameReports
 debugWarnLiquidGlassBackdropReads
 installLiquidGlassComposer

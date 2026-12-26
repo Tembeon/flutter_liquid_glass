@@ -8,8 +8,7 @@ class const Notebook({super.key}) extends StatelessWidget {
   @override
   // #docregion look
   Widget build(BuildContext context) => const GlassSplitView(
-    resizable: true,
-    primaryWidth: GlassWidthRange(minimum: 240, preferred: 320, maximum: 480),
+    primaryWidth: GlassWidthRange(min: 240, preferred: 320, max: 480),
     primary: NotesPage(),
     secondary: NotePage(),
   );
@@ -28,22 +27,20 @@ class const NotesPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final MapEntry(key: title, value: line) in _notes.entries)
-                GlassListRow(
-                  title: Text(title),
-                  subtitle: Text(line),
-                  selected: title == 'Long walk',
-                  onPressed: () {},
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final MapEntry(key: title, value: line) in _notes.entries)
+              GlassListRow(
+                title: Text(title),
+                subtitle: Text(line),
+                isSelected: title == 'Long walk',
+                onPressed: () {},
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -61,21 +58,19 @@ class const NotePage({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.alpine.image, height: 330, fit: BoxFit.cover),
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Snow on the pass, so we took the lower path along the river. '
-              'Two hours to the hut, one back with the wind behind us, and '
-              'tea at the station before the last train.',
-              style: TextStyle(fontSize: 19, height: 1.45),
-            ),
+    child: ListView(
+      children: [
+        Image(image: Photo.alpine.image, height: 330, fit: BoxFit.cover),
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Snow on the pass, so we took the lower path along the river. '
+            'Two hours to the hut, one back with the wind behind us, and '
+            'tea at the station before the last train.',
+            style: TextStyle(fontSize: 19, height: 1.45),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

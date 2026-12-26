@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// A [GlassTabBar] floating over the bottom of [child], which gets the room
@@ -84,8 +85,8 @@ class const GlassFloatingTabBar._({
   /// would take here ([GlassTabBar.metricsOf]).
   final GlassTabBarMetrics? metrics,
 
-  /// The color of the pages under the bar, which the scroll edge under it fades
-  /// into; [GlassColors.systemBackground] by default.
+  /// The color of the pages under the bar, which their scroll edges fade into;
+  /// the background of [GlassTheme.colorsOf], systemBackground, by default.
   ///
   /// It is not painted.
   final Color? backgroundColor,
@@ -124,9 +125,28 @@ class const GlassFloatingTabBar._({
 
   @override
   State<GlassFloatingTabBar> createState() => _GlassFloatingTabBarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('height', height, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassTabBarMetrics>(
+          'metrics',
+          metrics,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      );
+  }
 }
 
 class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
+  // The bar, which a search in it lays over the page another way.
+  final _bar = GlobalKey();
   late final _hiding = GlassTabBarHiding(
     clock: MotionClockScope.of(context),
     floats: true,
@@ -139,6 +159,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
 
   @override
   Widget build(BuildContext context) {
+    _hiding.inFront = followsMotion(context);
     final bar = widget.bar;
     final tabBar = switch (bar) {
       final GlassTabBar bar when widget.height == null => bar,
@@ -161,6 +182,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
     );
     final sides = BarRoom.sidesOf(context, inset: metrics.sideInset);
     Widget hiding(Widget bar) => MotionTransition(
+      key: _bar,
       opacity: _hiding.turns.opacity,
       child: MotionVisibility(
         visible: _takesTouches,
@@ -176,7 +198,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
         bottom: GlassBarEdge.floating,
         bottomExtent: bottom,
         background: GlassDynamicColor.resolve(
-          widget.backgroundColor ?? GlassColors.systemBackground,
+          widget.backgroundColor ?? GlassTheme.colorsOf(context).background,
           context,
         ),
       ),

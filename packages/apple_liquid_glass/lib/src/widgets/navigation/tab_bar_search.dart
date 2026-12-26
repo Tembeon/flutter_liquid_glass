@@ -101,6 +101,25 @@ final class _SearchCollapse(
   final _MinimizeFrames minimize,
   final VoidCallback onClose,
 ) implements GlassSelectorCollapse {
+  /// How much of the bar shows: it fades as the search types.
+  late final MotionSelection<double> fade = motion.select(
+    (m) => (1 - m.focus.progress).clamp(0.0, 1.0),
+  );
+
+  ValueListenable<GlassFrame>? _body;
+  late MotionSelection<GlassFrame> _faded;
+
+  /// The bar's glass at [body], which its container draws, faded by [fade]:
+  /// an opacity around the bar fades only what lies on the glass.
+  MotionSelection<GlassFrame> faded(ValueListenable<GlassFrame> body) {
+    if (identical(body, _body)) return _faded;
+    _body = body;
+    return _faded = MotionSelection(clock: fade.clock, () {
+      final frame = body.value;
+      return frame.copyWith(opacity: frame.opacity * fade.value);
+    });
+  }
+
   @override
   MotionSelection<double> get morph => minimize.morph;
 
@@ -114,7 +133,12 @@ final class _SearchCollapse(
   GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
   @override
-  Rect circleIn(Size size) => _circleIn(Offset.zero & size, metrics, rtl: rtl);
+  Rect circleIn(Size size) => tabBarGroupGeometry(
+    size: size,
+    metrics: metrics,
+    hosted: false,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+  ).leadingCircle;
 
   @override
   bool get takesFinger =>
@@ -170,15 +194,17 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   final _field = FocusNode(debugLabel: 'GlassTabBar search');
   late final _q = _motion.select((m) => m.morph);
   late final _p = _motion.select((m) => m.focus.progress);
-  late final _tabFade = _motion.select(
-    (m) => (1 - m.focus.progress).clamp(0.0, 1.0),
-  );
   // The bar fades over the field while the search types: drawn, but no
   // finger or screen reader reaches its tabs until the circle takes taps.
   late final _barTakesInput = _motion.select(
     (m) => !m.isOpen || m.tabTakesTaps,
   );
   late final _placeholder = _motion.select((m) => m.placeholder);
+  // The circle's text grows into the field's, which follows larger text sizes.
+  double _fieldText = 1;
+  late final _placeholderScale = _motion.select(
+    (m) => 1 + (_fieldText - 1) * m.morph.clamp(0.0, 1.0),
+  );
   late final _closeScale = _motion.select(
     (m) => SearchMotion.appearScaleFor(m.focus.progress),
   );
@@ -223,6 +249,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   void dispose() {
     widget.search.controller.removeListener(_changed);
     _activated.removeListener(_activate);
+    _cancelClear?.call();
     _field.dispose();
     super.dispose();
   }
@@ -233,16 +260,22 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     }
   }
 
+  VoidCallback? _cancelClear;
+
   void _changed() {
     final open = widget.search.controller.isOpen;
     if (open == _motion.isOpen) return;
+    _cancelClear?.call();
+    _cancelClear = null;
     setState(() => _motion.turn(_now, open: open));
     if (!open) {
       _field.unfocus();
       // The query clears after the frame that closed the search, as the
-      // field turns back.
-      _motion.afterFrame(_now, () {
-        if (mounted && !_motion.isOpen) widget.search.controller.clear();
+      // field turns back. On the clock, which goes on under a page, where the
+      // motion stands still.
+      _cancelClear = _motion.clock.schedule(_now + 1e-6, (_) {
+        _cancelClear = null;
+        widget.search.controller.clear();
       });
     }
   }
@@ -266,6 +299,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     _collapse
       ..rtl = rtl
       ..metrics = widget.metrics;
+    _fieldText = _fieldTextOver(context);
     final glyph = GlassTheme.colorsOf(context).label;
     assert(
       widget.search.field is! GlassSearchField ||
@@ -273,7 +307,9 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
             (widget.search.field! as GlassSearchField).controller,
             widget.search.controller,
           ),
-      "A search tab's GlassSearchField takes the tab's controller.",
+      'The GlassSearchField of a GlassTabBarSearch has another '
+      'controller than the search: give both the same '
+      'GlassSearchController.',
     );
     final open = _motion.isOpen;
     final metrics = widget.metrics;
@@ -300,6 +336,8 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       child: SearchHost(
         law: this,
         fieldGroup: _field,
+        closedBy: widget.search.controller,
+        fieldHeight: metrics.searchFieldHeight,
         field:
             widget.search.field ??
             GlassSearchField(controller: widget.search.controller),
@@ -340,6 +378,9 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                     ),
                   ),
                 Positioned.fill(
+                  // Holds the bar, and the open field after it, in place as an
+                  // accessory comes or goes before them.
+                  key: const ValueKey(_SearchSlot.bar),
                   child: GlassContainer(
                     controller: _islands,
                     slot: open ? null : TabBarPlace.maybeOf(context)?.own,
@@ -359,7 +400,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                               LayoutId(
                                 id: _SearchSlot.bar,
                                 child: MotionTransition(
-                                  opacity: _tabFade,
+                                  opacity: _collapse.fade,
                                   child: MotionVisibility(
                                     visible: _barTakesInput,
                                     maintainPaint: true,
@@ -388,7 +429,12 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                                     child: _SearchCircle(
                                       q: _q,
                                       placeholder: _placeholder,
+                                      placeholderScale: _placeholderScale,
                                       glyph: glyph,
+                                      field: switch (widget.search.field) {
+                                        final GlassSearchField field => field,
+                                        _ => null,
+                                      },
                                       rtl: rtl,
                                       onTap: widget.search.controller.openView,
                                       statesController:
@@ -497,7 +543,15 @@ class _SearchOverlayLayout({
   required final GlassTabBarMetrics metrics,
   required final double bottomInset,
 }) extends MultiChildLayoutDelegate {
-  this : super(relayout: Listenable.merge([q, p, minimized, keyboard]));
+  this
+    : super(
+        relayout: Listenable.merge([
+          q.inFrame,
+          p.inFrame,
+          minimized.inFrame,
+          keyboard.inFrame,
+        ]),
+      );
 
   @override
   void performLayout(Size size) {

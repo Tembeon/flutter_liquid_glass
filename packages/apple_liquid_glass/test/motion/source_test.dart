@@ -95,6 +95,37 @@ void main() {
     expect(source.geometry!.borderRadius, measured);
   });
 
+  testWidgets('corners given by start and end stand where the reading '
+      'direction puts them, and turn with it', (tester) async {
+    final source = MotionSource();
+    for (final (direction, corners) in [
+      (
+        TextDirection.ltr,
+        const BorderRadius.only(topLeft: Radius.circular(12)),
+      ),
+      (
+        TextDirection.rtl,
+        const BorderRadius.only(topRight: Radius.circular(12)),
+      ),
+    ]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: direction,
+          child: Center(
+            child: MotionSourceBox(
+              source: source,
+              borderRadius: const BorderRadiusDirectional.only(
+                topStart: Radius.circular(12),
+              ),
+              child: const SizedBox(width: 80, height: 40),
+            ),
+          ),
+        ),
+      );
+      expect(source.geometry!.borderRadius, corners);
+    }
+  });
+
   testWidgets('a box a global key moves in a build joins after the others: '
       'it answers where the source is', (tester) async {
     final source = MotionSource();

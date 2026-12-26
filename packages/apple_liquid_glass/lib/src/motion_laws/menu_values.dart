@@ -150,7 +150,7 @@ class FusionTurns(
 ///  * [MenuSource], what a button's menu grows out of instead.
 ///  * `GlassContextMenu`, the widget that holds the preview.
 @immutable
-class const MenuAttachment({
+final class const MenuAttachment({
   /// The held view's frame at rest, in the menu's coordinates; the menu
   /// grows out of its center.
   required final Rect held,
@@ -164,7 +164,7 @@ class const MenuAttachment({
   final double accessory = 0,
 
   /// The space between the preview and the menu.
-  final double gap = measuredGap,
+  final double gap = _measuredGap,
 
   /// The distance the preview and the menu keep from the safe area's edges.
   final double margin = MenuTuning.contextMargin,
@@ -202,7 +202,7 @@ class const MenuAttachment({
   /// The space UIKit leaves between an open preview and its menu, in points.
   ///
   /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
-  static const double measuredGap = 16;
+  static const double _measuredGap = 16;
 
   /// The scale a context menu's shape grows from, on top of turning from the
   /// held view's size ([originSize]) into its own.
@@ -249,7 +249,7 @@ class const MenuAttachment({
 ///
 ///  * `MenuMotion`, which gives the two of a morph.
 @immutable
-class const MenuBlob({
+final class const MenuBlob({
   /// The visible frame.
   required final Rect rect,
 
@@ -317,7 +317,7 @@ enum MenuArea() {
 ///  * `MenuLayout`, the content of a card.
 ///  * `MenuMotion`, which moves the cards.
 @immutable
-class const MenuCard({
+final class const MenuCard({
   /// The content of the card.
   required final MenuLayout layout,
 
@@ -439,7 +439,7 @@ class const MenuCard({
 ///
 ///  * [MenuCapsuleSource], a whole capsule of a bar as the source.
 ///  * [MenuAttachment], the lifted preview a context menu grows beside.
-class MenuSource {
+final class MenuSource {
   /// A button: [rect] morphs, takes the touches, and places the menu, which
   /// grows from its center.
   ///

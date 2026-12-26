@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:glass_docs_demos/script.dart';
 
 import '_ios.dart';

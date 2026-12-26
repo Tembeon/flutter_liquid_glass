@@ -252,7 +252,7 @@ void main() {
           context: page,
           title: const Text('Title'),
           actions: [
-            GlassAlertAction(child: const Text('OK'), onPressed: () {}),
+            GlassAlertCommand(child: const Text('OK'), onPressed: () {}),
           ],
           anchorPoint: anchor,
         ),
@@ -263,6 +263,40 @@ void main() {
       expect(button.center.dx, closeTo((part.$1 + part.$2) / 2, 1));
       await tester.tap(find.text('OK'));
       await tester.settleMotion();
+    }
+  });
+
+  testWidgets('a sheet keeps its content as the phone half folds and unfolds', (
+    tester,
+  ) async {
+    GlassTestWindows.duoInnerClassic.apply(tester);
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: page,
+        builder: (context) => const Center(child: GlassTextField()),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.enterText(find.byType(GlassTextField), 'Fern');
+    for (final window in [
+      GlassTestWindows.duoInnerHalfOpen,
+      GlassTestWindows.duoInnerClassic,
+    ]) {
+      window.apply(tester);
+      await tester.settleMotion();
+      expect(find.text('Fern'), findsOneWidget, reason: '$window');
+      expect(tester.testTextInput.isVisible, isTrue, reason: '$window');
     }
   });
 
@@ -322,7 +356,7 @@ void main() {
           context: page,
           title: const Text('Title'),
           actions: [
-            GlassAlertAction(child: const Text('OK'), onPressed: () {}),
+            GlassAlertCommand(child: const Text('OK'), onPressed: () {}),
           ],
         ),
       );
@@ -333,6 +367,37 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.settleMotion();
       await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a toast stands in the middle of the left part, not across the '
+      'hinge', (tester) async {
+    for (final hinge in [true, false]) {
+      _unfolded(tester, hinge: hinge);
+      late BuildContext page;
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(hinge),
+          home: GlassToaster(
+            child: Builder(
+              builder: (context) {
+                page = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      showGlassToast(
+        context: page,
+        duration: null,
+        toast: const GlassToast(title: Text('Saved')),
+      );
+      await tester.settleMotion();
+      expect(
+        tester.getCenter(find.byType(GlassToast)).dx,
+        closeTo(hinge ? 205 : 420, 0.5),
+      );
     }
   });
 }

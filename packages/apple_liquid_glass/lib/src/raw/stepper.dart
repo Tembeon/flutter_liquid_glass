@@ -4,7 +4,8 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -157,10 +158,12 @@ final class const GlassStepperDetails({
   /// The half a finger holds, or null.
   required final GlassStepperHalf? pressed,
 
-  /// Whether a step down stays at or above the minimum.
+  /// Whether the minus can step: a step down stays at or above the minimum, or
+  /// the stepper wraps.
   required final bool canDecrement,
 
-  /// Whether a step up stays at or below the maximum.
+  /// Whether the plus can step: a step up stays at or below the maximum, or
+  /// the stepper wraps.
   required final bool canIncrement,
 
   /// The states the stepper is in.
@@ -320,13 +323,15 @@ class RawGlassStepper extends StatefulWidget {
   /// Builds the stepper's look.
   final GlassStepperBuilder builder;
 
-  /// Called with the value when a finger comes down on a half that can
-  /// step.
+  /// Called with the value when a finger comes down on a half, one that has
+  /// no step left included.
   final ValueChanged<double>? onChangeStart;
 
-  /// Called with the value the touch left when it lifts from a half, after
-  /// its steps: one call for a hold however many steps it took, as UIKit's
-  /// `valueChanged` comes once at the release when `isContinuous` is off.
+  /// Called with the value the touch left when it ends, on the half or off
+  /// it, after its steps: one call for a hold however many steps it took, as
+  /// UIKit's `valueChanged` comes once at the release when `isContinuous` is
+  /// off. A stepper disabled or removed under the finger ends the touch as that
+  /// frame ends: a state that went with it is no longer mounted then.
   final ValueChanged<double>? onChangeEnd;
 
   /// The lowest value.
@@ -458,7 +463,7 @@ class RawGlassStepper extends StatefulWidget {
 
 class _RawGlassStepperState()
     extends State<RawGlassStepper>
-    with ControlStates<RawGlassStepper> {
+    with ControlStates<RawGlassStepper>, RowActionsClaim<RawGlassStepper> {
   late final _StepperInput _input = _StepperInput(
     onPressed: _pressedTurned,
     canStep: _canStep,
@@ -476,7 +481,6 @@ class _RawGlassStepperState()
         onActivate: (_) => _halfActivated(half),
       ),
   };
-  final GlobalKey _halves = GlobalKey();
   GlassStepperHalf? _pressed;
 
   // The value the touch has stepped to, for an app that reads it only at
@@ -540,31 +544,29 @@ class _RawGlassStepperState()
   }
 
   void _stepBy(GlassStepperHalf half) {
-    if (widget._custom) return _callbackOf(half)?.call();
-    final next = _after(half);
+    if (widget._custom) return tellApp(() => _callbackOf(half)?.call());
+    _moveTo(_after(half));
+  }
+
+  void _moveTo(double next) {
     if (next == _value) return;
     if (_touched != null) _touched = next;
-    widget.onChanged?.call(next);
+    tellApp(() => widget.onChanged?.call(next));
   }
 
   void _pressedTurned(GlassStepperHalf? half) {
-    _pressed = half;
-    runAfterBuild(() {
-      if (mounted) setState(() {});
-    });
+    if (mounted) setState(() => _pressed = half);
   }
 
   void _began() {
-    _touched = _value;
-    widget.onChangeStart?.call(_value);
+    final value = _touched = _value;
+    tellApp(() => widget.onChangeStart?.call(value));
   }
 
   void _ended() {
     final value = _value;
     _touched = null;
-    runAfterBuild(() {
-      if (mounted) widget.onChangeEnd?.call(value);
-    });
+    tellApp(() => widget.onChangeEnd?.call(value));
   }
 
   void _command(ValueCommand command) {
@@ -574,9 +576,9 @@ class _RawGlassStepperState()
       case ValueCommand.decrease:
         _stepBy(GlassStepperHalf.decrement);
       case ValueCommand.toMinimum:
-        if (_value > _minimum) widget.onChanged?.call(_minimum);
+        _moveTo(_minimum);
       case ValueCommand.toMaximum:
-        if (_value < _maximum) widget.onChanged?.call(_maximum);
+        _moveTo(_maximum);
       case ValueCommand.increaseLarge || ValueCommand.decreaseLarge:
     }
   }
@@ -617,12 +619,13 @@ class _RawGlassStepperState()
         decreasedValue: custom
             ? null
             : format(_after(GlassStepperHalf.decrement)),
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       reach: glassTargetReach,
       child: SizedBox.fromSize(
         size: widget.metrics.size,
         child: InputZones<GlassStepperHalf>(
-          key: _halves,
           zones: [
             half(
               GlassStepperHalf.decrement,
@@ -655,18 +658,22 @@ class _RawGlassStepperState()
     );
   }
 
-  // A half's button runs the stepper's own command through the actions
-  // above the halves, so an app that overrides AdjustValueIntent hears it.
+  // A half's button steps whether or not the stepper has the focus, which
+  // its keys need; an app that overrides AdjustValueIntent hears the button
+  // instead, as it hears the keys.
   void _halfActivated(GlassStepperHalf half) {
-    final context = _halves.currentContext;
-    if (context == null) return;
-    Actions.maybeInvoke(
-      context,
-      AdjustValueIntent(switch (half) {
-        GlassStepperHalf.decrement => ValueCommand.decrease,
-        GlassStepperHalf.increment => ValueCommand.increase,
-      }),
-    );
+    final intent = AdjustValueIntent(switch (half) {
+      GlassStepperHalf.decrement => ValueCommand.decrease,
+      GlassStepperHalf.increment => ValueCommand.increase,
+    });
+    final override = Actions.maybeFind<AdjustValueIntent>(context);
+    if (override != null) {
+      final (heard, _) = Actions.of(
+        context,
+      ).invokeActionIfEnabled(override, intent, context);
+      if (heard) return;
+    }
+    _command(intent.command);
   }
 
   static String _format(double value) {

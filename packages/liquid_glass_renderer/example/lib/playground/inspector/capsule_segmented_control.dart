@@ -51,8 +51,8 @@ class CapsuleSegmentedControl<T extends Object> extends StatelessWidget {
                   SingleMotionBuilder(
                     motion: const CupertinoMotion.snappy(),
                     value: selected,
-                    builder: (context, index, thumb) => Positioned(
-                      left: index * width,
+                    builder: (context, index, thumb) => PositionedDirectional(
+                      start: index * width,
                       top: 0,
                       bottom: 0,
                       width: width,
@@ -72,30 +72,34 @@ class CapsuleSegmentedControl<T extends Object> extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Row(
-                    children: [
-                      for (final key in keys)
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => onChanged(key),
-                            child: Center(
-                              child: Text(
-                                segments[key]!,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: label,
-                                  fontSize: 14,
-                                  letterSpacing: -0.2,
-                                  fontWeight: key == value
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
+                  // The track keeps its height, as iOS's does.
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.2,
+                    child: Row(
+                      children: [
+                        for (final key in keys)
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onChanged(key),
+                              child: Center(
+                                child: Text(
+                                  segments[key]!,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: label,
+                                    fontSize: 14,
+                                    letterSpacing: -0.2,
+                                    fontWeight: key == value
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               );

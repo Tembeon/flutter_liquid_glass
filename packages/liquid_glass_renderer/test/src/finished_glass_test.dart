@@ -8,6 +8,7 @@
 library;
 
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,7 @@ class const _Look({
   final Color? tint,
   final double scale = 1,
   final double shift = 0,
+  final double softened = 0,
   final bool shown = true,
 });
 
@@ -87,13 +89,20 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
           offset: Offset(0, look.shift),
           child: Transform.scale(
             scale: look.scale,
-            child: LiquidGlassLayer(
-              child: LiquidGlassBlendGroup(
-                child: Stack(
-                  children: [
-                    _shape(Rect.fromLTWH(20, 30, look.width, 150), look.tint),
-                    _shape(Rect.fromLTWH(20, 180 + look.gap, 90, 44), null),
-                  ],
+            child: ImageFiltered(
+              enabled: look.softened > 0,
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: look.softened,
+                sigmaY: look.softened,
+              ),
+              child: LiquidGlassLayer(
+                child: LiquidGlassBlendGroup(
+                  child: Stack(
+                    children: [
+                      _shape(Rect.fromLTWH(20, 30, look.width, 150), look.tint),
+                      _shape(Rect.fromLTWH(20, 180 + look.gap, 90, 44), null),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -159,6 +168,12 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
   for (final (name, looks) in [
     ('at rest', still(rest)),
     ('scaled', still(rest, const _Look(scale: 0.964))),
+    // The engine halves what it blurs from where that begins.
+    ('blurred', still(rest, const _Look(softened: 4))),
+    (
+      'blurred once it is finished',
+      [...still(rest), ...still(rest, const _Look(softened: 4))],
+    ),
     (
       'tinted once it is finished',
       [...still(rest), ...still(3, const _Look(tint: Color(0x8000A0FF)))],
@@ -207,10 +222,13 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
           largestDifference(frame, shaded[index]),
       ];
       // NEAR: Metal rounds a fragment's place apart in the glass's own image,
-      // which moves a few pixels of its rim by up to 6 levels.
+      // which moves a few pixels of its rim by up to 6 levels. Under a blur ten
+      // pixels of the frame come out up to 10 levels apart there, and 99 % of
+      // it at most 3.
+      final onMetal = looks.last.softened > 0 ? 10 : 8;
       expect(
         apart,
-        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : 8)),
+        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : onMetal)),
         reason: '$apart',
       );
     }, skip: skipProperGlassTests);

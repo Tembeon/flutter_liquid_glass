@@ -77,7 +77,7 @@ class _XrayPainter(
   final ValueListenable<GlassFrame>? frame,
   final XrayTag tagAt,
 ) extends CustomPainter {
-  this : super(repaint: frame);
+  this : super(repaint: frame?.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -158,7 +158,7 @@ final class const BenchChoice<T extends Object>(
   Object get _shown => (label, value, options.values.join(', '));
 
   Widget _build() => GlassSegmentedControl<T>(
-    groupValue: value,
+    value: value,
     semanticLabel: label,
     segments: [
       for (final MapEntry(:key, value: name) in options.entries)
@@ -225,7 +225,7 @@ class const BenchUse(
             Text(
               note,
               style: TextStyle(
-                color: _color(context, GlassColors.secondaryLabel),
+                color: _noteColor(context),
                 fontSize: 15,
                 height: 1.3,
               ),
@@ -280,7 +280,7 @@ class const BenchNote(
               Text(
                 note,
                 style: TextStyle(
-                  color: _color(context, GlassColors.secondaryLabel),
+                  color: _noteColor(context),
                   fontSize: 15,
                   height: 1.3,
                 ),
@@ -288,7 +288,7 @@ class const BenchNote(
               if (action case final action?)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: GlassButton.tinted(
+                  child: GlassButton.filled(
                     onPressed: onAction,
                     style: GlassButton.styleFrom(
                       controlSize: GlassControlSize.small,
@@ -400,6 +400,19 @@ Color _accent(BuildContext context) => GlassDynamicColor.resolve(
   context,
 );
 
+/// The color of the panel's notes. The gray of a secondary label is made for a
+/// page of one color: over a photo, which the panel's glass lets through, it
+/// does not read.
+Color _noteColor(BuildContext context) =>
+    _color(context, GlassColors.label).withValues(alpha: 0.85);
+
+/// Over the panel's glass and under what it says, so that the photo colors it
+/// and no more: the darkest one left even black text at 4.4 to 1.
+const _panelWash = GlassDynamicColor.withBrightness(
+  color: Color(0x80FFFFFF),
+  darkColor: Color(0x80000000),
+);
+
 class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
   late L _level = widget.levels.first;
   bool _xray = false;
@@ -464,11 +477,19 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     ),
   );
 
-  // Whether the stage's band reaches past the top half of the window, where
-  // a sheet at the medium detent would cover it.
+  // The panel beside the stage, and the least width the stage takes there: a
+  // window low and narrower than both has the sheet of a phone held upright.
+  static const double _panelWidth = 340;
+  static const double _leastStage = 200;
+
+  // How far above the window's middle a sheet at the medium detent reaches.
+  static const double _mediumRise = 24;
+
+  // Whether the stage's band reaches past where a sheet at the medium detent
+  // starts, which would cover it.
   bool _standsTall(BuildContext context) =>
       MediaQuery.paddingOf(context).top + widget.stageHeight >
-      MediaQuery.sizeOf(context).height / 2;
+      MediaQuery.sizeOf(context).height / 2 - _mediumRise;
 
   Route<void> _sheet(BuildContext context) => glassSheetRoute<void>(
     context: context,
@@ -488,9 +509,10 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     semanticLabel: 'Customize',
     builder: (context) => _Kept(
       on: _BenchScope.of(context)._xray,
-      builder: (context) => GlassPageScaffold(
-        navigationBar: _bar(),
-        child: GlassContentScroll(
+      builder: (context) => ColoredBox(
+        color: _color(context, _panelWash),
+        child: GlassPageScaffold(
+          navigationBar: _bar(),
           child: CustomScrollView(
             key: BenchPage.panelKey,
             controller: GlassSheet.scrollControllerOf(context),
@@ -516,7 +538,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
         GlassBarButton(
           icon: const Icon(CupertinoIcons.viewfinder),
           semanticLabel: 'X-ray',
-          selected: _xray,
+          isSelected: _xray,
           onPressed: _toggleXray,
         ),
     ],
@@ -561,6 +583,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
 
   Widget _wide(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Row(
       children: [
         Expanded(
@@ -585,13 +608,19 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
           child: ColoredBox(color: _color(context, GlassColors.separator)),
         ),
         SizedBox(
-          width: 340,
+          width: _panelWidth,
           child: ColoredBox(
             color: _color(context, GlassColors.systemGroupedBackground),
-            child: const GlassContentScroll(
-              child: CustomScrollView(
-                key: BenchPage.panelKey,
-                slivers: [SliverSafeArea(sliver: _Panel(isHeaded: true))],
+            // The panel reaches the window's trailing side alone.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: !rtl,
+              removeRight: rtl,
+              child: const GlassContentScroll(
+                child: CustomScrollView(
+                  key: BenchPage.panelKey,
+                  slivers: [SliverSafeArea(sliver: _Panel(isHeaded: true))],
+                ),
               ),
             ),
           ),
@@ -601,10 +630,17 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
   }
 
   Widget _wideHeader(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+    padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 0),
     child: Row(
       children: [
-        Expanded(child: _heading(context, 'Customize', large: true)),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: _heading(context, 'Customize', large: true),
+          ),
+        ),
+        const SizedBox(width: 8),
         GlassButton(
           onPressed: _reset,
           semanticLabel: 'Reset',
@@ -708,7 +744,15 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
           _level.note,
           (context) => Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: _Secondary(_level.note, size: 14),
+            // As tall for every level: what stands under it stays in place as
+            // another is tapped.
+            child: IndexedStack(
+              index: widget.levels.indexOf(_level),
+              children: [
+                for (final level in widget.levels)
+                  _Secondary(level.note, size: 14),
+              ],
+            ),
           ),
         ),
       ],
@@ -724,7 +768,10 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 6),
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 4,
+                        bottom: 6,
+                      ),
                       child: _Secondary(reading, size: 13, height: null),
                     ),
                     control,
@@ -878,7 +925,9 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
       on: (widget.name, _ground),
       builder: (context) {
         final environment = GlassEnvironment.of(context);
-        final sheet = environment.isRegularHeight;
+        final sheet =
+            environment.isRegularHeight ||
+            MediaQuery.widthOf(context) < _panelWidth + _leastStage;
         return GlassPageScaffold(
           backgroundColor: GlassColors.systemGroupedBackground,
           hidesTabBar: sheet && !environment.isRegularWidth,
@@ -987,7 +1036,7 @@ class const _Secondary(
   Widget build(BuildContext context) => Text(
     text,
     style: TextStyle(
-      color: _color(context, GlassColors.secondaryLabel),
+      color: _noteColor(context),
       fontSize: size,
       height: height,
     ),
@@ -1003,7 +1052,8 @@ class const _StageBand() extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: Padding(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+        // Clear of a sidebar over the page too.
+        padding: MediaQuery.paddingOf(context).copyWith(bottom: 0),
         child: SizedBox(
           height: bench.widget.stageHeight,
           child: const _Stage(),
@@ -1168,11 +1218,13 @@ class const _LevelCard({
             ),
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],
@@ -1183,7 +1235,10 @@ class const _LevelCard({
       child: selected
           ? GlassButton.tinted(
               onPressed: onPressed,
-              style: _style,
+              // The accent on its own tint would not read over a photo.
+              style: _style.merge(
+                GlassButton.styleFrom(foregroundColor: GlassColors.label),
+              ),
               semanticLabel: 'Built as $title',
               child: content,
             )

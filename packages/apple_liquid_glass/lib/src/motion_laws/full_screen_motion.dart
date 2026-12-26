@@ -1,5 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
+import 'package:apple_liquid_glass/src/motion_laws/set_out_traits.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
+import 'package:flutter/foundation.dart' show internal;
 
 export 'package:apple_liquid_glass/motion/animation.dart' show MotionAnimation;
 
@@ -35,4 +38,16 @@ final class FullScreenMotion({
 
   @override
   bool get needsFullFrameRate => true;
+
+  late final _setOut = SetOutTraits(this);
+
+  @override
+  void didAdvance(double t) => _setOut.advanced();
+}
+
+/// Package-internal members of [FullScreenMotion].
+@internal
+extension FullScreenMotionInternal on FullScreenMotion {
+  /// Whether a look over it is worn as under Reduce Motion.
+  bool get wearsReduced => followed(_setOut.reduceMotion);
 }

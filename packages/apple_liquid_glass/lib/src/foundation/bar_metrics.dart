@@ -15,7 +15,7 @@ import 'package:flutter/foundation.dart';
 ///  * `GlassBarButtonSpec` and `GlassBarCapsuleSpec`, what it sizes.
 ///  * `layoutGlassBar`, which lays a bar out with it.
 @immutable
-class const GlassBarMetrics({
+final class const GlassBarMetrics({
   /// The height of a capsule; no capsule is narrower.
   required final double capsuleHeight,
 
@@ -258,16 +258,15 @@ class const GlassBarMetrics({
   );
 
   /// A toolbar's buttons in a window compact in height, a phone in
-  /// landscape: 44 point capsules.
+  /// landscape: 44 point capsules holding 36 point buttons 4 in.
   ///
   /// Measured on the iOS 27.2 iPhone 16 Pro simulator (toolbar passport,
-  /// "Which height when"). NEAR: only the capsule's height is measured
-  /// there; its buttons keep [toolbar]'s 5 points around them, 34 tall, and
-  /// its spacing and icons.
+  /// "Which height when"). NEAR: its spacing and icons are [toolbar]'s, not
+  /// measured there.
   static const compactToolbar = GlassBarMetrics(
     capsuleHeight: 44,
-    buttonHeight: 34,
-    capsulePadding: 5,
+    buttonHeight: 36,
+    capsulePadding: 4,
     buttonGap: 14,
     labelPadding: 11,
     iconPadding: 8,

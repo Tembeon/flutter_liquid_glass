@@ -96,7 +96,7 @@ class const _LeafPainter() extends CustomPainter {
 
 class _PondPainter(final GlassSheetBackgroundDetails details)
     extends CustomPainter {
-  this : super(repaint: details.frame);
+  this : super(repaint: details.frame.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

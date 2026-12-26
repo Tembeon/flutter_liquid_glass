@@ -26,8 +26,8 @@ class _ToolPanelState() extends State<ToolPanel> {
   var _open = false;
 
   late final _glass = widget.motion.select((motion) {
-    final across = motion.across.valueAt(motion.now);
-    final down = motion.down.valueAt(motion.now);
+    final across = motion.across;
+    final down = motion.down;
     return GlassFrame(
       shape: const LiquidRoundedSuperellipse(radius: 24),
       rect: Rect.fromLTWH(
@@ -42,13 +42,13 @@ class _ToolPanelState() extends State<ToolPanel> {
     for (var i = 0; i < _tools.length; i++)
       widget.motion.select(
         (motion) => Offset(
-          lerpDouble(i * 48.0 + 10, 12, motion.across.valueAt(motion.now))!,
-          lerpDouble(0, i * 48.0 + 6, motion.down.valueAt(motion.now))!,
+          lerpDouble(i * 48.0 + 10, 12, motion.across)!,
+          lerpDouble(0, i * 48.0 + 6, motion.down)!,
         ),
       ),
   ];
   late final _names = widget.motion.select(
-    (motion) => motion.down.valueAt(motion.now).clamp(0.0, 1.0),
+    (motion) => motion.down.clamp(0.0, 1.0),
   );
 
   void _toggle() {
@@ -112,10 +112,10 @@ class _SidebarDemoState() extends State<SidebarDemo> {
       seconds: 1,
       lines: [
         Line('Across', GlassColors.systemBlue, () {
-          return _motion.across.valueAt(_motion.now);
+          return _motion.across;
         }),
         Line('Down', GlassColors.systemOrange, () {
-          return _motion.down.valueAt(_motion.now);
+          return _motion.down;
         }),
       ],
     ),

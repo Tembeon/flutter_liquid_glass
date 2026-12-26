@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/compile.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
@@ -153,6 +154,7 @@ extension on WritableSiteFacts {
     NoJoin? noJoin,
     bool? groupsBackdrop,
     LiquidGlassBackdropCause? backdropOnly,
+    bool? displaces,
   }) => SiteAsk(
     drawn: ask.drawn,
     reads: ask.reads,
@@ -161,6 +163,7 @@ extension on WritableSiteFacts {
     noJoin: noJoin ?? ask.noJoin,
     groupsBackdrop: groupsBackdrop ?? ask.groupsBackdrop,
     backdropOnly: backdropOnly ?? ask.backdropOnly,
+    displaces: displaces ?? ask.displaces,
   );
 }
 
@@ -303,6 +306,35 @@ void main() {
       expect(plan.reads.single.members, hasLength(6));
       expect(plan.fates.first, isA<LeadFate>());
       expect(plan.fates.skip(1), everyElement(isA<FollowFate>()));
+    });
+
+    test('a read lights as many glows as its shader has slots, and glass '
+        'that does not glow joins it still', () {
+      List<int> members(List<int> glows) {
+        final row = _row(glows.length);
+        for (final (i, site) in row.indexed) {
+          site.takeAsk(
+            SiteAsk(
+              drawn: site.ask.drawn,
+              reads: site.ask.reads,
+              look: site.ask.look,
+              glows: glows[i],
+            ),
+          );
+        }
+        final reads = _plan(_Scene(row)).reads;
+        for (final read in reads) {
+          expect(read.glows, lessThanOrEqualTo(glowSlotCount));
+        }
+        return [for (final read in reads) read.members.length];
+      }
+
+      final full = List.filled(glowSlotCount, 1);
+      expect(members(full), [glowSlotCount]);
+      expect(members([...full, 0]), [glowSlotCount + 1]);
+      expect(members([...full, 1]), [glowSlotCount, 1]);
+      expect(members([...full, 0, 1]), [glowSlotCount + 1, 1]);
+      expect(members([1, glowSlotCount]), [1, 1]);
     });
 
     test('glass between the shapes of the glass below lies beside it', () {
@@ -662,6 +694,29 @@ void main() {
       low._place(clip: const Rect.fromLTWH(100, 0, 300, 60));
       final held = _plan(_Scene([low, top]));
       expect(held.reads[1].nested, [held.reads[0]]);
+    });
+
+    test('a filter that draws what lies elsewhere holds the glass beside it in '
+        'what it reads, less what a clip of that glass cuts', () {
+      final beside = _site(0, const Rect.fromLTWH(100, 100, 200, 44));
+      final filter = _site(2, const Rect.fromLTWH(150, 20, 100, 60))
+        ..takeAsk(
+          const SiteAsk(
+            drawn: Rect.fromLTWH(150, 20, 100, 60),
+            reads: Rect.fromLTWH(80, -50, 240, 200),
+            noJoin: NoJoin.noGeometry,
+          ),
+        );
+      List<GlassRead> held() => _plan(_Scene([beside, filter])).reads;
+
+      expect(held().last.nested, isEmpty);
+      filter.takeAsk(filter._with(displaces: true));
+      final reads = held();
+      expect(reads.last.nested, [reads.first]);
+      filter._place(clip: const Rect.fromLTWH(150, 20, 100, 60));
+      expect(held().last.nested, hasLength(1));
+      beside._place(clip: const Rect.fromLTWH(0, 150, 411, 100));
+      expect(held().last.nested, isEmpty);
     });
 
     test('chrome at both ends of the screen does not share a whole screen', () {

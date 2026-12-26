@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart' show RenderListening;
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
@@ -160,14 +162,17 @@ Widget menuText(
   Color color, {
   int maxLines = 1,
   TextAlign? align,
+  bool inRow = false,
 }) {
-  final scale = GlassTextScale.of(context, role: role);
+  final own = GlassTextScale.of(context, role: role);
+  final scale = inRow ? own.inRow : own;
   return Text(
     text,
     maxLines: maxLines,
     overflow: TextOverflow.ellipsis,
     textAlign: align,
     textScaler: scale.scaler,
+    textHeightBehavior: scale.lineBehavior,
     style: scale.resolve(base).copyWith(color: color),
   );
 }
@@ -312,6 +317,25 @@ class const GlassMenuRow({
             ],
           ),
         ),
+        // The layout ends the title before the keys where it makes them room.
+        if (element.titleEnd < details.metrics.titleEnd)
+          if (entry case GlassMenuItem(:final shortcut?))
+            PositionedDirectional(
+              start: element.titleEnd + MenuLook.shortcutGap,
+              end: element.rect.width - details.metrics.titleEnd,
+              top: 0,
+              bottom: 0,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: menuText(
+                  context,
+                  shortcut.label,
+                  MenuLook.titleRole,
+                  look.textStyle!,
+                  details.enabled ? look.secondaryColor! : look.disabledColor!,
+                ),
+              ),
+            ),
         if (submenu)
           _at(
             details.metrics.chevronCenter,
@@ -327,6 +351,11 @@ class const GlassMenuRow({
       ],
     );
   }
+
+  // A cell keeps its size at every text size, and so does its glyph: an
+  // `Icon` by itself, and an emoji, which is a text, by this.
+  static Widget _unscaled(BuildContext context, Widget icon) =>
+      icon is Icon ? icon : GlassTextScale.fixed(context).apply(icon);
 
   Widget _cell(BuildContext context, GlassMenuStyle look) {
     final entry = details.entry;
@@ -383,6 +412,7 @@ class const GlassMenuRow({
             MenuLook.titleRole,
             GlassTheme.textStyleOf(context, MenuLook.titleRole),
             color,
+            inRow: true,
           ),
         ),
       );
@@ -403,7 +433,7 @@ class const GlassMenuRow({
                         size: MenuLook.rowIconSize,
                         color: iconColor ?? color,
                       ),
-                      child: icon,
+                      child: _unscaled(context, icon),
                     ),
             ),
           ),
@@ -422,6 +452,7 @@ class const GlassMenuRow({
               color,
               maxLines: 2,
               align: TextAlign.center,
+              inRow: true,
             ),
           ),
         ],
@@ -447,7 +478,7 @@ class const GlassMenuRow({
               size: palette ? metrics.paletteImageSize : MenuLook.rowIconSize,
               color: iconColor ?? color,
             ),
-            child: icon,
+            child: _unscaled(context, icon),
           ),
       ],
     );
@@ -541,6 +572,8 @@ class const GlassMenuSectionHeader({
     );
     final element = details.element;
     return Stack(
+      // A script with tall lines reaches past the header's height.
+      clipBehavior: Clip.none,
       children: [
         PositionedDirectional(
           start: element.titleStart,
@@ -615,7 +648,7 @@ class _HighlightPainter({
   required final ValueListenable<RRect?> rrect,
   required final Color color,
 }) extends CustomPainter {
-  this : super(repaint: rrect);
+  this : super(repaint: rrect.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

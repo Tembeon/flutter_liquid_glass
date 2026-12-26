@@ -76,6 +76,9 @@ enum GlassLift {
 /// fills, draws its own face and a ring shadow, its rim highlight 80
 /// degrees wide and more saturated, under Increase Contrast and Reduce
 /// Transparency alike (27.2 simulator).
+///
+/// Not drawn: the point wide band along the edge in which iOS's resting glass
+/// shows, at 60 %, what lies outside it.
 @internal
 GlassRecipe ios27Recipe({
   required GlassVariant variant,

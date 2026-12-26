@@ -40,7 +40,7 @@ extension _MenuContentMotion on MenuMotion {
       from: from,
       to: 0,
       start: p,
-      end: MenuMotion._closeEnd(p, _tuning.contentCloseFadeEnd),
+      end: _closeEnd(_tuning.contentCloseFadeEnd, from: from),
     );
   }
 
@@ -75,28 +75,34 @@ extension _MenuContentMotion on MenuMotion {
     final height = frame.height * scale;
     final shape = menu.rect;
     if (_fillsShape) return shape.topLeft & Size(width, height);
-    final card = _stack.focus;
-    if (card != null && !_fading) {
-      final f = ((1 - progress) / _tuning.cardCloseCenter).clamp(0.0, 1.0);
-      final middle = frame.height / 2;
-      final focus = card.top + math.min(card.layout.height, _cap) / 2;
+    return Rect.fromLTWH(
+      shape.center.dx - width / 2,
+      _contentTop(shape, height: frame.height, scale: scale),
+      width,
+      height,
+    );
+  }
+
+  // The top of content [height] tall at [scale] over [shape]. As a card opens
+  // or goes back while the menu still moves, the content goes over between its
+  // own place and the one the open card gives it, as far as the card is out:
+  // not measured.
+  double _contentTop(
+    Rect shape, {
+    required double height,
+    required double scale,
+  }) {
+    final middle = height / 2;
+    var top = _hangs ? shape.top : shape.center.dy - middle * scale;
+    if (_fading) return top;
+    final f = ((1 - progress) / _tuning.cardCloseCenter).clamp(0.0, 1.0);
+    for (final card in _stack.all) {
+      final focus = _stack.frame(card, Rect.zero, now).center.dy;
       final anchor = middle + (focus - middle) * f;
-      return Rect.fromLTWH(
-        shape.center.dx - width / 2,
-        shape.center.dy - anchor * scale,
-        width,
-        height,
-      );
+      final out = card.progress.valueAt(now).clamp(0.0, 1.0);
+      top += (shape.center.dy - anchor * scale - top) * out;
     }
-    if (frame.height > frame.width) {
-      return Rect.fromLTWH(
-        shape.center.dx - width / 2,
-        shape.top,
-        width,
-        height,
-      );
-    }
-    return Rect.fromCenter(center: shape.center, width: width, height: height);
+    return top;
   }
 
   double get _leadingProgress => _phase == _Phase.idle

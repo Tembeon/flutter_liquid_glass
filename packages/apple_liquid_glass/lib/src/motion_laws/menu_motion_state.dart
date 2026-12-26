@@ -252,6 +252,10 @@ final class _MenuFrame(
   late final List<MenuCard> cards = List.unmodifiable(
     _motion._stack.at(time),
   );
+
+  late final Map<Object, ({MenuCard card, MenuCard parent})> leaving = _motion
+      ._stack
+      .leavingAt(time, cards);
 }
 
 const List<(double, double)> _kickAmplitude = [

@@ -124,6 +124,7 @@ final class SiteAsk {
     this.clip,
     this.backdropOnly,
     this.pointwise = false,
+    this.displaces = false,
     this.glows = 0,
     this.parts = const [],
   }) : hidden = false;
@@ -138,6 +139,7 @@ final class SiteAsk {
       groupsBackdrop = false,
       backdropOnly = null,
       pointwise = false,
+      displaces = false,
       paints = null,
       clip = null,
       glows = 0,
@@ -155,6 +157,9 @@ final class SiteAsk {
   /// buttons, lies beside its glass. Empty where it paints all of [drawn].
   final List<Rect> parts;
 
+  /// What it paints, part by part: its [parts], or all of [drawn].
+  List<Rect> get painted => parts.isEmpty ? [drawn] : parts;
+
   /// Whether it paints in [rect].
   bool paintsIn(Rect rect) =>
       meets(drawn, rect) &&
@@ -169,14 +174,15 @@ final class SiteAsk {
   }
 
   /// Whether it paints where [other] does, inside [clip] if given.
-  bool paintsWhere(SiteAsk other, {Rect? clip}) {
-    if (!other.paintsIn(drawn)) return false;
-    for (final part in parts.isEmpty ? [drawn] : parts) {
-      final shown = clip == null ? part : part.intersect(clip);
-      if (!shown.isEmpty && other.paintsIn(shown)) return true;
-    }
-    return false;
-  }
+  bool paintsWhere(SiteAsk other, {Rect? clip}) =>
+      other.paintsIn(drawn) && _painted(clip).any(other.paintsIn);
+
+  /// Whether it paints in what [other] reads, inside [clip] if given.
+  bool paintsInReadsOf(SiteAsk other, {Rect? clip}) =>
+      meets(drawn, other.reads) && _painted(clip).any(other.readsIn);
+
+  Iterable<Rect> _painted(Rect? clip) =>
+      clip == null ? painted : painted.map((part) => part.intersect(clip));
 
   /// What it reads.
   final Rect reads;
@@ -227,6 +233,11 @@ final class SiteAsk {
   /// Impeller draws a backdrop through it.
   final bool pointwise;
 
+  /// Whether it may draw anywhere what lies anywhere in what it [reads], as a
+  /// filter that magnifies does: glass beside it shows in it as glass under it
+  /// does. A frost only blurs what lies beside it into its edge.
+  final bool displaces;
+
   /// Whether it draws through a filter of its own that counts the screen's
   /// pixels, as an app's shader does its `uRect`.
   bool get countsScreen => look == FilterLook.none && !pointwise;
@@ -258,6 +269,7 @@ final class SiteAsk {
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
       other.pointwise == pointwise &&
+      other.displaces == displaces &&
       other.clip == clip &&
       other.glows == glows &&
       listEquals(other.parts, parts) &&
@@ -277,6 +289,7 @@ final class SiteAsk {
         other.groupsBackdrop == groupsBackdrop &&
         other.backdropOnly == backdropOnly &&
         other.pointwise == pointwise &&
+        other.displaces == displaces &&
         other.glows == glows &&
         other.paints == paints &&
         switch ((role, other.role)) {
@@ -311,6 +324,7 @@ final class SiteAsk {
     groupsBackdrop,
     backdropOnly,
     pointwise,
+    displaces,
     paints,
     clip,
     glows,
@@ -390,8 +404,10 @@ abstract base class SiteFacts {
 
   /// Whether its read may come only from an image or the backdrop: its look
   /// reads only an image, or it fades, and Impeller drops an opacity handed
-  /// down to the filter a scene read draws through.
-  bool get readsNoScene => ask.look.imageOnly || state.fades;
+  /// down to the filter a scene read draws through, or a clip inside a filter
+  /// cuts the layers of a scene read ([StateChain.clipsFiltered]).
+  bool get readsNoScene =>
+      ask.look.imageOnly || state.fades || state.clipsFiltered;
 
   /// The clip around what it draws on the screen, if any: the clips the walk
   /// found around it and those its [ask] names below it.
@@ -473,13 +489,20 @@ enum ReadLimit {
 /// identity first.
 final class StateChain {
   /// Adds [token] under [parent], an opacity short of whole where [fades],
-  /// a clip or nothing at all where it [keepsOpaque] what is.
+  /// an image filter where [filters], a clip where [clips], a clip or nothing
+  /// at all where it [keepsOpaque] what is.
   StateChain(
     this.parent,
     this.token, {
     bool fades = false,
+    bool filters = false,
+    bool clips = false,
     bool keepsOpaque = false,
   }) : fades = fades || (parent?.fades ?? false),
+       filters = filters || (parent?.filters ?? false),
+       clipsFiltered =
+           (clips && (parent?.filters ?? false)) ||
+           (parent?.clipsFiltered ?? false),
        keepsOpaque = keepsOpaque && (parent?.keepsOpaque ?? true);
 
   /// The state outside every layer.
@@ -493,6 +516,18 @@ final class StateChain {
 
   /// Whether an opacity short of whole lies among these links.
   final bool fades;
+
+  /// Whether an image filter lies among these links.
+  final bool filters;
+
+  /// Whether a clip lies among these links under an image filter.
+  ///
+  /// What it keeps may land anywhere, so a read is not laid out in it, and it
+  /// cuts the read's layers all the same: they start at the clip's corner in
+  /// place of their own. Glass in a clip of its own size under a blur drew as
+  /// far aside as it lies from the screen's corner, and in a smaller one
+  /// nowhere (clip_under_filter_test).
+  final bool clipsFiltered;
 
   /// Whether what is opaque stays opaque under these links, inside their
   /// clips: they add nothing else.
@@ -514,7 +549,8 @@ final class StateChain {
 
 /// Why a site can never share a filter.
 enum NoJoin {
-  /// Part of a fused field, or its shapes have appearances of their own.
+  /// Part of a fused field, a path among its shapes, or its shapes have
+  /// appearances of their own.
   field,
 
   /// Its backdrop shrinks, pulls or parts around its own center.

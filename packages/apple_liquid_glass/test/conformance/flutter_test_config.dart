@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/motion.dart' show MotionClock;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
+import '../support/debug_state.dart';
 import 'known.dart';
 
 /// Turns leak tracking on for the suite as Flutter's own test config does,
@@ -20,5 +21,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   );
   LeakTesting.collectedLeaksReporter = reportLeaks;
   setUp(MotionClock.debugReset);
+  restoreDebugState();
   await testMain();
 }

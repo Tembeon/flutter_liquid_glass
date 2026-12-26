@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/springs/_chart.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -42,7 +41,7 @@ class _SpringPresetsState() extends State<SpringPresets> {
               for (final name in _presets.keys)
                 GlassSegment(value: name, label: Text(name)),
             ],
-            groupValue: _name,
+            value: _name,
             onChanged: _play,
           ),
         ),

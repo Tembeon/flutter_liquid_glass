@@ -4,12 +4,13 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart'
     show AnchoredPlacement;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/tooltip.style.g.dart';
@@ -62,6 +63,11 @@ final class const GlassTooltipConfiguration(
   /// over where the room under it runs out; null for the whole box. UIKit:
   /// the configuration's `sourceRect`.
   final Rect? rect,
+
+  /// What follows the message for this region in place of the tooltip's own
+  /// [GlassTooltip.shortcut]; null for that. Two answers that differ in it
+  /// alone are the same region.
+  final Widget? shortcut,
 }) {
   /// A hint that says [message] by [rect].
   this;
@@ -82,7 +88,7 @@ final class const GlassTooltipConfiguration(
 /// The geometry of a [GlassTooltip]: its panel and where the panel stands.
 ///
 /// The tooltip places the panel by [gap], [margin] and [maxWidth]; the
-/// default panel draws with [radius], [padding] and [shortcutGap], and a
+/// default panel draws with [cornerRadius], [padding] and [shortcutGap], and a
 /// panel of the app's own ([GlassTooltipStyle.builder]) reads them from its
 /// [GlassTooltipDetails].
 ///
@@ -94,10 +100,10 @@ final class const GlassTooltipConfiguration(
 @immutable
 final class const GlassTooltipMetrics({
   /// The radius of the panel's corners, 10 by default.
-  final double radius = 10,
+  final double cornerRadius = 10,
 
   /// The space around the panel's text, 10 across and 6 down by default.
-  final EdgeInsets padding = const EdgeInsets.symmetric(
+  final EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
     horizontal: 10,
     vertical: 6,
   ),
@@ -120,14 +126,14 @@ final class const GlassTooltipMetrics({
 
   /// These metrics with the given fields replaced.
   GlassTooltipMetrics copyWith({
-    double? radius,
-    EdgeInsets? padding,
+    double? cornerRadius,
+    EdgeInsetsGeometry? padding,
     double? shortcutGap,
     double? maxWidth,
     double? gap,
     double? margin,
   }) => GlassTooltipMetrics(
-    radius: radius ?? this.radius,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
     padding: padding ?? this.padding,
     shortcutGap: shortcutGap ?? this.shortcutGap,
     maxWidth: maxWidth ?? this.maxWidth,
@@ -145,8 +151,8 @@ final class const GlassTooltipMetrics({
     if (identical(a, b)) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
     return GlassTooltipMetrics(
-      radius: lerpDouble(a.radius, b.radius, t)!,
-      padding: EdgeInsets.lerp(a.padding, b.padding, t)!,
+      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
+      padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t)!,
       shortcutGap: lerpDouble(a.shortcutGap, b.shortcutGap, t)!,
       maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
       gap: lerpDouble(a.gap, b.gap, t)!,
@@ -157,7 +163,7 @@ final class const GlassTooltipMetrics({
   @override
   bool operator ==(Object other) =>
       other is GlassTooltipMetrics &&
-      other.radius == radius &&
+      other.cornerRadius == cornerRadius &&
       other.padding == padding &&
       other.shortcutGap == shortcutGap &&
       other.maxWidth == maxWidth &&
@@ -166,14 +172,14 @@ final class const GlassTooltipMetrics({
 
   @override
   int get hashCode =>
-      Object.hash(radius, padding, shortcutGap, maxWidth, gap, margin);
+      Object.hash(cornerRadius, padding, shortcutGap, maxWidth, gap, margin);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DoubleProperty('radius', radius))
-      ..add(DiagnosticsProperty<EdgeInsets>('padding', padding))
+      ..add(DoubleProperty('cornerRadius', cornerRadius))
+      ..add(DiagnosticsProperty<EdgeInsetsGeometry>('padding', padding))
       ..add(DoubleProperty('shortcutGap', shortcutGap))
       ..add(DoubleProperty('maxWidth', maxWidth))
       ..add(DoubleProperty('gap', gap))
@@ -191,7 +197,7 @@ final class const GlassTooltipMetrics({
 ///  * [GlassTooltip], the tooltip it styles.
 ///  * [GlassTooltipMetrics], its geometry.
 @immutable
-class const GlassTooltipStyle({
+final class const GlassTooltipStyle({
   /// The tint of the panel's glass, or null for untinted glass, the
   /// default.
   final Color? backgroundColor,
@@ -252,7 +258,8 @@ class const GlassTooltipStyle({
 /// margin, 8, and the widest the panel grows, 320. It follows
 /// [child] while it shows and leaves at once when the mouse leaves [child]
 /// or presses a button, a scroll that carries [child] away from the mouse
-/// included; after a press it waits for the mouse to come back. It is not
+/// included, and on Escape; after a press or Escape it waits for the mouse to
+/// come back. It is not
 /// modal: it dims nothing, takes no focus and no pointer, so every click
 /// reaches what lies under it, and it hears the mouse over [child] without
 /// joining the gesture arena, so [child] gets every touch it would get
@@ -302,7 +309,7 @@ class const GlassTooltip({
   /// What follows the message in the hint, such as the keys of the command,
   /// in the style's [GlassTooltipStyle.shortcutColor], the secondary label
   /// by default; null for none. It follows the message of every region
-  /// [configurationAt] gives.
+  /// [configurationAt] gives without a shortcut of its own.
   final Widget? shortcut,
 
   /// Whether a resting mouse shows the hint; screen readers read [message]
@@ -339,11 +346,88 @@ class const GlassTooltip({
 
   @override
   State<GlassTooltip> createState() => _GlassTooltipState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('message', message))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<GlassTooltipStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<
+          GlassTooltipConfiguration? Function(Offset position)
+        >.has('configurationAt', configurationAt),
+      );
+  }
 }
 
 class _GlassTooltipState() extends State<GlassTooltip> {
-  final _portal = OverlayPortalController();
   final _claims = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _claims.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _TooltipSemantics(
+    message: widget.message,
+    claims: _claims,
+    child: RawTooltipScope(
+      message: widget.message,
+      claims: _claims,
+      child: GlassTooltipArea(
+        enabled: widget.enabled,
+        shortcut: widget.shortcut,
+        style: widget.style,
+        configurationAt:
+            widget.configurationAt ??
+            (_) => GlassTooltipConfiguration(widget.message),
+        child: widget.child,
+      ),
+    ),
+  );
+}
+
+/// The hints of a [GlassTooltip] over the regions of [child], which name
+/// nothing for a screen reader: a control that shows them for parts of its own
+/// says there what they are.
+@internal
+class const GlassTooltipArea({
+  /// The hint at a position in [child]'s box, or null for none.
+  required final GlassTooltipConfiguration? Function(Offset position)
+  configurationAt,
+
+  /// What the hints are over.
+  required final Widget child,
+
+  /// What follows the message of a region without a shortcut of its own.
+  final Widget? shortcut,
+
+  /// Whether a resting mouse shows a hint.
+  final bool enabled = true,
+
+  /// The look, over the theme's and the tooltip's defaults.
+  final GlassTooltipStyle? style,
+  super.key,
+}) extends StatefulWidget {
+  /// Shows hints over [child].
+  this;
+
+  @override
+  State<GlassTooltipArea> createState() => _GlassTooltipAreaState();
+}
+
+class _GlassTooltipAreaState() extends State<GlassTooltipArea> {
+  final _portal = OverlayPortalController();
   late final _follow = FollowInteraction(
     _HoverFollower(this),
     role: InteractionRole.observer,
@@ -358,13 +442,13 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   bool get _active => _portal.isShowing || _cancelWait != null;
 
   @override
-  void didUpdateWidget(GlassTooltip oldWidget) {
+  void didUpdateWidget(GlassTooltipArea oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled) {
       _drop();
     } else if (_active) {
       // The region under the mouse may say something else now, or be gone.
-      final at = _configurationAt(_position);
+      final at = widget.configurationAt(_position);
       if (at == null) {
         _drop();
       } else {
@@ -376,15 +460,10 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   @override
   void dispose() {
     _cancelWait?.call();
-    _claims.dispose();
+    if (_portal.isShowing) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_key);
+    }
     super.dispose();
-  }
-
-  GlassTooltipConfiguration? _configurationAt(Offset position) {
-    final configurationAt = widget.configurationAt;
-    return configurationAt == null
-        ? GlassTooltipConfiguration(widget.message)
-        : configurationAt(position);
   }
 
   void _hover(PointerHoverInput input) {
@@ -395,7 +474,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
     }
     if (!widget.enabled || _pressed) return;
     _position = input.position;
-    final at = _configurationAt(_position);
+    final at = widget.configurationAt(_position);
     if (_active && at == _at) return;
     _hide();
     if (at == null) return;
@@ -405,8 +484,23 @@ class _GlassTooltipState() extends State<GlassTooltip> {
         _look.waitDuration!.inMicroseconds / Duration.microsecondsPerSecond;
     _cancelWait = clock.schedule(clock.now + wait, (_) {
       _cancelWait = null;
-      if (mounted && widget.enabled) _portal.show();
+      if (mounted && widget.enabled) _show();
     });
+  }
+
+  void _show() {
+    _portal.show();
+    FocusManager.instance.addEarlyKeyEventHandler(_key);
+  }
+
+  // Escape takes the hint from what it covers, as a press does, and goes on to
+  // what else it closes.
+  KeyEventResult _key(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      _down();
+    }
+    return KeyEventResult.ignored;
   }
 
   void _down() {
@@ -417,7 +511,9 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   void _hide() {
     _cancelWait?.call();
     _cancelWait = null;
-    if (_portal.isShowing) _portal.hide();
+    if (!_portal.isShowing) return;
+    FocusManager.instance.removeEarlyKeyEventHandler(_key);
+    _portal.hide();
   }
 
   // Takes the hint away in a rebuild: it draws nothing from this frame on.
@@ -426,9 +522,8 @@ class _GlassTooltipState() extends State<GlassTooltip> {
     _cancelWait = null;
     _at = null;
     if (!_portal.isShowing) return;
-    // After the frame: a flag reset; the hint is gone from this frame, and
-    // its portal cannot hide while the tree builds.
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    // The hint is gone from this frame; its portal cannot hide in the build.
+    tellApp(() {
       if (mounted && _at == null) _hide();
     });
   }
@@ -440,33 +535,28 @@ class _GlassTooltipState() extends State<GlassTooltip> {
       widget.style,
       GlassTooltip._defaults(context),
     );
-    return _TooltipSemantics(
-      message: widget.message,
-      claims: _claims,
-      child: RawTooltipScope(
-        message: widget.message,
-        claims: _claims,
-        child: OverlayPortal.overlayChildLayoutBuilder(
-          controller: _portal,
-          overlayChildBuilder: _tip,
-          child: InputRegion(interactions: [_follow], child: widget.child),
-        ),
-      ),
+    return OverlayPortal(
+      controller: _portal,
+      overlayChildBuilder: _tip,
+      child: InputRegion(interactions: [_follow], child: widget.child),
     );
   }
 
-  Widget _tip(BuildContext context, OverlayChildLayoutInfo info) {
+  // The box the hint stands by; null in a frame it is out of the tree in.
+  RenderBox? _childBox() {
+    if (!mounted) return null;
+    final box = context.findRenderObject();
+    return box is RenderBox && box.attached && box.hasSize ? box : null;
+  }
+
+  Widget _tip(BuildContext context) {
     final look = _look;
     final at = _at;
     if (at == null) return const SizedBox.shrink();
-    final GlassTooltipConfiguration(:message, :rect) = at;
-    final anchor = MatrixUtils.transformRect(
-      info.childPaintTransform,
-      rect ?? Offset.zero & info.childSize,
-    );
+    final GlassTooltipConfiguration(:message, :rect, :shortcut) = at;
     final details = GlassTooltipDetails(
       message: message,
-      shortcut: widget.shortcut,
+      shortcut: shortcut ?? widget.shortcut,
       metrics: look.metrics!,
     );
     final builder =
@@ -477,15 +567,11 @@ class _GlassTooltipState() extends State<GlassTooltip> {
       child: IgnorePointer(
         child: ExcludeSemantics(
           child: ExcludeFocus(
-            child: CustomSingleChildLayout(
-              delegate: _TipLayout(
-                anchor: anchor,
-                padding: GlassInsets.overlayPaddingOf(
-                  Overlay.of(context).context,
-                  anchorPoint: anchor.center,
-                ),
-                metrics: details.metrics,
-              ),
+            child: _TipPlace(
+              overlay: Overlay.of(context).context,
+              childBox: _childBox,
+              region: rect,
+              metrics: details.metrics,
               child: Builder(builder: (context) => builder(context, details)),
             ),
           ),
@@ -505,7 +591,7 @@ class const _TooltipPanel({
   Widget build(BuildContext context) {
     final GlassTooltipDetails(:message, :shortcut, :metrics) = details;
     return GlassSurface(
-      shape: LiquidRoundedSuperellipse(radius: metrics.radius),
+      shape: LiquidRoundedSuperellipse(radius: metrics.cornerRadius),
       glass: Glass.regular(tint: look.backgroundColor),
       child: Padding(
         padding: metrics.padding,
@@ -538,7 +624,7 @@ class const _TooltipPanel({
 
 /// Hears the mouse come over a tooltip's child, move over it and leave it,
 /// and the presses on it.
-final class _HoverFollower(final _GlassTooltipState state)
+final class _HoverFollower(final _GlassTooltipAreaState state)
     extends PointerFollower {
   @override
   void down(PointerDownInput input) => state._down();
@@ -556,58 +642,109 @@ final class _HoverFollower(final _GlassTooltipState state)
   void hover(PointerHoverInput input) => state._hover(input);
 }
 
-/// Places a tooltip's hint under [anchor], or over it where the room under
-/// it runs out, inside the overlay less [padding] and the [metrics]'
+/// Places a tooltip's hint under its anchor, the [region] of the box
+/// [childBox] gives, or over it where the room under it runs out, inside
+/// [overlay] less what a floating layer keeps clear there and the [metrics]'
 /// margin.
-class _TipLayout({
-  required final Rect anchor,
-  required final EdgeInsets padding,
+class const _TipPlace({
+  required final BuildContext overlay,
+  required final RenderBox? Function() childBox,
+  required final Rect? region,
   required final GlassTooltipMetrics metrics,
-}) extends SingleChildLayoutDelegate {
-  Rect _room(Size size) => AnchoredPlacement.safeArea(
-    size,
-    padding,
-    horizontalMargin: metrics.margin,
-    verticalMargin: metrics.margin,
-  );
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderTipPlace createRenderObject(BuildContext context) =>
+      _RenderTipPlace(this);
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    final room = _room(constraints.biggest);
-    return BoxConstraints.loose(
-      Size(math.max(0, math.min(room.width, metrics.maxWidth)), room.height),
+  void updateRenderObject(BuildContext context, _RenderTipPlace renderObject) =>
+      renderObject.update(this);
+}
+
+// It learns where the anchor stands in the resolve phase, once the view is laid
+// out, and again where a later round moved the anchor: a layout builder of the
+// portal takes one layout a frame.
+class _RenderTipPlace(var _TipPlace _place)
+    extends RenderShiftedBox
+    with MotionResolveHost {
+  this : super(null);
+
+  void update(_TipPlace place) {
+    if (place.metrics != _place.metrics) markNeedsLayout();
+    _place = place;
+  }
+
+  // The anchor, and what is kept clear around it, as the hint was laid out.
+  (Rect, EdgeInsets)? _placed;
+
+  (Rect, EdgeInsets)? get _now {
+    final box = _place.childBox();
+    if (box == null || !hasSize || !_place.overlay.mounted) return _placed;
+    final anchor = MatrixUtils.transformRect(
+      box.getTransformTo(this),
+      _place.region ?? Offset.zero & box.size,
+    );
+    return (
+      anchor,
+      GlassInsets.overlayPaddingOf(_place.overlay, anchorPoint: anchor.center),
     );
   }
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final room = _room(size);
+  bool get resolvesEveryFrame => _now != _placed;
+
+  @override
+  void resolve() {
+    _placed = _now;
+    markNeedsLayout();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      constraints.biggest;
+
+  @override
+  void performLayout() {
+    final (anchor, padding) = _placed ?? (Rect.zero, EdgeInsets.zero);
+    final metrics = _place.metrics;
+    final room = AnchoredPlacement.safeArea(
+      size,
+      padding,
+      horizontalMargin: metrics.margin,
+      verticalMargin: metrics.margin,
+    );
+    final child = this.child!
+      ..layout(
+        BoxConstraints.loose(
+          Size(
+            math.max(0, math.min(room.width, metrics.maxWidth)),
+            room.height,
+          ),
+        ),
+        parentUsesSize: true,
+      );
+    final Size(:width, :height) = child.size;
     final aboveBottom = anchor.top - metrics.gap;
     final placed = AnchoredPlacement.placeVertically(
       belowTop: anchor.bottom + metrics.gap,
       aboveBottom: aboveBottom,
-      height: childSize.height,
+      height: height,
       safe: room,
-      forceBelow: aboveBottom - childSize.height < room.top,
+      forceBelow: aboveBottom - height < room.top,
     );
-    return Offset(
+    (child.parentData! as BoxParentData).offset = Offset(
       AnchoredPlacement.clampHorizontal(
-        idealLeft: anchor.center.dx - childSize.width / 2,
-        width: childSize.width,
+        idealLeft: anchor.center.dx - width / 2,
+        width: width,
         safe: room,
       ),
-      math.max(
-        room.top,
-        math.min(placed.top, room.bottom - childSize.height),
-      ),
+      math.max(room.top, math.min(placed.top, room.bottom - height)),
     );
   }
-
-  @override
-  bool shouldRelayout(_TipLayout oldDelegate) =>
-      anchor != oldDelegate.anchor ||
-      padding != oldDelegate.padding ||
-      metrics != oldDelegate.metrics;
 }
 
 // Names the node [child] stands in with [message] while no control under
@@ -619,7 +756,7 @@ class const _TooltipSemantics({
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderTooltipSemantics createRenderObject(BuildContext context) =>
-      _RenderTooltipSemantics(message, claims);
+      _RenderTooltipSemantics(message, claims, Directionality.of(context));
 
   @override
   void updateRenderObject(
@@ -628,14 +765,23 @@ class const _TooltipSemantics({
   ) {
     renderObject
       ..message = message
-      ..claims = claims;
+      ..claims = claims
+      ..direction = Directionality.of(context);
   }
 }
 
 class _RenderTooltipSemantics(
   var String _message,
   var ValueNotifier<int> _claims,
+  var TextDirection _direction,
 ) extends RenderProxyBox {
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsSemanticsUpdate();
+  }
+
   String get message => _message;
   set message(String value) {
     if (value == _message) return;
@@ -669,6 +815,9 @@ class _RenderTooltipSemantics(
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
-    if (_claims.value == 0) config.tooltip = _message;
+    if (_claims.value > 0) return;
+    config
+      ..tooltip = _message
+      ..textDirection = _direction;
   }
 }

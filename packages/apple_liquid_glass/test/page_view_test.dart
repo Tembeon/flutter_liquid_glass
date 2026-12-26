@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,7 +16,237 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
+/// The page whose dot the control draws as the current one.
+int _dot(WidgetTester tester) => tester
+    .widget<GlassPageControlIndicators>(find.byType(GlassPageControlIndicators))
+    .details
+    .pose
+    .value
+    .page;
+
+/// Pumps [frames] frames of 16 ms and gives the dot each one shows.
+Future<List<int>> _dots(WidgetTester tester, int frames) async => [
+  for (var i = 0; i < frames; i++)
+    await tester
+        .pump(const Duration(milliseconds: 16))
+        .then((_) => _dot(tester)),
+];
+
+/// Shows [count] pages; the controller they turn on.
+Future<PageController> _pumpPages(
+  WidgetTester tester, {
+  int count = 5,
+  TextDirection direction = TextDirection.ltr,
+  ValueChanged<int>? onPageChanged,
+}) async {
+  iPhoneWithoutSafeArea.apply(tester);
+  final controller = PageController();
+  addTearDown(controller.dispose);
+  await _show(
+    tester,
+    controller,
+    count,
+    direction: direction,
+    onPageChanged: onPageChanged,
+  );
+  return controller;
+}
+
+Future<void> _show(
+  WidgetTester tester,
+  PageController controller,
+  int count, {
+  TextDirection direction = TextDirection.ltr,
+  ValueChanged<int>? onPageChanged,
+}) => tester.pumpWidget(
+  _app(
+    Directionality(
+      textDirection: direction,
+      child: GlassPageView(
+        controller: controller,
+        onPageChanged: onPageChanged,
+        children: [
+          for (var i = 0; i < count; i++) SizedBox.expand(key: ValueKey(i)),
+        ],
+      ),
+    ),
+  ),
+);
+
+Rect _controlRect(WidgetTester tester) =>
+    tester.getRect(find.byType(GlassPageControl));
+
+Offset _next(WidgetTester tester) =>
+    _controlRect(tester).centerRight - const Offset(6, 0);
+
+Offset _previous(WidgetTester tester) =>
+    _controlRect(tester).centerLeft + const Offset(6, 0);
+
 void main() {
+  testWidgets('a tap on the dots changes the dot once, at the lift, and the '
+      'page turns in 0.32 s', (tester) async {
+    final shown = <int>[];
+    final controller = await _pumpPages(tester, onPageChanged: shown.add);
+    await tester.tapAt(_next(tester));
+    await tester.pump();
+    expect(_dot(tester), 1);
+    expect(await _dots(tester, 10), everyElement(1));
+    expect(controller.page, inExclusiveRange(0, 1));
+    expect(await _dots(tester, 14), everyElement(1));
+    expect(controller.page, 1);
+    expect(shown, [1]);
+  });
+
+  testWidgets('taps during a turn count on from the page picked, past pages '
+      'on the way', (tester) async {
+    final controller = await _pumpPages(tester);
+    final dots = <int>[];
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(_next(tester));
+      dots.addAll(await _dots(tester, 3));
+    }
+    expect(dots, [1, 1, 1, 2, 2, 2, 3, 3, 3]);
+    expect(await _dots(tester, 30), everyElement(3));
+    expect(controller.page, 3);
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 3);
+    await tester.tapAt(_previous(tester));
+    expect(await _dots(tester, 30), everyElement(3));
+    expect(controller.page, 3);
+  });
+
+  testWidgets('a scrub along the dots shows each page at once, one per step', (
+    tester,
+  ) async {
+    final shown = <int>[];
+    final controller = await _pumpPages(tester, onPageChanged: shown.add);
+    final gesture = await tester.startGesture(
+      _controlRect(tester).centerLeft + const Offset(19, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 1; i <= 3; i++) {
+      await gesture.moveBy(const Offset(18, 0));
+      await tester.pump();
+      expect(controller.page, i);
+      expect(_dot(tester), i);
+    }
+    await gesture.up();
+    expect(await _dots(tester, 30), everyElement(3));
+    expect(controller.page, 3);
+    expect(shown, [1, 2, 3]);
+  });
+
+  testWidgets('a mouse that rests on a dot shows its page at once', (
+    tester,
+  ) async {
+    final controller = await _pumpPages(tester);
+    final mouse = await tester.startGesture(
+      _controlRect(tester).centerRight - const Offset(19, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(const Duration(milliseconds: 160));
+    await tester.pump();
+    expect(controller.page, 4);
+    expect(_dot(tester), 4);
+    await mouse.up();
+    expect(await _dots(tester, 30), everyElement(4));
+  });
+
+  testWidgets('a step of a mouse wheel turns one page', (tester) async {
+    final pages = await _pumpPages(tester);
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(find.byType(GlassPageView)));
+    for (final (step, page) in [(8.0, 1), (100.0, 2), (-8.0, 1)]) {
+      await tester.sendEventToBinding(mouse.scroll(Offset(step, 0)));
+      await tester.settleMotion();
+      expect(pages.page, page, reason: '$step');
+    }
+  });
+
+  testWidgets('a turn builds no page that already stands', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final built = <int>[];
+    await tester.pumpWidget(
+      _app(
+        GlassPageView.builder(
+          itemCount: 5,
+          itemBuilder: (context, index) {
+            built.add(index);
+            return Text('$index');
+          },
+        ),
+      ),
+    );
+    await tester.tapAt(_next(tester));
+    await tester.settleMotion();
+    await tester.fling(find.text('1'), const Offset(-200, 0), 1000);
+    await tester.settleMotion();
+    expect(find.text('2'), findsOneWidget);
+    expect(built, [0, 1, 2]);
+  });
+
+  testWidgets('a finger that catches a turn takes the dot along, and letting '
+      'go settles both on one page', (tester) async {
+    final controller = await _pumpPages(tester);
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 6);
+    expect(controller.page, inExclusiveRange(0, 0.5));
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    await _dots(tester, 2);
+    expect(_dot(tester), 0);
+    await gesture.up();
+    await tester.settleMotion();
+    expect(_dot(tester), controller.page);
+  });
+
+  testWidgets('the app turning the pages during a turn moves the dot there', (
+    tester,
+  ) async {
+    final controller = await _pumpPages(tester);
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 3);
+    controller.jumpToPage(4);
+    expect(await _dots(tester, 30), everyElement(4));
+    await tester.tapAt(_previous(tester));
+    await _dots(tester, 3);
+    unawaited(
+      controller.animateToPage(
+        1,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.linear,
+      ),
+    );
+    await tester.settleMotion();
+    expect(controller.page, 1);
+    expect(_dot(tester), 1);
+  });
+
+  testWidgets('pages that go during a turn leave the dot on the page that '
+      'shows', (tester) async {
+    final controller = await _pumpPages(tester);
+    controller.jumpToPage(3);
+    await tester.pump();
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 3);
+    await _show(tester, controller, 2);
+    await tester.settleMotion();
+    expect(controller.page, 1);
+    expect(_dot(tester), 1);
+    await tester.tapAt(_previous(tester));
+    await _dots(tester, 3);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('right to left the dots left of the current one turn on', (
+    tester,
+  ) async {
+    final controller = await _pumpPages(tester, direction: TextDirection.rtl);
+    await tester.tapAt(_previous(tester));
+    expect(await _dots(tester, 30), everyElement(1));
+    expect(controller.page, 1);
+  });
+
   testWidgets('a page control across the foot follows the pages and turns '
       'them', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);
@@ -226,6 +459,185 @@ void main() {
     expect(built, isNot(contains(29)));
     await tester.pumpWidget(view(1));
     expect(find.byType(GlassPageControl), findsNothing);
+  });
+
+  group('pages inside a page', () {
+    // Page 1 of the outer three holds pages of its own along [inner].
+    Future<(PageController, PageController)> pump(
+      WidgetTester tester, {
+      int outerPage = 1,
+      int innerPage = 0,
+      Axis inner = Axis.horizontal,
+      TextDirection direction = TextDirection.ltr,
+    }) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final outside = PageController(initialPage: outerPage);
+      final inside = PageController(initialPage: innerPage);
+      addTearDown(outside.dispose);
+      addTearDown(inside.dispose);
+      final nested = GlassPageView(
+        controller: inside,
+        scrollDirection: inner,
+        children: [for (var i = 0; i < 3; i++) const SizedBox.expand()],
+      );
+      await tester.pumpWidget(
+        _app(
+          Directionality(
+            textDirection: direction,
+            child: GlassPageView(
+              controller: outside,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  if (i == outerPage) nested else const SizedBox.expand(),
+              ],
+            ),
+          ),
+        ),
+      );
+      return (outside, inside);
+    }
+
+    // Moves the finger along [path] in steps of 16 ms and lifts it, at the
+    // speed of its last steps.
+    Future<void> swipe(WidgetTester tester, List<Offset> path) async {
+      final finger = await tester.startGesture(const Offset(200, 400));
+      var at = Duration.zero;
+      for (final step in path) {
+        at += const Duration(milliseconds: 16);
+        await finger.moveBy(step, timeStamp: at);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up(timeStamp: at);
+      await tester.pumpAndSettle();
+    }
+
+    List<Offset> steps(double dx, {int count = 6}) => [
+      for (var i = 0; i < count; i++) Offset(dx, 0),
+    ];
+
+    testWidgets('a fling off their last or first page turns the outer pages', (
+      tester,
+    ) async {
+      for (final (from, dx, to) in [(2, -20.0, 2), (0, 20.0, 0)]) {
+        for (final direction in TextDirection.values) {
+          final (outside, inside) = await pump(
+            tester,
+            innerPage: from,
+            direction: direction,
+          );
+          final offsets = <double>{};
+          inside.addListener(() => offsets.add(inside.offset));
+          await swipe(
+            tester,
+            steps(direction == TextDirection.ltr ? dx : -dx),
+          );
+          expect(outside.page, to, reason: '$from $direction');
+          expect(
+            offsets.difference({from * 402.0}),
+            isEmpty,
+            reason: 'the pages inside stand still',
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    });
+
+    testWidgets('a slow drag off them carries the outer pages with the finger, '
+        'back again too, and leaves them on the nearest', (tester) async {
+      final (outside, inside) = await pump(tester, innerPage: 2);
+      final finger = await tester.startGesture(const Offset(300, 400));
+      await finger.moveBy(const Offset(-20, 0));
+      final begun = outside.offset;
+      await finger.moveBy(const Offset(-100, 0));
+      expect(outside.offset, begun + 100);
+      await finger.moveBy(const Offset(60, 0));
+      expect(outside.offset, begun + 40);
+      expect(inside.offset, 2 * 402);
+      await tester.pump(const Duration(seconds: 1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect((outside.page, inside.page), (1, 2));
+    });
+
+    testWidgets('a drag they can follow turns them, and one that has nowhere '
+        'to go pulls them past their end', (tester) async {
+      var (outside, inside) = await pump(tester);
+      await swipe(tester, steps(-20));
+      expect((outside.page, inside.page), (1, 1));
+      await swipe(tester, steps(20));
+      expect((outside.page, inside.page), (1, 0));
+      await tester.pumpWidget(const SizedBox());
+
+      (outside, inside) = await pump(tester, outerPage: 2, innerPage: 2);
+      final finger = await tester.startGesture(const Offset(300, 400));
+      await finger.moveBy(const Offset(-20, 0));
+      await finger.moveBy(const Offset(-100, 0));
+      expect(outside.page, 2);
+      expect(inside.offset, greaterThan(2 * 402));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect((outside.page, inside.page), (2, 2));
+    });
+
+    testWidgets('caught on their way back from past their end, they still get '
+        'there while the outer pages take the drag', (tester) async {
+      final (outside, inside) = await pump(tester, innerPage: 2);
+      // Into the pages first, so the drag is theirs, then out past the end.
+      var finger = await tester.startGesture(const Offset(300, 400));
+      await finger.moveBy(const Offset(20, 0));
+      await finger.moveBy(const Offset(20, 0));
+      await finger.moveBy(const Offset(-200, 0));
+      expect(outside.page, 1);
+      await finger.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(inside.offset, greaterThan(2 * 402));
+      finger = await tester.startGesture(const Offset(300, 400));
+      await finger.moveBy(const Offset(-20, 0));
+      await finger.moveBy(const Offset(-100, 0));
+      expect(outside.page, greaterThan(1.2));
+      await tester.pump(const Duration(seconds: 1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect((outside.page, inside.offset), (1, 2 * 402));
+    });
+
+    testWidgets('a cancelled drag, and pages that go under the finger, leave '
+        'the outer pages on a page', (tester) async {
+      final (outside, _) = await pump(tester, innerPage: 2);
+      var finger = await tester.startGesture(const Offset(300, 400));
+      await finger.moveBy(const Offset(-20, 0));
+      await finger.moveBy(const Offset(-60, 0));
+      await finger.cancel();
+      await tester.pumpAndSettle();
+      expect(outside.page, 1);
+
+      finger = await tester.startGesture(const Offset(300, 400));
+      await finger.moveBy(const Offset(-20, 0));
+      await finger.moveBy(const Offset(-60, 0));
+      expect(outside.page, isNot(1));
+      await tester.pumpWidget(
+        _app(
+          GlassPageView(
+            controller: outside,
+            children: [for (var i = 0; i < 3; i++) const SizedBox.expand()],
+          ),
+        ),
+      );
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(outside.page, 1);
+    });
+
+    testWidgets('pages across the outer ones keep their drags', (tester) async {
+      final (outside, inside) = await pump(tester, inner: Axis.vertical);
+      await swipe(tester, [
+        for (var i = 0; i < 6; i++) const Offset(0, 20),
+      ]);
+      expect((outside.page, inside.page), (1, 0));
+      await swipe(tester, steps(-20));
+      expect(outside.page, 2);
+    });
   });
 }
 

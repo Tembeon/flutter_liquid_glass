@@ -5,7 +5,6 @@ import 'package:liquid_glass_renderer/src/painting/rects.dart' as rects;
 import 'package:liquid_glass_renderer/src/plan/compile.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
-import 'package:meta/meta.dart';
 
 /// All [compilePlan] needs of a frame. A form answers from a layer tree; a test
 /// answers from a generated scene, ten thousand scenes in seconds.
@@ -166,12 +165,6 @@ final class DirtyLog {
 
   /// How many spans are kept.
   int get length => _count;
-
-  /// The kept spans: the first order each holds and its rect.
-  @visibleForTesting
-  List<(int, Rect)> get debugSpans => [
-    for (var i = 0; i < _count; i++) (_orders[i], _rects[i]),
-  ];
 
   /// Forgets the last frame.
   void clear() => _count = 0;

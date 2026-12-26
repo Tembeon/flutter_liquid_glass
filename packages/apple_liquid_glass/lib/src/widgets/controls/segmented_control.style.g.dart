@@ -2,14 +2,15 @@
 
 part of 'segmented_control.dart';
 
-mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
-  GlassSegmentedStyle get _self => this as GlassSegmentedStyle;
+base mixin _$GlassSegmentedControlStyle
+    on GlassStyle<GlassSegmentedControlStyle> {
+  GlassSegmentedControlStyle get _self => this as GlassSegmentedControlStyle;
 
   @override
-  GlassSegmentedStyle merge(GlassSegmentedStyle? other) {
+  GlassSegmentedControlStyle merge(GlassSegmentedControlStyle? other) {
     final self = _self;
     if (other == null) return self;
-    return GlassSegmentedStyle(
+    return GlassSegmentedControlStyle(
       backgroundColor: GlassStyle.mergeStates(
         self.backgroundColor,
         other.backgroundColor,
@@ -32,18 +33,18 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
   }
 
   /// A copy of this style with the given fields replaced.
-  GlassSegmentedStyle copyWith({
+  GlassSegmentedControlStyle copyWith({
     WidgetStateProperty<Color?>? backgroundColor,
     WidgetStateProperty<Color?>? thumbColor,
     WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<TextStyle?>? textStyle,
     Color? focusColor,
     Color? hoverColor,
-    GlassSegmentedMetrics? metrics,
+    GlassSegmentedControlMetrics? metrics,
     GlassSelectorBuilder? builder,
   }) {
     final self = _self;
-    return GlassSegmentedStyle(
+    return GlassSegmentedControlStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
       thumbColor: thumbColor ?? self.thumbColor,
       foregroundColor: foregroundColor ?? self.foregroundColor,
@@ -56,10 +57,10 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
   }
 
   @override
-  GlassSegmentedStyle lerp(GlassSegmentedStyle? other, double t) {
+  GlassSegmentedControlStyle lerp(GlassSegmentedControlStyle? other, double t) {
     final self = _self;
     if (other == null || self == other) return self;
-    return GlassSegmentedStyle(
+    return GlassSegmentedControlStyle(
       backgroundColor: WidgetStateProperty.lerp<Color?>(
         self.backgroundColor,
         other.backgroundColor,
@@ -82,11 +83,11 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
-      metrics: GlassStyle.lerpNullable(GlassSegmentedMetrics.lerp)(
+      metrics: GlassStyle.lerpNullable(GlassSegmentedControlMetrics.lerp)(
         self.metrics,
         other.metrics,
         t,
@@ -99,7 +100,7 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     final self = _self;
-    return other is GlassSegmentedStyle &&
+    return other is GlassSegmentedControlStyle &&
         other.backgroundColor == self.backgroundColor &&
         other.thumbColor == self.thumbColor &&
         other.foregroundColor == self.foregroundColor &&
@@ -172,7 +173,7 @@ mixin _$GlassSegmentedStyle on GlassStyle<GlassSegmentedStyle> {
       ),
     );
     properties.add(
-      DiagnosticsProperty<GlassSegmentedMetrics>(
+      DiagnosticsProperty<GlassSegmentedControlMetrics>(
         'metrics',
         self.metrics,
         defaultValue: null,

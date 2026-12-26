@@ -54,6 +54,12 @@ class const MenuClip(
   @override
   RRect getClip(Size size) => rrect;
 
+  // What screen readers are told is cut: nothing, so the rows of a menu that
+  // still grows are read from its first frame. The scroll view of a list cuts
+  // those past its edge.
+  @override
+  Rect getApproximateClipRect(Size size) => Rect.largest;
+
   @override
   bool shouldReclip(MenuClip oldClipper) => oldClipper.rrect != rrect;
 }
@@ -73,8 +79,8 @@ class const MenuRows({
   /// The colors.
   required final GlassMenuStyle style,
 
-  /// The target of the submenu row a card grows out of, or null.
-  required final int? hidden,
+  /// The targets of the submenu rows that cards grow out of.
+  required final Set<int> hidden,
 
   /// The card's highlight, which its rows hear.
   required final MenuCardHighlight highlight,
@@ -83,8 +89,8 @@ class const MenuRows({
   required final MenuContent content,
   super.key,
 }) extends StatefulWidget {
-  /// Creates the rows of [layout]; the submenu row [hidden] names is drawn
-  /// by its card instead.
+  /// Creates the rows of [layout]; the submenu rows [hidden] names are
+  /// drawn by their cards instead.
   this;
 
   @override
@@ -102,14 +108,14 @@ class _MenuRowsState() extends State<MenuRows> {
         !identical(oldWidget.content, widget.content) ||
         !identical(oldWidget.highlight, widget.highlight)) {
       _children = null;
-    } else if (oldWidget.hidden != widget.hidden) {
+    } else if (!setEquals(oldWidget.hidden, widget.hidden)) {
       _rehide(oldWidget.hidden, widget.hidden);
     }
   }
 
   // Only the rows that hide or show again are made anew; the others keep
   // their widgets, so they do not build.
-  void _rehide(int? from, int? to) {
+  void _rehide(Set<int> from, Set<int> to) {
     final children = _children;
     if (children == null) return;
     final elements = widget.layout.elements;
@@ -118,7 +124,7 @@ class _MenuRowsState() extends State<MenuRows> {
       final element = elements[i];
       if (element.kind == MenuPlacedKind.cardHeader) continue;
       if (element.target >= 0 &&
-          (element.target == from || element.target == to)) {
+          from.contains(element.target) != to.contains(element.target)) {
         children[slot] = _element(i);
       }
       slot++;
@@ -139,7 +145,7 @@ class _MenuRowsState() extends State<MenuRows> {
       hidden:
           element.kind == MenuPlacedKind.row &&
           element.entry is GlassSubmenu &&
-          widget.hidden == element.target,
+          widget.hidden.contains(element.target),
     );
   }
 

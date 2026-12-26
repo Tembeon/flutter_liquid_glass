@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -28,7 +28,11 @@ class _BlueprintState() extends State<Blueprint> {
 class _Lines(final GlassSliderDetails details) extends CustomPainter {
   this
     : super(
-        repaint: Listenable.merge([details.track, details.fill, details.thumb]),
+        repaint: Listenable.merge([
+          details.track.inFrame,
+          details.fill.inFrame,
+          details.thumb.inFrame,
+        ]),
       );
 
   static const _white = Color(0xFFEAF4FF);
@@ -86,7 +90,7 @@ class _Lines(final GlassSliderDetails details) extends CustomPainter {
     }
 
     note(
-      'thumb.rect ${thumb.width.toStringAsFixed(1)} x '
+      'thumb.rect ${thumb.width.toStringAsFixed(1)} × '
       '${thumb.height.toStringAsFixed(1)}   lift ${lift.toStringAsFixed(2)}',
       thumb.topCenter - const Offset(0, 14),
       _amber,
@@ -98,7 +102,7 @@ class _Lines(final GlassSliderDetails details) extends CustomPainter {
       _white,
     );
     note(
-      'track.rect ${track.rect!.width.toStringAsFixed(1)} x '
+      'track.rect ${track.rect!.width.toStringAsFixed(1)} × '
       '${track.rect!.height.toStringAsFixed(1)}',
       Offset(size.width - 88, size.height + 5),
       _white,

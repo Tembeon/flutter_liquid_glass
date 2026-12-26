@@ -425,6 +425,16 @@ final class LiquidGlassLens
   final double pullDepth
   final double shrink
   overrides: ==, hashCode, toString
+final class LiquidGlassOutlineRings
+  factory LiquidGlassOutlineRings(Size size, double radius)
+  final int columns
+  Uint16List indices(int rings)
+  void moveTo(double depth)
+  final Float64List normalX
+  final Float64List normalY
+  final double radius
+  final Float64List x
+  final Float64List y
 enum LiquidGlassPassKind
   copy,
   levels,
@@ -557,7 +567,7 @@ class LiquidGlassTheme extends InheritedTheme
     Key? key,
   })
   static LiquidGlassThemeData of(BuildContext context)
-  overrides: debugFillProperties, updateShouldNotify, wrap
+  overrides: createElement, debugFillProperties, updateShouldNotify, wrap
 final class LiquidGlassThemeData with Diagnosticable
   const LiquidGlassThemeData({
     Brightness? brightness,
@@ -607,6 +617,10 @@ class LiquidGlassVisibility extends StatelessWidget
 final class LiquidOval extends LiquidShape
   const LiquidOval({BorderSide side = ...})
   overrides: copyWith, lerpFrom, lerpTo, scale, toString
+final class LiquidPathShape extends LiquidShape
+  const LiquidPathShape(Path Function(Size) pathOf, {BorderSide side = ...})
+  Path Function(Size) get pathOf
+  overrides: ==, copyWith, getInnerPath, getOuterPath, hashCode, lerpFrom, lerpTo, paint, paintInterior, scale, toString
 final class LiquidRoundedRectangle extends LiquidShape
   const LiquidRoundedRectangle({required double radius, BorderSide side = ...})
   BorderRadius get borderRadius
@@ -624,11 +638,21 @@ final class LiquidRoundedSuperellipse extends LiquidShape
   })
   BorderRadius get borderRadius
   final double bottomRadius
-  static const LiquidRoundedSuperellipse capsule
   final double topRadius
   overrides: ==, copyWith, hashCode, lerpFrom, lerpTo, scale, toString
 sealed class LiquidShape extends OutlinedBorder
   const LiquidShape({BorderSide side = ...})
+  const factory LiquidShape.oval({BorderSide side})
+  const factory LiquidShape.path(Path Function(Size) pathOf, {BorderSide side})
+  const factory LiquidShape.roundedRectangle({
+    required double radius,
+    BorderSide side,
+  })
+  const factory LiquidShape.roundedSuperellipse({
+    required double radius,
+    BorderSide side,
+  })
+  static const LiquidRoundedSuperellipse capsule
   overrides: ==, getInnerPath, getOuterPath, hashCode, paint, paintInterior, preferPaintInterior
 @visibleForTesting void debugOverrideLiquidGlassSupport(
   LiquidGlassSupport? support,
@@ -668,6 +692,7 @@ class LiquidGlassIos27LoupeSettings (see package:liquid_glass_renderer/liquid_gl
 class LiquidGlassIos27Settings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLayerFrame (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLens (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassOutlineRings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 enum LiquidGlassPassKind (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPassWork (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPathSilhouette (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
@@ -685,6 +710,7 @@ class LiquidGlassSupport (see package:liquid_glass_renderer/liquid_glass_rendere
 class LiquidGlassThemeData (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassUnavailableSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidOval (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidPathShape (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidRoundedRectangle (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidRoundedSuperellipse (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidShape (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
@@ -707,7 +733,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer
   set clip(Rect value)
   LiquidGlassBackdropEffect get effect
   set effect(LiquidGlassBackdropEffect value)
-  overrides: addToScene, debugFillProperties, dispose, updateSubtreeNeedsAddToScene
+  overrides: addToScene, debugFillProperties, detach, dispose, updateSubtreeNeedsAddToScene
 final class LiquidGlassBentContent
   LiquidGlassBentContent()
   void dispose()
@@ -721,16 +747,21 @@ final class LiquidGlassBentContent
     required void Function(PaintingContext, Offset) content,
     Path? clip,
     LiquidGlassLens? parting,
+    LiquidPathShape? shape,
   })
 final class LiquidGlassGroundLayer extends PictureLayer
   LiquidGlassGroundLayer(Rect rect, {required Color color})
   final Color color
   Rect get rect
-typedef LiquidGlassMaskFade = ({Rect rect, Shader shader})
+final class LiquidGlassMaskFade
+  const LiquidGlassMaskFade({required Rect rect, required Shader shader})
+  final Rect rect
+  final Shader shader
+  overrides: ==, hashCode, toString
 class LiquidGlassSeededMaskLayer extends ContainerLayer
   LiquidGlassSeededMaskLayer()
-  List<({Rect rect, Shader shader})> get fades
-  set fades(List<({Rect rect, Shader shader})> value)
+  List<LiquidGlassMaskFade> get fades
+  set fades(List<LiquidGlassMaskFade> value)
   Rect get seedClip
   set seedClip(Rect value)
   @internal set seeded(bool value)
@@ -754,6 +785,7 @@ class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBac
   set enabled(bool value)
   overrides: alwaysNeedsCompositing, backdropFilterLayer, dispose, paint
 bool debugPaintLiquidGlassGeometry
+bool debugPlansImagesAsFrames
 
 # package:liquid_glass_renderer/widgets.dart
 class LiquidGlass (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

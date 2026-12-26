@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
@@ -332,7 +333,7 @@ class const PaperCalendar({
       child: Handwriting(day.label[0], size: 13, color: Ink.pencil),
     ),
     dayBuilder: (context, day) => Drawing(
-      on: day.selected,
+      on: day.isSelected,
       builder: (context, drawn) => CustomPaint(
         painter: _DayInk(day, drawn, isPast: day.date.isBefore(today)),
         child: SizedBox.fromSize(
@@ -390,7 +391,7 @@ class _DayInk(
         Ink.pen(Ink.pencil, 1.4),
       );
     }
-    if (day.today) {
+    if (day.isToday) {
       for (final y in const [-3.0, 0.5]) {
         canvas.drawPath(
           Ink.line(
@@ -461,7 +462,7 @@ class const PaperTask({
   @override
   Widget build(BuildContext context) => RawGlassListRow(
     onPressed: onPressed,
-    selected: done,
+    isSelected: done,
     builder: (context, details) => CustomPaint(
       painter: _Marker(details.highlight),
       child: Drawing(
@@ -619,7 +620,7 @@ class const PencilSlider({
 }
 
 class _Pencil(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -811,7 +812,7 @@ class const RingSelector({
     semanticLabel: semanticLabel,
     itemLabels: items,
     layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 44, inset: 2, padding: 14),
+      metrics: GlassSegmentedControlMetrics(height: 44, inset: 2, padding: 14),
     ),
     itemBuilder: (context, item) => Handwriting(items[item.index], size: 20),
     builder: (context, details) => details.items(
@@ -821,7 +822,7 @@ class const RingSelector({
 }
 
 class _Ring(final MotionSelection<GlassFrame> lens) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -862,7 +863,13 @@ class const ScribbleSwitch({
 }
 
 class _Oval(final GlassSwitchDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.thumb, details.progress]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -88,4 +88,37 @@ void main() {
     expect(title.right, lessThanOrEqualTo(row.right));
     expect(title.left, greaterThanOrEqualTo(picker.right));
   });
+
+  testWidgets('a row narrower than its image and gap overflows nowhere', (
+    tester,
+  ) async {
+    // The room a sidebar dragged wide leaves the list beside it.
+    for (final width in [116.0, 60.0, 8.0]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassTestScope(
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: width,
+                  child: const GlassListSection(
+                    children: [
+                      GlassListRow(
+                        leading: SizedBox.square(dimension: 44),
+                        title: Text('Dinner'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: '$width wide');
+    }
+  });
 }

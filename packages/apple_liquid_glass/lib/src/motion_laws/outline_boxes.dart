@@ -247,16 +247,3 @@ void assertRowUniformCorners(RRect shape) {
     'two and one for the bottom two.',
   );
 }
-
-/// Asserts that [shape]'s four corners share one circular radius, which
-/// the distance fields of glass bodies require.
-@internal
-void assertUniformCorners(RRect shape) {
-  assert(
-    shape.tlRadiusX == shape.tlRadiusY &&
-        shape.tlRadius == shape.trRadius &&
-        shape.tlRadius == shape.blRadius &&
-        shape.tlRadius == shape.brRadius,
-    'Glass distance fields require uniform circular corner radii.',
-  );
-}

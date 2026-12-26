@@ -10,10 +10,14 @@ class const UpdateCard({super.key}) extends StatelessWidget {
     title: const Text('Trains are late'),
     message: const Text('Line 4 runs every 20 minutes until noon.'),
     actions: const [
-      GlassAlertAction(child: Text('Hide')),
-      GlassAlertAction(isDefaultAction: true, child: Text('Reroute')),
+      GlassAlertCancel(child: Text('Hide')),
+      GlassAlertAction(
+        value: 'Line 7',
+        isDefaultAction: true,
+        child: Text('Reroute'),
+      ),
     ],
-    onChosen: (action) => debugPrint('Reroute: ${action.isDefaultAction}'),
+    onChosen: (action) => debugPrint(action.value ?? 'Hidden'),
   );
   // #enddocregion look
 }

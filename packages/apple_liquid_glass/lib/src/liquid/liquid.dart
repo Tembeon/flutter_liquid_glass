@@ -1,15 +1,17 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:apple_liquid_glass/src/liquid/magnifier.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -99,8 +101,9 @@ Widget carryTraitsToLiquidGlass(
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed
-/// body's wash at half strength over it ([GlassSurfaceDetails.states]),
-/// both plain painting over the glass that costs it no pass.
+/// body's wash at half strength over it
+/// ([GlassSurfaceDetails.statesListenable]), both plain painting over the glass
+/// that costs it no pass.
 ///
 /// Until full glass has loaded, and where it does not, the layers draw fake
 /// glass, as [FakeGlassRenderer] does.
@@ -122,6 +125,12 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
           fallback: _fallback,
         ),
       );
+
+  @override
+  bool darkensClearGlass(BuildContext context) {
+    final traits = GlassTraits.of(context);
+    return traits.highContrast || traits.reduceTransparency;
+  }
 
   Widget _body(BuildContext context, GlassSurfaceDetails details) {
     if (details.role == GlassRole.track) {
@@ -328,7 +337,7 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
   void _onFrame() {
     _shape.value = _shapeFrame;
     if (_placementIn(_source.value) != _placement) {
-      runAfterBuild(() {
+      tellApp(() {
         if (mounted) setState(() {});
       });
     }
@@ -417,8 +426,8 @@ class _RenderFramedContent(
   set frame(ValueListenable<GlassFrame> value) {
     if (identical(value, _frame)) return;
     if (attached) {
-      _frame.removeListener(_onFrame);
-      value.addListener(_onFrame);
+      _frame.removeRenderListener(_onFrame);
+      value.addRenderListener(_onFrame);
     }
     _frame = value;
     _onFrame();
@@ -450,13 +459,13 @@ class _RenderFramedContent(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _frame.addListener(_onFrame);
+    _frame.addRenderListener(_onFrame);
     _onFrame();
   }
 
   @override
   void detach() {
-    _frame.removeListener(_onFrame);
+    _frame.removeRenderListener(_onFrame);
     super.detach();
   }
 
@@ -508,11 +517,7 @@ class _RenderFramedContent(
       return;
     }
     final layer = (_blur.layer ??= ImageFilterLayer())
-      ..imageFilter = ImageFilter.blur(
-        sigmaX: _sigma,
-        sigmaY: _sigma,
-        tileMode: TileMode.decal,
-      );
+      ..imageFilter = GlassContentLayers.blurOf(_sigma);
     context.pushLayer(layer, super.paint, offset);
   }
 }

@@ -41,15 +41,13 @@ class _PlacesPageState() extends State<PlacesPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListenableBuilder(
-        listenable: _search,
-        builder: (context, _) => ListView(
-          children: [
-            for (final place in Place.values)
-              if (place.matches(_search.text)) PlaceCard(place),
-          ],
-        ),
+    child: ListenableBuilder(
+      listenable: _search,
+      builder: (context, _) => ListView(
+        children: [
+          for (final place in Place.values)
+            if (place.matches(_search.text)) PlaceCard(place),
+        ],
       ),
     ),
   );

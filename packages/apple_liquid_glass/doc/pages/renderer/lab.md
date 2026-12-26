@@ -15,9 +15,9 @@ render of the same scenes on a Mac, the two differ by less than a quarter of one
 255 on average.
 
 A layer (`LiquidGlassLayer`) is one kind of glass, and all of its shapes share its settings. Shapes
-of one layer that come within `blend` of each other fuse (`LiquidGlassBlendGroup`). A second layer is
-drawn over the first and bends it too, as it bends the page. One spot of the screen takes at most 16
-shapes of a group, so the lab stops there.
+of one layer fuse (`LiquidGlassBlendGroup`): within `blend` of each other they bulge, and below about
+half of it they are one. A second layer is drawn over the first and bends it too, as it bends the page.
+The lab holds at most 16 shapes a layer, though a group in Flutter takes any number.
 
 The Dart below the stage is one widget, `MyGlass`, with nothing under it. Put it in a `Stack` over your
 page, as [the overview](renderer/overview) does, and give its shapes a `child` for what stands on them.

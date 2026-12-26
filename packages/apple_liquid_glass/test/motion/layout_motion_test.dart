@@ -1,12 +1,14 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _spring = Spring.response(0.3);
 
-class _Planner(final LayoutPlan Function(Object id, LayoutEntry entry) plans)
-    extends LayoutPlanner {
+final class _Planner(
+  final LayoutPlan Function(Object id, LayoutEntry entry) plans,
+) extends LayoutPlanner {
   final List<LayoutChange> changes = [];
 
   @override
@@ -45,6 +47,76 @@ void main() {
     expect(motion.isSettled, isTrue);
   });
 
+  group('a planner that has items appear', () {
+    const enter = MotionPose(offset: Offset(0, 30), opacity: 0);
+    const planner = LayoutPlanner.flip(
+      insert: enter,
+      stagger: 0.1,
+      appears: true,
+    );
+
+    test('brings the first layout in one after another, without an '
+        'animation around it', () {
+      final motion = _laidOut({'a': _a, 'b': _b}, planner: planner);
+      expect(motion.item('a').pose, enter);
+      expect(motion.item('b').pose, enter);
+      motion.advance(0.08);
+      expect(motion.item('a').pose.opacity, greaterThan(0));
+      expect(motion.item('b').pose, enter);
+      motion.advance(0.2);
+      expect(motion.item('b').pose.opacity, greaterThan(0));
+      motion.advance(3);
+      expect(motion.isSettled, isTrue);
+      expect(motion.item('b').pose.opacity, closeTo(1, 0.001));
+    });
+
+    test('brings in what arrives in an empty layout, and nothing else on its '
+        'own', () {
+      final motion = _laidOut({}, planner: planner)..layout(1, {'a': _a});
+      expect(motion.item('a').pose, enter);
+      motion
+        ..advance(3)
+        ..layout(3, {'a': _a, 'b': _b});
+      expect(motion.item('b').pose, MotionPose.identity);
+    });
+
+    test('puts the items in place without animation', () {
+      final motion = LayoutMotion(planner: planner)
+        ..layout(0, {'a': _a}, animation: Spring.immediate);
+      expect(motion.item('a').pose, MotionPose.identity);
+      expect(motion.isSettled, isTrue);
+    });
+
+    test('leaves the pose at its opacity under Reduce Motion', () {
+      final motion = LayoutMotion(planner: planner)
+        ..traits = const MotionTraits(reduceMotion: true)
+        ..layout(0, {'a': _a});
+      expect(motion.item('a').pose, const MotionPose(opacity: 0));
+    });
+  });
+
+  test('a stagger holds back what enters and nothing else, and many items '
+      'share the longest wait', () {
+    const planner = LayoutPlanner.flip(stagger: 0.1);
+    double delayOf(Object id, Map<Object, LayoutEntry> entries) => planner
+        .plan(LayoutChange(time: 0, entries: entries, animation: _spring))[id]!
+        .delay;
+    const entries = <Object, LayoutEntry>{
+      'stays': LayoutStaying(from: _a, to: _b, shown: _a),
+      'first': LayoutEntering(to: _a),
+      'leaves': LayoutLeaving(from: _a, shown: _a),
+      'second': LayoutEntering(to: _b),
+    };
+    expect(
+      [for (final id in entries.keys) delayOf(id, entries)],
+      [0, 0, 0, 0.1],
+    );
+    final many = <Object, LayoutEntry>{
+      for (var i = 0; i < 101; i++) i: const LayoutEntering(to: _a),
+    };
+    expect(delayOf(100, many), closeTo(0.6, 1e-9));
+  });
+
   group('an id it never laid out', () {
     late List<FlutterErrorDetails> reported;
     late FlutterExceptionHandler? handler;
@@ -78,6 +150,70 @@ void main() {
       expect(motion.laidOut('b'), isNull);
       motion.layout(0.2, {'a': _a});
       expect(reported, isEmpty);
+    });
+  });
+
+  group('a selection that asks a layout', () {
+    late ManualMotionClock clock;
+    late LayoutMotion motion;
+    setUp(() {
+      clock = ManualMotionClock();
+      motion = LayoutMotion(clock: clock)..layout(0, {'a': _a});
+    });
+
+    // The answers of [ask] that a selection of its own tells a renderer.
+    List<T> heardOf<T>(T Function() ask) {
+      final selection = MotionSelection(ask, clock: clock);
+      final heard = <T>[];
+      selection.addRenderListener(() => heard.add(selection.value));
+      return heard;
+    }
+
+    test('hears where an item belongs as soon as a layout moves it, while the '
+        'item is still drawn where it was', () {
+      final item = motion.select((motion) => motion.item('a').rect);
+      final heard = heardOf(
+        () => item.value.topLeft - motion.laidOut('a')!.topLeft,
+      );
+      motion.layout(0, {'a': _far}, animation: _spring);
+      clock.advanceTo(0);
+      expect(heard, [_a.topLeft - _far.topLeft]);
+    });
+
+    test('hears an item it asked about before there was one', () {
+      final there = heardOf(() => motion.contains('b'));
+      final drawn = heardOf(() => motion.item('b').rect);
+      final presence = heardOf(() => motion.presence('b'));
+      final ids = heardOf(() => motion.ids.length);
+      motion.layout(0, {'a': _a, 'b': _b});
+      clock.advanceTo(0);
+      expect(
+        [there, drawn, presence, ids],
+        [
+          [true],
+          [_b],
+          [1.0],
+          [2],
+        ],
+      );
+    });
+
+    test('hears an item leave, held and at rest', () {
+      final leaving = heardOf(() => motion.isLeaving('a'));
+      final held = heardOf(() => motion.isHeld('a'));
+      motion.holdItem(0, 'a', _far);
+      clock.advanceTo(0.01);
+      motion
+        ..releaseItem(0.01, 'a')
+        ..layout(0.01, {}, animation: _spring);
+      clock.advanceTo(0.02);
+      expect(
+        [leaving, held],
+        [
+          [true],
+          [true, false],
+        ],
+      );
     });
   });
 
@@ -261,6 +397,19 @@ void main() {
     expect(motion.isSettled, isTrue);
     motion.layout(0, {'a': _far}, animation: _spring);
     expect(_at(motion, 0.05, 'a').left, inExclusiveRange(drawn.left, 100));
+  });
+
+  test('an item placed with snap goes home in a layout that has it where it '
+      'was, with the others in place or not', () {
+    for (final other in [_b, _farther]) {
+      final motion = _laidOut({'a': _a, 'b': _b});
+      motion.placeItem(0, 'a', _far, snap: true);
+      motion.layout(0, {'a': _a, 'b': other}, animation: _spring);
+      expect(_at(motion, 0.05, 'a').left, inExclusiveRange(0, _far.left));
+      expect(_at(motion, 5, 'a'), _a);
+      // Once: the next one like it changes nothing.
+      expect(motion.layout(5, {'a': _a, 'b': other}), isNull);
+    }
   });
 
   test('a held item stays where it is held through layouts that move where '
@@ -468,6 +617,36 @@ void main() {
     final entering = motion.item('b').pose;
     expect(entering.scale, 1);
     expect(entering.opacity, 0);
+  });
+
+  test('the mask of an item on its way in goes along as another layout sends '
+      'it on, and none is left to one that has come to rest', () {
+    const mask = Rect.fromLTWH(0, 20, 10, 10);
+    for (final (time, left) in const [(0.05, true), (3.0, false)]) {
+      final motion = _laidOut(
+        const {'a': _a},
+        planner: _Planner(
+          (id, entry) => LayoutPlan(
+            animation: _spring,
+            origin: entry is LayoutEntering ? _a : null,
+            mask: entry is LayoutEntering ? mask : null,
+          ),
+        ),
+      );
+      motion
+        ..layout(0, const {'a': _a, 'b': _b}, animation: _spring)
+        ..advance(time);
+      expect(motion.item('b').mask, left ? mask : isNull);
+      final on = _b.shift(const Offset(0, 40));
+      motion
+        ..layout(time, {'a': _a, 'b': on}, animation: _spring)
+        ..advance(time + 0.05);
+      expect(
+        motion.item('b').mask,
+        left ? mask.expandToInclude(on) : isNull,
+        reason: 'on its way after $time s',
+      );
+    }
   });
 
   test("a bouncy enter stops at the item's own look, and an item at rest or "

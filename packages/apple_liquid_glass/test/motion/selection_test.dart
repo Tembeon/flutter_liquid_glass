@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -118,6 +119,22 @@ void main() {
     expect(heard, [12]);
   });
 
+  test('follows the motion whose getters it reads, down to its rest', () {
+    final lamp = _Lamp(clock: clock);
+    final glow = MotionSelection(() => 10 * lamp.lit, clock: clock);
+    final heard = <double>[];
+    glow.addListener(() => heard.add(glow.value));
+
+    lamp.light(0, 1);
+    clock.advanceTo(0.1);
+    expect(heard, [10 * lamp.lit]);
+    expect(glow.isSettled, isFalse);
+    clock.advanceTo(3);
+    expect(heard.last, closeTo(10, 0.01));
+    expect(glow.isSettled, isTrue);
+    expect(clock.isSettled, isTrue, reason: 'a lamp at rest asks for nothing');
+  });
+
   test('without listeners it follows nothing and computes on read', () {
     final x = MotionValue<double>(1, clock: clock);
     var computes = 0;
@@ -130,6 +147,30 @@ void main() {
     expect(computes, 0);
     expect(doubled.value, 8);
     expect(computes, 1);
+  });
+
+  test('a selection that reads itself says so, and works once it does not', () {
+    var circular = true;
+    late final MotionSelection<double> tracked;
+    late final MotionSelection<double> selected;
+    double place(ValueListenable<double> of) => circular ? of.value + 1 : 7;
+    tracked = MotionSelection(() => place(tracked), clock: clock);
+    selected = _Flag(clock: clock).select((_) => place(selected));
+    for (final selection in [tracked, selected]) {
+      circular = true;
+      expect(
+        () => selection.value,
+        throwsA(
+          isFlutterError.having(
+            (error) => error.message,
+            'message',
+            contains('MotionSelection reads itself'),
+          ),
+        ),
+      );
+      circular = false;
+      expect(selection.value, 7);
+    }
   });
 }
 
@@ -146,5 +187,16 @@ final class _Flag({super.clock}) extends Motion {
   void flip() {
     on = !on;
     changed();
+  }
+}
+
+final class _Lamp({super.clock}) extends Motion {
+  late final _lit = own(MotionValue<double>(0));
+
+  double get lit => _lit.valueAt(now);
+
+  void light(double t, double to) {
+    advance(t);
+    _lit.retarget(t, to);
   }
 }

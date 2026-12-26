@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/reader_text_style.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/text_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -22,7 +24,8 @@ class const MotionText(
   final String data, {
 
   /// The live text style listenable; merged over the ambient
-  /// [DefaultTextStyle].
+  /// [DefaultTextStyle], under what the reader's settings ask of every text
+  /// (Bold Text, a text spacing of their own), as a [Text]'s is.
   required final ValueListenable<TextStyle> style,
 
   /// How the text is aligned horizontally; the ambient [DefaultTextStyle]'s
@@ -44,15 +47,15 @@ class const MotionText(
   /// null.
   final int? maxLines,
 
-  /// The locale for font selection; [Localizations.maybeLocaleOf] when
-  /// null.
+  /// The locale for font selection; the one a [Text] here picks its fonts by
+  /// when null.
   final Locale? locale,
 
   /// Optional text scaling strategy; defaults to [MediaQuery.textScalerOf].
   final TextScaler? textScaler,
 
   /// Optional alternative semantics label for screen readers.
-  final String? semanticsLabel,
+  final String? semanticLabel,
   super.key,
 }) extends LeafRenderObjectWidget {
   /// Creates an animated text widget driven by [style].
@@ -65,6 +68,7 @@ class const MotionText(
       data: data,
       styleListenable: style,
       defaultStyle: ambient.style,
+      readerStyle: ambient.readerStyle,
       textAlign: ambient.textAlign,
       textDirection: ambient.direction,
       softWrap: ambient.softWrap,
@@ -72,7 +76,7 @@ class const MotionText(
       maxLines: ambient.maxLines,
       locale: ambient.locale,
       textScaler: ambient.scaler,
-      semanticsLabel: semanticsLabel,
+      semanticLabel: semanticLabel,
     )..following = ambient.following;
   }
 
@@ -91,7 +95,8 @@ class const MotionText(
         data: data,
         styleListenable: style,
         defaultStyle: ambient.style,
-        semanticsLabel: semanticsLabel,
+        readerStyle: ambient.readerStyle,
+        semanticLabel: semanticLabel,
         following: ambient.following,
       );
   }
@@ -100,12 +105,13 @@ class const MotionText(
     final defaults = DefaultTextStyle.of(context);
     return (
       style: defaults.style,
+      readerStyle: readerTextStyleOf(context),
       textAlign: textAlign ?? defaults.textAlign ?? TextAlign.start,
       direction: textDirection ?? Directionality.of(context),
       softWrap: softWrap ?? defaults.softWrap,
       overflow: overflow ?? defaults.overflow,
       maxLines: maxLines ?? defaults.maxLines,
-      locale: locale ?? Localizations.maybeLocaleOf(context),
+      locale: locale ?? textLocaleOf(context),
       scaler: textScaler ?? MediaQuery.textScalerOf(context),
       following: followsMotion(context),
     );
@@ -141,13 +147,14 @@ class const MotionText(
         ),
       )
       ..add(
-        StringProperty('semanticsLabel', semanticsLabel, defaultValue: null),
+        StringProperty('semanticLabel', semanticLabel, defaultValue: null),
       );
   }
 }
 
 typedef _Ambient = ({
   TextStyle style,
+  TextStyle? readerStyle,
   TextAlign textAlign,
   TextDirection direction,
   bool softWrap,
@@ -162,6 +169,7 @@ final class _RenderMotionText({
   required var String _data,
   required var ValueListenable<TextStyle> _styleListenable,
   required var TextStyle _defaultStyle,
+  required var TextStyle? _readerStyle,
   required super.textAlign,
   required super.textDirection,
   required super.softWrap,
@@ -169,14 +177,16 @@ final class _RenderMotionText({
   required super.maxLines,
   required super.locale,
   required super.textScaler,
-  required var String? _semanticsLabel,
+  required var String? _semanticLabel,
 }) extends RenderParagraph with RenderMotionFollowMixin {
   this
     : super(
         TextSpan(
           text: _data,
-          style: _defaultStyle.merge(_styleListenable.value),
-          semanticsLabel: _semanticsLabel,
+          style: _defaultStyle
+              .merge(_styleListenable.value)
+              .merge(_readerStyle),
+          semanticsLabel: _semanticLabel,
         ),
       ) {
     motionFollow.hear([(_styleListenable, _syncSpan)]);
@@ -186,7 +196,8 @@ final class _RenderMotionText({
     required String data,
     required ValueListenable<TextStyle> styleListenable,
     required TextStyle defaultStyle,
-    required String? semanticsLabel,
+    required TextStyle? readerStyle,
+    required String? semanticLabel,
     required bool following,
   }) {
     var spanChanged = false;
@@ -198,8 +209,12 @@ final class _RenderMotionText({
       _defaultStyle = defaultStyle;
       spanChanged = true;
     }
-    if (semanticsLabel != _semanticsLabel) {
-      _semanticsLabel = semanticsLabel;
+    if (readerStyle != _readerStyle) {
+      _readerStyle = readerStyle;
+      spanChanged = true;
+    }
+    if (semanticLabel != _semanticLabel) {
+      _semanticLabel = semanticLabel;
       spanChanged = true;
     }
     if (!identical(styleListenable, _styleListenable)) {
@@ -214,8 +229,8 @@ final class _RenderMotionText({
   void _syncSpan() {
     text = TextSpan(
       text: _data,
-      style: _defaultStyle.merge(_styleListenable.value),
-      semanticsLabel: _semanticsLabel,
+      style: _defaultStyle.merge(_styleListenable.value).merge(_readerStyle),
+      semanticsLabel: _semanticLabel,
     );
   }
 }

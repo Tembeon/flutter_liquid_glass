@@ -320,7 +320,7 @@ transforms:
           method: 'ios.tickCenters'
           inClass: 'GlassSliderMetrics'
 
-  - title: 'Use GlassSegmentedMetrics.ios.height'
+  - title: 'Use GlassSegmentedControlMetrics.ios.height'
     date: 2026-12-02
     element:
       uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
@@ -331,9 +331,9 @@ transforms:
         newElement:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.height'
-          inClass: 'GlassSegmentedMetrics'
+          inClass: 'GlassSegmentedControlMetrics'
 
-  - title: 'Use GlassSegmentedMetrics.ios.inset'
+  - title: 'Use GlassSegmentedControlMetrics.ios.inset'
     date: 2026-12-02
     element:
       uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
@@ -344,9 +344,9 @@ transforms:
         newElement:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.inset'
-          inClass: 'GlassSegmentedMetrics'
+          inClass: 'GlassSegmentedControlMetrics'
 
-  - title: 'Use GlassSegmentedMetrics.ios.padding'
+  - title: 'Use GlassSegmentedControlMetrics.ios.padding'
     date: 2026-12-02
     element:
       uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
@@ -357,7 +357,7 @@ transforms:
         newElement:
           uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.padding'
-          inClass: 'GlassSegmentedMetrics'
+          inClass: 'GlassSegmentedControlMetrics'
 
   - title: 'Use Projection.fast.lookahead'
     date: 2026-12-02
@@ -375,7 +375,7 @@ transforms:
   - title: 'Rename to GlassTabBarMetrics'
     date: 2026-12-02
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       enum: 'TabBarMetrics'
     changes:
       - kind: 'rename'
@@ -772,7 +772,7 @@ transforms:
   - title: "Rename to 'arrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'raw.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'PopoverShape'
     changes:
@@ -783,7 +783,7 @@ transforms:
   - title: "Rename to 'arrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'raw.dart', 'apple_liquid_glass.dart']
       getter: 'direction'
       inClass: 'PopoverShape'
     changes:
@@ -800,7 +800,7 @@ transforms:
         oldName: 'permitted'
         newName: 'permittedArrowDirections'
 
-  - title: "Rename to 'glassBuilder'"
+  - title: "Rename to 'backgroundBuilder'"
     date: 2026-12-15
     element:
       uris: ['raw.dart', 'apple_liquid_glass.dart']
@@ -809,9 +809,9 @@ transforms:
     changes:
       - kind: 'renameParameter'
         oldName: 'glass'
-        newName: 'glassBuilder'
+        newName: 'backgroundBuilder'
 
-  - title: "Rename to 'glassBuilder'"
+  - title: "Rename to 'backgroundBuilder'"
     date: 2026-12-15
     element:
       uris: ['raw.dart', 'apple_liquid_glass.dart']
@@ -819,12 +819,12 @@ transforms:
       inClass: 'RawGlassPopover'
     changes:
       - kind: 'rename'
-        newName: 'glassBuilder'
+        newName: 'backgroundBuilder'
 
   - title: "Rename to 'GlassDatePickerArrowDetails'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'GlassDatePickerArrow'
     changes:
       - kind: 'rename'
@@ -833,7 +833,7 @@ transforms:
   - title: "Rename to 'GlassDatePickerDayDetails'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'GlassDatePickerDay'
     changes:
       - kind: 'rename'
@@ -842,7 +842,7 @@ transforms:
   - title: "Rename to 'GlassDatePickerMonthYearDetails'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'GlassDatePickerMonthYear'
     changes:
       - kind: 'rename'
@@ -851,7 +851,7 @@ transforms:
   - title: "Rename to 'GlassDatePickerTitleDetails'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'GlassDatePickerTitle'
     changes:
       - kind: 'rename'
@@ -860,7 +860,7 @@ transforms:
   - title: "Rename to 'GlassDatePickerWeekdayDetails'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'GlassDatePickerWeekday'
     changes:
       - kind: 'rename'
@@ -980,7 +980,7 @@ transforms:
   - title: "Rename to RawGlassSheetDragHandleDetails"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'RawGlassSheetGrabberDetails'
     changes:
       - kind: 'rename'
@@ -1033,7 +1033,7 @@ transforms:
   - title: "Rename to 'tapDragHandle'"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'raw.dart', 'apple_liquid_glass.dart']
       method: 'tapGrabber'
       inClass: 'SheetMotion'
     changes:
@@ -1043,7 +1043,7 @@ transforms:
   - title: "Rename to 'dragHandleHitHeight'"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'raw.dart', 'apple_liquid_glass.dart']
       field: 'grabberHitHeight'
       inClass: 'SheetMotion'
     changes:
@@ -1144,7 +1144,8 @@ transforms:
   - title: "Rename to SheetStance"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'SheetPlacement'
     changes:
       - kind: 'rename'
@@ -1174,7 +1175,7 @@ transforms:
   - title: "Rename to 'stance'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'RawGlassSheetBackgroundDetails'
     changes:
@@ -1185,7 +1186,7 @@ transforms:
   - title: "Rename to 'stance'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       field: 'placement'
       inClass: 'RawGlassSheetBackgroundDetails'
     changes:
@@ -1206,7 +1207,8 @@ transforms:
   - title: "Use EdgeAttachedSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: 'edgeAttached'
       inClass: 'SheetStance'
     changes:
@@ -1219,7 +1221,8 @@ transforms:
   - title: "Use FullScreenSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: 'fullScreen'
       inClass: 'SheetStance'
     changes:
@@ -1232,7 +1235,8 @@ transforms:
   - title: "Use FloatingSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: 'at'
       inClass: 'SheetStance'
     changes:
@@ -1245,7 +1249,8 @@ transforms:
   - title: "Use FormSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: 'form'
       inClass: 'SheetStance'
     changes:
@@ -1338,7 +1343,8 @@ transforms:
   - title: "Rename to 'thumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       field: 'knobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1348,7 +1354,8 @@ transforms:
   - title: "Rename to 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       field: 'liftedKnobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1358,7 +1365,8 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1372,7 +1380,8 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       method: 'copyWith'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1396,7 +1405,7 @@ transforms:
   - title: "Rename to 'switchThumb'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'surfaces.dart', 'apple_liquid_glass.dart']
       constructor: 'knob'
       inClass: 'GlassLens'
     changes:
@@ -1406,7 +1415,7 @@ transforms:
   - title: "Rename to 'sliderThumb'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'surfaces.dart', 'apple_liquid_glass.dart']
       constructor: 'thumb'
       inClass: 'GlassLens'
     changes:
@@ -1715,11 +1724,54 @@ transforms:
   - title: "Rename to 'GlassScrollIndicatorShade'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       enum: 'GlassScrollIndicatorStyle'
     changes:
       - kind: 'rename'
         newName: 'GlassScrollIndicatorShade'
+
+  - title: "Replace with 'GlassScrollIndicatorShade.automatic'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'automatic'
+      inClass: 'GlassScrollIndicatorStyle'
+      static: true
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          constant: 'automatic'
+          inEnum: 'GlassScrollIndicatorShade'
+
+  - title: "Replace with 'GlassScrollIndicatorShade.dark'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'dark'
+      inClass: 'GlassScrollIndicatorStyle'
+      static: true
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          constant: 'dark'
+          inEnum: 'GlassScrollIndicatorShade'
+
+  - title: "Replace with 'GlassScrollIndicatorShade.light'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'light'
+      inClass: 'GlassScrollIndicatorStyle'
+      static: true
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          constant: 'light'
+          inEnum: 'GlassScrollIndicatorShade'
 
   - title: "Rename to 'colorForShade'"
     date: 2026-12-15
@@ -1730,58 +1782,6 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'colorForShade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      constructor: ''
-      inClass: 'GlassScrollIndicator'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'style'
-        newName: 'shade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      field: 'style'
-      inClass: 'GlassScrollIndicator'
-    changes:
-      - kind: 'rename'
-        newName: 'shade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      constructor: ''
-      inClass: 'RenderGlassScrollIndicator'
-    changes:
-      - kind: 'renameParameter'
-        oldName: 'style'
-        newName: 'shade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      getter: 'style'
-      inClass: 'RenderGlassScrollIndicator'
-    changes:
-      - kind: 'rename'
-        newName: 'shade'
-
-  - title: "Rename to 'shade'"
-    date: 2026-12-15
-    element:
-      uris: ['widgets.dart', 'apple_liquid_glass.dart']
-      setter: 'style'
-      inClass: 'RenderGlassScrollIndicator'
-    changes:
-      - kind: 'rename'
-        newName: 'shade'
 
   - title: "Rename to 'GlassPartnerMotionStyle'"
     date: 2026-12-15
@@ -1808,7 +1808,7 @@ transforms:
   - title: "Rename to 'maybeCapsuleOf'"
     date: 2026-12-15
     element:
-      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       method: 'capsuleOf'
       inClass: 'GlassSheet'
     changes:
@@ -1893,7 +1893,8 @@ transforms:
   - title: "Rename to 'GlassPopoverArrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       enum: 'PopoverArrowDirection'
     changes:
       - kind: 'rename'
@@ -1902,7 +1903,8 @@ transforms:
   - title: "Rename to 'GlassMenuMetrics'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'MenuMetrics'
     changes:
       - kind: 'rename'
@@ -1920,3 +1922,1187 @@ transforms:
           uris: ['surfaces.dart', 'apple_liquid_glass.dart']
           constructor: 'opaque'
           inClass: 'GlassMaterialScope'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'order'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'order'
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'rename'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassContextMenu'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'order'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'order'
+      inClass: 'GlassContextMenu'
+    changes:
+      - kind: 'rename'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassPopUpButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'order'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'menuOrder'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'order'
+      inClass: 'GlassPopUpButton'
+    changes:
+      - kind: 'rename'
+        newName: 'menuOrder'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassBarButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'prominent'
+      inClass: 'GlassBarButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassBarButton'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassBarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'prominent'
+      inClass: 'GlassBarItem'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimum'
+        newName: 'min'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'fraction'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimum'
+        newName: 'min'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimum'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'rename'
+        newName: 'min'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maximum'
+        newName: 'max'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'fraction'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maximum'
+        newName: 'max'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'maximum'
+      inClass: 'GlassWidthRange'
+    changes:
+      - kind: 'rename'
+        newName: 'max'
+
+  - title: "Rename to 'minSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumSecondaryWidth'
+        newName: 'minSecondaryWidth'
+
+  - title: "Rename to 'minSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimumSecondaryWidth'
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'rename'
+        newName: 'minSecondaryWidth'
+
+  - title: "Rename to 'defaultMinSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'defaultMinimumSecondaryWidth'
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'rename'
+        newName: 'defaultMinSecondaryWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'sidebar'
+      inClass: 'GlassTabLayout'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumContentWidth'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimumContentWidth'
+      inClass: 'GlassTabLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'automatic'
+      inClass: 'GlassTabLayoutPolicy'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumContentWidth'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'minContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'desktop'
+      inClass: 'GlassTabLayoutPolicy'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumContentWidth'
+        newName: 'minContentWidth'
+
+  - title: "Rename to 'defaultMinContentWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'defaultMinimumContentWidth'
+      inClass: 'GlassTabLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'defaultMinContentWidth'
+
+  - title: "Rename to 'minWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabSidebar'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumWidth'
+        newName: 'minWidth'
+
+  - title: "Rename to 'minWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'minimumWidth'
+      inClass: 'GlassTabSidebar'
+    changes:
+      - kind: 'rename'
+        newName: 'minWidth'
+
+  - title: "Rename to 'minSecondaryWidth'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'automatic'
+      inClass: 'GlassSplitViewMode'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimumSecondaryWidth'
+        newName: 'minSecondaryWidth'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassToastMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassToastMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'radius'
+      inClass: 'GlassToastMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTooltipMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassTooltipMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'radius'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'cornerRadius'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'radius'
+      inClass: 'GlassTooltipMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'cornerRadius'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'builder'
+      inClass: 'GlassPickerColumn'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'count'
+        newName: 'itemCount'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'count'
+      inClass: 'GlassPickerColumn'
+    changes:
+      - kind: 'rename'
+        newName: 'itemCount'
+
+  - title: "Rename to 'animated'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'animatesValue'
+        newName: 'animated'
+
+  - title: "Rename to 'animated'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'animatesValue'
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'rename'
+        newName: 'animated'
+
+  - title: "Rename to 'scalesOnTouch'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'scalesOnPress'
+        newName: 'scalesOnTouch'
+
+  - title: "Rename to 'scalesOnTouch'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'scalesOnPress'
+      inClass: 'GlassMenuAnchor'
+    changes:
+      - kind: 'rename'
+        newName: 'scalesOnTouch'
+
+  - title: "Rename to 'GlassPopoverBackgroundBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      typedef: 'GlassPopoverGlassBuilder'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassPopoverBackgroundBuilder'
+
+  - title: "Rename to 'backgroundBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassPopover'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'glassBuilder'
+        newName: 'backgroundBuilder'
+
+  - title: "Rename to 'backgroundBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'glassBuilder'
+      inClass: 'RawGlassPopover'
+    changes:
+      - kind: 'rename'
+        newName: 'backgroundBuilder'
+
+  - title: "Rename to 'backgroundColor'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'searchField'
+      inClass: 'GlassClearButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fill'
+        newName: 'backgroundColor'
+
+  - title: "Rename to 'foregroundColor'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'searchField'
+      inClass: 'GlassClearButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'cross'
+        newName: 'foregroundColor'
+
+  - title: 'Use LiquidShape.capsule'
+    date: 2026-12-24
+    element:
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      field: 'capsule'
+      inClass: 'LiquidRoundedSuperellipse'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
+          field: 'capsule'
+          inClass: 'LiquidShape'
+
+  - title: 'Use GlassAlertCancel'
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'cancel'
+      inClass: 'GlassAlertAction'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'GlassAlertCancel'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'live'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'interactive'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'live'
+      inClass: 'GlassIsland'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassIsland'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'liquid.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'liquid.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'liquid.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassSurfaceDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassHighlight'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassHighlight'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      setter: 'states'
+      inClass: 'GlassHighlight'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassHighlightPaint'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassHighlightPaint'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSwipeActionDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassSwipeActionDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'onComplete'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/animation.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      function: 'withAnimation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'completion'
+        newName: 'onComplete'
+
+  - title: "Rename to 'onComplete'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/animation.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      function: 'withSpring'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'completion'
+        newName: 'onComplete'
+
+  - title: "Rename to 'ios'"
+    date: 2026-12-24
+    element:
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      field: 'standard'
+      inClass: 'GlassMenuMetrics'
+      static: true
+    changes:
+      - kind: 'rename'
+        newName: 'ios'
+
+  - title: "Rename to 'GlassSegmentedControlStyle'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSegmentedStyle'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSegmentedControlStyle'
+
+  - title: "Rename to 'GlassSegmentedControlMetrics'"
+    date: 2026-12-24
+    element:
+      uris:
+        ['foundation.dart', 'motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSegmentedMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSegmentedControlMetrics'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'count'
+        newName: 'itemCount'
+
+  - title: "Rename to 'itemCount'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      getter: 'count'
+      inClass: 'RawGlassWheel'
+    changes:
+      - kind: 'rename'
+        newName: 'itemCount'
+
+  - title: "Rename to 'openRoute'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onOpen'
+        newName: 'openRoute'
+
+  - title: "Rename to 'openRoute'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'onOpen'
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'rename'
+        newName: 'openRoute'
+
+  - title: "Rename to 'isPreview'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'preview'
+        newName: 'isPreview'
+
+  - title: "Rename to 'isPreview'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'preview'
+      inClass: 'GlassZoomSource'
+    changes:
+      - kind: 'rename'
+        newName: 'isPreview'
+
+  - title: "Rename to 'value'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSegmentedControl'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'groupValue'
+        newName: 'value'
+
+  - title: "Rename to 'value'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'groupValue'
+      inClass: 'GlassSegmentedControl'
+    changes:
+      - kind: 'rename'
+        newName: 'value'
+
+  - title: "Rename to 'onSpringLoad'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'opens'
+        newName: 'onSpringLoad'
+
+  - title: "Rename to 'onSpringLoad'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'opens'
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'rename'
+        newName: 'onSpringLoad'
+
+  - title: "Rename to 'previewBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDragSource'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'preview'
+        newName: 'previewBuilder'
+
+  - title: "Rename to 'previewBuilder'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'preview'
+      inClass: 'MotionDragSource'
+    changes:
+      - kind: 'rename'
+        newName: 'previewBuilder'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassListRow'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'multiselect'
+      inClass: 'GlassListRowMark'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassListRowMark'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isToday'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'today'
+        newName: 'isToday'
+
+  - title: "Rename to 'isToday'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'raw.dart', 'apple_liquid_glass.dart']
+      field: 'today'
+      inClass: 'GlassDatePickerDayDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'isToday'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'selected'
+      inClass: 'GlassTabSidebarRowDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'selected'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isSelected'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'selected'
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'rename'
+        newName: 'isSelected'
+
+  - title: "Rename to 'isHighlighted'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'highlighted'
+        newName: 'isHighlighted'
+
+  - title: "Rename to 'isHighlighted'"
+    date: 2026-12-24
+    element:
+      uris: ['raw.dart']
+      field: 'highlighted'
+      inClass: 'RawGlassListRow'
+    changes:
+      - kind: 'rename'
+        newName: 'isHighlighted'
+
+  - title: "Use 'direction'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/animation.dart', 'motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'WiggleSymbolEffect'
+    oneOf:
+      - if: "horizontal == 'false'"
+        changes:
+          - kind: 'addParameter'
+            index: 0
+            name: 'direction'
+            style: optional_named
+            argumentValue:
+              expression: '{% direction %}.vertical'
+              requiredIf: "horizontal == 'false'"
+              variables:
+                direction:
+                  kind: 'import'
+                  uris: ['motion.dart', 'apple_liquid_glass.dart']
+                  name: 'WiggleDirection'
+          - kind: 'removeParameter'
+            name: 'horizontal'
+      - if: "horizontal == 'true'"
+        changes:
+          - kind: 'removeParameter'
+            name: 'horizontal'
+    variables:
+      horizontal:
+        kind: 'fragment'
+        value: 'arguments[horizontal]'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      constructor: ''
+      inClass: 'Presentation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'semanticsLabel'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      field: 'semanticsLabel'
+      inClass: 'Presentation'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'onDismissAttempt'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      constructor: ''
+      inClass: 'Presentation'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onVeto'
+        newName: 'onDismissAttempt'
+
+  - title: "Rename to 'onDismissAttempt'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/presentation.dart', 'motion.dart']
+      field: 'onVeto'
+      inClass: 'Presentation'
+    changes:
+      - kind: 'rename'
+        newName: 'onDismissAttempt'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionText'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'semanticsLabel'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'semanticsLabel'
+      inClass: 'MotionText'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionNumericText'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'semanticsLabel'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-24
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'semanticsLabel'
+      inClass: 'MotionNumericText'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      constructor: ''
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'minimum'
+        newName: 'min'
+
+  - title: "Rename to 'min'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      field: 'minimum'
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'rename'
+        newName: 'min'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      constructor: ''
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'maximum'
+        newName: 'max'
+
+  - title: "Rename to 'max'"
+    date: 2026-12-24
+    element:
+      uris: ['motion_laws.dart']
+      field: 'maximum'
+      inClass: 'GlassDimensionRange'
+    changes:
+      - kind: 'rename'
+        newName: 'max'
+
+  - title: "Rename to 'of'"
+    date: 2026-12-25
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart']
+      method: 'lookOf'
+      inClass: 'MotionDragScope'
+    changes:
+      - kind: 'rename'
+        newName: 'of'

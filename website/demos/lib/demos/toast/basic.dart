@@ -17,14 +17,11 @@ class _PhotoViewerState() extends State<PhotoViewer> {
     setState(() => _photos.remove(photo));
     showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         icon: const Icon(CupertinoIcons.trash),
         title: const Text('Photo deleted'),
-        action: GlassButton.plain(
-          onPressed: () {
-            toast.dismiss();
-            setState(() => _photos.insert(0, photo));
-          },
+        action: GlassToastAction(
+          onPressed: () => setState(() => _photos.insert(0, photo)),
           child: const Text('Undo'),
         ),
       ),

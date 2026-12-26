@@ -6,9 +6,11 @@ example/test/
 example/tool/
 example/test_driver/
 example/macos/DerivedData/
-test/src/failures/
-test/src/goldens/
 test_fixes/
+
+# The tests run in the repository alone: they need its tool/ packages.
+/test/
+/dart_test.yaml
 **/.snaptest/
 
 # Repository-only media that the package README does not use. The generated

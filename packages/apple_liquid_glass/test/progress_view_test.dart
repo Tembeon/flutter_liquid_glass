@@ -157,6 +157,44 @@ void main() {
     expect(_bar, _fill(_width * 0.4));
   });
 
+  testWidgets('a rebuild with the same value lets a change go on, animated or '
+      'not; the same value anew without animation is there', (tester) async {
+    await tester.pumpWidget(_app(const GlassProgressView(value: 0.2)));
+    await tester.pumpWidget(_app(const GlassProgressView(value: 0.8)));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_bar, _fill(90));
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 0.8, animated: false)),
+    );
+    expect(_bar, _fill(90));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(_bar, _fill(120));
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 0.4, animated: false)),
+    );
+    expect(_bar, _fill(120));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(MotionClock.instance.isSettled, isTrue);
+  });
+
+  testWidgets('a timer that gives way to a value goes there from where it '
+      'stands, in the time of that change', (tester) async {
+    final now = DateTime.now();
+    await tester.pumpWidget(
+      _app(
+        GlassProgressView.timer(
+          start: now.subtract(const Duration(seconds: 60)),
+          end: now.add(const Duration(seconds: 60)),
+          countsDown: false,
+        ),
+      ),
+    );
+    await tester.pumpWidget(_app(const GlassProgressView(value: 1)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(_bar, _fill(300));
+    expect(MotionClock.instance.isSettled, isTrue);
+  });
+
   testWidgets('screen readers read the label and the percentage', (
     tester,
   ) async {
@@ -171,6 +209,19 @@ void main() {
       findsOne,
     );
     semantics.dispose();
+  });
+
+  testWidgets('a value whose total alone changes goes to its new share', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 30, total: 120)),
+    );
+    await tester.pumpWidget(
+      _app(const GlassProgressView(value: 30, total: 60)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(_bar, _fill(150));
   });
 
   testWidgets('a value of a total fills that share of the bar', (
@@ -192,10 +243,14 @@ void main() {
         width = (arguments[0] as RRect).width;
         return true;
       });
+    // The wall clock's time until the first build counts too: a view built
+    // before takes the compiling out of it.
+    await tester.pumpWidget(_app(const GlassProgressView(value: 0.5)));
     final now = DateTime.now();
     await tester.pumpWidget(
       _app(
         GlassProgressView.timer(
+          key: UniqueKey(),
           start: now.subtract(const Duration(seconds: 1)),
           end: now.add(const Duration(seconds: 1)),
         ),
@@ -365,12 +420,14 @@ void main() {
         ),
       ),
     );
-    await tester.pumpWidget(timer(10));
-    clock.advanceTo(5);
+    // Long enough that the wall clock's time until the first build, which
+    // counts too, moves the fill by nothing on a busy host.
+    await tester.pumpWidget(timer(1000));
+    clock.advanceTo(500);
     await tester.pump();
     expect(_bar, fill());
     expect(width, moreOrLessEquals(150, epsilon: 1));
-    await tester.pumpWidget(timer(20));
+    await tester.pumpWidget(timer(2000));
     expect(_bar, fill());
     expect(width, moreOrLessEquals(75, epsilon: 1));
   });

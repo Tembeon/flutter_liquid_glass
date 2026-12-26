@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -27,7 +28,7 @@ class _JourneyState() extends State<Journey> {
     semanticLabel: 'Way to travel',
     itemLabels: const ['Car', 'Bus', 'Train', 'Plane'],
     layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 66, inset: 5, padding: 10),
+      metrics: GlassSegmentedControlMetrics(height: 66, inset: 5, padding: 10),
     ),
     itemBuilder: (context, item) => _Way(
       icon: _ways[item.index].$1,

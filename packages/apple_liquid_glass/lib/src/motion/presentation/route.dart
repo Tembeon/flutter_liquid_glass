@@ -1,5 +1,11 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show MotionClockInternal;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
@@ -11,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Presented;
+export 'package:apple_liquid_glass/motion/widgets.dart' show keepTouch;
 
 /// Lifecycle, dismissal gating, focus restoration, and predictive-back
 /// behavior shared by [PresentationRoute] and [PresentationPageRoute].
@@ -38,6 +45,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   DismissTrigger _trigger = DismissTrigger.programmatic;
   _Exit _exit = _Exit.none;
   CapturedThemes? _themes;
+  // Where the route was shown from, kept in debug mode for a hot reload.
+  BuildContext? _from;
+  late final GlobalKey? _content = kDebugMode ? GlobalKey() : null;
   ({MotionClock clock, MotionTraits traits})? _presenter;
   MotionClock? _clock;
 
@@ -61,24 +71,19 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   // The dismissal is marked before [leave] runs, so an override reads it.
   bool _leave(DismissTrigger trigger, T? result) {
     _session.markDismissing(result);
-    if (_backing) _yieldBack();
-    return leave(trigger);
-  }
-
-  // A leave during a back gesture takes the motion from it, as the
-  // gesture's commit does: its later moves would overwrite the leave's
-  // course, and its cancel would come after the end.
-  void _yieldBack() {
-    _backing = false;
-    final motion = _session.motion;
-    if (motion is PredictiveBack) {
-      motion.backEnded(
-        motion.clock.now,
-        commits: true,
-        velocity: _backVelocity,
-      );
+    switch (_gesture) {
+      // The leave takes the motion from the back gesture, as its commit does:
+      // later moves would overwrite the leave's course.
+      case final _BackGesture back when back.phase == _GesturePhase.held:
+        back.end(commits: true);
+        _endGesture();
+      case _Gesture(phase: _GesturePhase.returns):
+        _endGesture();
+      // The one that dismisses, or whose finger is still on the content, ends
+      // after the leave, as what holds it says.
+      case _Gesture() || null:
     }
-    endInteraction();
+    return leave(trigger);
   }
 
   /// The clock the route's motion runs on, which a motion the route makes
@@ -89,9 +94,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   MotionClock get clock =>
       _clock ??= _presenter?.clock ?? MotionClockScope.of(navigator!.context);
 
+  late final WidgetsBindingObserver _back = _BackObserver(this);
+
   bool _allows(DismissTrigger trigger) => presentation.dismiss.allows(trigger);
 
-  T? _resultFor(T? result) => _session.resultOf(result) as T?;
+  T? _resultFor(T? result) => _session.resultOf(result ?? currentResult) as T?;
 
   /// Called when the route is presented, by a push or without one, before
   /// its content builds: the [presentation]'s motion is made and opened at
@@ -104,6 +111,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void didPresent() {
     final navigator = this.navigator;
     if (navigator == null || _session.motion != null) return;
+    WidgetsBinding.instance.addObserver(_back);
     final place = PresentationEnvironment.of(navigator.context);
     final clock = this.clock;
     _session.commit(
@@ -120,95 +128,187 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// disposed before that, with the result the route completed with.
   @protected
   @mustCallSuper
-  void didFinish(T? result) => presentation.dismissed(result);
+  void didFinish(T? result) {
+    final presentation = this.presentation;
+    void tell() => presentation.dismissed(result);
+    // What hears of the end may push the next route, which the navigator takes
+    // once it is done with this pop.
+    _popping ? scheduleMicrotask(tell) : tell();
+  }
 
   /// Whether the route was dismissed and its content closes.
   bool get isDismissing => _session.isDismissing;
 
-  bool _interacting = false;
+  // The gesture that moves the presentation toward its dismissal, from its
+  // start until the presentation is gone or back at rest: the one place that
+  // knows whether what is below shows for it. Null while there is none.
+  _Gesture? _gesture;
 
-  /// Shows the routes below while a gesture of the content moves it toward
-  /// its dismissal, as an interactive pop does: they stay built and painted
-  /// until [endInteraction], and the navigator knows a user gesture runs.
+  // The content while it is built, which hears whether it is in sight.
+  _ContentRootState? _shown;
+
+  // Where the content was built last, below the framework's own widgets.
+  BuildContext? _built;
+
+  // What a finger may catch now: the content that another one let go of. The
+  // framework takes every touch from the pages of a navigator while a user
+  // gesture runs on it, and the gesture runs until the content is back.
+  RenderBox? _caught() {
+    if (_gesture case _Gesture(phase: _GesturePhase.returns)) {
+      final box = (_built?.mounted ?? false)
+          ? _built!.findRenderObject()
+          : null;
+      if (box is RenderBox && box.attached) return box;
+    }
+    return null;
+  }
+
+  /// Whether the content is on the screen and moves: not under a page that
+  /// covers it, nor in a tab that was left, where its motion stands still.
+  bool get isInSight => _shown?.inSight ?? false;
+
+  /// A gesture of the content takes it toward its dismissal: the routes below
+  /// stay built and painted, and the navigator knows that a user gesture runs,
+  /// until the gesture is over.
+  ///
+  /// The content says when its finger takes it and, with [endInteraction], when
+  /// the finger lets go. The rest is the route's: whatever became of the
+  /// presentation by then, the gesture ends with it, and until it does a finger
+  /// may catch the content on its way back, which calls this again.
   @mustCallSuper
   void beginInteraction() {
-    if (!isActive || isDismissing || _interacting) return;
-    _interacting = true;
-    navigator?.didStartUserGesture();
-    _projection.update(AnimationStatus.forward);
+    if (!isActive || isDismissing) return;
+    switch (_gesture) {
+      case null:
+        _beginGesture(_Gesture());
+      // The content is caught on its way back.
+      case _Gesture(phase: _GesturePhase.returns):
+        _setGesture(_Gesture());
+      case _Gesture():
+    }
   }
 
-  /// Ends what [beginInteraction] began; a route the gesture did not dismiss
-  /// rests again.
+  /// The finger of [beginInteraction] let go of the content.
   ///
-  /// Call it once the content has come back, or after the dismissal the gesture
-  /// made.
+  /// Call it after the dismissal the gesture made, if it made one, and once the
+  /// motion heads back if it did not: what is below shows until the
+  /// presentation is back, its presence turned to [PresenceStatus.shown] or its
+  /// motion at rest there. Where it is dismissed, at rest already, out of sight
+  /// ([isInSight]) or gone, the gesture is over at once, and so it is as soon
+  /// as one of these comes.
   ///
   /// The focus ends where it would without the gesture: in the content,
-  /// at what had it, when the gesture gave up, and in the route the
-  /// dismissal revealed, at what had it there, as after a pop.
+  /// at what had it, when the gesture gave up, in the route the dismissal
+  /// revealed, at what had it there, as after a pop, and in a route pushed
+  /// over the gesture, as after a push.
   @mustCallSuper
   void endInteraction() {
-    if (!_interacting) return;
-    _interacting = false;
-    navigator?.didStopUserGesture();
-    // The status, not isDismissing: once a popped route's close has ended the
-    // navigator holds it dismissed, and the gesture's end leaves it alone.
-    if (_projection.status == AnimationStatus.reverse) {
-      if (_previous case final ModalRoute<Object?> revealed) {
-        _focusRoute(revealed);
-      }
-      return;
+    // Android's own gesture ends itself, whatever the content does meanwhile.
+    if (_gesture case final gesture? when gesture is! _BackGesture) {
+      _letGo(gesture);
     }
-    _projection.update(AnimationStatus.completed);
-    _focusRoute(this);
   }
 
-  // The route goes while a gesture still moves it, so nothing of it is left
-  // to end the gesture: a page removed by a deep link under a back swipe.
-  void _abandonInteraction() {
-    _interacting = false;
-    final navigator = this.navigator;
-    final revealed = _previous;
-    // After the frame: the tree may be locked while the route goes, and the
-    // gesture's end rebuilds every route of the navigator.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (navigator == null || !navigator.mounted) return;
-      navigator.didStopUserGesture();
-      if (revealed is ModalRoute<Object?>) _focusRoute(revealed);
+  /// Called as a gesture of the content ([beginInteraction]) or Android's
+  /// predictive back takes the presentation toward its dismissal, and not again
+  /// where one catches it on its way back: [didEndInteraction] follows once.
+  @protected
+  @mustCallSuper
+  void didBeginInteraction() {}
+
+  /// Called once the gesture [didBeginInteraction] told of is over, which
+  /// [endInteraction] says when it is.
+  @protected
+  @mustCallSuper
+  void didEndInteraction() {}
+
+  void _setGesture(_Gesture? gesture) {
+    _gesture?.dispose();
+    _gesture = gesture;
+  }
+
+  void _beginGesture(_Gesture gesture) {
+    _setGesture(gesture);
+    _restFocus();
+    navigator?.didStartUserGesture();
+    _projection.update(AnimationStatus.forward);
+    didBeginInteraction();
+  }
+
+  // While a gesture runs no route may hold the focus, and each lets go of it as
+  // it builds, to the one that had it before: a covered one that builds later,
+  // or not at all, would be left with the keys, a field of it with what is
+  // typed. The navigator holds them until the gesture is over.
+  void _restFocus() {
+    final (navigator, content) = (this.navigator, subtreeContext);
+    if (navigator == null || content == null) return;
+    if (!FocusScope.of(content, createDependency: false).hasFocus) return;
+    navigator.focusNode.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
+  }
+
+  void _letGo(_Gesture gesture) {
+    gesture.phase = _GesturePhase.returns;
+    final motion = _session.motion;
+    if (!isActive || isDismissing || !isInSight || motion == null) {
+      return _endGesture();
+    }
+    // A motion that keeps what a finger does to it apart from its presence is
+    // back once it rests; one whose presence knows the finger says so itself
+    // ([_didOpen]).
+    final rests = motion.select(
+      (m) => m.isSettled && m.presence == PresenceStatus.shown,
+    );
+    if (rests.value) return _endGesture();
+    gesture.follow(rests, () {
+      if (rests.value) _endGesture();
     });
   }
 
-  Route<Object?>? _previous;
-
-  @override
-  void didChangePrevious(Route<Object?>? previousRoute) {
-    _previous = previousRoute;
-    super.didChangePrevious(previousRoute);
+  void _endGesture() {
+    _setGesture(null);
+    didEndInteraction();
+    final navigator = this.navigator;
+    // The gesture's end rebuilds every route of the navigator, and it may come
+    // as the tree is locked: from content that goes under the finger, or from
+    // the route itself, removed by a deep link under a back swipe.
+    tellApp(() {
+      if (navigator == null || !navigator.mounted) return;
+      navigator.didStopUserGesture();
+      // The status, not isDismissing: once a popped route's close has ended the
+      // navigator holds it dismissed, and the gesture's end leaves it alone.
+      if (this.navigator != null &&
+          _gesture == null &&
+          _projection.status != AnimationStatus.reverse) {
+        _projection.update(AnimationStatus.completed);
+      }
+      focusTop(navigator);
+    });
   }
 
-  // While a user gesture runs, the navigator makes every route's scope
-  // unfocusable and skips the focus a route takes when it becomes current;
-  // the scope turns focusable again only when the route rebuilds. This
-  // does now what the route would have done without the gesture.
-  static void _focusRoute(ModalRoute<Object?> route) {
-    final navigator = route.navigator;
-    final context = route.subtreeContext;
-    if (navigator == null ||
-        context == null ||
-        !route.isCurrent ||
-        !route.requestFocus) {
-      return;
-    }
-    final scope = FocusScope.of(context, createDependency: false);
-    scope.canRequestFocus = true;
-    navigator.focusNode.enclosingScope?.setFirstFocus(scope);
+  // Out of sight nothing shows of the way back, and nothing is left to show
+  // below: the navigator's gesture would only keep the touches from the page
+  // that came over.
+  void _sightChanged() {
+    final gesture = _gesture;
+    if (gesture == null || isInSight) return;
+    final held = gesture.phase == _GesturePhase.held;
+    if (held && gesture is _BackGesture) gesture.end(commits: false);
+    if (!held || gesture is _BackGesture) _endGesture();
   }
 
   void _didOpen() {
     if (!isActive) return;
-    _projection.update(AnimationStatus.completed);
     _completeSettle();
+    switch (_gesture) {
+      case null:
+        _projection.update(AnimationStatus.completed);
+      case _Gesture(phase: _GesturePhase.returns):
+        _endGesture();
+      // Under the finger the content may stand in its place: what is below
+      // still shows.
+      case _Gesture():
+    }
   }
 
   void _didLeave() {
@@ -230,29 +330,40 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// [presentation]'s [Presentation.dismiss] lets it, no `PopScope` of the
   /// content vetoes it and no local history entry takes it first.
   ///
-  /// A programmatic one always goes while the route is presented.
+  /// A programmatic one always goes while the route is presented. A finger
+  /// ([DismissTrigger.interaction]) dismisses only what is in sight
+  /// ([isInSight]), and a page only from the top of its navigator, as Back
+  /// does: a page may have come over it since the finger came down, and the
+  /// owner of a page list hears of no pop from the middle of it.
   bool canDismiss(DismissTrigger trigger) =>
       isActive &&
       !isDismissing &&
+      _reaches(trigger) &&
       (trigger == DismissTrigger.programmatic ||
           (_allows(trigger) &&
               !willHandlePopInternally &&
               super.popDisposition == RoutePopDisposition.pop));
+
+  bool _reaches(DismissTrigger trigger) =>
+      trigger != DismissTrigger.interaction ||
+      isInSight && (isCurrent || this is! PageRoute<T>);
 
   /// Dismisses the presentation for [trigger] with [result].
   ///
   /// A [DismissTrigger.programmatic] dismissal pops at once; any other
   /// goes through the [presentation]'s [Presentation.dismiss] and the
   /// content's `PopScope`s first, and a refusal by either calls its
-  /// [Presentation.onVeto].
+  /// [Presentation.onDismissAttempt]. An [DismissTrigger.interaction] one that
+  /// no longer reaches the presentation ([canDismiss]) does nothing.
   void dismiss(DismissTrigger trigger, [T? result]) {
     final nav = navigator;
     if (nav == null || !isActive || isDismissing) return;
+    if (!_reaches(trigger)) return;
     if (trigger != DismissTrigger.programmatic) {
       if (!_session.admits(trigger)) return;
       if (super.popDisposition != RoutePopDisposition.pop) {
         super.onPopInvokedWithResult(false, result);
-        presentation.onVeto?.call(trigger);
+        tellApp(() => presentation.onDismissAttempt?.call(trigger));
         return;
       }
     }
@@ -271,13 +382,6 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
       _finish();
     }
   }
-
-  // The back gesture under way, and its last sample for its velocity.
-  bool _backing = false;
-  double _backTime = 0;
-  double _backProgress = 0;
-  double _backVelocity = 0;
-  VoidCallback? _cancelReturn;
 
   /// Whether Android's predictive back gesture may start on this route: its
   /// motion is [PredictiveBack], it rests open as the navigator's top route
@@ -302,32 +406,23 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @override
   void handleStartBackGesture({double progress = 0}) {
     final motion = _session.motion;
-    if (motion is! PredictiveBack || _backing) return;
-    _cancelReturn?.call();
-    _cancelReturn = null;
-    _backing = true;
-    beginInteraction();
-    final t = motion.clock.now;
-    _backTime = t;
-    _backProgress = 1 - progress;
-    _backVelocity = 0;
-    motion.backStarted(t);
-    motion.backMoved(t, _backProgress);
+    if (motion is! PredictiveBack || _gesture is _BackGesture) return;
+    if (!isActive || isDismissing) return;
+    final back = _BackGesture(motion);
+    _gesture == null ? _beginGesture(back) : _setGesture(back);
+    motion.clock.inputNow(() {
+      motion.backStarted(motion.clock.now);
+      back.moved(1 - progress);
+    });
   }
 
   /// Moves the presentation with the gesture.
   @override
   void handleUpdateBackGestureProgress({required double progress}) {
-    final motion = _session.motion;
-    if (!_backing || motion is! PredictiveBack) return;
-    final t = motion.clock.now;
-    final p = 1 - progress;
-    if (t > _backTime) {
-      _backVelocity = (p - _backProgress) / (t - _backTime);
-      _backTime = t;
+    if (_gesture case final _BackGesture back
+        when back.phase == _GesturePhase.held) {
+      back.motion.clock.inputNow(() => back.moved(1 - progress));
     }
-    _backProgress = p;
-    motion.backMoved(t, p);
   }
 
   /// Dismisses the presentation for [DismissTrigger.back], its motion
@@ -340,48 +435,55 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void handleCancelBackGesture() => _endBack(commits: false);
 
   void _endBack({required bool commits}) {
-    final motion = _session.motion;
-    if (!_backing || motion is! PredictiveBack) return;
-    _backing = false;
-    final t = motion.clock.now;
+    final back = _gesture;
+    if (back is! _BackGesture || back.phase != _GesturePhase.held) return;
     final goes = commits && isCurrent && canDismiss(DismissTrigger.back);
-    motion.backEnded(
-      t,
-      commits: goes,
-      velocity: _backVelocity,
-    );
-    if (goes) {
+    back.motion.clock.inputNow(() {
+      back.end(commits: goes);
+      if (!goes) return;
+      back.phase = _GesturePhase.dismisses;
       dismiss(DismissTrigger.back);
-      endInteraction();
-    } else {
-      _awaitReturn(motion, t);
-    }
-  }
-
-  // What is below stays shown until the presentation is back at rest.
-  void _awaitReturn(Presented motion, double t) {
-    final restAt = motion.restTime();
-    if (!isActive || isDismissing || (restAt != null && restAt <= t)) {
-      endInteraction();
-      return;
-    }
-    final clock = motion.clock;
-    _cancelReturn = clock.schedule(
-      restAt ?? t + (clock.framePeriod ?? 1 / clock.frameRate),
-      (time) {
-        _cancelReturn = null;
-        _awaitReturn(motion, time);
-      },
-    );
+    });
+    if (identical(_gesture, back)) _letGo(back);
   }
 
   void _presentFrom(BuildContext from, NavigatorState to) {
     _themes = InheritedTheme.capture(from: from, to: to.context);
+    if (kDebugMode) _from = from;
     _presenter = (
       clock: MotionClockScope.of(from),
       traits: MotionTraitsOverride.of(from),
     );
     _session.followScrollable(Scrollable.maybeOf(from)?.position);
+  }
+
+  // The captured themes are values of the frame the route was shown in, which a
+  // hot reload changes in the page: this brings them to what is up.
+  void _reassembled([int? below]) {
+    // After the frame: a reload rebuilds the page in no order with this route,
+    // and nothing outside development runs this.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final navigator = this.navigator;
+      final from = _from;
+      if (navigator == null || from == null || !from.mounted) return;
+      _themes = InheritedTheme.capture(from: from, to: navigator.context);
+      changedExternalState();
+      // What this was shown over has its own a frame later for each below it.
+      final left = below ?? _presentedBelow;
+      if (left > 0) _reassembled(left - 1);
+    }, debugLabel: 'PresentationRoute.reassembled');
+  }
+
+  // How many presentations this one was shown over, each from the content of
+  // the one before.
+  int get _presentedBelow {
+    var count = 0;
+    for (var from = _from; from != null && from.mounted; count++) {
+      final below = from.findAncestorStateOfType<_ContentRootState>();
+      if (below == null) break;
+      from = below.widget.route._from;
+    }
+    return count;
   }
 
   /// How focus traversal behaves at the content's edges: as given, or a
@@ -391,6 +493,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   TraversalEdgeBehavior? get traversalEdgeBehavior =>
       super.traversalEdgeBehavior ??
       (this is PopupRoute<T> ? _session.edgesOr(null) : null);
+
+  /// Whether the route takes the focus as it comes: as given, but never where
+  /// the [presentation] leaves the focus ([Presentation.takesFocus]).
+  @override
+  bool get requestFocus => super.requestFocus && presentation.takesFocus;
 
   @override
   @nonVirtual
@@ -420,6 +527,17 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @override
   @nonVirtual
   bool get finishedWhenPopped => false;
+
+  // Flutter's asserts that the route has built, which the one that Back meets
+  // in the frame of its push has not: no callback can be in it yet.
+  @Deprecated('Use popDisposition instead, as Flutter says of its own.')
+  @override
+  Future<RoutePopDisposition> willPop() async {
+    if (subtreeContext == null) {
+      return isFirst ? RoutePopDisposition.bubble : RoutePopDisposition.pop;
+    }
+    return super.willPop();
+  }
 
   // While presented, Back reaches the gate through onPopInvokedWithResult
   // instead of popping the route under the Navigator's own check.
@@ -455,6 +573,18 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   }
 
   @override
+  void didPopNext(Route<Object?> nextRoute) {
+    // A gesture that ended since the last frame left the scope unfocusable
+    // until the route builds, and it would miss the focus the pop gives it.
+    if (navigator case NavigatorState(userGestureInProgress: false)) {
+      if (subtreeContext case final context?) {
+        FocusScope.of(context, createDependency: false).canRequestFocus = true;
+      }
+    }
+    super.didPopNext(nextRoute);
+  }
+
+  @override
   @nonVirtual
   void didAdd() {
     didPresent();
@@ -470,6 +600,10 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _projection.update(AnimationStatus.completed);
   }
 
+  // Whether the navigator is in the middle of popping this route, which takes
+  // no push or pop then.
+  bool _popping = false;
+
   @override
   @nonVirtual
   bool didPop(T? result) {
@@ -483,8 +617,22 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     _exit = _Exit.popped;
     _completeSettle();
     _projection.update(AnimationStatus.reverse);
-    if (!closing && !_leave(trigger, resolved)) _didLeave();
+    if (!closing) {
+      _popping = true;
+      if (!_leave(trigger, resolved)) _didLeave();
+      _popping = false;
+    }
     return true;
+  }
+
+  /// Completes the push with [result], or with the one the route already
+  /// closes with: a dismissal says what the route ends in, and what removes it
+  /// before its close is over only cuts the close short.
+  @override
+  void didComplete(T? result) {
+    final kept = isDismissing ? _session.result as T? : result ?? currentResult;
+    _session.result = kept;
+    super.didComplete(kept);
   }
 
   @override
@@ -516,7 +664,11 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    final content = Builder(builder: buildContent);
+    Widget content = Builder(
+      key: _content,
+      builder: (context) => buildContent(_built = context),
+    );
+    if (this is PageRoute<T>) content = _PageHeroes(this, child: content);
     return _themes?.wrap(content) ?? content;
   }
 
@@ -538,10 +690,17 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   @override
   void dispose() {
-    _cancelReturn?.call();
+    WidgetsBinding.instance.removeObserver(_back);
+    // Whoever moved the presentation, the gesture goes with it, and so does its
+    // hold on the motion, which a sheet that came up over it may follow.
+    if (_gesture case final gesture?) {
+      if (gesture is _BackGesture && gesture.phase == _GesturePhase.held) {
+        gesture.end(commits: false);
+      }
+      _endGesture();
+    }
     _settle?.dispose();
     _finish();
-    if (_interacting) _abandonInteraction();
     super.dispose();
     _projection.dispose();
     _session.dispose();
@@ -569,7 +728,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// dismiss, a gesture of the content) goes through one gate: the
 /// [Presentation.dismiss] policy for the trigger, then the content's
 /// `PopScope`s. A `PopScope` veto tells the `PopScope`s with `didPop`
-/// false, as a blocked Back does, and calls [Presentation.onVeto], as a
+/// false, as a blocked Back does, and calls
+/// [Presentation.onDismissAttempt], as a
 /// trigger the policy refuses does. On the first route of its navigator
 /// Back goes on to whatever is outside the navigator. A dismissal always
 /// pops this route, never whatever is on top: one under another route
@@ -616,7 +776,8 @@ class PresentationRoute<T>({
 /// [PresentationRoute], and is a [PageRoute] to `RouteAware` observers and
 /// to its neighbours. Its [animation]'s value stays 1: a neighbour's
 /// secondary transition jumps to its end (a page below that should stay
-/// put returns false from `canTransitionTo` for it), and no `Hero` flies.
+/// put returns false from `canTransitionTo` for it), and no `Hero` flies to it
+/// or from it as it comes and goes.
 ///
 /// A subclass describes its [presentation], as a [PageRoute] describes its
 /// page in `buildPage`: a page's motion often needs the route itself.
@@ -643,6 +804,20 @@ abstract class PresentationPageRoute<T>({
   bool get maintainState => true;
 }
 
+/// The heroes of a page, which stay in it while its own motion takes it out:
+/// a flight runs on the route's `animation`, whose value stays 1, so a
+/// hero would hang where it took off until the page has gone. Those of a page
+/// that another route comes over or leaves fly on that route's animation.
+class const _PageHeroes(
+  final PresentationRouteMixin<Object?> _route, {
+  required super.child,
+}) extends HeroMode {
+  // Read as the flight starts, which a build after the pop or the gesture
+  // would come too late for.
+  @override
+  bool get enabled => !_route.isDismissing && _route._gesture == null;
+}
+
 class const _ContentRoot({
   required final PresentationRouteMixin<Object?> route,
   required final Widget child,
@@ -651,40 +826,38 @@ class const _ContentRoot({
   State<_ContentRoot> createState() => _ContentRootState();
 }
 
-class _ContentRootState()
-    extends State<_ContentRoot>
-    with WidgetsBindingObserver {
+class _ContentRootState() extends State<_ContentRoot> {
+  ValueListenable<TickerModeData>? _ticking;
+
+  // Heard, not depended on: nothing the content builds changes with it.
+  bool get inSight => _ticking?.value.enabled ?? false;
+
+  void _sightChanged() => widget.route._sightChanged();
+
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.route._shown = this;
+    final ticking = TickerMode.getValuesNotifier(context);
+    if (identical(ticking, _ticking)) return;
+    _ticking?.removeListener(_sightChanged);
+    _ticking = ticking..addListener(_sightChanged);
+    _sightChanged();
   }
 
-  // Android's predictive back reaches routes only through binding
-  // observers, as it reaches a page through its transitions builder.
   @override
-  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
-    final route = widget.route;
-    if (backEvent.isButtonEvent || !route.popGestureEnabled) return false;
-    route.handleStartBackGesture(progress: 1 - backEvent.progress);
-    return true;
+  void reassemble() {
+    super.reassemble();
+    widget.route._reassembled();
   }
-
-  @override
-  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) =>
-      widget.route.handleUpdateBackGestureProgress(
-        progress: 1 - backEvent.progress,
-      );
-
-  @override
-  void handleCommitBackGesture() => widget.route.handleCommitBackGesture();
-
-  @override
-  void handleCancelBackGesture() => widget.route.handleCancelBackGesture();
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
+    _ticking?.removeListener(_sightChanged);
+    // A page pushed over the route wraps it in a transition of its own, which
+    // makes the content anew: the next one may be there already.
+    final route = widget.route;
+    if (identical(route._shown, this)) route._shown = null;
     super.dispose();
   }
 
@@ -693,6 +866,7 @@ class _ContentRootState()
     final route = widget.route;
     return PresentationInert(
       session: route._session,
+      catches: route._caught,
       child: PresentationRoot(
         session: route._session,
         allows: (trigger) => route.isActive && route._allows(trigger),
@@ -704,6 +878,78 @@ class _ContentRootState()
       ),
     );
   }
+}
+
+/// Where a gesture that moves a presentation stands.
+enum _GesturePhase() {
+  /// A finger has the presentation.
+  held,
+
+  /// The finger let go of it: it is on its way back, and what is below shows
+  /// until it is there.
+  returns,
+
+  /// The finger let go of it for good, and its dismissal is under way.
+  dismisses,
+}
+
+/// A gesture that moves a presentation toward its dismissal.
+final class _Gesture() {
+  /// Where the gesture stands.
+  _GesturePhase phase = _GesturePhase.held;
+
+  VoidCallback? _unfollow;
+
+  /// Hears the way back by [listener] until the gesture is over or another
+  /// takes the presentation.
+  void follow(Listenable way, VoidCallback listener) {
+    way.addListener(listener);
+    _unfollow = () => way.removeListener(listener);
+  }
+
+  void dispose() => _unfollow?.call();
+}
+
+/// Android's predictive back, which moves the presentation's [motion].
+final class _BackGesture(final PredictiveBack motion) extends _Gesture {
+  // The gesture's progress as a pan along x.
+  final PanVelocityTracker _pan = PanVelocityTracker();
+
+  /// The gesture stands at [progress], 0 where it started.
+  void moved(double progress) {
+    final t = motion.clock.now;
+    _pan.addPosition(t, Offset(progress, 0));
+    motion.backMoved(t, progress);
+  }
+
+  /// The gesture gives the motion back, at the speed of its last moves.
+  void end({required bool commits}) => motion.backEnded(
+    motion.clock.now,
+    commits: commits,
+    velocity: _pan.velocity.dx,
+  );
+}
+
+/// Hears Android's predictive back for [_route], as long as it is presented:
+/// the gesture reaches routes only through binding observers.
+final class _BackObserver(final PresentationRouteMixin<Object?> _route)
+    with WidgetsBindingObserver {
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    if (backEvent.isButtonEvent || !_route.popGestureEnabled) return false;
+    _route.handleStartBackGesture(progress: 1 - backEvent.progress);
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) =>
+      _route.handleUpdateBackGestureProgress(progress: 1 - backEvent.progress);
+
+  @override
+  void handleCommitBackGesture() => _route.handleCommitBackGesture();
+
+  @override
+  void handleCancelBackGesture() => _route.handleCancelBackGesture();
 }
 
 /// How a presented route goes: not yet, closing under the route that
@@ -785,7 +1031,22 @@ Future<T?> showPresentation<T>(
 }) {
   final navigator = presentationNavigatorOf(context, level: level);
   if (navigator == null) {
-    throw FlutterError('showPresentation found no Navigator above $context.');
+    throw FlutterError.fromParts([
+      ErrorSummary('A presentation found no Navigator above its context.'),
+      ErrorDescription(
+        'A sheet, an alert, a popover or another presentation is pushed on '
+        'the navigator above the context it is shown from, and none is above '
+        '$context.',
+      ),
+      ErrorHint(
+        'The context of the widget that builds the app, and that of the '
+        "app's builder, are above the navigator. Give the context of a widget "
+        "in a page, or the navigator's own: navigatorKey.currentContext.",
+      ),
+      context.describeOwnershipChain(
+        'The ownership chain of the context given is',
+      ),
+    ]);
   }
   route._presentFrom(context, navigator);
   return navigator.push(route);

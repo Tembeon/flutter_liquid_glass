@@ -228,6 +228,22 @@ finger came down are the ones that stand there when it leaves.
 The builder does run when a state changes, such as pressed, focused or disabled, and when the switch gets
 a new value. Those are rare, and a look may want to change its shape for them.
 
+## Islands remember one frame
+
+A switch is alone with its glass. The islands of a [container](glass/containers) aren't: one comes in
+out of its neighbor, two join into one body, a third hands its label to that body. Each of these starts
+from where something was drawn a frame ago, while the widgets that drew it have already been rebuilt.
+
+So a container keeps its last frame as a value: where each island stood, which of them were drawn as one
+body, and where the container itself was. Nothing writes to it. A build that changes the islands only
+notes what it asks for. Once the frame is laid out, the container moves that value along to where it
+stands now, takes everything it was asked at once, and works out what each piece of glass and each label
+draws. When the frame is over, what was drawn becomes the value the next one starts from.
+
+A label that jumps for one frame is what you get when some part reads a place the others have already
+changed, or was forgotten as everything moved. With one value there is one thing to move, and nothing to
+read too early.
+
 ## A test keeps the pieces apart
 
 A split like this wears off. One day a law of motion needs to know the text direction, somebody imports

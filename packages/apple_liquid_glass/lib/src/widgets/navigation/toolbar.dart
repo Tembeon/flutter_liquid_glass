@@ -22,7 +22,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 ///  * [GlassBarItemStyle], the look of the toolbar's items.
 ///  * `GlassNavigationBarStyle`, the style of the navigation bar.
 @immutable
-class const GlassToolbarStyle({
+final class const GlassToolbarStyle({
   /// Whether the toolbar draws as it does in light or in dark, whatever its
   /// page does: its items and their glass, its search field and its menus
   /// (SwiftUI `toolbarColorScheme`); the page's by default.
@@ -57,7 +57,7 @@ class const GlassToolbarStyle({
 /// `ToolbarItem(placement: .bottomBar)`. Flutter: a bottom bar of
 /// `CupertinoButton`s.
 ///
-/// The [items] stand in capsules 48 points tall, adjacent items sharing one, a
+/// The [items] stand in capsules 48 points tall, adjacent icons sharing one, a
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
 /// sides and the bottom of the screen; in a window compact in height, a phone
@@ -119,9 +119,10 @@ class const GlassToolbar({
 
   /// Builds each button's content in place of the glyph or label the bar
   /// draws; the bar keeps the capsule, the input, the menu and what screen
-  /// readers hear. Null draws the bar's own.
+  /// readers hear. Null leaves it to the style's
+  /// ([GlassBarItemStyle.builder]), then the bar draws its own.
   ///
-  /// Neither the back button nor a custom item goes through it.
+  /// A custom item does not go through it.
   final GlassBarItemBuilder? itemBuilder,
 
   /// What accessibility reads for the search's close button; the localized
@@ -142,6 +143,8 @@ class const GlassToolbar({
     Color? prominentColor,
     Color? prominentForegroundColor,
     TextStyle? textStyle,
+    GlassBarItemBuilder? itemBuilder,
+    ContentTransition? itemTransition,
     Glass? glass,
     GlassBarMetrics? metrics,
   }) => GlassToolbarStyle(
@@ -152,6 +155,8 @@ class const GlassToolbar({
       prominentColor: prominentColor,
       prominentForegroundColor: prominentForegroundColor,
       textStyle: textStyle,
+      builder: itemBuilder,
+      transition: itemTransition,
     ),
     glass: glass,
     metrics: metrics,
@@ -230,6 +235,30 @@ class const GlassToolbar({
 
   @override
   State<GlassToolbar> createState() => _GlassToolbarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassBarEntry>('items', items))
+      ..add(
+        DiagnosticsProperty<GlassToolbarStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassBarItemBuilder>.has('itemBuilder', itemBuilder),
+      )
+      ..add(
+        StringProperty(
+          'closeSemanticLabel',
+          closeSemanticLabel,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassToolbarState() extends State<GlassToolbar> {
@@ -242,17 +271,26 @@ class _GlassToolbarState() extends State<GlassToolbar> {
   }
 
   @override
+  void deactivate() {
+    _bar.withdraw();
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _bar.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => GlassTraitsOverride(
-    data: GlassTraitsOverrideData(
-      brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+  Widget build(BuildContext context) => BarKeys(
+    items: widget.items,
+    child: GlassTraitsOverride(
+      data: GlassTraitsOverrideData(
+        brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+      ),
+      child: Builder(builder: _build),
     ),
-    child: Builder(builder: _build),
   );
 
   Widget _build(BuildContext context) {
@@ -269,7 +307,8 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
-      'A toolbar holds one search item.',
+      'The items of a GlassToolbar have more than one '
+      'GlassBarItem.search: keep one.',
     );
     assert(
       !items.any(

@@ -167,6 +167,34 @@ final class _OffRows(final _MenuHost<StatefulWidget> _host)
   };
 }
 
+/// A secondary click off the open menu, which closes it as a tap there does
+/// ([_OffRows]); the menu follows no other button, so one on its rows, or on a
+/// context menu's preview, does nothing.
+final class _OffClick(final _MenuHost<StatefulWidget> _host)
+    extends Interaction {
+  this : super(role: InteractionRole.content);
+
+  @override
+  bool accepts(PointerDownInput down) {
+    final at = _host._local(down.globalPosition);
+    final motion = _host._motion!;
+    return down.buttons == kSecondaryButton &&
+        motion.areaAt(at) == MenuArea.off &&
+        !motion.onPreview(at);
+  }
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is PointerUpInput) {
+      _host._command(
+        (motion, t) => motion.closeAfterRelease(t),
+        at: input.time,
+      );
+    }
+    return InteractionUpdate.none;
+  }
+}
+
 /// A hold on a menu's source: a long press that takes only the touch the
 /// host holds, the one the menu may open under, and takes it from the
 /// controls in the source once it arms or is recognized. A touch that ends
@@ -175,14 +203,28 @@ final class _OffRows(final _MenuHost<StatefulWidget> _host)
 /// long press opens the menu with no finger to follow.
 final class _SourceHold(
   final _MenuHost<StatefulWidget> _host, {
+
+  /// Whether the source's region offers the hold to screen readers as its
+  /// long press; false where the rows under it do.
+  final bool described = true,
   super.duration,
   super.allowableMovement,
   super.armAfter,
+  super.onArmed,
   super.onStart,
   super.onCommit,
   super.onFail,
 }) extends LongPressInteraction {
   this : super(contendsWithControls: true);
+
+  @override
+  TravelLimit get allowableMovement => _host._draggedAway
+      ? const TravelLimit.distance(double.infinity)
+      : super.allowableMovement;
+
+  @override
+  Set<InputKind> get takes =>
+      described ? super.takes : const {InputKind.pointer};
 
   @override
   bool accepts(PointerDownInput down) =>
@@ -201,6 +243,20 @@ final class _SourceHold(
   }
 }
 
+/// The keys of an item ([GlassMenuItem.shortcut]) run it, and close the menu
+/// if it is open, as choosing the row does.
+class _MenuKey(final _MenuHost<StatefulWidget> _host)
+    extends Action<MenuItemIntent> {
+  @override
+  bool isEnabled(MenuItemIntent intent) => _host._enabled;
+
+  @override
+  void invoke(MenuItemIntent intent) {
+    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
+    if (_host._isOpen && !intent.item.keepsMenuOpen) _host._close();
+  }
+}
+
 /// Escape on an open submenu card sends it back; on the root list it
 /// dismisses the menu through the presentation, as an app's remapping of
 /// `DismissIntent` does.
@@ -210,11 +266,23 @@ class _MenuEscape(final _MenuLayerState layer) extends Action<DismissIntent> {
 
   @override
   Object? invoke(DismissIntent intent) {
+    if (KeyboardUse.keyRepeats) return null;
     if (layer.current && layer.built.top > 0) {
       layer._keys.back(keys: true);
       return null;
     }
     return Actions.maybeInvoke(layer.context, intent);
+  }
+}
+
+/// An arrow while no row of the open menu has the focus moves it onto one
+/// ([MenuLayerKeys.enter]); a row's own arrows are its zone's, and those of
+/// what a free-form row holds are Flutter's.
+class _MenuArrow(final _MenuLayerState layer) extends DirectionalFocusAction {
+  @override
+  void invoke(DirectionalFocusIntent intent) {
+    if (!layer.menuFocus.hasPrimaryFocus) return super.invoke(intent);
+    layer._keys.enter(intent.direction);
   }
 }
 

@@ -91,7 +91,30 @@ off for anything that isn't prose, or an email address starts with a capital.
 | Password | `obscureText: true`, `autofillHints: [AutofillHints.password]` |
 
 `maxLength` stops typing and pasting at that many characters; text you set through the controller can
-be longer. It shows no counter; put one in `helperText`.
+be longer. It shows no counter; put one in `helperText`. To let people type past the end and say so, as
+a post with a limit does, set `maxLengthEnforcement: MaxLengthEnforcement.none` and an `errorText`.
+
+A few settings are for one kind of field, and each field of the package takes them:
+
+- **A chat.** `contentInsertionConfiguration` takes the pictures and stickers a keyboard on Android offers.
+- **A card number, a private search.** `enableIMEPersonalizedLearning: false` asks a keyboard on Android to
+  remember nothing of it.
+- **A word in another language.** `hintLocales` names the languages the keyboard offers first.
+- **A keypad of your own.** `readOnly: true` keeps the system's keyboard away, and `showCursor: true` shows the
+  caret all the same. Your keys edit the text through the controller.
+- **A code drawn in tiles.** `enableInteractiveSelection: false` leaves the caret and typing, with no selection, loupe
+  or edit menu.
+
+```dart
+GlassTextField(
+  placeholder: 'Message',
+  contentInsertionConfiguration: ContentInsertionConfiguration(
+    onContentInserted: (content) => debugPrint('Send ${content.uri}'),
+  ),
+)
+```
+
+`scrollPadding` is how much room a page leaves around the caret as it scrolls it into view.
 
 Misspelled words are not marked by default. On iOS and Android, where Flutter has a service for it,
 pass a `SpellCheckConfiguration`. It needs a `misspelledTextStyle`, or Flutter's assert stops you.
@@ -109,7 +132,8 @@ and places the cursor by counting what stands before it, so an edit in the middl
 
 ## Check a form
 
-The field has no validator of its own. Wrap it in Flutter's `FormField` and hand the error over:
+Give the field a `validator`, and Flutter's `Form` above checks it with the others. It gets the text and
+says what is wrong, or null:
 
 <Demo
   id="text_field/sign_in"
@@ -117,8 +141,13 @@ The field has no validator of its own. Wrap it in Flutter's `FormField` and hand
   alt="A sign-in card. Leaving the email field with half an address shows an error under it, and an eye button reveals the password."
 />
 
-Then `Form.validate`, `Form.save` and `AutovalidateMode` work as for any field. `Form.reset` resets
-the `FormField`, not the text, so clear the field's controller with it.
+Then `Form.validate`, `Form.save` with `onSaved`, `Form.reset` and `AutovalidateMode` work as they do for a
+`TextFormField`. You need no controller: `initialValue` is the text the field starts with and resets
+to, and `onSaved` hands you what was typed. A field with no `validator`, `onSaved` or `initialValue` is no
+part of the form.
+
+What only a server can tell goes into `errorText`. It stands in place of the validator's answer until you
+take it away, and doesn't stop `Form.validate`, so your user can try again.
 
 For a password manager to fill both fields and offer to save them, put them in one `AutofillGroup`,
 give each its `autofillHints`, and call `TextInput.finishAutofillContext` once the sign-in worked.
@@ -135,9 +164,9 @@ smart dashes and quotes are off in it.
 `done`, `go`, `search` and `send` give it up, with nothing to wire.
 
 <Aside type="caution" title="Next can stop at a button">
-  Next goes to whatever takes the focus next, and a clear button or a button in `suffix` does. The
-  keyboard then closes, or, with `GlassClearButtonMode.whileEditing`, the focus falls back into the
-  same field. In such a field say where to go: `onEditingComplete: passwordFocus.requestFocus`.
+  Next passes by a field's own clear button and what stands in its `prefix` and `suffix`. Past the
+  field it goes to whatever takes the focus next, and the keyboard closes at a button between two
+  fields. Before such a button say where to go: `onEditingComplete: passwordFocus.requestFocus`.
 </Aside>
 
 On a phone a tap beside the field leaves the keyboard up, as with Flutter's own fields; on a desktop
@@ -212,9 +241,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
   placeholder is its hint, and the error is read after it.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
-  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab can't leave a field that holds
-  text: the clear button goes away as it takes the focus, and the focus falls back into the field.
-  Where people work with a keyboard, use `always`.
+  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
+  shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.
 - **Mouse.** The pointer turns into a text cursor. Nothing lights up under it unless you set
   `hoverColor`.
 - **Text size.** Text, field and clear button grow with it, without a cap.

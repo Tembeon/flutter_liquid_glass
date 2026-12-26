@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -57,7 +59,7 @@ class _ControlledState() extends State<_Controlled> {
   @override
   Widget build(BuildContext context) => GlassSegmentedControl<String>(
     segments: _segments,
-    groupValue: value,
+    value: value,
     onChanged: (next) {
       widget.onChanged?.call(next);
       setState(() => value = next);
@@ -83,6 +85,62 @@ Offset _at(WidgetTester tester, String label) =>
     tester.getCenter(find.text(label));
 
 void main() {
+  testWidgets('a label that is no text takes the height of the control', (
+    tester,
+  ) async {
+    const label = ValueKey('label');
+    for (final (widget, height) in const [
+      (SizedBox.expand(key: label), 32.0),
+      (FittedBox(key: label, child: SizedBox.square(dimension: 200)), 32.0),
+      (SizedBox.square(key: label, dimension: 100), 32.0),
+      (
+        FractionallySizedBox(heightFactor: 0.5, child: SizedBox(key: label)),
+        16,
+      ),
+    ]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: GlassSegmentedControl<int>(
+              segments: [
+                GlassSegment(value: 0, label: widget),
+                const GlassSegment(value: 1, label: Text('B')),
+              ],
+              value: 0,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byKey(label)).height, height);
+    }
+  });
+
+  testWidgets('two segments of one value are named as the mistake', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassSegmentedControl<int>(
+          value: 0,
+          onChanged: (_) {},
+          segments: const [
+            GlassSegment(value: 0, label: Text('Day')),
+            GlassSegment(value: 0, label: Text('Week')),
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.takeException(),
+      isA<AssertionError>().having(
+        (error) => error.message,
+        'message',
+        contains('GlassSegmentedControl'),
+      ),
+    );
+  });
+
   testWidgets('a momentary control with the keyboard: the arrows move the '
       'focus only, Space acts on the focused segment', (tester) async {
     final picked = <String>[];
@@ -162,9 +220,9 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: values.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -176,9 +234,9 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'c',
+          value: 'c',
           onChanged: values.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -195,9 +253,9 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: values.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -238,9 +296,9 @@ void main() {
               enabled: value != disabled,
             ),
         ],
-        groupValue: 'a',
+        value: 'a',
         onChanged: values.add,
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     for (final (disabled, before, wallOf) in [
@@ -305,9 +363,9 @@ void main() {
     Widget control(String? value) => _app(
       GlassSegmentedControl<String>(
         segments: _segments,
-        groupValue: value,
+        value: value,
         onChanged: values.add,
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     await tester.pumpWidget(control(null));
@@ -320,6 +378,25 @@ void main() {
     expect(probe.details!.selectedIndex, 1);
     expect(probe.lens.rect!.center.dx, closeTo(150, 1));
     expect(probe.lens.lift, 0);
+  });
+
+  testWidgets('the first segment an app selects where none was has the lens '
+      'at rest', (tester) async {
+    final probe = _Probe();
+    Widget control(String? value) => _app(
+      GlassSegmentedControl<String>(
+        segments: _segments,
+        value: value,
+        onChanged: (_) {},
+        style: GlassSegmentedControlStyle(builder: probe.build),
+      ),
+    );
+    await tester.pumpWidget(control(null));
+    await tester.pumpWidget(control('c'));
+    for (var i = 0; i < 4; i++) {
+      expect(probe.lens.rect!.center.dx, closeTo(250, 1));
+      await tester.pump(glassPumpStep);
+    }
   });
 
   testWidgets('a tap on the selected segment reselects it', (tester) async {
@@ -351,7 +428,7 @@ void main() {
               GlassSegment(value: 'b', label: Text('Two'), enabled: false),
               GlassSegment(value: 'c', label: Text('Three')),
             ],
-            groupValue: value,
+            value: value,
             focusNode: focus,
             onChanged: (next) {
               values.add(next);
@@ -401,7 +478,7 @@ void main() {
                 enabled: cEnabled,
               ),
             ],
-            groupValue: value,
+            value: value,
             focusNode: focus,
             onChanged: values.add,
           ),
@@ -437,7 +514,7 @@ void main() {
             },
             child: GlassSegmentedControl<String>(
               segments: _segments,
-              groupValue: value,
+              value: value,
               focusNode: focus,
               onChanged: (next) {
                 values.add(next);
@@ -689,7 +766,7 @@ void main() {
                 width: 300,
                 child: GlassSegmentedControl<String>(
                   segments: _segments,
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
               ),
@@ -724,7 +801,7 @@ void main() {
             GlassSegment(value: 'a', label: Text('One')),
             GlassSegment(value: 'b', label: Text('Two'), enabled: false),
           ],
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
         ),
       ),
@@ -740,7 +817,7 @@ void main() {
       _app(
         const GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: null,
         ),
       ),
@@ -753,7 +830,7 @@ void main() {
       _app(
         const GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: null,
         ),
       ),
@@ -766,7 +843,7 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
         ),
         theme: GlassThemeData(
@@ -787,7 +864,8 @@ void main() {
   });
 
   testWidgets('sized by content, a longer label gets a wider segment; '
-      'without a bound the control takes its natural width', (tester) async {
+      'without a bound every segment is as wide as the widest label '
+      'needs', (tester) async {
     const segments = [
       GlassSegment(value: 'a', label: Text('A')),
       GlassSegment(value: 'b', label: Text('A much longer label')),
@@ -797,20 +875,21 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
           proportionalWidth: true,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
     expect(probe.lens.rect!.width, lessThan(120));
     await tester.pumpWidget(
       _app(
-        UnconstrainedBox(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: GlassSegmentedControl<String>(
             segments: segments,
-            groupValue: 'a',
+            value: 'a',
             onChanged: (_) {},
           ),
         ),
@@ -818,8 +897,43 @@ void main() {
     );
     final size = tester.getSize(find.byType(RawGlassSelector));
     expect(size.height, 32);
-    expect(size.width, lessThan(300));
-    expect(size.width, greaterThan(100));
+    final long = tester
+        .renderObject<RenderParagraph>(find.text('A much longer label').first)
+        .getMaxIntrinsicWidth(double.infinity);
+    expect(size.width, greaterThanOrEqualTo(2 * (long + 18)));
+  });
+
+  testWidgets('a segment goes from under a finger that holds it', (
+    tester,
+  ) async {
+    final picked = <int>[];
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    Widget control(int count) => _app(
+      GlassSegmentedControl<int>(
+        segments: [
+          for (var i = 0; i < count; i++)
+            GlassSegment(value: i, label: Text('S$i')),
+        ],
+        value: 0,
+        onChanged: picked.add,
+        statesController: states,
+      ),
+    );
+    await tester.pumpWidget(control(3));
+    final finger = await tester.startGesture(_at(tester, 'S2'));
+    await tester.pump(glassPumpStep);
+    expect(states.value, {WidgetState.pressed});
+    await tester.pumpWidget(control(2));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(states.value, isEmpty);
+    picked.clear();
+    await tester.tapAt(_at(tester, 'S1'));
+    await tester.pumpAndSettle();
+    expect(picked, [1]);
   });
 
   testWidgets('a control whose value does not follow returns to it', (
@@ -830,9 +944,9 @@ void main() {
       _app(
         GlassSegmentedControl<String>(
           segments: _segments,
-          groupValue: 'a',
+          value: 'a',
           onChanged: (_) {},
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       ),
     );
@@ -849,9 +963,9 @@ void main() {
     Widget control(String value) => _app(
       GlassSegmentedControl<String>(
         segments: _segments,
-        groupValue: value,
+        value: value,
         onChanged: (_) {},
-        style: GlassSegmentedStyle(builder: probe.build),
+        style: GlassSegmentedControlStyle(builder: probe.build),
       ),
     );
     await tester.pumpWidget(control('a'));
@@ -868,7 +982,7 @@ void main() {
   });
 
   testWidgets('a change raised while the framework builds does not throw '
-      'and reaches the app in the next frame', (tester) async {
+      'and reaches the app as the frame ends', (tester) async {
     final focus = FocusNode();
     addTearDown(focus.dispose);
     final values = <String>[];
@@ -901,7 +1015,7 @@ void main() {
               ),
               GlassSegmentedControl<String>(
                 segments: _segments,
-                groupValue: value,
+                value: value,
                 focusNode: focus,
                 onChanged: (next) {
                   values.add(next);
@@ -923,8 +1037,6 @@ void main() {
     rebuild(() => raise = true);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(values, ['b']);
-    await tester.pump(glassPumpStep);
     expect(values, ['b', 'b']);
     expect(value, 'b');
   });
@@ -1103,7 +1215,7 @@ void main() {
 
   testWidgets('a segmented selector of another size lays out and rests its '
       'lens by its own metrics', (tester) async {
-    const big = GlassSegmentedMetrics(height: 44, inset: 4, padding: 12);
+    const big = GlassSegmentedControlMetrics(height: 44, inset: 4, padding: 12);
     expect(big.lensHeight, 36);
     MotionSelection<GlassFrame>? lens;
     await tester.pumpWidget(

@@ -13,7 +13,7 @@ String _glassStyle(GlassStyleClass style) {
   final name = style.name;
   final fields = style.fields;
   return '''
-mixin _\$$name on GlassStyle<$name> {
+base mixin _\$$name on GlassStyle<$name> {
   $name get _self => this as $name;
 
   @override

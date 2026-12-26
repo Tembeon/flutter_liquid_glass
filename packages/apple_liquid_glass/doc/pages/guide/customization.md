@@ -1,5 +1,6 @@
 ---
 title: Four levels of customization
+words: styleFrom
 ---
 
 # Four levels of customization
@@ -21,7 +22,7 @@ As iOS draws it:
 
 ```dart
 Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-  groupValue: look,
+  value: look,
   onChanged: onChanged,
   segments: [
     for (final look in PhotoLook.values)
@@ -34,20 +35,20 @@ Style:
 
 ```dart
 Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-  groupValue: look,
+  value: look,
   onChanged: onChanged,
   segments: [
     for (final look in PhotoLook.values)
       GlassSegment(value: look, label: Text(look.title)),
   ],
-  style: GlassSegmentedStyle(
+  style: GlassSegmentedControlStyle(
     backgroundColor: const WidgetStatePropertyAll(Color(0xFF24364A)),
     thumbColor: const WidgetStatePropertyAll(Color(0xFF3F5C7A)),
     foregroundColor: const WidgetStateMapper({
       WidgetState.selected: Color(0xFFFFC46B),
       WidgetState.any: Color(0xCCFFFFFF),
     }),
-    metrics: GlassSegmentedMetrics.ios.copyWith(height: 44, inset: 4),
+    metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 44, inset: 4),
   ),
 );
 ```
@@ -56,7 +57,7 @@ Your parts:
 
 ```dart
 Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
-  groupValue: look,
+  value: look,
   onChanged: onChanged,
   segments: [
     for (final look in PhotoLook.values)
@@ -68,7 +69,7 @@ Widget build(BuildContext context) => GlassSegmentedControl<PhotoLook>(
       fontWeight: FontWeight.w600,
       shadows: [Shadow(color: Color(0xB3000000), blurRadius: 8)],
     ),
-    metrics: GlassSegmentedMetrics.ios.copyWith(height: 48, inset: 4),
+    metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 48, inset: 4),
     builder: (context, details) => Stack(
       children: [
         const Positioned.fill(child: PhotoTrack()),
@@ -94,7 +95,7 @@ Widget build(BuildContext context) => RawGlassSelector(
   semanticLabel: 'Look',
   itemLabels: [for (final look in PhotoLook.values) look.title],
   layout: const SegmentedSelectorLayout(
-    metrics: GlassSegmentedMetrics(height: 72, inset: 0, padding: 0),
+    metrics: GlassSegmentedControlMetrics(height: 72, inset: 0, padding: 0),
   ),
   itemBuilder: (context, item) => Padding(
     padding: const EdgeInsets.all(4),
@@ -121,7 +122,7 @@ Widget build(BuildContext context) => RawGlassSelector(
 
 The raw one under a finger. Its lens is still the stock lens, in amber:
 
-*Recording: Three small photos in a row, each in another look. A finger taps the second, drags the amber frame to the third and taps the first. The large photo above changes with it.*
+*Recording: Three small photos in a row, each in another look. A finger taps the second, drags its frame, clear glass while it is held, to the third and taps the first. The large photo above changes with it.*
 
 ```dart
 Widget build(BuildContext context) => RawGlassSelector(
@@ -131,7 +132,7 @@ Widget build(BuildContext context) => RawGlassSelector(
   semanticLabel: 'Look',
   itemLabels: [for (final look in PhotoLook.values) look.title],
   layout: const SegmentedSelectorLayout(
-    metrics: GlassSegmentedMetrics(height: 72, inset: 0, padding: 0),
+    metrics: GlassSegmentedControlMetrics(height: 72, inset: 0, padding: 0),
   ),
   itemBuilder: (context, item) => Padding(
     padding: const EdgeInsets.all(4),
@@ -180,13 +181,15 @@ A `style` has only optional fields. A field you leave null comes from the
 theme, then from iOS, so a style says only what differs.
 
 Most colors are a `WidgetStateProperty`, as in Flutter's `ButtonStyle`, because they can differ
-while the component is pressed, selected or disabled. Where a component has a `styleFrom`, it takes
-plain values and wraps them. A plain color counts in every state, so
-`styleFrom(foregroundColor: brand)` also colors a disabled segment, which iOS draws gray. Name the
-states to keep the gray. Null leaves a state to the theme and iOS:
+while the component is pressed, selected or disabled. A component whose style has such colors has a
+`styleFrom` too, which takes plain values for the whole style, its builder included, and wraps them.
+One with a `disabledForegroundColor`, as a button's, leaves the disabled state alone until you give
+it. The others don't tell it apart:
+`GlassSegmentedControl.styleFrom(foregroundColor: brand)` also colors a disabled segment, which iOS
+draws gray. Name the states to keep the gray. Null leaves a state to the theme and iOS:
 
 ```dart
-GlassSegmentedStyle(
+GlassSegmentedControlStyle(
   foregroundColor: WidgetStateMapper<Color?>({
     WidgetState.disabled: null,
     WidgetState.any: brand,
@@ -195,7 +198,7 @@ GlassSegmentedStyle(
 ```
 
 Sizes are in the style too, as one `metrics` value that starts from iOS:
-`GlassSegmentedMetrics.ios.copyWith(height: 44)`. The control lays itself out by it. Only iOS's own
+`GlassSegmentedControlMetrics.ios.copyWith(height: 44)`. The control lays itself out by it. Only iOS's own
 sizes are measured; at any other the control moves by the same laws, on the same springs.
 
 ### Parts
@@ -261,14 +264,14 @@ GlassScope(
       styles: [GlassSegmentedControl.styleFrom(thumbColor: brand)],
     ),
     child: GlassSegmentedControl<PhotoLook>(
-      groupValue: look,
+      value: look,
       onChanged: onChanged,
       segments: [
         for (final look in PhotoLook.values)
           GlassSegment(value: look, label: Text(look.title)),
       ],
       style: GlassSegmentedControl.styleFrom(
-        metrics: GlassSegmentedMetrics.ios.copyWith(height: 44),
+        metrics: GlassSegmentedControlMetrics.ios.copyWith(height: 44),
       ),
     ),
   ),
@@ -282,6 +285,30 @@ can redraw every segmented control from its theme without touching a page.
 **Keep builders in one place** Two closures are never equal, even with the same code. A theme built inside `build` with a builder
   in it counts as a new theme every time, and everything that reads that style rebuilds. Keep the
   theme in a `final` or a `State` field.
+
+## Which part you can change where
+
+A part you want to change is at one of these places. Look at the widget's own arguments first, since what
+stands at the call wins over its style, and the style over the theme's:
+
+| The part | At the call | In the style, and so in the theme |
+| --- | --- | --- |
+| The label and its text | The widget you pass, or its words | A `...TextStyle` field; `GlassTextTheme` for every text of a role |
+| An icon | The widget you pass, such as `leading`, `icon` or `prefix` | `iconColor` and `iconSize` where the component sizes it |
+| The color of a state | - | A `WidgetStateProperty`, or `styleFrom` with a `disabled...` value |
+| The background | - | `backgroundColor` tints glass and fills what isn't glass; a `builder` or a `backgroundBuilder` draws another |
+| A divider or a separator | `showsSeparators` of a list | `separatorColor`, `dividerColor`; `GlassColumnDividerStyle.builder` between columns |
+| The selection | - | `thumbColor`, `highlightColor`, `bandColor`, and the builder beside each |
+| A handle | `showDragHandle` of a sheet | `dragHandleColor`, `dragHandleBuilder`, `grabberColor`, `GlassScrollIndicatorStyle` |
+| The dim behind a presentation | - | `dimmingColor`; [`GlassColorScheme.dimming`](guide/colors#dim-the-page-in-your-color) for all of them |
+| The motion | `GlassPageRoute.style`, `rowAnimation` of a list, `transition` of a full-screen page | `motion` of [pages, alerts, popovers, toasts](widgets/page-route#come-in-your-own-way), [sheets](widgets/sheet#make-it-yours), [menus](widgets/menu) and [swiped rows](widgets/swipe-actions#change-how-they-come-in) |
+| The focus ring and the hover wash | - | `focusColor`, `hoverColor` |
+| The haptic | - | A [`MotionHapticScope`](motion/haptics) around the part of the app |
+| What a screen reader says | `semanticLabel`, and the words you pass | [`GlassLocalizations`](guide/localization) for the package's own words |
+
+What has no parameter is a law of iOS's: the glass itself, how a lens bends, the springs of a control
+under a finger, the shadow of a lifted thumb, and the corners of a list's card, a popover and a text
+field. Another shape there is a builder, or a [raw core](#raw).
 
 ## What moves doesn't rebuild
 
@@ -307,56 +334,57 @@ or of the `show` function. A dash means the level isn't there.
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassButton`<br />`GlassButtonStyle` | `builder`: `GlassButtonFill`, `GlassButtonLabel` | `RawGlassButton` |
-| `GlassSwitch`<br />`GlassSwitchStyle` | `builder`: `GlassSwitchTrack`, `GlassSwitchLabels`, `GlassSwitchThumb` | `RawGlassSwitch` |
-| `GlassSlider`<br />`GlassSliderStyle` | `builder`: `GlassSliderTrack`, `GlassSliderThumb` | `RawGlassSlider` |
-| `GlassStepper`<br />`GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
-| `GlassSegmentedControl`<br />`GlassSegmentedStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
-| `GlassPageControl`<br />`GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
-| `GlassPicker`<br />`GlassPickerStyle` | - | `RawGlassWheel`, in a `GlassWheelFrame` |
-| `GlassDatePicker`, `GlassCompactDatePicker`<br />`GlassDatePickerStyle` | `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |
-| `GlassTimePicker`, `GlassCountDownPicker`, `GlassMonthYearPicker`<br />`GlassDatePickerStyle` | - | `RawGlassWheel` |
-| `GlassProgressView`<br />`GlassProgressViewStyle` | `builder`: `GlassProgressBar` | - |
-| `GlassActivityIndicator`<br />`GlassActivityIndicatorStyle` | `builder`: `GlassActivityIndicatorSpokes` | - |
-| `GlassBadge`<br />`GlassBadgeStyle` | - | - |
+| `GlassButton`, `GlassButtonStyle` | `builder`: `GlassButtonFill`, `GlassButtonLabel` | `RawGlassButton` |
+| `GlassSwitch`, `GlassSwitchStyle` | `builder`: `GlassSwitchTrack`, `GlassSwitchLabels`, `GlassSwitchThumb` | `RawGlassSwitch` |
+| `GlassSlider`, `GlassSliderStyle` | `builder`: `GlassSliderTrack`, `GlassSliderThumb` | `RawGlassSlider` |
+| `GlassStepper`, `GlassStepperStyle` | `builder`: `GlassStepperPlatter`, `GlassStepperSign` | `RawGlassStepper` |
+| `GlassSegmentedControl`, `GlassSegmentedControlStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` |
+| `GlassPageControl`, `GlassPageControlStyle` | `builder`: `GlassPageControlIndicators` | `RawGlassPageControl` |
+| `GlassPicker`, `GlassPickerStyle` | `bandBuilder` | `RawGlassWheel`, in a `GlassWheelFrame` |
+| `GlassDatePicker`, `GlassCompactDatePicker`, `GlassDatePickerStyle` | `labelBuilder` for the compact one; `dayBuilder`: `GlassDatePickerDayCell`; `titleBuilder`: `GlassDatePickerTitleLabel`; `arrowBuilder`: `GlassDatePickerArrowChevron`; `weekdayBuilder`; `monthYearBuilder` | `RawGlassDatePicker` |
+| `GlassTimePicker`, `GlassCountDownPicker`, `GlassMonthYearPicker`, `GlassDatePickerStyle` | `wheels.bandBuilder` | `RawGlassWheel` |
+| `GlassProgressView`, `GlassProgressViewStyle` | `builder`: `GlassProgressBar` | - |
+| `GlassActivityIndicator`, `GlassActivityIndicatorStyle` | `builder`: `GlassActivityIndicatorSpokes` | - |
+| `GlassBadge`, `GlassBadgeStyle` | - | - |
 
 ### Text and lists
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassTextField`<br />`GlassTextFieldStyle` | `builder`: `GlassClearButton` | `RawGlassTextField` |
-| `GlassTextView`<br />`GlassTextViewStyle` | - | `RawGlassTextField` |
-| `GlassSearchField`<br />`GlassSearchFieldStyle` | `builder`: `GlassSearchIcon`, `GlassClearButton` | `RawGlassSearchField` |
-| `GlassListSection`, `GlassListRow`<br />`GlassListStyle` | `builder`: `GlassListRowBody` | `RawGlassList`, `RawGlassListRow`, `RawGlassReorderHandle` |
-| `GlassSwipeActions`<br />`GlassSwipeActionsStyle` | `builder`: `GlassSwipeActionButton` | `RawGlassSwipeActions` |
-| `GlassSectionIndex`<br />`GlassSectionIndexStyle` | - | `RawGlassSectionIndex` |
-| `GlassSliverRefreshControl`<br />`GlassRefreshControlStyle` | - | `RawGlassSliverRefreshControl` |
+| `GlassTextField`, `GlassTextFieldStyle` | `builder`: `GlassClearButton` | `RawGlassTextField` |
+| `GlassTextView`, `GlassTextViewStyle` | - | `RawGlassTextField` |
+| `GlassSearchField`, `GlassSearchFieldStyle` | `builder`: `GlassSearchIcon`, `GlassClearButton` | `RawGlassSearchField` |
+| `GlassListSection`, `GlassListRow`, `GlassListStyle` | `builder`: `GlassListRowBody` | `RawGlassList`, `RawGlassListRow`, `RawGlassReorderHandle` |
+| `GlassSwipeActions`, `GlassSwipeActionsStyle` | `builder`: `GlassSwipeActionButton` | `RawGlassSwipeActions` |
+| `GlassSectionIndex`, `GlassSectionIndexStyle` | `titleBuilder`; `backgroundBuilder` | `RawGlassSectionIndex` |
+| `GlassScrollIndicator`, `GlassScrollIndicatorStyle` | - | - |
+| `GlassSliverRefreshControl`, `GlassRefreshControlStyle` | `builder` | `RawGlassSliverRefreshControl` |
 
 ### Bars
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassTabBar`<br />`GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` with a `TabBarSelectorLayout` |
-| `GlassTabSidebar`<br />`GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
-| `GlassNavigationBar`<br />`GlassNavigationBarStyle` | `itemBuilder`\*, or `GlassBarCustomItem` for one item | - |
-| `GlassToolbar`<br />`GlassToolbarStyle` | `itemBuilder`\*, or `GlassBarCustomItem` for one item | - |
-| `GlassSplitView`<br />`GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
-| `GlassColumnDivider`<br />`GlassColumnDividerStyle` | - | - |
+| `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens` | `RawGlassSelector` with a `TabBarSelectorLayout` |
+| `GlassTabSidebar`, `GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
+| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemBuilder`\* or `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
+| `GlassToolbar`, `GlassToolbarStyle` | `itemBuilder`\* or `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
+| `GlassSplitView`, `GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
+| `GlassColumnDivider`, `GlassColumnDividerStyle` | `builder` | - |
 
 The navigation bar and the toolbar hold the look of their items in one field of their style,
-`itemStyle`, a `GlassBarItemStyle`.
+`itemStyle`, a `GlassBarItemStyle`. Its `transition` is how an item comes and goes.
 
 ### Presentations
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `showGlassSheet`<br />`GlassSheetStyle` | `backgroundBuilder`: `GlassSheetBackground`; `dragHandleBuilder`: `GlassSheetDragHandle` | `RawGlassSheet` |
-| `showGlassPopover`<br />`GlassPopoverStyle` | - | `RawGlassPopover` |
-| `showGlassAlert`, `showGlassActionSheet`<br />`GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
-| `GlassMenuAnchor`<br />`GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
-| `GlassPopUpButton`<br />`GlassMenuStyle` for its menu | `builder`\* for the button | - |
-| `GlassTooltip`<br />`GlassTooltipStyle` | `builder` | - |
-| `GlassToast`<br />`GlassToastStyle` | `builder`\* of `showGlassToast` | - |
+| `showGlassSheet`, `GlassSheetStyle` | `backgroundBuilder`: `GlassSheetBackground`; `dragHandleBuilder`: `GlassSheetDragHandle` | `RawGlassSheet` |
+| `showGlassPopover`, `GlassPopoverStyle` | `backgroundBuilder`: `GlassPopoverBackground` | `RawGlassPopover` |
+| `showGlassAlert`, `showGlassActionSheet`, `GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
+| `GlassMenuAnchor`, `GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
+| `GlassPopUpButton`, `GlassMenuStyle` for its menu | `builder`\* for the button | - |
+| `GlassTooltip`, `GlassTooltipStyle` | `builder` | - |
+| `GlassToast`, `GlassToastStyle` | `toast`\* of `showGlassToast` | - |
 
 The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at
 an edge of the page, with the scroll edge effect under it. For glass that isn't one of these

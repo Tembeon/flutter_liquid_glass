@@ -29,14 +29,14 @@ class const DocumentPage({super.key}) extends StatelessWidget {
         ),
       ],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.share),
           semanticLabel: 'Share',
           onPressed: () {},
         ),
       ],
     ),
-    child: const GlassContentScroll(child: Paper()),
+    child: const Paper(),
   );
   // #enddocregion look
 }
@@ -57,11 +57,15 @@ class const Paper({super.key}) extends StatelessWidget {
     children: [
       Image(image: Photo.city.image, height: 200, fit: BoxFit.cover),
       for (final (index, clause) in _clauses.indexed)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-          child: Text(
-            '${index + 1}. $clause',
-            style: const TextStyle(fontSize: 17, height: 1.4),
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: Text(
+              '${index + 1}. $clause',
+              style: const TextStyle(fontSize: 17, height: 1.4),
+            ),
           ),
         ),
     ],

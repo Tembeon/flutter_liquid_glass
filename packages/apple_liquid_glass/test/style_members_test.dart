@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('every style has its merge, lerp, == and hashCode written by '
       'glass_style_generator', () {
-    final header = RegExp(r'\nclass (?:const )?(\w+)(?:<[^>{(]*>)?');
+    final header = RegExp(r'\n(?:final )?class (?:const )?(\w+)(?:<[^>{(]*>)?');
     final supertype = RegExp(r'^\s*extends (\w+)(?:<[^>{]*>)?([^{]*)$');
     final classes = <String, (String, String)>{};
     for (final file in Directory('lib').listSync(recursive: true)) {
@@ -16,7 +16,7 @@ void main() {
         // the supertype.
         var end = match.end;
         if (source.startsWith('(', end)) end = _closing(source, end) + 1;
-        final rest = source.substring(end, source.indexOf('{', end));
+        final rest = source.substring(end, source.indexOf(RegExp('[{;]'), end));
         if (supertype.firstMatch(rest) case final declared?) {
           classes[match.group(1)!] = (declared.group(1)!, declared.group(2)!);
         }

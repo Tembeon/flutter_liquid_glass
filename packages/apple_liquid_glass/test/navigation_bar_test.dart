@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,6 +55,49 @@ MotionPose _titleLook(WidgetTester tester) => tester
 double _titleOpacity(WidgetTester tester) => _titleLook(tester).opacity;
 
 void main() {
+  testWidgets(
+    'the search field of a page that was first read during a pull '
+    'reads where it stands once the page is back',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(
+              largeTitle: Text('Trips'),
+              searchField: GlassSearchField(placeholder: 'Search'),
+            ),
+            child: ListView(
+              controller: scroll,
+              children: [for (var i = 0; i < 40; i++) Text('Trip $i')],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final field = find.byType(GlassSearchField);
+      final finger = await tester.startGesture(const Offset(200, 500));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(0, 12));
+        await tester.pump(glassPumpStep);
+      }
+      expect(scroll.offset, lessThan(-40));
+      // A screen reader starts.
+      final semantics = tester.ensureSemantics();
+      await tester.pump(glassPumpStep);
+      await finger.up();
+      await tester.settleMotion();
+      expect(scroll.offset, 0);
+      final [node] = find.semantics.byLabel('Search').evaluate().toList();
+      expect(globalRect(tester, node), tester.getRect(field));
+      semantics.dispose();
+    },
+    semanticsEnabled: false,
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets("a bar's background fills the page from its top, under the "
       'status bar, down to the end of the bar (bars-api passport)', (
     tester,
@@ -100,6 +143,31 @@ void main() {
       fill(),
       paints..rect(rect: const Rect.fromLTRB(0, 0, 402, 54), color: orange),
     );
+  });
+
+  testWidgets('a bar without a page shows its title in the frame that takes '
+      'its large title away, and hides it in the one that gives it', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<double> shownWith({required bool large}) async {
+      await tester.pumpWidget(
+        _app(
+          Align(
+            alignment: Alignment.topCenter,
+            child: GlassNavigationBar(
+              title: const Text('A'),
+              largeTitle: large ? const Text('Large') : null,
+            ),
+          ),
+        ),
+      );
+      return _titleOpacity(tester);
+    }
+
+    expect(await shownWith(large: true), 0);
+    expect(await shownWith(large: false), 1);
+    expect(await shownWith(large: true), 0);
   });
 
   testWidgets('a title of text lets a hit through to what lies under the '
@@ -330,6 +398,28 @@ void main() {
     expect(styleOf('Updated just now').fontSize, 12);
   });
 
+  testWidgets('a field in a box of its own size as the title takes and loses a '
+      'subtitle', (tester) async {
+    Widget app({required bool subtitled}) => GlassTestApp(
+      home: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const SizedBox(
+            width: 160,
+            height: 36,
+            child: GlassTextField(placeholder: 'Name'),
+          ),
+          subtitle: subtitled ? const Text('Other') : null,
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    for (final subtitled in [false, true, false]) {
+      await tester.pumpWidget(app(subtitled: subtitled));
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'subtitle: $subtitled');
+    }
+  });
+
   testWidgets('the title and its subtitle take none of the ambient text '
       'style', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -547,8 +637,8 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-      final read = find.bySemanticsLabel(text).evaluate().isNotEmpty;
+      await tester.settleMotion();
+      final read = find.semantics.byLabel(text).evaluate().isNotEmpty;
       final layout = find.ancestor(
         of: find.text(text),
         matching: find.byType(CustomSingleChildLayout),
@@ -665,6 +755,68 @@ void main() {
     expect(_titleOpacity(tester), 1);
   });
 
+  testWidgets('a phone turned sideways has the inline title in place of the '
+      'large one, and turned back the large one again', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    Future<void> turn(GlassTestWindow window) async {
+      window.apply(tester);
+      await tester.pump();
+    }
+
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _page(largeTitle: const Text('Notes'), controller: controller),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Notes'), findsNWidgets(2));
+    expect(_titleOpacity(tester), 0);
+    final upright = tester.getTopLeft(find.text('Row 0')).dy;
+    expect(upright, 62 + 54 + 52);
+
+    await turn(GlassTestWindows.iPhoneLandscape);
+    expect(find.text('Notes'), findsOneWidget);
+    await tester.settleMotion();
+    expect(_titleOpacity(tester), 1);
+    expect(tester.getTopLeft(find.text('Row 0')).dy, 24 + 54);
+
+    await turn(GlassTestWindows.iPhone);
+    expect(find.text('Notes'), findsNWidgets(2));
+    await tester.settleMotion();
+    expect(_titleOpacity(tester), 0);
+    expect(tester.getTopLeft(find.text('Row 0')).dy, upright);
+  });
+
+  testWidgets('a phone held sideways keeps a large title that stands in the '
+      'row, and an iPad window every one', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            largeTitle: Text('Notes'),
+            largeTitleInBar: true,
+          ),
+          child: SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(tester.getTopLeft(find.text('Notes')).dx, lessThan(100));
+
+    GlassTestWindows.iPadFull.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        key: UniqueKey(),
+        home: _page(largeTitle: const Text('Notes')),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Notes'), findsNWidgets(2));
+  });
+
   testWidgets('under Reduce Motion from the tree the inline title switches '
       'in the frame the content passes it, without a rise', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -683,6 +835,166 @@ void main() {
     );
     await tester.pump(glassPumpStep);
     expect(_titleLook(tester), MotionPose.identity);
+  });
+
+  group('at the third accessibility text size', () {
+    // Body text draws at 40 points there.
+    const scaler = TextScaler.linear(40 / 17);
+
+    Widget sized(TextScaler scaler, Widget page) => _app(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: scaler),
+          child: page,
+        ),
+      ),
+    );
+
+    double drawnSize(WidgetTester tester, Finder text) {
+      final line = tester.widget<RichText>(
+        find.descendant(of: text, matching: find.byType(RichText)),
+      );
+      return line.textScaler.scale(line.text.style!.fontSize!);
+    }
+
+    testWidgets('a large title is 52 points in an area of 65.67, which the '
+        'content starts under, scrolls under and snaps to', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        sized(
+          scaler,
+          _page(largeTitle: const Text('Notes'), controller: controller),
+        ),
+      );
+      await tester.pump();
+      final large = find.text('Notes').last;
+      expect(drawnSize(tester, large), moreOrLessEquals(52));
+      expect(
+        tester.getTopLeft(find.text('Row 0')).dy,
+        moreOrLessEquals(62 + 119.67, epsilon: 0.01),
+      );
+      controller.jumpTo(60);
+      await tester.pump(glassPumpStep);
+      expect(_titleOpacity(tester), 0);
+      controller.jumpTo(66);
+      await tester.pump(glassPumpStep);
+      expect(_titleOpacity(tester), 1);
+      controller.jumpTo(0);
+      await tester.pump(glassPumpStep);
+      await tester.timedDrag(
+        find.byType(ListView),
+        const Offset(0, -50),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.offset, closeTo(65.67, 0.5));
+    });
+
+    testWidgets('a large title that snaps under the bar fades the title in the '
+        'bar in where its last step takes it there', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        sized(
+          const TextScaler.linear(1.35),
+          _page(largeTitle: const Text('Notes'), controller: controller),
+        ),
+      );
+      await tester.pump();
+      await tester.timedDrag(
+        find.byType(ListView),
+        const Offset(0, -36),
+        const Duration(milliseconds: 600),
+      );
+      final shown = <double>[];
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(glassPumpStep);
+        shown.add(_titleOpacity(tester));
+      }
+      expect(controller.offset, moreOrLessEquals(56.67, epsilon: 0.01));
+      expect(shown.first, 0);
+      expect(shown.last, 1);
+      for (var i = 1; i < shown.length; i++) {
+        expect(shown[i] - shown[i - 1], lessThan(0.3), reason: '$i');
+      }
+    });
+
+    testWidgets('the page starts below the line of a large title at the '
+        'largest text sizes', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final body in [47.0, 53.0]) {
+        await tester.pumpWidget(
+          sized(
+            TextScaler.linear(body / 17),
+            _page(largeTitle: const Text('Trips')),
+          ),
+        );
+        await tester.pump();
+        expect(
+          tester.getTopLeft(find.text('Row 0')).dy,
+          greaterThan(tester.getRect(find.text('Trips').last).bottom - 0.5),
+          reason: 'body text of $body points',
+        );
+      }
+    });
+
+    testWidgets('a text size set under a shown page moves the content and '
+        'the inline title with the area', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final page = _page(
+        largeTitle: const Text('Notes'),
+        controller: controller,
+      );
+      await tester.pumpWidget(sized(TextScaler.noScaling, page));
+      controller.jumpTo(55);
+      await tester.settleMotion();
+      expect(_titleOpacity(tester), 1);
+      await tester.pumpWidget(sized(scaler, page));
+      await tester.settleMotion();
+      expect(
+        tester.getTopLeft(find.text('Row 0', skipOffstage: false)).dy,
+        moreOrLessEquals(62 + 119.67 - controller.offset, epsilon: 0.01),
+      );
+      expect(_titleOpacity(tester), controller.offset >= 65 ? 1 : 0);
+    });
+
+    testWidgets('a large subtitle and a search field stand under the grown '
+        'title', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        sized(
+          scaler,
+          const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              largeTitle: Text('Inbox'),
+              largeSubtitle: Text('3 unread'),
+              searchField: GlassSearchField(),
+            ),
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump();
+      const title = GlassTextRole.largeTitle;
+      final large = tester.getRect(find.text('Inbox').last);
+      final subtitle = tester.getRect(find.text('3 unread'));
+      expect(
+        subtitle.top - large.top,
+        moreOrLessEquals(
+          38.33 + title.lineHeightFor(scaler) - title.lineHeight,
+          epsilon: 0.01,
+        ),
+      );
+      expect(
+        tester.getRect(find.byType(GlassSearchField)).top,
+        greaterThan(subtitle.bottom),
+      );
+    });
   });
 
   testWidgets('a scroll left with the large title partly away springs to '
@@ -834,5 +1146,50 @@ void main() {
       ),
     );
     expect(title(), isSameColorAs(const Color(0xFF654321)));
+  });
+
+  testWidgets('a title is read where it stands as its page moves by its key', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final page = GlobalKey();
+    Future<void> show({required bool subtitled, required bool aside}) async {
+      final scaffold = GlassPageScaffold(
+        key: page,
+        navigationBar: GlassNavigationBar(
+          title: const Text('Inbox'),
+          subtitle: subtitled ? const Text('A subtitle, and wide') : null,
+        ),
+        child: const SizedBox.expand(),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: aside
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 100),
+                  child: scaffold,
+                )
+              : Center(child: scaffold),
+        ),
+      );
+      await tester.settleMotion();
+      final node = tester.getSemantics(find.text('Inbox'));
+      // One node with its subtitle.
+      expect(
+        globalRect(tester, node).topCenter,
+        offsetMoreOrLessEquals(
+          tester.getRect(find.text('Inbox')).topCenter,
+          epsilon: 0.5,
+        ),
+        reason: 'subtitled $subtitled, aside $aside',
+      );
+    }
+
+    await show(subtitled: false, aside: false);
+    await show(subtitled: false, aside: true);
+    await show(subtitled: false, aside: false);
+    await show(subtitled: true, aside: true);
+    await show(subtitled: false, aside: false);
+    semantics.dispose();
   });
 }

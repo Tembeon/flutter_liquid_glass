@@ -35,23 +35,23 @@ abstract final class PartPresence() {
   ///
   /// Measured on a device (bars passport, "Spec - inline title, large title,
   /// edge effect").
-  static const double inlineTitleDrop = 15;
+  static const double _inlineTitleDrop = 15;
 
   /// The blur of the hidden inline title.
   ///
   /// Measured on a device (bars passport, "Spec - inline title, large title,
   /// edge effect").
-  static const double inlineTitleBlur = 4;
+  static const double _inlineTitleBlur = 4;
 
-  /// The look of an inline title [progress] of the way in: it rises by
-  /// [inlineTitleDrop] and sharpens from [inlineTitleBlur] as it fades in;
-  /// under Reduce Motion, from [traits], it only fades.
+  /// The look of an inline title [progress] of the way in: it rises by 15
+  /// points and sharpens from a blur of 4 points as it fades in; under Reduce
+  /// Motion, from [traits], it only fades.
   static MotionPose inlineTitlePose(double progress, MotionTraits traits) {
     final shown = progress.clamp(0.0, 1.0);
     return MotionPose(
-      offset: Offset(0, inlineTitleDrop * (1 - shown)),
+      offset: Offset(0, _inlineTitleDrop * (1 - shown)),
       opacity: shown,
-      blur: inlineTitleBlur * (1 - shown),
+      blur: _inlineTitleBlur * (1 - shown),
     ).wornUnder(traits);
   }
 

@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart' show PanVelocityTracker;
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Offset;
 
 export 'package:apple_liquid_glass/motion/animation.dart' show PredictiveBack;
 
@@ -51,13 +54,12 @@ abstract final class NavigationTuning() {
 
 /// Predicts whether an interactive back swipe completes.
 ///
-/// Pan speed mixes the last two movement speeds with weights 0.2 / 0.8. The last three normalized speeds
-/// and accelerations predict progress after 0.35 s. The page pops past the
-/// smaller of
-/// 187.5 points and half its width. Holding a finger keeps its last pan
-/// speed; a lift updates the statistics without adding a stationary move.
-/// An uninterrupted fast flick also boosts the spring's starting speed
-/// by [flickBoost] until its mean speed falls below [flickThreshold].
+/// The last three pan speeds ([PanVelocityTracker]), in page widths, and their
+/// accelerations predict progress after 0.35 s. The page pops past the smaller
+/// of 187.5 points and half its width. Holding a finger keeps its last pan
+/// speed; a lift updates the statistics without adding a stationary move. An
+/// uninterrupted fast flick also boosts the spring's starting speed by 4.25
+/// until its mean speed falls below 1.5 widths a second.
 ///
 /// Supply positions before recognition with [addPosition], call [begin]
 /// when the drag wins, then [update] after each page movement and at lift.
@@ -70,47 +72,52 @@ abstract final class NavigationTuning() {
 /// See also:
 ///
 ///  * [PageSlideMotion], whose released drag it decides.
-class NavigationPopMotion(
+final class NavigationPopMotion(
   /// The page width captured when the pointer starts.
   final double width,
 ) {
   /// Creates a predictor for a page [width] points wide.
-  this : assert(width > 0, 'a page has a width');
+  this
+    : assert(
+        width > 0,
+        'NavigationPopMotion.width is the width of the page in points, above '
+        '0, not $width.',
+      );
 
   /// The native prediction interval, in seconds.
   static const double predictionTime = 0.35;
 
   /// The maximum projected distance needed to pop, in points.
-  static const double predictionDistance = 187.5;
+  static const double _predictionDistance = 187.5;
 
   /// The projected fraction needed on narrower pages.
-  static const double predictionFraction = 0.5;
+  static const double _predictionFraction = 0.5;
 
   /// The mean speed below which the initial flick phase ends, in widths/s.
-  static const double flickThreshold = 1.5;
+  static const double _flickThreshold = 1.5;
 
   /// The settle-speed boost while the initial flick phase persists.
-  static const double flickBoost = 4.25;
+  static const double _flickBoost = 4.25;
 
   /// The share of a phone's portrait width at the page's leading edge an
   /// interactive pop starts from: 10 percent, 9 on phones of the 16e and SE
   /// class, 390 points wide or less; fixed, whatever the page's width.
   ///
   /// Measured (navigation-pages passport, "Spec - push/pop and edge swipe").
-  static double edgeShareFor(double portraitWidth) =>
+  static double _edgeShareFor(double portraitWidth) =>
       portraitWidth <= 390 ? 0.09 : 0.10;
 
   /// The width of the leading edge an interactive pop starts from off a phone,
   /// in points.
   ///
   /// Measured (navigation-pages passport, "Spec - push/pop and edge swipe").
-  static const double edgeDefault = 13;
+  static const double _edgeDefault = 13;
 
-  /// The width of the leading edge an interactive pop starts from on a
-  /// phone [portraitWidth] wide in portrait: [edgeShareFor] of it on a
-  /// [phone], [edgeDefault] elsewhere.
+  /// The width of the leading edge an interactive pop starts from on a phone
+  /// [portraitWidth] wide in portrait: a share of it on a [phone], 13 points
+  /// elsewhere.
   static double edgeWidth(double portraitWidth, {required bool phone}) =>
-      phone ? portraitWidth * edgeShareFor(portraitWidth) : edgeDefault;
+      phone ? portraitWidth * _edgeShareFor(portraitWidth) : _edgeDefault;
 
   /// How far a finger on the edge moves before the pop begins, in points:
   /// UIKit's edge hysteresis.
@@ -126,26 +133,26 @@ class NavigationPopMotion(
   ///
   /// Measured (navigation-pages passport, "Edge swipe recognition: the angle
   /// window and its decay").
-  static const double edgeAngleWindow = 2.705260340591211;
+  static const double _edgeAngleWindow = 2.705260340591211;
 
   /// The seconds over which [edgeDrift] narrows.
   ///
   /// Measured (navigation-pages passport, "Edge swipe recognition: the angle
   /// window and its decay").
-  static const double edgeAngleDecay = 0.5;
+  static const double _edgeAngleDecay = 0.5;
 
   /// How far a finger on the edge may drift along it, [elapsed] seconds after
   /// it touched, before it has moved [edgeHysteresis] inward: as far as a swipe
-  /// on the side of [edgeAngleWindow] drifts while it moves 10 points inward
-  /// (45.2 points), narrowing over [edgeAngleDecay] to 20 points; a finger that
-  /// drifts farther first gives the pop up.
+  /// on the side of 155 degrees drifts while it moves 10 points inward (45.2
+  /// points), narrowing over half a second to 20 points; a finger that drifts
+  /// farther first gives the pop up.
   ///
   /// Measured (navigation-pages passport, "Edge swipe recognition: the angle
   /// window and its decay").
   static double edgeDrift(double elapsed) => math.max(
     10 /
-        math.tan(math.pi / 2 - edgeAngleWindow / 2) *
-        (1 - elapsed / edgeAngleDecay),
+        math.tan(math.pi / 2 - _edgeAngleWindow / 2) *
+        (1 - elapsed / _edgeAngleDecay),
     20,
   );
 
@@ -171,10 +178,7 @@ class NavigationPopMotion(
 
   final _velocities = List<double>.filled(3, 0);
   final _accelerations = List<double>.filled(3, 0);
-  double? _positionTime;
-  double _position = 0;
-  double? _rawVelocity;
-  double _panVelocity = 0;
+  final _pan = PanVelocityTracker();
   double _previousVelocity = 0;
   double _previousAcceleration = 0;
   double _previousDisplacement = 0;
@@ -189,13 +193,13 @@ class NavigationPopMotion(
   /// The number of accepted statistics samples, including recognition.
   int get sampleCount => _sampleCount;
 
-  double get _currentVelocity => _panVelocity / width;
+  double get _currentVelocity => _pan.velocity.dx / width;
 
   /// The last accepted pan speed in page widths per second.
   double get velocity => _previousVelocity;
 
   /// The initial settle speed, including an uninterrupted fast flick.
-  double get settleVelocity => velocity * (_flick ? flickBoost : 1);
+  double get settleVelocity => velocity * (_flick ? _flickBoost : 1);
 
   /// The mean of the last three accepted speeds, in widths per second.
   double get averageVelocity => _averageVelocity;
@@ -206,20 +210,7 @@ class NavigationPopMotion(
   /// Records a pointer position, including movement before recognition.
   ///
   /// A lift does not add a position: UIKit preserves the last move speed.
-  void addPosition(double t, double x) {
-    final previous = _positionTime;
-    if (previous != null) {
-      final dt = t - previous;
-      if (dt > 0) {
-        final raw = dt >= 0.001 ? (x - _position) / dt : 0.0;
-        final old = _rawVelocity;
-        _panVelocity = old == null ? raw : 0.2 * raw + 0.8 * old;
-        _rawVelocity = raw;
-      }
-    }
-    _positionTime = t;
-    _position = x;
-  }
+  void addPosition(double t, double x) => _pan.addPosition(t, Offset(x, 0));
 
   /// Starts statistics at recognition, with the current drag [progress].
   void begin(double t, {double progress = 0}) {
@@ -271,7 +262,7 @@ class NavigationPopMotion(
             _averageAcceleration * count -
             (_sampleCount >= 3 ? _accelerations[slot] : 0)) /
         divisor;
-    if (_averageVelocity.abs() < flickThreshold) _flick = false;
+    if (_averageVelocity.abs() < _flickThreshold) _flick = false;
     _velocities[slot] = v;
     _accelerations[slot] = limited;
     _previousVelocity = v;
@@ -289,7 +280,8 @@ class NavigationPopMotion(
         progress +
         predictionTime * _averageVelocity +
         0.5 * predictionTime * predictionTime * _averageAcceleration;
-    return projected > math.min(predictionDistance / width, predictionFraction);
+    return projected >
+        math.min(_predictionDistance / width, _predictionFraction);
   }
 }
 
@@ -403,6 +395,42 @@ extension PageMotionInternal on PageMotion {
       _onDeferredLeave = value;
 }
 
+/// Package-internal members of [PageSlideMotion].
+@internal
+extension PageSlideMotionInternal on PageSlideMotion {
+  /// The page comes back at [t] from where [leaving], the slide it went off by,
+  /// has it: that one is out at once, and this one, opened but not started,
+  /// goes on from its place as a pop turned round does. A cross-fade it takes
+  /// over runs to its end first, which is not turned around.
+  bool goOnFrom(PageSlideMotion leaving, double t) {
+    leaving.advance(t);
+    advance(t);
+    if (!awaitsStart ||
+        _leavesAfterPush ||
+        leaving._shown ||
+        leaving.awaitsStart) {
+      return false;
+    }
+    _started = true;
+    if (leaving._fades) {
+      final to = leaving._fade.target;
+      _fades = true;
+      _fadeTo(leaving._fadeAt, leaving._fadeFrom, to);
+      _fadeNext = to == 1 ? null : 1;
+      leaving._fade.snap(t, 0);
+      leaving._fadeNext = null;
+    } else {
+      // Under Reduce Motion too, where a finger let it go.
+      final from = leaving._slide.valueAt(t);
+      _slide.snap(t, from);
+      _slideTo(t, from, 1);
+      leaving._slide.snap(t, 0);
+    }
+    leaving._gaveUp();
+    return true;
+  }
+}
+
 /// A page's slide on and off the stack, its cross-fade for Prefer
 /// Cross-Fade Transitions and the finger of its interactive pop.
 ///
@@ -417,9 +445,21 @@ extension PageMotionInternal on PageMotion {
 ///
 ///  * [PageMotion], what a navigator reads of it.
 ///  * [NavigationPopMotion], whether a released drag pops.
-final class PageSlideMotion({super.clock})
-    extends PageMotion
-    with PredictiveBack {
+final class PageSlideMotion({
+  /// What a push without a finger moves on, in place of the measured spring and
+  /// the speed it starts with; null for those.
+  final MotionAnimation? openAnimation,
+
+  /// What a pop without a finger moves on, as [openAnimation]; null for the
+  /// measured spring and its speed.
+  final MotionAnimation? closeAnimation,
+
+  /// Whether a push or pop without a finger cross-fades under Reduce Motion
+  /// too, whatever Prefer Cross-Fade Transitions says: for a page that moves in
+  /// a way of its own, where iOS's slide would stay.
+  final bool fadesUnderReduceMotion = false,
+  super.clock,
+}) extends PageMotion with PredictiveBack {
   /// Creates the slide of a page that is not shown yet, on [clock].
   this;
 
@@ -427,12 +467,18 @@ final class PageSlideMotion({super.clock})
   double width = 400;
 
   /// Whether a push or pop without a finger cross-fades: under Prefer
-  /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits).
-  bool get crossFades => traits.prefersCrossFade;
-
-  /// Called when a page a finger let go of has come back, or leaves
-  /// before it did: the interaction the finger began ends.
-  VoidCallback? onReturned;
+  /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits),
+  /// and under Reduce Motion with [fadesUnderReduceMotion]. One that a finger
+  /// has or let go of slides on from where it is, and one asked for during a
+  /// cross-fade cross-fades as well, once that has ended. Not measured.
+  bool get crossFades {
+    final t = now;
+    if (_isFadingAt(t)) return true;
+    final slides = !_fades && (_held || !_slide.restsAt(t));
+    return !slides &&
+        (traits.prefersCrossFade ||
+            (fadesUnderReduceMotion && traits.reduceMotion));
+  }
 
   late final _slide = own(
     MotionValue<double>(
@@ -444,11 +490,18 @@ final class PageSlideMotion({super.clock})
   late final _fade = own(MotionValue<double>(0));
   bool _fades = false;
   double? _fadeNext;
+
+  // When the cross-fade under way began, and from where.
+  double _fadeAt = 0;
+  double _fadeFrom = 0;
   bool _shown = false;
   bool _started = false;
   bool _held = false;
-  bool _returning = false;
   bool _leavesAfterPush = false;
+
+  // Whether a finger let the page go toward where it heads, on the measured
+  // spring.
+  bool _let = false;
 
   @override
   double get progress => _fades ? _fade.valueAt(now) : _slide.valueAt(now);
@@ -459,6 +512,7 @@ final class PageSlideMotion({super.clock})
   // page below composites as 1 - p of the page below over p of the page.
   @override
   PageFadeOpacity? get crossFade {
+    final _ = now;
     if (!_fades) return null;
     final p = _fade.valueAt(now).clamp(0.0, 1.0);
     return _fade.target >= 1
@@ -467,21 +521,27 @@ final class PageSlideMotion({super.clock})
   }
 
   @override
-  bool get isShown => _shown;
+  bool get isShown => followed(_shown);
 
   /// Whether a finger may take the page for an interactive pop now.
   bool get takesSwipe =>
-      _shown && (_returning || presence == PresenceStatus.shown);
+      followed(_shown && !_held && (_let || presence == PresenceStatus.shown));
 
   @override
-  bool get holds => _held || (_shown && !_started) || _leavesAfterPush;
+  bool get holds => _held || _waits;
+
+  // A frame to come starts it, or lets it go.
+  bool get _waits => (_shown && !_started) || _leavesAfterPush;
 
   @override
-  bool get awaitsStart => !_started && (_shown || _leavesAfterPush);
+  bool get restsHeld => _held && !_waits;
+
+  @override
+  bool get awaitsStart => followed(!_started && (_shown || _leavesAfterPush));
 
   @override
   PresenceStatus get presence =>
-      PresenceStatus.of(shown: _shown, settled: _arrived);
+      followed(PresenceStatus.of(shown: _shown, settled: _arrived));
 
   // A slide ends where it first reaches its end, as the interactive
   // spring's overshoot does, or where it rests.
@@ -490,6 +550,10 @@ final class PageSlideMotion({super.clock})
     final end = _shown ? 1.0 : 0.0;
     if (_fades) {
       return _fadeNext == null && _fade.target == end && _fade.restsAt(now);
+    }
+    // One of the app's own may swing past its end before it rests there.
+    if (_animationTo(end) != null && !_let) {
+      return _slide.target == end && _slide.settledAt(now);
     }
     final p = _slide.valueAt(now);
     return (_shown ? p >= 1 : p <= 0) ||
@@ -519,6 +583,7 @@ final class PageSlideMotion({super.clock})
     advance(t);
     _started = true;
     _fades = false;
+    _fadeNext = null;
     _slide.snap(t, 1);
     _leaveIfQueued(t);
   }
@@ -541,8 +606,7 @@ final class PageSlideMotion({super.clock})
     }
     _shown = false;
     _started = true;
-    _endReturn();
-    final heading = _fades ? _fade.target : _slide.target;
+    final heading = _fadeNext ?? (_fades ? _fade.target : _slide.target);
     if (!_held && heading != 0) {
       _move(t, 0);
     } else {
@@ -551,33 +615,56 @@ final class PageSlideMotion({super.clock})
     return true;
   }
 
+  // A cross-fade is not turned around: what comes during it waits for its end,
+  // and what turns back meanwhile lets it run.
+  bool _isFadingAt(double t) => _fades && !_fade.restsAt(t);
+
   void _move(double t, double to) {
-    final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
-    if (crossFades) {
-      // A cross-fade is not turned around: what comes during it waits for
-      // its end.
-      if (_fades && _fade.target != to && !_fade.restsAt(t)) {
-        _fadeNext = to;
-        changed();
-        return;
-      }
-      _fadeNext = null;
-      _fades = true;
-      _fade.snap(t, from);
-      _fade.animate(
-        t,
-        to,
-        animation: NavigationTuning.crossFade,
-      );
+    if (_isFadingAt(t)) {
+      _fadeNext = _fade.target == to ? null : to;
+      changed();
       return;
     }
-    if (_fades) {
-      _fades = false;
-      _slide.snap(t, from);
+    if (crossFades) return _crossFadeTo(t, to);
+    final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
+    if (_fades) _slide.snap(t, from);
+    _slideTo(t, from, to);
+  }
+
+  void _crossFadeTo(double t, double to) {
+    final from = _fades ? _fade.valueAt(t) : _slide.valueAt(t);
+    _fadeNext = null;
+    _fades = true;
+    _fadeTo(t, from, to);
+  }
+
+  // Another slide took over what this one had of the page: no finger has it.
+  void _gaveUp() {
+    _held = false;
+    changed();
+  }
+
+  void _slideTo(double t, double from, double to) {
+    _fades = _let = false;
+    _fadeNext = null;
+    if (_animationTo(to) case final animation?) {
+      _slide.animate(t, to, animation: animation);
+      return;
     }
     _slide.setVelocity(t, NavigationTuning.pushVelocity * (to - from));
     _slide.retarget(t, to, spring: NavigationTuning.pushSpring);
   }
+
+  void _fadeTo(double t, double from, double to) {
+    _fadeAt = t;
+    _fadeFrom = from;
+    _fade
+      ..snap(t, from)
+      ..animate(t, to, animation: NavigationTuning.crossFade);
+  }
+
+  MotionAnimation? _animationTo(double end) =>
+      end >= 1 ? openAnimation : closeAnimation;
 
   /// A finger takes the page at [t] where it is, and the share of its
   /// width the page is already out is returned: a page returning from a
@@ -590,7 +677,6 @@ final class PageSlideMotion({super.clock})
     _fadeNext = null;
     _slide.snap(t, at);
     _held = true;
-    _returning = false;
     changed();
     return 1 - at;
   }
@@ -609,6 +695,7 @@ final class PageSlideMotion({super.clock})
   void release(double t, {required bool pops, required double velocity}) {
     advance(t);
     _held = false;
+    _let = true;
     _slide.setVelocity(t, -velocity);
     if (pops || !_shown) {
       _slide.retarget(t, 0, spring: NavigationTuning.interactiveSpring);
@@ -622,8 +709,9 @@ final class PageSlideMotion({super.clock})
   /// was refused.
   void stay(double t) {
     advance(t);
+    _let = true;
     _slide.retarget(t, 1, spring: NavigationTuning.interactiveSpring);
-    _returning = true;
+    changed();
   }
 
   double _backFrom = 0;
@@ -635,31 +723,14 @@ final class PageSlideMotion({super.clock})
   void backMoved(double t, double progress) => drag(t, _backFrom + progress);
 
   @override
-  void backEnded(double t, {required bool commits, required double velocity}) {
-    if (commits) {
-      release(t, pops: true, velocity: velocity);
-      return;
-    }
-    // The route ends the gesture once the page rests, as it does for any
-    // presentation; the page returns without ending it a second time.
-    advance(t);
-    _held = false;
-    _slide.setVelocity(t, -velocity);
-    _slide.retarget(t, 1, spring: NavigationTuning.interactiveSpring);
-    changed();
-  }
+  void backEnded(
+    double t, {
+    required bool commits,
+    required double velocity,
+  }) => release(t, pops: commits, velocity: velocity);
 
   @override
   void didAdvance(double t) {
-    if (_fadeNext case final to? when _fade.restsAt(t)) _move(t, to);
-    if (_returning && (_slide.valueAt(t) >= 1 || _slide.restsAt(t))) {
-      _endReturn();
-    }
-  }
-
-  void _endReturn() {
-    if (!_returning) return;
-    _returning = false;
-    onReturned?.call();
+    if (_fadeNext case final to? when _fade.restsAt(t)) _crossFadeTo(t, to);
   }
 }

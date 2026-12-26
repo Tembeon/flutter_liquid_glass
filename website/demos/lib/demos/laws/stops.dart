@@ -86,7 +86,7 @@ class _ShutterRailState() extends State<ShutterRail> {
   );
 }
 
-class RailFinger(final SliderMotion motion) extends PointerFollower {
+final class RailFinger(final SliderMotion motion) extends PointerFollower {
   @override
   void down(PointerDownInput input) =>
       motion.pointerDown(input.time, input.position.dx);

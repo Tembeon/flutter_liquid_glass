@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
@@ -33,6 +35,7 @@ Size _matteHalfExtents(
             radius * sqrt(x * x + y * y);
       case RawShapeType.squircle:
       case RawShapeType.squirclePair:
+      case RawShapeType.path:
         return x.abs() * halfSize.width + y.abs() * halfSize.height;
     }
   }
@@ -56,6 +59,7 @@ final class ShapeSet {
     required this.turns,
     required this.restingHalves,
     required this.appearances,
+    required this.fields,
   });
 
   ShapeSet._unmodifiable({
@@ -66,6 +70,7 @@ final class ShapeSet {
     required List<double> turns,
     required List<double> restingHalves,
     required List<WornAppearance> appearances,
+    required List<LiquidGlassField?> fields,
   }) : this._(
          shapes: List.unmodifiable(shapes),
          superellipses: List.unmodifiable(superellipses),
@@ -74,10 +79,13 @@ final class ShapeSet {
          turns: List.unmodifiable(turns),
          restingHalves: List.unmodifiable(restingHalves),
          appearances: List.unmodifiable(appearances),
+         fields: List.unmodifiable(fields),
        );
 
   /// The [drawn] shapes of a frame, in their order; the first shape of each
-  /// geometry carries a negative blend marker, which starts a group.
+  /// geometry carries a negative blend marker, which starts a group. With
+  /// [pathsAsBoxes] a path counts as its box, for a layer whose own field is
+  /// the outline of all its glass.
   ///
   /// With [turnsToCenter] the shapes of a group whose largest is more than
   /// [GlassShift.leanAbove] across turn their optical normals by
@@ -86,6 +94,7 @@ final class ShapeSet {
     List<FrameShape> drawn, {
     required double devicePixelRatio,
     bool turnsToCenter = false,
+    bool pathsAsBoxes = false,
   }) {
     final dpr = devicePixelRatio;
     final shapes = <double>[];
@@ -95,6 +104,7 @@ final class ShapeSet {
     final turns = <double>[];
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
+    final fields = <LiquidGlassField?>[];
 
     var groupStart = 0;
     var largestArea = 0.0;
@@ -158,7 +168,12 @@ final class ShapeSet {
       );
 
       final outline = shape.shape;
-      if (outline.isPair) {
+      final field = pathsAsBoxes ? null : frameShape.field;
+      fields.add(field);
+      if (field != null) {
+        superellipses.addAll(pathRow(field, localSize, unitsPerPixel: dpr));
+        superellipsesLower.addAll(List<double>.filled(squircleFloats, 0));
+      } else if (outline.isPair) {
         final halves = roundedSuperellipsePairParameters(
           localSize,
           outline.cornerRadius,
@@ -179,19 +194,27 @@ final class ShapeSet {
       }
       final center = centerInMatte * dpr;
       final cornerRadius = outline.cornerRadius * dpr;
-      final type = outline.rawType;
+      final type = pathsAsBoxes && outline is LiquidPathShape
+          ? RawShapeType.roundedRectangle
+          : outline.rawType;
+      // A path may draw past its box, or short of it.
+      final body = field == null
+          ? Offset.zero & localSize
+          : frameShape.body!.bounds;
       final halfExtents = _matteHalfExtents(
         type,
-        localSize * dpr / 2,
+        body.size * dpr / 2,
         cornerRadius,
         axisX,
         axisY,
       );
+      final fromCenter = (body.center - localSize.center(Offset.zero)) * dpr;
+      final middle = center + axisX * fromCenter.dx + axisY * fromCenter.dy;
       boxes.addAll([
-        center.dx - halfExtents.width,
-        center.dy - halfExtents.height,
-        center.dx + halfExtents.width,
-        center.dy + halfExtents.height,
+        middle.dx - halfExtents.width,
+        middle.dy - halfExtents.height,
+        middle.dx + halfExtents.width,
+        middle.dy + halfExtents.height,
       ]);
       shapes.addAll(
         row(
@@ -208,7 +231,13 @@ final class ShapeSet {
       );
       appearances.add(shape.appearance);
       final resting = frameShape.restingSize;
-      restingHalves.add(resting.shortestSide * dpr / 2 * restingScale);
+      // A path is as thick as its body, whose box says nothing of it.
+      final thickness = field == null
+          ? 1.0
+          : 2 * halfThicknessOf(field) / localSize.shortestSide;
+      restingHalves.add(
+        resting.shortestSide * dpr / 2 * restingScale * thickness,
+      );
       final area = resting.width * resting.height * restingScale * restingScale;
       if (area > largestArea) {
         largestArea = area;
@@ -224,6 +253,7 @@ final class ShapeSet {
       turns: turns,
       restingHalves: restingHalves,
       appearances: appearances,
+      fields: fields,
     );
   }
 
@@ -237,6 +267,7 @@ final class ShapeSet {
     final turns = <double>[];
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
+    final fields = <LiquidGlassField?>[];
     for (final (set, by) in sets) {
       final from = shapes.length;
       shapes.addAll(set.shapes);
@@ -255,6 +286,7 @@ final class ShapeSet {
       turns.addAll(set.turns);
       restingHalves.addAll(set.restingHalves);
       appearances.addAll(set.appearances);
+      fields.addAll(set.fields);
     }
     return ShapeSet._unmodifiable(
       shapes: shapes,
@@ -264,6 +296,7 @@ final class ShapeSet {
       turns: turns,
       restingHalves: restingHalves,
       appearances: appearances,
+      fields: fields,
     );
   }
 
@@ -275,24 +308,27 @@ final class ShapeSet {
     List<double>? superellipses,
     List<double>? superellipsesLower,
     List<WornAppearance>? appearances,
+    List<LiquidGlassField?>? fields,
   }) {
     final count = shapes.length ~/ rowFloats;
+    final squircles = List<double>.unmodifiable(
+      superellipses ?? List<double>.filled(count * squircleFloats, 0),
+    );
     return ShapeSet._(
       shapes: List.unmodifiable(shapes),
-      superellipses: List.unmodifiable(
-        superellipses ?? List<double>.filled(count * squircleFloats, 0),
-      ),
+      superellipses: squircles,
       superellipsesLower: List.unmodifiable(
         superellipsesLower ?? List<double>.filled(count * squircleFloats, 0),
       ),
       boxes: List.unmodifiable(boxes),
       turns: List.filled(count, 0),
       restingHalves: List.unmodifiable([
-        for (var i = 0; i < count; i++) _drawnHalf(shapes, i),
+        for (var i = 0; i < count; i++) _drawnHalf(shapes, squircles, i),
       ]),
       appearances: List.unmodifiable(
         appearances ?? List.filled(count, WornAppearance.unlit),
       ),
+      fields: List.unmodifiable(fields ?? List.filled(count, null)),
     );
   }
 
@@ -305,6 +341,7 @@ final class ShapeSet {
     turns: [],
     restingHalves: [],
     appearances: [],
+    fields: [],
   );
 
   /// How far iOS 27 turns the optical normal of large regular glass from its
@@ -348,6 +385,32 @@ final class ShapeSet {
     });
   }
 
+  /// A path's row in [superellipses]: how the axes of its box of [size],
+  /// [unitsPerPixel] of their units a logical pixel, cross the grid of
+  /// [field]. Where the field lies in a texture its page fills in.
+  static List<double> pathRow(
+    LiquidGlassField field,
+    Size size, {
+    required double unitsPerPixel,
+  }) => laneRow(PathLane.values, {
+    PathLane.nodesPerUnit: 1 / (field.step * unitsPerPixel),
+    PathLane.centerColumn: (size.width / 2 - field.origin.dx) / field.step,
+    PathLane.centerRow: (size.height / 2 - field.origin.dy) / field.step,
+    PathLane.unitsPerPixel: unitsPerPixel,
+    PathLane.columns: field.columns.toDouble(),
+    PathLane.rows: field.rows.toDouble(),
+    PathLane.textureX: 0,
+    PathLane.textureY: 0,
+    PathLane.halfThickness: halfThicknessOf(field) * unitsPerPixel,
+    PathLane.texelWidth: 0,
+    PathLane.texelHeight: 0,
+    PathLane.spare: 0,
+  });
+
+  /// Half the thickness of the body [field] measures, the same at every node of
+  /// a path's field.
+  static double halfThicknessOf(LiquidGlassField field) => field.samples[3];
+
   /// The floats of a shape's row in [superellipses] and
   /// [superellipsesLower].
   static final int squircleFloats = SquircleLane.values.length;
@@ -356,7 +419,7 @@ final class ShapeSet {
   final List<double> shapes;
 
   /// A row of [SquircleLane]s a shape: its superellipse, or a pair's top
-  /// half.
+  /// half; of [PathLane]s for a path.
   final List<double> superellipses;
 
   /// A row of [SquircleLane]s a shape: a pair's bottom half, zeros for every
@@ -372,6 +435,10 @@ final class ShapeSet {
   double squircleAt(int shape, SquircleLane lane, {bool lower = false}) =>
       (lower ? superellipsesLower : superellipses)[shape * squircleFloats +
           lane.index];
+
+  /// [lane] of the path [shape].
+  double pathAt(int shape, PathLane lane) =>
+      superellipses[shape * squircleFloats + lane.index];
 
   /// The radius of the bottom corners of the pair [shape], which its lower
   /// row holds in place of the top octant's semi-axis (`pairBottomRadius` in
@@ -397,6 +464,13 @@ final class ShapeSet {
   /// Each shape's appearance.
   final List<WornAppearance> appearances;
 
+  /// The outline of each path among the shapes, in its own coordinates; null
+  /// for every other shape.
+  final List<LiquidGlassField?> fields;
+
+  /// Whether any shape is a path.
+  bool get hasPaths => fields.any((field) => field != null);
+
   /// How many shapes the set has.
   int get count => appearances.length;
 
@@ -407,15 +481,52 @@ final class ShapeSet {
   /// starts the group ([row]).
   double blendAt(int index) => max(at(index, ShapeLane.blendMarker), 0);
 
-  /// How far past their reach the blends of [members] can still pull a
-  /// texel's distance in: the smooth union depth of each blend, a group's
-  /// first shape blending with none.
-  double smoothingOf(Iterable<int> members) {
-    var blends = 0.0;
-    for (final member in members) {
-      blends += blendAt(member);
+  /// The blend marker of shape [index] in a draw that evaluates it next after
+  /// shape [before], -1 where it comes first: it starts its blend group there
+  /// where the draw leaves out the shape that does.
+  double markerAfter(int before, int index) {
+    final marker = at(index, ShapeLane.blendMarker);
+    if (marker < 0) return marker;
+    for (var i = before + 1; i < index; i++) {
+      if (startsGroupAt(i)) return -(marker + 1);
     }
-    return blends * smoothUnionDepth;
+    return marker;
+  }
+
+  /// How far the geometry pass grows the box of shape [index] ([boxes]), so
+  /// that a texel [reach] or more from the grown box lies [reach] or more from
+  /// the shape as the pass measures it.
+  ///
+  /// The pass takes a shape's distance at its least stretch
+  /// ([ShapeLane.distanceScale]), so along its greatest one the distance grows
+  /// slower than the texels': only there is there any room.
+  double boxRoomOf(int index, double reach) {
+    double lane(ShapeLane lane) => at(index, lane);
+    // The least stretch of the inverse is one over the greatest.
+    final evenness =
+        lane(ShapeLane.distanceScale) *
+        leastSingularValue(
+          lane(ShapeLane.inverseXX),
+          lane(ShapeLane.inverseXY),
+          lane(ShapeLane.inverseYX),
+          lane(ShapeLane.inverseYY),
+        );
+    return max(0, reach / evenness - reach);
+  }
+
+  /// How far past their reach the blends of [members] can still pull a
+  /// texel's distance in, a group's first shape blending with none. Each
+  /// blend takes the most where its shape lies as near as the nearest one
+  /// before it, below which the union then already is.
+  double smoothingOf(Iterable<int> members) {
+    var depth = 0.0;
+    for (final member in members) {
+      final blend = blendAt(member);
+      if (blend <= depth) continue;
+      final bite = blend - depth;
+      depth += bite * bite * smoothUnionDepth / blend;
+    }
+    return depth;
   }
 
   /// Whether any shape turns its normal ([turns]).
@@ -423,10 +534,19 @@ final class ShapeSet {
 
   /// Half the short side of shape [index] as drawn, in device pixels of the
   /// matte, as the shader that works one shape out reads it.
-  double drawnHalfOf(int index) => _drawnHalf(shapes, index);
+  double drawnHalfOf(int index) => _drawnHalf(shapes, superellipses, index);
 
-  static double _drawnHalf(List<double> shapes, int index) {
+  static double _drawnHalf(
+    List<double> shapes,
+    List<double> superellipses,
+    int index,
+  ) {
     double at(ShapeLane lane) => shapes[index * rowFloats + lane.index];
+    if (at(ShapeLane.type) == RawShapeType.path.shaderIndex) {
+      return superellipses[index * squircleFloats +
+              PathLane.halfThickness.index] *
+          at(ShapeLane.distanceScale);
+    }
     return min(at(ShapeLane.width), at(ShapeLane.height)) /
         2 *
         at(ShapeLane.distanceScale);
@@ -487,6 +607,7 @@ final class ShapeSet {
           turns: turns.sublist(0, most),
           restingHalves: restingHalves.sublist(0, most),
           appearances: appearances.sublist(0, most),
+          fields: fields.sublist(0, most),
         );
 }
 

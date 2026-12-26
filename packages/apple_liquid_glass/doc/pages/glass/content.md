@@ -95,7 +95,8 @@ white, or black where white would get lost, and under Increase Contrast it chang
 On your app's accent it answers the theme's `primaryContrastingColor`, if you have set one.
 
 On clear glass the page shows through at full strength. Give the text on it a color that holds
-against anything that may scroll past, and a heavier weight.
+against anything that may scroll past, and a heavier weight. Under Increase Contrast and Reduce
+Transparency clear glass is dark, and white reads on it best.
 
 ## Fill a cell without covering the glass
 
@@ -191,7 +192,6 @@ var _developed = 0.42;
 Widget build(BuildContext context) => LayoutBuilder(
   builder: (context, box) => GestureDetector(
     behavior: HitTestBehavior.opaque,
-    dragStartBehavior: DragStartBehavior.down,
     onHorizontalDragUpdate: (drag) => setState(() {
       final moved = _developed + drag.delta.dx / box.maxWidth;
       _developed = moved.clamp(0.1, 0.9);

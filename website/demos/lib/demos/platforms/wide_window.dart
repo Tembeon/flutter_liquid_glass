@@ -43,23 +43,21 @@ class const TrailsPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Trails')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final (name, length) in _trails)
-                GlassListRow(
-                  title: Text(name),
-                  detail: Text(length),
-                  onPressed: () => GlassTabStack.of(context).push(
-                    GlassPage(title: name, child: TrailPage(name)),
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final (name, length) in _trails)
+              GlassListRow(
+                title: Text(name),
+                detail: Text(length),
+                onPressed: () => GlassTabStack.of(context).push(
+                  GlassPage(title: name, child: TrailPage(name)),
                 ),
-            ],
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -69,7 +67,7 @@ class const TrailPage(final String name, {super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Save',
           onPressed: () {},

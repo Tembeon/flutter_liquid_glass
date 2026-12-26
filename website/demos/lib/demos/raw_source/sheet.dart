@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -44,7 +45,7 @@ class const _Strip() extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 320,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 20, 8),
       child: Row(
         spacing: 12,
         children: [
@@ -71,34 +72,36 @@ class const _Strip() extends StatelessWidget {
 
 class const _Track() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
-    child: Column(
-      spacing: 18,
-      children: [
-        ClipRRect(
-          borderRadius: const BorderRadius.all(Radius.circular(18)),
-          child: Image(
-            image: Photo.aurora.image,
-            width: 190,
-            height: 190,
-            fit: BoxFit.cover,
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
+      child: Column(
+        spacing: 18,
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(18)),
+            child: Image(
+              image: Photo.aurora.image,
+              width: 190,
+              height: 190,
+              fit: BoxFit.cover,
+            ),
           ),
-        ),
-        const GlassDefaultTextStyle(
-          role: GlassTextRole.title2,
-          child: Text('Green Hour'),
-        ),
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 34,
-          children: [
-            Icon(CupertinoIcons.backward_fill, size: 28),
-            Icon(CupertinoIcons.pause_fill, size: 40),
-            Icon(CupertinoIcons.forward_fill, size: 28),
-          ],
-        ),
-      ],
+          const GlassDefaultTextStyle(
+            role: GlassTextRole.title2,
+            child: Text('Green Hour'),
+          ),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 34,
+            children: [
+              Icon(CupertinoIcons.backward_fill, size: 28),
+              Icon(CupertinoIcons.pause_fill, size: 40),
+              Icon(CupertinoIcons.forward_fill, size: 28),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }

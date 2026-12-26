@@ -47,4 +47,45 @@ extension RenderListening on Listenable {
     final RenderListenable value => value.removeRenderListener(listener),
     _ => removeListener(listener),
   };
+
+  /// This, heard as a render object hears it, for the `repaint` of a
+  /// `CustomPainter`, the `reclip` of a `CustomClipper` and the `relayout` of
+  /// a layout delegate.
+  ///
+  /// Each of them marks its render object alone, but Flutter adds it as any
+  /// other listener, which hears what the frame's layout changed in the next
+  /// frame: the lens of a tab bar in a window that turns, the place of a
+  /// `MotionLayout`'s child. With this the painter draws it in that frame.
+  ///
+  /// ```dart
+  /// class Ring(final ValueListenable<GlassFrame> lens) extends CustomPainter {
+  ///   this : super(repaint: lens.inFrame);
+  ///
+  ///   @override
+  ///   void paint(Canvas canvas, Size size) => canvas.drawRect(
+  ///     lens.value.rect ?? Rect.zero,
+  ///     Paint()..style = PaintingStyle.stroke,
+  ///   );
+  ///
+  ///   @override
+  ///   bool shouldRepaint(Ring oldDelegate) => lens != oldDelegate.lens;
+  /// }
+  /// ```
+  ///
+  /// `Listenable.merge` hears its parts as any other listener does, so take
+  /// each part's: `Listenable.merge([thumb.inFrame, progress.inFrame])`.
+  Listenable get inFrame => switch (this) {
+    final RenderListenable value => _InFrame(value),
+    _ => this,
+  };
+}
+
+final class const _InFrame(final RenderListenable source)
+    implements Listenable {
+  @override
+  void addListener(VoidCallback listener) => source.addRenderListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      source.removeRenderListener(listener);
 }

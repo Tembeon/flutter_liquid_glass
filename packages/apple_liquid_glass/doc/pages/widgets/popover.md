@@ -1,7 +1,7 @@
 ---
 title: Popover
 words: bubble, coach mark
-names: GlassAnchor, GlassPopoverAdaptation, GlassPopoverAdaptsTo, GlassPopoverArrowDirection, GlassPopoverDetails, GlassPopoverGlassBuilder, GlassPopoverStyle, RawGlassPopover, glassPopoverRoute, showGlassPopover
+names: GlassAnchor, GlassPopoverAdaptation, GlassPopoverAdaptsTo, GlassPopoverArrowDirection, GlassPopoverBackground, GlassPopoverBackgroundBuilder, GlassPopoverDetails, GlassPopoverStyle, RawGlassPopover, glassPopoverRoute, showGlassPopover
 ---
 
 # Popover
@@ -130,8 +130,8 @@ split view counts as compact.
 
 ## Give it a size
 
-The popover is as large as its content, as far as the window allows: it stays inside the safe area, and 10
-points clear of its left and right. A `Column` with `MainAxisSize.min` in a `SizedBox` of some width is
+The popover is as large as its content, as far as the window allows: it stays inside the safe area, and at
+least 10 points from the window's left and right. A `Column` with `MainAxisSize.min` in a `SizedBox` of some width is
 the usual shape.
 
 Content that takes all the room it gets, such as a list or a page scaffold, has no size of its own to
@@ -140,8 +140,9 @@ would fill the height.
 
 ## Choose the side
 
-The popover tries above the anchor, below, then the trailing and the leading side, and takes the one
-where it can stay closest to the middle of the anchor. Name the arrows you accept to narrow that down.
+The popover tries above the anchor, the trailing side, below, then the leading side. It centers on the
+anchor there and takes the side where the window cuts off least of it, the earlier one when two are equal.
+Then it slides into the window. Name the arrows you accept to narrow that down.
 The names say where the arrow points, so `GlassPopoverArrowDirection.up` puts the popover below:
 
 ```dart
@@ -158,14 +159,18 @@ showGlassPopover<void>(
 - `left`: The popover sits to the right of its source; the arrow points left.
 - `right`: The popover sits to the left of its source; the arrow points right.
 
-If no side has the room, the popover takes the best one and is squeezed into it, so let tall content
+An open popover keeps its side while its anchor moves. Only when another side would show more of it does it change, and
+then it travels there, its arrow drawing in and growing out again. Content of a new size takes the popover with it on
+the same spring. With Reduce Motion it stands there at once.
+
+If a side hasn't the room, the popover is squeezed into it, so let tall content
 scroll. With `canOverlapAnchor` it keeps its size and slides over the anchor.
 
 ## Point at something else
 
-The other two anchors are for what has no context of its own: `GlassAnchor.rect` takes a rectangle of
-the window, such as a word in a text, and `GlassAnchor.source` a `MotionSource` that some other widget
-holds. `GlassAnchor.context` also takes a `rect` inside the widget, for one bar of a chart.
+The other anchors are for what has no context of its own: `GlassAnchor.rect` takes a rectangle of
+the window, `GlassAnchor.source` a `MotionSource` that some other widget holds, and `GlassAnchor.text` a
+range of a text field, or its caret. `GlassAnchor.context` also takes a `rect` inside the widget, for one bar of a chart.
 
 ```dart
 GlassAnchor.rect(wordOnPage)
@@ -176,8 +181,9 @@ An anchor that leaves the page while the popover is up keeps its last place.
 ## Keep the page in use
 
 By default the page waits: a tap beside the popover closes it and does nothing else. With `modal: false`
-the page stays live: touches beside the popover go to it and leave the popover up. Escape, Android's back
-and a scroll of the list around the button still close it. On a phone this needs
+the page stays live: touches beside the popover go to it and leave the popover up. Android's back and a
+scroll of the list around the button still close it, and so does Escape until the focus moves to the page,
+as a tap into a field there moves it. On a phone this needs
 `GlassPopoverAdaptation.none` too, since the sheet covers the page.
 
 *Recording: A glass pin on a dune photo is dragged across the window and back. The bubble that points at it follows and counts the distance.*
@@ -202,6 +208,39 @@ void _showDistance(BuildContext pin) => showGlassPopover<void>(
 `isDismissible: false` keeps a modal popover up against a tap beside it, Escape and a scroll.
 Android's back and your code still close it. `onDismissAttempt` runs for a tap beside it that was refused,
 and when a `PopScope` in the content refuses to let it go.
+
+## Let people type on
+
+Names after an at sign and commands after a slash show while somebody types. Such a popover points at the
+text, holds no page and leaves the focus where it is:
+
+```dart
+PresentationRoute<void> showNames(BuildContext context, TextRange mention) {
+  final names = glassPopoverRoute<void>(
+    context: context,
+    anchor: GlassAnchor.text(noteFocus, range: mention),
+    adaptation: GlassPopoverAdaptation.none,
+    modal: false,
+    takesFocus: false,
+    isDismissible: false,
+    builder: (context) => const People(),
+  );
+  showPresentation(context, names).ignore();
+  return names;
+}
+```
+
+- `GlassAnchor.text` takes the focus node you gave the field. With the `range` of the word that opened it
+  the popover stands still while the word grows; without one it follows the caret.
+- `takesFocus: false` keeps the keyboard up and the keys in the text, Escape too. A tap in the popover leaves
+  the text its focus.
+- `isDismissible: false` keeps it up when the page scrolls to the caret. You close it when the word ends or no
+  name fits: `names.dismiss(DismissTrigger.programmatic)`.
+- Between the word and the keyboard there is little room: let the content scroll.
+- The arrow keys and Return belong to the text as well. Take them in a `Focus` around the field while the popover
+  shows, as the [note editor](gallery/note-editor) does.
+
+`showPresentation` and `DismissTrigger` come from `package:apple_liquid_glass/motion.dart`.
 
 ## Make it yours
 
@@ -254,7 +293,7 @@ PresentationRoute<void> _speechRoute(GlassAnchor anchor) => PresentationRoute(
     builder: (context, motion) => RawGlassPopover(
       anchor: anchor,
       motion: motion,
-      glassBuilder: (context, details) => MotionTransition(
+      backgroundBuilder: (context, details) => MotionTransition(
         opacity: details.opacity,
         child: CustomPaint(painter: _Speech(details.shape)),
       ),
@@ -287,8 +326,11 @@ To change one popover, pass a `GlassPopoverStyle` as its `style`. For every popo
 `GlassThemeData.styles`. What you leave out comes from the theme's popover style, then from iOS.
 
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
-- `backgroundColor`: `Color?`. The tint of the popover's glass, or null for clear glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
-- `margin`: `EdgeInsets?`. How much further in from the screen's sides the popover keeps, past the 10 points it always keeps and the safe area, as UIKit's `popoverLayoutMargins` does; none by default.
+- `backgroundColor`: `Color?`. The tint of the popover's glass, or null for untinted glass (`popoverPresentationController.backgroundColor`); on a phone, where the popover presents as a sheet, the sheet's background.
+- `dimmingColor`: `Color?`. What the popover dims the page with at its full strength, alpha included; null for nothing, as iOS's, whatever the theme's `GlassColorScheme.dimming`.
+- `motion`: `GlassPresentationMotionStyle?`. How the popover comes and goes in place of growing out of its arrow's tip and shrinking back into it; null for that.
+- `margin`: `EdgeInsetsGeometry?`. How much further in from the screen's sides the popover keeps, past the 10 points it always keeps and the safe area, as UIKit's `popoverLayoutMargins` does; none by default.
+- `backgroundBuilder`: `GlassPopoverBackgroundBuilder?`. Builds what stands under the content and its arrow in place of `GlassPopoverBackground`, which it may keep, such as a speech bubble of the app's own drawn along the details' shape.
 
 `backgroundColor` tints the glass, so give it some transparency. On a phone the same color is the solid
 background of the sheet, and the page shows through what is transparent. Ask
@@ -303,27 +345,53 @@ final style = GlassPopoverStyle(
 );
 ```
 
+`motion` changes how it comes and goes, with a spring for each way and a
+[transition](widgets/page-route#come-in-your-own-way). The tip of the arrow stays the point it grows from
+and turns about.
+
 ### Draw your own bubble
 
-`RawGlassPopover` finds the side, moves the arrow and follows the anchor, and asks `glassBuilder` for
-what to draw around the content. You show it with a `Presentation` that runs its `PopoverMotion`:
+`backgroundBuilder` draws what stands under the content and its arrow. The popover still finds the side,
+moves the arrow, follows the anchor and closes as before:
+
+```dart
+showGlassPopover<void>(
+  context: button,
+  anchor: GlassAnchor.context(button),
+  style: GlassPopoverStyle(
+    backgroundBuilder: (context, details) => MotionTransition(
+      opacity: details.opacity,
+      child: CustomPaint(painter: BubblePainter(details.shape.path)),
+    ),
+  ),
+  builder: (context) => const Bookmarks(),
+)
+```
 
 - `shape`: `PopoverShape`. The outline of the popover's content and arrow as one body, in the glass's box, which is the shape's `PopoverShape.bounds` in size.
 - `opacity`: `MotionSelection<double>`. How present the popover is: 0 before it shows and once it has gone.
 
 `PopoverShape.path` is the outline of the content and the arrow in one, in the coordinates of the box
-you draw in. For glass, hand `PopoverShape.outline` to a `GlassSurface`. The content doesn't fade with the
-bubble by itself: wrap it in a `MotionTransition` as the demo does.
+you draw in. Fade what you draw by the details' `opacity`; the content fades by itself. To keep the glass
+and add to it, put a `GlassPopoverBackground` in what you return. On a phone, where the popover is a sheet,
+the sheet has its own background.
+
+### Run it yourself
+
+`RawGlassPopover` is the layout and the motion alone. It asks `backgroundBuilder` for the same background, and
+you show it with a `Presentation` that runs its `PopoverMotion`, as the demo with the raw level does. For
+glass, hand `PopoverShape.outline` to a `GlassSurface`. Here the content doesn't fade with the bubble by
+itself: wrap it in a `MotionTransition`.
 
 - `anchor`: `GlassAnchor`. Where the popover points.
 - `motion`: `PopoverMotion`. The popover's motion: its scale about the arrow's tip and its opacity.
-- `glassBuilder`: `GlassPopoverGlassBuilder`. Builds the popover's glass.
+- `backgroundBuilder`: `GlassPopoverBackgroundBuilder`. Builds the popover's glass.
 - `child`: `Widget`. The popover's content.
 - `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`. The sides of the anchor the popover may sit on, as the arrow points from them.
 - `canOverlapAnchor`: `bool`, by default `false`. Whether a popover no side holds keeps its size over the anchor rather than being squeezed beside or below it (UIKit `canOverlapSourceViewRect`).
-- `maxWidth`: `double?`. The widest the content may be, or null for the popover's box less 10 points and `margin` a side.
+- `maxWidth`: `double?`. The widest the content may be, or null for the popover's box less the safe area, at least 10 points a side, and `margin`.
 - `defaultContentSize`: `Size?`, by default `PopoverMotion.defaultContentSize`. The size of the content along a side where it takes all the room it is offered, however much, or null to lay it out within the room alone.
-- `margin`: `EdgeInsets`, by default `EdgeInsets.zero`. How much further in from the box's sides the popover keeps, past the 10 points it always keeps, the safe area and the keyboard (UIKit `popoverLayoutMargins`).
+- `margin`: `EdgeInsets`, by default `EdgeInsets.zero`. How much further in from the box's sides the popover keeps, past the 10 points it always keeps or the larger safe area, and the keyboard (UIKit `popoverLayoutMargins`).
 
 ## Accessibility
 
@@ -361,6 +429,7 @@ sheet the way a tap beside it does.
 - `style`: `GlassPopoverStyle?`
 - `semanticLabel`: `String?`
 - `modal`: `bool`, by default `true`
+- `takesFocus`: `bool`, by default `true`
 - `isDismissible`: `bool`, by default `true`
 - `onDismissAttempt`: `VoidCallback?`
 - `onDismissed`: `VoidCallback?`
@@ -370,13 +439,14 @@ sheet the way a tap beside it does.
 `glassPopoverRoute` gives the same popover as a route. A route a system restore builds again has no
 button to point at yet, so give it a `GlassAnchor.rect` from its arguments.
 
-- GlassAnchor: Where an anchored presentation, such as a popover, points: a widget, a rect on the screen, or a source a control shows.
+- GlassAnchor: Where an anchored presentation, such as a popover, points: a widget, a rect on the screen, a source a control shows, or the text of a field.
 - GlassPopoverAdaptation: How a popover adapts where its presenter's window is compact, per axis.
 - GlassPopoverAdaptsTo: What a popover presents as where its presenter's window is compact.
 - GlassPopoverArrowDirection: The edge of a popover that points at its source.
+- GlassPopoverBackground: A glass popover's background, the default one and a part a `GlassPopoverStyle.backgroundBuilder` may keep: glass in the outline of the content and its arrow, tinted `color`.
+- GlassPopoverBackgroundBuilder: Builds a popover's glass from `GlassPopoverDetails`.
 - GlassPopoverDetails: What a `RawGlassPopover` gives the builder of its glass.
-- GlassPopoverGlassBuilder: Builds a popover's glass from `GlassPopoverDetails`.
 - GlassPopoverStyle: The look of popovers; a null field leaves it to the theme's style, then the default.
-- RawGlassPopover: The core of an iOS 27 popover: lays out `child` next to its `anchor` as UIKit places a popover, joins an arrow to it, and draws the glass `glassBuilder` builds under it, both growing out of the arrow's tip as `motion` runs.
+- RawGlassPopover: The core of an iOS 27 popover: lays out `child` next to its `anchor` as UIKit places a popover, joins an arrow to it, and draws the glass `backgroundBuilder` builds under it, both growing out of the arrow's tip as `motion` runs.
 - glassPopoverRoute: The route `showGlassPopover` pushes, for a navigator that restores it: build it in the static builder `Navigator.restorablePush` takes, and the popover comes back after the app is restarted.
 - showGlassPopover: Shows `builder`'s content in an iOS 27 popover next to its source and completes with the result it is closed with.

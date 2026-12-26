@@ -120,9 +120,11 @@ String _callable(
 }) {
   final parameters = [
     for (final parameter in declaration.parameters!)
-      if (parameter.name != 'key') parameter,
+      if (declaration.kind != .constructor || parameter.name != 'key')
+        parameter,
   ];
-  final tail = declaration.tail.isEmpty ? ';' : ' ${declaration.tail};';
+  final after = _toldTail(declaration);
+  final tail = after.isEmpty ? ';' : ' $after;';
   if (parameters.isEmpty) return '${declaration.head}()$tail';
   var hasDocs = false;
   List<String> write(Parameter parameter) {
@@ -166,8 +168,13 @@ String _callable(
 
 String _oneLine(Declaration declaration, PublicName owner, PublicApi api) => [
   declaration.head + _arguments(declaration.parameters ?? const [], owner, api),
-  declaration.tail,
+  _toldTail(declaration),
 ].where((part) => part.isNotEmpty).join(' ');
+
+/// The tail of [declaration] without how its body runs, which is no part of
+/// what a caller sees.
+String _toldTail(Declaration declaration) =>
+    declaration.tail.replaceFirst(RegExp(r'^(?:a?sync\*?)$'), '');
 
 String _arguments(
   List<Parameter> parameters,

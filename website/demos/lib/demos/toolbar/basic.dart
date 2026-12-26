@@ -14,31 +14,31 @@ class _PhotoPageState() extends State<PhotoPage> {
   var _editing = false;
 
   List<GlassBarEntry> get _viewing => [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.share),
       semanticLabel: 'Share',
       onPressed: () {},
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton(
+    GlassBarItem(
       key: const ValueKey('like'),
       icon: Icon(_liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart),
       semanticLabel: 'Favorite',
       tint: _liked ? GlassColors.systemPink : null,
       onPressed: () => setState(() => _liked = !_liked),
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.info),
       semanticLabel: 'Details',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.slider_horizontal_3),
       semanticLabel: 'Edit',
       onPressed: () => setState(() => _editing = true),
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.trash),
       semanticLabel: 'Delete',
       onPressed: () {},
@@ -46,23 +46,23 @@ class _PhotoPageState() extends State<PhotoPage> {
   ];
 
   List<GlassBarEntry> get _tools => [
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.crop),
       semanticLabel: 'Crop',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.slider_horizontal_3),
       semanticLabel: 'Light',
       onPressed: () {},
     ),
-    GlassBarButton(
+    GlassBarItem(
       icon: const Icon(CupertinoIcons.wand_stars),
       semanticLabel: 'Enhance',
       onPressed: () {},
     ),
     const GlassBarSpacer.flexible(),
-    GlassBarButton.prominent(
+    GlassBarItem.prominent(
       label: const Text('Done'),
       onPressed: () => setState(() => _editing = false),
     ),

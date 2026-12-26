@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
-    show GlassContainerTuning, GlassUnionMotion;
+    show GlassContainerTuning, GlassIslandMotionInternal, GlassUnionMotion;
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart'
     show SearchTuning;
 import 'package:flutter/painting.dart';
@@ -39,6 +40,161 @@ void main() {
     expect(appearance.materializeScale(200, 0), 1 + 16 / 200);
     expect(appearance.materializeScale(200, 0.5), 1 + 8 / 200);
     expect(appearance.materializeScale(200, 1), 1);
+  });
+
+  for (final (name, to) in [
+    ('on', const Rect.fromLTWH(-60, 0, 90, 48)),
+    ('back', const Rect.fromLTWH(60, 0, 90, 48)),
+    ('aside', const Rect.fromLTWH(0, 70, 90, 48)),
+  ]) {
+    test('content that stands while its glass grows keeps its speed as layout '
+        'moves its box $name meanwhile', () {
+      final clock = ManualMotionClock();
+      const animation = RectAnimation.all(Spring.smooth);
+      const box = Rect.fromLTWH(0, 0, 90, 48);
+      final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+        ..size = box.size
+        ..growFrom(0, const Rect.fromLTWH(30, 10, 30, 28), animation)
+        ..carryContent(
+          0,
+          const GlassFrame(rect: Rect.fromLTWH(80, 0, 90, 48)),
+          stands: true,
+          animation: animation.center,
+        );
+      const step = 0.004;
+      void go(double t) {
+        clock.advanceTo(t);
+        motion.advance(t);
+      }
+
+      Offset at(Rect box) => motion.standingContent.rect!.center + box.topLeft;
+      go(0.1 - step);
+      final first = at(box);
+      go(0.1);
+      final before = (at(box) - first) / step;
+      expect(before.dx, lessThan(-200));
+      motion.slide(clock.now, from: box, to: to, animation: animation);
+      final moved = at(to);
+      expect(
+        moved,
+        offsetMoreOrLessEquals(first + before * step, epsilon: 0.01),
+      );
+      go(0.1 + step);
+      final after = (at(to) - moved) / step;
+      // What the new springs add in that time is their pull, no jump.
+      expect(after.dx, moreOrLessEquals(before.dx, epsilon: 60));
+      expect(after.dy, moreOrLessEquals(before.dy, epsilon: 60));
+      go(3);
+      expect(motion.standingContent.rect, isNull, reason: 'in its box');
+    });
+  }
+
+  test('a body that a press leans fills the box as layout resizes it', () {
+    final clock = ManualMotionClock();
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+      ..size = const Size(114, 52);
+    motion.press
+      ..size = const Size(114, 52)
+      ..pointerDown(0, const Offset(57, 26))
+      ..pointerMove(0.1, const Offset(97, 26));
+    clock.advanceTo(0.3);
+    motion
+      ..advance(0.3)
+      ..size = const Size(300, 176);
+    expect(motion.press.lean, isNot(Offset.zero));
+    expect(motion.frame.rect!.size, const Size(300, 176));
+  });
+
+  test('content that turns to leave on its way leaves from where, how large '
+      'and how opaque it is drawn, at the speed it has', () {
+    final clock = ManualMotionClock();
+    const animation = RectAnimation.all(Spring.smooth);
+    const box = Rect.fromLTWH(0, 0, 90, 48);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+      ..size = box.size
+      ..carryContent(
+        0,
+        const GlassFrame(
+          rect: Rect.fromLTWH(80, 0, 90, 48),
+          scaleX: 0.5,
+          scaleY: 0.5,
+          opacity: 0.2,
+          contentBlur: 6,
+        ),
+        stands: true,
+        animation: animation.center,
+      );
+    const step = 0.002;
+    GlassFrame go(double t) {
+      clock.advanceTo(t);
+      motion.advance(t);
+      return motion.standingContent;
+    }
+
+    final first = go(0.1 - step);
+    final before = go(0.1);
+    motion.takeContentAway(
+      0.1,
+      to: const Rect.fromLTWH(-40, 10, 18, 10),
+      drawn: before,
+      animation: animation.center,
+      fades: true,
+      blur: 10,
+    );
+    final turned = motion.standingContent;
+    expect(turned.rect, rectMoreOrLessEquals(before.rect!));
+    expect(turned.scaleX, moreOrLessEquals(before.scaleX));
+    expect(turned.opacity, moreOrLessEquals(before.opacity));
+    expect(turned.contentBlur, moreOrLessEquals(before.contentBlur));
+    final after = go(0.1 + step);
+    double speed(double from, double to) => (to - from) / step;
+    expect(
+      speed(turned.rect!.center.dx, after.rect!.center.dx),
+      moreOrLessEquals(
+        speed(first.rect!.center.dx, before.rect!.center.dx),
+        epsilon: 40,
+      ),
+    );
+    expect(
+      speed(turned.opacity, after.opacity),
+      moreOrLessEquals(speed(first.opacity, before.opacity), epsilon: 0.5),
+    );
+    go(3);
+    expect(motion.leaves, isFalse);
+    expect(motion.standingContent.opacity, 0);
+  });
+
+  test('content that stands while its glass grows keeps its middle and its '
+      'scale as its box is resized', () {
+    final clock = ManualMotionClock();
+    const animation = RectAnimation.all(Spring.smooth);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule, clock: clock)
+      ..size = const Size(90, 48)
+      ..growFrom(0, const Rect.fromLTWH(30, 10, 30, 28), animation)
+      ..carryContent(
+        0,
+        const GlassFrame(rect: Rect.fromLTWH(20, 0, 90, 48)),
+        stands: true,
+        animation: animation.center,
+      );
+    clock.advanceTo(0.1);
+    final before = motion.standingContent;
+    // Layout writes the new size before the container hears of the move.
+    motion
+      ..size = const Size(60, 48)
+      ..slide(
+        clock.now,
+        from: const Rect.fromLTWH(10, 0, 90, 48),
+        to: const Rect.fromLTWH(25, 0, 60, 48),
+        animation: animation,
+      );
+    final after = motion.standingContent;
+    expect(
+      after.rect!.center.dx + 25,
+      moreOrLessEquals(before.rect!.center.dx + 10),
+    );
+    expect(after.scaleX, moreOrLessEquals(before.scaleX));
+    expect(after.scaleY, moreOrLessEquals(before.scaleY));
   });
 
   test('glass goes on as the nearest body of the container that takes its '
@@ -496,12 +652,61 @@ void main() {
     });
   });
 
+  test('a body that swells for a neighbour as its box is laid out at another '
+      'size while its identity flies fills that box as the flight lands', () {
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule)
+      ..size = const Size(60, 48)
+      ..place(const Rect.fromLTWH(-20, 0, 60, 48))
+      ..react(0, box: const Size(60, 48), anchor: const Offset(0, 0.5))
+      ..advance(0.1)
+      ..size = const Size(110, 48)
+      ..place(const Rect.fromLTWH(0, 0, 110, 48));
+    double width() => (motion.frame.rect?.width ?? 110) * motion.frame.scaleX;
+    final flown = width();
+    expect(flown, greaterThan(110));
+    motion.place(null);
+    expect(width(), moreOrLessEquals(flown));
+  });
+
+  test('a body still growing out of a neighbour that leaves with none to '
+      'shrink into goes from how present, large and sharp it is', () {
+    const appearance = GlassIslandAppearance.standard;
+    const box = Rect.fromLTWH(0, 0, 60, 48);
+    const animation = RectAnimation.all(Spring.smooth);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule)
+      ..size = box.size
+      ..fadeIn(0, animation.center)
+      ..advance(0.15);
+    final body = motion.frame;
+    final content = motion.bodyContent;
+    expect(body.opacity, inExclusiveRange(0.2, 0.8));
+    motion.leave(
+      0.15,
+      from: box,
+      plan: const GlassIslandMaterializes(),
+      animation: animation,
+      appearance: appearance,
+      momentum: motion.momentumAt(0.15),
+    );
+    expect(motion.frame.opacity, moreOrLessEquals(body.opacity));
+    expect(motion.frame.scaleX, moreOrLessEquals(1));
+    expect(motion.frame.blur, moreOrLessEquals(0));
+    expect(motion.bodyContent.scaleX, moreOrLessEquals(content.scaleX));
+    expect(
+      motion.bodyContent.contentBlur,
+      moreOrLessEquals(content.contentBlur),
+    );
+    motion.advance(0.45);
+    expect(motion.frame.opacity, lessThan(body.opacity / 2));
+    expect(motion.frame.scaleX, greaterThan(1));
+  });
+
   test('a partner swells about the edge away from the island, by up to '
       'min(1 + 16 / extent, 1.2) with its spring overshooting, settles back '
       'with one dip and comes to rest as it was (islands passport, partner '
       'pulse; iOS 27.2 simulator, an 80 x 50 partner: 1.245 at 0.17 s, 0.946 '
       'at 0.40 s, 1.012 at 0.73 s)', () {
-    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule);
     const box = Size(80, 50);
     motion.react(0, box: box, anchor: const Offset(0, 0.5));
     var tallest = 0.0;
@@ -532,7 +737,7 @@ void main() {
       'tenth of a point, not when the swell has an opacity step left', () {
     for (final extent in [44.0, 80.0, 200.0]) {
       final motion = GlassIslandMotion(
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
       );
       final box = Size(extent, 44);
       motion.react(0, box: box, anchor: const Offset(0, 0.5));
@@ -564,7 +769,7 @@ void main() {
       'keeping its velocity: about 0.78 of it at 0.22 s, a 1 % dip, at rest '
       'by 0.85 s (islands passport, partner kick; iOS 27.2 simulator: an '
       'offset of (200, 300) pushes it 46 points at 0.23 s)', () {
-    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule);
     const box = Size(80, 50);
     final kick = GlassIslandLaw.kickOf(
       Offset.zero & box,
@@ -638,7 +843,7 @@ void main() {
   test('a body slides on a curve, and a slide in the middle of one stacks on '
       'it, as UIKit stacks geometry: no jump, no lost speed', () {
     const curve = RectAnimation.all(TimingCurve.easeInOut(duration: 0.5));
-    final motion = GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule);
+    final motion = GlassIslandMotion(shape: LiquidShape.capsule);
     double drawnLeft(double box) => box + (motion.placed?.left ?? 0);
     motion.slide(
       0,
@@ -669,7 +874,7 @@ void main() {
       0,
       from: const Rect.fromLTWH(0, 0, 100, 40),
       plan: const GlassIslandMaterializes(),
-      shape: LiquidRoundedSuperellipse.capsule,
+      shape: LiquidShape.capsule,
       animation: const RectAnimation.all(Spring.smooth),
       appearance: GlassIslandAppearance.standard,
     );
@@ -683,6 +888,27 @@ void main() {
     expect(motion.frame.opacity, 0);
   });
 
+  test('a body that leaves as its tint still mixes stands in the tint it had, '
+      'then fades in it', () {
+    const mixed = Color(0x330A84FF);
+    final motion = GlassIslandLeaveMotion()
+      ..leave(
+        0,
+        from: const Rect.fromLTWH(0, 0, 100, 40),
+        plan: const GlassIslandMatches(Rect.fromLTWH(120, 16, 20, 8)),
+        shape: LiquidShape.capsule,
+        animation: const RectAnimation.all(Spring.smooth),
+        appearance: GlassIslandAppearance.standard,
+        tint: mixed,
+        delay: 0.05,
+      )
+      ..advance(0.04);
+    expect(motion.frame.opacity, 1);
+    expect(motion.frame.tint, mixed);
+    motion.advance(0.15);
+    expect(motion.frame.tint!.a, inExclusiveRange(0, mixed.a));
+  });
+
   test('a body shrinking into its neighbour fades with it; under Reduce '
       'Motion it slides opaque', () {
     for (final (appearance, fades) in [
@@ -694,7 +920,7 @@ void main() {
         0,
         from: const Rect.fromLTWH(0, 0, 100, 40),
         plan: const GlassIslandMatches(Rect.fromLTWH(120, 16, 20, 8)),
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         animation: const RectAnimation.all(Spring.smooth),
         appearance: appearance,
       );
@@ -711,7 +937,7 @@ void main() {
       'materializing in, it carries it by presence squared', () {
     const blue = Color(0xFF0A84FF);
     const red = Color(0xFFFF453A);
-    const shape = LiquidRoundedSuperellipse.capsule;
+    const shape = LiquidShape.capsule;
     const bounds = Rect.fromLTWH(0, 0, 120, 40);
     const animation = RectAnimation.all(Spring.smooth);
     final motion = GlassUnionMotion();
@@ -754,6 +980,59 @@ void main() {
     expect(rest.g, moreOrLessEquals(red.g, epsilon: 1e-6));
     expect(rest.b, moreOrLessEquals(red.b, epsilon: 1e-6));
     expect(rest.a, moreOrLessEquals(1, epsilon: 1e-6));
+  });
+
+  test("a union's body that leaves into a neighbour while it still comes in "
+      'goes on from its scale, its blur and its tint, and grows back from '
+      'where it is', () {
+    const shape = LiquidShape.capsule;
+    const bounds = Rect.fromLTWH(0, 0, 120, 40);
+    const animation = RectAnimation.all(Spring.smooth);
+    const appearance = GlassIslandAppearance.standard;
+    final motion = GlassUnionMotion()
+      ..tintTo(0, const Color(0xFF0A84FF))
+      ..appear(
+        0,
+        bounds,
+        plan: const GlassIslandMaterializes(),
+        animation: animation,
+        appearance: appearance,
+      );
+    final before = motion.frameAt(0.1, shape);
+    expect(before.blur, greaterThan(1));
+    void shrink(double t) => motion.leave(
+      t,
+      plan: const GlassIslandMatches(Rect.fromLTWH(140, 16, 20, 8)),
+      animation: animation,
+      appearance: appearance,
+    );
+    shrink(0.1);
+    final after = motion.frameAt(0.1, shape);
+    expect(after.scaleX, before.scaleX);
+    expect(after.blur, before.blur);
+    expect(after.opacity, before.opacity);
+    expect(after.tint!.a, before.tint!.a);
+    expect(after.apart, isTrue);
+
+    final shrunk = motion.frameAt(0.2, shape);
+    expect(shrunk.rect!.width, lessThan(120));
+    motion
+      ..comeBack(0.2, appearance: appearance, animation: animation)
+      ..follow(0.2, bounds, animation: animation);
+    final back = motion.frameAt(0.2, shape);
+    expect(back.opacity, shrunk.opacity);
+    expect(back.blur, shrunk.blur);
+    expect(back.rect, shrunk.rect);
+
+    // All there, it goes sharp and fused with its neighbours.
+    final there = motion.frameAt(4, shape);
+    expect(there.apart, isFalse);
+    expect(there.blur, 0);
+    shrink(4);
+    final leaving = motion.frameAt(4.1, shape);
+    expect(leaving.apart, isFalse);
+    expect(leaving.blur, 0);
+    expect(leaving.opacity, lessThan(1));
   });
 
   test("an app's own variant is a value: its spring, hold and partner run "

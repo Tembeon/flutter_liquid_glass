@@ -2,7 +2,7 @@
 
 part of 'tab_scaffold.dart';
 
-mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
+base mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
   GlassTabSidebarStyle get _self => this as GlassTabSidebarStyle;
 
   @override
@@ -47,7 +47,7 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
     WidgetStateProperty<TextStyle?>? textStyle,
     double? iconSize,
     double? rowHeight,
-    EdgeInsetsDirectional? padding,
+    EdgeInsetsGeometry? padding,
   }) {
     final self = _self;
     return GlassTabSidebarStyle(
@@ -112,7 +112,7 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       iconSize: GlassStyle.lerpNullable(lerpDouble)(
         self.iconSize,
@@ -124,7 +124,7 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
         other.rowHeight,
         t,
       ),
-      padding: GlassStyle.lerpNullable(EdgeInsetsDirectional.lerp)(
+      padding: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
         self.padding,
         other.padding,
         t,
@@ -235,7 +235,7 @@ mixin _$GlassTabSidebarStyle on GlassStyle<GlassTabSidebarStyle> {
       DoubleProperty('rowHeight', self.rowHeight, defaultValue: null),
     );
     properties.add(
-      DiagnosticsProperty<EdgeInsetsDirectional>(
+      DiagnosticsProperty<EdgeInsetsGeometry>(
         'padding',
         self.padding,
         defaultValue: null,

@@ -282,8 +282,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     if (!kDebugMode || _loggedFallback) return;
     _loggedFallback = true;
     debugPrint(
-      'liquid_glass_renderer: LiquidGlassLayer draws fake glass. '
-      '$reason Enable Impeller and Flutter GPU for the full glass effect.',
+      'liquid_glass_renderer: LiquidGlassLayer draws fake glass. $reason',
     );
   }
 
@@ -301,6 +300,20 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
       oldWidget.frame?.removeListener(_onLiveFrame);
       widget.frame?.addListener(_onLiveFrame);
     }
+  }
+
+  // Taken out of the tree, the layer hears no frame, as [RawGlass]: where it
+  // goes back in, it is built again with the frame's value.
+  @override
+  void deactivate() {
+    widget.frame?.removeListener(_onLiveFrame);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    widget.frame?.addListener(_onLiveFrame);
   }
 
   @override
@@ -351,6 +364,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     return RepaintBoundary(
       child: LiquidGlassRenderScope(
         settings: _settings,
+        lens: _lens,
         defaultAppearance: defaultAppearance,
         shadows: _shadows,
         child: GlassHost(
@@ -387,6 +401,7 @@ class _LiquidGlassLayerState extends State<RawGlassLayer> {
     return RepaintBoundary(
       child: LiquidGlassRenderScope(
         settings: settings,
+        lens: _lens,
         defaultAppearance: defaultAppearance,
         shadows: shadows,
         fake: true,

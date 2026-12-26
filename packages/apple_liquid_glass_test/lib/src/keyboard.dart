@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/src/tester.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,11 +105,12 @@ final class GlassTestKeyboard({
 ///
 /// Heights are in points over the bottom of the view. The actions set the
 /// view's bottom inset, and its padding less the inset, for the rest of the
-/// test, as Flutter's engine sets them on a device, except that they stand
-/// at once: a host engine eases nothing.
+/// test, as Flutter's engine sets them on a device: frame by frame along the
+/// keyboard's own curve, over the time its notifications announce. Flutter
+/// scrolls the caret into view in each of these frames.
 extension GlassKeyboardTester on WidgetTester {
   /// Raises [keyboard] to [height] as UIKit shows it: its notifications
-  /// announce it showing over [duration], the view's inset stands at
+  /// announce it showing over [duration], the view's inset eases to
   /// [height], and once the motion that starts has rested they announce it
   /// shown.
   Future<void> raiseGlassKeyboard(
@@ -125,7 +127,7 @@ extension GlassKeyboardTester on WidgetTester {
           duration: duration,
         ),
       );
-    setGlassKeyboardInset(height);
+    await _easeInset(height, over: duration);
     await settleMotion();
     keyboard.announce(
       GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: height),
@@ -135,7 +137,7 @@ extension GlassKeyboardTester on WidgetTester {
 
   /// Lowers [keyboard] off the screen as UIKit hides it, a finger on it or
   /// not: its notifications announce it hiding over [duration], the view's
-  /// inset goes to 0, and once the motion that starts has rested they
+  /// inset eases to 0, and once the motion that starts has rested they
   /// announce it hidden.
   Future<void> lowerGlassKeyboard(
     GlassTestKeyboard keyboard, {
@@ -148,10 +150,24 @@ extension GlassKeyboardTester on WidgetTester {
         duration: duration,
       ),
     );
-    setGlassKeyboardInset(0);
+    await _easeInset(0, over: duration);
     await settleMotion();
     keyboard.announce(GlassKeyboard.hidden);
     await settleMotion();
+  }
+
+  // The keyboard's spring is critically damped, response 0.2667 s, and ends
+  // with the time announced.
+  Future<void> _easeInset(double height, {required Duration over}) async {
+    const speed = 2 * math.pi / 0.2667;
+    final from = view.viewInsets.bottom / view.devicePixelRatio;
+    for (var at = glassPumpStep; at < over; at += glassPumpStep) {
+      final t = speed * at.inMicroseconds / Duration.microsecondsPerSecond;
+      final left = (1 + t) * math.exp(-t);
+      setGlassKeyboardInset(height + (from - height) * left);
+      await pump(glassPumpStep);
+    }
+    setGlassKeyboardInset(height);
   }
 
   /// Drags [keyboard] through [heights], one display frame each, as a finger

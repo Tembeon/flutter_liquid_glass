@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/steps_apart.dart';
 import 'package:flutter/animation.dart';
 import 'package:meta/meta.dart';
@@ -51,7 +52,7 @@ final class RefreshMotion({super.clock}) extends Motion {
       (title + 100) * 1.125 * math.max(height, 372) / 568;
 
   /// How much each tick behind the head adds to the tail.
-  static const double tailStep = 0.08;
+  static const double _tailStep = 0.08;
 
   /// The steps of a turn.
   static const int steps = 8;
@@ -63,7 +64,7 @@ final class RefreshMotion({super.clock}) extends Motion {
   static const double windUpTurns = 179.43 / 360;
 
   /// The smooth turn at the end, in seconds.
-  static const double endDuration = 0.3;
+  static const double _endDuration = 0.3;
 
   /// The opacity of the control at a [pull] in points, whole at the [full]
   /// pull: an ease in and out over the pull past [revealFrom].
@@ -83,7 +84,7 @@ final class RefreshMotion({super.clock}) extends Motion {
   bool _ended = false;
 
   /// Whether the control refreshes: the ticks show the control's color.
-  bool get refreshing => _refreshing;
+  bool get refreshing => followed(_refreshing);
 
   /// The control's opacity.
   double get opacity => _opacity.value;
@@ -93,7 +94,8 @@ final class RefreshMotion({super.clock}) extends Motion {
   double tickOpacity(int i) => (_color.value + i * _offset.value).clamp(0, 1);
 
   /// How far the ticks have turned clockwise, in turns.
-  double get rotation => _windUp.value + (_ended ? _ending.value : _spin.turns);
+  double get rotation =>
+      followed(_windUp.value + (_ended ? _ending.value : _spin.turns));
 
   /// Follows a pull of [pull] points while the control does not refresh,
   /// whole at the [full] pull.
@@ -113,7 +115,7 @@ final class RefreshMotion({super.clock}) extends Motion {
     _opacity.snap(t, 1);
     const spring = RefreshMotionInternal.tailSpring;
     _color.retarget(t, 0, spring: spring);
-    _offset.retarget(t, tailStep, spring: spring);
+    _offset.retarget(t, _tailStep, spring: spring);
     _windUp.retarget(t, windUpTurns, spring: spring);
     _spin.begin(t);
   }
@@ -123,6 +125,7 @@ final class RefreshMotion({super.clock}) extends Motion {
   /// hides the control, as UIKit's do.
   void end(double t, {bool held = false}) {
     if (!_refreshing || held) return;
+    advance(t);
     final from = _spin.turns;
     _spin.stop();
     _ended = true;
@@ -131,7 +134,7 @@ final class RefreshMotion({super.clock}) extends Motion {
     _ending.animate(
       t,
       to,
-      animation: const TimingCurve.easeInOut(duration: endDuration),
+      animation: const TimingCurve.easeInOut(duration: _endDuration),
     );
   }
 
@@ -189,8 +192,10 @@ final class _SpinLoop() extends MotionLoop with StepsApart {
   @override
   bool step(double t) {
     if (!_spinning) return false;
+    // A spin that begins while the last one's loop still runs also hears of
+    // that one's frames, which come before it.
     final steps = MotionLoop.wholeFrames(t - _start, frameRate);
-    turns = steps / RefreshMotion.steps;
+    turns = math.max(0, steps) / RefreshMotion.steps;
     return true;
   }
 }

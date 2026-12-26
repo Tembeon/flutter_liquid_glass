@@ -21,6 +21,9 @@ part of 'date_picker.dart';
 /// )
 /// ```
 ///
+/// They have one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on iOS 27: the wheels, their rows and their fade in the
 /// calendar's overlay, with a month column of 133 points (date picker passport,
 /// "Spec - month and year wheels" and "Recheck"). They stand alone in that
@@ -33,11 +36,15 @@ part of 'date_picker.dart';
 ///  * [RawGlassDatePicker.monthYearBuilder], which places them in a calendar.
 ///  * [GlassDatePickerStyle], their look.
 class const GlassMonthYearPicker({
-  /// The month shown; its day and time are not read.
+  /// The month shown, moved into [minimumDate] and [maximumDate] by month;
+  /// its day and time are not read.
   required final DateTime value,
 
   /// Called with the first day of the month a wheel comes to rest on;
   /// null disables the wheels.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest month that can be picked; null for no limit.
@@ -69,7 +76,7 @@ class const GlassMonthYearPicker({
   this;
 
   /// The size of the wheels.
-  static const Size _size = Size(288, 216);
+  static const Size _size = Size(288, WheelLook.height);
 
   @override
   Widget build(BuildContext context) {
@@ -83,18 +90,69 @@ class const GlassMonthYearPicker({
       autofocus: autofocus,
       statesController: statesController,
       details: GlassDatePickerMonthYearDetails(
-        month: DateTime(value.year, value.month),
+        month: bounds.clampMonth(value),
         bounds: bounds,
         onChanged: (month) => onChanged?.call(bounds.clampMonth(month)),
       ),
     );
     return DefaultTextStyle(
       style: look.labelStyle(context, GlassTextScale.fixed(context)),
-      child: SizedBox.fromSize(
-        size: _size,
-        child: wheels,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox.fromSize(
+          size: _size,
+          child: wheels,
+        ),
       ),
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<DateTime>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has('onChanged', onChanged),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'minimumDate',
+          minimumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'maximumDate',
+          maximumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassDatePickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
   }
 }
 
@@ -118,14 +176,13 @@ class const _MonthYearWheels({
   State<_MonthYearWheels> createState() => _MonthYearWheelsState();
 }
 
-class _MonthYearWheelsState() extends State<_MonthYearWheels> {
+class _MonthYearWheelsState()
+    extends State<_MonthYearWheels>
+    with _AnsweredWheels<_MonthYearWheels> {
   GlassDatePickerMonthYearDetails get _details => widget.details;
   static const _years = 9999;
   late int _month;
   late int _year;
-  // Whether a month was reported since the last build: the answer, the same
-  // month, a clamped one or none, is what the wheels show next.
-  bool _asked = false;
 
   @override
   void initState() {
@@ -136,39 +193,39 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
   @override
   void didUpdateWidget(_MonthYearWheels oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_details.month != oldWidget.details.month) _sync();
+    if (_details.month != oldWidget.details.month ||
+        widget.enabled != oldWidget.enabled) {
+      _sync();
+    }
   }
 
+  @override
   void _sync() {
     _month = _details.month.month;
     _year = _details.month.year.clamp(1, _years);
   }
 
-  void _rested(int _) {
+  void _rested() {
     final shown = _details.month;
     if (_year == shown.year && _month == shown.month) return;
-    _details.onChanged(DateTime(_year, _month));
-    if (mounted) setState(() => _asked = true);
+    _ask(() => _details.onChanged(DateTime(_year, _month)));
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_asked) {
-      _asked = false;
-      _sync();
-    }
+  Widget _buildWheels(BuildContext context) {
     final look = widget.look;
     final loc = GlassLocalizations.of(context);
     const geometry = _MonthYearMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     return _WheelGroup(
       wheels: 2,
+      onTurnEnd: _rested,
       enabled: widget.enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       statesController: widget.statesController,
-      builder: (context, parts) => GlassWheelFrame(
-        bandColor: wheelLook.bandColor!,
+      builder: (context, parts) => pickerFrame(
+        look: wheelLook,
         bandHeight: _MonthYearMetrics.band,
         fade: geometry.fade,
         child: Stack(
@@ -183,7 +240,7 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
                 geometry: geometry,
                 look: wheelLook,
                 count: 12,
-                animatesValue: true,
+                animated: true,
                 text: (int i) => loc.monthName(i + 1),
                 value: _month - 1,
                 label: loc.monthLabel,
@@ -191,7 +248,8 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
                 padding: const EdgeInsetsDirectional.only(
                   start: _MonthYearMetrics.monthStart,
                 ),
-                onChanged: widget.enabled ? _rested : null,
+                highlightInset: _MonthYearMetrics.monthHighlightInset,
+                enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _month = row + 1),
                 part: parts[0],
                 context: context,
@@ -207,11 +265,11 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
                 look: wheelLook,
                 count: _years,
                 looping: false,
-                animatesValue: true,
-                text: (int i) => '${i + 1}',
+                animated: true,
+                text: (int i) => loc.yearName(i + 1),
                 value: _year - 1,
                 label: loc.yearLabel,
-                onChanged: widget.enabled ? _rested : null,
+                enabled: widget.enabled,
                 onRowChanged: (row, laps) => setState(() => _year = row + 1),
                 part: parts[1],
                 context: context,

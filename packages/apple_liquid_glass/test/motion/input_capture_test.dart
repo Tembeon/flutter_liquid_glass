@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/gestures.dart';
@@ -8,7 +10,7 @@ import 'fixtures/frames.dart';
 
 /// Writes down every touch event it hears with its stamp, and raises a
 /// slide event for every move, as a menu's finger does over its rows.
-class _Recorder({super.role}) extends Interaction {
+final class _Recorder({super.role}) extends Interaction {
   final List<String> heard = [];
   final List<double> times = [];
 
@@ -38,6 +40,24 @@ class _Recorder({super.role}) extends Interaction {
   }
 
   static String _at(Offset p) => '${p.dx.round()},${p.dy.round()}';
+}
+
+class _OtherView(WidgetTester tester) extends TestFlutterView {
+  this
+    : super(
+        view: tester.view,
+        platformDispatcher: tester.platformDispatcher,
+        display: tester.view.display,
+      );
+
+  @override
+  int get viewId => 100;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {}
+
+  @override
+  void updateSemantics(ui.SemanticsUpdate update) {}
 }
 
 void main() {
@@ -217,6 +237,36 @@ void main() {
     expect(recorder.heard, hasLength(4));
   });
 
+  testWidgets('an observer hears every finger, as one of a region does', (
+    tester,
+  ) async {
+    final inRegion = _Recorder(role: InteractionRole.observer);
+    final captured = _Recorder(role: InteractionRole.observer);
+    final context = await pump(
+      tester,
+      InputRegion(
+        interactions: [inRegion],
+        child: const SizedBox.expand(),
+      ),
+    );
+    final capture = InputCapture(context: context, interactions: [captured]);
+    addTearDown(capture.dispose);
+    capture.arm();
+    final first = await tester.startGesture(const Offset(10, 10), pointer: 1);
+    final second = await tester.startGesture(const Offset(90, 90), pointer: 2);
+    await first.up();
+    await second.moveTo(const Offset(95, 95));
+    await second.up();
+    expect(captured.heard, [
+      'down 1 10,10',
+      'down 2 90,90',
+      'up 1 10,10',
+      'move 2 95,95',
+      'up 2 95,95',
+    ]);
+    expect(captured.heard, inRegion.heard);
+  });
+
   testWidgets('the haptic its feedback picks plays for the event that names '
       'one', (tester) async {
     final context = await pump(tester, const SizedBox.expand());
@@ -259,5 +309,40 @@ void main() {
     expect(routes(), before);
     await gesture.up();
     expect(recorder.heard, ['down 4 10,10', 'cancel 4']);
+  });
+
+  testWidgets('it takes the touches of its own view alone', (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      ViewCollection(
+        views: [
+          View(
+            view: tester.view,
+            child: Builder(
+              builder: (c) {
+                context = c;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+          View(view: _OtherView(tester), child: const SizedBox.expand()),
+        ],
+      ),
+      wrapWithView: false,
+    );
+    final recorder = _Recorder();
+    final capture = InputCapture(context: context, interactions: [recorder]);
+    addTearDown(capture.dispose);
+    capture.arm();
+    final other = TestPointer(3);
+    tester.binding
+      ..handlePointerEvent(
+        other.down(const Offset(10, 10)).copyWith(viewId: 100),
+      )
+      ..handlePointerEvent(other.up().copyWith(viewId: 100));
+    expect(recorder.heard, isEmpty);
+    final own = await tester.startGesture(const Offset(20, 20), pointer: 4);
+    await own.up();
+    expect(recorder.heard, ['down 4 20,20', 'up 4 20,20']);
   });
 }

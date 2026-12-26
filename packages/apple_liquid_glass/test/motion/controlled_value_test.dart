@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,8 +47,42 @@ class _ControlState() extends State<_Control> with ControlledValue<_Control> {
       Text('$shown', textDirection: TextDirection.ltr);
 }
 
+/// A control whose last value and whose end both come as it builds, as those of
+/// a glide do that a build cuts short.
+class const _Ending(final ValueChanged<String> onHeard) extends StatefulWidget {
+  @override
+  State<_Ending> createState() => _EndingState();
+}
+
+class _EndingState() extends State<_Ending> with ControlledValue<_Ending> {
+  @override
+  MotionClock get valueClock => MotionClock.instance;
+
+  @override
+  void syncFromWidget() {}
+
+  @override
+  void initState() {
+    super.initState();
+    runOutsideBuild(() => tellApp(() => widget.onHeard('last value')));
+    notifyChanged(() => tellApp(() => widget.onHeard('end')));
+    tellApp(() => widget.onHeard('gone'));
+  }
+
+  @override
+  Widget buildControl(BuildContext context) => const SizedBox();
+}
+
 void main() {
   final key = GlobalKey<_ControlState>();
+
+  testWidgets('what a control tells as it builds is heard in its order', (
+    tester,
+  ) async {
+    final heard = <String>[];
+    await tester.pumpWidget(_Ending(heard.add));
+    expect(heard, ['last value', 'end', 'gone']);
+  });
 
   testWidgets('keeps the value an app follows', (tester) async {
     var value = 1;
@@ -122,8 +157,53 @@ void main() {
     expect(clock.isIdle, isFalse);
   });
 
+  testWidgets('a TickerMode that turns builds no control again', (
+    tester,
+  ) async {
+    var builds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is _Control) builds++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final control = _Control(key: key, value: 1, onChanged: (_) {});
+    for (final enabled in [true, false, true]) {
+      await tester.pumpWidget(TickerMode(enabled: enabled, child: control));
+    }
+    debugOnRebuildDirtyWidget = null;
+    expect(builds, 1);
+  });
+
+  testWidgets('a control moved under another TickerMode follows that one', (
+    tester,
+  ) async {
+    final clock = ManualMotionClock();
+    final lead = MotionValue<double>(0, clock: clock);
+    final control = KeyedSubtree(
+      key: GlobalKey(),
+      child: _Driven(
+        clock: clock,
+        driving: MotionSelection(() => lead.value > 0.5, clock: clock),
+      ),
+    );
+    Widget app({required bool muted}) => Row(
+      textDirection: TextDirection.ltr,
+      children: [
+        TickerMode(enabled: true, child: muted ? const SizedBox() : control),
+        TickerMode(enabled: false, child: muted ? control : const SizedBox()),
+      ],
+    );
+
+    await tester.pumpWidget(app(muted: true));
+    withSpring(const Spring.response(0.2), () => lead.target = 1);
+    expect(clock.isIdle, isTrue);
+    await tester.pumpWidget(app(muted: false));
+    expect(clock.isIdle, isFalse);
+    await tester.pumpWidget(app(muted: true));
+    expect(clock.isIdle, isTrue);
+  });
+
   testWidgets('an event raised while the framework lays out reaches the app '
-      'in the coming publish phase, where it may rebuild', (tester) async {
+      'as that frame ends, where it may rebuild', (tester) async {
     var value = 1;
     var raise = false;
     late StateSetter rebuild;
@@ -149,10 +229,9 @@ void main() {
     );
     rebuild(() => raise = true);
     await tester.pump();
-    expect(value, 1);
     expect(tester.takeException(), isNull);
-    await tester.pump(frame);
     expect(value, 2);
+    await tester.pump(frame);
     expect(find.text('2'), findsOneWidget);
   });
 }

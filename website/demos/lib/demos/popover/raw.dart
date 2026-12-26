@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -26,7 +27,7 @@ PresentationRoute<void> _speechRoute(GlassAnchor anchor) => PresentationRoute(
     builder: (context, motion) => RawGlassPopover(
       anchor: anchor,
       motion: motion,
-      glassBuilder: (context, details) => MotionTransition(
+      backgroundBuilder: (context, details) => MotionTransition(
         opacity: details.opacity,
         child: CustomPaint(painter: _Speech(details.shape)),
       ),

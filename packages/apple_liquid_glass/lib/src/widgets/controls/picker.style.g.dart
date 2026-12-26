@@ -2,7 +2,7 @@
 
 part of 'picker.dart';
 
-mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
+base mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
   GlassPickerStyle get _self => this as GlassPickerStyle;
 
   @override
@@ -11,6 +11,7 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     if (other == null) return self;
     return GlassPickerStyle(
       bandColor: self.bandColor ?? other.bandColor,
+      bandBuilder: self.bandBuilder ?? other.bandBuilder,
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
@@ -20,6 +21,7 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
   /// A copy of this style with the given fields replaced.
   GlassPickerStyle copyWith({
     Color? bandColor,
+    GlassPickerBandBuilder? bandBuilder,
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
@@ -27,6 +29,7 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     final self = _self;
     return GlassPickerStyle(
       bandColor: bandColor ?? self.bandColor,
+      bandBuilder: bandBuilder ?? self.bandBuilder,
       textStyle: textStyle ?? self.textStyle,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
@@ -39,11 +42,8 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     if (other == null || self == other) return self;
     return GlassPickerStyle(
       bandColor: GlassDynamicColor.lerp(self.bandColor, other.bandColor, t),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      bandBuilder: t < 0.5 ? self.bandBuilder : other.bandBuilder,
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
     );
@@ -55,6 +55,7 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     final self = _self;
     return other is GlassPickerStyle &&
         other.bandColor == self.bandColor &&
+        other.bandBuilder == self.bandBuilder &&
         other.textStyle == self.textStyle &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor;
@@ -65,6 +66,7 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
     final self = _self;
     return Object.hash(
       self.bandColor,
+      self.bandBuilder,
       self.textStyle,
       self.focusColor,
       self.hoverColor,
@@ -80,6 +82,12 @@ mixin _$GlassPickerStyle on GlassStyle<GlassPickerStyle> {
         'bandColor',
         self.bandColor,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassPickerBandBuilder>.has(
+        'bandBuilder',
+        self.bandBuilder,
       ),
     );
     properties.add(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart'
     show LayoutProbeBox, LayoutProbeHost;
@@ -17,6 +19,7 @@ class const _List({
   final String? raised,
   final Set<Object> lowered = const {},
   final Axis axis = Axis.vertical,
+  super.key,
 }) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
@@ -46,7 +49,7 @@ class _ListState() extends State<_List> {
               raised: widget.raised,
               lowered: widget.lowered,
               itemBuilder: (context, id) => GestureDetector(
-                key: ValueKey(id as String),
+                key: ValueKey(id),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => taps.add(id),
                 child: Semantics(
@@ -97,6 +100,77 @@ int _paintIndex(Layer layer) {
 }
 
 void main() {
+  testWidgets('the ids give the rows their type, and a row that leaves keeps '
+      'the look it had', (tester) async {
+    Widget list(List<int> ids) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: CustomScrollView(
+        slivers: [
+          SliverMotionList(
+            ids: ids,
+            planner: const LayoutPlanner.flip(animation: Spring.smooth),
+            itemBuilder: (context, id) =>
+                SizedBox(height: 20, child: Text('row ${id.isEven} $id')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(list([1, 2, 3]));
+    expect(find.byType(SliverMotionList<int>), findsOneWidget);
+    await tester.pumpWidget(list([1, 3]));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('row true 2'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('row true 2'), findsNothing);
+  });
+
+  testWidgets('a planner that has rows appear brings the rows in view in, '
+      'and no row a scroll shows', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _List(
+        ids: [for (var i = 0; i < 60; i++) '$i'],
+        controller: controller,
+        planner: const LayoutPlanner.flip(appears: true, stagger: 0.05),
+      ),
+    );
+    expect(_alpha(tester, '0'), 0);
+    await tester.pump(const Duration(milliseconds: 100));
+    final first = _alpha(tester, '0')!;
+    expect(first, greaterThan(_alpha(tester, '3') ?? 255));
+    await tester.pumpAndSettle();
+    controller.jumpTo(600);
+    await tester.pump();
+    expect(_alpha(tester, '32'), isNull);
+  });
+
+  testWidgets('a row that has left is not drawn again as another one starts '
+      'to leave', (tester) async {
+    final left = find.byKey(const ValueKey('c'));
+    int shown() => left.evaluate().isEmpty ? 0 : _alpha(tester, 'c') ?? 255;
+    // Whichever frame of the first leave the second starts in, the last one
+    // among them.
+    for (var frames = 1; ; frames++) {
+      await tester.pumpWidget(
+        _List(key: UniqueKey(), ids: const ['a', 'b', 'c']),
+      );
+      final list = tester.state<_ListState>(find.byType(_List));
+      withSpring(_spring, () => list.change(['a', 'b']));
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(frame);
+      }
+      if (left.evaluate().isEmpty) break;
+      withSpring(_spring, () => list.change(['a']));
+      for (var i = 0, last = shown(); i < 12; i++) {
+        await tester.pump(frame);
+        final now = shown();
+        expect(now, lessThanOrEqualTo(last), reason: '$frames frames, then $i');
+        last = now;
+      }
+    }
+  });
+
   testWidgets('a delete in view leaves a ghost of no extent where the row '
       'was drawn while the rows after it slide up', (tester) async {
     await tester.pumpWidget(const _List(ids: ['a', 'b', 'c']));
@@ -141,6 +215,29 @@ void main() {
     expect(_top(tester, 'b'), 40);
   });
 
+  testWidgets('a list changed in place moves as a new one does', (
+    tester,
+  ) async {
+    final ids = ['a', 'b', 'c'];
+    await tester.pumpWidget(_List(ids: ids));
+    final list = tester.state<_ListState>(find.byType(_List));
+
+    withSpring(
+      _spring,
+      () => list.change(
+        ids
+          ..insert(1, 'x')
+          ..remove('c'),
+      ),
+    );
+    await tester.pump(frame);
+    expect(_top(tester, 'b'), 20);
+    expect(find.byKey(const ValueKey('c')), findsOneWidget);
+    await untilRest(tester);
+    expect(_top(tester, 'b'), 40);
+    expect(find.byKey(const ValueKey('c')), findsNothing);
+  });
+
   testWidgets('a ghost is not hit: the row laid out under it is', (
     tester,
   ) async {
@@ -166,6 +263,58 @@ void main() {
     expect(find.bySemanticsLabel('a'), findsOneWidget);
     expect(find.bySemanticsLabel('c'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('a region in a ghost takes no focus and gives up the one it '
+      'holds: an arrow goes to a row that stays', (tester) async {
+    final nodes = {for (final id in 'abc'.split('')) id: FocusNode()};
+    addTearDown(() {
+      for (final node in nodes.values) {
+        node.dispose();
+      }
+    });
+    late StateSetter set;
+    var ids = ['a', 'b', 'c'];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: FocusTraversalGroup(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return CustomScrollView(
+                slivers: [
+                  SliverMotionList(
+                    ids: ids,
+                    itemBuilder: (context, id) => InputRegion(
+                      interactions: [TapInteraction()],
+                      focusNode: nodes[id],
+                      child: const SizedBox.square(dimension: 20),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    nodes['a']!.requestFocus();
+    await tester.pump();
+
+    withSpring(_spring, () => set(() => ids = ['a', 'c']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(nodes['b']!.context, isNotNull, reason: 'b is still leaving');
+    nodes['a']!.focusInDirection(TraversalDirection.down);
+    await tester.pump();
+    expect(nodes['c']!.hasPrimaryFocus, isTrue);
+
+    withSpring(_spring, () => set(() => ids = ['a']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(nodes['c']!.context, isNotNull, reason: 'c is still leaving');
+    expect(nodes['c']!.hasFocus, isFalse);
   });
 
   testWidgets('a scroll during a change bends nothing, and rows scrolled out '
@@ -284,7 +433,7 @@ void main() {
   test('a list takes a planner or a motion, not both', () {
     Widget list(LayoutMotion? motion, LayoutPlanner? planner) =>
         SliverMotionList(
-          ids: const [],
+          ids: const <Object>[],
           motion: motion,
           planner: planner,
           itemBuilder: (context, id) => const SizedBox(),
@@ -295,6 +444,80 @@ void main() {
     );
     expect(list(LayoutMotion(), null), isA<SliverMotionList>());
     expect(list(null, const LayoutPlanner.flip()), isA<SliverMotionList>());
+  });
+
+  testWidgets('a row held over others takes the touches where it is drawn '
+      'when it is raised', (tester) async {
+    final motion = LayoutMotion();
+    final heard = <Object>[];
+    Widget list(Object? raised, {Set<Object> lowered = const {}}) =>
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: CustomScrollView(
+            slivers: [
+              SliverMotionList(
+                ids: const ['a', 'b', 'c'],
+                motion: motion,
+                raised: raised,
+                lowered: lowered,
+                itemBuilder: (context, id) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => heard.add(id),
+                  child: const SizedBox(height: 20),
+                ),
+              ),
+            ],
+          ),
+        );
+    await tester.pumpWidget(list('a'));
+    motion.holdItem(motion.now, 'a', const Rect.fromLTWH(0, 30, 800, 20));
+    await tester.pump(frame);
+    await tester.tapAt(const Offset(10, 35));
+    await tester.tapAt(const Offset(10, 45));
+    await tester.tapAt(const Offset(10, 55));
+    expect(heard, ['a', 'a', 'c']);
+    heard.clear();
+    await tester.pumpWidget(list('a', lowered: const {'c'}));
+    await tester.tapAt(const Offset(10, 45));
+    expect(heard, ['a']);
+    heard.clear();
+    await tester.pumpWidget(list(null, lowered: const {'a'}));
+    await tester.tapAt(const Offset(10, 45));
+    expect(heard, ['c']);
+  });
+
+  testWidgets('a row that slides is hit where it is drawn when the policy '
+      'says so', (tester) async {
+    var ids = ['a', 'b', 'c'];
+    late StateSetter setState;
+    final heard = <Object>[];
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            return CustomScrollView(
+              slivers: [
+                SliverMotionList(
+                  ids: ids,
+                  hitPolicy: MotionHitPolicy.drawn,
+                  itemBuilder: (context, id) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => heard.add(id),
+                    child: const SizedBox(height: 20),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    withSpring(_spring, () => setState(() => ids = ['c', 'a', 'b']));
+    await tester.pump(frame);
+    await tester.tapAt(const Offset(10, 50));
+    expect(heard, ['c'], reason: 'c is still drawn last');
   });
 
   testWidgets('a SliverMotionList, its host and each row describe what they '
@@ -330,4 +553,712 @@ void main() {
       containsAll(['leaving: b', 'raised: a', 'lowered: c']),
     );
   });
+
+  for (final physics in const <ScrollPhysics>[
+    ClampingScrollPhysics(),
+    BouncingScrollPhysics(),
+  ]) {
+    for (final (where, change) in <(String, List<int> Function(List<int>))>[
+      ('the last row leaves', (ids) => [...ids]..removeLast()),
+      ('a row near the end leaves', (ids) => [...ids]..remove(27)),
+      ('a row far above leaves', (ids) => [...ids]..remove(3)),
+      (
+        'two rows leave apart',
+        (ids) => [...ids]..removeWhere({2, 28}.contains),
+      ),
+      ('rows arrive at the end', (ids) => [...ids, 40, 41]),
+    ]) {
+      testWidgets('at its end a list scrolls no faster than its rows move as '
+          '$where, ${physics.runtimeType}', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_EndedState>();
+        await tester.pumpWidget(
+          _Ended(key: host, controller: scroll, physics: physics),
+        );
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pump();
+        final length = scroll.position.maxScrollExtent;
+        final list = host.currentState!;
+        final before = list.ids;
+
+        withSpring(_spring, () => list.change(change(before)));
+        final gone = 20.0 * (before.length - list.ids.length);
+        // What each row and the footer moves in a frame, its place in the
+        // first frame against the one it had.
+        Map<Object, double> tops() => {
+          for (final id in [...before, 'footer'])
+            if (find.byKey(ValueKey(id)).evaluate().isNotEmpty)
+              id: tester.getTopLeft(find.byKey(ValueKey(id))).dy,
+        };
+        var last = tops();
+        // The spring's own greatest speed: the way over e and the frame.
+        final most = 40 * _spring.omega / 2.7 * frame.inMicroseconds / 1e6;
+        for (var i = 0; i < 80; i++) {
+          await tester.pump(frame);
+          final now = tops();
+          for (final MapEntry(:key, :value) in now.entries) {
+            if (last[key] case final was?) {
+              expect(
+                (value - was).abs(),
+                lessThanOrEqualTo(i == 0 ? 0.01 : most + 0.5),
+                reason: '$key in frame $i',
+              );
+            }
+          }
+          last = now;
+        }
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(
+          scroll.position.maxScrollExtent,
+          moreOrLessEquals(length - gone, epsilon: 0.01),
+        );
+        if (gone > 0) {
+          expect(scroll.offset, scroll.position.maxScrollExtent);
+        }
+      });
+    }
+  }
+
+  testWidgets('what follows a list keeps to its last row as rows come and go', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 4,
+      ),
+    );
+    final list = host.currentState!;
+    double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    for (final ids in [
+      [0, 1, 3],
+      [0, 7, 1, 3],
+      [3],
+      [3, 4, 5],
+    ]) {
+      withSpring(_spring, () => list.change(ids));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(frame);
+        // The row 3 is there throughout, last until rows arrive after it.
+        if (ids.last == 3) expect(top('footer'), closeTo(top(3) + 20, 0.01));
+      }
+    }
+    await untilRest(tester);
+    expect(top('footer'), 60);
+  });
+
+  testWidgets(
+    'what follows a list keeps to its last row in the motion the list '
+    'was given last',
+    (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_EndedState>();
+      for (var i = 0; i < 2; i++) {
+        final motion = LayoutMotion();
+        await tester.pumpWidget(
+          _Ended(
+            key: host,
+            controller: scroll,
+            physics: const ClampingScrollPhysics(),
+            count: 4,
+            motion: motion,
+          ),
+        );
+      }
+      double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+      withSpring(_spring, () => host.currentState!.change([0, 3]));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(frame);
+        expect(top('footer'), closeTo(top(3) + 20, 0.01));
+      }
+      expect(top('footer'), inExclusiveRange(40, 80));
+      await untilRest(tester);
+      expect(top('footer'), 40);
+    },
+  );
+
+  for (final (what, from, to) in const [
+    ('the first row leaves', 0.0, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ('a row above leaves', 100.0, [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ('the last row leaves', 140.0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+    ('a row arrives', 40.0, [0, 1, 2, 3, 99, 4, 5, 6, 7, 8, 9, 10, 11]),
+    ('a row arrives above', 100.0, [0, 99, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+  ]) {
+    testWidgets('no gap opens in a view of a list as $what', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_EndedState>();
+      await tester.pumpWidget(
+        _Ended(
+          key: host,
+          controller: scroll,
+          physics: const ClampingScrollPhysics(),
+          count: 12,
+          footer: from == 140 ? 0 : 10,
+        ),
+      );
+      scroll.jumpTo(from);
+      await tester.pump();
+      withSpring(_spring, () => host.currentState!.change(to));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(frame);
+        final painted = [
+          for (final id in [for (var i = 0; i < 100; i++) i, 'footer'])
+            for (final row
+                in find
+                    .byKey(ValueKey<Object>(id), skipOffstage: false)
+                    .evaluate())
+              if (_paints(row.renderObject!))
+                tester.getRect(
+                  find.byElementPredicate((e) => e == row, skipOffstage: false),
+                ),
+        ]..sort((a, b) => a.top.compareTo(b.top));
+        var filled = 0.0;
+        for (final row in painted) {
+          if (row.top <= filled + 0.5) filled = math.max(filled, row.bottom);
+        }
+        expect(filled, greaterThanOrEqualTo(99.5), reason: 'frame $i');
+      }
+    });
+  }
+
+  group('once the start of a list has scrolled out of view, what shows stays '
+      'as', () {
+    for (final (what, change) in <(String, List<int> Function(List<int>))>[
+      ('a row arrives first', (ids) => [100, ...ids]),
+      ('a row arrives before the view', (ids) => [...ids]..insert(3, 100)),
+      (
+        'more rows arrive than the list keeps ready',
+        (ids) => [for (var i = 100; i < 160; i++) i, ...ids],
+      ),
+      ('the first row leaves', (ids) => [...ids]..removeAt(0)),
+      ('rows before the view leave', (ids) => [...ids]..removeRange(1, 5)),
+      (
+        'rows arrive, leave and change places before the view',
+        (ids) => [100, 4, 101, 0, ...ids.skip(5)],
+      ),
+      (
+        'rows before the view go after it',
+        (ids) => [
+          ...ids.take(3),
+          ...ids.skip(8).take(20),
+          ...ids.skip(3).take(5),
+          ...ids.skip(28),
+        ],
+      ),
+    ]) {
+      for (final animated in [true, false]) {
+        testWidgets('$what${animated ? ', animated' : ''}', (tester) async {
+          final scroll = ScrollController();
+          addTearDown(scroll.dispose);
+          final host = GlobalKey<_EndedState>();
+          await tester.pumpWidget(
+            _Ended(
+              key: host,
+              controller: scroll,
+              physics: const ClampingScrollPhysics(),
+              count: 60,
+            ),
+          );
+          scroll.jumpTo(205);
+          await tester.pump();
+          final list = host.currentState!;
+          double top(int id) =>
+              tester.getTopLeft(find.byKey(ValueKey<Object>(id))).dy;
+          expect(top(11), 15);
+          final next = change(list.ids);
+          animated
+              ? withSpring(_spring, () => list.change(next))
+              : list.change(next);
+          for (var i = 0; i < 60; i++) {
+            await tester.pump(frame);
+            for (var id = 10; id < 16; id++) {
+              expect(
+                top(id),
+                moreOrLessEquals(20.0 * id - 205, epsilon: 0.01),
+                reason: 'row $id, frame $i',
+              );
+            }
+          }
+          expect(tester.binding.hasScheduledFrame, isFalse);
+          // The way back leads to the first row, with nothing between.
+          for (var i = 0; i < 400 && scroll.offset > 0; i++) {
+            scroll.jumpTo(math.max(0, scroll.offset - 13));
+            await tester.pump(frame);
+          }
+          await tester.pump(frame);
+          expect(scroll.offset, 0);
+          for (var i = 0; i < 5; i++) {
+            expect(top(next[i]), moreOrLessEquals(20.0 * i, epsilon: 0.01));
+          }
+        });
+      }
+    }
+
+    // The scroll stands at 205: the row 10 shows its lower part.
+    for (final (what, change, rows, offset)
+        in <(String, List<int> Function(List<int>), Map<int, double>, double)>[
+          (
+            'the first of it leaves',
+            (ids) => [...ids]..remove(10),
+            {9: -25, 11: -5, 12: 15},
+            205,
+          ),
+          (
+            'the first of it leaves with rows before it',
+            (ids) => [...ids]..removeRange(8, 11),
+            {7: -25, 11: -5, 12: 15},
+            165,
+          ),
+          (
+            'another takes the place of the first of it',
+            (ids) => [
+              for (final id in ids)
+                if (id == 10) 100 else id,
+            ],
+            {9: -25, 100: -5, 11: 15},
+            205,
+          ),
+          (
+            'others take the places of a run that starts before it',
+            (ids) => [
+              for (final id in ids)
+                if (id >= 6 && id < 13) 100 + id else id,
+            ],
+            {110: -5, 112: 35, 13: 55},
+            205,
+          ),
+          (
+            'the first of it goes down',
+            (ids) => [...ids]
+              ..remove(10)
+              ..insert(13, 10),
+            {9: -25, 11: -5, 13: 35, 10: 55, 14: 75},
+            205,
+          ),
+          (
+            'one of it goes to the start of the list',
+            (ids) => [12, ...ids.where((id) => id != 12)],
+            {10: -5, 11: 15, 13: 35},
+            225,
+          ),
+          (
+            'a row before it comes into it',
+            (ids) => [...ids]
+              ..remove(4)
+              ..insert(11, 4),
+            {10: -5, 11: 15, 4: 35, 12: 55},
+            185,
+          ),
+          (
+            'all of it leaves',
+            (ids) => [...ids]..removeRange(10, 16),
+            {9: -20, 16: 0, 17: 20},
+            200,
+          ),
+          (
+            'it is put into another order',
+            (ids) => ids.reversed.toList(),
+            {49: -5, 48: 15},
+            205,
+          ),
+        ]) {
+      testWidgets('the rest of it, as $what', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_EndedState>();
+        await tester.pumpWidget(
+          _Ended(
+            key: host,
+            controller: scroll,
+            physics: const ClampingScrollPhysics(),
+            count: 60,
+          ),
+        );
+        scroll.jumpTo(205);
+        await tester.pump();
+        final list = host.currentState!;
+        withSpring(_spring, () => list.change(change(list.ids)));
+        await untilRest(tester);
+        expect(scroll.offset, offset);
+        expect({
+          for (final id in rows.keys)
+            id: tester
+                .getTopLeft(
+                  find.byKey(ValueKey<Object>(id), skipOffstage: false),
+                )
+                .dy,
+        }, rows);
+      });
+    }
+
+    testWidgets('rows leave and grow in a list that has gone by whole', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      var first = [for (var i = 0; i < 12; i++) i];
+      var tall = 20.0;
+      late StateSetter set;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox.square(
+              dimension: 100,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  set = setState;
+                  return CustomScrollView(
+                    controller: scroll,
+                    slivers: [
+                      SliverMotionList(
+                        ids: first,
+                        itemBuilder: (context, id) =>
+                            SizedBox(height: id == 11 ? tall : 20),
+                      ),
+                      SliverMotionList(
+                        ids: [for (var i = 100; i < 140; i++) i],
+                        itemBuilder: (context, id) =>
+                            SizedBox(key: ValueKey<Object>(id), height: 20),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final from in [250.0, 600.0]) {
+        first = [for (var i = 0; i < 12; i++) i];
+        tall = 20;
+        set(() {});
+        await untilRest(tester);
+        scroll.jumpTo(from);
+        await tester.pump();
+        final shown = ValueKey<Object>(from == 250 ? 102 : 119);
+        final top = tester.getTopLeft(find.byKey(shown)).dy;
+        var length = 240.0;
+        for (final (ids, last) in [
+          ([0, 1, 5, 6, 7, 8, 9, 10, 11], 20.0),
+          ([0, 1, 5, 6, 7, 8], 20.0),
+          ([20, 21, 0, 1, 5, 6, 7, 8, 11], 20.0),
+          ([20, 21, 0, 1, 5, 6, 7, 8, 11], 70.0),
+          (<int>[], 70.0),
+        ]) {
+          withSpring(
+            _spring,
+            () => set(() {
+              first = ids;
+              tall = last;
+            }),
+          );
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(frame);
+            expect(
+              tester.getTopLeft(find.byKey(shown)).dy,
+              top,
+              reason: '$from, $ids, frame $i',
+            );
+          }
+          // A list the scroll view no longer keeps a row of hears of rows that
+          // come and go, and of one that grew only as it is laid out again.
+          final grew = ids.contains(11) && from == 250 ? last - 20 : 0;
+          length = 20.0 * ids.length + grew;
+          expect(scroll.offset, from - 240 + length, reason: '$from, $ids');
+        }
+        scroll.jumpTo(0);
+        await untilRest(tester);
+      }
+    });
+  });
+
+  testWidgets('a row that finishes leaving after the list has scrolled away '
+      'from it moves no row in view', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 60,
+      ),
+    );
+    final list = host.currentState!;
+    withSpring(_spring, () => list.change([...list.ids]..remove(1)));
+    await tester.pump(frame);
+    await tester.pump(frame);
+    scroll.jumpTo(600);
+    await tester.pump(frame);
+    double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    expect(top(33), 40);
+    while (tester.binding.hasScheduledFrame) {
+      await tester.pump(frame);
+      expect(top(33), 40);
+    }
+    scroll.jumpTo(0);
+    await tester.pump(frame);
+    expect(top(0), 0);
+    expect(top(2), 20);
+  });
+
+  testWidgets('a list scrolled to an end it had only guessed, as its rows '
+      'change, has that end where they put it', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 60,
+        // The rows at the end are half as tall as those the list guesses by.
+        heightOf: (id) => id < 30 ? 20 : 10,
+      ),
+    );
+    final list = host.currentState!;
+    double bottom(Object id) =>
+        tester.getBottomLeft(find.byKey(ValueKey(id))).dy;
+    double footer() =>
+        tester.getTopLeft(find.byKey(const ValueKey<Object>('footer'))).dy;
+    withSpring(_spring, () => list.change([...list.ids]..remove(3)));
+    scroll.jumpTo(790);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(frame);
+      expect(footer(), bottom(59), reason: 'frame $i');
+    }
+  });
+
+  testWidgets('rows that leave near the end of a list scrolled there leave '
+      'what lies below them in place', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+        count: 14,
+        heightOf: (_) => 30,
+      ),
+    );
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump(frame);
+    double top(Object id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    final (row, footer) = (top(12), top('footer'));
+    withSpring(
+      _spring,
+      () => host.currentState!.change([
+        for (var id = 0; id < 14; id++)
+          if (id != 10 && id != 11) id,
+      ]),
+    );
+    await tester.pump(frame);
+    expect(top(12), row);
+    expect(top('footer'), footer);
+    await untilRest(tester);
+    expect(top(12), row);
+    expect(top('footer'), footer);
+  });
+
+  testWidgets('a list whose rows change without an animation has its new '
+      'length at once', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final host = GlobalKey<_EndedState>();
+    await tester.pumpWidget(
+      _Ended(
+        key: host,
+        controller: scroll,
+        physics: const ClampingScrollPhysics(),
+      ),
+    );
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+    final length = scroll.position.maxScrollExtent;
+    host.currentState!.change([for (var i = 0; i < 28; i++) i]);
+    await tester.pump();
+    expect(scroll.position.maxScrollExtent, length - 40);
+    expect(scroll.offset, length - 40);
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a row whose id another equal one takes the place of is built '
+      'for that one', (tester) async {
+    Future<void> show(List<_Named> ids) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: CustomScrollView(
+          slivers: [
+            SliverMotionList(
+              ids: ids,
+              itemBuilder: (context, id) =>
+                  SizedBox(height: 50, child: Text(id.name)),
+            ),
+          ],
+        ),
+      ),
+    );
+    await show(const [_Named(1, 'old'), _Named(2, 'other')]);
+    await show(const [_Named(1, 'new'), _Named(2, 'other')]);
+    expect(find.text('new'), findsOneWidget);
+    expect(find.text('old'), findsNothing);
+  });
+
+  // The width a window gives its lists, turned while a row leaves.
+  testWidgets('a row on its way out of a list that takes another width stands '
+      'across it as the others do, and comes back in its column', (
+    tester,
+  ) async {
+    late StateSetter set;
+    var ids = ['a', 'b', 'c'];
+    var width = 300.0;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      sliver: SliverMotionList(
+                        ids: ids,
+                        itemBuilder: (context, id) =>
+                            SizedBox(key: ValueKey(id), height: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    Rect row(String id) => tester.getRect(find.byKey(ValueKey(id)));
+
+    withSpring(_spring, () => set(() => ids = ['a', 'c']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final next in [120.0, 400.0]) {
+      set(() => width = next);
+      await tester.pump();
+      expect(row('a'), Rect.fromLTWH(10, 0, next - 20, 20));
+      expect(row('b').left, 10);
+      expect(row('b').width, next - 20);
+      expect(row('b').top, 20);
+    }
+    withSpring(_spring, () => set(() => ids = ['a', 'b', 'c']));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(row('b').left, 10, reason: 'frame $i');
+      expect(row('b').width, 380, reason: 'frame $i');
+    }
+    await tester.pumpAndSettle();
+    expect(row('b'), const Rect.fromLTWH(10, 20, 380, 20));
+
+    // In the frame of the change itself.
+    withSpring(_spring, () => set(() => ids = ['a', 'c']));
+    set(() => width = 200);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      for (final id in ['a', 'b', 'c']) {
+        expect(row(id).left, 10, reason: 'frame $i, $id');
+        expect(row(id).width, 180, reason: 'frame $i, $id');
+      }
+    }
+    await tester.pumpAndSettle();
+  });
+}
+
+/// Whether [row] of a list is in the scene: its layer, or that of the row
+/// around it, is attached.
+bool _paints(RenderObject row) {
+  RenderObject? node = row;
+  while (node != null && !node.isRepaintBoundary) {
+    node = node.parent;
+  }
+  return node?.debugLayer?.attached ?? false;
+}
+
+/// A list of rows 20 tall in a view 100 tall, with a footer after it.
+class const _Ended({
+  required final ScrollController controller,
+  required final ScrollPhysics physics,
+  final int count = 30,
+  final double footer = 10,
+  final double Function(int id)? heightOf,
+  final LayoutMotion? motion,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_Ended> createState() => _EndedState();
+}
+
+class _EndedState() extends State<_Ended> {
+  late List<int> ids = [for (var i = 0; i < widget.count; i++) i];
+
+  void change(List<int> next) => setState(() => ids = next);
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 100,
+        height: 100,
+        child: CustomScrollView(
+          controller: widget.controller,
+          physics: widget.physics,
+          slivers: [
+            SliverMotionList(
+              motion: widget.motion,
+              ids: ids,
+              itemBuilder: (context, id) => SizedBox(
+                key: ValueKey<Object>(id),
+                height: widget.heightOf?.call(id) ?? 20,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                key: const ValueKey<Object>('footer'),
+                height: widget.footer,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A thing that is told by its [id], whatever its [name] is.
+@immutable
+class const _Named(final int id, final String name) {
+  @override
+  bool operator ==(Object other) => other is _Named && other.id == id;
+
+  @override
+  int get hashCode => id;
 }

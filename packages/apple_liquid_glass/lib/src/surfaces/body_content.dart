@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -8,19 +9,22 @@ import 'package:flutter/rendering.dart';
 /// read by a screen reader only while the body shows, and found by a screen
 /// reader where the frame draws it.
 @internal
-mixin RenderGlassBodyContent on RenderProxyBox {
+mixin RenderGlassBodyContent on RenderProxyBox, RenderMotionFollowMixin {
   /// The frame the body is drawn by now.
   GlassFrame get bodyFrame;
 
-  // The body as the screen reader last read it. A change of the box's size
-  // reaches the screen reader through layout.
+  // The body as the screen reader last read it: whether it shows holds until
+  // the box is marked, as a body that TickerMode stills changes its frame and
+  // hears nothing of it. A change of the box's size reaches the screen reader
+  // through layout.
   bool? _readShown;
   Size? _readSize;
   Matrix4? _readMoved;
 
-  /// Tells a screen reader of a frame that shows, hides or moves the
-  /// content. Where it finds the content follows [applyPaintTransform],
-  /// which a move by paint alone leaves stale before Flutter 3.50.
+  /// Tells a screen reader of a frame that shows or hides the content, and of
+  /// one that moves it once it rests. Where it finds the content follows
+  /// [applyPaintTransform], which a move by paint alone leaves stale before
+  /// Flutter 3.50.
   ///
   /// A frame may change while another object lays out, where this box's
   /// size cannot be read, so the move is measured at the size the screen
@@ -31,15 +35,31 @@ mixin RenderGlassBodyContent on RenderProxyBox {
     final size = _readSize;
     if (read == null || size == null) return;
     final frame = bodyFrame;
-    if (frame.opacity > 0 == read &&
-        MatrixUtils.matrixEquals(
-          GlassBody.of(frame, size).childToBox,
-          _readMoved,
-        )) {
-      return;
+    if (frame.opacity > 0 != read) {
+      markNeedsSemanticsUpdate();
+    } else if (!MatrixUtils.matrixEquals(
+      GlassBody.of(frame, size).childToBox,
+      _readMoved,
+    )) {
+      markNeedsSemanticsAtRest();
     }
+  }
+
+  @override
+  void markNeedsSemanticsUpdate() {
     _readShown = null;
-    markNeedsSemanticsUpdate();
+    super.markNeedsSemanticsUpdate();
+  }
+
+  // The size as last laid out, for what asks where the content lies while
+  // something around it lays out, when this box's size cannot be read: a text
+  // field does as its text gets shorter and scrolls back under the edit menu.
+  Size? _laidSize;
+
+  @override
+  set size(Size value) {
+    super.size = value;
+    _laidSize = value;
   }
 
   @override
@@ -53,9 +73,8 @@ mixin RenderGlassBodyContent on RenderProxyBox {
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
     final frame = bodyFrame;
-    final shown = frame.opacity > 0;
+    final shown = _readShown ??= frame.opacity > 0;
     final size = hasSize ? this.size : null;
-    _readShown = shown;
     _readSize = size;
     _readMoved = size == null ? null : GlassBody.of(frame, size).childToBox;
     if (shown) super.visitChildrenForSemantics(visitor);
@@ -63,7 +82,9 @@ mixin RenderGlassBodyContent on RenderProxyBox {
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (GlassBody.of(bodyFrame, size).childToBox case final toBox?) {
+    final laid = _laidSize;
+    if (laid == null) return;
+    if (GlassBody.of(bodyFrame, laid).childToBox case final toBox?) {
       transform.multiply(toBox);
     }
   }

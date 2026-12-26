@@ -113,7 +113,7 @@ final class KnobMotion(final int _start) extends Motion {
     isHeld = false;
     final lands = Projection.fast.landing(_turn.valueAt(t), speed);
     _turn
-      ..setVelocity(t, speed)
+      ..setVelocity(t, speed * _band.slopeAt(_raw))
       ..retarget(t, _stepAt(lands), spring: Spring.bouncy);
     _press.retarget(t, 0, spring: Spring.smooth);
   }
@@ -292,14 +292,15 @@ once, so the knob follows the finger. Inside it the value travels there, at the 
 
 This version stops being enough when
 
-- the finger should turn the knob around its center: a `DragInteraction` reports how far a finger went, not
-  where it is;
+- the finger should turn the knob around its center, as the angle from there to
+  `DragInteractionDetails.position` does;
 - the knob should answer at contact: the drag starts after 10 points;
 - the ends should give way under the finger;
-- keys and screen readers should turn it too: a drag hears pointers alone;
+- keys and screen readers should turn it too: a drag hears neither;
 - the app has to hear of a new value, and may refuse it.
 
-The knob of the next seven steps does all of this.
+The knob of the next seven steps does all of this. It writes its own gesture, to show how one is made. For the turn
+alone there is a ready one, [`TurnInteraction`](motion/gestures#turn).
 
 ## Before you start
 
@@ -577,7 +578,7 @@ final class KnobMotion(final int _start) extends Motion {
     isHeld = false;
     final lands = Projection.fast.landing(_turn.valueAt(t), speed);
     _turn
-      ..setVelocity(t, speed)
+      ..setVelocity(t, speed * _band.slopeAt(_raw))
       ..retarget(t, _stepAt(lands), spring: Spring.bouncy);
     _press.retarget(t, 0, spring: Spring.smooth);
   }
@@ -599,7 +600,8 @@ final class KnobMotion(final int _start) extends Motion {
   way back inverts the band, so it does not jump under the finger.
 - `Projection.fast` finds where the turn was heading. A short flick goes a step further than the finger
   did.
-- `setVelocity` before `retarget` makes the spring leave at the speed of the finger.
+- `setVelocity` before `retarget` makes the spring leave at the speed of the finger, or out on the band
+  at the share of it the knob moves with there, `_band.slopeAt`.
 - `isHeld`, `step` and `turnTo` wait for step 4.
 
 It takes the volume it starts at, so the state makes it with `KnobMotion(3)`. A finger reports its speed

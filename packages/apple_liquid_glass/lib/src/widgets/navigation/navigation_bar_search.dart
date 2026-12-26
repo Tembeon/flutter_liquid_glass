@@ -25,8 +25,8 @@ class const StackedSearch({
   required final ValueListenable<double> offset,
   // How far the field rises to sit under the status bar.
   required final double travel,
-  // The page's lift, which this search writes.
-  required final ValueNotifier<double>? lift,
+  // How far this search lifts the page, which it writes.
+  required final ValueNotifier<double> lift,
   // The navigation bar's fade, which this search drives.
   required final MotionValue<double> fade,
   super.key,
@@ -41,8 +41,8 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
     barFade: widget.fade,
     clock: _clock,
   );
-  MotionValue<double> get _shown => _motion.shown;
-  MotionValue<double> get _glass => _motion.glass;
+  late final _shown = _motion.select((motion) => motion.shown);
+  late final _glass = _motion.select((motion) => motion.glass);
 
   double get _now => _clock.now;
 
@@ -66,14 +66,25 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
   }
 
   @override
+  void activate() {
+    super.activate();
+    _lifted();
+  }
+
+  @override
+  void deactivate() {
+    widget.lift.value = 0;
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _shown.removeListener(_lifted);
-    widget.lift?.value = 0;
     widget.fade.snap(_now, 1);
     super.dispose();
   }
 
-  void _lifted() => widget.lift?.value = -widget.travel * _shown.value;
+  void _lifted() => widget.lift.value = -widget.travel * _shown.value;
 
   @override
   void begin(double t, {required double keyboard}) => _motion.present(t);
@@ -130,8 +141,8 @@ abstract final class StackedSearchMetrics() {
 
   /// The space between the presented field and its close button.
   ///
-  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
-  static const double closeGap = 10;
+  /// Measured on the iOS 27.2 simulator (search passport, "Stacked field").
+  static const double closeGap = 11;
 
   /// The share of the field's fold at which its text is gone.
   ///
@@ -200,7 +211,7 @@ class _RenderStackedLayout({
     motionFollow.hear([
       (shown, markNeedsLayout),
       (glass, markNeedsPaint),
-      (_offset, markNeedsPaint),
+      (_offset, _scrolled),
     ]);
   }
 
@@ -243,6 +254,8 @@ class _RenderStackedLayout({
     super.dispose();
   }
 
+  static const double _closeShownFrom = 0.001;
+
   double get _shown => shown.value.clamp(0.0, 1.0);
 
   // How far the field has folded, 0 to its height; a presented field does
@@ -251,6 +264,16 @@ class _RenderStackedLayout({
       _offset.value.clamp(0.0, StackedSearchMetrics.fieldHeight) * (1 - _shown);
 
   double get _pull => math.max(0, -_offset.value);
+
+  // The pull that semantics last heard of, or will once it rests.
+  double _toldPull = 0;
+
+  void _scrolled() {
+    markNeedsPaint();
+    if (_pull == _toldPull) return;
+    _toldPull = _pull;
+    markNeedsSemanticsAtRest();
+  }
 
   Rect get _field {
     final side = _side;
@@ -282,6 +305,18 @@ class _RenderStackedLayout({
     final close = childAfter(field)!;
     field.layout(BoxConstraints.tight(_field.size));
     close.layout(BoxConstraints.tight(_close.size));
+    _closeShows = _shown > _closeShownFrom;
+  }
+
+  // Semantics read the close button where it is painted, as of the layout
+  // that marks them.
+  bool _closeShows = false;
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    final field = firstChild!;
+    visitor(field);
+    if (_closeShows) visitor(childAfter(field)!);
   }
 
   @override
@@ -325,7 +360,8 @@ class _RenderStackedLayout({
       rest.left,
       rest.top,
       rest.width,
-      rest.height - fold,
+      // The place of the field rounds its height off by less than a point.
+      math.max(0, rest.height - fold),
     );
     final capsule = RRect.fromRectAndRadius(
       body,
@@ -381,7 +417,7 @@ class _RenderStackedLayout({
       }
     }
     final present = _shown;
-    if (present <= 0.001) {
+    if (present <= _closeShownFrom) {
       _closeLayer.layer = null;
       return;
     }

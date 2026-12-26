@@ -4,7 +4,17 @@ extension on RawGlassDatePicker {
   GlassDateBounds get _bounds => GlassDateBounds(minimumDate, maximumDate);
 }
 
-int _daysIn(DateTime month) => DateTime(month.year, month.month + 1, 0).day;
+int _daysIn(DateTime month) => DateTime.utc(month.year, month.month + 1, 0).day;
+
+/// The days of [month]'s month, in order. A local date looks up its time
+/// zone as it is made, so a month's are made once for all that reads them.
+List<DateTime> _datesIn(DateTime month) {
+  final count = _daysIn(month);
+  return [
+    for (var day = 1; day <= count; day++)
+      DateTime(month.year, month.month, day),
+  ];
+}
 
 /// Whether [day] of a month is among the days [offered] marks.
 bool _offers(int offered, int day) => offered & (1 << (day - 1)) != 0;
@@ -52,8 +62,8 @@ abstract final class _Metrics() {
   static const double chevronEnd = 2;
   static const double grid = 7 * cell;
 
-  /// How far a day's 44-point target reaches past its cell on each side.
-  static const double reach = (44 - cell) / 2;
+  /// How far a day's least target reaches past its cell on each side.
+  static const double reach = (glassMinimumTargetExtent - cell) / 2;
 
   /// Where the month and year wheels sit in the calendar (iPhone 16 Pro,
   /// fixture ios27-device/date_picker/month-year.json): 288 x 216 at 16 x
@@ -84,7 +94,7 @@ enum const _Layout({
   ),
 
   /// The layout at the accessibility text sizes: its weekday row heads each
-  /// column with one letter and its days draw [accessibleDisc] across.
+  /// column with one letter and its days draw [accessibleDayDisc] across.
   ///
   /// Measured on the iOS 27.2 simulator at AX3 (calendar passport,
   /// "Geometry"): the 51.67 x 51 month arrows, so a 51 tall header, and the
@@ -94,10 +104,6 @@ enum const _Layout({
   /// passport's 8 point weekday insets add nothing to the 10.33 grid inset,
   /// and its 50.33 x 60 cells, a seventh of a 370 wide view, do not transfer.
   accessible(headerHeight: 51, chevronButton: 51.67, weekdayHeight: 27.67);
-
-  /// The disc a day draws at the accessibility sizes, measured at AX3
-  /// (calendar passport, "Geometry").
-  static const double accessibleDisc = 44;
 
   /// The height of each row of a month of [weeks] weeks.
   ///
@@ -130,5 +136,5 @@ enum const _Layout({
   double get clipOverhang => _discPast(rowFor(6));
 
   double _discPast(double side) =>
-      this == standard ? 0 : math.max(0, (accessibleDisc - side) / 2);
+      this == standard ? 0 : math.max(0, (accessibleDayDisc - side) / 2);
 }

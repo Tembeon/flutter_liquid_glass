@@ -24,7 +24,7 @@ final class const GlassTabSidebarRowDetails({
   required final int? index,
 
   /// Whether the row's tab is the selected one.
-  required final bool selected,
+  required final bool isSelected,
 
   /// Whether the selection is quiet ([GlassTabSidebar.quietSelection]).
   required final bool quietSelection,
@@ -33,10 +33,10 @@ final class const GlassTabSidebarRowDetails({
   ///
   /// The sidebar does not build the row again as they change, so what follows
   /// them listens to them.
-  required final ValueListenable<Set<WidgetState>> states,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 
   /// How far the sidebar stands open: 0 on the rail, where the row is a
-  /// circle's width, 1 from [GlassTabSidebar.minimumWidth] up, and between
+  /// circle's width, 1 from [GlassTabSidebar.minWidth] up, and between
   /// them while a fold springs the sidebar's width.
   required final double open,
 
@@ -79,7 +79,7 @@ final class const GlassTabSidebarRowDetails({
 ///  * [GlassTabSidebar], which wears it.
 ///  * [GlassTabBarStyle], the style of the tab bar.
 @immutable
-class const GlassTabSidebarStyle({
+final class const GlassTabSidebarStyle({
   /// What the sidebar's panel is filled with: the opaque fill of a
   /// [GlassTabSidebarPanel.flush] panel, the scaffold's background by
   /// default, and a tint over a glass one, which the button's glass
@@ -135,7 +135,7 @@ class const GlassTabSidebarStyle({
   /// trailing sides, from the top of its safe area, which leaves the
   /// sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20
   /// by default; the rail centers its rows instead of [padding]'s sides.
-  final EdgeInsetsDirectional? padding,
+  final EdgeInsetsGeometry? padding,
 }) extends GlassStyle<GlassTabSidebarStyle> with _$GlassTabSidebarStyle {
   /// Creates a style.
   this;
@@ -178,13 +178,24 @@ extension on GlassTabSidebarStyle {
   // rows there are not measured.
   double openHeightAt(GlassTextScale scale) {
     const body = GlassTextRole.body;
-    return height +
-        math.max<double>(0, body.lineHeightFor(scale.scaler) - body.lineHeight);
+    final line =
+        scale.readerLineHeight(TextStyle(fontSize: body.size)) ??
+        body.lineHeightFor(scale.scaler);
+    return height + math.max<double>(0, line - body.lineHeight);
   }
 
   double get glyph => iconSize ?? _Regular.rowIconSize;
 
-  EdgeInsetsDirectional get room => padding ?? _Regular.rowsPadding;
+  // The room around the rows, from the sides [direction] starts and ends at.
+  EdgeInsetsDirectional roomIn(TextDirection direction) {
+    final padding = this.padding ?? _Regular.rowsPadding;
+    if (padding is EdgeInsetsDirectional) return padding;
+    final EdgeInsets(:left, :top, :right, :bottom) = padding.resolve(direction);
+    return switch (direction) {
+      TextDirection.ltr => .fromSTEB(left, top, right, bottom),
+      TextDirection.rtl => .fromSTEB(right, top, left, bottom),
+    };
+  }
 
   // The glyph's center from the row's start on the open row: 30 on a row
   // 44 tall (tab sidebar passport), as far past the rail's center on any
@@ -213,14 +224,15 @@ extension on GlassTabSidebarStyle {
 /// [GlassTabSidebarRowDetails.openWidth], the pill becomes a circle around
 /// the glyph, and the badge moves onto the circle's rim, up and toward the
 /// end, a [GlassBadge] there a dot that leaves the glyph clear. It draws the
-/// press, hover and focus ring of [GlassTabSidebarRowDetails.states].
+/// press, hover and focus ring of [GlassTabSidebarRowDetails.statesListenable].
 /// Accessibility reads the row from the sidebar, so the row excludes what
 /// it draws from semantics.
 ///
 /// The title follows the text size setting as a list row's does, with no
 /// cap, and the row grows past [GlassTabSidebarStyle.rowHeight] point for
 /// point with the body text's line, its pill a capsule of the height it
-/// takes. On the rail it keeps its circle around the glyph.
+/// takes; a script whose line is taller than the row grows it too. On the
+/// rail it keeps its circle around the glyph.
 ///
 /// A [GlassTabSidebar.rowBuilder] can stack its own parts over it, or
 /// give one row a look of its own with [style]; the sidebar's rail stays
@@ -246,13 +258,33 @@ class const GlassTabSidebarRow({
   /// Creates the default row for [details].
   this;
 
+  // The height of the title's line, which a script with tall lines draws past
+  // the text size's own; 0 for a label that is not plain text.
+  double _lineOf(
+    BuildContext context,
+    GlassTextScale scale,
+    TextStyle style,
+  ) => switch (details.destination.label) {
+    Text(data: final data?, style: final own) =>
+      scale
+          .measure(
+            data,
+            style.merge(own),
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )
+          .size
+          .height,
+    _ => 0,
+  };
+
   @override
   Widget build(BuildContext context) {
     final look = (style?.merge(details.style) ?? details.style).merge(
       _sidebarDefaults,
     );
     final destination = details.destination;
-    final selected = details.selected;
+    final selected = details.isSelected;
     final quiet = details.quietSelection;
     final open = details.open;
     final tint = GlassTheme.tintOf(context);
@@ -288,104 +320,109 @@ class const GlassTabSidebarRow({
       look.iconColor?.resolve(states) ?? onFill ?? tint,
       context,
     );
-    final icon = selected
-        ? destination.selectedIcon ?? destination.icon
-        : destination.icon;
+    final icon = destination.glyphOf(selected: selected);
     final badge = destination.badge;
-    final height = _lerp(look.height, look.openHeightAt(scale), open);
+    final height = _lerp(
+      look.height,
+      math.max(look.openHeightAt(scale), _lineOf(context, scale, titleStyle)),
+      open,
+    );
     final radius = height / 2;
     return ExcludeSemantics(
-      child: SizedBox(
-        height: height,
-        child: GlassHighlightPaint(
-          states: details.states,
-          pressColor: look.overlayColor?.resolve({
-            ...states,
-            WidgetState.pressed,
-          }),
-          hoverColor: look.overlayColor?.resolve({
-            ...states,
-            WidgetState.hovered,
-          }),
-          focusColor: look.overlayColor?.resolve({
-            ...states,
-            WidgetState.focused,
-          }),
-          shape: LiquidRoundedSuperellipse(radius: radius),
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: fill,
-              shape: RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.circular(radius),
-              ),
-            ),
-            child: ClipRect(
-              child: CustomMultiChildLayout(
-                delegate: _RowLayout(
-                  open: open,
-                  openWidth: details.openWidth,
-                  direction: Directionality.of(context),
-                  look: look,
+      child: destination.dropped(
+        borderRadius: BorderRadius.circular(radius),
+        SizedBox(
+          height: height,
+          child: GlassHighlightPaint(
+            statesListenable: details.statesListenable,
+            pressColor: look.overlayColor?.resolve({
+              ...states,
+              WidgetState.pressed,
+            }),
+            hoverColor: look.overlayColor?.resolve({
+              ...states,
+              WidgetState.hovered,
+            }),
+            focusColor: look.overlayColor?.resolve({
+              ...states,
+              WidgetState.focused,
+            }),
+            shape: LiquidRoundedSuperellipse(radius: radius),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: fill,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(radius),
                 ),
-                children: [
-                  LayoutId(
-                    id: _RowPart.glyph,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      fit: StackFit.expand,
-                      children: [
-                        Center(
-                          child: IconTheme.merge(
-                            data: IconThemeData(
-                              color: glyphColor,
-                              size: look.glyph,
-                            ),
-                            child: icon,
-                          ),
-                        ),
-                        if (badge != null && open < 1)
-                          CustomSingleChildLayout(
-                            delegate: _RailBadgeLayout(
-                              reach: radius * math.sqrt1_2,
-                              direction: Directionality.of(context),
-                            ),
-                            child: Opacity(
-                              opacity: 1 - open,
-                              child: GlassTheme(
-                                data: _railBadges,
-                                child: badge,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
+              ),
+              child: ClipRect(
+                child: CustomMultiChildLayout(
+                  delegate: _RowLayout(
+                    open: open,
+                    openWidth: details.openWidth,
+                    direction: Directionality.of(context),
+                    look: look,
                   ),
-                  if (open > 0)
+                  children: [
                     LayoutId(
-                      id: _RowPart.title,
-                      child: Opacity(
-                        opacity: open,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: scale.apply(
-                                DefaultTextStyle(
-                                  style: titleStyle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  child: destination.label,
+                      id: _RowPart.glyph,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        fit: StackFit.expand,
+                        children: [
+                          Center(
+                            child: IconTheme.merge(
+                              data: IconThemeData(
+                                color: glyphColor,
+                                size: look.glyph,
+                              ),
+                              child: icon,
+                            ),
+                          ),
+                          if (badge != null && open < 1)
+                            CustomSingleChildLayout(
+                              delegate: _RailBadgeLayout(
+                                reach: radius * math.sqrt1_2,
+                                direction: Directionality.of(context),
+                              ),
+                              child: Opacity(
+                                opacity: 1 - open,
+                                child: GlassTheme(
+                                  data: _railBadges,
+                                  child: badge,
                                 ),
                               ),
                             ),
-                            if (badge != null) ...[
-                              badge,
-                              const SizedBox(width: _Regular.rowEnd),
-                            ],
-                          ],
-                        ),
+                        ],
                       ),
                     ),
-                ],
+                    if (open > 0)
+                      LayoutId(
+                        id: _RowPart.title,
+                        child: Opacity(
+                          opacity: open,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: scale.apply(
+                                  DefaultTextStyle(
+                                    style: titleStyle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    child: destination.label,
+                                  ),
+                                ),
+                              ),
+                              if (badge != null) ...[
+                                badge,
+                                const SizedBox(width: _Regular.rowEnd),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

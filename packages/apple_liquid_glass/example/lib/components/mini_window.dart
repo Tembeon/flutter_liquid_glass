@@ -39,15 +39,21 @@ class const MiniWindow({
               viewPadding: _inset,
               viewInsets: EdgeInsets.zero,
             ),
-            child: _HomeScope(
-              home: home,
-              child: HeroControllerScope.none(
-                child: Navigator(
-                  onGenerateRoute: (settings) => GlassPageRoute<void>(
-                    settings: settings,
-                    builder: (context) => context
-                        .dependOnInheritedWidgetOfExactType<_HomeScope>()!
-                        .home(context),
+            // Nothing of the gallery's own window, such as a sidebar over the
+            // page, covers the sides of this one.
+            child: GlassPane(
+              left: false,
+              right: false,
+              child: _HomeScope(
+                home: home,
+                child: HeroControllerScope.none(
+                  child: Navigator(
+                    onGenerateRoute: (settings) => GlassPageRoute<void>(
+                      settings: settings,
+                      builder: (context) => context
+                          .dependOnInheritedWidgetOfExactType<_HomeScope>()!
+                          .home(context),
+                    ),
                   ),
                 ),
               ),

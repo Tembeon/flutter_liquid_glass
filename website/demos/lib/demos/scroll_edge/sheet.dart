@@ -39,13 +39,11 @@ class const StopsSheet({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Stops')),
-    child: GlassContentScroll(
-      child: ListView(
-        controller: GlassSheet.scrollControllerOf(context),
-        children: [
-          for (final stop in _stops) GlassListRow(title: Text(stop)),
-        ],
-      ),
+    child: ListView(
+      controller: GlassSheet.scrollControllerOf(context),
+      children: [
+        for (final stop in _stops) GlassListRow(title: Text(stop)),
+      ],
     ),
   );
   // #enddocregion look

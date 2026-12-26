@@ -45,9 +45,10 @@ class _ShutterState() extends State<Shutter> {
     spacing: 16,
     children: [
       GlassSurface(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Text(_caption),
+        child: SizedBox(
+          width: 120,
+          height: 36,
+          child: Center(child: Text(_caption)),
         ),
       ),
       // #docregion region

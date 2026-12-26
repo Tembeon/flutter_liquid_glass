@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/raw/selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassLensContent;
@@ -26,7 +27,7 @@ abstract interface class GlassSelectorCollapse() {
   Rect circleIn(Size size);
 
   /// Whether a finger on the bar now means the circle, not a tab: the
-  /// selector then hits and reads one item, the selected one, at the circle.
+  /// selector then hits and reads one item, the one in the circle.
   bool get takesFinger;
 
   /// Notifies when [takesFinger] changes, so the selector's targets and their
@@ -40,13 +41,14 @@ abstract interface class GlassSelectorCollapse() {
   /// selection drag.
   bool pressMove(double t, double x);
 
-  /// The finger lifted without having moved along the bar.
+  /// The finger lifted without having moved along the bar; the selector then
+  /// selects the item in the circle if nothing was selected.
   void pressUp(double t);
 
   /// The touch was taken away.
   void pressCancel(double t);
 
-  /// A key or a screen reader activated the circle.
+  /// A key or a screen reader activated the circle, as [pressUp].
   void activate();
 }
 
@@ -59,7 +61,9 @@ abstract interface class GlassSelectorCollapse() {
 ///
 /// Every item is built twice: without [WidgetState.selected] for the row
 /// under the lens, and with it for the copy the lens shows wherever it is,
-/// as UIKit masks a selected copy of every tab by the lens.
+/// as UIKit masks a selected copy of every tab by the lens. In a circle
+/// ([GlassSelectorCollapse]) with nothing selected both are built without it:
+/// it shows the copy of the item the lens rested on last.
 typedef GlassSelectorItemBuilder = Widget Function(
   BuildContext context,
   GlassSelectorItemDetails details,
@@ -80,10 +84,52 @@ final class const GlassSelectorItemDetails({
   /// copy under the lens, [WidgetState.disabled] for one that cannot be
   /// selected, and the pressed, hovered and focused states of its target.
   required final Set<WidgetState> states,
+
+  /// How much of the lens lies over the item now, along the row: 1 where it
+  /// rests on the item, 0 where it is on another one, and in between as it
+  /// goes from one to the next, under a finger too: the two items it is
+  /// between share it. 0 too while the lens is hidden.
+  ///
+  /// It changes frame by frame and never builds the item. Draw from it what
+  /// should change with the lens, a color or a size, as the finished controls
+  /// do. It is the same for both copies of the item, and costs nothing while
+  /// nobody listens. A details object made without one reads 0.
+  ///
+  /// ```dart
+  /// Widget growing(BuildContext context, GlassSelectorItemDetails item) =>
+  ///     MotionTransition(
+  ///       scale: MotionSelection(() => 1 + 0.15 * item.lensShare.value),
+  ///       child: Icon(icons[item.index]),
+  ///     );
+  /// ```
+  final ValueListenable<double> lensShare = const AlwaysStoppedAnimation(0),
 }) {
   /// Describes item [index] in [states].
   this;
 }
+
+/// Package-internal members of [GlassSelectorItemDetails].
+@internal
+extension GlassSelectorItemDetailsInternal on GlassSelectorItemDetails {
+  /// Describes the copy of item [index] a collapsed bar's circle shows while
+  /// the selection is elsewhere.
+  static GlassSelectorItemDetails circled({
+    required int index,
+    required Set<WidgetState> states,
+    required ValueListenable<double> lensShare,
+  }) => _CircledItemDetails(index: index, states: states, lensShare: lensShare);
+
+  /// Whether this describes the copy a circle shows, which the bar's lens
+  /// showed: the selected look's, or [circled].
+  bool get isCopy =>
+      this is _CircledItemDetails || states.contains(WidgetState.selected);
+}
+
+final class const _CircledItemDetails({
+  required super.index,
+  required super.states,
+  required super.lensShare,
+}) extends GlassSelectorItemDetails;
 
 /// {@template apple_liquid_glass.raw_builder}
 /// The builder runs when its core builds with new details (its states, or

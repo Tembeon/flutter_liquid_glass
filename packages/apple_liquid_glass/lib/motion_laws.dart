@@ -11,8 +11,8 @@
 /// It promises that a number that comes from iOS says where it comes from, in
 /// its dartdoc or in its class's: "Measured" on the iOS simulator, an iPhone
 /// or a Mac, or "Fitted to" recorded frames. The passport and section in
-/// parentheses name the page of the package's private measurement notes that
-/// records it. A number whose source is not recorded says so.
+/// parentheses name the measurement. A number whose source is not recorded says
+/// so.
 ///
 /// It never imports Flutter's widgets or rendering libraries, and never
 /// decides what is drawn.
@@ -93,6 +93,7 @@ export 'src/motion_laws/island_motion.dart'
         GlassIslandTransition,
         GlassPartnerMotionStyle,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape,
@@ -173,7 +174,7 @@ export 'src/motion_laws/segment_highlight_motion.dart'
     show SegmentHighlightMotion;
 export 'src/motion_laws/selector_motion.dart'
     show
-        GlassSegmentedMetrics,
+        GlassSegmentedControlMetrics,
         SegmentedSelectorLayout,
         SelectorGeometry,
         SelectorLayout,
@@ -207,7 +208,12 @@ export 'src/motion_laws/small_lens_motion.dart' show SmallLensMotion;
 export 'src/motion_laws/split_view_motion.dart' show SplitViewMotion;
 export 'src/motion_laws/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motion_laws/swipe_actions_motion.dart'
-    show GlassSwipeSide, SwipeActionsMotion, SwipeRelease, SwipeReleaseResult;
+    show
+        GlassSwipeSide,
+        SwipeActionsMotion,
+        SwipeButtonPlacement,
+        SwipeRelease,
+        SwipeReleaseResult;
 export 'src/motion_laws/switch_motion.dart'
     show
         GlassSwitchMetrics,
@@ -233,4 +239,4 @@ export 'src/motion_laws/text_loupe_motion.dart' show TextLoupeMotion;
 export 'src/motion_laws/toast_motion.dart' show RubberBand, ToastMotion;
 export 'src/motion_laws/touch_glow.dart' show TouchGlowMotion;
 export 'src/motion_laws/zoom_frame.dart' show ZoomPlacement;
-export 'src/motion_laws/zoom_page_motion.dart' show ZoomPageMotion;
+export 'src/motion_laws/zoom_page_motion.dart' show PulledOpen, ZoomPageMotion;

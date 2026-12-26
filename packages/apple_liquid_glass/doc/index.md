@@ -10,12 +10,15 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [guide/first-app](pages/guide/first-app.md): Your first app. Build a small app for a greenhouse in six steps, from one page to tabs, switches, a sheet and a theme of its own.
 - [guide/platforms](pages/guide/platforms.md): Platforms. What each platform draws, what it needs, which system settings reach the glass there, and what happens where something is missing.
 - [guide/existing-app](pages/guide/existing-app.md): In an app you already have. Put a GlassScope into a MaterialApp, a CupertinoApp or a router, then move to glass one page or one control at a time.
+- [guide/router](pages/guide/router.md): With a router. Tabs with a stack each, a photo that zooms, a sheet and an alert with addresses of their own, on go_router. What stays open while the router moves, and what comes back after a restart.
+- [guide/from-material](pages/guide/from-material.md): Coming from Material. The widgets of Flutter's Material library, the glass widget that takes the place of each, and what changes when you swap them.
 - [guide/from-cupertino](pages/guide/from-cupertino.md): Coming from Cupertino. The widgets of Flutter's Cupertino library, the glass widget that takes the place of each, and what changes when you swap them.
+- [guide/hot-reload](pages/guide/hot-reload.md): Working with hot reload. What an edit shows as you press save, what is up on the screen and has to be opened again, and what needs a hot restart.
 - [guide/agents](pages/guide/agents.md): Working with AI agents. The skills the packages ship for Claude Code, Codex, Cursor and others, a command that prints these docs in a terminal, and this site as plain text for any model.
 
 ## Guide: Foundations
 
-- [guide/scope](pages/guide/scope.md): GlassScope. The one widget an app puts above its navigator. It holds the theme, the renderer and the settings your app overrides, and reads from the system what Flutter doesn't report.
+- [guide/scope](pages/guide/scope.md): GlassApp and GlassScope. The app widget, and the scope it puts above its navigator. The scope holds the theme, the renderer and the settings your app overrides, and reads from the system what Flutter doesn't report.
 - [guide/renderers](pages/guide/renderers.md): Renderers. Components say where glass goes and a renderer draws it. Liquid, fake and flat glass, the adaptive renderer that picks one for the device, and how it decides.
 - [guide/theme](pages/guide/theme.md): Theme. One value holds the accent, the text colors, the fonts and the look of every component, and an app moves from one theme to another on a spring.
 - [guide/customization](pages/guide/customization.md): Four levels of customization. Use a component as iOS draws it, restyle it, draw one part of it yourself, or take only its behavior. What each level is for, and what every component offers at it.
@@ -42,7 +45,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [testing/overview](pages/testing/overview.md): Testing an app. Drive a screen the way a finger does, wait until its springs rest, and check what a user would see.
 - [testing/goldens](pages/testing/goldens.md): Goldens. Compare a screen with a picture of it, with the glass that lies over the page in the picture.
 - [testing/accessibility](pages/testing/accessibility.md): Every setting, every window. Run one test under every text size, trait and window a user may have, and under the keyboard.
-- [testing/motion](pages/testing/motion.md): Motion under test. Wait for springs, stop them half way, run them on a clock of your own, and hold what a frame costs.
+- [testing/motion](pages/testing/motion.md): Motion under test. Wait for springs, stop them half way, find what jumps, run them on a clock of your own, and hold what a frame costs.
 
 ## Widgets: Controls
 
@@ -67,7 +70,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 ## Widgets: Lists
 
 - [widgets/list](pages/widgets/list.md): List. Sections of rows on rounded cards, in full width or plain, from a settings page to a library of thousands of rows.
-- [widgets/list-editing](pages/widgets/list-editing.md): Editing, moving and selecting rows. An editing mode for lists. Rows show a minus, a plus, a ring to select or a grip to drag, and move as the data changes.
+- [widgets/list-editing](pages/widgets/list-editing.md): Editing, moving and selecting rows. An editing mode for lists, with a minus, a plus, a ring or a grip on each row, and a selection by mouse and keys as on a desktop.
 - [widgets/swipe-actions](pages/widgets/swipe-actions.md): Swipe actions. Buttons behind a row that a sideways swipe uncovers. A longer swipe runs the first one.
 - [widgets/section-index](pages/widgets/section-index.md): Section index. The strip of letters at the edge of a long list. A touch jumps to a section and a slide runs through them, with a tick for each.
 - [widgets/refresh](pages/widgets/refresh.md): Pull to refresh. The spinner a pull uncovers above a list. Eight ticks appear under the finger, turn while your future runs, and the content closes over them.
@@ -126,6 +129,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 - [motion/input](pages/motion/input.md): Input regions. InputRegion turns touches, the mouse, keys and screen reader actions into the input of the gestures you give it, and settles which one gets the finger.
 - [motion/gestures](pages/motion/gestures.md): Presses, drags and holds. The gestures an input region runs, from a tap to a drag that starts on a button, with what each one waits for and when it lets go.
+- [motion/drag-and-drop](pages/motion/drag-and-drop.md): Drag and drop. Carry things from one place into another - cards between columns, mail into a folder, a photo onto a tab - with gaps that open under the finger.
 - [motion/follow](pages/motion/follow.md): Velocity, projection and follow. Follow a finger, resist past an end, and work out from the speed of a release where the thing you let go should land.
 - [motion/keyboard](pages/motion/keyboard.md): Keys, commands and zones. The keys a control answers without extra code, how arrows move among the parts of one control, and how a page gets keys of its own.
 - [motion/haptics](pages/motion/haptics.md): Haptics. Play a tick, an impact or a notification for what a finger does, turn it off for a part of the app, and check it in a test.
@@ -150,6 +154,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [renderer/layers](pages/renderer/layers.md): Layers and shapes of glass. A LiquidGlassLayer decides what glass looks like, the LiquidGlass shapes on it decide where it is. How to nest them, stack them and clip what lies on them.
 - [renderer/settings](pages/renderer/settings.md): Kinds of glass. The glass of iOS 27, the lenses it lifts out of a control, and glass of your own numbers, all as one value you give a layer.
 - [renderer/blending](pages/renderer/blending.md): Blending. Shapes in a LiquidGlassBlendGroup reach for each other and join like drops of water once they are close enough.
+- [renderer/path-shapes](pages/renderer/path-shapes.md): A shape from a path. Glass in the shape of a speech bubble, a star or a logo, as easily as glass in the shape of a circle, and glass that turns from one outline into another.
 - [renderer/outlines](pages/renderer/outlines.md): Outlines of any form. Glass in the shape of any path, with holes and corners, and outlines you compute yourself for glass that changes form every frame.
 
 ## Renderer: What glass looks like
@@ -190,6 +195,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 - [gallery/now-playing](pages/gallery/now-playing.md): Now playing. A music app in one file. The mini player opens into a full screen by zoom, and the play button takes the color of the artwork.
 - [gallery/map-sheet](pages/gallery/map-sheet.md): Map and places. A map under a sheet that rests as a search field, opens to a list of places and carries the map's buttons along.
+- [gallery/map-pins](pages/gallery/map-pins.md): Pins on a map. Drops of glass on a map that run together as it zooms out, part as it zooms in, and open into a card.
 - [gallery/camera](pages/gallery/camera.md): Camera. A camera's screen in one file, with a zoom wheel on a raw slider, a mode selector whose lens slides, and a shutter that turns into a recording.
 - [gallery/chat](pages/gallery/chat.md): Chat. A conversation in one file, with a composer that grows, an attachment menu out of the plus and reactions on a held bubble.
 - [gallery/photo-editor](pages/gallery/photo-editor.md): Photo editor. A photo, four adjustments on one ruler, and a glass lens you drag over the picture to see how it was.
@@ -198,6 +204,29 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/reader](pages/gallery/reader.md): Reader. A book page whose glass at the foot is a bar, a pill, a panel of text settings or a row of inks, whichever the reader needs.
 - [gallery/trips](pages/gallery/trips.md): Trips on an iPad. A travel app for a wide window, with a sidebar, cards that zoom into a full page, and an inspector that slides in beside the photo.
 - [gallery/greenhouse](pages/gallery/greenhouse.md): Greenhouse. One screen of the example app where a leaf, a pour and a sky are controls, made from the same parts as the stock ones.
+
+## Gallery: Blocks to copy
+
+- [gallery/page-states](pages/gallery/page-states.md): Loading, empty, offline. A page for each state its data can be in. Bones as tall as the rows to come, a notice with a way on, and the content, fading into one another.
+- [gallery/filter-chips](pages/gallery/filter-chips.md): Filter chips. A row of filters under the bar that narrows the list below. One chip opens a menu, the others are on or off, and one clears them all.
+- [gallery/price-range](pages/gallery/price-range.md): Price range. A slider with a thumb at either end of a range, over a chart of what lies in it. The button below counts along.
+- [gallery/shelf](pages/gallery/shelf.md): Shelf. Thousands of prints in two columns or three. Two fingers take the grid from the one to the other, and a filter slides what is left together.
+- [gallery/inbox](pages/gallery/inbox.md): Inbox. A list of conversations with swipe actions on both sides, under a grid of pinned ones that a held finger drags into another order.
+- [gallery/board](pages/gallery/board.md): Board. A board of columns whose cards are carried from one into the other, and into a glass bin that swells under them.
+- [gallery/triage](pages/gallery/triage.md): Triage. A mail window for a mouse and a keyboard. Letters are selected as in any desktop list, and go into folders by a key, a menu or a drag.
+- [gallery/draft](pages/gallery/draft.md): A draft that folds. A sheet to write in that folds into a pill of the toolbar and opens out of it again with all that was written.
+- [gallery/photo-viewer](pages/gallery/photo-viewer.md): Photo viewer. A grid whose photos open to the whole screen. Swipe to the next one, pinch or tap twice to zoom, and throw it down to send it back into the grid.
+- [gallery/pull-up-player](pages/gallery/pull-up-player.md): A player to pull up. A mini player that a finger pulls open over the whole app, or a tap. The cover goes along to its place, the lyrics follow the song, and a flick down puts it away.
+- [gallery/poured-page](pages/gallery/poured-page.md): A page poured from its button. An app with no round corner and no iOS page. A cut plate of glass grows into its page under a finger, on the app's own spring, and is pulled back into its place.
+- [gallery/assistant](pages/gallery/assistant.md): Assistant. A question and an answer that is written as you watch. The words fade in at an even pace, the page follows them, and Send turns into Stop.
+- [gallery/first-minute](pages/gallery/first-minute.md): A first minute. Welcome pages that a finger scrubs through, under one body of glass that stays. It goes from a heart to a drop to a card, and turns back with the finger at any point.
+- [gallery/scrub-chart](pages/gallery/scrub-chart.md): A chart to slide over. Bars that tell their value to a finger. The value rides over the picked bar in a glass bubble, and the bars spring to another week.
+- [gallery/year-chart](pages/gallery/year-chart.md): A year in a chart. Bars that one finger reads, two fingers span and a pinch takes from days to months. The reading rides over the bars in a bubble of glass.
+- [gallery/slide-to-pay](pages/gallery/slide-to-pay.md): Slide to pay. A hand of cards that fans out at a tap, and a payment that waits for a finger to slide a knob to the end of its track.
+- [gallery/note-editor](pages/gallery/note-editor.md): Note editor. A note with headings, lists and names that complete under the caret, and a bar whose styles take the place of the keyboard.
+- [gallery/token-field](pages/gallery/token-field.md): Token field. Names that turn into tokens in a text field, as in the To line of a mail, with suggestions below. Backspace marks the last one, then deletes it.
+- [gallery/color-picker](pages/gallery/color-picker.md): Color picker. A round swatch that opens a grid of colors in a popover. A finger slides over the grid, and the page takes each color as it goes.
+- [gallery/command-palette](pages/gallery/command-palette.md): Command palette. Everything the app can do, one shortcut and a few letters away. A glass panel over the window that is run from the keyboard.
 
 ## Gallery: Looks of your own
 
@@ -230,6 +259,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 ## Gallery: Glass in motion
 
+- [gallery/brand-blossom](pages/gallery/brand-blossom.md): Brand blossom. Six gems of glass with cut corners pour together into the mark of a brand, and open into its menu.
 - [gallery/lava-lamp](pages/gallery/lava-lamp.md): Lava lamp. Nine drops of glass that warm at the bottom, rise, cool and sink, and run into each other on the way. A finger stirs them.
 - [gallery/pads](pages/gallery/pads.md): Glass pads. Sixteen glass pads for as many fingers as you have. Each sinks, fills with color and sends a ring over the floor under the others.
 - [gallery/tag-cloud](pages/gallery/tag-cloud.md): Tag cloud. Tap a tag and it moves to the front, while every other tag slides to its new place in the wrap.

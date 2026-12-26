@@ -43,17 +43,19 @@ class _PlantsPageState() extends State<PlantsPage> {
         placeholder: 'Search plants',
       ),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'Add a plant',
           onPressed: () {},
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListenableBuilder(
-        listenable: _query,
-        builder: (context, _) => ListView(
+    child: ListenableBuilder(
+      listenable: _query,
+      builder: (context, _) => SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
           children: [
             for (final (name, water) in _plants)
               if (name.toLowerCase().contains(_query.text.toLowerCase()))

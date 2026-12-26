@@ -73,15 +73,13 @@ class const PlaceList({
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: navigationBar,
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name, country) in _places)
-            if ('$name $country'.toLowerCase().contains(query.toLowerCase()))
-              PlaceCard(photo, name, country),
-        ],
-      ),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name, country) in _places)
+          if ('$name $country'.toLowerCase().contains(query.toLowerCase()))
+            PlaceCard(photo, name, country),
+      ],
     ),
   );
 }
@@ -96,17 +94,21 @@ class const PlaceCard(
   Widget build(BuildContext context) => Container(
     height: 240,
     padding: const EdgeInsets.all(20),
-    alignment: Alignment.bottomLeft,
+    alignment: AlignmentDirectional.bottomStart,
     decoration: BoxDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
     ),
-    child: Text(
-      '$name, $country',
-      style: const TextStyle(
-        color: Color(0xFFFFFFFF),
-        fontSize: 24,
-        fontWeight: FontWeight.w700,
-        shadows: [Shadow(blurRadius: 24)],
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Text(
+        '$name, $country',
+        style: const TextStyle(
+          color: Color(0xFFFFFFFF),
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+          shadows: [Shadow(blurRadius: 24)],
+        ),
       ),
     ),
   );

@@ -10,14 +10,15 @@ export 'package:apple_liquid_glass/motion/input.dart'
     show Interaction, InteractionEvent;
 
 /// Takes the touches that land where no input host of a control lies yet,
-/// anywhere on the screen, while it is [armed].
+/// anywhere in the view of its context, while it is [armed].
 ///
 /// Flutter: a global route on the `PointerRouter`. A menu takes a touch
 /// made between the tap that opens it and its opening this way.
 ///
-/// While armed it takes every new touch its interactions accept, one at a
-/// time, and runs it through its interactions exactly as an `InputRegion`
-/// runs a touch that landed in it: every event stamped on the clock of the
+/// While armed it takes every new touch its interactions accept and runs it
+/// through them exactly as an `InputRegion` runs a touch that landed in it:
+/// an observer hears every finger, a press or a drag the one it follows, and
+/// every event is stamped on the clock of the
 /// nearest [MotionClockScope] at its own time stamp, the timed reactions on
 /// that clock, and the haptic its `feedback` picks for each event the
 /// interactions raise. Positions are global, and the touch's region is the
@@ -65,13 +66,13 @@ final class InputCapture({
     _route();
   }
 
-  /// Stops taking new touches; one it follows runs to its up or cancel.
+  /// Stops taking new touches; those it follows run to their up or cancel.
   void disarm() {
     _armed = false;
     if (!_line.touched) _unroute();
   }
 
-  /// Ends the touch it follows, which its interactions hear cancelled, and
+  /// Ends the touches it follows, which its interactions hear cancelled, and
   /// lets go of the screen's touches.
   void dispose() {
     _armed = false;
@@ -94,15 +95,19 @@ final class InputCapture({
 
   void _heard(PointerEvent event) {
     if (!_context.mounted) return;
+    final view = View.of(_context);
     switch (event) {
-      case PointerDownEvent():
-        if (!_armed || _line.touched) return;
-      case PointerMoveEvent() || PointerUpEvent() || PointerCancelEvent():
+      case PointerDownEvent() || PointerPanZoomStartEvent():
+        if (!_armed || event.viewId != view.viewId) return;
+      case PointerMoveEvent() ||
+          PointerPanZoomUpdateEvent() ||
+          PointerUpEvent() ||
+          PointerPanZoomEndEvent() ||
+          PointerCancelEvent():
         if (!_line.follows(event.pointer)) return;
       default:
         return;
     }
-    final view = View.of(_context);
     _line.captured(event, view.physicalSize / view.devicePixelRatio);
     if (!_armed && !_line.touched) _unroute();
   }

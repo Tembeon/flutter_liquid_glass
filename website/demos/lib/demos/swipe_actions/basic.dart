@@ -24,17 +24,15 @@ class _InboxPageState() extends State<InboxPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Inbox')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            ids: [for (final (sender, _) in _letters) sender],
-            children: [
-              for (final (sender, text) in _letters) _letter(sender, text),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          ids: [for (final (sender, _) in _letters) sender],
+          children: [
+            for (final (sender, text) in _letters) _letter(sender, text),
+          ],
+        ),
+      ],
     ),
   );
 
@@ -73,15 +71,13 @@ class _InboxPageState() extends State<InboxPage> {
           onPressed: () {},
         ),
       ],
-      child: RepaintBoundary(
-        child: GlassListRow(
-          title: Text(sender),
-          subtitle: Text(text, maxLines: 2),
-          accessories: [
-            if (unread) const GlassListAccessory.custom(UnreadDot()),
-          ],
-          onPressed: () {},
-        ),
+      child: GlassListRow(
+        title: Text(sender),
+        subtitle: Text(text, maxLines: 2),
+        accessories: [
+          if (unread) const GlassListAccessory.custom(UnreadDot()),
+        ],
+        onPressed: () {},
       ),
     );
     // #enddocregion look

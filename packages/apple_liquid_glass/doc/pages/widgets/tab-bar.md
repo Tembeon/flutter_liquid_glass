@@ -1,7 +1,7 @@
 ---
 title: Tab bar
-words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar
-names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination
+words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar, NavigationDestination, BottomNavigationBarItem
+names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop
 ---
 
 # Tab bar
@@ -70,18 +70,20 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name) in places)
-            Container(
-              height: 440,
-              padding: const EdgeInsets.all(20),
-              alignment: Alignment.bottomLeft,
-              decoration: BoxDecoration(
-                image: DecorationImage(image: photo.image, fit: BoxFit.cover),
-              ),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name) in places)
+          Container(
+            height: 440,
+            padding: const EdgeInsets.all(20),
+            alignment: AlignmentDirectional.bottomStart,
+            decoration: BoxDecoration(
+              image: DecorationImage(image: photo.image, fit: BoxFit.cover),
+            ),
+            child: SafeArea(
+              top: false,
+              bottom: false,
               child: Text(
                 name,
                 style: const TextStyle(
@@ -92,8 +94,8 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
@@ -170,6 +172,10 @@ A title stays on one line. One that is too wide first draws its letters closer, 
 and after that ends in an ellipsis. The text size setting and Bold Text change neither the titles nor
 the bar.
 
+At the accessibility text sizes a long press on a tab in iOS shows a card with its glyph and title, the
+large content viewer. This bar has none. With more than five tabs iOS shows four and More, and this bar
+shows them all, so keep it to five.
+
 Where the window is wide, the bar is too. Titles stand beside their glyphs, the bar is 44 points
 tall, and it hugs its tabs in the middle of the window:
 
@@ -245,19 +251,12 @@ Give a destination a `badge`, usually a [`GlassBadge`](widgets/badge). A count o
 nothing, so you can pass the number as it is. When the bar minimizes, the selected tab's badge goes
 with it onto the circle.
 
-A screen reader doesn't hear a badge in the bar, so say the count in the tab's `semanticLabel`:
+A screen reader hears the count or the text of a `GlassBadge` after the tab's label, so leave it out of
+`semanticLabel`. Any other widget says nothing, but for a `GlassBadge` in a `MotionReaction`, which
+[jumps as the count changes](widgets/badge#put-it-on-a-tab-or-a-bar-button).
 
-```dart
-GlassTabDestination(
-  icon: const Icon(CupertinoIcons.tray_fill),
-  label: const Text('Inbox'),
-  semanticLabel: unread == 0 ? null : 'Inbox, $unread unread',
-  badge: GlassBadge.count(unread),
-)
-```
-
-A [sidebar's](widgets/tab-scaffold) row and the circle of a [prominent tab](#set-one-tab-apart) do
-read a `GlassBadge`, after the label. There this count is heard twice.
+To send something into a tab, such as a photo into the bag, put a `MotionSourceBox` around the tab's `icon` and let
+[`showMotionFlight`](motion/matched#send-one-more-thing-across) go there.
 
 ## Shrink it while the reader scrolls
 
@@ -274,8 +273,8 @@ minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
 - `onScrollDown`: The bar minimizes when the content scrolls down.
 - `onScrollUp`: The bar minimizes when the content scrolls up, mirroring `onScrollDown`; for content aligned to the bottom (a chat).
 
-The bar follows the page's `GlassContentScroll`, so wrap the scroll view in one. After 64 points of a
-finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
+The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
+`GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
 content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.
@@ -323,8 +322,11 @@ class const NowPlaying({super.key}) extends StatelessWidget {
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
 `bottomAccessory` is a widget on a glass strip of its own, 48 points tall and 8 above the bar: a
-player, a timer, an order on its way. When the bar minimizes, the strip slides down beside the circle
-and gets narrower.
+player, a timer, an order on its way. The strip pads it by 8 points above and below and 16 at the sides,
+so your widget has 32 points of height: a cover of 32, or two lines of small text such as
+`GlassTextRole.footnote` over `GlassTextRole.caption2`. The height is the same at every text size, so keep
+that text from growing with `MediaQuery.withNoTextScaling`. When the bar minimizes, the strip slides down
+beside the circle and gets narrower.
 
 `GlassTabBar.accessoryPlacementOf` tells the accessory which `GlassTabAccessoryPlacement` it stands
 in, or is on its way to. It flips as the move starts, so you can drop what no longer fits:
@@ -501,35 +503,39 @@ Widget build(BuildContext context) => GlassPageScaffold(
   resizeToAvoidBottomInset: false,
   navigationBar: GlassNavigationBar(title: Text(name)),
   child: GlassKeyboardBar(
-    bar: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GlassContainer(
-        slot: GlassTabBar.maybeSlotOf(context),
-        spacing: 8,
-        child: Row(
-          children: [
-            const Expanded(
-              child: GlassIsland(
-                id: 'field',
-                child: MessageField(),
+    bar: SafeArea(
+      top: false,
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: GlassContainer(
+          slot: GlassTabBar.maybeSlotOf(context),
+          spacing: 8,
+          child: Row(
+            children: [
+              const Expanded(
+                child: GlassIsland(
+                  id: 'field',
+                  child: MessageField(),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            RawGlassButton(
-              semanticLabel: 'Send',
-              onPressed: () {},
-              builder: (context, details) => GlassIsland.live(
-                id: 'send',
-                frame: details.body,
-                states: details.statesListenable,
-                child: details.label,
+              const SizedBox(width: 8),
+              RawGlassButton(
+                semanticLabel: 'Send',
+                onPressed: () {},
+                builder: (context, details) => GlassIsland.live(
+                  id: 'send',
+                  frame: details.body,
+                  statesListenable: details.statesListenable,
+                  child: details.label,
+                ),
+                child: const SizedBox.square(
+                  dimension: 50,
+                  child: Icon(CupertinoIcons.arrow_up, size: 22),
+                ),
               ),
-              child: const SizedBox.square(
-                dimension: 50,
-                child: Icon(CupertinoIcons.arrow_up, size: 22),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),
@@ -595,14 +601,30 @@ GlassTabBarStyle(
 )
 ```
 
+- `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever stands around it: its glass, its tabs, its accessory and its search, such as over a page that is dark in a light app (SwiftUI `toolbarColorScheme`); what stands around it by default.
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. A tint over the bar's glass (UIKit `barTintColor`); none by default.
 - `thumbColor`: `WidgetStateProperty<Color?>?`. The resting lens under the selected tab; by default UITabBar's, measured: black at 7 percent in light and 69 percent in dark.
-- `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a tab's glyph and title: inside the lens the theme's primary color, else UIKit's measured blue tint; outside it a near black in light and a near white in dark; by default.
+- `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a tab's glyph and title: inside the lens the theme's primary color, else UIKit's measured blue tint; outside it the label of the theme's `GlassColorScheme`, else a near black in light and a near white in dark; by default.
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a tab's title: 10 points, medium, and semibold inside the lens, by default; beside the glyph of a wide bar 12 points regular, and semibold inside the lens. Both keep their size at every text size and under an app's text theme, as UIKit draws them in its own font.
 - `focusColor`: `Color?`. The ring inside a tab focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over a tab adds to its colors; null for the wash of a glass body at half a press's strength, and a transparent color shows none.
 - `metrics`: `GlassTabBarMetrics?`. The bar's geometry: its height, insets, tab slots, circles and search field; null for the window's, `GlassTabBarMetrics.compact` or `GlassTabBarMetrics.wide` (`GlassTabBar.metricsOf`).
 - `builder`: `GlassSelectorBuilder?`. Builds the bar's look in place of the default one; the bar then ignores `thumbColor`, and `backgroundColor` still tints the minimized circle and the bottom accessory.
+
+### Over a dark page
+
+The bar takes the appearance of the app. A page that is dark in a light app, such as one collection of a shop, has to
+say so to the scaffold, and `brightness` then turns the glass, the tabs, the accessory and the search dark together:
+
+```dart
+GlassTabScaffold(
+  tabs: tabs,
+  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+)
+```
+
+Around the page itself put a [`GlassTraitsOverride`](guide/traits#set-them-for-a-part): its own bars, menus and
+sheets follow that.
 
 ## Make it yours
 
@@ -781,7 +803,7 @@ With an accessory above it, the bar takes `GlassTabBar.groupHeight` of its metri
 - **Pointer.** A mouse over a tab washes its slot in `hoverColor`. The focus ring is `focusColor`.
 - **Screen reader.** Every tab is a tab with its label and its selected state.
   `GlassTabDestination.semanticLabel` replaces the label, `GlassTabBar.semanticLabel` names the bar.
-  A badge isn't read: [say its count in the label](#show-a-badge).
+  A `GlassBadge` is read after the label.
 - **Right to left.** Tabs run from the right, the circles change sides, and the arrows are mirrored.
 - **Reduce Motion.** The lens slides from tab to tab as a flat plate and never lifts into glass.
   Neither the bar nor the minimized circle grows under a finger.
@@ -837,6 +859,7 @@ testWidgets('the search finds a place', (tester) async {
 - `id`: `String?`. What tells the tab apart across changes of the destinations, or null to tell it by its position.
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
+- `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
 
 ### GlassTabBarSearch
 
@@ -867,3 +890,4 @@ testWidgets('the search finds a place', (tester) async {
 - GlassTabBarTrailingBuilder: Builds the circle of a `GlassTabBarCustomTrailing`.
 - GlassTabBarTrailingDetails: Live geometry and motion state given to a `GlassTabBarCustomTrailing`.
 - GlassTabDestination: One tab of a `GlassTabBar`, or a row of a `GlassTabSidebar`.
+- GlassTabDrop: Takes the things of a drag that are dropped on a tab (`GlassTabDestination.drop`), such as a photo on the tab of an album.

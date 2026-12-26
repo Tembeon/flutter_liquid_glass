@@ -6,7 +6,7 @@ final script = Script(
   still: 0.2,
   steps: [
     Tap(0.5, find.byType(GlassSwitch).last),
-    Tap(1.4, find.text('Water the ferns')),
+    Tap(1.4, find.byType(GlassSwitch).first),
     Tap(2.4, find.byType(GlassSwitch).last),
     Tap(3.2, find.byType(GlassSwitch).first),
   ],

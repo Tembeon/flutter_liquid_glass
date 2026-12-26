@@ -150,7 +150,9 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
       final index = shapes.length;
       final shapeData = _computeShapeInfo(renderObject, defaults);
       shapes.add(shapeData);
-      if (shapeData.appearance.shows) shown.add(shapeData.shapeBounds);
+      if (shapeData.appearance.shows && shapeData.shapeBounds.isFinite) {
+        shown.add(shapeData.shapeBounds);
+      }
       final existingShape = cachedShapes.length > index
           ? cachedShapes[index]
           : null;
@@ -183,7 +185,7 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
       appearance: renderObject.appearanceOn(defaults.appearance),
       shapeBounds: MatrixUtils.transformRect(
         transformToGeometry,
-        Offset.zero & renderObject.paintSize,
+        renderObject.drawnBounds,
       ),
       restingSize: renderObject.restingSize,
       shadows: renderObject.castShadowsOn(defaults.shadows),

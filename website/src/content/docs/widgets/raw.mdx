@@ -26,6 +26,13 @@ control, [a style](/guide/customization/) is less work.
 
 ## Use it
 
+The cores have an import of their own, beside the main one:
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+```
+
 A core takes the values and callbacks its glass control takes, and most ask for a `builder` in place
 of a style. The smallest one reads the states and draws a box:
 
@@ -104,7 +111,7 @@ ways to do that:
 
 | What you draw with | How it listens |
 | --- | --- |
-| A `CustomPainter` | Pass the frame to `super(repaint: ...)` and read `.value` in `paint`. |
+| A `CustomPainter` | Pass the frame's `inFrame` to `super(repaint: ...)` and read `.value` in `paint`. |
 | A widget that moves, scales or fades | Give `MotionTransition` the values. It moves a layer and builds nothing. |
 | Glass | Give the frame to `GlassSurface.live`. |
 | Anything else | A `ValueListenableBuilder` around the smallest part that changes, with the rest as its `child`. |
@@ -167,7 +174,7 @@ RawGlassSwitch(
 ```
 
 Now `thumb.rect` travels between the right two places and the drag flips the switch after the same
-share of it. `GlassSliderMetrics`, `GlassStepperMetrics` and `GlassSegmentedMetrics` do this for the
+share of it. `GlassSliderMetrics`, `GlassStepperMetrics` and `GlassSegmentedControlMetrics` do this for the
 other controls. A button takes the size of what you draw.
 
 ## Three complete designs
@@ -236,7 +243,7 @@ behind dark glass.
 <Demo
   id="raw/deck"
   code="closed"
-  alt="An orange tape deck with turning reels, a red seven segment counter, a thumbwheel, a knob, four faders, eight drum pads and four piano keys. A finger pushes a fader up, turns the knob, lights two pads and slides from one key to the next, which sinks as the held one rises."
+  alt="An orange tape deck with turning reels, a red seven segment counter, a thumbwheel, a knob, four faders, eight drum pads and four transport keys. A finger pushes a fader up, turns the knob, lights two pads and slides from one key to the next, which sinks as the held one rises."
 />
 
 The keys are a `RawGlassSelector`. There is no lens to be seen: each key asks how much of the lens
@@ -275,9 +282,8 @@ A fader is a slider in a `RotatedBox`:
 | `RawGlassSheet` | [Sheet](/widgets/sheet/) | Builders for the background, the drag handle and the content |
 | `RawGlassPopover` | [Popover](/widgets/popover/) | The outline with its arrow, for the glass behind your content |
 
-Every page in the middle column has a raw demo, and explains its details field by field. Alone they
-come from `package:apple_liquid_glass/raw.dart`, for a design system that shouldn't see the glass
-widgets.
+Every page in the middle column has a raw demo, and explains its details field by field. A design
+system that shouldn't see the glass widgets imports `raw.dart` alone.
 
 The last two are not widgets to put on a page. They stand in a route or an overlay that you show, and
 take the motion that opens and closes them: a `SheetMotion` and a `PopoverMotion`. For a sheet of your
@@ -285,7 +291,7 @@ own look you rarely need that, since `GlassSheetStyle` takes the same two builde
 
 Menus, alerts, toasts, tooltips, navigation bars and toolbars have no core. A menu's style takes
 builders for its rows, its header and its highlight, an alert's and a tooltip's take one for the
-panel, a toast shows any widget you return, and a bar places any widget you put on it. Two raw pieces
+panel, a toast shows any widget you give it, and a bar places any widget you put on it. Two raw pieces
 connect your controls to them: a [source](/widgets/raw-source/), so a menu can grow out of a button you
 drew, and a [tooltip scope](/widgets/tooltip/#write-another-tooltip), so a tooltip can name it.
 

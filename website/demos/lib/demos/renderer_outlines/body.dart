@@ -12,7 +12,7 @@ class _OutlinedState() extends State<Outlined> {
   final _frame = ValueNotifier(_at(Offset.zero));
 
   static LiquidGlassShapeFrame _at(Offset pull) => LiquidGlassShapeFrame(
-    shape: LiquidRoundedSuperellipse.capsule,
+    shape: LiquidShape.capsule,
     scaleX: 1 + pull.dx / 260,
     scaleY: 1 - pull.dx / 520,
   );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/motion/animation/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 
 /// A typed value that a change carries to the layout it causes, as it
@@ -49,6 +50,10 @@ final class const _LayoutTransaction({
   required final MotionAnimation? animation,
   required final Map<MotionTransactionKey<Object?>, Object?> values,
   required final double start,
+
+  /// Whether nothing says that the transaction was about layout: it sent
+  /// motion values and gave layout no value.
+  required final bool sentValuesOnly,
 }) {}
 
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
@@ -61,7 +66,9 @@ final class const _LayoutTransaction({
 ///
 /// The latest outermost transaction that gives layout an animation or a
 /// value gives it all three, replacing what an earlier one in the frame
-/// gave.
+/// gave. One that sent motion values and gave layout no value replaces only
+/// another such one: a progress bar that sets out in the frame a list changed
+/// in does not slide the list on its own curve.
 ///
 /// See also:
 ///
@@ -77,6 +84,7 @@ abstract final class MotionTransaction() {
   static int _depth = 0;
   static MotionAnimation? _pendingAnimation;
   static double _pendingDelay = 0;
+  static bool _sentValues = false;
   static final _pendingValues =
       <MotionTransactionKey<Object?>, (int, Object?)>{};
 
@@ -86,6 +94,7 @@ abstract final class MotionTransaction() {
   /// The animation of the frame's layout changes: that of the latest
   /// outermost `withAnimation`, `withSpring` or `withoutAnimation`
   /// ([Spring.immediate]) that closed after the previous frame drew, or null.
+  /// One that only sent motion values does not replace one that did not.
   ///
   /// SwiftUI and UIKit both slide layout on a curve as on a spring. A
   /// tracking transaction never sets it, so a finger moving one value does
@@ -125,16 +134,26 @@ abstract final class MotionTransaction() {
 
   static OpenTransaction? get _current {
     if (_stack.isEmpty) return null;
+    final innermost = _stack.last;
     for (final transaction in _stack) {
-      if (transaction.animation.isImmediate) return transaction;
+      if (!transaction.animation.isImmediate) continue;
+      // Its changes jump, after its delay, and the innermost body waits for
+      // them.
+      return OpenTransaction(
+        animation: transaction.animation,
+        tracking: transaction.tracking,
+        delay: transaction.delay,
+        completion: innermost.completion,
+      );
     }
-    return _stack.last;
+    return innermost;
   }
 
   static void _enter() {
     if (_depth == 0) {
       _pendingAnimation = null;
       _pendingDelay = 0;
+      _sentValues = false;
       _pendingValues.clear();
     }
     _depth++;
@@ -147,13 +166,12 @@ abstract final class MotionTransaction() {
       changes();
     } finally {
       _stack.removeLast();
-      _depth--;
+      if (_stack.isEmpty && !transaction.tracking) {
+        _pendingAnimation = transaction.animation;
+        _pendingDelay = transaction.delay;
+      }
+      _leave();
     }
-    if (_stack.isEmpty && !transaction.tracking) {
-      _pendingAnimation = transaction.animation;
-      _pendingDelay = transaction.delay;
-    }
-    if (_depth == 0) _close();
   }
 
   static void _runValue(
@@ -166,16 +184,17 @@ abstract final class MotionTransaction() {
     try {
       changes();
     } finally {
-      _depth--;
+      final inner = _pendingValues[key];
+      if (inner == null || inner.$1 <= depth) {
+        _pendingValues[key] = (depth, value);
+      }
+      _leave();
     }
-    final inner = _pendingValues[key];
-    if (inner == null || inner.$1 <= depth) {
-      _pendingValues[key] = (depth, value);
-    }
-    if (_depth == 0) _close();
   }
 
-  static void _close() {
+  // Also for a body that threw: what it changed before moves as it said.
+  static void _leave() {
+    if (--_depth > 0) return;
     _give();
     while (_afterward.isNotEmpty) {
       _afterward.removeAt(0)();
@@ -198,6 +217,8 @@ abstract final class MotionTransaction() {
     if (notify == null || (animation == null && _pendingValues.isEmpty)) {
       return;
     }
+    final sentValuesOnly = _sentValues && _pendingValues.isEmpty;
+    if (sentValuesOnly && _layout?.sentValuesOnly == false) return;
     _layout = _LayoutTransaction(
       animation: animation,
       values: {
@@ -205,6 +226,7 @@ abstract final class MotionTransaction() {
           key: value.$2,
       },
       start: MotionClock.instance.now + _pendingDelay,
+      sentValuesOnly: sentValuesOnly,
     );
     notify();
   }
@@ -243,21 +265,36 @@ final class const OpenTransaction({
 }) {}
 
 /// What a transaction's completion waits for: every value its body sent
-/// somewhere, until each has settled or a later change takes one over.
+/// somewhere, until each has settled or a later change takes one over. The
+/// one of a body around it, [_outer], waits for the same values.
 @internal
-final class TransactionCompletion(final ValueChanged<bool> _done) {
+final class TransactionCompletion(
+  final ValueChanged<bool> _done,
+  final TransactionCompletion? _outer,
+) {
   final List<(Listenable, bool Function())> _parts = [];
   bool _fired = false;
 
   /// Waits for [part] too, until [settled] answers true.
   void join(Listenable part, bool Function() settled) {
+    _outer?.join(part, settled);
     if (_fired) return;
     _parts.add((part, settled));
     part.addListener(_check);
   }
 
-  /// Ends the wait unfinished: a later change took a value over.
-  void interrupt() => _fire(finished: false);
+  /// Ends the wait unfinished: a later change, whose completion is [by], took
+  /// a value over. A body around both sent the value itself, and waits on.
+  void interrupt({TransactionCompletion? by}) {
+    final waiting = {for (var at = by; at != null; at = at._outer) at};
+    for (
+      TransactionCompletion? at = this;
+      at != null && !waiting.contains(at);
+      at = at._outer
+    ) {
+      at._fire(finished: false);
+    }
+  }
 
   /// Ends the body: the wait ends once every value settled, at once if all
   /// have.
@@ -274,15 +311,19 @@ final class TransactionCompletion(final ValueChanged<bool> _done) {
       part.removeListener(_check);
     }
     _parts.clear();
-    MotionTransaction._outside(
-      () => notifyGuardedWith([_done], finished, 'while running a completion'),
-    );
+    // A build may send a value elsewhere, and end the wait there.
+    tellApp(() => MotionTransaction._outside(() => _done(finished)));
   }
 }
 
 /// The innermost open transaction, or null outside a transaction body.
 @internal
 OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
+
+/// Says that the body of the open transaction, if one is, sets a motion
+/// value's target.
+@internal
+void noteMotionValueSent() => MotionTransaction._sentValues = true;
 
 /// Animates every motion value whose target [changes] sets, using [animation]
 /// (a [Spring], a [TimingCurve] or an app's [MotionSimulation]).
@@ -294,10 +335,11 @@ OpenTransaction? get currentMotionTransaction => MotionTransaction._current;
 /// Motion each value resolves [animation] via [MotionAnimation.resolve]
 /// against its motion's [MotionTraits.reduceMotion].
 ///
-/// Layout follows [animation] ([MotionTransaction.layoutAnimation]). A
+/// Layout follows [animation] ([MotionTransaction.layoutAnimation]), unless
+/// [changes] only sets targets and another change of the frame does not. A
 /// finger drives changes through [withSpring]'s `tracking`.
 ///
-/// [completion] runs once every value [changes] sends somewhere has come to
+/// [onComplete] runs once every value [changes] sends somewhere has come to
 /// rest, with `true`, or as soon as a later change sends one of them
 /// elsewhere, with `false` (UIKit's completion, SwiftUI's `completion:`).
 /// It runs at once where nothing moves, and does not wait for the layout
@@ -312,13 +354,13 @@ void withAnimation(
   MotionAnimation animation,
   VoidCallback changes, {
   double delay = 0,
-  ValueChanged<bool>? completion,
+  ValueChanged<bool>? onComplete,
 }) => _animate(
   animation,
   changes,
   tracking: false,
   delay: delay,
-  completion: completion,
+  onComplete: onComplete,
 );
 
 void _animate(
@@ -326,15 +368,18 @@ void _animate(
   VoidCallback changes, {
   required bool tracking,
   required double delay,
-  required ValueChanged<bool>? completion,
+  required ValueChanged<bool>? onComplete,
 }) {
-  final waits = completion == null ? null : TransactionCompletion(completion);
+  final outer = MotionTransaction._current?.completion;
+  final waits = onComplete == null
+      ? null
+      : TransactionCompletion(onComplete, outer);
   MotionTransaction._run(
     OpenTransaction(
       animation: animation,
       tracking: tracking,
       delay: delay,
-      completion: waits,
+      completion: waits ?? outer,
     ),
     changes,
   );
@@ -363,7 +408,7 @@ void _animate(
 /// It also animates what layout does in the frame it closes before: a
 /// `MotionLayout` slides its children on [spring], after [delay] too.
 ///
-/// [completion] runs as [withAnimation]'s does.
+/// [onComplete] runs as [withAnimation]'s does.
 ///
 /// See also:
 ///
@@ -375,13 +420,13 @@ void withSpring(
   VoidCallback changes, {
   bool tracking = false,
   double delay = 0,
-  ValueChanged<bool>? completion,
+  ValueChanged<bool>? onComplete,
 }) => _animate(
   spring,
   changes,
   tracking: tracking,
   delay: delay,
-  completion: completion,
+  onComplete: onComplete,
 );
 
 /// Makes every motion value whose target [changes] sets jump there, even

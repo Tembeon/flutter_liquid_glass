@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/seeded_fade.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -60,6 +61,19 @@ enum MotionSemanticsPolicy() {
 /// changes.
 @internal
 mixin RenderMotionDrawnMixin on RenderProxyBox {
+  /// The size of the last layout, zero before the first: what [drawnTransform]
+  /// is worked out from. What is in the box may ask where it stands while it
+  /// lays out alone, as a text field does, when Flutter keeps [size] from it.
+  @protected
+  Size get laidOutSize => _laidOutSize;
+  Size _laidOutSize = Size.zero;
+
+  @override
+  set size(Size value) {
+    super.size = value;
+    _laidOutSize = value;
+  }
+
   /// The move, scale and turn the child is drawn with, or null at identity.
   @protected
   Matrix4? get drawnTransform;
@@ -117,9 +131,34 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     markNeedsSemanticsUpdate();
   }
 
+  // Whether semantics read the child, as they last asked since they were
+  // marked: a value written during a frame shows in the drawn opacity before
+  // its clock tells of it, and semantics that then found a child they were
+  // not marked for would assert.
   bool? _wasRead;
 
+  // What the last change of the look marked them for. While nothing asks, as
+  // under an ExcludeSemantics, that mark stands and needs no other.
+  bool? _markedRead;
+
   bool get _read => !absent && _alphaOf(drawnOpacity) != 0;
+
+  // Whether the child has semantics of the last time it was read.
+  bool _hasNodes = false;
+
+  @override
+  void markNeedsSemanticsUpdate() {
+    _wasRead = null;
+    // A child that is read no more lets its semantics go. They would keep the
+    // parent they had where a build of the same frame puts another in its
+    // place, as around a row that takes no more taps, and a layout of the child
+    // then sends the framework to the one that has gone, which asserts.
+    if (_hasNodes && !_read) {
+      _hasNodes = false;
+      child?.clearSemantics();
+    }
+    super.markNeedsSemanticsUpdate();
+  }
 
   /// Marks what a change of the look needs: the layer, or the paint while
   /// the box is no repaint boundary; and the semantics when the child turns
@@ -129,10 +168,10 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
   void drawnChanged() {
     markNeedsCompositedLayerUpdate();
     final read = _read;
-    if (read != _wasRead ||
+    if (read != (_wasRead ?? _markedRead) ||
         !moving ||
         _semanticsPolicy == MotionSemanticsPolicy.everyFrame) {
-      _wasRead = read;
+      _markedRead = read;
       markNeedsSemanticsUpdate();
     }
   }
@@ -172,7 +211,9 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
-    if (_read) super.visitChildrenForSemantics(visitor);
+    if (!(_wasRead ??= _read)) return;
+    _hasNodes = true;
+    super.visitChildrenForSemantics(visitor);
   }
 
   // Where the child is hit now, or null where it takes no touch; a place
@@ -298,6 +339,7 @@ class MotionTransitionLayer() extends OffsetLayer {
 
   ui.ClipRRectEngineLayer? _clipLayer;
   ui.OpacityEngineLayer? _opacityLayer;
+  SeededFade? _seededFade;
   ui.ImageFilterEngineLayer? _blurLayer;
 
   /// Sets what the layer adds, marking it to be added again on a change.
@@ -320,18 +362,28 @@ class MotionTransitionLayer() extends OffsetLayer {
       return;
     }
     _transform = transform;
+    _total = null;
     _clip = clip;
     _alpha = alpha;
     _blur = blur;
     markNeedsAddToScene();
   }
 
-  /// The transform the layer adds, its offset included.
+  // Asked several times a frame, of a layer at rest too: by the scene, by
+  // what looks for the layers under a point, and by glass that reads through
+  // it.
+  Matrix4? _total;
+  Offset _totalFrom = Offset.zero;
+
+  /// The transform the layer adds, its offset included: the same matrix until
+  /// it changes, to be read and not written to.
   Matrix4 get total {
+    if (_total case final held? when _totalFrom == offset) return held;
     final total = Matrix4.translationValues(offset.dx, offset.dy, 0);
     final transform = _transform;
     if (transform != null) total.multiply(transform);
-    return total;
+    _totalFrom = offset;
+    return _total = total;
   }
 
   /// The rounded clip the layer adds inside [total], or null.
@@ -382,29 +434,49 @@ class MotionTransitionLayer() extends OffsetLayer {
           );
     if (clip != null) pushed++;
     final alpha = _alpha;
-    _opacityLayer = alpha == null
-        ? _drop(_opacityLayer)
-        : _keep(
-            _opacityLayer,
-            builder.pushOpacity(alpha, oldLayer: _opacityLayer),
-          );
-    if (alpha != null) pushed++;
-    if (_blur > 0) {
-      _blurLayer = _keep(
-        _blurLayer,
-        builder.pushImageFilter(
-          ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
-          oldLayer: _blurLayer,
-        ),
+    if (alpha != null && SeededFade.neededIn(this)) {
+      _opacityLayer = _drop(_opacityLayer);
+      (_seededFade ??= SeededFade()).add(
+        builder,
+        alpha,
+        () => _addBlurred(builder),
       );
-      pushed++;
     } else {
-      _blurLayer = _drop(_blurLayer);
+      _dropSeededFade();
+      _opacityLayer = alpha == null
+          ? _drop(_opacityLayer)
+          : _keep(
+              _opacityLayer,
+              builder.pushOpacity(alpha, oldLayer: _opacityLayer),
+            );
+      if (alpha != null) pushed++;
+      _addBlurred(builder);
     }
-    addChildrenToScene(builder);
     for (var i = 0; i < pushed; i++) {
       builder.pop();
     }
+  }
+
+  void _addBlurred(ui.SceneBuilder builder) {
+    if (_blur <= 0) {
+      _blurLayer = _drop(_blurLayer);
+      addChildrenToScene(builder);
+      return;
+    }
+    _blurLayer = _keep(
+      _blurLayer,
+      builder.pushImageFilter(
+        ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
+        oldLayer: _blurLayer,
+      ),
+    );
+    addChildrenToScene(builder);
+    builder.pop();
+  }
+
+  void _dropSeededFade() {
+    _seededFade?.dispose();
+    _seededFade = null;
   }
 
   static T _keep<T extends ui.EngineLayer>(T? old, T next) {
@@ -418,6 +490,7 @@ class MotionTransitionLayer() extends OffsetLayer {
   }
 
   void _dropEngineLayers() {
+    _dropSeededFade();
     _clipLayer = _drop(_clipLayer);
     _opacityLayer = _drop(_opacityLayer);
     _blurLayer = _drop(_blurLayer);
@@ -429,6 +502,14 @@ class MotionTransitionLayer() extends OffsetLayer {
     Offset localPosition, {
     required bool onlyFirst,
   }) {
+    // Flutter looks for the status bar's style under a point in every frame.
+    if (_transform == null) {
+      return super.findAnnotations(
+        result,
+        localPosition,
+        onlyFirst: onlyFirst,
+      );
+    }
     final inverse = Matrix4.tryInvert(total);
     if (inverse == null) return false;
     final inside = MatrixUtils.transformPoint(inverse, localPosition);

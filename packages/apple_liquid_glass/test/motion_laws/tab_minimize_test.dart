@@ -359,6 +359,26 @@ void main() {
       expect(motion.pressMove(0.1, 90), isFalse);
     });
 
+    test('a minimized bar whose behavior changes direction stays minimized, '
+        'and expands at the near end and on a scroll to the top', () {
+      for (final expand in <void Function(ScrollAway)>[
+        (away) => away.scrollToTop(),
+        (away) => away
+          ..beginDrag()
+          ..endDrag(decelerates: true)
+          ..scroll(1999, position: 1999, min: 0, max: 2000, tracking: false)
+          ..scroll(2000, position: 2000, min: 0, max: 2000, tracking: false),
+      ]) {
+        final motion = TabBarMinimizeMotion();
+        _drag(motion.scrollAway, 200);
+        expect(motion.minimized, isTrue);
+        motion.setBehavior(0.5, GlassTabBarMinimizeBehavior.onScrollUp);
+        expect(motion.minimized, isTrue);
+        expand(motion.scrollAway);
+        expect(motion.minimized, isFalse);
+      }
+    });
+
     test('a behavior that stops minimizing expands the bar', () {
       final motion = TabBarMinimizeMotion();
       motion.advance(0);

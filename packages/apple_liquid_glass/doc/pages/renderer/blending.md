@@ -55,6 +55,10 @@ Drag either shape. Slide one along the other: edges that lie side by side stay s
 The distance and the shape of the neck are measured on iOS 27. There, `spacing` of a glass container
 means the same.
 
+Every kind of shape blends with every other, a
+[shape from a path](renderer/path-shapes#let-them-run-into-each-other) too. So a star, a speech bubble or
+the cut corners of a brand run together as two circles do.
+
 ## Split a button into more
 
 Shapes that lie on each other are one drop. Move them apart and they separate, so a menu of actions
@@ -92,9 +96,10 @@ Widget build(BuildContext context) => LiquidGlassLayer(
 );
 ```
 
-The three drops stay in the tree while they are under the button. If a shape grows or shrinks
-instead, use a live frame and give it a `LiquidGlassShapeFrame.restingSize`: the group sizes its lens
-by its smallest shape, and a tiny one would flatten the bend of all the others until it has grown.
+The three drops stay in the tree while they are under the button. If a shape grows or shrinks instead, lay it
+out at its full size and draw it smaller with a [live frame](renderer/live). The group sizes its lens by the
+smallest box its shapes are laid out in, so one laid out tiny would flatten the bend of all the others. Where the
+box isn't the size the shape ends at, say it in `LiquidGlassShapeFrame.restingSize`.
 
 ## What a group shares
 
@@ -111,14 +116,14 @@ draws on a layer of its own, on top of that glass.
 
 ## The limit of 16
 
-A blend group draws its first 16 shapes. The 17th and later ones are not drawn, wherever they lie, and
-a debug build prints a warning, once per layer. Shapes outside a group count only where they lie close
-to each other: spread over the page, a layer draws any number of them.
+A blend group takes any number of shapes, and each spot of the screen is drawn from the nearest 16 of
+them. In a trail, a wreath or a grid the shapes farther off than that have no part in the outline, so
+such glass is whole at any length. A heap is not: where more than 16 shapes lie on one spot the ones
+farthest from it are left out, and a debug build prints a warning, once per layer. It prints it as well
+where many shapes lie within `blend` of one another and leaving some out may not show.
 
-*Recording: Three wreaths of glass drops. The one of 16 is whole, the one of 20 lacks its last four, and 20 drops on two layers are whole again.*
-
-Rows of buttons never get near this. Particles, wreaths and grids do. Give them more layers, split
-where a missing bridge is least visible: glass on different layers does not blend.
+Rows of buttons never get near this. Give a heap of particles more layers, split where a missing bridge
+is least visible: glass on different layers does not blend.
 
 ## What moving a shape costs
 

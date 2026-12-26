@@ -1,6 +1,6 @@
 ---
 title: Pull to refresh
-words: RefreshIndicator, CupertinoSliverRefreshControl
+words: pull down, RefreshIndicator, CupertinoSliverRefreshControl
 names: GlassRefreshBuilder, GlassRefreshCallback, GlassRefreshControlStyle, GlassRefreshController, GlassRefreshDetails, GlassRefreshSpin, GlassSliverRefreshControl, RawGlassSliverRefreshControl
 ---
 
@@ -32,33 +32,37 @@ class _LettersPageState() extends State<LettersPage> {
   Future<void> _fetch() async {
     await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
-    setState(() => _letters = [('Jonah', 'A letter of today'), ..._letters]);
+    withSpring(
+      Spring.smooth,
+      () => setState(
+        () => _letters = [('Jonah', 'A letter of today'), ..._letters],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Letters')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          GlassSliverRefreshControl(onRefresh: _fetch),
-          SliverSafeArea(
-            top: false,
-            sliver: GlassSliverListSection(
-              itemCount: _letters.length,
-              itemBuilder: (context, i) => GlassListRow(
-                leading: const Icon(CupertinoIcons.envelope_fill),
-                title: Text(_letters[i].$1),
-                subtitle: Text(_letters[i].$2),
-              ),
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        GlassSliverRefreshControl(onRefresh: _fetch),
+        SliverSafeArea(
+          top: false,
+          sliver: GlassSliverListSection(
+            ids: [for (final (from, _) in _letters) from],
+            itemCount: _letters.length,
+            itemBuilder: (context, i) => GlassListRow(
+              leading: const Icon(CupertinoIcons.envelope_fill),
+              title: Text(_letters[i].$1),
+              subtitle: Text(_letters[i].$2),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
@@ -73,7 +77,8 @@ Two things make it work:
 
 - **Physics that can be pulled.** The pull moves the content past its start. On Android, Windows and
   Linux a list stops dead there, and a list shorter than the screen may not move at all.
-  `AlwaysScrollableScrollPhysics` over `BouncingScrollPhysics` covers both.
+  `AlwaysScrollableScrollPhysics` over `BouncingScrollPhysics` covers both. A debug build prints a line
+  when the list cannot be pulled.
 - **Padding at the bottom only.** The control keeps the content clear of the navigation bar, so the
   slivers after it start right below the bar. A `SliverSafeArea` with `top: false` around them keeps
   the last row clear of a toolbar or the home indicator.
@@ -90,8 +95,9 @@ lower until your future completes.
 - **How far.** The content comes down by about a fifth of the scroll view's height before the refresh
   starts: 173 points in a view 874 points tall. A `title` makes that 198. The finger travels further
   than the content, which resists it more and more.
-- **Only a finger starts it.** A flick that bounces past the top does not, and neither do a trackpad
-  and a wheel. An app that runs on a desktop needs a reload button as well.
+- **Only a pull starts it.** One finger on the screen or two on a trackpad have to hold the content down. A
+  flick that bounces past the top does not count, and neither does a mouse wheel, so an app that runs on a
+  desktop needs a reload button as well.
 - **Holding on is fine.** Work that ends before the finger lifts gives the space back at once, and
   the ticks turn until they are out of sight.
 
@@ -175,26 +181,25 @@ As iOS draws it:
 Widget build(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(title: Text('Letters')),
-  child: GlassContentScroll(
-    child: CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      slivers: [
-        GlassSliverRefreshControl(onRefresh: _fetch),
-        SliverSafeArea(
-          top: false,
-          sliver: GlassSliverListSection(
-            itemCount: _letters.length,
-            itemBuilder: (context, i) => GlassListRow(
-              leading: const Icon(CupertinoIcons.envelope_fill),
-              title: Text(_letters[i].$1),
-              subtitle: Text(_letters[i].$2),
-            ),
+  child: CustomScrollView(
+    physics: const AlwaysScrollableScrollPhysics(
+      parent: BouncingScrollPhysics(),
+    ),
+    slivers: [
+      GlassSliverRefreshControl(onRefresh: _fetch),
+      SliverSafeArea(
+        top: false,
+        sliver: GlassSliverListSection(
+          ids: [for (final (from, _) in _letters) from],
+          itemCount: _letters.length,
+          itemBuilder: (context, i) => GlassListRow(
+            leading: const Icon(CupertinoIcons.envelope_fill),
+            title: Text(_letters[i].$1),
+            subtitle: Text(_letters[i].$2),
           ),
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 );
 ```
@@ -224,6 +229,22 @@ Widget build(BuildContext context) => RawGlassSliverRefreshControl(
     painter: _Sunrise(details),
   ),
 );
+```
+
+The style's `builder` draws something else in place of the ticks. It gets the same details as the raw
+control's, and takes the control's 60 points, or the room above a `title`:
+
+```dart
+GlassSliverRefreshControl(
+  onRefresh: fetch,
+  style: GlassRefreshControlStyle(
+    builder: (context, details) => MotionTransition(
+      opacity: details.reveal,
+      scale: details.reveal,
+      child: const Center(child: FlutterLogo(size: 32)),
+    ),
+  ),
+)
 ```
 
 `RawGlassSliverRefreshControl` has the pull, the haptic, the hold and the way back. You give it an

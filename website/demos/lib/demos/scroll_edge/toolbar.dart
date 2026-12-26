@@ -11,13 +11,13 @@ class const Album(final GlassScrollEdgeEffect effect, {super.key})
   Widget build(BuildContext context) => GlassPageScaffold(
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.share),
           semanticLabel: 'Share',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.trash),
           semanticLabel: 'Delete',
           onPressed: () {},

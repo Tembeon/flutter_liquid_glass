@@ -42,9 +42,27 @@ void main() {
     expect(band.invert(200), band.invert(112));
   });
 
+  test('the slope is how far apply moves for a point of the raw position', () {
+    for (final raw in <double>[-50, -3, 0.5, 50, 103, 160]) {
+      expect(
+        band.slopeAt(raw),
+        moreOrLessEquals(
+          (band.apply(raw + 1e-5) - band.apply(raw - 1e-5)) / 2e-5,
+          epsilon: 1e-6,
+        ),
+      );
+    }
+    expect(band.slopeAt(100), 1);
+    expect(band.slopeAt(100 + 1e-9), moreOrLessEquals(0.55, epsilon: 1e-6));
+    const wall = RubberBand(0, 100, dimension: 0);
+    expect(wall.slopeAt(100), 1);
+    expect(wall.slopeAt(101), 0);
+  });
+
   test('an infinite end never resists', () {
     const open = RubberBand(double.negativeInfinity, 10, dimension: 5);
     expect(open.apply(-1000000), -1000000);
+    expect(open.slopeAt(-1000000), 1);
     expect(open.apply(12), lessThan(12));
   });
 }

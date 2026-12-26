@@ -4,10 +4,12 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/raw.dart' show GlassRefreshController;
+export 'package:apple_liquid_glass/raw.dart'
+    show GlassRefreshBuilder, GlassRefreshController, GlassRefreshDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.dart';
 
@@ -19,7 +21,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.da
 ///  * [GlassSliverRefreshControl], the control it styles.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassRefreshControlStyle({
+final class const GlassRefreshControlStyle({
   /// The ticks' color throughout (UIKit `tintColor`); by default the
   /// label's while pulled and the secondary label's while refreshing.
   final Color? color,
@@ -31,6 +33,16 @@ class const GlassRefreshControlStyle({
   /// The control stays 81.33 points tall whatever the title's size;
   /// UIKit's grows with it (not reproduced).
   final TextStyle? titleTextStyle,
+
+  /// Builds what the control shows in place of its ticks, such as a drop that
+  /// fills as the finger pulls, by the pull and the spin of the details.
+  ///
+  /// The control keeps its height, its pull, its hold and its semantics, and
+  /// draws the title under it. What the builder returns takes the control's
+  /// width and its 60 points, or the room above a title.
+  ///
+  /// Null leaves it to the theme's builder, then the ticks.
+  final GlassRefreshBuilder? builder,
 }) extends GlassStyle<GlassRefreshControlStyle>
     with _$GlassRefreshControlStyle {
   /// Creates a style.
@@ -83,7 +95,7 @@ class const GlassRefreshControlStyle({
 ///
 ///  * [GlassRefreshControlStyle], its look.
 ///  * [GlassRefreshController], which starts and ends a refresh from code.
-///  * [RawGlassSliverRefreshControl], its core.
+///  * [RawGlassSliverRefreshControl], its core, in `raw.dart`.
 ///  * `GlassActivityIndicator`, the spinner of a task with no pull.
 ///  * [RefreshMotion], how it pulls, spins and ends.
 ///  * `CupertinoSliverRefreshControl`, Flutter's iOS control.
@@ -165,26 +177,37 @@ class const _RefreshLook({
     final title = this.title;
     return Stack(
       children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: title == null ? 0 : _Metrics.titledTicksTop,
-          height: _Metrics.ticksBox,
-          child: CustomPaint(
-            painter: _Ticks(
-              reveal: details.reveal,
-              spin: details.spin,
-              pulled: GlassDynamicColor.resolve(
-                look.color ?? GlassColors.label,
-                context,
-              ),
-              refreshing: GlassDynamicColor.resolve(
-                look.color ?? GlassColors.secondaryLabel,
-                context,
+        if (look.builder case final builder?)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: title == null
+                ? GlassSliverRefreshControl._height
+                : _Metrics.titleTop,
+            child: builder(context, details),
+          )
+        else
+          Positioned(
+            left: 0,
+            right: 0,
+            top: title == null ? 0 : _Metrics.titledTicksTop,
+            height: _Metrics.ticksBox,
+            child: CustomPaint(
+              painter: _Ticks(
+                reveal: details.reveal,
+                spin: details.spin,
+                pulled: GlassDynamicColor.resolve(
+                  look.color ?? GlassColors.label,
+                  context,
+                ),
+                refreshing: GlassDynamicColor.resolve(
+                  look.color ?? GlassColors.secondaryLabel,
+                  context,
+                ),
               ),
             ),
           ),
-        ),
         if (title != null)
           Positioned(
             left: _Metrics.titleInset,
@@ -195,7 +218,7 @@ class const _RefreshLook({
                 opacity: details.reveal,
                 // UIKit keeps the title 12 at every text size: no text
                 // style (refresh control passport, "Geometry").
-                child: GlassTextScale.fixed(context).apply(
+                child: GlassTextScale.fixed(context).inRow.apply(
                   GlassDefaultTextStyle(
                     role: GlassTextRole.caption1,
                     style: look.titleTextStyle,
@@ -232,7 +255,7 @@ class _Ticks({
   required final Color pulled,
   required final Color refreshing,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([reveal, spin]));
+  this : super(repaint: Listenable.merge([reveal.inFrame, spin.inFrame]));
 
   @override
   void paint(Canvas canvas, Size size) {

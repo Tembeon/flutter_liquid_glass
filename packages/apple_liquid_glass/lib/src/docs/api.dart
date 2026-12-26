@@ -65,8 +65,8 @@ class PublicApi(
   }
 
   /// The members an app sees on [type]: its own, and those of the private
-  /// supertypes behind it. A member that overrides another and says nothing
-  /// of its own is left out.
+  /// supertypes behind it, and what public extensions on it add. A member
+  /// that overrides another and says nothing of its own is left out.
   List<Declaration> membersOf(PublicName type) {
     final members = <String, Declaration>{};
     void add(Declaration declaration, {required bool isOwn}) {
@@ -87,6 +87,12 @@ class PublicApi(
     }
 
     add(type.declaration, isOwn: true);
+    for (final PublicName(declaration: other) in all) {
+      final isExtension = other.head.startsWith('extension ');
+      if (isExtension && other.supertypes.firstOrNull == type.name) {
+        add(other, isOwn: false);
+      }
+    }
     return [...members.values];
   }
 

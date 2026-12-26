@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,69 @@ const _sizes = [
 ];
 
 void main() {
+  test('a wheel says that its value is one of its rows', () {
+    expect(
+      () => RawGlassWheel(
+        itemCount: 2,
+        looping: true,
+        value: 2,
+        onChanged: null,
+        rowBuilder: (_, _) => const SizedBox(),
+      ),
+      throwsA(
+        isA<AssertionError>().having(
+          (error) => error.message,
+          'message',
+          contains('GlassPickerColumn'),
+        ),
+      ),
+    );
+  });
+
+  for (final looping in [false, true]) {
+    testWidgets('a wheel rests on a row to the point, however it is let go of '
+        '(looping: $looping)', (tester) async {
+      final scroll = FixedExtentScrollController(initialItem: 5);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            height: 216,
+            child: RawGlassWheel(
+              itemCount: _sizes.length,
+              looping: looping,
+              value: 5,
+              scrollController: scroll,
+              onChanged: (_) {},
+              rowBuilder: (_, i) => Text(_sizes[i]),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final wheel = tester.getCenter(find.byType(RawGlassWheel));
+      final row = tester
+          .widget<ListWheelScrollView>(find.byType(ListWheelScrollView))
+          .itemExtent;
+      for (final (by, speed) in [
+        for (var by = 0; by < 40; by += 3) (-20.0 - by, 0.0),
+        for (var speed = 100.0; speed < 1500; speed += 170) ...[
+          (60.0, speed),
+          (-60.0, speed),
+        ],
+      ]) {
+        if (speed == 0) {
+          await tester.dragFrom(wheel, Offset(0, by));
+        } else {
+          await tester.flingFrom(wheel, Offset(0, by), speed);
+        }
+        await tester.pumpAndSettle();
+        final at = scroll.offset / row;
+        expect(at, moreOrLessEquals(at.roundToDouble(), epsilon: 1e-6));
+      }
+    });
+  }
+
   testWidgets('a 370 point picker is 216 tall, its band 352 x 34 at 9, 91, '
       'and its rows sit on the cylinder around it', (tester) async {
     await tester.pumpWidget(
@@ -177,7 +241,7 @@ void main() {
         GlassPicker(
           columns: [
             GlassPickerColumn.builder(
-              count: 12,
+              itemCount: 12,
               value: 4,
               onChanged: (_) {},
               rowLabel: (row) => 'Swatch $row',

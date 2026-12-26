@@ -1,5 +1,6 @@
 ---
 title: Bars of your own
+words: bottomNavigationBar, persistentFooterButtons, chat input, message composer, keyboard toolbar, filter bar, inputView, emoji panel
 names: GlassKeyboardBar, GlassSafeAreaBar
 ---
 
@@ -40,18 +41,24 @@ class _TripsPageState() extends State<TripsPage> {
     navigationBar: const GlassNavigationBar(largeTitle: Text('Trips')),
     child: GlassSafeAreaBar(
       edge: AxisDirection.up,
-      bar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-        child: GlassSegmentedControl(
-          segments: [
-            for (final name in _trips.keys)
-              GlassSegment(value: name, label: Text(name)),
-          ],
-          groupValue: _shown,
-          onChanged: (name) => setState(() => _shown = name),
+      bar: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: GlassSegmentedControl(
+            segments: [
+              for (final name in _trips.keys)
+                GlassSegment(value: name, label: Text(name)),
+            ],
+            value: _shown,
+            onChanged: (name) => setState(() => _shown = name),
+          ),
         ),
       ),
-      child: GlassContentScroll(
+      child: SafeArea(
+        top: false,
+        bottom: false,
         child: ListView(
           children: [
             for (final (photo, place, dates) in _trips[_shown]!)
@@ -107,9 +114,9 @@ class const TripCard({
 
 - `edge` is `AxisDirection.up` for a bar under the navigation bar, `AxisDirection.down` for one above
   the toolbar, the tab bar or the home indicator.
-- `bar` is any widget. It gets the full width of the content and is as tall as it lays out.
-- `child` is the content, a `GlassContentScroll` around your list. It draws the edge effect and tells
-  the page how far you scrolled: a bare list only keeps clear of the bar.
+- `bar` is any widget. It gets the full width of the content and is as tall as it lays out. A `Column` in it takes
+  all of the page unless its `mainAxisSize` is `MainAxisSize.min`.
+- `child` is the content, usually a list.
 
 Leave the bar without a background. The [scroll edge effect](widgets/scroll-edge) lies under it and
 keeps it readable: under a navigation bar the hard film grows down to your bar's far edge, and
@@ -129,6 +136,11 @@ anywhere else your bar gets a soft one.
   [Pin section headers](widgets/page-scaffold#pin-section-headers).
 - **Touches land on the bar's controls**, not on the content under them. An empty stretch of the bar
   lets a touch through to the content.
+- **The bar runs from edge to edge.** Beside a [sidebar](widgets/tab-scaffold#keep-rows-clear-of-the-sidebar)
+  or in a phone held sideways its ends lie under the sidebar or the notch. Put what has to be reached in a
+  `SafeArea(top: false, bottom: false)`, or, for a row that scrolls sideways, add
+  `MediaQuery.paddingOf(context).copyWith(top: 0, bottom: 0)` to its padding, as the
+  [filter chips](gallery/filter-chips) do.
 - **It works outside a page too.** With no `GlassPageScaffold` around it, the bar stands at the media
   query's padding and the content still keeps clear of it.
 
@@ -145,7 +157,9 @@ child: GlassSafeAreaBar(
   child: GlassSafeAreaBar(
     edge: AxisDirection.down,
     bar: const _Delivery('Tomorrow, 9 to 11'),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         children: [
           for (final (name, price) in _basket)
@@ -178,12 +192,16 @@ Widget build(BuildContext context) => GlassPageScaffold(
     bar: _Composer(draft: _draft, onSend: _send),
     child: GlassContentScroll(
       keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
-      child: ListView(
-        reverse: true,
-        children: [
-          for (final (text, mine) in _messages.reversed)
-            _Bubble(text, mine: mine),
-        ],
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: ListView(
+          reverse: true,
+          children: [
+            for (final (text, mine) in _messages.reversed)
+              _Bubble(text, mine: mine),
+          ],
+        ),
       ),
     ),
   ),
@@ -199,7 +217,8 @@ the keyboard takes the bar and the keyboard down together. Where the keyboard ca
 drag dismisses it.
 
 `gap` is the space between the bar and the keyboard, 8 points unless you say otherwise. With no
-keyboard the bar stands on the bottom safe area, without the gap.
+keyboard the bar stands on the bottom safe area, or `gap` above the bottom of the screen where there is
+less of one, as on a phone with a Home button.
 
 **Turn off resizeToAvoidBottomInset** A page ends its content at the keyboard by default. Your bar then still stands above the keyboard, but
 it follows the page's end frame by frame and loses the spring. Set
@@ -210,12 +229,82 @@ The content needs nothing for this. While the keyboard is up its bottom padding 
 the bar, and it sees no keyboard inset of its own, so nothing in it moves away twice. For a chat, give
 the list `reverse: true`: the last message then stays above the bar as it rises.
 
+## Put a panel in the keyboard's place
+
+An editor shows its text styles where the keyboard was, and a chat its stickers. Give the bar a `panel`, and
+null for the keyboard:
+
+*Recording: A name is typed after an at sign and picked from a glass bubble under it. A tap on the styles button lowers the keyboard, and a panel with four styles stands in its place under the bar, which stays still. A tap on Heading makes the line larger, and the keyboard comes back over the panel.*
+
+```dart
+@override
+Widget build(BuildContext context) => GlassPageScaffold(
+  navigationBar: const GlassNavigationBar(title: Text('Studio')),
+  resizeToAvoidBottomInset: false,
+  child: GlassKeyboardBar(
+    panel: _styling ? _Styles(note) : null,
+    onPanelDismissed: () => setState(() => _styling = false),
+    bar: _FormatBar(
+      undo: _undo,
+      styling: _styling,
+      onStyles: () => setState(() => _styling = !_styling),
+      onMention: () => note.replace(
+        TextRange.collapsed(note.selection.extentOffset),
+        '@',
+      ),
+      onDone: () {
+        focus.unfocus();
+        setState(() => _styling = false);
+      },
+    ),
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onKeyEvent: _key,
+              child: GlassTextField(
+                controller: note,
+                focusNode: focus,
+                undoController: _undo,
+                maxLines: null,
+                semanticLabel: 'Note',
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
+```
+
+The bar stays where it is both ways. The panel is as tall as the keyboard last was, and the keyboard uncovers it
+as it leaves and covers it as it comes back. The text keeps its focus, its caret and what a keyboard still
+composes in it, so a button of the panel formats the selection.
+
+- Call `setState` and pass null in `onPanelDismissed`. The bar calls it when a tap in the text brings the keyboard
+  back, and for Android's Back.
+- With no text focused, the panel comes up and goes down on the keyboard's spring, and no keyboard is asked for.
+- `panelHeight` gives it a height of its own. The bar then moves by the difference.
+- The panel draws its own background, and its `MediaQuery` has the bottom safe area in its padding: a `ListView`
+  in it ends above the home indicator.
+- With a hardware keyboard no other one comes back. The panel then goes after half a second.
+
+A click on the bar or the panel leaves the text its focus on a desktop too.
+
 ## Which one to use
 
 | You want | Use |
 | --- | --- |
 | A row under the title, above the toolbar or over the tabs | `GlassSafeAreaBar` |
 | A field or a formatting row that follows the keyboard | `GlassKeyboardBar` |
+| Styles or stickers where the keyboard was | `GlassKeyboardBar.panel` |
 | To replace the navigation bar or toolbar altogether | [`GlassScaffoldBar`](widgets/scroll-edge#tell-a-page-about-a-bar-of-your-own) |
 | A line of text under the title | `GlassNavigationBar.subtitle` |
 
@@ -245,14 +334,17 @@ testWidgets('the composer rides on the keyboard', (tester) async {
 ### GlassSafeAreaBar
 
 - `edge`: `AxisDirection`. The edge: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) under the navigation bar, [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) above the toolbar or tab bar.
-- `bar`: `Widget`. The bar, as wide as the content and as tall as it lays out.
-- `child`: `Widget`. The content, usually a `GlassContentScroll`.
+- `bar`: `Widget`. The bar, as wide as the content and as tall as it lays out: its ends lie under a sidebar or a notch, which a [`SafeArea`](https://api.flutter.dev/flutter/widgets/SafeArea-class.html) in it keeps clear of.
+- `child`: `Widget`. The content, usually a scroll view.
 
 ### GlassKeyboardBar
 
 - `bar`: `Widget`. The bar.
-- `child`: `Widget`. The content, usually a `GlassContentScroll`.
+- `child`: `Widget`. The content, usually a scroll view.
 - `gap`: `double`, by default `8`. The space between the keyboard and the bar; 8 points by default.
+- `panel`: `Widget?`. What stands in the keyboard's place, from the bar to the bottom of the box; null for the keyboard.
+- `panelHeight`: `double?`. How tall `panel` is; by default as tall as the keyboard last was in a window of this size, so the bar stays where it stands.
+- `onPanelDismissed`: `VoidCallback?`. Called when something else takes the place of `panel`: the keyboard, as a tap in the text brings it back, or Android's Back. Pass a null `panel` then.
 
 - GlassKeyboardBar: A bar of the app's own that rides on the software keyboard at the bottom of its content, such as a message composer or a toolbar of its own: the content keeps clear of the bar and of the keyboard under it.
 - GlassSafeAreaBar: A bar of the app's own at the top or bottom edge of a page's content, under the navigation bar or above the toolbar: the content keeps clear of it and the scroll edge effect lies under it, as under the page's own bars.

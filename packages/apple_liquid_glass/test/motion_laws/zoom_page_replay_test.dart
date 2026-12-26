@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
@@ -455,6 +456,47 @@ void main() {
       );
       expect(motion.seenAt(1.5).fade, closeTo(1, 1e-3));
       expect(motion.seenAt(1.5).dimming, 1);
+    });
+
+    group('a page committed out of a preview', () {
+      ZoomPageMotion committed() =>
+          ZoomPageMotion(page: _page, commits: true, clock: ManualMotionClock())
+            ..sourceMoved(0, const SourceGeometry(rect: _card))
+            ..open(0)
+            ..start(0);
+
+      test('leaves before it is in from how it is drawn', () {
+        for (final t in [0.03, 0.05, 0.1, 0.15, 0.2, 0.3]) {
+          final motion = committed()..advance(t);
+          final (rect, content) = (motion.rect, motion.contentPlacement);
+          final (look, dimming) = (motion.lookOpacity, motion.dimming);
+          motion.leave(t);
+          expect(motion.rect, rect, reason: '$t');
+          expect(motion.contentPlacement, content, reason: '$t');
+          expect(motion.lookOpacity, look, reason: '$t');
+          expect(motion.dimming, dimming, reason: '$t');
+          expect(motion.coversBackdrop, isTrue, reason: '$t');
+          motion.advance(t + 3);
+          expect(motion.rect, rectMoreOrLessEquals(_card, epsilon: 0.1));
+          expect(motion.lookOpacity, closeTo(1, 1e-3), reason: '$t');
+          expect(motion.dimming, closeTo(0, 1e-3), reason: '$t');
+        }
+      });
+
+      test('shows the page below as a finger drags it away once it is in', () {
+        final motion = committed()..advance(3);
+        final content = motion.contentPlacement;
+        motion.dragStart(3, const Offset(200, 300));
+        expect(motion.coversBackdrop, isFalse);
+        expect(motion.contentPlacement.scale, closeTo(content.scale, 1e-3));
+        motion
+          ..dragUpdate(3.1, const Offset(200, 320))
+          ..dragUpdate(3.2, const Offset(200, 500))
+          ..advance(3.4);
+        expect(motion.contentPlacement.shift, Offset.zero);
+        motion.leave(3.4);
+        expect(motion.contentPlacement.shift, Offset.zero);
+      });
     });
 
     test('a drag moves the page within 22.5 degrees of down or of the '

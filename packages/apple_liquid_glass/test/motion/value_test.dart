@@ -22,6 +22,21 @@ void main() {
       }
     });
 
+    test('a delayed change of a value a curve moved comes to rest though '
+        'nothing reads the value', () {
+      final owner = _ClockedOwner();
+      owner.x
+        ..animate(0, 1, animation: const TimingCurve.linear(duration: 0.1))
+        ..retarget(0, 0, spring: spring, delay: 0.5);
+      for (var frame = 0; frame < 300; frame++) {
+        owner.advance(frame / 60);
+        if (owner.isSettled) break;
+      }
+      expect(owner.isSettled, isTrue);
+      expect(owner.now, greaterThan(0.5));
+      expect(owner.x.valueAt(owner.now), closeTo(0, 0.01));
+    });
+
     test('a retarget continues from the current value and velocity', () {
       final value = MotionValue<double>(0);
       value.retarget(0, 10, spring: spring);
@@ -272,6 +287,18 @@ void main() {
 
     test('a type without a converter is refused', () {
       expect(() => MotionValue<String>('a'), throwsArgumentError);
+      for (final whole in [() => MotionValue(0), () => MotionValue<num>(0)]) {
+        expect(
+          whole,
+          throwsA(
+            isArgumentError.having(
+              (error) => error.message,
+              'message',
+              contains('MotionValue<double>'),
+            ),
+          ),
+        );
+      }
     });
   });
 
@@ -476,12 +503,39 @@ void main() {
       expect(value.settledAt(1.6), isTrue);
     });
 
+    test('a curve that waits is due before a change that waits longer, and '
+        'after one that takes its place first', () {
+      const curve = TimingCurve.linear(duration: 0.1);
+      final value = MotionValue<double>(0)
+        ..animate(0, 1, animation: curve, delay: 0.5)
+        ..retarget(0, 2, spring: spring, delay: 0.8);
+      expect(value.dueAfter(0), 0.5);
+      expect(value.wakeAt(0), 0.5);
+      expect(value.dueAfter(0.7), 0.8);
+      final taken = MotionValue<double>(0)
+        ..animate(0, 1, animation: curve, delay: 0.5)
+        ..retarget(0, 2, spring: spring, delay: 0.3);
+      expect(taken.dueAfter(0), 0.3);
+    });
+
     test('a pending delayed change has no rest time yet', () {
       final value = MotionValue<double>(0);
       value.retarget(0, 10, spring: spring, delay: 0.2);
       expect(value.restTime(), isNull);
       expect(value.dueAfter(0), 0.2);
       expect(value.restsAt(0.1), isTrue);
+    });
+
+    test('a number that is none is an error where it is given', () {
+      final value = MotionValue<double>(0);
+      for (final number in [double.nan, double.infinity]) {
+        expect(() => MotionValue<double>(number), throwsAssertionError);
+        expect(() => value.retarget(0, number), throwsAssertionError);
+        expect(() => value.snap(0, number), throwsAssertionError);
+        expect(() => value.setVelocity(0, number), throwsAssertionError);
+      }
+      expect(value.target, 0);
+      expect(value.valueAt(1), 0);
     });
 
     test('an owned value inherits its owner clock', () {

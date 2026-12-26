@@ -73,7 +73,7 @@ GoldenCell _cell(
     label: label == null ? null : Text(label),
     semanticLabel: icon == null ? null : key.value,
     onPressed: enabled ? () {} : null,
-    selected: selected,
+    isSelected: selected,
     badge: badge,
     statesController: states[key],
   );
@@ -192,7 +192,7 @@ GoldenCell _cell(
           _filter: {WidgetState.selected},
           _move: {WidgetState.disabled},
         });
-        expectAtRest(capsules: 2);
+        expectAtRest(capsules: 3);
       },
       _Bar.overflow => () {
         expect(find.bySemanticsLabel('More'), findsOneWidget);

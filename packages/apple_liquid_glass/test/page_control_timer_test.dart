@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -64,7 +65,7 @@ GlassPageControlTimer _timer(
   bool Function(int page)? shouldAdvanceToPage,
 }) {
   final timer = GlassPageControlTimer(
-    duration: 1.5,
+    duration: const Duration(milliseconds: 1500),
     resetsToInitialPageAfterEnd: resets,
     shouldAdvanceToPage: shouldAdvanceToPage,
   );
@@ -76,7 +77,7 @@ void main() {
   testWidgets('a running timer draws the frames its fill shows a step in', (
     tester,
   ) async {
-    final timer = _timer(tester)..duration = 6;
+    final timer = _timer(tester)..duration = const Duration(seconds: 6);
     await tester.pumpWidget(_Stories(timer: timer, picks: const []));
     timer.resume();
     await tester.pump();
@@ -186,7 +187,7 @@ void main() {
     await tester.pumpWidget(_Stories(timer: timer, picks: picks));
     timer.resume();
     await _run(tester, 0.5);
-    timer.duration = 0.75;
+    timer.duration = const Duration(milliseconds: 750);
     await _run(tester, 0.9);
     expect(picks, isEmpty);
     await _run(tester, 0.2);
@@ -206,5 +207,37 @@ void main() {
     await tester.pump();
     expect(timer.progress, lessThan(0.05));
     expect(timer.isRunning, isTrue);
+  });
+
+  testWidgets('a page a finger picks starts empty', (tester) async {
+    final timer = _timer(tester);
+    final picks = <int>[];
+    await tester.pumpWidget(_Stories(timer: timer, picks: picks));
+    timer.resume();
+    await _run(tester, 1);
+    final box = tester.getRect(find.byType(GlassPageControl));
+    await tester.tapAt(box.centerRight - const Offset(4, 0));
+    await tester.pump();
+    expect(picks, [1]);
+    expect(timer.progress, lessThan(0.05));
+    await _run(tester, 1);
+    expect(picks, [1], reason: 'the picked page lasts its whole duration');
+    expect(timer.isRunning, isTrue);
+  });
+
+  testWidgets('a wait longer than several pages turns one page, which starts '
+      'as the app shows again', (tester) async {
+    final timer = _timer(tester, resets: true);
+    final picks = <int>[];
+    await tester.pumpWidget(_Stories(timer: timer, picks: picks));
+    timer.resume();
+    await _run(tester, 0.5);
+    await tester.pump(const Duration(hours: 8));
+    await tester.pump();
+    expect(picks, [1]);
+    expect(timer.progress, lessThan(0.1));
+    await _run(tester, 1.6);
+    expect(picks, [1, 2]);
+    timer.pause();
   });
 }

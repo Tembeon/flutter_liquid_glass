@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +64,7 @@ Widget _page(GlassRenderer renderer, GlassFrame frame) => Directionality(
 
 Future<Uint8List> _capture(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(boundary.toImage))!;
+  final image = await imageNextTask(tester, boundary.toImage);
   final bytes = (await tester.runAsync(image.toByteData))!;
   image.dispose();
   return bytes.buffer.asUint8List();

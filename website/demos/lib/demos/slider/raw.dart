@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -25,7 +26,7 @@ class _VoiceNoteState() extends State<VoiceNote> {
 }
 
 class _Waveform(final GlassSliderDetails details) extends CustomPainter {
-  this : super(repaint: details.fill);
+  this : super(repaint: details.fill.inFrame);
 
   static final List<int> _levels = '2475963581074236985743610853246853421'
       .split('')

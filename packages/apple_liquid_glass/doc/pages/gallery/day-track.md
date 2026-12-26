@@ -49,7 +49,7 @@ final at = across.clamp(0.0, count - 1.0);
 **Blend two neighbors.** At 1.4, `colorAlong` mixes the second color with the third, 40 percent of
 the way. It works for any list of colors.
 
-**Repaint on the lens.** `super(repaint: details.lens)` is the whole wiring. The builder does not
+**Repaint on the lens.** `super(repaint: details.lens.inFrame)` is the whole wiring. The builder does not
 run while the lens travels.
 
 `example/lib/looks/day_track.dart`
@@ -83,8 +83,8 @@ Color colorAlong(List<Color> colors, double at) {
 /// A segmented control's track as the sky of the hour its lens stands over:
 /// dragged from dawn to night, the sky turns with the lens.
 ///
-/// It goes under the items in a `GlassSegmentedStyle.builder`, in the place
-/// of a `GlassSelectorBody`.
+/// It goes under the items in a `GlassSegmentedControlStyle.builder`, in the
+/// place of a `GlassSelectorBody`.
 class const DayTrack({
   required final GlassSelectorDetails details,
 
@@ -111,7 +111,7 @@ class _DayPainter(
   final List<(Color, Color)> skies,
   final TextDirection direction,
 ) extends CustomPainter {
-  this : super(repaint: details.lens);
+  this : super(repaint: details.lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

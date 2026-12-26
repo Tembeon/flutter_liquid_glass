@@ -1,24 +1,23 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/toast.style.g.dart';
-
-/// Builds the content of a toast, usually a [GlassToast]; [toast]
-/// dismisses it, as its action does.
-///
-/// It takes the toast's entry rather than a details value: the entry
-/// outlives the build, so the content can dismiss its toast later.
-typedef GlassToastBuilder = Widget Function(
-  BuildContext context,
-  GlassToastEntry toast,
-);
 
 /// A toast [showGlassToast] showed.
 ///
@@ -28,7 +27,7 @@ typedef GlassToastBuilder = Widget Function(
 ///  * [GlassToaster], where the toast shows.
 final class GlassToastEntry._(
   var _GlassToasterState? _host,
-  final GlassToastBuilder _builder,
+  final Widget _toast,
   final Duration? _duration,
 ) {
   int _actions = 0;
@@ -50,21 +49,39 @@ final class GlassToastEntry._(
     _host = null;
     host?._remove(this);
   }
+
+  /// The toast [context] is in, for a toast of the app's own that dismisses
+  /// itself.
+  ///
+  /// The context is one of a widget in the toast, not the one [showGlassToast]
+  /// was given, whose entry that function returns. It throws outside a toast.
+  static GlassToastEntry of(BuildContext context) =>
+      maybeOf(context) ??
+      (throw debugNoneAbove(
+        context,
+        caller: 'GlassToastEntry.of',
+        needs: 'toast',
+        hint:
+            'Give the context of a widget in the toast, such as one from its '
+            'build method or a Builder. Where the toast is shown, use the '
+            'entry that showGlassToast returns.',
+      ));
+
+  /// The toast [context] is in, or null outside one.
+  static GlassToastEntry? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ToastScope>()?.entry;
 }
 
-/// Shows [builder]'s toast on the nearest [GlassToaster] above [context],
-/// for [duration] or, when [duration] is null, until it is dismissed.
+/// Shows [toast] on the nearest [GlassToaster] above [context], for
+/// [duration] or, when [duration] is null, until it is dismissed.
 ///
 /// ```dart
 /// showGlassToast(
 ///   context: context,
-///   builder: (context, toast) => GlassToast(
+///   toast: GlassToast(
 ///     title: const Text('Moved to Archive'),
-///     action: GlassButton.plain(
-///       onPressed: () {
-///         toast.dismiss();
-///         unarchive();
-///       },
+///     action: GlassToastAction(
+///       onPressed: unarchive,
 ///       child: const Text('Undo'),
 ///     ),
 ///   ),
@@ -75,6 +92,12 @@ final class GlassToastEntry._(
 /// toast belongs to the toaster and outlives the page that showed it. It
 /// throws without a toaster.
 ///
+/// [toast] is usually a [GlassToast] and may be any widget. The entry this
+/// returns dismisses it from outside, a [GlassToastAction] and
+/// [GlassToastEntry.of] from within. A toast that changes while it is up is a
+/// widget that rebuilds, such as a [ValueListenableBuilder] or one with a
+/// state.
+///
 /// See also:
 ///
 ///  * [GlassToaster], where its toasts show.
@@ -82,20 +105,26 @@ final class GlassToastEntry._(
 ///  * `ScaffoldMessenger.showSnackBar`, Flutter's way to the same.
 GlassToastEntry showGlassToast({
   required BuildContext context,
-  required GlassToastBuilder builder,
+  required Widget toast,
   Duration? duration = GlassToaster.duration,
 }) {
+  assert(debugCheckMounted(context, 'showGlassToast'), 'a place to show it');
   final scope = context.getInheritedWidgetOfExactType<_ToasterScope>();
   if (scope == null) {
-    throw FlutterError.fromParts([
-      ErrorSummary('showGlassToast found no GlassToaster.'),
-      ErrorHint(
-        'Put a GlassToaster above the navigator, such as in '
-        'WidgetsApp.builder under the GlassScope.',
-      ),
-    ]);
+    throw debugNoneAbove(
+      context,
+      caller: 'showGlassToast',
+      needs: 'GlassToaster',
+      hint: debugHasBelow(context, (widget) => widget is GlassToaster)
+          ? 'The GlassToaster stands below that context, which is the one of a '
+                'widget that builds the app. Give the context of a widget on a '
+                'page.'
+          : 'Put a GlassToaster above the navigator, in the builder of the app '
+                'under the GlassScope, or make the app a GlassApp, which has '
+                'one.',
+    );
   }
-  return scope.state._show(context, builder, duration);
+  return scope.state._show(context, toast, duration);
 }
 
 /// Where the toasts of [showGlassToast] show: over [child], at the top
@@ -107,21 +136,22 @@ GlassToastEntry showGlassToast({
 /// Put it above the navigator, under the `GlassScope` and the theme its
 /// toasts draw with, as in `WidgetsApp.builder`. It stacks the toasts down
 /// from the top, newest first, at most [maxShown]: a newer one dismisses
-/// the oldest that leaves on its own, and a toast that stays until it is
-/// dismissed goes only when every older one stays too. Each toast leaves
-/// on its own after its duration, unless a mouse rests on it or a finger
-/// holds it; a toast with an action ([GlassToastAction]) stays while a
+/// the oldest that leaves on its own, and one that stays until it is
+/// dismissed goes, the oldest first, only when all the others stay too. Each
+/// toast leaves on its own after its duration, unless a mouse rests on it or a
+/// finger holds it; a toast with an action ([GlassToastAction]) stays while a
 /// screen reader navigates (`MediaQuery.accessibleNavigationOf`), as a
-/// `SnackBar` does. A swipe up dismisses a toast. A toast shown or
-/// dismissed from a build or a layout, or dismissed from a dispose, counts at
-/// once and shows or leaves in the next frame drawn. A State's own context
-/// finds no toaster any more in its dispose, so a toast is not shown there.
+/// `SnackBar` does. A swipe up dismisses a toast. A toast shown or dismissed
+/// from a build or a layout, or dismissed from a dispose, counts at once and
+/// shows or leaves in the next frame drawn. A State's own context finds no
+/// toaster any more in its dispose, so a toast is not shown there.
 ///
 /// The stack keeps the theme's [GlassToastMetrics.margin] from the safe
 /// area's edges and its [GlassToastMetrics.gap] between two toasts, and a
 /// toast grows at most to its [GlassToastMetrics.maxWidth]: the
 /// [GlassToastStyle] of the `GlassTheme` above the toaster places them, and
-/// a toast's own style does not.
+/// a toast's own style does not. On a view a hinge or a fold splits it stands
+/// on one part, the left or the lower one, as an alert does.
 ///
 /// The toasts are not modal: they take no focus, and touches beside them
 /// reach the app. Tab moves between the root navigator's top page and a
@@ -149,13 +179,28 @@ class const GlassToaster({
   super.key,
 }) extends StatefulWidget {
   /// Creates a toaster over [child].
-  this : assert(maxShown > 0, 'maxShown must be positive.');
+  this
+    : assert(maxShown > 0, 'GlassToaster.maxShown is above 0, not $maxShown.');
 
   /// How long a toast shows by default.
   static const Duration duration = Duration(seconds: 5);
 
   @override
   State<GlassToaster> createState() => _GlassToasterState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<AlignmentGeometry>(
+          'alignment',
+          alignment,
+          defaultValue: Alignment.topCenter,
+        ),
+      )
+      ..add(IntProperty('maxShown', maxShown, defaultValue: 3));
+  }
 }
 
 class _GlassToasterState() extends State<GlassToaster> {
@@ -165,10 +210,10 @@ class _GlassToasterState() extends State<GlassToaster> {
 
   GlassToastEntry _show(
     BuildContext context,
-    GlassToastBuilder builder,
+    Widget toast,
     Duration? duration,
   ) {
-    final entry = GlassToastEntry._(this, builder, duration);
+    final entry = GlassToastEntry._(this, toast, duration);
     final routes = Navigator.maybeOf(context, rootNavigator: true);
     _change(() {
       _entries.insert(0, entry);
@@ -221,9 +266,8 @@ class _GlassToasterState() extends State<GlassToaster> {
   @override
   Widget build(BuildContext context) {
     final routes = _routesScope;
-    final metrics =
-        GlassTheme.styleOf<GlassToastStyle>(context)?.metrics ??
-        const GlassToastMetrics();
+    final style = GlassTheme.styleOf<GlassToastStyle>(context);
+    final metrics = style?.metrics ?? const GlassToastMetrics();
     return _ToasterScope(
       state: this,
       child: Stack(
@@ -240,6 +284,7 @@ class _GlassToasterState() extends State<GlassToaster> {
                 entries: List.of(_entries),
                 alignment: widget.alignment,
                 metrics: metrics,
+                motion: style?.motion,
               ),
             ),
           ),
@@ -257,22 +302,60 @@ class const _ToasterScope({
   bool updateShouldNotify(_ToasterScope oldWidget) => false;
 }
 
+/// The toasts of a toaster in the app's own motion: [style] over
+/// [ToastMotion.planner].
+@immutable
+final class const _ToastPlanner(
+  final GlassPresentationMotionStyle style,
+  final TextDirection direction,
+) extends LayoutPlanner {
+  @override
+  MotionAnimation get animation => style.open ?? ToastMotion.planner.animation!;
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) {
+    final plans = ToastMotion.planner.plan(change);
+    final away = style.transition?.wornAt(0, direction: direction);
+    return {
+      for (final MapEntry(:key, :value) in change.entries.entries)
+        key: switch (value) {
+          LayoutStaying() => LayoutPlan(animation: change.animation),
+          LayoutEntering() => LayoutPlan(
+            animation: change.animation,
+            absent: away ?? plans[key]!.absent,
+          ),
+          LayoutLeaving() => LayoutPlan(
+            // Null jumps, as a change without an animation does.
+            animation: change.animation == null
+                ? null
+                : style.close ?? ToastMotion.planner.animation,
+            absent: away ?? plans[key]!.absent,
+          ),
+        },
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ToastPlanner &&
+      other.style == style &&
+      other.direction == direction;
+
+  @override
+  int get hashCode => Object.hash(style, direction);
+}
+
 class const _ToastStack({
   required final List<GlassToastEntry> entries,
+  required final GlassPresentationMotionStyle? motion,
   required final AlignmentGeometry alignment,
   required final GlassToastMetrics metrics,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final padding = GlassInsets.paddingAboveKeyboardOf(context);
     final GlassToastMetrics(:margin, :gap, :maxWidth) = metrics;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        padding.left + margin,
-        padding.top + margin,
-        padding.right + margin,
-        padding.bottom + margin,
-      ),
+      padding: GlassInsets.overlayPaddingOf(context) + EdgeInsets.all(margin),
       child: Align(
         alignment: alignment,
         child: ConstrainedBox(
@@ -281,12 +364,26 @@ class const _ToastStack({
           // that leaves and the toasts that stay move in it, not with it.
           child: SizedBox.expand(
             child: MotionLayout(
-              planner: ToastMotion.planner,
+              planner: switch (motion) {
+                final motion? => _ToastPlanner(
+                  motion,
+                  Directionality.of(context),
+                ),
+                null => ToastMotion.planner,
+              },
+              // The oldest toasts run past a room too low for them all, as
+              // a keyboard leaves on a phone in landscape, until newer ones
+              // leave.
               layoutBuilder: (context, children) => Align(
                 alignment: alignment,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: children,
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  maxHeight: double.infinity,
+                  fit: OverflowBoxFit.deferToChild,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
                 ),
               ),
               children: [
@@ -313,12 +410,16 @@ class const _ToastView({
 class _ToastViewState() extends State<_ToastView> {
   MotionClock? _clock;
   late final MotionValue<double> _drag;
+
+  // How far from its place the finger took the toast, before the band.
+  double _grab = 0;
   late final List<Interaction> _interactions = [
     FollowInteraction(_Hold(this), role: InteractionRole.observer),
     DragInteraction(
       axis: Axis.vertical,
       contendsWithControls: true,
       global: true,
+      onStart: _grabbed,
       onUpdate: _dragged,
       onEnd: _released,
       onCancel: (_) => _settle(),
@@ -326,12 +427,18 @@ class _ToastViewState() extends State<_ToastView> {
     CommandInteraction(onDismiss: (_) => widget.entry.dismiss()),
   ];
   VoidCallback? _cancelTimer;
+
+  // Whether the toast's time is over and it stays for a screen reader, which
+  // may be on its action.
+  bool _overstays = false;
   bool _hovered = false;
   bool _pressed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final navigates = MediaQuery.accessibleNavigationOf(context);
+    if (_overstays && !navigates) _arm(over: true);
     if (_clock != null) return;
     final clock = _clock = MotionClockScope.of(context);
     _drag = MotionValue<double>(0, clock: clock);
@@ -344,10 +451,13 @@ class _ToastViewState() extends State<_ToastView> {
     super.dispose();
   }
 
-  void _arm() {
+  // Counts the toast's time from now, all of it or, where it is [over], none:
+  // it goes with the next frame.
+  void _arm({bool over = false}) {
     _cancelTimer?.call();
     _cancelTimer = null;
-    final duration = widget.entry._duration;
+    _overstays = false;
+    final duration = over ? Duration.zero : widget.entry._duration;
     final clock = _clock;
     if (duration == null || clock == null || _hovered || _pressed) return;
     final seconds = duration.inMicroseconds / Duration.microsecondsPerSecond;
@@ -356,6 +466,7 @@ class _ToastViewState() extends State<_ToastView> {
       if (!mounted) return;
       final entry = widget.entry;
       if (entry.hasAction && MediaQuery.accessibleNavigationOf(context)) {
+        _overstays = true;
         return;
       }
       entry.dismiss();
@@ -373,11 +484,20 @@ class _ToastViewState() extends State<_ToastView> {
     }
   }
 
+  // A finger takes the toast where it stands, on its way back included.
+  void _grabbed(DragInteractionDetails details) {
+    _grab = ToastMotion.drag.invert(_drag.value);
+    _dragged(details);
+  }
+
+  double _travelOf(DragInteractionDetails details) =>
+      _grab + details.translation.dy;
+
   void _dragged(DragInteractionDetails details) =>
-      _drag.target = ToastMotion.drag.apply(details.translation.dy);
+      _drag.target = ToastMotion.drag.apply(_travelOf(details));
 
   void _released(DragInteractionDetails details) {
-    if (ToastMotion.dismisses(details.translation.dy, details.velocity.dy)) {
+    if (ToastMotion.dismisses(_travelOf(details), details.velocity.dy)) {
       widget.entry.dismiss();
       return;
     }
@@ -400,9 +520,7 @@ class _ToastViewState() extends State<_ToastView> {
             interactions: _interactions,
             child: _ToastScope(
               entry: entry,
-              child: Builder(
-                builder: (context) => entry._builder(context, entry),
-              ),
+              child: entry._toast,
             ),
           ),
         ),
@@ -432,9 +550,6 @@ class const _ToastScope({
   required final GlassToastEntry entry,
   required super.child,
 }) extends InheritedWidget {
-  static GlassToastEntry? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ToastScope>()?.entry;
-
   @override
   bool updateShouldNotify(_ToastScope oldWidget) => entry != oldWidget.entry;
 }
@@ -456,7 +571,7 @@ class const _ToastScope({
 final class const GlassToastMetrics({
   /// The radius of the body's corners, 22 by default: half the least height
   /// of a toast, so a toast of one line is a capsule.
-  final double radius = 22,
+  final double cornerRadius = 22,
 
   /// The size of the icon at the default text size, 20 by default; it
   /// grows with the text size setting as the title does.
@@ -499,7 +614,7 @@ final class const GlassToastMetrics({
 
   /// These metrics with the given fields replaced.
   GlassToastMetrics copyWith({
-    double? radius,
+    double? cornerRadius,
     double? iconSize,
     double? iconGap,
     double? actionGap,
@@ -512,7 +627,7 @@ final class const GlassToastMetrics({
     double? gap,
     double? maxWidth,
   }) => GlassToastMetrics(
-    radius: radius ?? this.radius,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
     iconSize: iconSize ?? this.iconSize,
     iconGap: iconGap ?? this.iconGap,
     actionGap: actionGap ?? this.actionGap,
@@ -536,7 +651,7 @@ final class const GlassToastMetrics({
     if (identical(a, b)) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
     return GlassToastMetrics(
-      radius: lerpDouble(a.radius, b.radius, t)!,
+      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
       iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
       iconGap: lerpDouble(a.iconGap, b.iconGap, t)!,
       actionGap: lerpDouble(a.actionGap, b.actionGap, t)!,
@@ -558,7 +673,7 @@ final class const GlassToastMetrics({
   @override
   bool operator ==(Object other) =>
       other is GlassToastMetrics &&
-      other.radius == radius &&
+      other.cornerRadius == cornerRadius &&
       other.iconSize == iconSize &&
       other.iconGap == iconGap &&
       other.actionGap == actionGap &&
@@ -573,7 +688,7 @@ final class const GlassToastMetrics({
 
   @override
   int get hashCode => Object.hash(
-    radius,
+    cornerRadius,
     iconSize,
     iconGap,
     actionGap,
@@ -591,7 +706,7 @@ final class const GlassToastMetrics({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(DoubleProperty('radius', radius))
+      ..add(DoubleProperty('cornerRadius', cornerRadius))
       ..add(DoubleProperty('iconSize', iconSize))
       ..add(DoubleProperty('iconGap', iconGap))
       ..add(DoubleProperty('actionGap', actionGap))
@@ -611,16 +726,20 @@ final class const GlassToastMetrics({
 ///
 /// The theme's style also places the toaster's stack: its [metrics] give
 /// the stack's margin, the gap between toasts and the widest a toast grows
-/// ([GlassToaster]).
+/// ([GlassToaster]), and its [motion] how they come and go.
 ///
 /// See also:
 ///
 ///  * [GlassToast], the toast it styles.
 ///  * [GlassToastMetrics], its geometry.
 @immutable
-class const GlassToastStyle({
+final class const GlassToastStyle({
   /// The tint of the toast's glass, or null for untinted glass, the
   /// default.
+  ///
+  /// Glass of a toast's height blurs little, as every small body on iOS does:
+  /// text it comes over, such as the title of a bar, shows through behind its
+  /// own. A tint of the page's color covers it.
   final Color? backgroundColor,
 
   /// The icon and the title; the label of [GlassTheme.colorsOf] by default.
@@ -645,6 +764,15 @@ class const GlassToastStyle({
   /// toaster's stack; null leaves it to the theme, then the defaults of
   /// [GlassToastMetrics].
   final GlassToastMetrics? metrics,
+
+  /// How toasts come and go, and make room for each other, in place of dropping
+  /// in from half their height above; null for that.
+  ///
+  /// Like the stack's margin it is the theme's to set, above the toaster: a
+  /// toast's own style does not change it. A toast runs straight between its
+  /// place and the pose its [GlassPresentationMotionStyle.transition] gives
+  /// content that has not come in yet.
+  final GlassPresentationMotionStyle? motion,
 }) extends GlassStyle<GlassToastStyle> with _$GlassToastStyle {
   /// Creates a style.
   this;
@@ -654,11 +782,13 @@ class const GlassToastStyle({
 /// and an [action] at its end, on a body of glass.
 ///
 /// The body is a capsule while the toast holds one line and rounds its
-/// corners by its metrics' radius ([GlassToastMetrics.radius]) as its text
-/// wraps. The title is subheadline semibold and the subtitle footnote in
-/// the secondary label; the icon takes the label color, and an icon of its
+/// corners by its metrics' radius ([GlassToastMetrics.cornerRadius]) as its
+/// text wraps. An action that would leave the text less than half the room
+/// stands under it. The title is subheadline semibold and the subtitle footnote
+/// in the secondary label; the icon takes the label color, and an icon of its
 /// own color, such as a red mark for a failure, keeps it. Give [action] a
-/// `GlassButton.plain`: a glass button on glass reads as a second toast.
+/// [GlassToastAction], or a `GlassButton.plain` of its own look: a glass
+/// button on glass reads as a second toast.
 /// [style] changes the colors, the text and the geometry.
 ///
 /// A toast with an [action] stays while a screen reader navigates: the
@@ -679,7 +809,8 @@ class const GlassToast({
   /// What the toast adds under its title, or null for nothing.
   final Widget? subtitle,
 
-  /// The toast's action, such as an undo, or null for none.
+  /// The toast's action, such as an undo, usually a [GlassToastAction], or
+  /// null for none.
   final Widget? action,
 
   /// The look, over the theme's and the toast's defaults.
@@ -708,11 +839,32 @@ class const GlassToast({
     final subtitle = this.subtitle;
     final action = this.action;
     final edge = action == null ? metrics.verticalInset : metrics.actionInset;
+    final text = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GlassDefaultTextStyle(
+          role: GlassTextRole.subheadline,
+          style: TextStyle(
+            color: look.foregroundColor,
+          ).merge(look.titleTextStyle),
+          child: title,
+        ),
+        if (subtitle != null)
+          GlassDefaultTextStyle(
+            role: GlassTextRole.footnote,
+            style: TextStyle(
+              color: look.subtitleColor,
+            ).merge(look.subtitleTextStyle),
+            child: subtitle,
+          ),
+      ],
+    );
     return GlassSurface(
-      shape: LiquidRoundedSuperellipse(radius: metrics.radius),
+      shape: LiquidRoundedSuperellipse(radius: metrics.cornerRadius),
       glass: Glass.regular(tint: look.backgroundColor),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: 2 * metrics.radius),
+        constraints: BoxConstraints(minHeight: 2 * metrics.cornerRadius),
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
             icon == null ? metrics.leadingInset : metrics.leadingInsetWithIcon,
@@ -736,32 +888,21 @@ class const GlassToast({
               children: [
                 if (icon != null) ...[icon, SizedBox(width: metrics.iconGap)],
                 Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GlassDefaultTextStyle(
-                        role: GlassTextRole.subheadline,
-                        style: TextStyle(
-                          color: look.foregroundColor,
-                        ).merge(look.titleTextStyle),
-                        child: title,
-                      ),
-                      if (subtitle != null)
-                        GlassDefaultTextStyle(
-                          role: GlassTextRole.footnote,
-                          style: TextStyle(
-                            color: look.subtitleColor,
-                          ).merge(look.subtitleTextStyle),
-                          child: subtitle,
-                        ),
-                    ],
+                  // The action comes and goes beside the text.
+                  child: KeptChild(
+                    around: (text) => action == null
+                        ? text
+                        : _TextAndAction(
+                            gap: metrics.actionGap,
+                            textDirection: Directionality.of(context),
+                            children: [
+                              text,
+                              GlassToastAction(child: action),
+                            ],
+                          ),
+                    child: text,
                   ),
                 ),
-                if (action != null) ...[
-                  SizedBox(width: metrics.actionGap),
-                  GlassToastAction(child: action),
-                ],
               ],
             ),
           ),
@@ -769,30 +910,192 @@ class const GlassToast({
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassToastStyle>('style', style, defaultValue: null),
+    );
+  }
 }
 
-/// Marks [child] as an action of the toast it stands in, such as an undo:
-/// a toast with an action stays while a screen reader navigates
-/// (`MediaQuery.accessibleNavigationOf`), so the reader's user can reach
-/// it, as a `SnackBar` with an action does.
+/// A toast's text and its action: beside each other, [gap] apart and centred
+/// on each other, while the text has its own width there or half the room;
+/// else the action under the text, at its end, in the width there is.
+class const _TextAndAction({
+  required final double gap,
+  required final TextDirection textDirection,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
+  this : assert(children.length == 2, 'A text and an action.');
+
+  @override
+  _RenderTextAndAction createRenderObject(BuildContext context) =>
+      _RenderTextAndAction(gap, textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTextAndAction renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..textDirection = textDirection;
+  }
+}
+
+class _TextAndActionParentData() extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
+    extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _TextAndActionParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _TextAndActionParentData> {
+  double get gap => _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  TextDirection get textDirection => _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _text => firstChild!;
+  RenderBox get _action => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TextAndActionParentData) {
+      child.parentData = _TextAndActionParentData();
+    }
+  }
+
+  // By the sizes the two take, not by their intrinsic ones, which a
+  // LayoutBuilder in the toast has not.
+  (Size, {bool beside}) _layOut(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
+    final room = constraints.loosen();
+    final action = layoutChild(_action, room);
+    final left = constraints.maxWidth - _gap - action.width;
+    if (left < constraints.maxWidth / 2) {
+      final text = layoutChild(_text, room);
+      if (text.width > left) {
+        return (
+          Size(math.max(text.width, action.width), text.height + action.height),
+          beside: false,
+        );
+      }
+    }
+    final text = layoutChild(_text, room.copyWith(maxWidth: left));
+    return (
+      Size(
+        text.width + _gap + action.width,
+        math.max(text.height, action.height),
+      ),
+      beside: true,
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _text.getMinIntrinsicWidth(height),
+    _action.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _text.getMaxIntrinsicWidth(height) +
+      _gap +
+      _action.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      getDryLayout(BoxConstraints(maxWidth: width)).height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
+    _layOut(constraints, ChildLayoutHelper.dryLayoutChild).$1,
+  );
+
+  @override
+  void performLayout() {
+    final (own, :beside) = _layOut(constraints, ChildLayoutHelper.layoutChild);
+    size = constraints.constrain(own);
+    final text = _text.size;
+    final action = _action.size;
+    final rtl = _textDirection == TextDirection.rtl;
+    void place(RenderBox child, double start, double top) =>
+        (child.parentData! as _TextAndActionParentData).offset = Offset(
+          rtl ? size.width - start - child.size.width : start,
+          top,
+        );
+    place(_text, 0, beside ? (size.height - text.height) / 2 : 0);
+    place(
+      _action,
+      size.width - action.width,
+      beside ? (size.height - action.height) / 2 : text.height,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+}
+
+/// The action of the toast it stands in, such as an undo.
 ///
-/// [GlassToast] marks its `action` with one; a toast body of the app's own
-/// marks its action the same way. The toast holds while any of its marks
-/// stands, and lets go when the last one leaves. Outside a toast it does
-/// nothing.
+/// Flutter: `SnackBarAction`. With an [onPressed] it is a plain button labeled
+/// [child], which dismisses the toast and then calls [onPressed]:
 ///
 /// ```dart
-/// showGlassToast(
-///   context: context,
-///   builder: (context, toast) => MyNotice(
-///     undo: GlassToastAction(
+/// GlassToast(
+///   title: const Text('Moved to Archive'),
+///   action: GlassToastAction(
+///     onPressed: unarchive,
+///     child: const Text('Undo'),
+///   ),
+/// )
+/// ```
+///
+/// A toast with an action stays while a screen reader navigates
+/// (`MediaQuery.accessibleNavigationOf`), so the reader's user can reach
+/// it, as a `SnackBar` with an action does. Without an [onPressed] it marks
+/// [child] as one and nothing more, for a control of the app's own that
+/// dismisses the toast itself. [GlassToast] marks its `action`; a toast body
+/// of the app's own marks its action the same way. The toast holds while any of
+/// its marks stands, and lets go when the last one leaves. Outside a toast it
+/// marks nothing.
+///
+/// ```dart
+/// class MyNotice extends StatelessWidget {
+///   const MyNotice({super.key});
+///
+///   @override
+///   Widget build(BuildContext context) => GlassSurface(
+///     child: GlassToastAction(
 ///       child: GlassButton.plain(
-///         onPressed: toast.dismiss,
-///         child: const Text('Undo'),
+///         onPressed: () => GlassToastEntry.of(context).dismiss(),
+///         child: const Text('Close'),
 ///       ),
 ///     ),
-///   ),
-/// );
+///   );
+/// }
 /// ```
 ///
 /// See also:
@@ -800,15 +1103,30 @@ class const GlassToast({
 ///  * [GlassToastEntry.hasAction], which tells whether a toast has one.
 ///  * [GlassToaster], which holds the toast.
 class const GlassToastAction({
-  /// The action, usually a `GlassButton.plain`.
+  /// The button's label, or the whole action without an [onPressed].
+  ///
+  /// The label takes the theme's tint, and the label color under Increase
+  /// Contrast.
   required final Widget child,
+
+  /// Called once the button was pressed and the toast is dismissed; null for
+  /// a [child] that acts itself.
+  final VoidCallback? onPressed,
   super.key,
 }) extends StatefulWidget {
-  /// Marks [child] as the action of the toast it stands in.
+  /// Makes [child] the action of the toast it stands in.
   this;
 
   @override
   State<GlassToastAction> createState() => _GlassToastActionState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed),
+    );
+  }
 }
 
 class _GlassToastActionState() extends State<GlassToastAction> {
@@ -817,7 +1135,7 @@ class _GlassToastActionState() extends State<GlassToastAction> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final entry = _ToastScope.maybeOf(context);
+    final entry = GlassToastEntry.maybeOf(context);
     if (identical(entry, _entry)) return;
     _entry?._actions -= 1;
     entry?._actions += 1;
@@ -831,6 +1149,31 @@ class _GlassToastActionState() extends State<GlassToastAction> {
     super.dispose();
   }
 
+  void _press() {
+    final entry = _entry;
+    // A toast on its way out has been answered.
+    if (entry != null && !entry.isShown) return;
+    entry?.dismiss();
+    tellApp(() => widget.onPressed?.call());
+  }
+
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    if (widget.onPressed == null) return widget.child;
+    // NEAR, ours: a toast's glass lets through what lies under it, and a tint
+    // over that keeps too little contrast for who asked for more. A look the
+    // theme gives its buttons stays.
+    final plain =
+        !GlassTraitsInternal.appearanceAt(context).highContrast ||
+        GlassTheme.styleOf<GlassButtonStyle>(context)?.foregroundColor != null;
+    return GlassButton.plain(
+      onPressed: _press,
+      style: plain
+          ? null
+          : GlassButton.styleFrom(
+              foregroundColor: GlassTheme.colorsOf(context).label,
+            ),
+      child: widget.child,
+    );
+  }
 }

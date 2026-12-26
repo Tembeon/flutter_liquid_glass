@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -84,7 +87,7 @@ final class MotionScroll({
   );
   ScrollPosition? _position;
   double? _glideTarget;
-  ({double pixels, double t})? _glideStart;
+  ({double pixels, double frame})? _glideStart;
   // The sign of the glide's way: null until a step shows it, 0 once the
   // glide has been past an end, where a spring turns it back.
   double? _glideWay;
@@ -103,7 +106,10 @@ final class MotionScroll({
 
   /// The position of the scroll view the latest notification came from: to
   /// scroll it to its start when the status bar is tapped, say.
-  ScrollPosition? get position => _position;
+  ScrollPosition? get position {
+    final _ = now;
+    return _position;
+  }
 
   /// Where the content comes to rest while it glides on after a finger let
   /// go of it, or null in any other phase.
@@ -113,7 +119,10 @@ final class MotionScroll({
   /// position's physics run on from the glide's second frame at the speed of
   /// its first, timed by the frames: known a frame into the glide, and off
   /// by the friction of one frame.
-  double? get glideTarget => _glideTarget;
+  double? get glideTarget {
+    final _ = now;
+    return _glideTarget;
+  }
 
   /// Follows [notification] if it is a scroll or scroll metrics
   /// notification [predicate] accepts; lets every notification bubble on.
@@ -130,11 +139,16 @@ final class MotionScroll({
       _position = Scrollable.maybeOf(context)?.position ?? _position;
     }
     final t = clock.now;
-    final frame = clock.stamp(
-      SchedulerBinding.instance.currentSystemFrameTimeStamp,
-    );
     if (notification is! ScrollMetricsNotification) {
-      _follow(scroll, metrics, t, frame);
+      // Not a time of [clock], which reads the stamp of a touch: on iOS frames
+      // are stamped by a clock that runs on while the device sleeps.
+      _follow(
+        scroll,
+        metrics,
+        t,
+        SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds /
+            1e6,
+      );
     }
     if (!_same(metrics, this.metrics)) _metrics.write(t, metrics);
     return false;
@@ -163,7 +177,7 @@ final class MotionScroll({
       _glideTarget = metrics.pixels;
     } else if (next == MotionScrollPhase.decelerating) {
       if (_glideStart == null) {
-        _glideStart = (pixels: metrics.pixels, t: frame);
+        _glideStart = (pixels: metrics.pixels, frame: frame);
       } else {
         _glideTarget ??= _glideFrom(metrics, frame);
       }
@@ -244,11 +258,12 @@ final class MotionScroll({
   // A glide's simulation runs out well within this many seconds.
   static const double _glideHorizon = 10;
 
-  double? _glideFrom(ScrollMetrics metrics, double t) {
+  double? _glideFrom(ScrollMetrics metrics, double frame) {
     final start = _glideStart!;
     final position = _position;
-    if (position == null || t <= start.t) return null;
-    final velocity = (metrics.pixels - start.pixels) / (t - start.t);
+    if (position == null || frame <= start.frame) return null;
+    final seconds = (frame - start.frame) / timeDilation;
+    final velocity = (metrics.pixels - start.pixels) / seconds;
     final glide = position.physics.createBallisticSimulation(metrics, velocity);
     return glide?.x(_glideHorizon) ?? metrics.pixels;
   }
@@ -298,8 +313,9 @@ final class MotionScroll({
 /// in the frame it scrolls, as a `Matched` flight does.
 ///
 /// Counts the scroll views built on [RenderViewportBase], such as
-/// [ListView], [GridView], [PageView] and [CustomScrollView], and takes no
-/// rotation or scale between them into account.
+/// [ListView], [GridView], [PageView] and [CustomScrollView], and those of one
+/// box, as a [SingleChildScrollView], and takes no rotation or scale between
+/// them into account.
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
   var scrolled = Offset.zero;
   for (
@@ -307,15 +323,78 @@ Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor}) {
     above != null && !identical(above, ancestor);
     above = above.parent
   ) {
-    if (above is! RenderViewportBase) continue;
+    if (above is! RenderViewportBase) {
+      if (above is RenderAbstractViewport) scrolled += _boxScrolled(above);
+      continue;
+    }
     final offset = above.offset;
     final pixels = offset.hasPixels ? offset.pixels : 0.0;
-    scrolled += switch (above.axisDirection) {
-      AxisDirection.down => Offset(0, pixels),
-      AxisDirection.up => Offset(0, -pixels),
-      AxisDirection.right => Offset(pixels, 0),
-      AxisDirection.left => Offset(-pixels, 0),
-    };
+    scrolled += offsetAlong(above.axisDirection, pixels);
   }
   return scrolled;
+}
+
+/// The offset nearest to [from], where [position] is when null, that shows
+/// [box] clear of the bars over its scroll view, which cover [covered] of it.
+///
+/// A box taller than the room between the bars fills that room. Flutter:
+/// `ScrollPosition.ensureVisible`, which knows of no bars.
+double revealOffsetOf(
+  ScrollPosition position,
+  RenderObject box, {
+  EdgeInsets covered = EdgeInsets.zero,
+  double? from,
+}) {
+  final near = from ?? position.pixels;
+  final viewport = RenderAbstractViewport.maybeOf(box);
+  if (viewport == null) return near;
+  final (before, after) = switch (position.axisDirection) {
+    AxisDirection.down => (covered.top, covered.bottom),
+    AxisDirection.up => (covered.bottom, covered.top),
+    AxisDirection.right => (covered.left, covered.right),
+    AxisDirection.left => (covered.right, covered.left),
+  };
+  // Where the box touches the bar after it, and the one before it: between the
+  // two offsets it is clear of both.
+  final first = viewport.getOffsetToReveal(box, 1).offset + after;
+  final last = viewport.getOffsetToReveal(box, 0).offset - before;
+  return clampDouble(
+    clampDouble(near, math.min(first, last), math.max(first, last)),
+    position.minScrollExtent,
+    position.maxScrollExtent,
+  );
+}
+
+/// A way of [by] toward [direction].
+@internal
+Offset offsetAlong(AxisDirection direction, double by) => switch (direction) {
+  AxisDirection.down => Offset(0, by),
+  AxisDirection.up => Offset(0, -by),
+  AxisDirection.right => Offset(by, 0),
+  AxisDirection.left => Offset(-by, 0),
+};
+
+// How far a scroll view of one box has scrolled it from its start. Its viewport
+// is private to Flutter: it tells which way it scrolls by how far it would for
+// one point in the box and the next, and how far it has by where it paints it.
+Offset _boxScrolled(RenderAbstractViewport viewport) {
+  if (viewport is! RenderBox ||
+      viewport is! RenderObjectWithChildMixin<RenderBox>) {
+    return Offset.zero;
+  }
+  final view = viewport as RenderBox;
+  final box = (viewport as RenderObjectWithChildMixin<RenderBox>).child;
+  if (box == null || !box.hasSize || !view.hasSize) return Offset.zero;
+  final transform = Matrix4.identity();
+  viewport.applyPaintTransform(box, transform);
+  final at = MatrixUtils.getAsTranslation(transform);
+  if (at == null) return Offset.zero;
+  double shows(double x, double y) => viewport
+      .getOffsetToReveal(box, 0, rect: Rect.fromLTWH(x, y, 0, 0))
+      .offset;
+  final origin = shows(0, 0);
+  // From the far end of the box in a view that starts there.
+  final (across, down) = (shows(1, 0) < origin, shows(0, 1) < origin);
+  final left = (view.size - box.size as Offset) - at;
+  return Offset(across ? left.dx : -at.dx, down ? left.dy : -at.dy);
 }

@@ -53,20 +53,6 @@ class _RenderTabBarNode(var Listenable _frames, var bool Function() hasTabs)
   }
 }
 
-/// [selection] heard in the frame it moves: the items move in the resolve
-/// phase, after the layout that places them, where only a render listener
-/// hears them.
-final class const _HeardInResolve(final MotionSelection<Object?> selection)
-    implements Listenable {
-  @override
-  void addListener(VoidCallback listener) =>
-      selection.addRenderListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      selection.removeRenderListener(listener);
-}
-
 /// The selector's box: its semantics node, which carries its label and the
 /// message of a tooltip around it, and where it takes touches,
 /// inside [frame]'s body (a tab bar's box may be wider than the bar, when
@@ -141,10 +127,9 @@ class _RenderSelectorBox({
     super.describeSemanticsConfiguration(config);
     config.isSemanticBoundary = true;
     config.explicitChildNodes = true;
-    if (_label case final label?) {
-      config.label = label;
-      config.textDirection = _direction;
-    }
+    // Named or not: its items are read in this direction.
+    config.textDirection = _direction;
+    if (_label case final label?) config.label = label;
     if (_tooltip case final tooltip?) config.tooltip = tooltip;
   }
 }

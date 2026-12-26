@@ -5,11 +5,21 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
+    show AlertMotionInternal, AlertTuning;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
     show GlassTextFieldBorderStyle;
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/popover.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -27,12 +37,6 @@ export 'package:apple_liquid_glass/raw.dart' show GlassAnchor;
 part 'package:apple_liquid_glass/src/widgets/presentations/alert.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/alert_look.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/alert_view.dart';
-
-enum _Role() {
-  normal,
-  cancel,
-  destructive,
-}
 
 /// The form of an alert's body: how its actions stand, and whether it draws
 /// a platter of its own.
@@ -72,7 +76,10 @@ typedef GlassAlertBuilder = Widget Function(
 final class const GlassAlertDetails({
   /// The actions as the app gave them, in its order; [GlassAlertActions]
   /// orders and stands them as [form] says.
-  required final List<GlassAlertAction> actions,
+  ///
+  /// The details of every alert are of one type, so an action's
+  /// [GlassAlertAction.value] is an [Object] here.
+  required final List<GlassAlertAction<Object>> actions,
 
   /// The form the presentation shows: [GlassAlertForm.popover] at an anchor.
   required final GlassAlertForm form,
@@ -82,9 +89,9 @@ final class const GlassAlertDetails({
   /// under the body by it.
   required final MotionSelection<double> opacity,
 
-  /// Chooses an action: the presentation closes and completes with it, then
-  /// runs its `onPressed`. A disabled action is not chosen.
-  required final ValueChanged<GlassAlertAction> onChosen,
+  /// Chooses one of [actions]: the presentation closes and completes with its
+  /// value, then runs its `onPressed`. A disabled action is not chosen.
+  required final ValueChanged<GlassAlertAction<Object>> onChosen,
 
   /// The title, or null for none.
   final Widget? title,
@@ -109,23 +116,48 @@ final class const GlassAlertDetails({
 ///
 ///  * [showGlassAlert] and [showGlassActionSheet], which wear it.
 @immutable
-class const GlassAlertStyle({
+final class const GlassAlertStyle({
+  /// The tint of the platter's glass, or of the popover's for an action
+  /// sheet that shows as one; null for untinted glass, the default.
+  ///
+  /// UIKit gives an app no say over it.
+  final Color? backgroundColor,
+
+  /// What the alert or the action sheet dims the page with at its full
+  /// strength, alpha included; the theme's [GlassColorScheme.dimming] by
+  /// default, else black at [GlassColors.dimmingOpacityOf], 0.2 in light mode
+  /// and 0.48 in dark.
+  ///
+  /// An action sheet that shows as a popover dims nothing.
+  final Color? dimmingColor,
+
+  /// How the alert or the action sheet comes and goes in place of the measured
+  /// fade and the shrink from 1.2 of its size; null for that.
+  ///
+  /// An action sheet that shows as a popover moves by it as
+  /// `GlassPopoverStyle.motion` says.
+  final GlassPresentationMotionStyle? motion,
+
   /// The title, over the theme's headline style, 17 points in label,
   /// semibold above a message and regular alone.
   final TextStyle? titleTextStyle,
 
   /// The message, over the theme's subheadline style, 15 points in
-  /// secondaryLabel, under a title, or its body style, 17 points in label,
-  /// without one.
+  /// secondaryLabel, or in label under Increase Contrast, under a title, or its
+  /// body style, 17 points in label, without one.
   final TextStyle? messageTextStyle,
 
   /// The action labels, over the theme's body style, 17 points, in medium.
+  ///
+  /// Its color does nothing: [actionColor], [destructiveActionColor]
+  /// and [defaultActionColor] color the labels.
   final TextStyle? actionTextStyle,
 
   /// The label of an action; label by default.
   final Color? actionColor,
 
-  /// The label of a destructive action; systemRed by default.
+  /// The label of a destructive action; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? destructiveActionColor,
 
   /// The label of the default action; by default the color that reads on
@@ -152,17 +184,23 @@ class const GlassAlertStyle({
   /// `GlassPresentationBoundary`, dim what lies under it, and place and
   /// scale what it gives as they do their own body, or put it in the
   /// popover; the body fades itself by [GlassAlertDetails.opacity], as
-  /// [GlassAlert] does, and completes the presentation with the action it
-  /// passes to [GlassAlertDetails.onChosen]. The default body's parts,
-  /// [GlassAlertActions] and [GlassAlertFields], build into an app's own.
-  /// The other fields are the default body's.
+  /// [GlassAlert] does, and completes the presentation with the value of the
+  /// action it passes to [GlassAlertDetails.onChosen]. The default body's
+  /// parts, [GlassAlertActions] and [GlassAlertFields], build into an app's
+  /// own. The other fields are the default body's.
   final GlassAlertBuilder? builder,
 }) extends GlassStyle<GlassAlertStyle> with _$GlassAlertStyle {
   /// Creates a style.
   this;
 }
 
-/// One button of an alert or an action sheet.
+/// One button of an alert or an action sheet, and the [value] it answers
+/// with.
+///
+/// The answer of [showGlassAlert] and [showGlassActionSheet] is the [value]
+/// of the action chosen, so all the actions of one alert have one type [T]. A
+/// [GlassAlertCancel] and a [GlassAlertCommand] have no value and go beside
+/// actions of any type.
 ///
 /// UIKit: `UIAlertAction`. SwiftUI: a `Button` in `alert` or
 /// `confirmationDialog`. Flutter: `CupertinoDialogAction`.
@@ -170,10 +208,13 @@ class const GlassAlertStyle({
 /// See also:
 ///
 ///  * [showGlassAlert] and [showGlassActionSheet], which take them.
+///  * [GlassAlertCancel], the way out.
+///  * [GlassAlertCommand], a button that only acts.
 @immutable
-class GlassAlertAction {
-  /// Creates an action showing [child].
+final class GlassAlertAction<T extends Object> {
+  /// Creates an action showing [child] that answers with [value].
   const GlassAlertAction({
+    required T this.value,
     required this.child,
     this.onPressed,
     this.isDefaultAction = false,
@@ -183,29 +224,14 @@ class GlassAlertAction {
     this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
-         'enabledListenable decides; leave enabled true.',
+         'An alert action with an enabledListenable is on and off as it '
+         'says: leave enabled out.',
        ),
-       _role = _Role.normal;
-
-  /// Creates the action that cancels: it goes first in a row of two buttons
-  /// and last in a column, and Escape, Back and a screen reader's dismiss
-  /// choose it.
-  const GlassAlertAction.cancel({
-    required this.child,
-    this.onPressed,
-    this.isDefaultAction = false,
-    this.enabled = true,
-    this.enabledListenable,
-    this.statesController,
-    this.focusNode,
-  }) : assert(
-         enabledListenable == null || enabled,
-         'enabledListenable decides; leave enabled true.',
-       ),
-       _role = _Role.cancel;
+       isDestructive = false;
 
   /// Creates an action that destroys data: its label is red.
   const GlassAlertAction.destructive({
+    required T this.value,
     required this.child,
     this.onPressed,
     this.isDefaultAction = false,
@@ -215,9 +241,30 @@ class GlassAlertAction {
     this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
-         'enabledListenable decides; leave enabled true.',
+         'An alert action with an enabledListenable is on and off as it '
+         'says: leave enabled out.',
        ),
-       _role = _Role.destructive;
+       isDestructive = true;
+
+  const GlassAlertAction._valueless({
+    required this.child,
+    this.onPressed,
+    this.isDefaultAction = false,
+    this.enabled = true,
+    this.enabledListenable,
+    this.statesController,
+    this.focusNode,
+    this.isDestructive = false,
+  }) : assert(
+         enabledListenable == null || enabled,
+         'An alert action with an enabledListenable is on and off as it '
+         'says: leave enabled out.',
+       ),
+       value = null;
+
+  /// What the alert answers with when the user chooses this action; null for a
+  /// [GlassAlertCancel] and a [GlassAlertCommand], which have no value.
+  final T? value;
 
   /// The button's label.
   ///
@@ -231,6 +278,9 @@ class GlassAlertAction {
 
   /// Called once the alert has gone after the user chose this action, as
   /// UIKit calls an action's handler after the dismissal.
+  ///
+  /// The alert has answered with [value] by then: it answers as it starts to
+  /// close.
   final VoidCallback? onPressed;
 
   /// Whether this is the preferred action: its button is filled with the
@@ -269,13 +319,70 @@ class GlassAlertAction {
   /// Whether the button takes taps now.
   bool get isEnabled => enabledListenable?.value ?? enabled;
 
-  final _Role _role;
-
-  /// Whether this action cancels.
-  bool get isCancel => _role == _Role.cancel;
+  /// Whether this action cancels: it is a [GlassAlertCancel].
+  bool get isCancel => this is GlassAlertCancel;
 
   /// Whether this action destroys data.
-  bool get isDestructive => _role == _Role.destructive;
+  final bool isDestructive;
+}
+
+/// The way out of an alert or an action sheet, which answers null.
+///
+/// It goes first in a row of two buttons and last in a column, and Escape,
+/// Back and a screen reader's dismiss choose it. It is also the one button of
+/// an alert that only tells something, its OK.
+///
+/// UIKit: a `UIAlertAction` with the cancel style. SwiftUI: a `Button` with
+/// the cancel role. Flutter: none.
+///
+/// See also:
+///
+///  * [GlassAlertAction], an action with a value.
+final class const GlassAlertCancel({
+  required super.child,
+  super.onPressed,
+  super.isDefaultAction,
+  super.enabled,
+  super.enabledListenable,
+  super.statesController,
+  super.focusNode,
+}) extends GlassAlertAction<Never> {
+  /// Creates the action that cancels.
+  this : super._valueless();
+}
+
+/// A button of an alert or an action sheet that only acts: its [onPressed] runs
+/// once the alert has gone, and the alert answers null, as it does when it is
+/// cancelled.
+///
+/// See also:
+///
+///  * [GlassAlertAction], an action with a value, for code that waits for the
+///    answer.
+///  * [GlassAlertCancel], the way out.
+final class GlassAlertCommand extends GlassAlertAction<Never> {
+  /// Creates an action that runs [onPressed].
+  const GlassAlertCommand({
+    required VoidCallback super.onPressed,
+    required super.child,
+    super.isDefaultAction,
+    super.enabled,
+    super.enabledListenable,
+    super.statesController,
+    super.focusNode,
+  }) : super._valueless();
+
+  /// Creates an action that runs [onPressed] and destroys data: its label is
+  /// red.
+  const GlassAlertCommand.destructive({
+    required VoidCallback super.onPressed,
+    required super.child,
+    super.isDefaultAction,
+    super.enabled,
+    super.enabledListenable,
+    super.statesController,
+    super.focusNode,
+  }) : super._valueless(isDestructive: true);
 }
 
 /// A text field of an alert: one row of the group of fields under the
@@ -289,7 +396,7 @@ class GlassAlertAction {
 ///  * [showGlassAlert], which shows the fields.
 ///  * `GlassTextField`, a text field outside an alert.
 @immutable
-class const GlassAlertTextField({
+final class const GlassAlertTextField({
   /// The text, or null for the field's own.
   final TextEditingController? controller,
 
@@ -339,18 +446,21 @@ class const GlassAlertTextField({
   this;
 }
 
-/// Shows an iOS 27 alert and completes with the action chosen.
+/// Shows an iOS 27 alert and completes with the value of the action chosen.
 ///
-/// Closed without a choice, it completes with the cancel action, or null
-/// where there is none.
+/// Cancelled or closed without a choice, it completes with null, as
+/// `showGlassSheet` and [showGlassPopover] do. `Navigator.pop` with a value
+/// answers with that value; where no action has one, name its type, as in
+/// `showGlassAlert<String>`.
 ///
 /// UIKit: `UIAlertController` with the alert style. SwiftUI: `alert`.
 /// Flutter: `showCupertinoDialog` with a `CupertinoAlertDialog`.
 ///
 /// Pass a [title], an optional [message] and the [actions]: a
-/// [GlassAlertAction] for each button, [GlassAlertAction.cancel] for the
-/// one that cancels and [GlassAlertAction.destructive] for one that
-/// destroys data. Each action's `onPressed` runs once the alert has gone.
+/// [GlassAlertAction] with its value for each answer,
+/// [GlassAlertAction.destructive] for one that destroys data,
+/// [GlassAlertCancel] for the one that cancels, and [GlassAlertCommand] for a
+/// button that only acts. An action's `onPressed` runs once the alert has gone.
 /// [textFields] stand under the message as one group, a
 /// [GlassAlertTextField] a row, and the first takes the focus when the
 /// alert opens; give each a controller to read what was typed.
@@ -360,19 +470,28 @@ class const GlassAlertTextField({
 /// alert covers the whole app, bars and tabs included.
 ///
 /// ```dart
-/// Future<void> confirmDelete(BuildContext context) async {
-///   await showGlassAlert(
+/// enum Draft { save, discard }
+///
+/// Future<void> close(BuildContext context) async {
+///   final answer = await showGlassAlert(
 ///     context: context,
-///     title: const Text('Delete the note?'),
-///     message: const Text('This cannot be undone.'),
-///     actions: [
-///       const GlassAlertAction.cancel(child: Text('Cancel')),
+///     title: const Text('Save the draft?'),
+///     actions: const [
+///       GlassAlertAction(value: Draft.save, child: Text('Save')),
 ///       GlassAlertAction.destructive(
-///         child: const Text('Delete'),
-///         onPressed: () => debugPrint('deleted'),
+///         value: Draft.discard,
+///         child: Text('Discard'),
 ///       ),
+///       GlassAlertCancel(child: Text('Cancel')),
 ///     ],
 ///   );
+///   switch (answer) {
+///     case Draft.save:
+///       debugPrint('saved');
+///     case Draft.discard:
+///       debugPrint('discarded');
+///     case null: // cancelled
+///   }
 /// }
 /// ```
 ///
@@ -405,9 +524,9 @@ class const GlassAlertTextField({
 /// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
-/// closest to [anchorPoint], in global coordinates, or on the part at the
-/// start of the reading direction without it, as `showCupertinoDialog`
-/// places a dialog.
+/// closest to [anchorPoint], in global coordinates, or without it on the
+/// left part, in either reading direction, as iOS places it, or on the lower
+/// one.
 ///
 /// While the alert is up, the tint of everything under it is grey: the
 /// grey of its luminance at 0.8 of its alpha, switched in as the alert is
@@ -423,36 +542,40 @@ class const GlassAlertTextField({
 ///
 /// See also:
 ///
+///  * [showGlassConfirmation], for a question with a yes and a no.
 ///  * [showGlassActionSheet], for a choice that comes from a control.
 ///  * [glassAlertRoute], the route it pushes.
 ///  * [GlassAlertAction], its buttons.
 ///  * `showCupertinoDialog`, Flutter's way to the same.
-Future<GlassAlertAction?> showGlassAlert({
+Future<T?> showGlassAlert<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertTextField> textFields = const [],
-  List<GlassAlertAction> actions = const [],
+  List<GlassAlertAction<T>> actions = const [],
   GlassAlertStyle? style,
   Offset? anchorPoint,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassAlertRoute(
-    context: context,
-    title: title,
-    message: message,
-    textFields: textFields,
-    actions: actions,
-    style: style,
-    anchorPoint: anchorPoint,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(debugCheckCanShow(context, 'showGlassAlert'), 'a place to show it');
+  return showPresentation(
+    context,
+    glassAlertRoute(
+      context: context,
+      title: title,
+      message: message,
+      textFields: textFields,
+      actions: actions,
+      style: style,
+      anchorPoint: anchorPoint,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassAlert] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, and the
@@ -460,17 +583,15 @@ Future<GlassAlertAction?> showGlassAlert({
 ///
 /// ```dart
 /// @pragma('vm:entry-point')
-/// static Route<GlassAlertAction> _confirm(
-///   BuildContext context,
-///   Object? arguments,
-/// ) => glassAlertRoute(
-///   context: context,
-///   title: const Text('Delete the note?'),
-///   actions: const [
-///     GlassAlertAction.cancel(child: Text('Cancel')),
-///     GlassAlertAction.destructive(child: Text('Delete')),
-///   ],
-/// );
+/// static Route<bool> _confirm(BuildContext context, Object? arguments) =>
+///     glassAlertRoute(
+///       context: context,
+///       title: const Text('Delete the note?'),
+///       actions: const [
+///         GlassAlertCancel(child: Text('Cancel')),
+///         GlassAlertAction.destructive(value: true, child: Text('Delete')),
+///       ],
+///     );
 ///
 /// void confirm() => Navigator.restorablePush(context, _confirm);
 /// ```
@@ -484,38 +605,127 @@ Future<GlassAlertAction?> showGlassAlert({
 ///
 ///  * [showGlassAlert], which pushes it.
 ///  * [glassActionSheetRoute], the route of an action sheet.
-PresentationRoute<GlassAlertAction> glassAlertRoute({
+PresentationRoute<T> glassAlertRoute<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertTextField> textFields = const [],
-  List<GlassAlertAction> actions = const [],
+  List<GlassAlertAction<T>> actions = const [],
   GlassAlertStyle? style,
   Offset? anchorPoint,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
-}) => PresentationRoute(
-  settings: routeSettings,
-  presentation: _alert(
-    title: title,
-    message: message,
-    textFields: textFields,
-    actions: actions,
-    style: style,
-    form: GlassAlertForm.alert,
-    strings: GlassLocalizations.of(context),
-    dimming: GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
+}) {
+  assert(
+    title != null ||
+        message != null ||
+        textFields.isNotEmpty ||
+        actions.isNotEmpty,
+    'An alert needs a title, a message, a text field or an action: with none '
+    'of them it is a dimmed page that nothing closes.',
+  );
+  return PresentationRoute(
+    settings: routeSettings,
+    presentation: _alert(
+      context,
+      title: title,
+      message: message,
+      textFields: textFields,
+      actions: actions,
+      style: style,
+      form: GlassAlertForm.alert,
+      strings: GlassLocalizations.of(context),
+      anchorPoint: anchorPoint,
+      onDismissed: onDismissed,
     ),
-    anchorPoint: anchorPoint,
-    onDismissed: onDismissed,
-  ),
-);
+  );
+}
 
-/// Shows an iOS 27 action sheet and completes with the action chosen.
+/// Asks before something is done, and completes with whether the user agreed.
 ///
-/// Closed without a choice, it completes with the cancel action, or null
-/// where there is none.
+/// SwiftUI: `confirmationDialog`. Flutter: `showDialog<bool>`.
+///
+/// ```dart
+/// final agreed = await showGlassConfirmation(
+///   context: context,
+///   title: const Text('Delete this trip?'),
+///   message: const Text('Its photos stay in your library.'),
+///   confirmLabel: const Text('Delete'),
+///   destructive: true,
+/// );
+/// if (agreed) deleteTrip();
+/// ```
+///
+/// It is a [showGlassAlert] with a cancel action and one other, and it is
+/// false for every way out but that one: the cancel button, Escape, Back, a
+/// `Navigator.pop` of the app's. With [destructive] the other is a
+/// [GlassAlertAction.destructive], for what cannot be undone, and without it
+/// the default action, which Return chooses. With an [anchor], the control
+/// that asks, it is a [showGlassActionSheet] that grows out of it, where a tap
+/// outside takes the place of the cancel button.
+///
+/// [confirmLabel] says what is done, and [cancelLabel] what the other button
+/// says, [GlassLocalizations.cancelButtonLabel] unless given.
+///
+/// It answers as the `confirm` of a `GlassSwipeAction` and of
+/// `GlassListAccessory.delete` do. A question with more answers, a text field
+/// or an action that starts out disabled is an alert's.
+///
+/// See also:
+///
+///  * [showGlassAlert], for any other question.
+Future<bool> showGlassConfirmation({
+  required BuildContext context,
+  required Widget title,
+  required Widget confirmLabel,
+  Widget? cancelLabel,
+  Widget? message,
+  bool destructive = false,
+  GlassAnchor? anchor,
+  GlassAlertStyle? style,
+}) async {
+  assert(
+    debugCheckCanShow(context, 'showGlassConfirmation'),
+    'a place to show it',
+  );
+  final actions = [
+    GlassAlertCancel(
+      child:
+          cancelLabel ?? Text(GlassLocalizations.of(context).cancelButtonLabel),
+    ),
+    if (destructive)
+      GlassAlertAction.destructive(value: true, child: confirmLabel)
+    else
+      GlassAlertAction(
+        value: true,
+        isDefaultAction: true,
+        child: confirmLabel,
+      ),
+  ];
+  final agreed = anchor == null
+      ? await showGlassAlert(
+          context: context,
+          title: title,
+          message: message,
+          actions: actions,
+          style: style,
+        )
+      : await showGlassActionSheet(
+          context: context,
+          title: title,
+          message: message,
+          actions: actions,
+          anchor: anchor,
+          style: style,
+        );
+  return agreed ?? false;
+}
+
+/// Shows an iOS 27 action sheet and completes with the value of the action
+/// chosen.
+///
+/// Cancelled or closed without a choice, it completes with null, as
+/// [showGlassAlert] does.
 ///
 /// UIKit: `UIAlertController` with the action sheet style. SwiftUI:
 /// `confirmationDialog`. Flutter: `showCupertinoModalPopup` with a
@@ -549,11 +759,11 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
 ///  * [showGlassAlert], for a message the user answers.
 ///  * [glassActionSheetRoute], the route it pushes.
 ///  * [showGlassPopover], a popover of any content.
-Future<GlassAlertAction?> showGlassActionSheet({
+Future<T?> showGlassActionSheet<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
-  List<GlassAlertAction> actions = const [],
+  List<GlassAlertAction<T>> actions = const [],
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
@@ -562,22 +772,28 @@ Future<GlassAlertAction?> showGlassActionSheet({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassActionSheetRoute(
-    context: context,
-    title: title,
-    message: message,
-    actions: actions,
-    anchor: anchor,
-    style: style,
-    anchorPoint: anchorPoint,
-    permittedArrowDirections: permittedArrowDirections,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(
+    debugCheckCanShow(context, 'showGlassActionSheet'),
+    'a place to show it',
+  );
+  return showPresentation(
+    context,
+    glassActionSheetRoute(
+      context: context,
+      title: title,
+      message: message,
+      actions: actions,
+      anchor: anchor,
+      style: style,
+      anchorPoint: anchorPoint,
+      permittedArrowDirections: permittedArrowDirections,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassActionSheet] pushes, for a navigator that restores
 /// it: build it in the static builder `Navigator.restorablePush` takes, as
@@ -594,11 +810,11 @@ Future<GlassAlertAction?> showGlassActionSheet({
 ///
 ///  * [showGlassActionSheet], which pushes it.
 ///  * [glassAlertRoute], the route of an alert.
-PresentationRoute<GlassAlertAction> glassActionSheetRoute({
+PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   required BuildContext context,
   Widget? title,
   Widget? message,
-  List<GlassAlertAction> actions = const [],
+  List<GlassAlertAction<T>> actions = const [],
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
@@ -607,12 +823,19 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
 }) {
+  assert(
+    title != null || message != null || actions.isNotEmpty,
+    'An action sheet needs a title, a message or an action: with none of them '
+    'it is a dimmed page that nothing closes.',
+  );
+
   final opening = anchor == null
       ? null
       : anchorLaidOut(anchor, caller: 'showGlassActionSheet');
   return PresentationRoute(
     settings: routeSettings,
     presentation: _alert(
+      context,
       title: title,
       message: message,
       actions: actions,
@@ -621,9 +844,6 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
           ? GlassAlertForm.actionSheet
           : GlassAlertForm.popover,
       strings: GlassLocalizations.of(context),
-      dimming: GlassColors.dimmingOpacityOf(
-        GlassTraits.of(context).brightness,
-      ),
       anchor: opening,
       anchorPoint: anchorPoint,
       permitted: permittedArrowDirections,
@@ -632,20 +852,22 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   );
 }
 
-Presentation<GlassAlertAction, PresentedProgress> _alert({
+Presentation<T, PresentedProgress> _alert<T extends Object>(
+  BuildContext context, {
   required Widget? title,
   required Widget? message,
-  required List<GlassAlertAction> actions,
+  required List<GlassAlertAction<T>> actions,
   required GlassAlertStyle? style,
   required GlassAlertForm form,
   required GlassLocalizations strings,
-  required double dimming,
   List<GlassAlertTextField> textFields = const [],
   GlassAnchor? anchor,
   Offset? anchorPoint,
   Set<GlassPopoverArrowDirection> permitted = GlassPopoverArrowDirection.any,
   VoidCallback? onDismissed,
 }) {
+  final given = GlassTheme.givenStyle(context, style)?.motion;
+  final direction = Directionality.of(context);
   final cancel = _cancelOf(actions);
   final actionSheet = form != GlassAlertForm.alert;
   // An alert without a cancel action waits for one of its buttons, and one
@@ -653,14 +875,28 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   // holds the pop back); an action sheet always closes on Escape, Back and
   // a screen reader's dismiss, with its cancel action or none.
   final closable = actionSheet || cancel != null;
+  // The action the user chose; none while the alert closes by itself.
+  GlassAlertAction<Object>? chosen;
   return Presentation(
     motion: (environment) => anchor == null
-        ? AlertMotion(clock: environment.clock)
-        : PopoverMotion(clock: environment.clock),
+        ? AlertMotion(
+            openAnimation: given?.open ?? AlertTuning.spring,
+            leaveAnimation: given?.close ?? AlertTuning.spring,
+            look: switch (given?.transition) {
+              final transition? => (progress) => transition.wornAt(
+                progress,
+                direction: direction,
+              ),
+              null => null,
+            },
+            clock: environment.clock,
+          )
+        : popoverMotionOf(given, direction, environment.clock),
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.elevated,
       child: _AlertView(
         motion: motion,
+        pivot: given?.transition?.alignment ?? Alignment.center,
         title: title,
         message: message,
         textFields: textFields,
@@ -670,6 +906,15 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
         anchor: anchor,
         anchorPoint: anchorPoint,
         permitted: permitted,
+        onAnswer: (action) {
+          assert(
+            action.value is T?,
+            'The alert answers with a $T, and its builder chose an action '
+            'whose value is ${action.value}. Pass onChosen one of the '
+            "details' actions.",
+          );
+          chosen = action;
+        },
       ),
     ),
     dismiss: DismissPolicy({
@@ -679,14 +924,21 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
           : {DismissTrigger.interaction},
     }),
     dim: anchor == null
-        ? (motion) => dimming * (motion as AlertMotion).dimming
+        ? (motion) => (motion as AlertMotion).dimOpacity * motion.dimming
         : null,
-    dismissResult: cancel,
-    onDismissed: (action) {
-      if (action == null || action.isEnabled) action?.onPressed?.call();
-      onDismissed?.call();
+    dimBuilder: (context) => dimmingFill(
+      context,
+      GlassTheme.givenStyle(context, style)?.dimmingColor,
+    ),
+    onDismissed: (answer) {
+      // Without a choice or an answer of the app's the alert was cancelled.
+      final action =
+          chosen ??
+          (answer == null && (cancel?.isEnabled ?? false) ? cancel : null);
+      if (action?.onPressed case final onPressed?) tellApp(onPressed);
+      tellApp(() => onDismissed?.call());
     },
-    semanticsLabel:
+    semanticLabel:
         glassLabelTextOf(title) ??
         glassLabelTextOf(message) ??
         strings.alertLabel,
@@ -699,15 +951,11 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   );
 }
 
-GlassAlertAction? _cancelOf(List<GlassAlertAction> actions) {
-  for (final action in actions) {
-    if (action.isCancel) return action;
-  }
-  return null;
-}
+GlassAlertCancel? _cancelOf(List<GlassAlertAction<Object>> actions) =>
+    actions.whereType<GlassAlertCancel>().firstOrNull;
 
-List<GlassAlertAction> _ordered(
-  List<GlassAlertAction> actions, {
+List<GlassAlertAction<T>> _ordered<T extends Object>(
+  List<GlassAlertAction<T>> actions, {
   required bool row,
   required GlassAlertForm form,
 }) {
@@ -736,7 +984,7 @@ GlassAlertStyle _defaults(BuildContext context, GlassAlertStyle? own) {
       GlassTheme.tintOf(context);
   return GlassAlertStyle(
     actionColor: GlassTheme.colorsOf(context).label,
-    destructiveActionColor: GlassColors.systemRed,
+    destructiveActionColor: GlassTheme.colorsOf(context).destructive,
     defaultActionColor: GlassTheme.contentColorOf(
       context,
     )(GlassDynamicColor.resolve(fill, context)),
@@ -749,10 +997,14 @@ GlassAlertStyle _defaults(BuildContext context, GlassAlertStyle? own) {
 class const _AlertView({
   // An AlertMotion, or a PopoverMotion for an action sheet with a source.
   required final PresentedProgress motion,
+  // The point of an alert's body its motion scales and turns it about.
+  required final AlignmentGeometry pivot,
   required final Widget? title,
   required final Widget? message,
   required final List<GlassAlertTextField> textFields,
-  required final List<GlassAlertAction> actions,
+  required final List<GlassAlertAction<Object>> actions,
+  // Hears the action chosen, before the alert closes with its value.
+  required final ValueChanged<GlassAlertAction<Object>> onAnswer,
   required final GlassAlertStyle? style,
   required final GlassAlertForm form,
   required final GlassAnchor? anchor,
@@ -774,16 +1026,16 @@ class const _AlertView({
 /// [showGlassAlert] and [showGlassActionSheet] present it; an app's own route,
 /// surface or [GlassAlertStyle.builder] shows it anywhere. [onChosen] hears
 /// the action the user chooses: in the presentation it closes it with the
-/// action, elsewhere the app decides what follows.
+/// action's value, elsewhere the app decides what follows.
 ///
 /// ```dart
 /// GlassAlert(
 ///   title: const Text('Delete the note?'),
 ///   actions: const [
-///     GlassAlertAction.cancel(child: Text('Cancel')),
-///     GlassAlertAction.destructive(child: Text('Delete')),
+///     GlassAlertCancel(child: Text('Cancel')),
+///     GlassAlertAction.destructive(value: 'deleted', child: Text('Delete')),
 ///   ],
-///   onChosen: (action) => debugPrint('chose ${action.isCancel}'),
+///   onChosen: (action) => debugPrint(action.value ?? 'kept'),
 /// )
 /// ```
 ///
@@ -802,13 +1054,13 @@ class const _AlertView({
 ///
 ///  * [showGlassAlert] and [showGlassActionSheet], which present it.
 ///  * [GlassAlertActions] and [GlassAlertFields], its parts.
-class const GlassAlert({
+class const GlassAlert<T extends Object>({
   /// The actions, one button each, in the app's order; the [form] orders
   /// them.
-  required final List<GlassAlertAction> actions,
+  required final List<GlassAlertAction<T>> actions,
 
   /// Called with the action the user chooses; never with a disabled one.
-  required final ValueChanged<GlassAlertAction> onChosen,
+  required final ValueChanged<GlassAlertAction<T>> onChosen,
 
   /// The title, in headline text: semibold above a message, regular alone.
   final Widget? title,
@@ -835,7 +1087,48 @@ class const GlassAlert({
   this;
 
   @override
-  State<GlassAlert> createState() => _GlassAlertState();
+  State<GlassAlert<T>> createState() => _GlassAlertState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassAlertAction<T>>('actions', actions))
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassAlertAction<T>>>.has(
+          'onChosen',
+          onChosen,
+        ),
+      )
+      ..add(
+        IterableProperty<GlassAlertTextField>(
+          'textFields',
+          textFields,
+          defaultValue: const <GlassAlertTextField>[],
+        ),
+      )
+      ..add(
+        EnumProperty<GlassAlertForm>(
+          'form',
+          form,
+          defaultValue: GlassAlertForm.alert,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassAlertStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionSelection<double>>(
+          'opacity',
+          opacity,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The buttons of an alert or an action sheet, ordered, stood and answering
@@ -848,7 +1141,8 @@ class const GlassAlert({
 /// box stand side by side, the cancel action first; otherwise they stand in
 /// a column, the cancel action last, and the [GlassAlertForm.popover] form
 /// leaves the cancel action out. Each is a capsule
-/// [GlassAlertMetrics.buttonHeight] tall in the style's colors. A finger
+/// [GlassAlertMetrics.buttonHeight] tall, taller at larger text sizes, in the
+/// style's colors. A finger
 /// slides between the buttons and chooses the one it lifts from, with a
 /// selection click as it reaches another; a disabled one takes nothing.
 /// Each button is a focus stop: the enabled default action takes the focus
@@ -865,12 +1159,12 @@ class const GlassAlert({
 ///
 ///  * [GlassAlert], the body it stands in.
 ///  * [GlassAlertAction], one button.
-class const GlassAlertActions({
+class const GlassAlertActions<T extends Object>({
   /// The actions, in the app's order; the [form] orders them.
-  required final List<GlassAlertAction> actions,
+  required final List<GlassAlertAction<T>> actions,
 
   /// Called with the action the user chooses; never with a disabled one.
-  required final ValueChanged<GlassAlertAction> onChosen,
+  required final ValueChanged<GlassAlertAction<T>> onChosen,
 
   /// How the actions stand.
   final GlassAlertForm form = GlassAlertForm.alert,
@@ -883,13 +1177,41 @@ class const GlassAlertActions({
   this;
 
   @override
-  State<GlassAlertActions> createState() => _GlassAlertActionsState();
+  State<GlassAlertActions<T>> createState() => _GlassAlertActionsState<T>();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassAlertAction<T>>('actions', actions))
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassAlertAction<T>>>.has(
+          'onChosen',
+          onChosen,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassAlertForm>(
+          'form',
+          form,
+          defaultValue: GlassAlertForm.alert,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassAlertStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
-/// The text fields of an alert: one group of 48 point rows, each on its own
-/// fill, the group's outer corners round and the joints square, a hairline
-/// under every row but the last; the first takes the focus when the group
-/// is first built, as UIKit's raises the keyboard.
+/// The text fields of an alert: one group of 48 point rows, taller around a
+/// line that larger text grows (not measured), each on its own fill, the
+/// group's outer corners round and the joints square, a hairline under every
+/// row but the last; the first takes the focus when the group is first built,
+/// as UIKit's raises the keyboard.
 ///
 /// UIKit: the text fields of a `UIAlertController`
 /// (`addTextField(configurationHandler:)`).
@@ -940,4 +1262,10 @@ class const GlassAlertFields({
         ),
     ],
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(IterableProperty<GlassAlertTextField>('fields', fields));
+  }
 }

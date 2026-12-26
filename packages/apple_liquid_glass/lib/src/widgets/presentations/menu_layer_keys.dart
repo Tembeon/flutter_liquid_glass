@@ -1,8 +1,10 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/type_selection.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
@@ -24,7 +26,7 @@ class MenuLayerKeys(
   /// The ids of those zones.
   required final MenuZoneIds ids,
 
-  /// The root list's scrolling, which reveals the focused row.
+  /// The cards' scrolling, which reveals the focused row.
   required final MenuLayerScroll scroll,
 }) {
   /// Creates the keys of the layer it is given, whose top card's rows are
@@ -35,43 +37,34 @@ class MenuLayerKeys(
   // row, else a target index; null when no key changed the card.
   int? _pending;
   int? _lastFocused;
-  String _typed = '';
-  double? _typedAt;
+
+  late final TypeSelection _typing = TypeSelection(
+    count: () => _targets.length,
+    nameOf: (index) => switch (_targets[index].entry) {
+      GlassMenuItem(:final title, enabled: true) ||
+      GlassSubmenu(:final title, enabled: true) => title,
+      _ => null,
+    },
+  );
+
+  List<MenuTarget> get _targets =>
+      _layer.motion.cards[_layer.built.top].layout.targets;
 
   /// A letter typed while the menu has the keyboard moves the focus to the next
-  /// enabled row whose title starts with what was typed within the last second,
-  /// as UIKit's type select does (`allowsTypeSelect`): one letter again steps
-  /// on to the next such row, more letters narrow the match from the focused
-  /// row.
+  /// enabled row whose title starts with what is typed ([TypeSelection]).
   ///
-  /// Called by the zones for a printable key that no `Shortcuts` binds.
+  /// Called for a printable key that no `Shortcuts` binds, by the zones and,
+  /// while no row has the focus, by the layer with a [zone] of -1.
   bool typeSelect(int zone, String character, double time) {
     if (!_layer.current) return false;
-    final last = _typedAt;
-    final fresh = last == null || time - last > 1;
-    _typed = (fresh ? '' : _typed) + character.toLowerCase();
-    _typedAt = time;
-    final targets = _layer.motion.cards[_layer.built.top].layout.targets;
-    final count = targets.length;
-    if (count == 0) return true;
-    final from = ids.targetOf(zone);
-    final again = _typed.length > 1 && _typed.split('').toSet().length == 1;
-    final prefix = again ? _typed.substring(0, 1) : _typed;
-    final start = _typed.length == 1 || again ? from + 1 : math.max(from, 0);
-    for (var step = 0; step < count; step++) {
-      final index = (start + step) % count;
-      final title = switch (targets[index].entry) {
-        GlassMenuItem(:final title, enabled: true) => title,
-        GlassSubmenu(:final title, enabled: true) => title,
-        _ => null,
-      };
-      if (title != null && title.toLowerCase().startsWith(prefix)) {
-        zones.requestFocus(ids.idOf(index));
-        break;
-      }
-    }
+    final to = _typing.type(character, time, from: ids.targetOf(zone));
+    if (to != null) zones.requestFocus(ids.idOf(to));
     return true;
   }
+
+  /// Whether a space pressed at [time] belongs to the title that is typed, and
+  /// chooses no row.
+  bool typesSpace(double time) => _layer.current && _typing.takesSpace(time);
 
   /// The top card is now [top]: the focus a key asked for moves onto its
   /// row, carried by the zone that has the focus.
@@ -91,6 +84,17 @@ class MenuLayerKeys(
     }
     if (target >= targets.length || target == focused) return;
     ids.swap(focused, target);
+  }
+
+  /// The top card, laid out as [was], is now laid out as [now]: the focus stays
+  /// on its row where that moved.
+  void cardRelaid(MenuLayout was, MenuLayout now) {
+    final focused = zones.focusedZone;
+    if (focused == null) return;
+    final index = ids.targetOf(focused);
+    if (index >= was.targets.length) return;
+    final to = _layer.motion.indexOf(now, was.targets[index], index);
+    if (to != null && to != index) ids.swap(focused, to);
   }
 
   /// Chooses [index] of the top card at [at], now when null; [pending] is
@@ -119,11 +123,26 @@ class MenuLayerKeys(
   }
 
   /// The focus moved among the zones: the motion highlights the focused
-  /// row, which the root list reveals.
+  /// row, which its card reveals.
+  ///
+  /// It does so once the focus has told every node ([_afterFocus]).
   void focusMoved() {
     final id = zones.focusedZone;
     if (id == _lastFocused) return;
     _lastFocused = id;
+    _afterFocus(() {
+      if (id == _lastFocused) _followFocus(id);
+    });
+  }
+
+  // Flutter tells the focus's change node by node and throws where a node
+  // stops taking the focus meanwhile, as the rows of a menu that closed by then
+  // do once it scrolls or moves on.
+  void _afterFocus(VoidCallback act) => scheduleMicrotask(() {
+    if (_layer.mounted) act();
+  });
+
+  void _followFocus(int? id) {
     if (!_layer.current) return;
     if (id == null) {
       if (_layer.motion.highlighted != null) {
@@ -138,6 +157,26 @@ class MenuLayerKeys(
       _layer.command((motion, t) => motion.highlight(t, index));
     }
     scroll.reveal(index);
+  }
+
+  /// An arrow toward [direction] while the menu itself has the focus, as a
+  /// finger or the mouse that opened it or left its rows leaves it: down
+  /// moves onto the first row that takes the focus, up onto the last.
+  void enter(TraversalDirection direction) {
+    if (!_layer.current) return;
+    final targets = _targets;
+    final rows = [
+      for (final (i, target) in targets.indexed)
+        if (target.kind != MenuTargetKind.back) i,
+    ];
+    final order = switch (direction) {
+      TraversalDirection.down => rows,
+      TraversalDirection.up => rows.reversed,
+      TraversalDirection.left || TraversalDirection.right => const <int>[],
+    };
+    for (final row in order) {
+      if (zones.requestFocus(ids.idOf(row))) return;
+    }
   }
 
   /// An arrow past zone [id] toward [direction]: the one toward the
@@ -157,12 +196,20 @@ class MenuLayerKeys(
     return true;
   }
 
-  /// Where zone [id] is now, or null while it stands for no row.
+  /// Where zone [id] is now, cut to its card, or null while it stands for no
+  /// row.
   InputZoneFrame? frameOf(int id) {
     if (!_layer.current) return null;
-    final rect = _layer.motion.targetRect(ids.targetOf(id));
-    return rect == null ? null : InputZoneFrame(rect);
+    final motion = _layer.motion;
+    final target = ids.targetOf(id);
+    final rect = motion.targetRect(target);
+    return rect == null
+        ? null
+        : InputZoneFrame(rect, clip: motion.targetClip(target));
   }
+
+  /// Scrolls the top card to zone [id], past its edge.
+  void reveal(int id) => _afterFocus(() => scroll.reveal(ids.targetOf(id)));
 
   /// The zones of [layout]'s rows, each with the interactions [inputsOf]
   /// gives its id and target, and the semantics of its entry.

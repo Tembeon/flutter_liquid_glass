@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// The words the package's widgets say to assistive technology, such as the
-/// label of a sheet's drag handle or of the dimming behind a popover.
+/// The words the package's widgets say by themselves, most of them to
+/// assistive technology, such as the label of a sheet's drag handle, and the
+/// formats of their dates, times and numbers.
+///
+/// The package ships English alone: another language is the app's to give.
 ///
 /// UIKit: the system's own localized accessibility strings. Flutter:
 /// `CupertinoLocalizations`, `WidgetsLocalizations`.
@@ -23,7 +26,7 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * [DefaultGlassLocalizations], the English strings.
 ///  * [Localizations], through which an app loads a translation.
-abstract class const GlassLocalizations() {
+abstract base class const GlassLocalizations() {
   /// Creates the strings; for a subclass.
   this;
 
@@ -110,6 +113,11 @@ abstract class const GlassLocalizations() {
   /// The label of a button that closes what it sits in.
   String get closeButtonLabel;
 
+  /// The button of a question that leaves everything as it is, which
+  /// `showGlassConfirmation` shows unless it is given another, as
+  /// `CupertinoLocalizations.cancelButtonLabel` is.
+  String get cancelButtonLabel;
+
   /// The label of a search field and of the button that opens one.
   String get searchLabel;
 
@@ -152,6 +160,24 @@ abstract class const GlassLocalizations() {
   /// simulator capture); Flutter's `MaterialLocalizations.formatDecimal`.
   String formatDecimal(int number);
 
+  /// [number] in the locale's digits, ungrouped and with zeros before it up to
+  /// [minimumDigits]: the days of a calendar, and the hours and minutes of the
+  /// time and count-down wheels. Flutter's
+  /// `CupertinoLocalizations.datePickerHour` and its siblings.
+  ///
+  /// It writes the digits 0 to 9 unless a subclass overrides it; the English
+  /// dates and times take their digits from it.
+  String formatDigits(int number, {int minimumDigits = 1}) =>
+      number.toString().padLeft(minimumDigits, '0');
+
+  /// The name of [year] on the wheel of years, such as "2026", as
+  /// [monthName] names a month; Flutter's
+  /// `CupertinoLocalizations.datePickerYear`.
+  ///
+  /// It is [formatDigits] of the year unless a subclass overrides it, as for
+  /// "2026年" or the year of a Buddhist calendar.
+  String yearName(int year) => formatDigits(year);
+
   /// A list row's delete control in editing, and the action it reveals.
   String get deleteLabel;
 
@@ -161,11 +187,37 @@ abstract class const GlassLocalizations() {
   /// A list row's reorder control in editing.
   String get reorderLabel;
 
+  /// The action that opens a list row, with the rest of the selection it is
+  /// in: a screen reader's way to double click.
+  String get openLabel;
+
   /// The action that moves a list row one place up.
   String get moveUpLabel;
 
   /// The action that moves a list row one place down.
   String get moveDownLabel;
+
+  /// The action that moves a thing to [place], such as a column of a board: a
+  /// screen reader's way to drag and drop.
+  String moveToLabel(String place);
+
+  /// The action that copies a thing to [place].
+  String copyToLabel(String place);
+
+  /// What is said as a thing is picked up without a finger.
+  String get pickedUpLabel;
+
+  /// What is said as a thing was moved to [place], which may have no name.
+  String movedToLabel(String? place);
+
+  /// What is said as a thing was copied to [place], which may have no name.
+  String copiedToLabel(String? place);
+
+  /// Where a thing stands in a list, [at] one of [of] positions.
+  String positionLabel(int at, int of);
+
+  /// What is said as a picked up thing goes back where it was.
+  String get putBackLabel;
 
   /// The weekday a calendar's week starts on, as a [DateTime] weekday, as
   /// UIKit takes it from the locale's calendar (`firstWeekday`); Flutter's
@@ -177,6 +229,9 @@ abstract class const GlassLocalizations() {
 
   /// The initial a calendar heads the column of [weekday] with, as a
   /// [DateTime] weekday: 1 for Monday to 7 for Sunday.
+  ///
+  /// A column is 42.67 points wide: a word too long for it ends in an
+  /// ellipsis.
   String weekdayAbbreviation(int weekday);
 
   /// The one letter a calendar heads the column of [weekday] with at the
@@ -275,7 +330,7 @@ abstract class const GlassLocalizations() {
 ///
 ///  * [GlassLocalizations], whose strings it gives in English.
 ///  * [DefaultWidgetsLocalizations], Flutter's English strings for widgets.
-class const DefaultGlassLocalizations() extends GlassLocalizations {
+base class const DefaultGlassLocalizations() extends GlassLocalizations {
   /// Creates the English strings.
   this;
 
@@ -330,6 +385,9 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
   String get closeButtonLabel => 'Close';
 
   @override
+  String get cancelButtonLabel => 'Cancel';
+
+  @override
   String get searchLabel => 'Search';
 
   @override
@@ -375,10 +433,36 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
   String get reorderLabel => 'Reorder';
 
   @override
+  String get openLabel => 'Open';
+
+  @override
   String get moveUpLabel => 'Move up';
 
   @override
   String get moveDownLabel => 'Move down';
+
+  @override
+  String moveToLabel(String place) => 'Move to $place';
+
+  @override
+  String copyToLabel(String place) => 'Copy to $place';
+
+  @override
+  String get pickedUpLabel => 'Picked up';
+
+  @override
+  String movedToLabel(String? place) =>
+      place == null ? 'Moved' : 'Moved to $place';
+
+  @override
+  String copiedToLabel(String? place) =>
+      place == null ? 'Copied' : 'Copied to $place';
+
+  @override
+  String positionLabel(int at, int of) => 'position $at of $of';
+
+  @override
+  String get putBackLabel => 'Put back';
 
   @override
   int get firstDayOfWeek => DateTime.sunday;
@@ -430,31 +514,35 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
   String weekdayNarrow(int weekday) => _weekdays[weekday - 1].substring(0, 1);
 
   @override
-  String monthYear(DateTime month) => '${monthName(month.month)} ${month.year}';
+  String monthYear(DateTime month) =>
+      '${monthName(month.month)} ${yearName(month.year)}';
 
   @override
   String dayLabel(DateTime date, {required bool today}) =>
-      '${date.day}, ${_weekdays[date.weekday - 1]}, '
-      '${monthName(date.month)} ${date.day}, ${date.year}'
+      '${formatDigits(date.day)}, ${_weekdays[date.weekday - 1]}, '
+      '${monthName(date.month)} ${formatDigits(date.day)}, '
+      '${yearName(date.year)}'
       '${today ? ', Today' : ''}';
 
   @override
   String compactDate(DateTime date) =>
-      '${monthName(date.month).substring(0, 3)} ${date.day}, ${date.year}';
+      '${monthName(date.month).substring(0, 3)} ${formatDigits(date.day)}, '
+      '${yearName(date.year)}';
 
   @override
   String compactNumericDate(DateTime date) =>
-      '${date.month}/${date.day}/${date.year}';
+      '${formatDigits(date.month)}/${formatDigits(date.day)}/'
+      '${yearName(date.year)}';
 
   @override
   String compactTime(DateTime time, {required bool use24HourFormat}) {
-    String two(int v) => v.toString().padLeft(2, '0');
+    String two(int v) => formatDigits(v, minimumDigits: 2);
     if (use24HourFormat) return '${two(time.hour)}:${two(time.minute)}';
     final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
     final period = time.hour < 12
         ? anteMeridiemAbbreviation
         : postMeridiemAbbreviation;
-    return '$hour:${two(time.minute)} $period';
+    return '${formatDigits(hour)}:${two(time.minute)} $period';
   }
 
   @override

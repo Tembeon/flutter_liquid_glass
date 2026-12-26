@@ -175,7 +175,7 @@ GoldenCell _segmented(
           for (final label in labels)
             GlassSegment(value: label, label: Text(label)),
         ],
-        groupValue: labels.first,
+        value: labels.first,
         onChanged: state == _State.disabled ? null : (_) {},
         statesController: states,
         autofocus: state == _State.focused,

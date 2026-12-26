@@ -227,8 +227,8 @@ class _PresentPageState() extends State<PresentPage> {
         'They move to Recently Deleted and stay there for 30 days.',
       ),
       actions: [
-        const GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(
+        const GlassAlertCancel(child: Text('Cancel')),
+        GlassAlertCommand.destructive(
           child: const Text('Delete'),
           onPressed: () => _say('Deleted 24 photos'),
         ),
@@ -242,8 +242,11 @@ class _PresentPageState() extends State<PresentPage> {
       title: const Text('Allow notifications?'),
       message: const Text('Alerts, sounds and badges about your library.'),
       actions: [
-        const GlassAlertAction(child: Text("Don't Allow")),
-        GlassAlertAction(
+        const GlassAlertAction(
+          value: false,
+          child: Text("Don't Allow"),
+        ),
+        GlassAlertCommand(
           isDefaultAction: true,
           child: const Text('Allow'),
           onPressed: () => _say('Notifications allowed'),
@@ -263,8 +266,8 @@ class _PresentPageState() extends State<PresentPage> {
         defaultActionFillColor: Color(0xFFFF9500),
       ),
       actions: [
-        const GlassAlertAction(child: Text('Not Now')),
-        GlassAlertAction(
+        const GlassAlertAction(value: false, child: Text('Not Now')),
+        GlassAlertCommand(
           isDefaultAction: true,
           child: const Text('Join'),
           onPressed: () => _say('Joined the beta'),
@@ -278,19 +281,19 @@ class _PresentPageState() extends State<PresentPage> {
       context: context,
       title: const Text('Save the edited photo?'),
       actions: [
-        GlassAlertAction(
+        GlassAlertCommand(
           child: const Text('Save as New'),
           onPressed: () => _say('Saved as new'),
         ),
-        GlassAlertAction(
+        GlassAlertCommand(
           child: const Text('Replace Original'),
           onPressed: () => _say('Replaced'),
         ),
-        GlassAlertAction.destructive(
+        GlassAlertCommand.destructive(
           child: const Text('Discard Changes'),
           onPressed: () => _say('Discarded'),
         ),
-        const GlassAlertAction.cancel(child: Text('Cancel')),
+        const GlassAlertCancel(child: Text('Cancel')),
       ],
     );
   }
@@ -331,17 +334,17 @@ class _PresentPageState() extends State<PresentPage> {
   }
 
   Future<void> _discard() async {
-    const discard = GlassAlertAction.destructive(
-      child: Text('Discard Changes'),
-    );
-    final action = await showGlassActionSheet(
+    final discard = await showGlassActionSheet(
       context: context,
-      actions: [
-        discard,
-        const GlassAlertAction.cancel(child: Text('Keep Editing')),
+      actions: const [
+        GlassAlertAction.destructive(
+          value: true,
+          child: Text('Discard Changes'),
+        ),
+        GlassAlertCancel(child: Text('Keep Editing')),
       ],
     );
-    if (action == discard && mounted) {
+    if ((discard ?? false) && mounted) {
       Navigator.of(context, rootNavigator: true).pop();
     }
   }

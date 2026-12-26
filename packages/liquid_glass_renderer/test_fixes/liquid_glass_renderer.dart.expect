@@ -93,3 +93,5 @@ List<LiquidGlassSettings> lenses(double lift) => [
   LiquidGlassSettings.ios27SwitchThumb(lift: lift),
   LiquidGlassSettings.ios27SliderThumb(lift: 1),
 ];
+
+const pill = LiquidShape.capsule;

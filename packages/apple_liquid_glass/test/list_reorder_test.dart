@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -17,6 +19,7 @@ class const _List({
   final bool deletes = false,
   final bool menus = false,
   final bool box = false,
+  final GlassListSelectionController<String>? selection,
 }) extends StatefulWidget {
   @override
   State<_List> createState() => _ListState();
@@ -49,6 +52,7 @@ class _ListState() extends State<_List> {
     );
     Widget list = GlassListEditing(
       editing: widget.editing,
+      selection: widget.selection,
       child: widget.box
           ? ListView(
               children: [
@@ -365,14 +369,18 @@ void main() {
     expect(_shadowOf('One'), isNot(_lifted));
   });
 
-  testWidgets('a screen reader reads Reorder on the row, with move up and '
+  testWidgets('a screen reader reads Reorder beside the row, with move up and '
       'move down actions', (tester) async {
     final semantics = tester.ensureSemantics();
     iPhoneWithoutSafeArea.apply(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(supportsAnnounce: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pumpWidget(const _List());
-    final node = tester.getSemantics(_row('Two'));
+    final node = tester.getSemantics(_grip('Two'));
     final data = node.getSemanticsData();
-    expect(data.label, contains('Reorder'));
+    expect(data.label, 'Reorder');
+    expect(tester.getSemantics(find.text('Two')).label, 'Two\n94');
     final labels = {
       for (final id in data.customSemanticsActionIds ?? const <int>[])
         CustomSemanticsAction.getAction(id)!.label,
@@ -388,6 +396,34 @@ void main() {
     );
     await tester.pumpMotionFrames(40);
     expect(tester.state<_ListState>(find.byType(_List)).moves, [(1, 2)]);
+    expect(
+      [for (final said in tester.takeAnnouncements()) said.message],
+      ['Moved, position 3 of 4'],
+      reason: 'as a row to drag says where such an action moved it',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a row that selects in editing keeps its title on the button '
+      'that selects it, with a grip beside it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    iPhoneWithoutSafeArea.apply(tester);
+    final selection = GlassListSelectionController<String>();
+    addTearDown(selection.dispose);
+    await tester.pumpWidget(_List(selection: selection));
+    final node = tester.getSemantics(find.text('Two'));
+    expect(node.label, 'Two\n94');
+    node.owner!.performAction(node.id, SemanticsAction.tap);
+    await tester.pumpMotionFrames(40);
+    expect(selection.value, {'Two'});
+    expect(
+      tester
+          .getSemantics(find.text('Two'))
+          .getSemanticsData()
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
+    );
     semantics.dispose();
   });
 
@@ -417,6 +453,32 @@ void main() {
     expect(up(328.4).at, 2);
     expect(up(328.33 - 69.33 + 53 - 0.1).at, 1);
     expect(up(328.33 - 69.33 + 53 + 0.1).at, 2);
+  });
+
+  test('a held row stands still under a still finger, however tall the rows '
+      'beside it are', () {
+    for (final (own, others) in [(69.0, 53.0), (100.0, 40.0), (40.0, 100.0)]) {
+      for (var by = -200.0; by <= 200; by += 3) {
+        final heights = [others, others, own, others, others];
+        var (at, slot) = (2, 2 * others);
+        final center = slot + own / 2 + by;
+        int step() {
+          final placed = ListReorder.place(
+            heights.length,
+            (i) => heights[i],
+            at: at,
+            slotTop: slot,
+            center: center,
+          );
+          heights.insert(placed.at, heights.removeAt(at));
+          (at, slot) = (placed.at, placed.slotTop);
+          return at;
+        }
+
+        final first = step();
+        expect([step(), step()], [first, first], reason: '$own by $by');
+      }
+    }
   });
 
   testWidgets('in a long lazy list a held row asks nothing of the rows out '
@@ -466,4 +528,256 @@ void main() {
     expect(find.text('Water'), findsNothing);
     expect(tester.state<_ListState>(find.byType(_List)).moves, isEmpty);
   });
+
+  testWidgets('a drag that moves rows builds only what shows a place that '
+      'changed', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final built = <String>[];
+    await tester.pumpWidget(
+      _RawList(
+        ids: const ['a', 'b', 'c', 'd', 'e'],
+        row: (id) => _Row(id, onBuild: built.add),
+      ),
+    );
+    expect(built, hasLength(10), reason: 'each row and its place');
+
+    built.clear();
+    final finger = await tester.startGesture(tester.getCenter(find.text('b')));
+    await tester.pump(glassPumpStep);
+    expect(built, isEmpty, reason: 'the row is held where it stands');
+    await finger.moveBy(const Offset(0, 48));
+    await tester.pump(glassPumpStep);
+    expect(built, unorderedEquals(['c at 1', 'b at 2']));
+
+    built.clear();
+    await finger.cancel();
+    await tester.settleMotion();
+    expect(built, unorderedEquals(['b at 1', 'c at 2']));
+  });
+
+  testWidgets('a row the app keeps as one widget offers Move Down once rows '
+      'follow it', (tester) async {
+    final semantics = tester.ensureSemantics();
+    iPhoneWithoutSafeArea.apply(tester);
+    final rows = {for (final id in 'abc'.split('')) id: _Row(id)};
+    Future<List<String?>> moves(List<String> ids) async {
+      await tester.pumpWidget(_RawList(ids: ids, row: (id) => rows[id]!));
+      return [
+        for (final action
+            in tester
+                .getSemantics(find.text('b'))
+                .getSemanticsData()
+                .customSemanticsActionIds!)
+          CustomSemanticsAction.getAction(action)!.label,
+      ];
+    }
+
+    expect(await moves(['a', 'b']), ['Move up']);
+    expect(
+      await moves(['a', 'b', 'c']),
+      unorderedEquals(['Move up', 'Move down']),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a row builds again as what its builder read from the context '
+      'changes', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final list = SizedBox(
+      height: 300,
+      child: CustomScrollView(
+        slivers: [
+          RawGlassList(
+            ids: const ['a'],
+            itemBuilder: (context, id) =>
+                Text('${MediaQuery.textScalerOf(context).scale(10)}'),
+          ),
+        ],
+      ),
+    );
+    Widget app(double scale) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        child: list,
+      ),
+    );
+    await tester.pumpWidget(app(1));
+    expect(find.text('10.0'), findsOneWidget);
+    await tester.pumpWidget(app(2));
+    expect(find.text('20.0'), findsOneWidget);
+  });
+
+  for (final (way, act) in <(String, Future<void> Function(WidgetTester))>[
+    (
+      'slides to a new place',
+      (tester) async {
+        final list = tester.state<_ListState>(find.byType(_List));
+        withSpring(
+          Spring.smooth,
+          // ignore: invalid_use_of_protected_member, the list's own change.
+          () => list.setState(() => list.ids = ['Four', 'Two', 'Three', 'One']),
+        );
+        await tester.pumpMotionFrames(4);
+      },
+    ),
+    (
+      'lands from another drag',
+      (tester) async {
+        final finger = await tester.startGesture(
+          tester.getCenter(_grip('Four')),
+        );
+        await finger.moveBy(const Offset(0, 60));
+        await tester.pump(glassPumpStep);
+        await finger.up();
+        await tester.pumpMotionFrames(3);
+      },
+    ),
+  ]) {
+    testWidgets('a grip touched while its row $way lifts it from where it '
+        'shows', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(const _List());
+      final (first, last) = (
+        tester.getCenter(_grip('One')),
+        tester.getCenter(_grip('Four')),
+      );
+      await act(tester);
+      final list = tester.state<_ListState>(find.byType(_List));
+      final at = list.ids.indexOf('Four');
+      final shown = tester.getTopLeft(_row('Four')).dy;
+      // Touches meet a row where the list has put it already.
+      final finger = await tester.startGesture(at == 3 ? last : first);
+      await tester.pump(glassPumpStep);
+      expect(_shadowOf('Four'), _lifted);
+      expect(tester.getTopLeft(_row('Four')).dy, moreOrLessEquals(shown));
+      await finger.moveBy(const Offset(0, 5));
+      await tester.pump(glassPumpStep);
+      expect(tester.getTopLeft(_row('Four')).dy, moreOrLessEquals(shown + 5));
+      await finger.up();
+      await tester.settleMotion();
+    });
+  }
+
+  testWidgets('a row taken out of the very list the app passes, while a finger '
+      'holds another, ends the drag without a call', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    for (final box in [false, true]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_List(box: box));
+      final two = tester.getRect(_row('Two'));
+      final finger = await tester.startGesture(tester.getCenter(_grip('Two')));
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump(glassPumpStep);
+      final list = tester.state<_ListState>(find.byType(_List));
+      // ignore: invalid_use_of_protected_member
+      list.setState(() => list.ids.remove('Four'));
+      await tester.pumpMotionFrames(40);
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(_row('Two')).top, two.top);
+      expect(_shadowOf('Two'), isNot(_lifted));
+      await finger.up();
+      expect(list.moves, isEmpty);
+    }
+  });
+
+  testWidgets('a finger whose drag a change of the rows ended leaves alone the '
+      'row another finger lifts since', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    await tester.pumpWidget(const _List());
+    final first = await tester.startGesture(tester.getCenter(_grip('Three')));
+    await tester.pump(glassPumpStep);
+    final list = tester.state<_ListState>(find.byType(_List));
+    // ignore: invalid_use_of_protected_member
+    list.setState(() => list.ids.remove('Four'));
+    await tester.settleMotion();
+    final one = tester.getRect(_row('One')).top;
+    final second = await tester.startGesture(
+      tester.getCenter(_grip('One')),
+      pointer: 2,
+    );
+    await tester.pump(glassPumpStep);
+    await first.moveBy(const Offset(0, 4));
+    await tester.pump(glassPumpStep);
+    expect(tester.getRect(_row('One')).top, moreOrLessEquals(one));
+    await first.up();
+    await second.moveBy(const Offset(0, 10));
+    await tester.pump(glassPumpStep);
+    expect(tester.getRect(_row('One')).top, moreOrLessEquals(one + 10));
+    await second.up();
+    await tester.settleMotion();
+    expect(list.moves, isEmpty);
+  });
+
+  testWidgets('a held row whose list lays out anew under the finger goes back '
+      'to its place without a leap', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const _List());
+    final finger = await tester.startGesture(tester.getCenter(_grip('Four')));
+    await tester.pump(glassPumpStep);
+    final held = tester.getCenter(_row('Four')).dy;
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    await tester.pumpMotionFrames(3);
+    expect(tester.getCenter(_row('Four')).dy, held);
+    await finger.moveBy(const Offset(0, 5));
+    await tester.pump(glassPumpStep);
+    expect(tester.getCenter(_row('Four')).dy, moreOrLessEquals(held + 5));
+    await finger.cancel();
+    var last = held + 5;
+    var most = 0.0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      final now = tester.getCenter(_row('Four')).dy;
+      most = math.max(most, (now - last).abs());
+      last = now;
+    }
+    expect(last - held, greaterThan(100));
+    expect(most, lessThan((last - held) / 4));
+  });
+}
+
+class const _RawList({
+  required final List<String> ids,
+  required final Widget Function(String id) row,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (context, _) => CustomScrollView(
+      slivers: [
+        RawGlassList(
+          ids: ids,
+          onReorderItem: (_, _) {},
+          itemBuilder: (context, id) => row(id as String),
+        ),
+      ],
+    ),
+  );
+}
+
+// A row that is all grip, beside a widget that shows its place.
+class const _Row(final String id, {final ValueChanged<String>? onBuild})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    onBuild?.call('${RawGlassList.maybeIdOf(context)}');
+    return RawGlassReorderHandle(
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            Text(id),
+            Builder(
+              builder: (context) {
+                final at = RawGlassList.positionOf(context);
+                onBuild?.call('$id at $at');
+                return Text('at $at');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

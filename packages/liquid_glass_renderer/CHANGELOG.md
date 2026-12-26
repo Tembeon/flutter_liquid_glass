@@ -3,8 +3,9 @@
 > Note: This release has breaking changes.
 
 The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
-`dart fix --apply` makes the renames; the README's "Upgrading from
-1.0.0-dev.2 or dev.3" lists the changes that need a hand.
+`dart fix --apply` makes the renames;
+[Upgrading](https://tembeon.github.io/flutter_liquid_glass/renderer/upgrading/)
+lists the changes that need a hand.
 
 ### Breaking changes
 
@@ -59,18 +60,30 @@ The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
   `LiquidGlassUnderlay.registerLayer` teaches the composer a layer type, and
   `registerRenderObjects` a layout of your own, so that list rows built with
   it share a read.
+- **What is missing is named.** Where Flutter GPU is off, the error and
+  `LiquidGlassUnavailableSupport.reason` say so, with the line that turns it
+  on for the platform the app runs on. The warnings about costly glass name
+  the widget the app wrote, such as a button.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel, drawn from the same
   copies as glass.
 - **`LiquidGlass.live` and `LiquidGlassLayer.live`:** glass whose shape,
   tint, visibility and glow follow a listenable frame by frame, with no
   rebuild.
+- **`LiquidPathShape`:** a shape from any path, such as a speech bubble or a
+  star, on one layer with the others, that fuses with them in a
+  `LiquidGlassBlendGroup` and morphs into any other shape. An exhaustive
+  `switch` over `LiquidShape` needs a case for it.
+- **Shapes by dot shorthand:** `shape: const .roundedSuperellipse(radius: 24)`,
+  `.oval()`, `.roundedRectangle(radius: 8)` and `.path(bubble)`, wherever a
+  parameter takes a `LiquidShape`.
 - **`LiquidGlassField.fromPath`:** glass of any closed outline.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.
 - **A geometry atlas on Flutter GPU:** a layer renders any number of shapes,
-  at most 16 of them blending or touching; only the tiles near an edge are
-  drawn, and a group moving as one only moves its mapping.
+  blended or not, each spot of the screen from the nearest 16 of them; only
+  the tiles near an edge are drawn, and a group moving as one only moves its
+  mapping.
 - **Windows and Linux** draw full glass on Impeller.
 - `precacheLiquidGlass(warmUp: true)` creates the GPU pipelines offscreen
   before the first glass frame.

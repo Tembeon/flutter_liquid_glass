@@ -1,7 +1,7 @@
 ---
 title: Picker
 words: CupertinoPicker, wheel, ListWheelScrollView
-names: GlassPicker, GlassPickerColumn, GlassPickerStyle, GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame, GlassWheelSelectionBuilder, GlassWheelSelectionDetails, RawGlassWheel
+names: GlassPicker, GlassPickerBandBuilder, GlassPickerBandDetails, GlassPickerColumn, GlassPickerStyle, GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame, GlassWheelSelectionBuilder, GlassWheelSelectionDetails, RawGlassWheel
 ---
 
 # Picker
@@ -109,12 +109,14 @@ changes, the wheel jumps to `value`, so give the new titles and a `value` among 
 
 ## Read the choice
 
-`onChanged` runs once a turn, when the wheel rests on another row than it began on. Every row that
-passes plays a selection haptic, but calls nothing. A finger that turns the wheel and brings it back,
-or catches a fling and holds it, has chosen nothing yet, so nothing is called.
+A finger turns the wheel, and a tap on a row turns it to that row. `onChanged` runs once a turn, when
+the wheel rests on another row than it began on. Every row that passes plays a selection haptic, but
+calls nothing. A finger that turns the wheel and brings it back, or catches a fling and holds it, has
+chosen nothing yet, so nothing is called.
 
-The wheel jumps back to `value` if you don't take the new row. Refuse a row by leaving `value` as it
-is, or send the wheel elsewhere by setting another one:
+Set the value first, then save it: a picker goes back to the old value if the app has not set the new
+one by the next frame. Refuse a row by leaving `value` as it is, or send the wheel elsewhere by
+setting another one:
 
 ```dart
 GlassPickerColumn(
@@ -125,9 +127,9 @@ GlassPickerColumn(
 )
 ```
 
-A `value` you set while a finger is on the wheel waits until the wheel rests. A tap on a row doesn't
-turn the wheel to it, and a column without `onChanged` doesn't turn at all. It looks the same as the
-others, so say elsewhere on the page why it stands still.
+A `value` you set while a finger is on the wheel waits until the wheel rests. A column without
+`onChanged` doesn't turn at all. It looks the same as the others, so say elsewhere on the page why it
+stands still.
 
 ## Build the rows yourself
 
@@ -138,7 +140,7 @@ and yours sits in the middle of it at its own size.
 
 ```dart
 GlassPickerColumn.builder(
-  count: Transport.values.length,
+  itemCount: Transport.values.length,
   value: _by.index,
   onChanged: (row) => setState(() => _by = Transport.values[row]),
   semanticLabel: 'Transport',
@@ -228,6 +230,7 @@ A `fontSize` in `textStyle` changes both in step, but the rows stay 32 points ap
 titles need a [wheel of your own](#the-wheel).
 
 - `bandColor`: `Color?`. The capsule behind the selected rows; quaternarySystemFill by default.
+- `bandBuilder`: `GlassPickerBandBuilder?`. Builds the band in place of the capsule in `bandColor`, which it may keep: two hairlines, or a frame of the app's own.
 - `textStyle`: `TextStyle?`. The titles' text, over 21 points in label; the selected title draws 23.5 points.
 - `focusColor`: `Color?`. The ring inside the band of a wheel focused from the keyboard; null derives it from the theme's primary color as the other controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over a wheel washes its band with; null for the controls' own wash, and a transparent color shows none.
@@ -244,6 +247,35 @@ GlassScope(
   ),
   child: app,
 )
+```
+
+`bandBuilder` draws the band itself, behind the rows, in the box the capsule would have. It gets the
+capsule as `GlassPickerBandDetails.child`, to keep or leave out:
+
+*Recording: A wheel of trains between two amber lines where the gray capsule would be, turned by a finger.*
+
+```dart
+static Widget _lines(BuildContext context, GlassPickerBandDetails details) =>
+    const DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.symmetric(
+          horizontal: BorderSide(color: Color(0xFFE08A1E), width: 2),
+        ),
+      ),
+    );
+
+@override
+Widget build(BuildContext context) => GlassPicker(
+  style: const GlassPickerStyle(bandBuilder: _lines),
+  columns: [
+    GlassPickerColumn(
+      titles: _trains,
+      value: _train,
+      semanticLabel: 'Train',
+      onChanged: (train) => setState(() => _train = train),
+    ),
+  ],
+);
 ```
 
 The wheels of date and time pickers take this style too, and `GlassDatePickerStyle.wheels` goes over
@@ -348,7 +380,8 @@ Widget build(BuildContext context) => SizedBox(
   width: 330,
   height: 230,
   child: RawGlassWheel(
-    count: _stations.length,
+    itemCount: _stations.length,
+    looping: true,
     value: _station,
     onChanged: (row) => setState(() => _station = row),
     cylinder: const GlassPickerCylinder(height: 230, row: 60),
@@ -362,7 +395,7 @@ Widget build(BuildContext context) => SizedBox(
       maxHeight: 72,
       child: GlassSurface(
         glass: const Glass.clear(),
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         child: const SizedBox.expand(),
       ),
     ),
@@ -395,21 +428,21 @@ the curve from the two:
 
 ```dart
 RawGlassWheel(
-  count: 100,
+  itemCount: 100,
   value: size,
   onChanged: (row) => setState(() => size = row),
   cylinder: const GlassPickerCylinder(height: 160, row: 40),
-  animatesValue: true,
+  animated: true,
   rowsKey: 'percent',
   rowLabel: (row) => '$row percent',
   rowBuilder: (context, row) => Center(child: Text('$row')),
 )
 ```
 
-- `looping` is on unless you turn it off, the other way around from a picker's column.
+- `looping` repeats the rows past the last one, as in a picker's column.
 - `rowsKey` stands for what the rows show. While it stays equal, a rebuild keeps the rows it has.
   Leave it out only if the rows are cheap or change with every build.
-- `animatesValue` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
+- `animated` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
 - `onRowChanged` runs as each row arrives in the middle, but not for a turn from code. Its second
   argument is 1 when a looping wheel has just gone from the last row on to the first, -1 when it has
   come back, and 0 otherwise. Use it for what follows the wheel while it turns, such as a unit beside it.
@@ -418,7 +451,7 @@ RawGlassWheel(
   focused. The raw wheel draws no focus ring, so show the focus here.
 
 The dial's lens is wider and taller than the row, which an `OverflowBox` allows, and
-`GlassSurface.states` hands it the wheel's states.
+`GlassSurface.statesListenable` hands it the wheel's states.
 
 ## Accessibility
 
@@ -474,7 +507,7 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 It takes these in place of `titles`:
 
-- `count`: `int`. How many rows the wheel has.
+- `itemCount`: `int`. How many rows the wheel has.
 - `itemBuilder`: `IndexedWidgetBuilder`
 - `rowLabel`: `String Function(int row)`
 - `value`: `int`. The selected row.
@@ -489,17 +522,18 @@ It takes these in place of `titles`:
 
 ### RawGlassWheel
 
-- `count`: `int`. How many rows the wheel has.
-- `value`: `int`. The selected row, from 0 to `count` less one.
+- `itemCount`: `int`. How many rows the wheel has.
+- `value`: `int`. The selected row, from 0 to `itemCount` less one.
 - `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row than it began on, or a full lap away; null disables the wheel.
-- `rowBuilder`: `IndexedWidgetBuilder`. Builds each row, from 0 to the count less one; it runs when the wheel's rows are built, never on a frame of its turn.
+- `rowBuilder`: `IndexedWidgetBuilder`. Builds each row, from 0 to `itemCount` less one; it runs when the wheel's rows are built, never on a frame of its turn.
 - `cylinder`: `GlassPickerCylinder`, by default `const GlassPickerCylinder(height: 216, row: 32)`. The cylinder the rows turn on, and how far apart they are; a 216 point picker's by default.
-- `looping`: `bool`, by default `true`. Whether the rows repeat past the last one, as an hour wheel's do.
+- `looping`: `bool`, by default `false`. Whether the rows repeat past the last one, as an hour wheel's do.
 - `onRowChanged`: `void Function(int row, int laps)?`. Called with each row the user's turn comes to, and how many times a looping wheel passed from its last row to its first (positive) or back (negative) on its way there, as the row arrives.
 - `magnification`: `double`, by default `1`. How much larger the selected row draws than the others.
 - `overAndUnderCenterOpacity`: `double`, by default `1`. The opacity of the rows outside the selected one.
-- `rowsKey`: `Object?`. What the rows show, or null to build them each time the wheel builds: while it stays equal, along with `count`, `looping` and the cylinder, a new `value` or a rebuild of the wheel builds no row.
-- `animatesValue`: `bool`, by default `false`. Whether a new `value` turns the wheel in a short step instead of jumping to it.
+- `rowsKey`: `Object?`. What the rows show, or null to build them each time the wheel builds: while it stays equal, along with `itemCount`, `looping` and the cylinder, a new `value` or a rebuild of the wheel builds no row.
+- `animated`: `bool`, by default `false`. Whether a new `value` turns the wheel in a short step instead of jumping to it.
+- `decelerationRate`: `ScrollDecelerationRate`, by default `ScrollDecelerationRate.normal`. How fast a fling of the wheel slows down.
 - `selectionBuilder`: `GlassWheelSelectionBuilder?`. Builds what the wheel draws over its selected row, or null for nothing.
 - `semanticLabel`: `String?`. What accessibility reads for the wheel.
 - `rowLabel`: `String Function(int row)?`. What accessibility reads for a row, or null for no value.
@@ -509,6 +543,8 @@ It takes these in place of `titles`:
 - `scrollController`: `FixedExtentScrollController?`. The wheel's scroll position, or null for its own; a wheel never disposes one it is given.
 
 - GlassPicker: An iOS picker: wheels of rows side by side, turned by a finger, behind a capsule that marks the selected row of each.
+- GlassPickerBandBuilder: Builds the band behind the selected rows of a picker's wheels.
+- GlassPickerBandDetails: What a `GlassPickerBandBuilder` builds a picker's band from.
 - GlassPickerColumn: One wheel of a `GlassPicker`: its rows, the selected one and what turning the wheel calls.
 - GlassPickerStyle: The look of `GlassPicker`s; a null field leaves it to the theme's style, then the default.
 - GlassWheelFade: How the rows of picker wheels fade toward the wheels' top and bottom: stops of a distance from the middle and an alpha, linear between them, over the rows' own opacity.

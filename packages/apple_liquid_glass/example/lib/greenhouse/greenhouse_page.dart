@@ -84,9 +84,8 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     if (held) {
       _before = _level.value;
       withAnimation(
-        TimingCurve(
+        TimingCurve.linear(
           duration: math.max(0.05, (1 - _before) * _fullPour),
-          curve: Curves.linear,
         ),
         () => _level.target = 1,
       );
@@ -110,11 +109,12 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     showGlassToast(
       context: context,
       duration: const Duration(seconds: 3),
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         title: Text('Poured $poured ml'),
-        action: GlassButton.plain(
+        action: GlassToastAction(
           onPressed: () {
-            toast.dismiss();
+            // The toast outlives the page.
+            if (!mounted) return;
             setState(() => _log.remove(entry));
             withSpring(Spring.smooth, () => _level.target = before);
           },
@@ -145,26 +145,25 @@ class _GreenhousePageState() extends State<GreenhousePage> {
       detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
       showDragHandle: true,
       builder: (context) => GlassPageScaffold(
+        backgroundColor: GlassColors.systemGroupedBackground,
         navigationBar: const GlassNavigationBar(
           automaticallyImplyLeading: false,
           title: Text('Care log'),
         ),
-        child: GlassContentScroll(
-          child: ListView(
-            controller: GlassSheet.scrollControllerOf(context),
-            children: [
-              GlassListSection(
-                children: [
-                  for (final entry in _log)
-                    GlassListRow(
-                      leading: Icon(entry.icon),
-                      title: Text(entry.title),
-                      detail: Text(entry.when),
-                    ),
-                ],
-              ),
-            ],
-          ),
+        child: ListView(
+          controller: GlassSheet.scrollControllerOf(context),
+          children: [
+            GlassListSection(
+              children: [
+                for (final entry in _log)
+                  GlassListRow(
+                    leading: Icon(entry.icon),
+                    title: Text(entry.title),
+                    detail: Text(entry.when),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     ),
@@ -183,6 +182,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
 
   Widget _page(BuildContext context) => GlassPageScaffold(
     backgroundColor: const Color(0xFF0B1A10),
+    resizeToAvoidBottomInset: false,
     navigationBar: GlassNavigationBar(
       leading: [
         GlassBarItem(
@@ -202,26 +202,47 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           minimum: const EdgeInsets.only(bottom: 16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              children: [
-                Expanded(child: _gauge()),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Column(
-                    children: [
-                      _cares(),
-                      const SizedBox(height: 14),
-                      _actions(context),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            child: LayoutBuilder(builder: _leafAndControls),
           ),
         ),
       ],
     ),
   );
+
+  Widget _leafAndControls(BuildContext context, BoxConstraints box) {
+    // A phone on its side has no height for the leaf over the controls: it
+    // stands beside them.
+    final window = MediaQuery.sizeOf(context);
+    final beside = window.height < 500 && window.width > window.height;
+    return Flex(
+      direction: beside ? Axis.horizontal : Axis.vertical,
+      crossAxisAlignment: beside
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.center,
+      children: [
+        Expanded(child: _gauge()),
+        ConstrainedBox(
+          constraints: box.loosen(),
+          // A window lower than the controls has them smaller.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: math.min(420, box.maxWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _cares(),
+                  const SizedBox(height: 14),
+                  _actions(context),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _gauge() => LayoutBuilder(
     builder: (context, box) {
@@ -243,13 +264,22 @@ class _GreenhousePageState() extends State<GreenhousePage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ValueListenableBuilder(
-                      valueListenable: _percent,
-                      builder: (context, percent, _) => PhotoText(
-                        '$percent%',
-                        size: 54,
-                        weight: FontWeight.w700,
-                      ),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ValueListenableBuilder(
+                          valueListenable: _percent,
+                          builder: (context, percent, _) => _Reading(percent),
+                        ),
+                        // As wide for every reading: the box is fitted.
+                        const Visibility(
+                          visible: false,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: _Reading(100),
+                        ),
+                      ],
                     ),
                     PhotoText(_bed, size: 17, weight: FontWeight.w600),
                   ],
@@ -261,6 +291,23 @@ class _GreenhousePageState() extends State<GreenhousePage> {
       );
     },
   );
+
+  // What a pill or a card holds goes over into what it holds next. What leaves
+  // keeps the room it had, whatever the glass has by then.
+  Widget _changing(_Care care, Size room, Widget child) =>
+      MotionContentTransition(
+        child: OverflowBox(
+          key: ValueKey((
+            _open == care,
+            _open == null,
+          )),
+          minWidth: room.width,
+          maxWidth: room.width,
+          minHeight: room.height,
+          maxHeight: room.height,
+          child: child,
+        ),
+      );
 
   Widget _cares() => LayoutBuilder(
     builder: (context, box) {
@@ -300,7 +347,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
                 Positioned.fromRect(
                   key: ValueKey(care),
                   rect: placeOf(care),
-                  child: _island(care),
+                  child: _island(care, placeOf(care).size),
                 ),
             ],
           ),
@@ -309,7 +356,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     },
   );
 
-  Widget _island(_Care care) {
+  Widget _island(_Care care, Size room) {
     final open = care == _open;
     return GlassIsland(
       id: care,
@@ -318,56 +365,60 @@ class _GreenhousePageState() extends State<GreenhousePage> {
         tint: care == _Care.heat && open ? _warmth(_degrees) : null,
       ),
       interactive: !open,
-      child: open
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _cardTitle(care),
-                  Expanded(
-                    child: switch (care) {
-                      _Care.light => _lightCard(),
-                      _Care.heat => _heatCard(),
-                      _Care.air => _airCard(),
-                    },
-                  ),
-                ],
-              ),
-            )
-          : Semantics(
-              button: true,
-              label: '${care.title}, ${_reading(care)}',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _show(care),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(care.icon, size: 20),
-                        if (_open == null) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              _reading(care),
-                              maxLines: 1,
-                              softWrap: false,
-                              textScaler: TextScaler.noScaling,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+      child: _changing(
+        care,
+        room,
+        open
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _cardTitle(care),
+                    Expanded(
+                      child: switch (care) {
+                        _Care.light => _lightCard(),
+                        _Care.heat => _heatCard(),
+                        _Care.air => _airCard(),
+                      },
+                    ),
+                  ],
+                ),
+              )
+            : Semantics(
+                button: true,
+                label: '${care.title}, ${_reading(care)}',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _show(care),
+                  child: ExcludeSemantics(
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(care.icon, size: 20),
+                          if (_open == null) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _reading(care),
+                                maxLines: 1,
+                                softWrap: false,
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
@@ -503,13 +554,21 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           semanticLabel: 'Water',
           onHeld: (held) => _pour(context, held: held),
           onTap: () => _pourAGlass(context),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(CupertinoIcons.drop_fill, color: _white, size: 20),
-              SizedBox(width: 8),
-              Flexible(child: Text('Hold to water', maxLines: 1)),
-            ],
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  CupertinoIcons.drop_fill,
+                  color: _white,
+                  size: 20,
+                  applyTextScaling: true,
+                ),
+                SizedBox(width: 8),
+                Text('Hold to water', maxLines: 1),
+              ],
+            ),
           ),
         ),
       ),
@@ -590,4 +649,10 @@ class _Dusk(final MotionValue<double> dusk) extends CustomPainter {
 
   @override
   bool shouldRepaint(_Dusk oldDelegate) => dusk != oldDelegate.dusk;
+}
+
+class const _Reading(final int percent) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      PhotoText('$percent%', size: 54, weight: FontWeight.w700);
 }

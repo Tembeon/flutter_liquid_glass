@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
+#import "../glass_engine.h"
 #import "../glass_platform.h"
 
 // UIKit posts nothing while the keyboard moves under a finger, and its
@@ -19,15 +20,18 @@
 // keyboard: Dart hit-tests each touch as it lands, before the finger moves
 // far enough for the pan to begin.
 
-static GlassKeyboardFrame glassKeyboardFrame;
-static NSData *glassDismissPoints;
-
 // How far a touch may lie from where Dart saw it land: its touches are
 // coalesced to the display's frames.
 static const CGFloat glassDismissSlop = 24;
 
+@class GlassKeyboardDismissScroll;
+
+// One an engine, kept as long as it: Dart reads its frame by address.
 @interface GlassKeyboardProbe : UIView
+@property(nonatomic, readonly) GlassKeyboardFrame *frameNow;
 @property(nonatomic, weak) UIView *measured;
+@property(nonatomic) GlassKeyboardDismissScroll *scroll;
+@property(nonatomic) NSData *dismissPoints;
 @property(nonatomic, copy) void (^moved)(void);
 @property(nonatomic) CADisplayLink *link;
 @property(nonatomic) CFTimeInterval sampledAt;
@@ -37,7 +41,13 @@ static const CGFloat glassDismissSlop = 24;
 - (void)wake;
 @end
 
-@implementation GlassKeyboardProbe
+@implementation GlassKeyboardProbe {
+  GlassKeyboardFrame _keyboard;
+}
+
+- (GlassKeyboardFrame *)frameNow {
+  return &_keyboard;
+}
 
 - (instancetype)init {
   self = [super initWithFrame:CGRectMake(0, 0, 0, 0)];
@@ -76,7 +86,7 @@ static const CGFloat glassDismissSlop = 24;
 
 // Off its window the probe rides on no keyboard.
 - (void)settle {
-  GlassKeyboardFrame *frame = &glassKeyboardFrame;
+  GlassKeyboardFrame *frame = &_keyboard;
   BOOL changed = frame->height != 0 || frame->moving != 0 || frame->interactive != 0;
   *frame = (GlassKeyboardFrame){.period = frame->period};
   if (changed && self.moved != nil) self.moved();
@@ -106,7 +116,7 @@ static const CGFloat glassDismissSlop = 24;
 
 - (void)tick:(CADisplayLink *)link {
   double height = [self measure];
-  glassKeyboardFrame.period = link.targetTimestamp - link.timestamp;
+  _keyboard.period = link.targetTimestamp - link.timestamp;
   [self record:height at:link.timestamp];
   if (self.stillFrames > 30 && !self.dragging) {
     [self.link invalidate];
@@ -115,7 +125,7 @@ static const CGFloat glassDismissSlop = 24;
 }
 
 - (void)record:(double)height at:(CFTimeInterval)time {
-  GlassKeyboardFrame *frame = &glassKeyboardFrame;
+  GlassKeyboardFrame *frame = &_keyboard;
   double change = height - frame->height;
   BOOL wasMoving = frame->moving != 0;
   BOOL wasInteractive = frame->interactive != 0;
@@ -149,13 +159,14 @@ static const CGFloat glassDismissSlop = 24;
   if (recognizer != self.panGestureRecognizer) {
     return [super gestureRecognizerShouldBegin:recognizer];
   }
-  if (glassKeyboardFrame.height <= 0) return NO;
+  GlassKeyboardProbe *probe = self.probe;
+  if (probe == nil || probe.frameNow->height <= 0) return NO;
   UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)recognizer;
   CGPoint at = [pan locationInView:pan.view];
   CGPoint moved = [pan translationInView:pan.view];
   CGPoint start = CGPointMake(at.x - moved.x, at.y - moved.y);
-  const CGPoint *points = glassDismissPoints.bytes;
-  NSUInteger count = glassDismissPoints.length / sizeof(CGPoint);
+  const CGPoint *points = probe.dismissPoints.bytes;
+  NSUInteger count = probe.dismissPoints.length / sizeof(CGPoint);
   for (NSUInteger i = 0; i < count; i++) {
     if (fabs(points[i].x - start.x) <= glassDismissSlop &&
         fabs(points[i].y - start.y) <= glassDismissSlop) {
@@ -174,7 +185,7 @@ static const CGFloat glassDismissSlop = 24;
   GlassKeyboardProbe *probe = self.probe;
   switch (pan.state) {
     case UIGestureRecognizerStateBegan:
-      probe.draggedFrom = glassKeyboardFrame.height;
+      probe.draggedFrom = probe.frameNow->height;
       probe.dragging = YES;
       [probe wake];
       break;
@@ -191,39 +202,19 @@ static const CGFloat glassDismissSlop = 24;
 
 @end
 
-static GlassKeyboardProbe *glassProbe;
-static GlassKeyboardDismissScroll *glassDismissScroll;
+static char glassProbeKey;
 
-static id glass_input_accessory_view(id self, SEL _cmd) {
-  return glassProbe;
+static GlassKeyboardProbe *glass_probe_of(int64_t engine) {
+  return glass_engine_kept(engine, &glassProbeKey);
 }
 
-static UIView *glass_first_responder_in(UIView *view, Class inputClass) {
-  if ([view isKindOfClass:inputClass] && view.isFirstResponder) return view;
-  for (UIView *subview in view.subviews) {
-    UIView *found = glass_first_responder_in(subview, inputClass);
-    if (found != nil) return found;
-  }
-  return nil;
-}
-
-GlassNativeKeyboardTrack glass_keyboard_track(void *view, void (^moved)(void)) {
-  static BOOL installed;
-  Class inputClass = NSClassFromString(@"FlutterTextInputView");
-  if (inputClass == nil) return GlassNativeKeyboardTrackNoInputView;
-  if (!installed) {
-    installed = class_addMethod(inputClass, @selector(inputAccessoryView),
-                                (IMP)glass_input_accessory_view, "@@:");
-    if (!installed) return GlassNativeKeyboardTrackAccessoryTaken;
-    glassProbe = [[GlassKeyboardProbe alloc] init];
-  }
-  UIView *flutterView = (__bridge UIView *)view;
-  glassProbe.measured = flutterView;
-  glassProbe.moved = moved;
-  glassDismissPoints = nil;
-
-  if (glassDismissScroll == nil) {
-    GlassKeyboardDismissScroll *scroll = [[GlassKeyboardDismissScroll alloc] init];
+// Measures the keyboard over view, the one the probe's engine shows in now,
+// and lays the pan on it.
+static void glass_probe_follow(GlassKeyboardProbe *probe, UIView *view) {
+  probe.measured = view;
+  GlassKeyboardDismissScroll *scroll = probe.scroll;
+  if (scroll == nil) {
+    scroll = [[GlassKeyboardDismissScroll alloc] init];
     scroll.hidden = YES;
     scroll.userInteractionEnabled = NO;
     scroll.scrollsToTop = NO;
@@ -235,28 +226,74 @@ GlassNativeKeyboardTrack glass_keyboard_track(void *view, void (^moved)(void)) {
     pan.delaysTouchesBegan = NO;
     pan.delaysTouchesEnded = NO;
     [pan addTarget:scroll action:@selector(dragged:)];
-    glassDismissScroll = scroll;
+    scroll.probe = probe;
+    probe.scroll = scroll;
   }
-  glassDismissScroll.probe = glassProbe;
-  if (glassDismissScroll.superview != flutterView) {
-    glassDismissScroll.frame = flutterView.bounds;
-    glassDismissScroll.contentSize = flutterView.bounds.size;
-    [flutterView addSubview:glassDismissScroll];
-    [flutterView addGestureRecognizer:glassDismissScroll.panGestureRecognizer];
+  if (scroll.superview == view) return;
+  scroll.frame = view.bounds;
+  scroll.contentSize = view.bounds.size;
+  [view addSubview:scroll];
+  [view addGestureRecognizer:scroll.panGestureRecognizer];
+}
+
+// Flutter's text input view stands in the responder chain of the controller
+// its engine shows in, and an engine's identifier is its address
+// (FlutterEngine.engineIdentifier). UIKit asks as the field takes the focus,
+// so a probe follows its engine to a new controller before the keyboard comes.
+static id glass_input_accessory_view(id self, SEL _cmd) {
+  Class flutterController = NSClassFromString(@"FlutterViewController");
+  for (UIResponder *responder = self; responder != nil; responder = responder.nextResponder) {
+    if (![responder isKindOfClass:flutterController]) continue;
+    id engine = [responder valueForKey:@"engine"];
+    GlassKeyboardProbe *probe = glass_probe_of((int64_t)(__bridge void *)engine);
+    if (probe != nil) glass_probe_follow(probe, ((UIViewController *)responder).view);
+    return probe;
   }
+  return nil;
+}
+
+static UIView *glass_first_responder_in(UIView *view, Class inputClass) {
+  if ([view isKindOfClass:inputClass] && view.isFirstResponder) return view;
+  for (UIView *subview in view.subviews) {
+    UIView *found = glass_first_responder_in(subview, inputClass);
+    if (found != nil) return found;
+  }
+  return nil;
+}
+
+GlassNativeKeyboardTrack glass_keyboard_track(int64_t engine, void *view, void (^moved)(void)) {
+  Class inputClass = NSClassFromString(@"FlutterTextInputView");
+  if (inputClass == nil) return GlassNativeKeyboardTrackNoInputView;
+  static BOOL accessoryAdded;
+  if (!accessoryAdded) {
+    if (!class_addMethod(inputClass, @selector(inputAccessoryView),
+                         (IMP)glass_input_accessory_view, "@@:")) {
+      return GlassNativeKeyboardTrackAccessoryTaken;
+    }
+    accessoryAdded = YES;
+  }
+  GlassKeyboardProbe *probe = glass_probe_of(engine);
+  if (probe == nil) {
+    probe = [[GlassKeyboardProbe alloc] init];
+    glass_engine_keep(engine, &glassProbeKey, probe);
+  }
+  probe.moved = moved;
+  probe.dismissPoints = nil;
+  UIView *flutterView = (__bridge UIView *)view;
+  glass_probe_follow(probe, flutterView);
 
   // A keyboard already up shows the accessory once its field reloads it.
   [glass_first_responder_in(flutterView, inputClass) reloadInputViews];
   return GlassNativeKeyboardTrackTracked;
 }
 
-const GlassKeyboardFrame *glass_keyboard_frame(void) {
-  return &glassKeyboardFrame;
+const GlassKeyboardFrame *glass_keyboard_frame(int64_t engine) {
+  return glass_probe_of(engine).frameNow;
 }
 
-void glass_keyboard_dismiss_from(const double *points, int64_t count) {
+void glass_keyboard_dismiss_from(int64_t engine, const double *points, int64_t count) {
   NSMutableData *landed = [NSMutableData dataWithLength:(NSUInteger)count * sizeof(CGPoint)];
   CGPoint *out = landed.mutableBytes;
   for (int64_t i = 0; i < count; i++) out[i] = CGPointMake(points[i * 2], points[i * 2 + 1]);
-  glassDismissPoints = landed;
+  glass_probe_of(engine).dismissPoints = landed;
 }

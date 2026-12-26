@@ -20,17 +20,17 @@ class _SketchPageState() extends State<SketchPage> {
   var _spread = Spread.together;
 
   // #docregion look
-  static final _pen = GlassBarButton(
+  static final _pen = GlassBarItem(
     icon: const Icon(CupertinoIcons.pencil_outline),
     semanticLabel: 'Pen',
     onPressed: () {},
   );
-  static final _brush = GlassBarButton(
+  static final _brush = GlassBarItem(
     icon: const Icon(CupertinoIcons.paintbrush),
     semanticLabel: 'Brush',
     onPressed: () {},
   );
-  static final _undo = GlassBarButton(
+  static final _undo = GlassBarItem(
     icon: const Icon(CupertinoIcons.arrow_uturn_left),
     semanticLabel: 'Undo',
     onPressed: () {},
@@ -65,7 +65,7 @@ class _SketchPageState() extends State<SketchPage> {
                 for (final spread in Spread.values)
                   GlassSegment(value: spread, label: Text(spread.name)),
               ],
-              groupValue: _spread,
+              value: _spread,
               onChanged: (spread) => setState(() => _spread = spread),
             ),
           ),

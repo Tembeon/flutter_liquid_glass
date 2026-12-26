@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/frame_clock.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
+import 'package:liquid_glass_renderer/src/composer/pinned_layer.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
@@ -56,8 +57,16 @@ final class ReplayedCopy {
     Rect within,
     RetainedLayers retained,
   ) {
-    builder.pushClipRect(place.copyIn(within), clipBehavior: Clip.hardEdge);
-    _replay(builder, place, place.copyOrigin, retained);
+    final shown = place.copyIn(within);
+    builder.pushClipRect(shown, clipBehavior: Clip.hardEdge);
+    _replay(
+      builder,
+      place,
+      place.copyOrigin,
+      retained,
+      within: shown,
+      bias: ImpellerLayers.nestedOriginBias,
+    );
     builder.pop();
   }
 
@@ -69,28 +78,40 @@ final class ReplayedCopy {
     }
   }
 
+  // Adds the copy with its top left at [origin], which [builder] holds [bias]
+  // above and left of its pixel ([ImpellerLayers.nestedOriginBias]), in a
+  // clip of [within].
   void _replay(
     ui.SceneBuilder builder,
     CopyPlace place,
     Offset origin,
-    RetainedLayers retained,
-  ) {
+    RetainedLayers retained, {
+    required Rect within,
+    required double bias,
+  }) {
     final halvings = place.layout.halvings;
-    if (!kReleaseMode) {
-      for (var i = 1; i <= halvings; i++) {
-        GlassWork.addPass(
-          LiquidGlassPassKind.halving,
-          passOver(place.replayed.size / (1 << i).toDouble()),
-        );
+    final halved = halvings > 0
+        ? place.halvedAt(origin, within: within, bias: bias)
+        : null;
+    if (halved != null) {
+      final (:start, :sizes, :pixel, content: _) = halved;
+      if (!kReleaseMode) {
+        for (final size in sizes.take(halvings)) {
+          GlassWork.addPass(
+            LiquidGlassPassKind.halving,
+            passOver(size, reads: 1),
+          );
+        }
+        GlassWork.addPass(LiquidGlassPassKind.copy, contentOver(sizes.last));
       }
-    }
-    if (halvings > 0) builder.pushOffset(origin.dx, origin.dy);
-    for (var i = 0; i < halvings; i++) {
-      builder.pushImageFilter(halvingFilter);
+      builder.pushOffset(start.dx, start.dy);
+      for (final size in sizes.skip(1)) {
+        PinnedLayers.push(builder, halvingFilter, Offset.zero, size * pixel);
+      }
     }
     final out = SceneOut(
       builder,
-      place.deviceToCopy(halvings > 0 ? Offset.zero : origin),
+      place.deviceToCopy(halved?.content ?? origin),
       retained,
       flat: read.flat,
     );
@@ -106,10 +127,12 @@ final class ReplayedCopy {
       _Replay(out, this, at, rect).from(top);
     }
     out.finish();
-    for (var i = 0; i < halvings; i++) {
+    if (halved != null) {
+      for (var i = 0; i < halvings; i++) {
+        PinnedLayers.pop(builder);
+      }
       builder.pop();
     }
-    if (halvings > 0) builder.pop();
   }
 }
 
@@ -198,7 +221,13 @@ final class _Replay {
           if (_addRetainedLayer(open)) continue;
           out.mark();
           // What clips the ground cuts nothing a copy over it shows.
-          if (open is! ClipNode || open.order >= start) open.enter(out, rect);
+          if (open is! ClipNode || open.order >= start) {
+            if (open.end > stop) {
+              open.enterAround(out, rect);
+            } else {
+              open.enter(out, rect);
+            }
+          }
           final through = children(open);
           out.leave();
           if (!through) return false;
@@ -316,13 +345,17 @@ final class _Tile {
     final drawn = (1 << layout.halvings).toDouble();
     var reach = offset + bounds.size.bottomRight(Offset.zero) * drawn;
     for (final inner in copy.read.nested) {
-      if (inner.source is! SceneRead) continue;
+      if (inner.source is BackdropRead) continue;
       final corner = CornerPlace.nestedIn(
         inner.layout,
         CornerPlace.inFrame(layout),
       );
-      if (corner == null || corner.layerHalvings == 0) continue;
-      final finer = (1 << corner.layerHalvings).toDouble();
+      if (corner == null) continue;
+      final halvings = inner.source is ImageRead
+          ? corner.imageHalvings
+          : corner.layerHalvings;
+      if (halvings == 0) continue;
+      final finer = (1 << halvings).toDouble();
       final end =
           (corner.device.topLeft +
               corner.layerSize.bottomRight(Offset.zero) * finer -
@@ -344,6 +377,11 @@ final class _Tile {
 
   late final ui.ImageFilter? blur = blurInPlace(place);
 }
+
+/// What a scene drawn into an image is built with: a test's records what the
+/// image is drawn from, which the frame's own scene does not tell.
+@visibleForTesting
+ui.SceneBuilder Function() debugNewImageScene = ui.SceneBuilder.new;
 
 // Every image drawn on its own costs the raster thread a render pass, a
 // texture and a command buffer, and the GPU driver a submission.
@@ -415,6 +453,10 @@ final class _ImageCopies {
     _pack(runs.values.toList());
   }
 
+  // [pixels] and what is left of the last cell the taps of a frost mirror
+  // over: every copy starts on one, as in the frame.
+  static int _onCell(int pixels) => pixels + pixels % frostMirrorCell;
+
   void _pack(List<List<_Tile>> runs) {
     final batch = [for (final run in runs) ...run];
     final starts = Set<_Tile>.identity();
@@ -432,7 +474,7 @@ final class _ImageCopies {
         final limit = tile.width > _rowWidth ? tile.width : _rowWidth;
         if (x > 0 && (x + tile.width > limit || starts.contains(tile))) {
           x = 0;
-          y += row + _gap;
+          y += _onCell(row) + _gap;
           row = 0;
         }
         if (tiles.isNotEmpty && y + tile.height > _maxHeight) break;
@@ -441,8 +483,8 @@ final class _ImageCopies {
           Offset(x.toDouble(), y.toDouble()),
         );
         tiles.add(tile);
-        x += tile.width + _gap;
-        if (x - _gap > width) width = x - _gap;
+        width = max(width, x + tile.width);
+        x += _onCell(tile.width) + _gap;
         if (tile.height > row) row = tile.height;
       }
       start += tiles.length;
@@ -457,10 +499,17 @@ final class _ImageCopies {
 
   void _draw(List<_Tile> tiles, int width, int height) {
     if (!kReleaseMode) GlassWork.images++;
-    final b = ui.SceneBuilder();
-    void add(_Tile tile, Rect within) {
+    final b = debugNewImageScene();
+    void add(_Tile tile, Rect within, {bool biased = false}) {
       b.pushClipRect(within, clipBehavior: Clip.hardEdge);
-      tile.copy._replay(b, tile.place, tile.offset, _layers);
+      tile.copy._replay(
+        b,
+        tile.place,
+        tile.offset,
+        _layers,
+        within: within,
+        bias: biased ? ImpellerLayers.nestedOriginBias : 0,
+      );
       b.pop();
     }
 
@@ -475,7 +524,7 @@ final class _ImageCopies {
             tile.place.quartersText && tile.copy.read.inFrame != null;
         if (biased) b.pushOffset(-_bias.dx, -_bias.dy);
         if (filter == null && levels == null && blur == null) {
-          add(tile, tile.bounds);
+          add(tile, tile.bounds, biased: biased);
         } else {
           final size = tile.bounds.size;
           b.pushOffset(tile.offset.dx, tile.offset.dy);
@@ -490,9 +539,17 @@ final class _ImageCopies {
             blur: blur,
             frost: filter,
             copySize: size,
+            content: tile.layout.halvings > 0 ? null : size,
             draw: () {
               b.pushClipRect(Offset.zero & size, clipBehavior: Clip.hardEdge);
-              tile.copy._replay(b, tile.place, Offset.zero, _layers);
+              tile.copy._replay(
+                b,
+                tile.place,
+                Offset.zero,
+                _layers,
+                within: Offset.zero & size,
+                bias: biased ? ImpellerLayers.nestedOriginBias : 0,
+              );
               b.pop();
             },
           );
@@ -648,7 +705,11 @@ final class GlassEmit {
   /// Tells each site of [form] its fate and draws what the reads need before
   /// the scene is built, the reads that nest the most last, so what a copy
   /// nests is drawn by then.
-  void emit(
+  ///
+  /// Whether each image drawn holds the geometry of its glass. Where one lacks
+  /// what was submitted in this frame, [ledger] lets go of it: the next plan
+  /// reads the scene or draws it again.
+  bool emit(
     GlassPlan plan,
     GlassForm form,
     PlanLedger ledger,
@@ -666,7 +727,8 @@ final class GlassEmit {
     for (var i = 0; i < plan.fates.length; i++) {
       form.siteNodes[i].site.beginFate(plan.fates[i]);
     }
-    FlutterGpuGeometryRenderer.flush();
+    final submitted = FlutterGpuGeometryRenderer.flush();
+    final lacking = <GlassRead>[];
     for (var nesting = 0; nesting <= mostNesting; nesting++) {
       final tiles = <_Tile>[];
       for (final read in reads) {
@@ -682,7 +744,16 @@ final class GlassEmit {
           );
         }
       }
-      if (tiles.isNotEmpty) _imageCopies.draw(tiles);
+      if (tiles.isNotEmpty) {
+        _imageCopies.draw(tiles);
+        if (submitted &&
+            nesting > 0 &&
+            FlutterGpuGeometryRenderer.lacksPasses(
+              _imageCopies.held(tiles.first.copy.read)!.image,
+            )) {
+          lacking.addAll(tiles.map((tile) => tile.copy.read));
+        }
+      }
       for (final read in reads) {
         if (read.nesting == nesting && read.source is ImageRead) {
           if (read.imageOf case final carrier?) {
@@ -708,6 +779,13 @@ final class GlassEmit {
       }
     }
     _imageCopies.drawn();
+    if (lacking.isEmpty) return true;
+    for (final read in reads) {
+      if (lacking.contains(read.imageOf ?? read)) {
+        ledger.drawnWithoutGlass(read.lead.id);
+      }
+    }
+    return false;
   }
 
   /// Lets go of what the frame's reads hold.

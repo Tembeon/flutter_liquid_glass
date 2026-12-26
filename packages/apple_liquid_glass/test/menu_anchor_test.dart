@@ -4,6 +4,7 @@ import 'dart:ui' show Tristate;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -218,6 +219,63 @@ void main() {
       );
     }
     tester.platformDispatcher.clearTextScaleFactorTestValue();
+  });
+
+  testWidgets('the title beside an icon starts at 64, at 78 in the largest '
+      'standard text size, and at the accessibility sizes at 28 with no icon, '
+      "on a submenu's card too", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const icon = SizedBox.square(key: Key('icon'), dimension: 20);
+    for (final (size, start, icons) in [
+      (17.0, 64.0, 4),
+      (23.0, 78.0, 4),
+      (28.0, 28.0, 0),
+      (40.0, 28.0, 0),
+      (53.0, 28.0, 0),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = size / 17;
+      await tester.pumpWidget(
+        _app(
+          GlassMenuAnchor(
+            key: ValueKey(size),
+            menuChildren: const [
+              GlassMenuItem(title: 'Copy', icon: icon),
+              GlassMenuItem(title: 'Plain'),
+              GlassSubmenu(
+                title: 'More',
+                icon: icon,
+                children: [GlassMenuItem(title: 'Inner', icon: icon)],
+              ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              key: const Key('button'),
+              onPressed: controller.open,
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(_source);
+      await tester.settleMotion();
+      final menu = menuPanels(tester).single.rect!;
+      for (final title in ['Copy', 'Plain']) {
+        expect(
+          tester.getTopLeft(find.text(title)).dx - menu.left,
+          closeTo(start, 0.01),
+          reason: '$title at $size',
+        );
+      }
+      await tester.tap(find.text('More'));
+      await tester.settleMotion();
+      expect(
+        find.byKey(const Key('icon')),
+        findsNWidgets(icons),
+        reason: 'at $size',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('what the menu grows out of leaves the screen while the menu '
@@ -695,6 +753,53 @@ void main() {
     );
   });
 
+  testWidgets('a space in a title that is typed belongs to it, and chooses no '
+      'row', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    final menu = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: menu,
+          menuChildren: [
+            for (final title in ['New Folder', 'New Window', 'Open'])
+              GlassMenuItem(title: title, onPressed: () => log.add(title)),
+          ],
+          builder: (context, controller, child) =>
+              GlassButton(onPressed: controller.open, child: const Text('+')),
+        ),
+      ),
+    );
+    Future<void> type(String text) async {
+      for (final character in text.split('')) {
+        await tester.sendKeyEvent(switch (character) {
+          ' ' => LogicalKeyboardKey.space,
+          'e' => LogicalKeyboardKey.keyE,
+          'n' => LogicalKeyboardKey.keyN,
+          'o' => LogicalKeyboardKey.keyO,
+          _ => LogicalKeyboardKey.keyW,
+        }, character: character);
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+    }
+
+    menu.open();
+    await tester.settleMotion();
+    await type('new w');
+    expect(log, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(log, ['New Window']);
+
+    // No title goes on with one here.
+    menu.open();
+    await tester.settleMotion();
+    await type('o ');
+    await tester.settleMotion();
+    expect(log, ['New Window', 'Open']);
+  });
+
   testWidgets('the control reads as an expandable button named by its label, '
       'and the focus comes back to it when the menu closes', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -832,15 +937,45 @@ void main() {
     expect(offset(), 0);
   });
 
+  testWidgets("a menu that scrolls draws one indicator, not its page's too", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: ListView(
+            children: [
+              GlassMenuAnchor(
+                controller: controller,
+                menuChildren: [
+                  for (var i = 0; i < 30; i++)
+                    GlassMenuItem(title: 'Row $i', onPressed: () {}),
+                ],
+                child: const SizedBox(width: 40, height: 40),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final pages = find.byType(GlassScrollIndicator).evaluate().length;
+    controller.open();
+    await tester.settleMotion();
+    expect(find.byType(RawScrollbar), findsOneWidget);
+    expect(find.byType(GlassScrollIndicator), findsNWidgets(pages));
+  });
+
   testWidgets("an app's anchor scales its control under a finger only with "
-      'scalesOnPress', (tester) async {
+      'scalesOnTouch', (tester) async {
     for (final scales in [true, false]) {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           GlassMenuAnchor(
             menuChildren: _entries(<String>[]),
-            scalesOnPress: scales,
+            scalesOnTouch: scales,
             child: const SizedBox(key: Key('item'), width: 60, height: 44),
           ),
         ),
@@ -859,6 +994,62 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  for (final (what, held, change) in [
+    (
+      'its menu is turned off as it is pressed',
+      const Duration(milliseconds: 100),
+      (enabled: false, style: null),
+    ),
+    (
+      'its menu is turned off under the finger that opened it',
+      const Duration(milliseconds: 500),
+      (enabled: false, style: null),
+    ),
+    (
+      'its menu closes for a style of another width',
+      const Duration(milliseconds: 500),
+      (
+        enabled: true,
+        style: const GlassMenuStyle(metrics: GlassMenuMetrics(width: 200)),
+      ),
+    ),
+  ]) {
+    testWidgets('a control lets go of its press as $what', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      const control = Key('control');
+      final set = ValueNotifier<({bool enabled, GlassMenuStyle? style})>(
+        (enabled: true, style: null),
+      );
+      addTearDown(set.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: set,
+              builder: (context, set, _) => GlassMenuAnchor(
+                enabled: set.enabled,
+                style: set.style,
+                menuChildren: const [GlassMenuItem(title: 'Copy')],
+                child: const SizedBox(key: control, width: 90, height: 44),
+              ),
+            ),
+          ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(control)),
+      );
+      await tester.pump(glassPumpStep);
+      await tester.pump(held);
+      set.value = change;
+      await tester.pumpMotionFrames(4);
+      await finger.up();
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsNothing);
+      expect(tester.getRect(find.byKey(control)).width, closeTo(90, 0.1));
+    });
+  }
 
   testWidgets("an app's anchor grows its menu out of the source it names, in "
       'the look it gives, and hides its held source while the menu shows, '
@@ -898,7 +1089,7 @@ void main() {
                   ),
                   sourceLook: const SizedBox.expand(key: Key('look')),
                   heldSource: held,
-                  scalesOnPress: false,
+                  scalesOnTouch: false,
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -1235,6 +1426,48 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('a submenu that leaves the entries while its card is open takes '
+      'the card with it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final sorts = ValueNotifier(true);
+    addTearDown(sorts.dispose);
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: sorts,
+          builder: (context, sorts, child) => GlassMenuAnchor(
+            menuChildren: [
+              const GlassMenuItem(title: 'Copy'),
+              if (sorts)
+                const GlassSubmenu(
+                  title: 'Sort By',
+                  children: [GlassMenuItem(title: 'Name')],
+                ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              key: const Key('button'),
+              onPressed: controller.open,
+              child: const Text('More'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(_source);
+    await tester.settleMotion();
+    await tester.tapAt(tester.getCenter(find.text('Sort By')));
+    await tester.settleMotion();
+    expect(find.text('Name'), findsOneWidget);
+
+    sorts.value = false;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(find.text('Name'), findsNothing);
+    expect(find.text('Sort By'), findsNothing);
+    expect(find.text('Copy'), findsOneWidget);
+  });
+
   testWidgets("the highlight on a card's chosen row fades with the card's "
       'rows as the menu closes', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -1495,7 +1728,7 @@ void main() {
                             alone: false,
                           ),
                           heldSource: held,
-                          scalesOnPress: false,
+                          scalesOnTouch: false,
                           child: const SizedBox.expand(),
                         ),
                       ),

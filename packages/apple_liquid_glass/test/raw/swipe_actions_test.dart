@@ -56,7 +56,6 @@ void main() {
     await tester.pumpWidget(
       swipeHost(
         RawGlassSwipeActions(
-          trailing: const [],
           statesController: states,
           actionBuilder: (context, details) => const SizedBox(),
           child: const SizedBox(
@@ -236,4 +235,78 @@ void main() {
     await tester.settleMotion();
     expect(log, ['row action 0']);
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('a destructive full swipe that starts in the middle of its row '
+        'commits as the finger comes near the far edge of the list, once, '
+        '${direction.name}', (tester) async {
+      final haptics = MotionHapticRecorder();
+      final log = <String>[];
+      final rtl = direction == TextDirection.rtl;
+      // The finger's place from the list's leading edge.
+      Offset at(double x) => Offset(rtl ? swipeHostWidth - x : x, 22);
+      await tester.pumpWidget(
+        MotionHapticScope(
+          player: haptics,
+          child: swipeHost(
+            direction: direction,
+            ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                RawGlassSwipeActions(
+                  trailing: [
+                    GlassSwipeAction(
+                      title: 'Delete',
+                      destructive: true,
+                      onPressed: () => log.add('Delete'),
+                    ),
+                  ],
+                  actionBuilder: (context, details) =>
+                      const SizedBox(width: swipeActionWidth),
+                  child: const SizedBox(height: 44, child: Text('row')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      const width = swipeHostWidth - 32;
+      double moved() =>
+          (tester.getTopLeft(find.text('row')).dx -
+                  tester.getTopLeft(find.byType(RawGlassSwipeActions)).dx)
+              .abs();
+      // The row hears each finger as its first.
+      final before = await tester.startGesture(at(270));
+      await before.moveTo(at(230));
+      await tester.pump(glassPumpStep);
+      await before.up();
+      await tester.settleMotion();
+      expect(moved(), 0);
+
+      final finger = await tester.startGesture(at(300));
+      for (var x = 290.0; x >= 60; x -= 10) {
+        await finger.moveTo(at(x));
+        await tester.pump(glassPumpStep);
+      }
+      await tester.pump(swipeCatchUp);
+      // 44 points from the row's own edge, 60 from the list's.
+      expect(moved(), closeTo(300 - 60 - 25, 0.5));
+      expect(haptics.played, isEmpty);
+
+      await finger.moveTo(at(48));
+      await tester.pump(glassPumpStep);
+      expect(haptics.played, [MotionHaptic.lightImpact]);
+      // On its way to where a whole swipe commits.
+      expect(moved(), inInclusiveRange(300 - 48 - 25, 300));
+      await tester.pump(const Duration(seconds: 1));
+      expect(moved(), closeTo(width - 29, 0.5));
+      await finger.moveTo(at(44));
+      await tester.pump(glassPumpStep);
+      await finger.up();
+      await tester.settleMotion();
+      expect(haptics.played, [MotionHaptic.lightImpact]);
+      expect(log, ['Delete']);
+      expect(moved(), closeTo(width, 0.5));
+    });
+  }
 }

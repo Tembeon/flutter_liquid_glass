@@ -912,6 +912,38 @@ void main() {
     );
   });
 
+  testWidgets('an owner the identity cross-fades into paints its child from '
+      'the first frame of the fade, where it is still transparent', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _Swap(
+        traits: const MotionTraits(reduceMotion: true),
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(Offset.zero, Matched(id: #fade, child: _box(_a, 40)))
+            else
+              _at(
+                const Offset(100, 0),
+                Matched(id: #fade, child: _box(_b, 40)),
+              ),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    final layer = _matched(tester, _b).debugLayer! as MotionTransitionLayer;
+    expect(layer.alpha, 0);
+    expect(layer.firstChild, isNotNull);
+    await pumpFrames(tester, 8);
+    expect(_matched(tester, _b).debugLayer, same(layer));
+    expect(layer.alpha, greaterThan(50));
+    expect(layer.firstChild, isNotNull);
+  });
+
   testWidgets('an owner flies on the clock of the scope it was last built '
       'under', (tester) async {
     final stopped = ManualMotionClock();
@@ -1142,6 +1174,42 @@ void main() {
     expect(corners.bottomRight.x, inExclusiveRange(0, 20));
     expect(corners.bottomRight.y, greaterThan(corners.bottomRight.x));
     expect(corners.topRight, Radius.zero);
+  });
+
+  testWidgets('right to left a corner given by its start flies to the right', (
+    tester,
+  ) async {
+    Widget place(Offset at, BorderRadiusGeometry corners, Key key) => _at(
+      at,
+      Matched(id: #corners, borderRadius: corners, child: _box(key, 40)),
+    );
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Stack(
+            children: [
+              if (step == 0)
+                place(Offset.zero, BorderRadius.zero, _a)
+              else
+                place(
+                  const Offset(300, 300),
+                  const BorderRadiusDirectional.only(
+                    topStart: Radius.circular(20),
+                  ),
+                  _b,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    tester.state<_SwapState>(find.byType(_Swap)).go(1);
+    await tester.pump();
+    await pumpFrames(tester, 4);
+    final corners = _matched(tester, _b).debugPresented!.borderRadius;
+    expect(corners.topRight.x, inExclusiveRange(0, 20));
+    expect(corners.topLeft, Radius.zero);
   });
 
   testWidgets('a displaced participant takes no touch and is not read', (
@@ -1563,6 +1631,28 @@ void main() {
     await tester.pump(frame);
     expect(described(_matched(tester, _b)), contains('flies'));
   });
+
+  testWidgets('of two that come in with one identity, the one that does not '
+      'get it hears so', (tester) async {
+    // It showed until the owner was decided, and what draws the identity for
+    // it, as a union of islands does, has to let go of it.
+    final lost = _Draws();
+    final took = _Draws();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Matched(id: #card, participant: lost, child: _box(_a, 40)),
+            Matched(id: #card, participant: took, child: _box(_b, 40)),
+          ],
+        ),
+      ),
+    );
+    expect(lost.membership?.hidden, isTrue);
+    expect(took.membership?.hidden, isFalse);
+    expect((lost.changes, took.changes), (1, 1));
+  });
 }
 
 class const _CountLayouts({required final VoidCallback onLayout, super.child})
@@ -1594,6 +1684,7 @@ final class _Draws() extends MatchedParticipant {
   final List<SourceGeometry?> heard = [];
   final List<(SourceGeometry, RectAnimation?)> departures = [];
   int takes = 0;
+  int changes = 0;
   SourceGeometry? appear;
 
   @override
@@ -1615,6 +1706,12 @@ final class _Draws() extends MatchedParticipant {
 
   @override
   void taken() => takes++;
+
+  @override
+  void ownerChanged() {
+    super.ownerChanged();
+    changes++;
+  }
 }
 
 final class _Bare() extends MatchParticipant {

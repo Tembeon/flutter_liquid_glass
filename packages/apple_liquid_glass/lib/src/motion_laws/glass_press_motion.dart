@@ -6,8 +6,9 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTouchGlow;
 export 'package:apple_liquid_glass/motion/animation.dart' show MotionSelection;
@@ -154,7 +155,7 @@ final class GlassPressMotion({
   /// How the press takes a touch.
   final FlexLaw law = FlexLaw.button,
   super.clock,
-}) extends Motion implements PointerFollower {
+}) extends Motion with PointerFollower {
   /// Creates the press of a surface of [size] at rest, taking touches by
   /// [law].
   this : _spec = FlexSpec.forSize(_size);
@@ -211,7 +212,7 @@ final class GlassPressMotion({
   bool _active = false;
 
   /// The size of the surface at rest.
-  Size get size => _size;
+  Size get size => followed(_size);
 
   set size(Size value) {
     if (value == _size) return;
@@ -220,18 +221,27 @@ final class GlassPressMotion({
     if (law.glows) _glow.flex = _spec;
   }
 
+  // The box the surface was last laid out in, once a host told it.
+  Size? _box;
+
+  void _fit(Size box) {
+    if (box == _box) return;
+    _box = box;
+    if (!isAtRest) changed();
+  }
+
   /// The scale of the fully lifted surface.
-  double get liftedScale => _spec.liftScaleFor(_size);
+  double get liftedScale => followed(_spec.liftScaleFor(_size));
 
   /// Whether a finger is down on the surface.
-  bool get isPressed => _pressed;
+  bool get isPressed => followed(_pressed);
 
   /// Whether the flex follows the finger: from [FlexLaw.activationDelay]
   /// after it takes up the touch until it takes up the release.
-  bool get isActive => _active;
+  bool get isActive => followed(_active);
 
   /// Whether the surface rests undeformed: settled with no finger on it.
-  bool get isAtRest => !_pressed && isSettled;
+  bool get isAtRest => followed(!_pressed && isSettled);
 
   /// The lift: the mean of [scaleX] and [scaleY], which the stretch leaves
   /// alone.
@@ -262,7 +272,7 @@ final class GlassPressMotion({
   /// How bright the spot gets is the glass's own, which the renderer reads from
   /// the surface ([GlassTouchGlow.gainOn]). The press itself is the same for
   /// every glass (UIKit gives the clear configurations no press of their own).
-  GlassTouchGlow? get touchGlow => law.glows ? _glow.glow : null;
+  GlassTouchGlow? get touchGlow => followed(law.glows ? _glow.glow : null);
 
   @override
   void down(PointerDownInput input) {
@@ -391,12 +401,28 @@ extension GlassPressInternal on GlassPressMotion {
     if (law.glows && other.law.glows) _glow.fadeFrom(t, other._glow);
   }
 
+  /// The surface was laid out in [box], which its leaning body fills from now
+  /// on, as a button does whose label changes with its tap. The flex keeps the
+  /// tuning of the size the finger came down on ([GlassPressMotion.size]).
+  void fit(Size box) => _fit(box);
+
+  /// [GlassPressing.pressing] of [base] as the frames a surface follows, which
+  /// [glassFrameAt] also reads at a time still to come.
+  MotionSelection<GlassFrame> selectPressing(GlassFrame base) {
+    final frames = followed(select((press) => press.pressing(base)));
+    _ahead[frames] = (t) => isAtRest || base.outline != null
+        ? base
+        : _drawn(base, _channels.valuesAt(t), null);
+    return frames;
+  }
+
   /// What the finger asks of the channels now: its dynamic targets while the
   /// flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
   ///
   /// Under Reduce Motion, read as the touch begins, the channels hold still
   /// whatever it asks ([FlexChannels.holdsStill]).
   FlexValues get targets {
+    final _ = now;
     final down = _down;
     if (!_active || down == null) return FlexInteraction.rest;
     final at = _position;
@@ -409,6 +435,16 @@ extension GlassPressInternal on GlassPressMotion {
     );
   }
 }
+
+// The frames of presses at a time still to come, by the selection of each.
+final _ahead = Expando<GlassFrame Function(double t)>('GlassPressMotion');
+
+/// What [frames] show at [t], a time still to come: a press's
+/// ([GlassPressInternal.selectPressing]) as it stands, its pending reactions
+/// not run and its glow left out, and any others what they show now.
+@internal
+GlassFrame glassFrameAt(ValueListenable<GlassFrame> frames, double t) =>
+    _ahead[frames]?.call(t) ?? frames.value;
 
 /// What content worn whole by a pressed surface follows, each bound once as
 /// a selection: the surface's lean and its scales about its center, the
@@ -453,33 +489,41 @@ extension GlassPressing on GlassPressMotion {
   /// lit by [GlassPressMotion.touchGlow].
   ///
   /// A body that fills its box ([GlassFrame.rect] null) keeps filling it
-  /// until the press leans it, and then is the press's box
-  /// ([GlassPressMotion.size]) shifted. A press at rest, and an outline body,
+  /// until the press leans it, and then is that box shifted: the one a
+  /// `GlassSurface` or a button tells the press as it is laid out, or
+  /// [GlassPressMotion.size]. A press at rest, and an outline body,
   /// draw [base] as it is. The surface's content moves with the body, as
   /// renderers draw a frame; content drawn apart from the surface, such as
   /// a bar's items over their capsule, follows the body this frame draws
   /// (`GlassBody`).
-  GlassFrame pressing(GlassFrame base) {
-    if (isAtRest || base.outline != null) return base;
-    final values = this.values;
+  GlassFrame pressing(GlassFrame base) =>
+      isAtRest || base.outline != null ? base : _drawn(base, values, touchGlow);
+
+  GlassFrame _drawn(
+    GlassFrame base,
+    FlexValues values,
+    GlassTouchGlow? glow,
+  ) {
     final lean = values.lean;
     final rect = base.rect;
     return base.copyWith(
       rect: lean == Offset.zero
           ? rect
-          : (rect ?? Offset.zero & size).shift(lean),
+          : (rect ?? Offset.zero & (_box ?? size)).shift(lean),
       scaleX: base.scaleX * values.scaleX,
       scaleY: base.scaleY * values.scaleY,
-      glow: touchGlow,
+      glow: glow,
     );
   }
 
   /// The press as content worn whole by the surface follows it, an alert's
   /// platter: [GlassPressMotion.lean], [GlassPressMotion.scaleX] and
   /// [GlassPressMotion.scaleY], each a selection to bind once.
-  GlassPressContent selectContent() => GlassPressContent(
-    offset: select((press) => press.lean),
-    scaleX: select((press) => press.scaleX),
-    scaleY: select((press) => press.scaleY),
+  GlassPressContent selectContent() => followed(
+    GlassPressContent(
+      offset: select((press) => press.lean),
+      scaleX: select((press) => press.scaleX),
+      scaleY: select((press) => press.scaleY),
+    ),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -7,9 +8,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// [focusNode] has focus while any part does, and hands focus given to it on
 /// to [entry]. [statesController] shows disabled without [enabled], and
-/// each of [shown] while the parts' [states] hold it, written
-/// as soon as [parts] notifies; a state the app keeps there, such as selected
-/// or error, stays. Tab order and each part's own focus are the parts'.
+/// each of [shown] while the parts' [states] hold it, written as every
+/// control's are ([ControlStates]): as soon as [parts] notifies, or once the
+/// frame that builds the change is over. A state the app keeps there, such as
+/// selected or error, stays. Tab order and each part's own focus are the
+/// parts'.
 @internal
 class const ControlGroup({
   /// The node of the whole control, or null for the group's own.
@@ -55,11 +58,16 @@ class const ControlGroup({
   State<ControlGroup> createState() => _ControlGroupState();
 }
 
-class _ControlGroupState() extends State<ControlGroup> {
+class _ControlGroupState()
+    extends State<ControlGroup>
+    with ControlStates<ControlGroup> {
   Set<WidgetState> _written = const {};
   FocusNode? _ownFocus;
 
   FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  WidgetStatesController? get statesController => widget.statesController;
 
   @override
   void initState() {
@@ -103,8 +111,8 @@ class _ControlGroupState() extends State<ControlGroup> {
   }
 
   void _sync() {
-    final controller = widget.statesController;
-    if (controller == null) return;
+    if (widget.statesController == null) return;
+    final controller = widgetStates;
     final shown = {
       if (!widget.enabled) WidgetState.disabled,
       ...widget.states().intersection(widget.shown),

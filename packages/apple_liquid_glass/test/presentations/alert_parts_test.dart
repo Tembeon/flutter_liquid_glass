@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -40,8 +41,9 @@ void main() {
         context: navigator.currentContext!,
         title: const Text('Keep?'),
         actions: const [
-          GlassAlertAction.cancel(child: Text.rich(TextSpan(text: 'No'))),
+          GlassAlertCancel(child: Text.rich(TextSpan(text: 'No'))),
           GlassAlertAction(
+            value: true,
             child: Text.rich(
               TextSpan(
                 text: 'Y',
@@ -79,12 +81,15 @@ void main() {
     }
 
     const rich = [
-      GlassAlertAction.cancel(child: Text.rich(TextSpan(text: 'Cancel'))),
-      GlassAlertAction(child: Text.rich(TextSpan(text: 'Remove'))),
+      GlassAlertCancel(child: Text.rich(TextSpan(text: 'Cancel'))),
+      GlassAlertAction(
+        value: 'Remove',
+        child: Text.rich(TextSpan(text: 'Remove')),
+      ),
     ];
     const plain = [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction(child: Text('Remove')),
+      GlassAlertCancel(child: Text('Cancel')),
+      GlassAlertAction(value: 'Remove', child: Text('Remove')),
     ];
     expect(await row(rich), isTrue, reason: 'both fit at 1x');
     expect(await row(plain), isTrue);
@@ -106,8 +111,9 @@ void main() {
         context: navigator.currentContext!,
         title: const Text('Share?'),
         actions: const [
-          GlassAlertAction.cancel(child: Text('No')),
+          GlassAlertCancel(child: Text('No')),
           GlassAlertAction(
+            value: true,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -138,7 +144,7 @@ void main() {
           const GlassAlertTextField(placeholder: 'Name'),
           GlassAlertTextField(placeholder: 'Password', focusNode: second),
         ],
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -169,11 +175,15 @@ void main() {
             child: GlassAlert(
               title: const Text('Pick'),
               actions: const [
-                GlassAlertAction(isDefaultAction: true, child: Text('One')),
-                GlassAlertAction(child: Text('Two')),
-                GlassAlertAction.cancel(child: Text('Cancel')),
+                GlassAlertAction(
+                  value: 'One',
+                  isDefaultAction: true,
+                  child: Text('One'),
+                ),
+                GlassAlertAction(value: 'Two', child: Text('Two')),
+                GlassAlertCancel(child: Text('Cancel')),
               ],
-              onChosen: (action) => chosen.add((action.child as Text).data),
+              onChosen: (action) => chosen.add(action.value),
             ),
           ),
         ),
@@ -197,7 +207,7 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.settleMotion();
-    expect(chosen, ['Two', 'Cancel']);
+    expect(chosen, ['Two', null]);
   });
 
   testWidgets('GlassAlertActions alone stand two short labels in a row and '
@@ -213,10 +223,10 @@ void main() {
             width: 288,
             child: GlassAlertActions(
               actions: const [
-                GlassAlertAction(child: Text('Yes')),
-                GlassAlertAction.cancel(child: Text('No')),
+                GlassAlertAction(value: 'Yes', child: Text('Yes')),
+                GlassAlertCancel(child: Text('No')),
               ],
-              onChosen: (action) => chosen.add((action.child as Text).data),
+              onChosen: (action) => chosen.add(action.value),
             ),
           ),
         ),
@@ -235,21 +245,20 @@ void main() {
   });
 
   testWidgets('a body from the style builder shows in the presentation and '
-      'completes it with the action it chooses', (tester) async {
+      'completes it with the value of the action it chooses', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(alertApp(navigator));
     GlassAlertDetails? given;
-    GlassAlertAction? result;
+    String? result;
     var done = false;
-    const keep = GlassAlertAction(child: Text('Keep'));
     unawaited(
       showGlassAlert(
         context: navigator.currentContext!,
         title: const Text('Panel'),
         actions: const [
-          GlassAlertAction.cancel(child: Text('Cancel')),
-          keep,
+          GlassAlertCancel(child: Text('Cancel')),
+          GlassAlertAction(value: 'Keep', child: Text('Keep')),
         ],
         style: GlassAlertStyle(
           builder: (context, details) {
@@ -290,7 +299,7 @@ void main() {
     await tester.tap(find.text('Keep'));
     await tester.settleMotion();
     expect(done, isTrue);
-    expect(result, same(keep));
+    expect(result, 'Keep');
   });
 
   testWidgets('in a builder body of fields over actions the first field '
@@ -303,7 +312,11 @@ void main() {
         context: navigator.currentContext!,
         textFields: const [GlassAlertTextField(placeholder: 'Name')],
         actions: const [
-          GlassAlertAction(isDefaultAction: true, child: Text('OK')),
+          GlassAlertAction(
+            value: 'OK',
+            isDefaultAction: true,
+            child: Text('OK'),
+          ),
         ],
         style: const GlassAlertStyle(builder: _fieldsOverActions),
       ),
@@ -329,8 +342,12 @@ void main() {
       showGlassAlert(
         context: navigator.currentContext!,
         actions: const [
-          GlassAlertAction.cancel(child: Text('Cancel')),
-          GlassAlertAction(isDefaultAction: true, child: Text('OK')),
+          GlassAlertCancel(child: Text('Cancel')),
+          GlassAlertAction(
+            value: 'OK',
+            isDefaultAction: true,
+            child: Text('OK'),
+          ),
         ],
         style: const GlassAlertStyle(builder: _fieldsOverActions),
       ),
@@ -357,7 +374,7 @@ void main() {
       showGlassAlert(
         context: navigator.currentContext!,
         title: const Text('Narrow'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -381,6 +398,7 @@ void main() {
         title: const Text('Press'),
         actions: const [
           GlassAlertAction(
+            value: 'OK',
             isDefaultAction: true,
             child: Text('OK'),
           ),

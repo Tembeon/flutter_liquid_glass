@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -45,7 +46,7 @@ final class const HalftoneEdges(final GlassRenderer glass)
 }
 
 class _Halftone(final GlassScrollEdgeDetails details) extends CustomPainter {
-  this : super(repaint: details.presence);
+  this : super(repaint: details.presence.inFrame);
 
   static const double _pitch = 8;
 

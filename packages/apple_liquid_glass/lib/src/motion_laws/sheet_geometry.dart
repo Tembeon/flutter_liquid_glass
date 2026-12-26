@@ -3,7 +3,7 @@ part of 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 /// What a sheet draws at a time: its dock, capsule, corner radii, scale,
 /// shift, stretch and insets, and the rests they settle within.
 extension _SheetGeometry on SheetMotion {
-  double get _inset => _attached ? inset : 0;
+  double get _inset => _attached ? SheetMotion.floatingInset : 0;
 
   double get _floatingBelowDocked {
     final docked = dockedIndex;
@@ -29,14 +29,15 @@ extension _SheetGeometry on SheetMotion {
     _heights.isEmpty ? width : math.max(width, _heights[_index]),
   );
 
-  double _dockAt(double t) => _dockFor(_height.valueAt(t));
+  double _dockAt(double t) =>
+      (_dockFor(_height.valueAt(t)) + _dockHeld.valueAt(t)).clamp(0.0, 1.0);
 
   double _bottomRadiusAt(double t) {
     final floating = floatingRadius;
     final docked = dockedRadius;
     final d = _dockAt(t);
     final double radius;
-    if (_dragFrom != null) {
+    if (_drag != null) {
       radius = docked - (docked - floating) * (1 - d) * (1 - d);
     } else if (_toDocked) {
       if (_height.restsAt(t)) {
@@ -66,7 +67,7 @@ extension _SheetGeometry on SheetMotion {
     final docked = dockedIndex;
     if (docked == null) return 0;
     final top = _heights[docked];
-    if (_dragFrom != null) {
+    if (_drag != null) {
       final ref = _floatingBelowDocked;
       if (top <= ref) return 1;
       // During a drag the docking runs to the large detent less the top
@@ -80,29 +81,36 @@ extension _SheetGeometry on SheetMotion {
     if (_toDocked) {
       final span = top - _heightStart;
       if (span <= 1e-6) return 1;
-      return (_dockStart + (1 - _dockStart) * (h - _heightStart) / span).clamp(
-        0.0,
-        1.0,
-      );
+      // From its end, so that a sheet at its largest docks whole: a last bit
+      // short of 1 is not docked, and a sheet stacked on it leaves no band.
+      return (1 - (1 - _dockStart) * (top - h) / span).clamp(0.0, 1.0);
     }
     final span = _heightStart - _heights[_index];
     if (span.abs() <= 1e-6) return 0;
     return (_dockStart * (h - _heights[_index]) / span).clamp(0.0, 1.0);
   }
 
+  // A window that shrinks to nothing, as a minimized one does, has no room
+  // for the insets: the sheet fills it unscaled.
+  bool _roomFor(double inset) => width > 2 * inset;
+
   double _scaleFor(double dock, double inset) =>
-      1 - 2 * inset / width * (1 - dock);
+      _roomFor(inset) ? 1 - 2 * inset / width * (1 - dock) : 1;
 
   // The translation that keeps the floating sheet's bottom gap the side
   // inset: under a finger from the height the sheet has, as UIKit's does at
   // every frame; in a settle that docks or undocks it from the floating
   // height, whose rest frame the change runs from or to.
   double _shiftFor(double h, double dock, double inset) {
-    final reference = dock > 0 && _dragFrom == null ? _floating : h;
+    if (!_roomFor(inset)) return 0;
+    final reference = dock > 0 && _drag == null ? _floating : h;
     return inset * (reference / width - 1) * (1 - dock);
   }
 
-  double _capsuleAt(double t) {
+  double _capsuleAt(double t) =>
+      (_lawCapsuleAt(t) + _capsuleHeld.valueAt(t)).clamp(0.0, 1.0);
+
+  double _lawCapsuleAt(double t) {
     if (!_capsules.contains(true)) return 0;
     final h = _height.valueAt(t);
     double of(int i) => _capsules[i] ? 1 : 0;
@@ -116,8 +124,10 @@ extension _SheetGeometry on SheetMotion {
     return of(_heights.length - 1);
   }
 
-  double _insetAt(double t) =>
-      _inset + (SheetMotion.capsuleInset - _inset) * _capsuleAt(t);
+  double _insetAt(double t) => _insetOf(_capsuleAt(t));
+
+  double _insetOf(double capsule) =>
+      _inset + (SheetMotion.capsuleInset - _inset) * capsule;
 
   // The corners of the capsule the sheet rests at or moves from: half the
   // height of that capsule detent, which every corner heads to in step
@@ -126,7 +136,7 @@ extension _SheetGeometry on SheetMotion {
   // the way), never half of the height the sheet passes through.
   double _capsuleRadiusAt(double t) {
     final h = _height.valueAt(t);
-    var radius = 0.0;
+    var radius = _heldCapsuleRadius;
     for (var i = 0; i < _heights.length; i++) {
       if (!_capsules[i]) continue;
       radius = _heights[i] / 2;
@@ -153,10 +163,12 @@ extension _SheetGeometry on SheetMotion {
   // transforms on one spring: from a 70 point capsule to medium the bottom
   // gap stands at 26.6 points where the height is 173.6, against the 22.8
   // the height's law gives (simulator, within 1.1 points of the model).
-  double _shiftAt(double t) {
+  double _shiftAt(double t) => _lawShiftAt(t) + _shiftHeld.valueAt(t);
+
+  double _lawShiftAt(double t) {
     final h = _height.valueAt(t);
-    final d = _dockAt(t);
-    if (_dragFrom == null && !_toDocked && d <= 0) {
+    final d = _dockFor(h);
+    if (_drag == null && !_toDocked && d <= 0) {
       final target = _heights[_index];
       final span = target - _heightStart;
       if (span.abs() > 1e-6) {
@@ -168,7 +180,7 @@ extension _SheetGeometry on SheetMotion {
         return _shiftStart + (end - _shiftStart) * (h - _heightStart) / span;
       }
     }
-    return _shiftFor(h, d, _insetAt(t));
+    return _shiftFor(h, d, _insetOf(_lawCapsuleAt(t)));
   }
 
   bool _docksAt(int index) => _fullScreen || index == dockedIndex;

@@ -40,3 +40,9 @@ class VolumeSource {
 }
 
 void _delete() {}
+
+class const OpenPaletteIntent() extends Intent {}
+
+void openPalette(BuildContext context) {}
+
+const Widget paletteButton = SizedBox();

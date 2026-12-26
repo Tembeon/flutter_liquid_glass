@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -95,7 +96,12 @@ void main() {
       );
       expect(
         GlassKeyboardTracking.heightAhead(
-          const GlassKeyboardReading(height: 100, velocity: 1200, moving: true),
+          const GlassKeyboardReading(
+            height: 100,
+            velocity: 1000,
+            period: Duration(milliseconds: 20),
+            moving: true,
+          ),
           showing,
         ),
         closeTo(120, 1e-9),
@@ -126,7 +132,8 @@ void main() {
         GlassKeyboardTracking.heightAhead(
           const GlassKeyboardReading(
             height: 200,
-            velocity: -600,
+            velocity: -500,
+            period: Duration(milliseconds: 20),
             moving: true,
             interactive: true,
           ),
@@ -375,13 +382,15 @@ void main() {
     reader.move([
       const GlassKeyboardReading(
         height: 300,
-        velocity: -1200,
+        velocity: -1000,
+        period: Duration(milliseconds: 20),
         moving: true,
         interactive: true,
       ),
       const GlassKeyboardReading(
         height: 260,
-        velocity: -2400,
+        velocity: -2000,
+        period: Duration(milliseconds: 20),
         moving: true,
         interactive: true,
       ),

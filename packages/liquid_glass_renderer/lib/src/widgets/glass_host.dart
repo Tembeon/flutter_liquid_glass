@@ -28,6 +28,7 @@ Widget nestedGlassLayer(BuildContext context, WidgetBuilder builder) {
   final scope = LiquidGlassRenderScope.of(context);
   return RawGlassLayer(
     settings: scope.settings,
+    lens: scope.lens,
     defaultAppearance: scope.defaultAppearance,
     shadows: scope.shadows,
     fake: scope.fake,

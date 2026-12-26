@@ -9,16 +9,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-const _cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-const _keep = GlassAlertAction(child: Text('Keep'));
-const _save = GlassAlertAction(isDefaultAction: true, child: Text('Save'));
+const _cancel = GlassAlertCancel(child: Text('Cancel'));
+const _keep = GlassAlertAction(value: 'Keep', child: Text('Keep'));
+const _save = GlassAlertAction(
+  value: 'Save',
+  isDefaultAction: true,
+  child: Text('Save'),
+);
 
 void main() {
   Future<
     ({
       GlobalKey<NavigatorState> navigator,
       FocusNode opener,
-      List<GlassAlertAction?> results,
+      List<Object?> results,
     })
   >
   open(
@@ -36,7 +40,7 @@ void main() {
     );
     opener.requestFocus();
     await tester.pump();
-    final results = <GlassAlertAction?>[];
+    final results = <Object?>[];
     final context = navigator.currentContext!;
     unawaited(
       (sheet
@@ -64,7 +68,7 @@ void main() {
     expect(focusedLabel(tester), 'Save');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.settleMotion();
-    expect(alert.results, [_cancel]);
+    expect(alert.results, [null]);
     expect(alert.opener.hasPrimaryFocus, isTrue);
     semantics.dispose();
   });
@@ -99,7 +103,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.settleMotion();
-    expect(alert.results, [_keep]);
+    expect(alert.results, ['Keep']);
     semantics.dispose();
   });
 
@@ -107,13 +111,14 @@ void main() {
     final alert = await open(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.settleMotion();
-    expect(alert.results, [_save]);
+    expect(alert.results, ['Save']);
   });
 
   testWidgets('in right to left a row of two puts cancel on the right, and '
       'the arrows follow the screen', (tester) async {
     final semantics = tester.ensureSemantics();
     const delete = GlassAlertAction.destructive(
+      value: 'Delete',
       isDefaultAction: true,
       child: Text('Delete'),
     );
@@ -132,7 +137,7 @@ void main() {
     expect(focusedLabel(tester), 'Cancel');
     await tester.tap(find.text('Delete'));
     await tester.settleMotion();
-    expect(alert.results, [delete]);
+    expect(alert.results, ['Delete']);
     semantics.dispose();
   });
 
@@ -150,7 +155,7 @@ void main() {
     expect(find.bySemanticsLabel('Keep'), findsOneWidget);
     perform(tester, find.bySemanticsLabel('Keep'), SemanticsAction.tap);
     await tester.settleMotion();
-    expect(alert.results, [_keep]);
+    expect(alert.results, ['Keep']);
     semantics.dispose();
   });
 
@@ -172,7 +177,7 @@ void main() {
     final alert = await open(tester);
     await alert.navigator.currentState!.maybePop();
     await tester.settleMotion();
-    expect(alert.results, [_cancel]);
+    expect(alert.results, [null]);
   });
 
   testWidgets('an action sheet is a dialog, not an alert, and labels its '
@@ -195,7 +200,7 @@ void main() {
       SemanticsAction.tap,
     );
     await tester.settleMotion();
-    expect(sheet.results, [_cancel]);
+    expect(sheet.results, [null]);
     semantics.dispose();
   });
 
@@ -210,7 +215,7 @@ void main() {
       expect(alert.results, isEmpty);
       await backGesture(tester, 'commitBackGesture');
       await tester.settleMotion();
-      expect(alert.results, [_cancel]);
+      expect(alert.results, [null]);
       expect(find.text('Save changes?'), findsNothing);
       expect(navigator.userGestureInProgress, isFalse);
     });
@@ -226,7 +231,7 @@ void main() {
       expect(navigator.userGestureInProgress, isFalse);
       await tester.tap(find.text('Save'));
       await tester.settleMotion();
-      expect(alert.results, [_save]);
+      expect(alert.results, ['Save']);
     });
 
     testWidgets('is not taken by an alert that Back may not close', (

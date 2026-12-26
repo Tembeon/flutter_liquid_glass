@@ -36,8 +36,11 @@ const _highlight = Color(0xFFD1D1D6);
 void main() {
   testWidgets('a section can leave its separators out, and a row can say '
       'otherwise for itself; the last row has none', (tester) async {
+    // Each row has the widget, which draws a separator in its color.
     final separators = find.byWidgetPredicate(
-      (widget) => '${widget.runtimeType}' == '_RowSeparator',
+      (widget) =>
+          '${widget.runtimeType}' == '_RowSeparator' &&
+          (widget as dynamic).color != null,
     );
     Widget section({required bool shows, bool? first}) => listHost(
       GlassListSection(
@@ -90,6 +93,38 @@ void main() {
         .color!;
     expect(colorOf('Footer'), isSameColorAs(secondary));
     expect(colorOf('Note'), isSameColorAs(quaternary));
+  });
+
+  testWidgets('labels wrapped in other boxes lay out as tall as bare text', (
+    tester,
+  ) async {
+    Future<double> heightOf(Widget Function(Widget text) wrap) async {
+      Widget text(String data) => wrap(Text(data));
+      await tester.pumpWidget(
+        listHost(
+          GlassListSection(
+            header: text('Header'),
+            footer: text('Footer'),
+            children: [
+              GlassListRow(title: text('Title'), subtitle: text('Subtitle')),
+            ],
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(GlassListSection)).height;
+    }
+
+    final bare = await heightOf((text) => text);
+    for (final wrap in <Widget Function(Widget)>[
+      (text) => Semantics(label: 'Label', child: text),
+      (text) => Opacity(opacity: 0.5, child: text),
+      (text) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 200),
+        child: text,
+      ),
+    ]) {
+      expect(await heightOf(wrap), bare);
+    }
   });
 
   testWidgets('a section lays its rows on an inset card with separators '
@@ -183,9 +218,7 @@ void main() {
       ),
     );
     final card = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          '${widget.foregroundPainter.runtimeType}' == '_EdgeLines',
+      (widget) => '${widget.runtimeType}' == '_LiftShadow',
     );
     final rows = find.byType(GlassListRow);
     for (final (piece, edge, row, atTop) in [
@@ -555,6 +588,38 @@ void main() {
     expect(await rowAt(40), greaterThan(53 + 27.67 - 20.33 + 1));
   });
 
+  testWidgets('a title and a detail inside widgets of the app take the height '
+      'they take alone', (tester) async {
+    Widget faded(String text) => Opacity(
+      opacity: 0.5,
+      child: Semantics(label: text, child: Text(text)),
+    );
+    for (final scale in [1.0, 1.3, 3.1]) {
+      await tester.pumpWidget(
+        listHost(
+          textScaler: TextScaler.linear(scale),
+          GlassListSection(
+            children: [
+              const GlassListRow(
+                title: Text('Title'),
+                subtitle: Text('Subtitle'),
+                detail: Text('Detail'),
+              ),
+              GlassListRow(
+                title: faded('Title'),
+                subtitle: faded('Subtitle'),
+                detail: faded('Detail'),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final rows = find.byType(GlassListRow);
+      expect(tester.getSize(rows.last), tester.getSize(rows.first));
+    }
+  });
+
   testWidgets('the checkmark and the chevron grow with the text size; at '
       'accessibility sizes the checkmark stands on the 20 point inset', (
     tester,
@@ -727,7 +792,7 @@ void main() {
                 for (var i = 0; i < 3; i++)
                   GlassListRow(
                     title: Text('Page $i'),
-                    selected: selected == i,
+                    isSelected: selected == i,
                     onPressed: i == 2
                         ? null
                         : () => setState(() => selected = i),
@@ -832,8 +897,6 @@ void main() {
       matchesSemantics(
         label: 'Version',
         hasLongPressAction: true,
-        hasFocusAction: true,
-        isFocusable: true,
         hasEnabledState: true,
         isEnabled: true,
       ),
@@ -1127,6 +1190,128 @@ void main() {
     expect(colorOf('Inert subtitle'), isSameColorAs(const Color(0x993C3C43)));
   });
 
+  testWidgets('a switch row is one switch, named by its title, that a finger '
+      'turns by its switch', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var on = false;
+    late StateSetter set;
+    var enabled = true;
+    await tester.pumpWidget(
+      listHost(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return GlassListSection(
+              children: [
+                GlassSwitchRow(
+                  title: const Text('Wi-Fi'),
+                  subtitle: const Text('At home'),
+                  value: on,
+                  onChanged: enabled ? (to) => setState(() => on = to) : null,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    SemanticsNode row() => tester.getSemantics(find.byType(GlassSwitchRow));
+    expect(
+      row(),
+      isSemantics(
+        label: 'Wi-Fi\nAt home',
+        hasToggledState: true,
+        isToggled: false,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+
+    row().owner!.performAction(row().id, SemanticsAction.tap);
+    await tester.settleMotion();
+    expect(on, isTrue);
+
+    await tester.tap(find.text('Wi-Fi'));
+    await tester.settleMotion();
+    expect(on, isTrue);
+    await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+    expect(on, isFalse);
+
+    set(() => enabled = false);
+    await tester.settleMotion();
+    expect(row(), isSemantics(isEnabled: false, hasTapAction: false));
+    expect(
+      tester
+          .renderObject<RenderParagraph>(find.text('Wi-Fi'))
+          .text
+          .style!
+          .color,
+      isSameColorAs(const Color(0x4C3C3C43)),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets("a destructive row's title and symbol are red, the theme's color "
+      "of danger or the style's, and dim while it is disabled", (tester) async {
+    Color? symbol;
+    Future<Color?> pump({
+      bool enabled = true,
+      GlassListStyle? style,
+      GlassColorScheme? scheme,
+    }) async {
+      await tester.pumpWidget(
+        listHost(
+          GlassTheme(
+            data: GlassThemeData(colorScheme: scheme),
+            child: GlassListSection(
+              style: style,
+              children: [
+                GlassListRow(
+                  leading: Builder(
+                    builder: (context) {
+                      symbol = IconTheme.of(context).color;
+                      return const SizedBox.square(dimension: 22);
+                    },
+                  ),
+                  title: const Text('Sign out'),
+                  detail: const Text('Ida'),
+                  destructive: true,
+                  enabled: enabled,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return tester
+          .renderObject<RenderParagraph>(find.text('Sign out'))
+          .text
+          .style!
+          .color;
+    }
+
+    final red = GlassColors.systemRed.color;
+    expect(await pump(), isSameColorAs(red));
+    expect(symbol, isSameColorAs(red));
+    expect(
+      tester.renderObject<RenderParagraph>(find.text('Ida')).text.style!.color,
+      isSameColorAs(const Color(0x993C3C43)),
+    );
+
+    const rust = Color(0xFF9C3B1B);
+    const scheme = GlassColorScheme(destructive: rust);
+    expect(await pump(scheme: scheme), isSameColorAs(rust));
+    expect(symbol, isSameColorAs(rust));
+
+    const orange = Color(0xFFCC5500);
+    final own = GlassListSection.styleFrom(destructiveColor: orange);
+    expect(await pump(style: own, scheme: scheme), isSameColorAs(orange));
+    expect(await pump(enabled: false), isSameColorAs(const Color(0x4C3C3C43)));
+    expect(symbol, isSameColorAs(const Color(0x4C3C3C43)));
+  });
+
   testWidgets('a sliver section builds only the rows in view', (
     tester,
   ) async {
@@ -1282,6 +1467,36 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('in a list view a header and a footer read where they stand, '
+      'the header alone as one', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      listHost(
+        ListView(
+          children: const [
+            GlassListSection(
+              header: Text('Network'),
+              footer: Text('Shown to devices nearby.'),
+              children: [GlassListRow(title: Text('Name'))],
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          (node.label, node.getSemanticsData().flagsCollection.isHeader),
+      ],
+      [
+        ('Network', true),
+        ('Name', false),
+        ('Shown to devices nearby.', false),
+      ],
+    );
+    semantics.dispose();
+  });
+
   testWidgets("the list style's text styles set the rows' and labels' type "
       "over the theme, their colors stay the roles', and a row is as tall as "
       'its text needs but no less than its least height', (tester) async {
@@ -1349,6 +1564,24 @@ void main() {
     expect(
       tester.getSize(find.widgetWithText(GlassListRow, 'Tall')).height,
       60,
+    );
+  });
+
+  testWidgets('a title under a widget of its own is as tall as one alone', (
+    tester,
+  ) async {
+    Future<double> height(Widget title) async {
+      await tester.pumpWidget(listHost(GlassListRow(title: title)));
+      return tester.getSize(find.byType(GlassListRow)).height;
+    }
+
+    const text = Text('Ada\nLovelace\nByron');
+    final alone = await height(text);
+    expect(alone, greaterThan(53));
+    expect(await height(const Opacity(opacity: 0.5, child: text)), alone);
+    expect(
+      await height(Semantics(label: 'Ada Lovelace', child: text)),
+      alone,
     );
   });
 

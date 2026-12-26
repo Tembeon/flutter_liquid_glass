@@ -161,6 +161,53 @@ class _RenderLateShift(final ValueListenable<double> _shift)
   }
 }
 
+// Draws its child [shift] points aside, which [_Mover] writes.
+class const _Aside({
+  required final ValueNotifier<double> shift,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAside(shift);
+}
+
+class _RenderAside(final ValueNotifier<double> _shift) extends RenderProxyBox {
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_shift.value, 0, 0, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      super.paint(context, offset.translate(_shift.value, 0));
+}
+
+// Writes what [to] says into [shift] in the frame's resolve phase, as what a
+// deeper host resolves moves the page around it.
+class const _Mover({
+  required final ValueNotifier<double> shift,
+  required final ValueListenable<double> to,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMover(shift, to);
+}
+
+class _RenderMover(
+  final ValueNotifier<double> _shift,
+  final ValueListenable<double> _to,
+) extends RenderBox with MotionResolveHost {
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+
+  @override
+  bool get resolvesEveryFrame => _shift.value != _to.value;
+
+  @override
+  void resolve() => _shift.value = _to.value;
+}
+
 void main() {
   testWidgets('a frame at rest records nothing and reads where each island '
       'is once, still or with a list scrolling under the islands', (
@@ -275,6 +322,68 @@ void main() {
       tester.binding.scheduleFrame();
       await tester.pump(glassPumpStep);
       expect(debugIslandResolves, 0, reason: 'idle frame after $i');
+    }
+  });
+
+  testWidgets("a union's body comes to rest over its members in a page that is "
+      'covered as it moves', (tester) async {
+    var ids = ['a', 'b'];
+    var covered = false;
+    final still = ValueNotifier<double>(0);
+    addTearDown(still.dispose);
+    // What runs the clock on while the page is covered, as the page over it.
+    final over = MotionValue<double>(0)..addListener(() {});
+    late StateSetter set;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Resolves in each frame, and the covered container with it.
+                _LateShift(shift: still, child: const SizedBox()),
+                TickerMode(
+                  enabled: !covered,
+                  child: GlassContainer(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final id in ids)
+                          GlassIsland(
+                            key: ValueKey(id),
+                            id: id,
+                            union: 'one',
+                            child: const SizedBox(width: 60, height: 44),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    for (var frames = 1; frames < 5; frames++) {
+      final next = ids.length == 2 ? ['a', 'b', 'c'] : ['a', 'b'];
+      withSpring(const Spring.response(0.4), () => set(() => ids = next));
+      await tester.pumpMotionFrames(frames);
+      set(() => covered = true);
+      over.retarget(
+        MotionClock.instance.now,
+        over.target + 1000,
+        spring: const Spring.response(2, dampingRatio: 1),
+      );
+      await tester.pumpMotionFrames(90);
+      expect(tester.takeException(), isNull, reason: 'after $frames frames');
+      final body = tester.probeGlassContainer().bodies.single;
+      expect(body.rect.right, moreOrLessEquals(60.0 * ids.length));
+      set(() => covered = false);
+      await tester.settleMotion();
     }
   });
 
@@ -665,4 +774,45 @@ void main() {
       }
     });
   }
+
+  testWidgets('a container carried whole after it resolved is found where it '
+      'stands by the next frame', (tester) async {
+    final shift = ValueNotifier<double>(0);
+    addTearDown(shift.dispose);
+    final to = ValueNotifier<double>(0);
+    addTearDown(to.dispose);
+    // Deeper than the container, whose turn to resolve comes first.
+    Widget deeper(Widget child) => Iterable<int>.generate(40).fold(
+      child,
+      (inner, _) => Padding(padding: EdgeInsets.zero, child: inner),
+    );
+
+    await tester.pumpWidget(
+      _app(
+        _Aside(
+          shift: shift,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassContainer(child: _island('a')),
+              deeper(_Mover(shift: shift, to: to)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final stood = _drawnOf(tester, 'a');
+    to.value = -40;
+    tester.binding.scheduleFrame();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(shift.value, -40);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(
+      _drawnOf(tester, 'a'),
+      rectMoreOrLessEquals(stood.shift(const Offset(-40, 0)), epsilon: 1e-6),
+    );
+  });
 }

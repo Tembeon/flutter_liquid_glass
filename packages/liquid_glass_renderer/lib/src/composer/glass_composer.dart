@@ -24,6 +24,10 @@ import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.d
 /// site for its facts, compiles the frame's [GlassPlan] and draws it: copies
 /// of what lies under glass ([debugLiquidGlassReadsCopies]), held images of
 /// them, reads of the backdrop, and one read shared by glass beside glass.
+///
+/// On the web, which can do none of it but read the backdrop once a glass
+/// ([debugReadsApart]), it plans only for a frame's report, and leaves the
+/// layers unwalked otherwise, as [DirectReads] does.
 @internal
 final class GlassComposer implements GlassPlanner {
   /// Creates a view's composer.
@@ -38,7 +42,22 @@ final class GlassComposer implements GlassPlanner {
   final _clock = FrameClock();
   final _emit = GlassEmit();
 
+  final _direct = DirectReads();
+
   GlassPlan? _last;
+
+  /// The plan of the last frame it planned, if any.
+  @visibleForTesting
+  GlassPlan? get debugPlan => _last;
+
+  // Whether a plan would decide nothing: every glass reads its backdrop and
+  // no engine layer shares one, and nothing asked to see a plan.
+  bool get _decidesNothing =>
+      debugReadsApart &&
+      !readsCopies &&
+      _last == null &&
+      !glassFrameReportsWanted &&
+      debugOnPlan == null;
 
   @override
   bool get readsCopies =>
@@ -52,6 +71,10 @@ final class GlassComposer implements GlassPlanner {
     required Iterable<FrameSite> sites,
     bool inImage = false,
   }) {
+    if (_decidesNothing) {
+      _direct.plan(root, painted: painted, sites: sites, inImage: inImage);
+      return;
+    }
     final view = root.owner;
     if (view is! RenderView) return;
     final dpr = view.configuration.devicePixelRatio;
@@ -71,7 +94,7 @@ final class GlassComposer implements GlassPlanner {
     final basis = PlanBasis(
       screen: form.screen,
       devicePixelRatio: dpr,
-      policy: glassPolicy,
+      policy: inImage && !plansImagesAsFrames ? _imagePolicy : glassPolicy,
       copies: readsCopies,
       inImage: inImage,
       explain: listening || debugOnPlan != null,
@@ -96,7 +119,7 @@ final class GlassComposer implements GlassPlanner {
     if (kDebugMode && debugWarnLiquidGlassBackdropReads && !inImage) {
       debugWarnBackdropReads(_last!, form);
     }
-    if (shows) _emit.emit(_last!, form, _ledger, _clock);
+    final whole = !shows || _emit.emit(_last!, form, _ledger, _clock);
     if (!inImage) _settle(form, _last!);
     form.seedMasks();
     for (final node in form.siteNodes) {
@@ -117,7 +140,17 @@ final class GlassComposer implements GlassPlanner {
         viewPixels: pixels.countIn(screen),
       );
     }
+    if (!whole) {
+      _last = null;
+      if (!inImage) SchedulerBinding.instance.scheduleFrame();
+    }
   }
+
+  // An image is drawn at a scale and from a corner nothing tells the glass. A
+  // copy in the scene is filtered by a shader that reads where it lies on the
+  // screen, an image of one is painted where the image has the glass.
+  static PlanPolicy get _imagePolicy =>
+      glassPolicy.copyWith(forceSource: (_, _) => ReadForce.image);
 
   // How many frames [_settle] asked for since [_askedFrom].
   int _asked = 0;

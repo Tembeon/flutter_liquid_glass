@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -27,10 +28,6 @@ class Message({
   final String text = '',
   final Photo? photo,
   var (IconData, Color)? reaction,
-
-  /// Whether the bubble has grown in, so it does not again when it scrolls
-  /// back into view.
-  var bool arrived = true,
 }) {}
 
 class const ChatPage({super.key}) extends StatefulWidget {
@@ -40,7 +37,7 @@ class const ChatPage({super.key}) extends StatefulWidget {
 
 class _ChatPageState() extends State<ChatPage> {
   /// The newest message first, as the reversed list shows them.
-  final _messages = [
+  var _messages = [
     Message(mine: false, text: 'Bring the big tent, it rains on Sunday.'),
     Message(mine: true, text: 'Two hours to the lake, then we cook.'),
     Message(
@@ -55,7 +52,31 @@ class _ChatPageState() extends State<ChatPage> {
     Message(mine: false, text: 'Any news about the lake?'),
   ];
 
-  void _send(Message message) => setState(() => _messages.insert(0, message));
+  // #docregion send
+  final _scroll = ScrollController();
+
+  void _send(Message message) {
+    withSpring(
+      Spring.snappy,
+      () => setState(() => _messages = [message, ..._messages]),
+    );
+    // From further up the list goes to what was just sent.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _scroll.offset <= 0) return;
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+  // #enddocregion send
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _react(Message message, (IconData, Color) reaction) => setState(
     () => message.reaction = message.reaction == reaction ? null : reaction,
@@ -98,19 +119,29 @@ class _ChatPageState() extends State<ChatPage> {
         bar: Composer(onSend: _send),
         child: GlassContentScroll(
           keyboardDismissBehavior: GlassKeyboardDismissBehavior.interactive,
-          child: Builder(
-            builder: (context) => ListView.builder(
-              reverse: true,
-              padding: MediaQuery.paddingOf(
-                context,
-              ).add(const EdgeInsets.fromLTRB(14, 12, 14, 10)),
-              itemCount: _messages.length,
-              itemBuilder: (context, index) => Bubble(
-                _messages[index],
-                key: ObjectKey(_messages[index]),
-                onReact: _react,
+          child: CustomScrollView(
+            controller: _scroll,
+            reverse: true,
+            slivers: [
+              // It alone hears of the keyboard, frame after frame.
+              SliverSafeArea(
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  sliver: SliverMotionList(
+                    ids: _messages,
+                    planner: const LayoutPlanner.flip(
+                      insert: MotionPose(
+                        offset: Offset(0, 30),
+                        scale: 0.8,
+                        opacity: 0,
+                      ),
+                    ),
+                    itemBuilder: (context, message) =>
+                        Bubble(message, onReact: _react),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -133,61 +164,53 @@ class const Bubble(
 
   // #docregion bubble
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween<double>(begin: message.arrived ? 1 : 0, end: 1),
-    duration: const Duration(milliseconds: 420),
-    curve: Curves.easeOutCubic,
-    onEnd: () => message.arrived = true,
-    builder: (context, grown, bubble) => Align(
-      alignment: message.mine ? Alignment.bottomRight : Alignment.bottomLeft,
-      heightFactor: grown,
-      child: Transform.scale(
-        scale: 0.5 + 0.5 * grown,
-        alignment: message.mine ? Alignment.bottomRight : Alignment.bottomLeft,
-        child: bubble,
-      ),
-    ),
-    child: Padding(
+  Widget build(BuildContext context) => Align(
+    alignment: message.mine
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart,
+    child: AnimatedPadding(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
       padding: EdgeInsets.only(top: message.reaction == null ? 7 : 20),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          GlassContextMenu(
-            semanticLabel: 'Message',
-            menuChildren: [
-              GlassMenuSection(
-                elementSize: GlassMenuElementSize.small,
-                children: [
-                  for (final (name, icon, color) in _reactions)
-                    GlassMenuItem(
-                      title: name,
-                      icon: Icon(icon),
-                      iconColor: color,
-                      onPressed: () => onReact(message, (icon, color)),
-                    ),
-                ],
-              ),
-              GlassMenuItem(
-                title: 'Reply',
-                icon: const Icon(CupertinoIcons.arrowshape_turn_up_left),
-                onPressed: () {},
-              ),
-              GlassMenuItem(
-                title: 'Copy',
-                icon: const Icon(CupertinoIcons.doc_on_doc),
-                onPressed: () {},
-              ),
+      child: GlassContextMenu(
+        semanticLabel: 'Message',
+        menuChildren: [
+          GlassMenuSection(
+            elementSize: GlassMenuElementSize.small,
+            children: [
+              for (final (name, icon, color) in _reactions)
+                GlassMenuItem(
+                  title: name,
+                  icon: Icon(icon),
+                  iconColor: color,
+                  onPressed: () => onReact(message, (icon, color)),
+                ),
             ],
-            child: _body(context),
           ),
-          if (message.reaction case (final icon, final color)?)
-            Positioned(
-              top: -15,
-              right: message.mine ? null : -13,
-              left: message.mine ? -13 : null,
-              child: _Reaction(icon, color, key: ValueKey(icon)),
-            ),
+          GlassMenuItem(
+            title: 'Reply',
+            icon: const Icon(CupertinoIcons.arrowshape_turn_up_left),
+            onPressed: () {},
+          ),
+          GlassMenuItem(
+            title: 'Copy',
+            icon: const Icon(CupertinoIcons.doc_on_doc),
+            onPressed: () {},
+          ),
         ],
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _body(context),
+            if (message.reaction case (final icon, final color)?)
+              Positioned(
+                top: -15,
+                right: message.mine ? null : -13,
+                left: message.mine ? -13 : null,
+                child: _Reaction(icon, color, key: ValueKey(icon)),
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -275,9 +298,8 @@ class _ComposerState() extends State<Composer> {
     super.dispose();
   }
 
-  void _add(String text, [Photo? photo]) => widget.onSend(
-    Message(mine: true, text: text, photo: photo, arrived: false),
-  );
+  void _add(String text, [Photo? photo]) =>
+      widget.onSend(Message(mine: true, text: text, photo: photo));
 
   void _send() {
     _add(_draft.text.trim());
@@ -285,50 +307,55 @@ class _ComposerState() extends State<Composer> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        GlassMenuAnchor(
-          semanticLabel: 'Attach',
-          menuChildren: [
-            for (final (title, icon, text, photo) in const [
-              ('Photos', CupertinoIcons.photo, '', Photo.coast),
-              ('Camera', CupertinoIcons.camera, '', Photo.dunes),
-              ('Location', CupertinoIcons.location, '46.47 N, 10.37 E', null),
-            ])
-              GlassMenuItem(
-                title: title,
-                icon: Icon(icon),
-                onPressed: () => _add(text, photo),
-              ),
-          ],
-          builder: (context, menu, _) => GlassButton(
-            onPressed: menu.open,
-            style: _round,
-            child: const Icon(CupertinoIcons.plus),
-          ),
-        ),
-        const SizedBox(width: 10),
-        // #docregion composer
-        Expanded(
-          child: GlassContainer(
-            spacing: 14,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(child: _field()),
-                if (_draft.text.trim().isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  _sendButton(),
-                ],
-              ],
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          GlassMenuAnchor(
+            semanticLabel: 'Attach',
+            menuChildren: [
+              for (final (title, icon, text, photo) in const [
+                ('Photos', CupertinoIcons.photo, '', Photo.coast),
+                ('Camera', CupertinoIcons.camera, '', Photo.dunes),
+                ('Location', CupertinoIcons.location, '46.47 N, 10.37 E', null),
+              ])
+                GlassMenuItem(
+                  title: title,
+                  icon: Icon(icon),
+                  onPressed: () => _add(text, photo),
+                ),
+            ],
+            builder: (context, menu, _) => GlassButton(
+              onPressed: menu.open,
+              style: _round,
+              semanticLabel: 'Attach',
+              child: const Icon(CupertinoIcons.plus),
             ),
           ),
-        ),
-        // #enddocregion composer
-      ],
+          const SizedBox(width: 10),
+          // #docregion composer
+          Expanded(
+            child: GlassContainer(
+              spacing: 14,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(child: _field()),
+                  if (_draft.text.trim().isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    _sendButton(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          // #enddocregion composer
+        ],
+      ),
     ),
   );
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
@@ -8,7 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
-    show LayoutChange, LayoutItem, LayoutMotion, LayoutPlanner;
+    show LayoutChange, LayoutItem, LayoutLeave, LayoutMotion, LayoutPlanner;
 
 /// Builds a [MotionLayout]'s layout around its [children], which are the
 /// layout's children wrapped for motion.
@@ -32,7 +34,7 @@ typedef MotionLayoutBuilder = Widget Function(
 /// children that arrived enter from the planner's insert pose and children
 /// that left stay drawn, leaving into its remove pose. Under a muted
 /// `TickerMode` the layout jumps, and its first layout puts every child in
-/// place.
+/// place unless the planner has it appear (`LayoutPlanner.appears`).
 ///
 /// A child is known by its key, or by its type and its place among the
 /// unkeyed children of that type. Flex (`Expanded`, `Flexible`, `Spacer`),
@@ -87,6 +89,14 @@ class const MotionLayout({
   /// When accessibility reads a child while it slides: by default once it
   /// rests, where it rests.
   final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
+
+  /// The keys of the children that a change puts in their places at once,
+  /// whatever the planner says, such as those a finger carries.
+  final Set<Object> still = const {},
+
+  /// The key of the child drawn above the others, as one lifted under a
+  /// finger, or null to draw them as the layout does.
+  final Object? raised,
   super.key,
 }) extends StatefulWidget {
   /// Creates a layout that animates its [children].
@@ -108,6 +118,11 @@ class const MotionLayout({
   /// opacity or blur of its own, and the adopter moves, fades and scales what
   /// it draws.
   ///
+  /// The child is painted again in the frame a layout moves it, so a
+  /// `CustomPainter` in it draws the item from its new place at once. What the
+  /// child holds under a [RepaintBoundary] of its own is not: a render object
+  /// there listens to the item with `addRenderListener`.
+  ///
   /// Does nothing outside a [MotionLayout].
   static void adoptItemOf(BuildContext context) {
     LayoutItemScope.of(context, adopt: true);
@@ -124,6 +139,11 @@ class const MotionLayout({
   /// until the layout's own leave of it ends, or, while a descendant holds
   /// the leave ([holdLeaveOf]), until that descendant lets it go. A change that
   /// brings it back makes this false again.
+  ///
+  /// A leaving child is neither hit nor read, and takes no focus. In a row that
+  /// leaves a `SliverMotionList` it is each `InputRegion` and `InputZones` that
+  /// takes none: a `Focus` of an app's own there needs an [ExcludeFocus] that
+  /// excludes while this is true.
   static bool leavingOf(BuildContext context) =>
       LayoutItemScope.leavingOf(context);
 
@@ -185,7 +205,15 @@ class const MotionLayout({
           semanticsPolicy,
           defaultValue: MotionSemanticsPolicy.atRest,
         ),
-      );
+      )
+      ..add(
+        IterableProperty<Object>(
+          'still',
+          still,
+          defaultValue: const <Object>{},
+        ),
+      )
+      ..add(DiagnosticsProperty<Object>('raised', raised, defaultValue: null));
   }
 }
 
@@ -221,9 +249,32 @@ class _MotionLayoutState()
     ];
   }
 
+  // A key of a nullable type, as `ValueKey(selected)` makes of a nullable
+  // field, equals no key of the type itself.
+  bool _debugCheckRaised(List<Object> ids) {
+    final raised = widget.raised;
+    if (raised is! ValueKey<Object?> || ids.contains(raised)) return true;
+    for (final id in ids) {
+      if (id is! ValueKey<Object?> || id.value != raised.value) continue;
+      throw FlutterError.fromParts([
+        ErrorSummary(
+          'A MotionLayout was asked to raise $raised, a '
+          '${raised.runtimeType}, and has a ${id.runtimeType} of the same '
+          'value.',
+        ),
+        ErrorHint(
+          'Keys of two types are never equal. Make both of the same type: '
+          'promote a nullable value before it goes into the key.',
+        ),
+      ]);
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ids = _idsOf(widget.children);
+    assert(_debugCheckRaised(ids), 'the check throws what is wrong');
     updateGhosts(_ids, ids.toSet());
     _ids = ids;
     final children = <Widget>[
@@ -232,7 +283,8 @@ class _MotionLayoutState()
     ];
     final leaving = <Widget>[
       for (final id in ghosts)
-        KeyedSubtree(
+        // No key goes to one on its way out.
+        ExcludeFocus(
           key: ObjectKey(entries[id]),
           child: _probe(id, entries[id]!.last!, ghost: true),
         ),
@@ -248,6 +300,7 @@ class _MotionLayoutState()
       // before it checks its keys, so the host keeps no claim on the key.
       child: _Host(
         state: this,
+        raised: widget.raised,
         children: [
           ...leaving,
           Builder(
@@ -276,31 +329,42 @@ class _MotionLayoutState()
   void _resolve(_RenderHost host) => place(host, {
     for (final probe in host.probes)
       if (!probe.ghost) probe.id: probe.layoutRect,
-  });
+  }, still: widget.still);
 }
 
 class const _Host({
   required final _MotionLayoutState state,
+  required final Object? raised,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
-  _RenderHost createRenderObject(BuildContext context) => _RenderHost(state);
+  _RenderHost createRenderObject(BuildContext context) =>
+      _RenderHost(state, raised);
 
   @override
   void updateRenderObject(BuildContext context, _RenderHost renderObject) {
-    renderObject.state = state;
+    renderObject
+      ..state = state
+      ..raised = raised;
   }
 }
 
 class _HostParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderHost(var _MotionLayoutState state)
+class _RenderHost(var _MotionLayoutState state, var Object? _raised)
     extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _HostParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _HostParentData>,
         MotionResolveHost,
         LayoutProbeHost {
+  Object? get raised => _raised;
+  set raised(Object? value) {
+    if (value == _raised) return;
+    _raised = value;
+    markNeedsPaint();
+  }
+
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _HostParentData) {
@@ -328,13 +392,59 @@ class _RenderHost(var _MotionLayoutState state)
       return;
     }
     main.layout(constraints, parentUsesSize: true);
+    final was = hasSize ? size : null;
     size = main.size;
+    // Given another room, not one that follows its children as they go.
+    final given = _given;
+    _given = constraints;
+    final fitted = was != null && given != null && given != constraints
+        ? (
+            Size(
+              constraints.maxWidth == given.maxWidth ? size.width : was.width,
+              constraints.maxHeight == given.maxHeight
+                  ? size.height
+                  : was.height,
+            ),
+            size,
+          )
+        : null;
     for (final ghost in _ghosts) {
+      if (fitted case (final from, final to)) _refit(ghost, from, to);
       ghost.layout(ghost.lastConstraints ?? constraints.loosen());
       final data = ghost.parentData! as _HostParentData;
       data.offset = state.motion.hostLaidOut(ghost.id)?.topLeft ?? Offset.zero;
     }
     scheduleResolve();
+  }
+
+  // The constraints of the last layout.
+  BoxConstraints? _given;
+
+  // The layout went from one size to another as it was given another room: a
+  // child that leaves stands as near to each side as it did, and one that
+  // filled the layout fills it.
+  void _refit(_RenderProbe ghost, Size from, Size to) {
+    final motion = state.motion;
+    final rect = motion.hostLaidOut(ghost.id);
+    if (rect == null || from == to) return;
+    (double, double) along(double at, double length, double from, double to) {
+      final free = from - length;
+      if (free < precisionErrorTolerance) return (at, length + to - from);
+      return (at * (to - length) / free, length);
+    }
+
+    final (left, width) = along(rect.left, rect.width, from.width, to.width);
+    final (top, height) = along(rect.top, rect.height, from.height, to.height);
+    final fitted = Rect.fromLTWH(
+      left,
+      top,
+      math.max(0, width),
+      math.max(0, height),
+    );
+    motion.refit(motion.clock.now, ghost.id, fitted);
+    if (fitted.size != rect.size) {
+      ghost.lastConstraints = BoxConstraints.tight(fitted.size);
+    }
   }
 
   @override
@@ -349,12 +459,47 @@ class _RenderHost(var _MotionLayoutState state)
       context.paintChild(ghost, offset + data.offset);
     }
     context.paintChild(main, offset);
+    // Painted again, the raised child's layer moves above the others.
+    final raised = _raisedProbe;
+    if (raised?.layer?.parent == null) return;
+    context.paintChild(raised!, offset + raised.layoutRect.topLeft);
   }
+
+  LayoutProbeBox? get _raisedProbe {
+    final raised = _raised;
+    if (raised == null) return null;
+    for (final probe in probes) {
+      if (probe.id == raised && !probe.ghost) return probe;
+    }
+    return null;
+  }
+
+  // The raised child while a touch on it is placed: the children it is drawn
+  // over take no part in it.
+  LayoutProbeBox? _touched;
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     final main = _main;
-    return main != null && main.hitTest(result, position: position);
+    if (main == null) return false;
+    final raised = _raisedProbe;
+    if (raised == null) return main.hitTest(result, position: position);
+    bool hitsRaised(BoxHitTestResult result) => result.addWithPaintOffset(
+      offset: raised.layoutRect.topLeft,
+      position: position,
+      hitTest: (result, position) => raised.hitTest(result, position: position),
+    );
+    if (!hitsRaised(BoxHitTestResult())) {
+      return main.hitTest(result, position: position);
+    }
+    _touched = raised;
+    try {
+      // Through the layout, whose own widgets hear the touch too, or right
+      // away where the child is drawn past what holds it.
+      return main.hitTest(result, position: position) || hitsRaised(result);
+    } finally {
+      _touched = null;
+    }
   }
 
   @override
@@ -414,7 +559,16 @@ class _RenderProbe(super.motion, super.entry, {required super.ghost})
   Rect? get placed => motion.hostLaidOut(id);
 
   @override
-  Size get drawnSize => size;
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (host case _RenderHost(:final _touched?)
+        when !identical(_touched, this)) {
+      return false;
+    }
+    return super.hitTest(result, position: position);
+  }
+
+  @override
+  Size get drawnSize => laidOutSize;
 
   /// Where layout put this child, in the host's coordinates.
   @override

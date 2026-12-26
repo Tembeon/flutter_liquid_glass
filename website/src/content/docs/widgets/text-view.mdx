@@ -18,10 +18,11 @@ import ApiIndex from '~/components/ApiIndex.astro';
 A `GlassTextView` fills the box you give it, so give it a height: a `SizedBox`, an `Expanded`, a
 page. Straight in a column or a list it is as tall as its text and never scrolls.
 
-It draws no border, no fill and no placeholder. The text stands 8 points inside the top and bottom
+It draws no border and no fill. The text stands 8 points inside the top and bottom
 and 5 inside the sides, and scrolls when there is more of it than fits. A thin indicator shows while
-it moves. On a desktop Flutter adds its own scrollbar to that one; a `ScrollConfiguration` around the
-view takes it away, with a `ScrollBehavior` whose `buildScrollbar` returns its child.
+it moves and for a second after, and a finger held on it scrubs the text. It is the
+[scroll indicator](/widgets/scroll-indicator/) of a page, and the only one the view draws, on a
+desktop too.
 
 Like a [text field](/widgets/text-field/), it keeps its own text. `onChanged` gets it after every
 edit; pass a `controller` to fill it or read it from code, and a `scrollController` to scroll it.
@@ -40,16 +41,87 @@ leaves no key to close the keyboard: put a button in the bar while the view has 
 
 ## Ask for a placeholder or a limit
 
-The text view leaves out what a short field needs: a placeholder, `maxLength`, `inputFormatters`, a
-border, an error, `onTapOutside`, `contextMenuBuilder`. When you want one of them, let a text field
-fill a box instead. `expands: true` with `maxLines: null` scrolls the same way, without the
-indicator. Unlike the text view, it fails to lay out where nothing limits its height.
+`placeholder` says what goes here until the first letter, in the place that letter will take. It
+wraps like the text. `maxLength` stops the typing at a number of characters, and `inputFormatters`
+change or refuse what is typed.
+
+The view counts nothing on screen. A counter is a text of your own that listens to the view's
+`controller`, so it can stand wherever your design has it:
 
 <Demo
   id="text_view/limit"
   region="look"
-  alt="Text typed into a tall bordered field, with the number of characters left counted down below it."
+  alt="Text typed into a tall card, with the number of characters left counted down below it."
 />
+
+For a border, a label, an error under the text or a place in a `Form`, let a
+[text field](/widgets/text-field/) fill a box instead: `expands: true` with `maxLines: null` scrolls
+the same way, without the indicator. Unlike the text view, it fails to lay out where nothing limits
+its height.
+
+## Set the keyboard up
+
+It takes what a [text field](/widgets/text-field/#set-the-keyboard-up) takes of the keyboard. Return
+starts a new line until you give the key another job: with a `textInputAction` it submits, and
+`onSubmitted` gets the text.
+
+```dart
+GlassTextView(
+  placeholder: 'Message',
+  textInputAction: TextInputAction.send,
+  onSubmitted: (text) => debugPrint('Send $text'),
+)
+```
+
+In code or in a command, curly quotes are wrong. Turn off what helps in prose:
+
+```dart
+GlassTextView(
+  textCapitalization: TextCapitalization.none,
+  autocorrect: false,
+  enableSuggestions: false,
+  smartQuotesType: SmartQuotesType.disabled,
+  smartDashesType: SmartDashesType.disabled,
+)
+```
+
+## Write an editor
+
+What a note, a mail or a code field needs beyond typing is Flutter's own, and the view takes all of it:
+
+- **Bold, headings, lists.** Extend `TextEditingController` and return your spans from `buildTextSpan`. Draw the
+  range in `value.composing` underlined while `withComposing` is true, or somebody who writes Japanese doesn't see
+  what the keyboard still converts.
+- **Undo and redo.** Give the view an `UndoHistoryController`. It is a `ValueListenable` of `canUndo` and `canRedo`
+  for two buttons, and its `undo` and `redo` do what the keys do. They bring back what the view had as it was, whatever
+  your `inputFormatters` would make of it. Typing within half a second is one step. On iOS
+  the system's undo gestures, such as a three-finger swipe, reach it too.
+- **Find.** Color the matches in `buildTextSpan` and call `notifyListeners` when the current one changes. Then bring
+  it into view:
+
+```dart
+void step(TextRange match) => revealGlassText(noteFocus, match);
+```
+
+`revealGlassText` takes the focus node of the field, which needs no focus for it, so it can stay in the search
+field. It scrolls the text, and the page the text is in, until the range stands clear of the bars. What is in view
+already stays.
+
+- **Styles and commands.** A [keyboard bar](/widgets/safe-area-bar/#put-a-panel-in-the-keyboards-place) holds the
+  buttons, with a panel in the keyboard's place, and a
+  [popover](/widgets/popover/#let-people-type-on) under the caret completes names.
+
+A text that shares its page with pictures and checklists is a [text field](/widgets/text-field/) with
+`maxLines: null` in the page's list: the large title folds over it, and the caret keeps clear of the bars as you type.
+Past some thousand characters let a text view fill the page instead. For the Apple Pencil, Flutter tells iOS where
+every character in the field's box stands, after each key: for a field as tall as its text that is all of it, for a
+view the part that shows.
+The [note editor](/gallery/note-editor/) puts these together.
+
+## Change its edit menu
+
+`contextMenuBuilder` builds the menu over a selection. Leave it out for the platform's own, or add
+commands to that one as on the [edit menu](/widgets/edit-menu/) page.
 
 ## Make it yours
 
@@ -64,9 +136,10 @@ indicator. Unlike the text view, it fails to lay out where nothing limits its he
   }}
 />
 
-`GlassTextViewStyle` holds the text's style, the cursor and the padding. The first two are a
-`WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give null for falls
-through to the theme, then to iOS: body text in the label color, a cursor in the tint.
+`GlassTextView.styleFrom` builds a `GlassTextViewStyle` from plain values: the text's style, the
+placeholder's color, the cursor, the padding and the keyboard's focus ring. In the style itself the
+first three are a `WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give
+null for falls through to the theme, then to iOS: body text in the label color, a cursor in the tint.
 
 <Params of="GlassTextViewStyle" />
 
@@ -76,8 +149,8 @@ through it. To draw along with the text, as the ruled paper does, build on `RawG
 
 ## Accessibility
 
-- **Screen reader.** It reads as an editable text of several lines. Nothing on it says what it is
-  for, so give a `semanticLabel`.
+- **Screen reader.** It reads as an editable text of several lines, with the placeholder as its
+  hint. Nothing on it says what it is for, so give a `semanticLabel`.
 - **Text size.** The text grows with the reader's setting, without a cap, and the box stays as you
   sized it.
 - **Keys.** Tab moves in and out; it types no tab. Focus from a keyboard draws a ring around the

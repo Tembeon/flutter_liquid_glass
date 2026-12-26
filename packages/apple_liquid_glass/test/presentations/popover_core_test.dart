@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/popover.dart'
-    show PopoverGlass;
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -76,20 +77,22 @@ void _popover(BuildContext context, {WidgetBuilder? builder}) => unawaited(
   ),
 );
 
-PopoverShape _shapeOf(WidgetTester tester) =>
-    tester.widget<PopoverGlass>(find.byType(PopoverGlass)).details.shape;
+PopoverShape _shapeOf(WidgetTester tester) => tester
+    .widget<GlassPopoverBackground>(find.byType(GlassPopoverBackground))
+    .details
+    .shape;
 
 void main() {
   group('GlassAnchor', () {
     test('a rect anchor is where it was given, and equal to one of the same '
         'rect', () {
-      const rect = Rect.fromLTWH(10, 20, 30, 40);
-      expect(const GlassAnchor.rect(rect).locate(), rect);
-      expect(const GlassAnchor.rect(rect), const GlassAnchor.rect(rect));
-      expect(
-        const GlassAnchor.rect(rect).hashCode,
-        const GlassAnchor.rect(rect).hashCode,
-      );
+      // Built as the test runs: two const anchors of one rect are one object.
+      GlassAnchor anchor({double left = 10}) =>
+          GlassAnchor.rect(Rect.fromLTWH(left, 20, 30, 40));
+      expect(anchor().locate(), const Rect.fromLTWH(10, 20, 30, 40));
+      expect(anchor(), anchor());
+      expect(anchor().hashCode, anchor().hashCode);
+      expect(anchor(), isNot(anchor(left: 11)));
     });
 
     test('a source anchor is nowhere until a view lays its source out, and '
@@ -220,6 +223,252 @@ void main() {
       expect(tester.getRect(find.text('In')).left - before.left, 20);
     });
 
+    // The popover of a [size] box on a phone, its anchor moved by [shift] from
+    // the middle.
+    Future<Rect Function()> open(
+      WidgetTester tester,
+      ValueNotifier<Offset> shift, {
+      Widget content = const SizedBox(key: Key('box'), width: 240, height: 300),
+    }) async {
+      screenWindow(const Size(402, 874)).apply(tester);
+      await tester.pumpWidget(
+        _app(
+          shift: shift,
+          onPresent: (context) => _popover(context, builder: (_) => content),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      return () => tester.getRect(find.byKey(const Key('box')));
+    }
+
+    testWidgets('keeps its side while that holds it, and where another shows '
+        'more of it travels there, its arrow drawing in and growing out', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.down);
+      expect(box().bottom, closeTo(413 - 13, 0.01));
+
+      // Up to where above still holds it, then on until it is cut.
+      shift.value = const Offset(0, -38);
+      await tester.pump(glassPumpStep);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.down);
+      expect(box().height, 300);
+
+      final before = box();
+      shift.value = const Offset(0, -90);
+      await tester.pump(glassPumpStep);
+      expect(box().top, closeTo(before.top, 1e-6), reason: 'no cut');
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.down);
+
+      const landing = 413 - 90 + 48 + 13;
+      var last = box().top;
+      final arrows = <double>[];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        final top = box().top;
+        expect((top - last).abs(), lessThan(45), reason: 'frame $i');
+        last = top;
+        final shape = _shapeOf(tester);
+        final vertical = shape.bounds.height - shape.content.height;
+        arrows.add(
+          shape.arrowDirection == GlassPopoverArrowDirection.down
+              ? vertical
+              : -vertical,
+        );
+      }
+      expect(last, closeTo(landing, 0.5));
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+      expect(arrows.first, inExclusiveRange(0, 13));
+      expect(arrows.last, closeTo(-13, 0.01));
+      for (var i = 1; i < arrows.length; i++) {
+        expect(arrows[i], lessThanOrEqualTo(arrows[i - 1] + 1e-6));
+      }
+      expect(tester.takeException(), isNull);
+
+      // Back where it came from it stays below, which holds it.
+      shift.value = Offset.zero;
+      await tester.settleMotion();
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+    });
+
+    testWidgets('samples the field of the shape it shows alone, and of the '
+        'smallest before it has a place', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(_app(onPresent: _popover));
+      final built = <PopoverShape>[];
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (element.widget case GlassPopoverBackground(:final details)) {
+          built.add(details.shape);
+        }
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      await tester.tap(find.byKey(_source));
+      await tester.pump();
+      await tester.settleMotion();
+      debugOnRebuildDirtyWidget = null;
+      int nodes(PopoverShape shape) =>
+          shape.outline.field!.columns * shape.outline.field!.rows;
+      final [unplaced, shown] = built;
+      expect(
+        shown,
+        tester
+            .widget<GlassPopoverBackground>(find.byType(GlassPopoverBackground))
+            .details
+            .shape,
+      );
+      expect(nodes(unplaced), lessThan(nodes(shown) / 10));
+    });
+
+    testWidgets('changes sides at once under Reduce Motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      shift.value = const Offset(0, -90);
+      await tester.pump(glassPumpStep);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+      expect(box().top, closeTo(413 - 90 + 48 + 13, 0.01));
+    });
+
+    testWidgets('turns back on its way without a cut', (tester) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      var last = box().center;
+      var y = 0.0;
+      for (final to in const [-120.0, 180.0, -150.0]) {
+        // The source sweeps up and down the page faster than the popover
+        // changes sides.
+        while ((y - to).abs() > 10) {
+          y += to > y ? 20 : -20;
+          shift.value = Offset(0, y);
+          await tester.pump(glassPumpStep);
+          final center = box().center;
+          expect((center - last).distance, lessThan(75), reason: 'at $y');
+          last = center;
+        }
+      }
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('stays in the window on its way to a side that moves there', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      // Up against the window's top, then to the other side while the source
+      // goes on up, as over a keyboard that rises: the place below follows it
+      // past where the popover left.
+      var y = 0.0;
+      var lowest = 0.0;
+      while (y > -420) {
+        y -= 60;
+        shift.value = Offset(0, y);
+        await tester.pump(glassPumpStep);
+        lowest = math.min(lowest, box().top);
+      }
+      expect(lowest, 0);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('has a shape in every frame, whatever its anchor, its window '
+        'and its content do on its way', (tester) async {
+      for (var seed = 0; seed < 40; seed++) {
+        final random = math.Random(seed);
+        double between(double a, double b) => a + (b - a) * random.nextDouble();
+        final shift = ValueNotifier(Offset.zero);
+        final box = ValueNotifier(const Size(240, 300));
+        await open(
+          tester,
+          shift,
+          content: ValueListenableBuilder(
+            valueListenable: box,
+            builder: (_, box, _) => SizedBox.fromSize(size: box),
+          ),
+        );
+        for (var step = 0; step < 24; step++) {
+          switch (random.nextInt(4)) {
+            case 0:
+              shift.value = Offset(between(-180, 180), between(-420, 420));
+            case 1:
+              box.value = Size(between(40, 380), between(40, 800));
+            case 2:
+              tester.view.physicalSize =
+                  Size(between(320, 1376), between(320, 1376)) *
+                  tester.view.devicePixelRatio;
+          }
+          await tester.pump(glassPumpStep);
+          expect(tester.takeException(), isNull, reason: '$seed, step $step');
+          final Rect(:width, :height) = _shapeOf(tester).content;
+          expect(width, greaterThan(0), reason: '$seed, step $step');
+          expect(height, greaterThan(0), reason: '$seed, step $step');
+        }
+        await tester.pumpWidget(const SizedBox());
+        shift.dispose();
+        box.dispose();
+      }
+    });
+
+    testWidgets('follows its anchor without laying its content out again', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      var layouts = 0;
+      await open(
+        tester,
+        shift,
+        content: LayoutBuilder(
+          builder: (context, _) {
+            layouts++;
+            return const SizedBox(key: Key('box'), width: 240, height: 300);
+          },
+        ),
+      );
+      layouts = 0;
+      for (var i = 1; i <= 10; i++) {
+        shift.value = Offset(i * 3, 0);
+        await tester.pump(glassPumpStep);
+      }
+      expect(layouts, 0);
+    });
+
+    testWidgets('hears its content shrink while its side squeezes it', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final height = ValueNotifier<double>(700);
+      addTearDown(height.dispose);
+      final box = await open(
+        tester,
+        shift,
+        content: ValueListenableBuilder(
+          valueListenable: height,
+          builder: (_, height, _) =>
+              SizedBox(key: const Key('box'), width: 380, height: height),
+        ),
+      );
+      expect(box().height, lessThan(500));
+      height.value = 120;
+      await tester.pump(glassPumpStep);
+      await tester.settleMotion();
+      expect(box().height, 120);
+      expect(_shapeOf(tester).content.height, closeTo(120, 1e-6));
+    });
+
     testWidgets('stays where it pointed when its anchor leaves', (
       tester,
     ) async {
@@ -248,7 +497,7 @@ void main() {
           showGlassActionSheet(
             context: context,
             anchor: GlassAnchor.context(context),
-            actions: const [GlassAlertAction(child: Text('In'))],
+            actions: const [GlassAlertAction(value: 'In', child: Text('In'))],
           ),
         ),
       ),
@@ -294,6 +543,97 @@ void main() {
       await tester.settleMotion();
       expect(padding, EdgeInsets.zero);
       expect(insets, EdgeInsets.zero);
+    });
+
+    testWidgets('given another motion on its way to a new size of its '
+        'content goes there', (tester) async {
+      PopoverMotion opened() {
+        final motion = PopoverMotion(clock: MotionClock.instance);
+        return motion..open(motion.clock.now);
+      }
+
+      Future<void> show(PopoverMotion motion, {required double height}) =>
+          tester.pumpWidget(
+            GlassTestApp(
+              home: MotionScope(
+                motion: motion,
+                child: RawGlassPopover(
+                  motion: motion,
+                  anchor: const GlassAnchor.rect(
+                    Rect.fromLTWH(300, 100, 80, 40),
+                  ),
+                  backgroundBuilder: (context, details) =>
+                      GlassPopoverBackground(details: details),
+                  child: SizedBox(width: 200, height: height),
+                ),
+              ),
+            ),
+          );
+
+      final first = opened();
+      await show(first, height: 100);
+      await tester.settleMotion();
+      await show(first, height: 300);
+      await tester.pumpMotionFrames(5);
+      expect(_shapeOf(tester).content.height, inExclusiveRange(110, 290));
+      await show(opened(), height: 300);
+      await tester.settleMotion();
+      expect(_shapeOf(tester).content.size, const Size(200, 300));
+    });
+
+    testWidgets('moves to a new size of its content also after Reduce Motion '
+        'went off and after content that animated its own size', (
+      tester,
+    ) async {
+      final reduced = ValueNotifier(true);
+      final height = ValueNotifier<double>(60);
+      addTearDown(reduced.dispose);
+      addTearDown(height.dispose);
+      screenWindow(const Size(1024, 768)).apply(tester);
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: reduced,
+          builder: (context, reduceMotion, child) => MotionTraitsOverride(
+            reduceMotion: reduceMotion,
+            child: child!,
+          ),
+          child: _app(
+            onPresent: (context) => _popover(
+              context,
+              builder: (_) => ValueListenableBuilder(
+                valueListenable: height,
+                builder: (_, height, _) => SizedBox(width: 200, height: height),
+              ),
+            ),
+          ),
+        ),
+      );
+      double shown() => _shapeOf(tester).content.height;
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      height.value = 100;
+      await tester.pump(glassPumpStep);
+      expect(shown(), 100, reason: 'Reduce Motion');
+      reduced.value = false;
+      await tester.pumpMotionFrames(10);
+      height.value = 200;
+      await tester.pumpMotionFrames(5);
+      expect(shown(), inExclusiveRange(110, 190), reason: 'Reduce Motion off');
+      await tester.settleMotion();
+      expect(shown(), 200);
+
+      // Longer than the popover's own way to a size takes.
+      for (var i = 0; i < 90; i++) {
+        height.value -= 1;
+        await tester.pump(glassPumpStep);
+      }
+      expect(shown(), 110, reason: 'carried along');
+      await tester.pumpMotionFrames(10);
+      height.value = 200;
+      await tester.pumpMotionFrames(5);
+      expect(shown(), inExclusiveRange(120, 190), reason: 'after its own way');
+      await tester.settleMotion();
+      expect(shown(), 200);
     });
 
     testWidgets('throws where its anchor is not laid out', (tester) async {
@@ -414,14 +754,13 @@ void main() {
     );
 
     test('is equal to an adaptation of the same choices', () {
-      expect(
-        const GlassPopoverAdaptation(compactHeight: sheet),
-        const GlassPopoverAdaptation(compactHeight: sheet),
-      );
-      expect(
-        const GlassPopoverAdaptation(),
-        isNot(const GlassPopoverAdaptation(compactHeight: sheet)),
-      );
+      // Built as the test runs: two const ones are one object.
+      GlassPopoverAdaptation adaptation(
+        GlassPopoverAdaptsTo height,
+      ) => GlassPopoverAdaptation(compactHeight: height);
+      expect(adaptation(sheet), adaptation(sheet));
+      expect(adaptation(sheet).hashCode, adaptation(sheet).hashCode);
+      expect(const GlassPopoverAdaptation(), isNot(adaptation(sheet)));
     });
   });
 

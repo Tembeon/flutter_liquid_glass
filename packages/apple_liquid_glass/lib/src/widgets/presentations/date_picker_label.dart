@@ -2,6 +2,8 @@ part of 'date_picker.dart';
 
 class const _CompactLabel({
   required final String text,
+  required final DateTime value,
+  required final bool isTime,
   required final double minHeight,
   required final bool open,
   required final bool enabled,
@@ -19,7 +21,9 @@ class const _CompactLabel({
   State<_CompactLabel> createState() => _CompactLabelState();
 }
 
-class _CompactLabelState() extends State<_CompactLabel> {
+class _CompactLabelState()
+    extends State<_CompactLabel>
+    with RowActionsClaim<_CompactLabel> {
   late final _motion = DatePickerLabelMotion(
     clock: MotionClockScope.of(context),
   );
@@ -43,14 +47,7 @@ class _CompactLabelState() extends State<_CompactLabel> {
     final label = widget.semanticLabel;
     final color = widget.open ? look.accentColor! : look.labelColor!;
     final enabled = widget.enabled;
-    final style = scale
-        .resolve(look.labelTextStyle!)
-        .merge(
-          MediaQuery.boldTextOf(context)
-              ? const TextStyle(fontWeight: FontWeight.bold)
-              : null,
-        )
-        .copyWith(color: color);
+    final style = scale.resolve(look.labelTextStyle!).copyWith(color: color);
     final live = _motion.select((m) {
       final dim = enabled ? m.highlight.clamp(0.0, 1.0) : 1.0;
       return dim >= 1
@@ -59,6 +56,33 @@ class _CompactLabelState() extends State<_CompactLabel> {
     });
     Widget text(String text) =>
         _LabelText(text, style: style, live: live, scale: scale);
+    final shown = glassPickerHighlight(
+      look.highlightsAt(context),
+      states: widget.statesController,
+      child: Container(
+        constraints: BoxConstraints(minHeight: widget.minHeight),
+        padding: const EdgeInsets.symmetric(
+          horizontal: _DatePickerLook.labelPadding,
+          vertical: _DatePickerLook.labelVerticalPadding,
+        ),
+        decoration: widget.enabled
+            ? ShapeDecoration(
+                color: look.labelFillColor,
+                shape: const StadiumBorder(),
+              )
+            : null,
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: switch (widget.fallback) {
+            final fallback? => _FirstThatFits(
+              children: [text(widget.text), text(fallback)],
+            ),
+            null => text(widget.text),
+          },
+        ),
+      ),
+    );
     return MotionScope(
       motion: _motion,
       child: InputRegion(
@@ -73,35 +97,26 @@ class _CompactLabelState() extends State<_CompactLabel> {
           button: true,
           expanded: widget.open,
           hint: loc.compactDatePickerHint,
+          onLongPress: onRowLongPress,
+          customSemanticsActions: rowActions,
         ),
         child: ExcludeSemantics(
-          child: glassPickerHighlight(
-            look.highlightsAt(context),
-            states: widget.statesController,
-            child: Container(
-              constraints: BoxConstraints(minHeight: widget.minHeight),
-              padding: const EdgeInsets.symmetric(
-                horizontal: _DatePickerLook.labelPadding,
-                vertical: _DatePickerLook.labelVerticalPadding,
-              ),
-              decoration: widget.enabled
-                  ? ShapeDecoration(
-                      color: look.labelFillColor,
-                      shape: const StadiumBorder(),
-                    )
-                  : null,
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: switch (widget.fallback) {
-                  final fallback? => _FirstThatFits(
-                    children: [text(widget.text), text(fallback)],
-                  ),
-                  null => text(widget.text),
-                },
+          child: switch (look.labelBuilder) {
+            final build? => Builder(
+              builder: (context) => build(
+                context,
+                GlassDatePickerLabelDetails(
+                  value: widget.value,
+                  isTime: widget.isTime,
+                  text: widget.text,
+                  isOpen: widget.open,
+                  statesListenable: widget.statesController,
+                  child: shown,
+                ),
               ),
             ),
-          ),
+            null => shown,
+          },
         ),
       ),
     );

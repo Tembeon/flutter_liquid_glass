@@ -21,20 +21,30 @@ class GlassExample extends StatelessWidget {
   Widget build(BuildContext context) => WidgetsApp(
     color: const Color(0xFF007AFF),
     textStyle: const TextStyle(fontSize: 20, color: Color(0xFF000000)),
-    builder: (context, _) => Stack(
-      children: [
-        ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 120),
-          itemBuilder: (context, index) => Container(
-            height: 88,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            alignment: Alignment.center,
-            color: Color([0xFFFFD60A, 0xFF64D2FF, 0xFFFF6482][index % 3]),
-            child: Text('Row $index'),
+    builder: (context, _) => ColoredBox(
+      color: const Color(0xFFFFFFFF),
+      child: Stack(
+        children: [
+          ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 120),
+            itemBuilder: (context, index) => Container(
+              height: 88,
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              alignment: Alignment.center,
+              color: Color([0xFFFFD60A, 0xFF64D2FF, 0xFFFF6482][index % 3]),
+              child: Text('Row $index'),
+            ),
           ),
-        ),
-        const Positioned.fill(child: LiquidGlassLayer(child: _Glass())),
-      ],
+          // Light glass in the dark too, as the page under it stays white and
+          // the labels black.
+          Positioned.fill(
+            child: LiquidGlassTheme.merge(
+              brightness: Brightness.light,
+              child: const LiquidGlassLayer(child: _Glass()),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

@@ -28,8 +28,8 @@ GlassSplitProperties _width({
 }) => GlassSplitProperties(
   width: GlassDimensionRange(
     preferred: preferred,
-    minimum: minimum,
-    maximum: maximum,
+    min: minimum,
+    max: maximum,
   ),
 );
 
@@ -117,7 +117,7 @@ void main() {
   });
 
   test('the vertical axis stacks on a compact width, the primary on top, and '
-      'shows the primary alone on a regular one; both axes split across', () {
+      'shows the primary alone on a regular one', () {
     final stacked = _split(
       axes: const {Axis.vertical},
       regularWidth: false,
@@ -139,8 +139,24 @@ void main() {
     final regular = _split(axes: const {Axis.vertical});
     expect(regular.primary, const Rect.fromLTWH(0, 0, 1000, 300));
     expect(regular.secondary, isNull);
-    final both = _split(axes: const {Axis.horizontal, Axis.vertical});
-    expect(both.primary, const Rect.fromLTWH(0, 0, 500, 300));
+  });
+
+  test('both axes stand the children side by side on a regular width and '
+      'stack them on a compact one, whatever their priorities', () {
+    const both = {Axis.horizontal, Axis.vertical};
+    final regular = _split(axes: both);
+    expect(regular.primary, const Rect.fromLTWH(0, 0, 500, 300));
+    expect(regular.secondary, const Rect.fromLTWH(500, 0, 500, 300));
+    for (final priority in [0.0, 1.0]) {
+      final compact = _split(
+        axes: both,
+        regularWidth: false,
+        size: const Size(402, 700),
+        secondary: GlassSplitProperties(layoutPriority: priority),
+      );
+      expect(compact.primary, const Rect.fromLTWH(0, 0, 402, 350));
+      expect(compact.secondary, const Rect.fromLTWH(0, 350, 402, 350));
+    }
   });
 
   test('an overlay lays both over the whole, the primary on top; right to '

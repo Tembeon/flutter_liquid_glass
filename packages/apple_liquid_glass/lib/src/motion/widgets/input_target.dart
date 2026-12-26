@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/input/interaction_session.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_intents.dart';
@@ -72,7 +74,7 @@ abstract class InputTarget(
         _waiting = interactions;
       } else {
         _waiting = null;
-        if (!rebuilt) line.drop(this, PointerCancelReason.platform);
+        if (!rebuilt) _drop(PointerCancelReason.platform);
         _start(interactions);
         _scheduleDue();
       }
@@ -167,6 +169,11 @@ abstract class InputTarget(
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
+  /// Whether the target is a control that a drag moves, as a slider's thumb or
+  /// a switch's knob: a touch on it is its own.
+  bool get followsDrag =>
+      acts && _interactions.any((i) => i.dragAxes.isNotEmpty);
+
   /// Whether focus traversal passes the target by: it is no control of its
   /// own ([acts]).
   bool get skipsTraversal => !acts;
@@ -192,6 +199,12 @@ abstract class InputTarget(
       ContestScope.of(context) ||
       _interactions.any((i) => i.contendsWithControls);
 
+  /// Whether an interaction of the target, or of a host around it, goes before
+  /// the drags inside it now ([Interaction.goesBeforeDrags]).
+  bool goesFirst() =>
+      _interactions.any((i) => i.goesBeforeDrags) ||
+      mounted && (ContestScope.goesFirstAround(context)?.call() ?? false);
+
   /// Carries out what the session made of an input: plays the events'
   /// haptics, publishes pressed and dragged, hands over to rebuilt
   /// interactions once the session is idle, and waits for the next timed
@@ -210,6 +223,17 @@ abstract class InputTarget(
       _start(waiting);
     }
     _scheduleDue();
+  }
+
+  /// Hands the session [input], an end the host makes as it builds or goes, and
+  /// answers it through [tellAppThrough], at the time it is stamped with; the
+  /// session is the one the target has now, whatever interactions it is given
+  /// since.
+  void hearLater(InteractionInput input) {
+    final (clock, session) = (this.clock, this.session);
+    tellAppThrough(
+      () => clock.input(input.time, () => answer(session.handle(input))),
+    );
   }
 
   bool _pressed = false;
@@ -236,7 +260,7 @@ abstract class InputTarget(
   /// ([InteractionEvent.source]): a key or an assistive action plays none.
   void play(InteractionEvent event) {
     if (!mounted || event.source != InputSource.pointer) return;
-    final haptic = feedback(event);
+    final haptic = askApp(() => feedback(event), otherwise: null);
     if (haptic != null) playHaptic(context, haptic, clock: clock);
   }
 
@@ -294,17 +318,27 @@ abstract class InputTarget(
   // A disabled target hears no more hover: what waited on the mouse resting
   // over it (a dwell) hears the mouse leave now.
   void _disable() {
-    line.drop(this, PointerCancelReason.disabled);
+    _drop(PointerCancelReason.disabled);
     if (!_hovering) return;
     _hovering = false;
+    hearLater(
+      PointerHoverInput(time: clock.now, position: Offset.zero, inside: false),
+    );
+  }
+
+  // Ends what is under way: the touches, and a zoom of the wheel.
+  void _drop(PointerCancelReason reason) {
+    line.drop(this, reason);
+    if (!_takes.contains(InputKind.pinch) || session.isIdle || !line.heard) {
+      return;
+    }
+    final (clock, heard) = (this.clock, session);
     final time = clock.now;
-    clock.input(
-      time,
-      () => answer(
-        session.handle(
-          PointerHoverInput(time: time, position: Offset.zero, inside: false),
-        ),
-      ),
+    tellAppThrough(
+      () => clock.input(time, () {
+        heard.endWheel(time, reason);
+        answer(SessionOutput.none);
+      }),
     );
   }
 
@@ -386,6 +420,18 @@ abstract class InputTarget(
     return {...ContextMenuIntent.defaultShortcuts, ...adjust};
   }
 
+  // What a screen reader is offered of what a target takes.
+  static const _offered = {
+    InputKind.activation,
+    InputKind.adjustment,
+    InputKind.longPress,
+    InputKind.dismiss,
+  };
+
+  /// Whether the target speaks for what it holds though it only watches it. A
+  /// field's does not: the text says itself whether it takes input.
+  bool get saysDisabled => true;
+
   /// Writes what the target can do into its semantics node: enabled,
   /// focus, the tap of one that takes [InputKind.activation], increase and
   /// decrease of one that takes [InputKind.adjustment], as far as its
@@ -393,21 +439,35 @@ abstract class InputTarget(
   /// [InputKind.longPress] and the dismiss of one that takes
   /// [InputKind.dismiss].
   ///
+  /// It offers its focus where the focus does something there, a key of its
+  /// [actions], or where the app gave it a node of the Tab order: a row that
+  /// hears a long press alone would take the focus and answer no key.
+  ///
   /// A target that takes no activation or adjustment owns no node of its
   /// own: its long press and dismiss land on the node around it, the row
-  /// or the toast they belong to.
+  /// or the toast they belong to. One that only watches, such as a
+  /// tooltip's, says nothing there: a button around it says itself that it
+  /// is enabled and takes focus, and what two say stays on two nodes, the
+  /// button's without its label. Nor does it say that it is disabled unless
+  /// [saysDisabled]: swipe actions with none to offer disable no row.
   void describe(SemanticsConfiguration config) {
-    config.isEnabled = enabled;
     final node = focusNode;
+    if ((enabled || !saysDisabled) &&
+        (node?.skipTraversal ?? true) &&
+        _takes.intersection(_offered).isEmpty) {
+      return;
+    }
+    config.isEnabled = enabled;
     // From the host's word, not the node's: a Focus sets its node only
     // after the box was described for the frame that disables it.
     if (node != null &&
         focusable &&
+        (actions.isNotEmpty || !node.skipTraversal) &&
         node.ancestors.every((ancestor) => ancestor.descendantsAreFocusable)) {
       config.isFocused = node.hasPrimaryFocus;
       // As Focus does: iOS takes no focus action (flutter/flutter#150030).
       if (defaultTargetPlatform != TargetPlatform.iOS) {
-        config.onFocus = node.requestFocus;
+        config.onFocus = () => _takeFocus(node);
       }
     }
     if (!enabled) return;
@@ -433,10 +493,19 @@ abstract class InputTarget(
     }
   }
 
+  // A target that is no control leaves the focus to what it holds, such as a
+  // text field in a row with a context menu: its own node shows none.
+  void _takeFocus(FocusNode node) {
+    if (skipsTraversal && node.hasFocus) return;
+    node.requestFocus();
+  }
+
   double? _scheduled;
   VoidCallback? _cancelDue;
+  bool _disposed = false;
 
   void _scheduleDue() {
+    if (_disposed) return;
     final due = session.nextDue;
     if (due == _scheduled) return;
     _cancelDue?.call();
@@ -455,7 +524,8 @@ abstract class InputTarget(
   /// its range.
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
-    line.drop(this, PointerCancelReason.platform);
+    _drop(PointerCancelReason.platform);
+    _disposed = true;
     _cancelDue?.call();
     _cancelDue = null;
   }
@@ -466,8 +536,13 @@ class _Activate<I extends Intent>(super.target) extends _HostAction<I> {
   bool answers(I intent) =>
       target.enabled && target.takes.contains(InputKind.activation);
 
+  // A key that is held presses once, as a finger that is: `WidgetsApp` asks
+  // for each time it comes again, and a button would act thirty times a second.
+  // The key is taken all the same, so that no host around this one acts on it.
   @override
-  void run(I intent) => target.activate(InputSource.keyboard);
+  void run(I intent) {
+    if (!KeyboardUse.keyRepeats) target.activate(InputSource.keyboard);
+  }
 }
 
 class _Adjust(super.target) extends _HostAction<AdjustValueIntent> {

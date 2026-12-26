@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart';
+
 export 'src/impl.dart' show Mode;
 
 class Extra {
@@ -17,3 +19,9 @@ abstract interface class Port {
 }
 
 class Pair(final int left, {final String? name});
+
+class Panel extends StatefulWidget {}
+
+mixin Paneled<T extends Panel> on State<T> {}
+
+final class Value {}

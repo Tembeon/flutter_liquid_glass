@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -13,7 +14,7 @@ import 'package:flutter/gestures.dart';
 ///
 ///  * `PressInteraction`, a press that highlights and activates.
 ///  * `LongPressInteraction`, a press held still.
-class TapInteraction({
+base class TapInteraction({
   super.role,
 
   /// How many taps make the gesture.
@@ -53,19 +54,19 @@ class TapInteraction({
     switch (input) {
       case PointerDownInput():
         if (down != null || !accepts(input)) return InteractionUpdate.none;
-        if (_taps > 0 &&
+        final startsOver =
+            _taps > 0 &&
             slop.strays(
               input,
               origin: _first,
               position: input.position,
               regionBox: Offset.zero & input.regionSize,
-            )) {
-          _taps = 0;
-        }
+            );
+        if (startsOver) _taps = 0;
         if (_taps == 0) _first = input.position;
         _down = input;
         _due = null;
-        return InteractionUpdate.none;
+        return startsOver ? const InteractionRestart() : InteractionUpdate.none;
       case PointerMoveInput()
           when down != null && input.pointer == down.pointer:
         if (!slop.strays(
@@ -86,14 +87,14 @@ class TapInteraction({
           return const InteractionUpdate(verdict: .claimed);
         }
         _taps = 0;
-        onTap?.call(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == down?.pointer:
         _down = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        onTap?.call(input.time);
+        tellApp(() => onTap?.call(input.time));
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/customization/_editor.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -18,7 +19,7 @@ class const LookPicker({
     semanticLabel: 'Look',
     itemLabels: [for (final look in PhotoLook.values) look.title],
     layout: const SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: 72, inset: 0, padding: 0),
+      metrics: GlassSegmentedControlMetrics(height: 72, inset: 0, padding: 0),
     ),
     itemBuilder: (context, item) => Padding(
       padding: const EdgeInsets.all(4),

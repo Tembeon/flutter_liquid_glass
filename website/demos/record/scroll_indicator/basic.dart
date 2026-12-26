@@ -10,14 +10,14 @@ final script = Script(
     Drag(
       0.4,
       1.1,
-      find.byType(GlassContentScroll),
+      find.byType(ListView),
       by: const Offset(0, -110),
       at: const Alignment(0, 0.3),
     ),
     Drag(
       1.7,
       4.6,
-      find.byType(GlassContentScroll),
+      find.byType(ListView),
       at: const Alignment(0.965, -0.5),
       by: const Offset(0, 170),
       lift: 0.5,

@@ -6,7 +6,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 // #docregion look
-class const KeyedItem({
+final class const KeyedItem({
   required super.title,
   required super.icon,
   required super.onPressed,

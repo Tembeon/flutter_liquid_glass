@@ -1,9 +1,13 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -13,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 
 import 'presentations/support.dart';
+import 'support/device_time.dart';
 
 Widget _list(BuildContext context) => ListView.builder(
   key: sheetContentKey,
@@ -52,6 +57,8 @@ Future<void> _present(
   GlassSheetStyle? style,
   GlassSheetController? controller,
   bool scalesOnTouch = true,
+  bool pageDragsMoveSheet = true,
+  GlassSheetSizing sizing = GlassSheetSizing.page,
   GlassTestKeyboard? keyboardReader,
 }) => presentSheet(
   tester,
@@ -63,6 +70,8 @@ Future<void> _present(
     showDragHandle: showDragHandle,
     isDismissible: isDismissible,
     scalesOnTouch: scalesOnTouch,
+    pageDragsMoveSheet: pageDragsMoveSheet,
+    sizing: sizing,
     semanticLabel: semanticLabel,
     onDetentChanged: onDetentChanged,
     onDismissAttempt: onDismissAttempt,
@@ -83,6 +92,74 @@ bool _docked(WidgetTester tester, Color color) => tester
     );
 
 void main() {
+  testWidgets('a sheet set to a lower detent over the keyboard goes down from '
+      'where it stands as the keyboard leaves', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final keyboard = GlassTestKeyboard();
+    final navigator = GlobalKey<NavigatorState>();
+    final sheet = GlassSheetController();
+    addTearDown(sheet.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        keyboardReader: keyboard,
+        home: const SizedBox(),
+      ),
+    );
+    const half = GlassSheetDetent.height(330);
+    showGlassSheet<void>(
+      context: navigator.currentContext!,
+      controller: sheet,
+      detents: const [half, GlassSheetDetent.large],
+      builder: (_) => const Align(
+        alignment: Alignment.topCenter,
+        child: Text('A note'),
+      ),
+    ).ignore();
+    await tester.settleMotion();
+    var probe = GlassContinuityProbe(tester);
+    // As iOS moves it: announced first, then in each frame.
+    Future<void> move(double from, double to) async {
+      final heights = [
+        for (var i = 1; i <= 16; i++)
+          from + (to - from) * Curves.easeInOut.transform(i / 16),
+      ];
+      keyboard
+        ..move([
+          for (final height in heights)
+            GlassKeyboardReading(height: height, moving: true),
+          GlassKeyboardReading(height: to),
+        ])
+        ..announce(
+          GlassKeyboard(
+            phase: to > 0
+                ? GlassKeyboardPhase.showing
+                : GlassKeyboardPhase.hiding,
+            restHeight: to,
+            duration: glassKeyboardDuration,
+          ),
+        );
+      for (final height in heights) {
+        tester.setGlassKeyboardInset(height);
+        await tester.pump(glassPumpStep);
+        probe.sample();
+      }
+    }
+
+    // The keyboard raises it to its largest detent, which docks.
+    await move(0, 300);
+    await tester.settleMotion();
+    sheet.animateTo(half);
+    await tester.settleMotion();
+    probe = GlassContinuityProbe(tester);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(glassPumpStep);
+      probe.sample();
+    }
+    await move(300, 0);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('a sheet shown from a docked sheet stacks on it: the lower one '
       'recedes, a band of it shows above, and the page keeps one dim', (
     tester,
@@ -643,6 +720,61 @@ void main() {
     expect(result, isNull);
   });
 
+  testWidgets('on a phone in landscape a drag past half the window or a flick '
+      'down dismisses the sheet, one that zoomed out of a source too, and one '
+      'that may not go refuses', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    final source = MotionSource();
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return Align(
+              alignment: Alignment.topLeft,
+              child: GlassZoomSource(
+                source: source,
+                child: const SizedBox.square(dimension: 60),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    var refused = 0;
+    Future<void> show({MotionSource? from, bool dismissible = true}) async {
+      unawaited(
+        showGlassSheet<void>(
+          context: page,
+          source: from,
+          isDismissible: dismissible,
+          onDismissAttempt: () => refused++,
+          builder: (context) => const Center(child: Text('sheet')),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    final sheet = find.text('sheet');
+    for (final from in [null, source]) {
+      await show(from: from);
+      await tester.dragGlassSheet(sheet, 120);
+      expect(sheet, findsOneWidget, reason: 'short of half, from $from');
+      await tester.dragGlassSheet(sheet, 300);
+      expect(sheet, findsNothing, reason: 'dragged, from $from');
+      await show(from: from);
+      await tester.flingGlassSheet(sheet, 1500);
+      expect(sheet, findsNothing, reason: 'flicked, from $from');
+    }
+    expect(refused, 0);
+
+    await show(dismissible: false);
+    await tester.dragGlassSheet(sheet, 300);
+    expect(sheet, findsOneWidget);
+    expect(refused, 1);
+  });
+
   testWidgets('a form sheet with detents on an iPad floats as a 580 point '
       'column on the bottom safe area, where its placement puts it', (
     tester,
@@ -676,6 +808,53 @@ void main() {
       expect(sheet.width, moreOrLessEquals(580, epsilon: 0.05));
       expect(sheet.bottom, moreOrLessEquals(1190, epsilon: 0.05));
       expect(sheet.height, moreOrLessEquals(300, epsilon: 0.05));
+    }
+  });
+
+  testWidgets('a form sheet with detents as wide as its window, or as the half '
+      'a fold leaves it, stands within it at every placement', (tester) async {
+    const foldable = GlassTestWindow(
+      'a foldable half open',
+      size: Size(841, 701),
+      displayFeatures: [
+        DisplayFeature(
+          bounds: Rect.fromLTWH(420.5, 0, 0, 701),
+          type: DisplayFeatureType.fold,
+          state: DisplayFeatureState.postureHalfOpened,
+        ),
+      ],
+    );
+    for (final (window, cardWidth, room) in const [
+      (foldable, null, Rect.fromLTRB(0, 0, 420.5, 701)),
+      (GlassTestWindows.iPadPro11, 820.0, Rect.fromLTRB(0, 32, 834, 1190)),
+      (GlassTestWindows.iPadPro11, 900.0, Rect.fromLTRB(0, 32, 834, 1190)),
+    ]) {
+      window.apply(tester);
+      for (final placement in GlassSheetPlacement.values) {
+        await tester.pumpWidget(const SizedBox());
+        await presentSheet(
+          tester,
+          (context) => showGlassSheet<void>(
+            context: context,
+            sizing: GlassSheetSizing.form,
+            placement: placement,
+            style: cardWidth == null
+                ? null
+                : GlassSheetStyle(formSize: Size(cardWidth, 600)),
+            detents: const [GlassSheetDetent.height(300)],
+            builder: sheetContent,
+          ),
+        );
+        final sheet = sheetRect(tester);
+        final reason = '$window, $cardWidth, $placement';
+        expect(sheet.left, greaterThanOrEqualTo(room.left), reason: reason);
+        expect(sheet.right, lessThanOrEqualTo(room.right), reason: reason);
+        expect(
+          sheet.width,
+          math.min(cardWidth ?? 540, room.width),
+          reason: reason,
+        );
+      }
     }
   });
 
@@ -1353,6 +1532,40 @@ void main() {
     expect(invoked, 1);
   });
 
+  testWidgets('a pop scope that turns while a finger drags the sheet holds '
+      'its release', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final canPop = ValueNotifier(true);
+    addTearDown(canPop.dispose);
+    var attempts = 0;
+    await _present(
+      tester,
+      (context) => ValueListenableBuilder(
+        valueListenable: canPop,
+        builder: (context, canPop, child) =>
+            PopScope<Object?>(canPop: canPop, child: child!),
+        child: sheetContent(context),
+      ),
+      detents: const [GlassSheetDetent.medium],
+      onDismissAttempt: () => attempts++,
+    );
+    final rest = sheetRect(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('sheet')),
+    );
+    await finger.moveBy(const Offset(0, 200));
+    await tester.pump(glassPumpStep);
+    canPop.value = false;
+    await tester.pump(glassPumpStep);
+    await finger.moveBy(const Offset(0, 200));
+    await tester.pump(glassPumpStep);
+    await finger.up();
+    await tester.settleMotion();
+    expect(find.byKey(sheetContentKey), findsOneWidget);
+    expect(sheetRect(tester).top, moreOrLessEquals(rest.top, epsilon: 0.05));
+    expect(attempts, 1);
+  });
+
   testWidgets('a detent set from code is not reported; one the user picks '
       'is', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -1462,6 +1675,82 @@ void main() {
     }
   });
 
+  testWidgets("a page with no color of its own keeps the sheet's under it as "
+      'it docks', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const fill = Color(0xFF123456);
+    for (final (sheet, page, shown) in [
+      (null, null, const Color(0xFFFFFFFF)),
+      (fill, null, fill),
+      (fill, const Color(0xFF654321), const Color(0xFF654321)),
+    ]) {
+      await _present(
+        tester,
+        style: GlassSheetStyle(backgroundColor: sheet),
+        (context) => GlassPageScaffold(
+          key: sheetContentKey,
+          backgroundColor: page,
+          child: const SizedBox.expand(),
+        ),
+      );
+      sheetOf(tester).animateTo(GlassSheetDetent.large);
+      await tester.settleMotion();
+      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+      final at = tester.getCenter(find.byKey(sheetContentKey)) * 3;
+      late final ByteData pixel;
+      await tester.runAsync(() async {
+        final image = await layer.toImage(at & const Size(1, 1));
+        pixel = (await image.toByteData())!;
+        image.dispose();
+      });
+      expect(
+        Color.fromARGB(
+          pixel.getUint8(3),
+          pixel.getUint8(0),
+          pixel.getUint8(1),
+          pixel.getUint8(2),
+        ),
+        shown,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets("a sheet whose color is the appearance's own keeps its page "
+      'as the appearance changes', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final built = <State>{};
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) => Center(
+            child: GlassButton(
+              onPressed: () => showGlassSheet<void>(
+                context: context,
+                style: const GlassSheetStyle(
+                  backgroundColor: Color(0xFFFFFFFF),
+                ),
+                builder: (context) => StatefulBuilder(
+                  builder: (context, _) => const Text('page'),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.settleMotion();
+    for (final brightness in Brightness.values.reversed) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      await tester.settleMotion();
+      built.add(tester.state(find.byType(StatefulBuilder).last));
+    }
+    expect(built, hasLength(1));
+  });
+
   testWidgets('a page in a sheet lets the glass show while the sheet floats '
       'and fills as it docks, and its bar keeps the hard edge effect', (
     tester,
@@ -1563,6 +1852,209 @@ void main() {
       moreOrLessEquals(top, epsilon: 0.5),
       reason: 'a drag that stops short of the edge leaves the sheet alone',
     );
+  });
+
+  testWidgets('with pageDragsMoveSheet false a drag that starts on the page '
+      'leaves the sheet alone, and one on the sheet moves it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await _present(
+      tester,
+      sheetContent,
+      detents: const [GlassSheetDetent.height(70), GlassSheetDetent.medium],
+      largestUndimmedDetent: GlassSheetDetent.medium,
+      isDismissible: false,
+      pageDragsMoveSheet: false,
+    );
+    sheetOf(tester).animateTo(GlassSheetDetent.medium);
+    await tester.settleMotion();
+    final top = sheetRect(tester).top;
+    await tester.dragFrom(Offset(200, top - 100), const Offset(0, 320));
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(top, epsilon: 0.5));
+
+    await tester.dragFrom(Offset(200, top + 20), const Offset(0, 320));
+    await tester.settleMotion();
+    expect(sheetOf(tester).detent, const GlassSheetDetent.height(70));
+  });
+
+  testWidgets('a sheet that only moves leaves its content painted as it was', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final painted = _Painted();
+    await _present(
+      tester,
+      (context) => CustomPaint(
+        key: sheetContentKey,
+        painter: painted,
+        child: const SizedBox.expand(),
+      ),
+      detents: const [GlassSheetDetent.medium],
+    );
+    painted.times = 0;
+    final rest = sheetRect(tester).top;
+    final finger = await tester.startGesture(sheetRect(tester).center);
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 15));
+      await tester.pump(glassPumpStep);
+    }
+    expect(sheetRect(tester).top, greaterThan(rest + 100));
+    expect(painted.times, 0);
+    await finger.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+    expect(painted.times, 0);
+  });
+
+  testWidgets('a finger that rests before it lifts keeps the speed of its last '
+      'move, wherever it came down', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final now = pinDeviceTime(tester);
+    for (final start in [-60.0, 40.0]) {
+      await _present(
+        tester,
+        sheetContent,
+        largestUndimmedDetent: GlassSheetDetent.medium,
+      );
+      final rest = sheetRect(tester).top;
+      final finger = await tester.createGesture();
+      await finger.down(Offset(200, rest + start), timeStamp: now());
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(glassPumpStep);
+        await finger.moveBy(const Offset(0, 20), timeStamp: now());
+      }
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(sheetRect(tester).top, inInclusiveRange(rest + 80, rest + 180));
+      await finger.up(timeStamp: now());
+      await tester.settleMotion();
+      expect(find.byKey(sheetContentKey), findsNothing, reason: 'from $start');
+    }
+  });
+
+  for (final (where, start) in [('the page above', -60.0), ('it', 40.0)]) {
+    testWidgets('a sheet goes back where the system takes the finger that '
+        'pulls it down from $where', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await _present(
+        tester,
+        sheetContent,
+        largestUndimmedDetent: GlassSheetDetent.medium,
+      );
+      final rest = sheetRect(tester).top;
+      final finger = await tester.startGesture(Offset(200, rest + start));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(0, 20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(sheetRect(tester).top, greaterThan(rest + 80));
+      await finger.cancel();
+      await tester.settleMotion();
+      expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+    });
+  }
+
+  testWidgets('a click on the page behind an undimmed sheet gives the page its '
+      'keys back, and one on the sheet the sheet', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final heard = <String>[];
+    Widget place(String name) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK): () => heard.add(name),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Center(
+          heightFactor: 1,
+          child: GlassButton(
+            onPressed: () => heard.add('tap $name'),
+            child: Text(name),
+          ),
+        ),
+      ),
+    );
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return Align(alignment: Alignment.topCenter, child: place('page'));
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    unawaited(
+      showGlassSheet<void>(
+        context: page,
+        builder: (_) => place('sheet'),
+        detents: const [GlassSheetDetent.medium],
+        largestUndimmedDetent: GlassSheetDetent.medium,
+      ),
+    );
+    await tester.settleMotion();
+    Future<List<String>> press() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+      final now = [...heard];
+      heard.clear();
+      return now;
+    }
+
+    Future<void> click(String name, PointerDeviceKind kind) async {
+      await tester.tap(find.text(name), kind: kind);
+      await tester.settleMotion();
+    }
+
+    expect(await press(), ['sheet']);
+    // A finger leaves the keys where they are, as on iOS: a field in the sheet
+    // goes on taking what is typed.
+    await click('page', PointerDeviceKind.touch);
+    expect(await press(), ['tap page', 'sheet']);
+    await click('page', PointerDeviceKind.mouse);
+    expect(await press(), ['tap page', 'page']);
+    await click('sheet', PointerDeviceKind.mouse);
+    expect(await press(), ['tap sheet', 'sheet']);
+  });
+
+  testWidgets('a second finger on a sheet picked up from the page above '
+      'waits for the first one', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await _present(
+      tester,
+      sheetContent,
+      largestUndimmedDetent: GlassSheetDetent.medium,
+    );
+    final rest = sheetRect(tester).top;
+    final first = await tester.startGesture(Offset(200, rest - 60));
+    // Slow at its end, for a release that brings the sheet back.
+    for (final dy in [40.0, 30.0, 20.0, 10.0, 8.0, 6.0, 4.0, 2.0]) {
+      await first.moveBy(Offset(0, dy));
+      await tester.pump(glassPumpStep);
+    }
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    final held = sheetRect(tester).top;
+    expect(held, greaterThan(rest + 40));
+    final second = await tester.startGesture(
+      tester.getCenter(find.text('sheet')),
+      pointer: 2,
+    );
+    // It only presses the sheet, which swells by a few points.
+    for (var i = 0; i < 10; i++) {
+      await second.moveBy(const Offset(0, -10));
+      await tester.pump(glassPumpStep);
+      expect(sheetRect(tester).top, moreOrLessEquals(held, epsilon: 6));
+    }
+    await first.up();
+    await tester.pump(glassPumpStep);
+    final let = sheetRect(tester).top;
+    await second.moveBy(const Offset(0, -30));
+    await tester.pump(glassPumpStep);
+    expect(sheetRect(tester).top, moreOrLessEquals(let, epsilon: 40));
+    await second.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
   });
 
   testWidgets('a list card in a floating sheet is the glass under it a '
@@ -2114,6 +2606,63 @@ void main() {
     expect(padding.bottom, 34);
   });
 
+  testWidgets('a sheet the keyboard has raised moves to the detent asked for '
+      'meanwhile once the keyboard has gone', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context: context,
+        controller: controller,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: sheetContent,
+      ),
+    );
+    for (final detent in [GlassSheetDetent.large, GlassSheetDetent.medium]) {
+      tester.setGlassKeyboardInset(336);
+      await tester.settleMotion();
+      controller.animateTo(detent);
+      expect(controller.detent, detent);
+      await tester.settleMotion();
+      tester.setGlassKeyboardInset(0);
+      await tester.settleMotion();
+      expect(controller.detent, detent);
+      expect(
+        sheetRect(tester).top,
+        detent.isLarge ? 62 : closeTo(415, 0.5),
+        reason: '$detent',
+      );
+    }
+  });
+
+  testWidgets('a floating sheet that comes over a keyboard ends its content at '
+      "the keyboard's top, as one the keyboard rises over", (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    Future<Rect> content({required bool before}) async {
+      await tester.pumpWidget(const SizedBox());
+      tester.setGlassKeyboardInset(before ? 336 : 0);
+      await presentSheet(
+        tester,
+        (context) => showGlassSheet<void>(
+          context: context,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (context) => const GlassPageScaffold(
+            child: SizedBox.expand(key: sheetContentKey),
+          ),
+        ),
+      );
+      tester.setGlassKeyboardInset(336);
+      await tester.settleMotion();
+      return tester.getRect(find.byKey(sheetContentKey));
+    }
+
+    final raised = await content(before: false);
+    expect(raised.bottom, moreOrLessEquals(1032 - 336, epsilon: 0.05));
+    expect(await content(before: true), raised);
+  });
+
   testWidgets("with no keyboard a sheet's content keeps the bottom padding "
       'it is presented over, whatever the view padding says', (tester) async {
     late double padding;
@@ -2377,6 +2926,40 @@ void main() {
       reason: 'the card still paints under the sheet over it',
     );
     expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.01));
+  });
+
+  testWidgets('a sheet over a card dims the page, and no more once other '
+      'detents make the card a sheet of the stack', (tester) async {
+    iPadWindow(const Size(1024, 1366)).apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(
+      tester,
+      (context) => Center(
+        child: GestureDetector(
+          onTap: () => unawaited(
+            showGlassSheet<void>(
+              context: context,
+              builder: (context) => const SizedBox.expand(),
+            ),
+          ),
+          child: const Text('open the second'),
+        ),
+      ),
+      detents: const [GlassSheetDetent.large],
+      sizing: GlassSheetSizing.form,
+      controller: controller,
+    );
+    await tester.tap(find.text('open the second'));
+    await tester.settleMotion();
+    final once = moreOrLessEquals(0.2, epsilon: 1e-6);
+    expect(pageDimOpacities(tester), [once, once]);
+    controller.setDetents(const [GlassSheetDetent.medium]);
+    await tester.settleMotion();
+    expect(pageDimOpacities(tester).where((dim) => dim > 0), [once]);
+    controller.setDetents(const [GlassSheetDetent.large]);
+    await tester.settleMotion();
+    expect(pageDimOpacities(tester), [once, once]);
   });
 
   for (final (window, page) in const [
@@ -2784,4 +3367,86 @@ void main() {
     await tester.settleMotion();
     expect(top(), rest);
   });
+
+  testWidgets('a detent the app asks for while a finger pulls the sheet down '
+      'is taken in full', (tester) async {
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await _present(tester, _list, controller: controller);
+    final medium = sheetRect(tester);
+    final finger = await tester.startGesture(
+      medium.topCenter + const Offset(0, 12),
+    );
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 16));
+      await tester.pump(glassPumpStep);
+    }
+    expect(sheetRect(tester).top, greaterThan(medium.top + 80));
+    controller.animateTo(GlassSheetDetent.medium);
+    await _hold(tester);
+    expect(sheetRect(tester).top, closeTo(medium.top, 0.5));
+    await finger.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester), rectMoreOrLessEquals(medium, epsilon: 0.5));
+  });
+
+  testWidgets('a fold that half opens under a dragged sheet keeps its content '
+      'and the finger', (tester) async {
+    GlassTestWindows.duoInner.apply(tester);
+    final made = <_KeptState>[];
+    await _present(tester, (_) => _Kept(made: made, key: sheetContentKey));
+    final content = made.single;
+    final motion = sheetMotion(tester);
+    final finger = await tester.startGesture(sheetRect(tester).center);
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 8));
+      await tester.pump(glassPumpStep);
+    }
+    expect(motion.isDragging, isTrue);
+
+    for (final window in [
+      GlassTestWindows.duoInnerHalfOpen,
+      GlassTestWindows.duoInner,
+      GlassTestWindows.duoInnerHalfOpen,
+    ]) {
+      window.apply(tester);
+      await tester.pump(glassPumpStep);
+      expect(made, [content], reason: '$window');
+      expect(motion.isDragging, isTrue, reason: '$window');
+    }
+
+    await finger.up();
+    await tester.settleMotion();
+    expect(motion.isDragging, isFalse);
+    expect(sheetRect(tester).right, lessThan(475.5));
+    expect(motion.height, moreOrLessEquals(motion.heights[0]));
+    expect(motion.offset, moreOrLessEquals(0));
+  });
+}
+
+class _Painted() extends CustomPainter {
+  int times = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) => times++;
+
+  @override
+  bool shouldRepaint(_Painted old) => false;
+}
+
+class const _Kept({required final List<_KeptState> made, super.key})
+    extends StatefulWidget {
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState() extends State<_Kept> {
+  @override
+  void initState() {
+    super.initState();
+    widget.made.add(this);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

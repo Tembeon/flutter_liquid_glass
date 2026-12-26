@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart'
+    show WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -13,47 +15,65 @@ import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
+import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_pages.dart';
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_quads.dart';
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_resources.dart';
+part 'package:liquid_glass_renderer/src/rendering/geometry_pass_order.dart';
 
 /// Floats per instance of tile_vertex.glsl: rectangle, value and ramp.
 const int _quadFloats = 12;
 
-/// What the backend of the Flutter GPU context does differently from the
-/// others, in the one place the renderer reads it from.
+/// The backend of the Flutter GPU context, and what each does differently
+/// from the others, in the one place the renderer reads it from.
 ///
-/// Flutter GPU names no backend, so Impeller's OpenGL ES backend is told
-/// by a capability it lacks, rendering into a mip level, and Metal by the
-/// platform, the only one it runs on. Read [openGLES] only once the engine
-/// has created the context: reading the context earlier blocks the UI
-/// thread on Android.
-abstract final class _GpuBackend {
-  /// Whether the context draws with Impeller's OpenGL ES backend.
-  static final bool openGLES =
-      !gpu.gpuContext.doesSupportFramebufferRenderMipmap;
+/// Flutter GPU names no backend. The geometry bundle holds each shader once a
+/// backend and gives the one the context draws with, so its shader
+/// [AtlasShader.backend] tells by the member its uniform block has there.
+enum _GpuBackend {
+  metal('uMetal'),
+  vulkan('uVulkan'),
 
-  /// Whether the context draws with Metal.
-  static final bool metal = Platform.isIOS || Platform.isMacOS;
+  /// Impeller's OpenGL ES backend, on a desktop's OpenGL too.
+  openGLES('uOpenGLES');
+
+  const _GpuBackend(this._member);
+
+  /// The backend [shader], the bundle's [AtlasShader.backend], was compiled
+  /// for.
+  factory _GpuBackend.of(gpu.Shader shader) {
+    final block = shader.getUniformSlot('Backend');
+    return values.firstWhere(
+      (backend) => block.getMemberOffsetInBytes(backend._member) != null,
+      orElse: () => throw StateError(
+        'Flutter GPU draws with a backend the renderer does not know.',
+      ),
+    );
+  }
+
+  /// The backend the context draws with, known once a bundle loaded.
+  static late _GpuBackend current;
+
+  final String _member;
 
   /// Whether a copy recorded before a render pass on the same command
   /// buffer is encoded ahead of it, as on Vulkan and GLES. Metal opens a
   /// blit encoder when the copy is recorded and closes it only on submit,
   /// so the render pass's encoder would nest: there the copy gets its own
   /// command buffer, submitted first.
-  static bool get uploadsShareCommandBuffer => !metal;
+  bool get uploadsShareCommandBuffer => this != metal;
 
   /// Whether a pass draws into one color attachment alone: a pass with
   /// more aborts the process there, so an atlas with looks takes a pass a
   /// target (`_Pages._onePerTarget`).
-  static bool get oneColorAttachmentPerPass => openGLES;
+  bool get oneColorAttachmentPerPass => this == openGLES;
 
   /// Whether a texture carries one filter for every sampler it is bound
   /// to, so that the atlas's table is bound filtered as its strips are
   /// (`FlutterGpuGeometryRenderer.atlasTableFilter`).
-  static bool get oneFilterPerTexture => openGLES;
+  bool get oneFilterPerTexture => this == openGLES;
 
   // Also true of that backend, and held in the shaders instead of read
   // here: a runtime effect has no `texelFetch` (IMPELLER_TARGET_OPENGLES in
@@ -123,7 +143,7 @@ class FlutterGpuGeometryRenderer {
   /// unfiltered. An atlas exists only once a bundle loaded, so the backend
   /// is known whenever one is bound.
   static ui.FilterQuality get atlasTableFilter =>
-      _GpuBackend.oneFilterPerTexture
+      _GpuBackend.current.oneFilterPerTexture
       ? ui.FilterQuality.low
       : ui.FilterQuality.none;
 
@@ -136,6 +156,11 @@ class FlutterGpuGeometryRenderer {
   static int _debugActiveRendererCount = 0;
   static int _debugActiveAtlasCount = 0;
   static int _debugTotalRenderCount = 0;
+
+  /// The name of the backend the Flutter GPU context draws with, once a
+  /// bundle loaded.
+  @visibleForTesting
+  static String get debugBackend => _GpuBackend.current.name;
 
   /// Counts atlases drawn across all owners, including temporary renderers.
   @visibleForTesting
@@ -151,6 +176,7 @@ class FlutterGpuGeometryRenderer {
 
   final GeometryBundle _bundle;
   final _FieldTextures _fieldTextures = _FieldTextures();
+  final _PathTexture _pathTexture = _PathTexture();
 
   // The page holding the latest atlas, which it keeps from being drawn over.
   _Page? _page;
@@ -235,14 +261,47 @@ class FlutterGpuGeometryRenderer {
   /// The view's glass calls this once the frame is planned, before the
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
-  static void flush() {
-    if (_openPages.isEmpty) return;
-    final open = List.of(_openPages);
-    _openPages.clear();
-    for (final pages in open) {
-      pages.flush();
+  ///
+  /// Whether it submitted any, which an image taken now may lack
+  /// ([lacksPasses]).
+  static bool flush() {
+    if (_openPages.isEmpty) return false;
+    // Each leaves the list first: where one throws, the next flush draws the
+    // others.
+    while (_openPages.isNotEmpty) {
+      _openPages.removeAt(0).flush();
     }
+    return true;
   }
+
+  /// Whether [image], taken with `toImageSync` since the last [flush] in the
+  /// same task, lacks the atlases that flush submitted.
+  ///
+  /// Where the engine rasters on the thread that runs Dart, it draws an image
+  /// inside the call that takes it, while a submitted pass may wait for the
+  /// thread's next task: from Flutter 3.52 on with every backend, and before
+  /// it with OpenGL ES. The frame's own scene is drawn in a later task, after
+  /// its passes, and never lacks one; nor does an image where the engine
+  /// rasters on a thread of its own, which takes both in order.
+  ///
+  /// `flutter_tester` rasters so always, and an Android app while a platform
+  /// view in hybrid composition has the engine raster on the platform thread,
+  /// where Dart runs (`PlatformViewsService.initExpensiveAndroidView`).
+  static bool lacksPasses(ui.Image image) => _PassOrder.lacksPasses(image);
+
+  /// Whether a submitted pass waits for the thread's next task, or null while
+  /// it is not known.
+  @visibleForTesting
+  static bool? get debugPassesWait => _PassOrder._waits;
+
+  /// Waits until [debugPassesWait] is known, for a run of tests whose first
+  /// image is to be drawn as every later one.
+  @visibleForTesting
+  static Future<void> debugLearnPassOrder() => _PassOrder.learn();
+
+  /// How often [lacksPasses] asked the engine whether an image was drawn.
+  @visibleForTesting
+  static int get debugDrawnAtOnceAsks => _PassOrder._asks;
 
   /// Forgets the size the pages grew to and drops the spares, as a new
   /// process starts. Where an atlas lies in its page moves a pixel's last
@@ -259,6 +318,7 @@ class FlutterGpuGeometryRenderer {
   }
 
   /// Frames to wait after a page's last atlas is released before drawing
+  /// into it again, and after a field's texture was last bound before copying
   /// into it again.
   ///
   /// A page released in frame E was last read by frame E - 1. The engine's
@@ -267,10 +327,18 @@ class FlutterGpuGeometryRenderer {
   /// write after those reads (Metal/Vulkan hazards; GLES posting order).
   static const int reuseAfterFrames = 1;
 
+  /// Frames the spare pages outlive the last atlas of their kind, and a
+  /// scratch buffer its last write: two seconds at 60 Hz, in which glass that
+  /// comes back, or a page of an app that takes the place of another, finds
+  /// what the last one drew into.
+  static const int keepUnusedFrames = 120;
+
   static int _completedFrames = 0;
   static bool _countingFrames = false;
 
-  /// Counts scene-submitting frames for page reuse.
+  /// Counts scene-submitting frames for page reuse, and lets go of what no
+  /// glass has used for [keepUnusedFrames] of them or once the system runs
+  /// short of memory.
   ///
   /// Renders outside a frame, as in unit tests, do not advance the count,
   /// so their pages are never reused.
@@ -287,8 +355,33 @@ class FlutterGpuGeometryRenderer {
       );
       if (!RendererBinding.instance.sendFramesToEngine) return;
       _completedFrames++;
+      for (final bundle in GeometryBundle._loaded.values) {
+        for (final pages in bundle._pages) {
+          pages.dropUnused();
+        }
+      }
+      _scratch.dropUnused(_completedFrames - keepUnusedFrames);
     });
+    if (RendererBinding.instance case final WidgetsBinding binding) {
+      binding.addObserver(_MemoryPressure());
+    }
   }
+
+  static void _dropSpares() {
+    for (final bundle in GeometryBundle._loaded.values) {
+      for (final pages in bundle._pages) {
+        pages.dropSpares();
+      }
+    }
+    _scratch.dropUnused(_completedFrames);
+  }
+
+  /// Pages kept for atlases to come.
+  @visibleForTesting
+  static int get debugSparePages => [
+    for (final bundle in GeometryBundle._loaded.values)
+      for (final pages in bundle._pages) pages._spares.length,
+  ].fold(0, (sum, count) => sum + count);
 
   /// The texture of the page holding the latest atlas, compared by identity
   /// in tests.
@@ -311,6 +404,14 @@ class FlutterGpuGeometryRenderer {
   @visibleForTesting
   static int debugAllocatedTextureCount = 0;
 
+  /// Fields copied into textures, a layer's own and those of paths.
+  @visibleForTesting
+  static int debugFieldCopies = 0;
+
+  /// Textures allocated for fields.
+  @visibleForTesting
+  static int debugFieldTextures = 0;
+
   /// Textures dropped. Once a texture has lived a few young GCs its wrapper
   /// is promoted, and dropping it pins its storage until an old-generation
   /// GC.
@@ -324,6 +425,7 @@ class FlutterGpuGeometryRenderer {
     _disposed = true;
     releaseAtlas();
     _fieldTextures.release();
+    _pathTexture.release();
     assert(() {
       _debugActiveRendererCount--;
       return true;
@@ -363,7 +465,11 @@ extension FlutterGpuGeometryRendererAtlas on FlutterGpuGeometryRenderer {
       'reach of 1.',
     );
     final pages = _bundle._pages[AtlasLooks.of(tiling.looks).index];
-    final (page, place) = pages.add(tiling, _fieldTextures);
+    final (page, place) = pages.add(
+      tiling,
+      fieldTextures: _fieldTextures,
+      pathTexture: _pathTexture,
+    );
     page.leases++;
     releaseAtlas();
     _page = page;
@@ -384,6 +490,13 @@ extension FlutterGpuGeometryRendererAtlas on FlutterGpuGeometryRenderer {
   }
 }
 
+/// Lets go of the spare pages and scratch buffers as the system runs short
+/// of memory: the garbage collector frees a texture nothing refers to.
+final class _MemoryPressure with WidgetsBindingObserver {
+  @override
+  void didHaveMemoryPressure() => FlutterGpuGeometryRenderer._dropSpares();
+}
+
 /// What a draw of a field atlas binds besides the shapes.
 final class _FieldDraw {
   const _FieldDraw(this.uniforms, this.texture);
@@ -394,10 +507,12 @@ final class _FieldDraw {
 
 /// A run of a page's quads: where the run starts and how many it has, the
 /// block its shapes are read from where the pipeline reads shapes, and what
-/// the field pipeline binds where the run is a field's.
+/// the field pipeline binds where the run is a field's, or the texture of the
+/// fields its paths are read from where it reaches any.
 typedef _Draw = ({
   int first,
   int count,
   gpu.BufferView? shapes,
   _FieldDraw? field,
+  gpu.Texture? paths,
 });

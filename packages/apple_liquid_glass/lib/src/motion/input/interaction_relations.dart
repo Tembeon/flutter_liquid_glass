@@ -1,5 +1,20 @@
 part of 'interaction.dart';
 
+/// Package-internal questions an [Interaction] is asked.
+@internal
+extension InteractionInternal on Interaction {
+  /// Whether the interaction hears the touch that starts with [down]: it
+  /// takes that kind of touch and [Interaction.accepts] this one.
+  bool hears(PointerDownInput down) => takesKind(down) && accepts(down);
+
+  /// Whether the interaction hears every finger on the region.
+  bool get takesSeveral => takes.contains(InputKind.pinch);
+
+  /// Whether [down] is no trackpad's pan, or the interaction takes those.
+  bool takesKind(PointerDownInput down) =>
+      !down.isTrackpadPan || takes.contains(InputKind.trackpadPan);
+}
+
 /// The earlier of two due times, either of which may be none.
 @internal
 double? earliestDue(double? a, double? b) =>
@@ -17,6 +32,9 @@ final class _Exclusive(final Interaction a, final Interaction b)
       a.contendsWithControls || b.contendsWithControls;
 
   @override
+  bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
   Set<Axis> get dragAxes => {...a.dragAxes, ...b.dragAxes};
 
   @override
@@ -26,15 +44,77 @@ final class _Exclusive(final Interaction a, final Interaction b)
   bool get dragged => a.dragged || b.dragged;
 
   @override
-  bool accepts(PointerDownInput down) => a.accepts(down) || b.accepts(down);
+  bool accepts(PointerDownInput down) => a.hears(down) || b.hears(down);
 
   final List<InteractionInput> _waiting = [];
   bool _recognized = false;
   bool _aFailed = false;
 
+  // Whether [a] does not take the touch, which is [b]'s from its down: [a]
+  // did not fail, and input without a touch is still its own.
+  bool _passed = false;
+
+  // Whether [b] takes the kind of touch it is handed.
+  bool _bTakes = true;
+
+  InteractionUpdate _toB(InteractionInput input) {
+    if (input is PointerDownInput) _bTakes = b.takesKind(input);
+    if (input is TouchInput && !_bTakes) {
+      return const InteractionUpdate(fails: true);
+    }
+    return b.handle(input);
+  }
+
   bool get _decided => _recognized || _aFailed;
 
-  InteractionUpdate _fromA(InteractionUpdate update) {
+  // Takes the touches before the one under way out of the waiting ones.
+  List<InteractionInput> _takeEarlier() {
+    final last = _waiting.lastIndexWhere((i) => i is PointerDownInput);
+    if (last <= 0) return const [];
+    final earlier = _waiting.sublist(0, last);
+    _waiting.removeRange(0, last);
+    return earlier;
+  }
+
+  // Hands [b] the touches before the one under way: what they come to neither
+  // claims this one nor gives it up. When [a] goes on with this one, nothing
+  // [b] still waits for after them can come.
+  InteractionUpdate _replayEarlier({required bool aGoesOn}) {
+    final earlier = _takeEarlier();
+    if (earlier.isEmpty) return InteractionUpdate.none;
+    var update = InteractionUpdate.none;
+    for (final input in earlier) {
+      update = update.then(_toB(input));
+    }
+    while (aGoesOn) {
+      final due = b.nextDue;
+      if (due == null) break;
+      update = update.then(b.advance(due));
+      if (b.nextDue == due) break;
+    }
+    return aGoesOn || update.recognizes || update.fails
+        ? InteractionRestart(
+            recognized: update.recognizes,
+            events: update.events,
+          )
+        : InteractionUpdate(events: update.events);
+  }
+
+  InteractionUpdate _fromA(InteractionUpdate answer) {
+    var update = answer;
+    if (answer is InteractionRestart) {
+      if (answer.recognized) {
+        _takeEarlier();
+      } else {
+        update = _replayEarlier(aGoesOn: true).then(
+          InteractionUpdate(
+            verdict: answer.verdict,
+            fails: answer.fails,
+            events: answer.events,
+          ),
+        );
+      }
+    }
     if (update.recognizes) {
       _recognized = true;
       _waiting.clear();
@@ -42,9 +122,11 @@ final class _Exclusive(final Interaction a, final Interaction b)
     }
     if (!update.fails) return update;
     _aFailed = true;
-    var replayed = InteractionUpdate(verdict: update.verdict);
+    var replayed = InteractionUpdate(
+      verdict: update.verdict,
+    ).then(_replayEarlier(aGoesOn: false));
     for (final input in _waiting) {
-      replayed = replayed.then(b.handle(input));
+      replayed = replayed.then(_toB(input));
     }
     _waiting.clear();
     return replayed;
@@ -55,20 +137,32 @@ final class _Exclusive(final Interaction a, final Interaction b)
     if (input is PointerDownInput && _decided) {
       _recognized = false;
       _aFailed = false;
+      _passed = false;
       _waiting.clear();
     }
-    if (_aFailed) return b.handle(input);
+    if (_passed && input is! TouchInput) return a.handle(input);
+    if (_aFailed) return _toB(input);
     if (!_recognized && input is TouchInput) {
       _waiting.add(input);
+    }
+    // Nothing [a] waits for can come of a touch it does not take.
+    if (input is PointerDownInput && !a.hears(input) && a.nextDue == null) {
+      _passed = true;
+      return _fromA(const InteractionUpdate(fails: true));
     }
     return _fromA(a.handle(input));
   }
 
   @override
-  double? get nextDue => _aFailed ? b.nextDue : a.nextDue;
+  double? get nextDue => switch (_aFailed) {
+    _ when _passed => earliestDue(a.nextDue, b.nextDue),
+    true => b.nextDue,
+    false => a.nextDue,
+  };
 
   @override
   InteractionUpdate advance(double time) {
+    if (_passed) return a.advance(time).then(b.advance(time));
     if (_aFailed) return b.advance(time);
     final update = _fromA(a.advance(time));
     if (!_aFailed) return update;
@@ -93,6 +187,9 @@ final class _Sequenced(final Interaction a, final Interaction b)
       a.contendsWithControls || b.contendsWithControls;
 
   @override
+  bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
   Set<Axis> get dragAxes => a.dragAxes;
 
   @override
@@ -102,11 +199,12 @@ final class _Sequenced(final Interaction a, final Interaction b)
   bool get dragged => a.dragged || b.dragged;
 
   @override
-  bool accepts(PointerDownInput down) => a.accepts(down);
+  bool accepts(PointerDownInput down) => a.hears(down);
 
   InteractionUpdate _fromA(InteractionUpdate update, double time) {
     final down = _down;
     if (!update.recognizes || _handedOn || down == null) return update;
+    if (!b.takesKind(down)) return update;
     _handedOn = true;
     return update.then(
       b.handle(

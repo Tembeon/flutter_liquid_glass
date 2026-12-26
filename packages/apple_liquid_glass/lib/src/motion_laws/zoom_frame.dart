@@ -187,10 +187,55 @@ abstract final class ZoomFrame() {
   static Offset carried(Rect frame, Rect from, Rect source, Size far) =>
       (source.center - from.center) * (1 - reach(frame, source.size, far));
 
+  /// How fast [carried] moves a frame whose size changes by [growth] a second,
+  /// with the source where it is.
+  static Offset carriedVelocity(
+    Rect frame,
+    Size growth,
+    Rect from,
+    Rect source,
+    Size far,
+  ) {
+    const step = 1e-4;
+    final next = Rect.fromCenter(
+      center: frame.center,
+      width: frame.width + growth.width * step,
+      height: frame.height + growth.height * step,
+    );
+    return (carried(next, from, source, far) -
+            carried(frame, from, source, far)) /
+        step;
+  }
+
   /// The container's corner radius at [reach], from the source's [from] to
   /// [to].
   static double radius(double from, double to, double reach) =>
       lerpDouble(from, to, reach)!;
+
+  /// Where a body that no press moves is drawn, in parts of the place it rests
+  /// in ([pressed]): all of it.
+  static const Rect unpressed = Rect.fromLTWH(0, 0, 1, 1);
+
+  /// The body that rests in [frame] with corners of [radius] as a press draws
+  /// it at [part], in parts of [frame]: [unpressed] at rest.
+  ///
+  /// Its corners go by the lesser of its scales, as a glass body's do
+  /// (`GlassBody.drawnRadius`).
+  static ({Rect rect, double radius}) pressed(
+    Rect frame,
+    double radius,
+    Rect part,
+  ) => part == unpressed
+      ? (rect: frame, radius: radius)
+      : (
+          rect: Rect.fromLTRB(
+            frame.left + part.left * frame.width,
+            frame.top + part.top * frame.height,
+            frame.left + part.right * frame.width,
+            frame.top + part.bottom * frame.height,
+          ),
+          radius: radius * math.min(part.width, part.height),
+        );
 
   /// The frame held by a drag toward [direction] (down, or sideways right or
   /// left) that began at [anchor] and has moved by [translation], its slop

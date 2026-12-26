@@ -4,6 +4,7 @@ library;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -278,13 +279,13 @@ GoldenCell _sidebarGoldenCell(
         row.details,
     ];
     final home = rows.singleWhere((row) => row.index == 0);
-    expect(home.selected, isTrue);
+    expect(home.isSelected, isTrue);
     expect(home.quietSelection, side.quiet);
     expect(home.open, side.rail ? 0 : 1);
     final library = rows.singleWhere((row) => row.index == 1);
-    expect(library.selected, isFalse);
+    expect(library.isSelected, isFalse);
     expect(
-      library.states.value,
+      library.statesListenable.value,
       side.pressed ? contains(WidgetState.pressed) : isEmpty,
     );
     expect(

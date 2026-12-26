@@ -2,7 +2,7 @@
 /// rather than a copy of what lies under it: on Impeller the frame goes
 /// offscreen for it, a pass over the whole screen, every frame it shows.
 enum LiquidGlassBackdropCause {
-  /// Its layer is rotated, skewed or seen in perspective.
+  /// Its layer is rotated, skewed, mirrored or seen in perspective.
   turned,
 
   /// Its layer is scaled in a way its effect does not follow from a copy:

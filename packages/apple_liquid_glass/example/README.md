@@ -12,6 +12,11 @@ flutter run --release -t lib/gallery_main.dart
 
 `lib/main.dart` is the short program instead: an app of two tabs with a
 navigation bar, a list, a switch, a sheet and a toast, in one file to copy.
+`lib/controls/` has three controls iOS does not have, built on the public
+libraries alone, each in one file to copy: a dial with stops and momentum, a
+reaction bar that a hold opens and the same finger picks from, and a drawer
+with a route, a drag and Android's back gesture of its own.
+
 The benches and the stand they drive live in `lib/bench/`, apart from the
 gallery.
 
@@ -25,10 +30,15 @@ web (`flutter run -d chrome`) it draws fake glass.
   controls, content, menus and presentations, and bars. A row opens the
   component live, with its parameters to change and ideas of what to build
   with it.
+  At its end, **Brands** opens one app in five themes far from iOS's: a bank,
+  a learning app for children, a trading desk, a fashion house and a build
+  server (`lib/brands/brands.dart`).
 - **Glass**: the material, one property at a time, each with one control to
   try it.
-- **Motion**: what the motion libraries give an app: layouts that animate,
-  presentations, a control of its own, and a replay of a touch, with a
+- **Motion**: what the motion libraries give an app: four whole moments, each
+  in one file of `lib/moments/` (a player pulled out of a capsule, a status
+  island, reactions to a message, a button dragged into a list), layouts that
+  animate, presentations, a control of its own, and a replay of a touch, with a
   Reduce Motion switch.
 - **Search**: the tab bar's search tab, which searches the gallery.
 

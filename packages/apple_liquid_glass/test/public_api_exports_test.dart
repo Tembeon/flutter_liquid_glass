@@ -6,7 +6,7 @@ import 'support/api_listing.dart';
 
 void main() {
   test('each library exports the types its own signatures name, and the '
-      'subtypes of a sealed one', () {
+      'subtypes of one that only this package extends', () {
     final declarations = readApiListing(
       File('test/api/public_api.txt').readAsStringSync(),
     );
@@ -37,7 +37,7 @@ void main() {
       }
     }
 
-    final sealed = <String>{};
+    final closed = <String>{};
     final subtypes = <String, Set<String>>{};
     for (final declaration in [
       ...readApiListing(
@@ -49,7 +49,7 @@ void main() {
     ]) {
       final name = declaration.name;
       if (declaration.byReference || name == null) continue;
-      if (declaration.header.startsWith('sealed ')) sealed.add(name);
+      if (_closed.hasMatch(declaration.header)) closed.add(name);
       final supertypes = [
         ?declaration.superclass,
         ...?_implements
@@ -84,14 +84,14 @@ void main() {
       final pending = [...names, ...namedBy.keys];
       while (pending.isNotEmpty) {
         final type = pending.removeLast();
-        if (!sealed.contains(type)) continue;
+        if (!closed.contains(type)) continue;
         for (final subtype in subtypes[type] ?? const <String>{}) {
           if (names.contains(subtype) ||
               namedBy.containsKey(subtype) ||
               (full[subtype]?.library.endsWith('/testing.dart') ?? false)) {
             continue;
           }
-          namedBy[subtype] = {'$type, which is sealed'};
+          namedBy[subtype] = {'$type, which nobody else extends'};
           pending.add(subtype);
         }
       }
@@ -130,6 +130,8 @@ Set<String> _reexportedBy(String library) {
         for (final name in match.group(1)!.split(',')) name.trim(),
   };
 }
+
+final _closed = RegExp('^(?:sealed|abstract final) ');
 
 final _implements = RegExp(r'\bimplements ([^{]+)');
 

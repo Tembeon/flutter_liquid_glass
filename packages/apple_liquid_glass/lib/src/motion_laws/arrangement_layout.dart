@@ -135,13 +135,13 @@ final class const _Absolute(final double points) extends GlassDimension {
 @immutable
 final class const GlassDimensionRange({
   /// The least length.
-  final GlassDimension minimum = GlassDimension.automatic,
+  final GlassDimension min = GlassDimension.automatic,
 
   /// The length the child asks for.
   final GlassDimension preferred = GlassDimension.automatic,
 
   /// The most length.
-  final GlassDimension maximum = GlassDimension.automatic,
+  final GlassDimension max = GlassDimension.automatic,
 }) {
   /// A range; every bound automatic by default.
   this;
@@ -150,8 +150,8 @@ final class const GlassDimensionRange({
   // arrangement.
   double? _resolve(double extent, double Function() intrinsic) {
     final preferred = this.preferred._resolve(extent, intrinsic);
-    final maximum = this.maximum._resolve(extent, intrinsic);
-    final minimum = this.minimum._resolve(extent, intrinsic);
+    final maximum = max._resolve(extent, intrinsic);
+    final minimum = min._resolve(extent, intrinsic);
     if (preferred == null && maximum == null && minimum == null) return null;
     var length = preferred ?? extent / 2;
     if (maximum != null) length = math.min(length, maximum);
@@ -162,17 +162,17 @@ final class const GlassDimensionRange({
   @override
   bool operator ==(Object other) =>
       other is GlassDimensionRange &&
-      other.minimum == minimum &&
+      other.min == min &&
       other.preferred == preferred &&
-      other.maximum == maximum;
+      other.max == max;
 
   @override
-  int get hashCode => Object.hash(minimum, preferred, maximum);
+  int get hashCode => Object.hash(min, preferred, max);
 
   @override
   String toString() =>
-      'GlassDimensionRange(minimum: $minimum, preferred: $preferred, '
-      'maximum: $maximum)';
+      'GlassDimensionRange(min: $min, preferred: $preferred, '
+      'max: $max)';
 }
 
 /// How a child of a split arrangement takes its share.
@@ -229,11 +229,12 @@ sealed class const GlassArrangementLayout() {
   /// them by its [axes] and the window's horizontal size class: along the
   /// horizontal axis a regular width stands them side by side, the primary
   /// leading, and a compact one shows only the child of the higher layout
-  /// priority, the primary on a tie; along the vertical axis alone a compact
-  /// width stacks them, the primary on top, and a regular one shows only the
+  /// priority, the primary on a tie; along the vertical axis a compact width
+  /// stacks them, the primary on top, and a regular one shows only the
   /// primary.
   ///
-  /// Both axes split as the horizontal one.
+  /// With both axes neither width hides a child: a regular one stands them
+  /// side by side, a compact one stacks them.
   const factory GlassArrangementLayout.split({
     Set<Axis> axes,
     GlassSplitProperties primary,
@@ -400,6 +401,26 @@ GlassArrangementFrames resolveGlassArrangement(
   );
 }
 
+/// The frames of a horizontal split in an arrangement of [size] that [band],
+/// the crease of a half-open fold, divides from top to bottom: the children
+/// stand on either side of it, whatever lengths they ask for, and nothing of
+/// them lies on it.
+@internal
+GlassArrangementFrames glassArrangementBeside(
+  Rect band, {
+  required Size size,
+  required TextDirection textDirection,
+}) {
+  final left = Rect.fromLTRB(0, 0, band.left, size.height);
+  final right = Rect.fromLTRB(band.right, 0, size.width, size.height);
+  final ltr = textDirection == TextDirection.ltr;
+  return GlassArrangementFrames(
+    primary: ltr ? left : right,
+    secondary: ltr ? right : left,
+    primaryOnTop: false,
+  );
+}
+
 /// The part of [resolveGlassArrangement] that holds at any size: the state
 /// of each child of [layout] under a regular horizontal size class when
 /// [regularWidth], and the axis the two stand along, or null where one
@@ -422,12 +443,12 @@ glassArrangementStates(
     case GlassOverlayArrangement():
       primaryOnTop = true;
     case GlassSplitArrangement(:final axes, :final primary, :final secondary):
-      final horizontal = axes.contains(Axis.horizontal);
-      if (horizontal ? regularWidth : !regularWidth) {
-        splitAxis = horizontal ? Axis.horizontal : Axis.vertical;
+      final axis = regularWidth ? Axis.horizontal : Axis.vertical;
+      if (axes.contains(axis)) {
+        splitAxis = axis;
       } else {
         final secondaryWins =
-            horizontal && secondary.layoutPriority > primary.layoutPriority;
+            !regularWidth && secondary.layoutPriority > primary.layoutPriority;
         primaryShown = !secondaryWins;
         secondaryShown = secondaryWins;
       }

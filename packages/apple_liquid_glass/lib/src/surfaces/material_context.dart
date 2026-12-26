@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/surfaces/backdrop_fill.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
@@ -81,6 +82,16 @@ final class const GlassMaterialContext._(
       : 'GlassMaterialContext(isGlass: $isGlass, glass: ${glass.value})';
 }
 
+/// What the package's own content reads that follows the share of glass itself.
+@internal
+extension GlassMaterialContextInternal on GlassMaterialContext {
+  /// The [GlassMaterialContext.glass] around [context], or null outside any
+  /// [GlassMaterialScope]: [context] does not rebuild as the content starts or
+  /// stops counting as on glass ([GlassMaterialContext.isGlass]).
+  static ValueListenable<double>? maybeGlassOf(BuildContext context) =>
+      _MaterialScope.shareOf(context)?.glass;
+}
+
 /// Says what the content below sits on, for [GlassMaterialContext.of].
 ///
 /// A presentation that draws glass behind its content, and an opaque fill
@@ -137,6 +148,14 @@ class GlassMaterialScope extends StatefulWidget {
 
   @override
   State<GlassMaterialScope> createState() => _GlassMaterialScopeState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<ValueListenable<double>>('glass', glass))
+      ..add(ColorProperty('color', color, defaultValue: null));
+  }
 }
 
 class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
@@ -226,37 +245,52 @@ class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
 class const _MaterialScope({
   required final GlassMaterialContext material,
   required super.child,
-}) extends InheritedWidget {
+}) extends InheritedModel<_MaterialAspect> {
+  // The material for what follows its share of glass and reads no
+  // [GlassMaterialContext.isGlass].
+  static GlassMaterialContext? shareOf(BuildContext context) =>
+      InheritedModel.inheritFrom<_MaterialScope>(
+        context,
+        aspect: _MaterialAspect.share,
+      )?.material;
+
   @override
   bool updateShouldNotify(_MaterialScope oldWidget) =>
       oldWidget.material != material;
+
+  @override
+  bool updateShouldNotifyDependent(
+    _MaterialScope oldWidget,
+    Set<_MaterialAspect> dependencies,
+  ) => !identical(oldWidget.material.glass, material.glass);
+}
+
+// What a dependent reads of a [_MaterialScope] when not all of it.
+enum _MaterialAspect() {
+  share,
 }
 
 final class _OpaqueShare(final ValueListenable<double> _glass)
+    extends HeardThrough
     implements ValueListenable<double> {
   @override
   double get value => 1 - _glass.value;
 
   @override
-  void addListener(VoidCallback listener) => _glass.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => _glass.removeListener(listener);
+  Iterable<Listenable> get sources => [_glass];
 }
 
 // Whether a colour shown at an opaque share leaves what lies under it in
 // sight, heard through the share itself: what hides behind it acts only
 // when the answer flips.
-final class const _Uncovered(final ValueListenable<double> _share)
+final class _Uncovered(final ValueListenable<double> _share)
+    extends HeardThrough
     implements ValueListenable<bool> {
   @override
   bool get value => _share.value < 1;
 
   @override
-  void addListener(VoidCallback listener) => _share.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => _share.removeListener(listener);
+  Iterable<Listenable> get sources => [_share];
 }
 
 /// How a [GlassVibrantFill] shifts the glass under it: every colour
@@ -348,17 +382,51 @@ class const GlassVibrantFill({
   /// The content, laid out as the fill.
   final Widget? child,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// A fill of [color] that shows the glass under it on glass.
   this;
 
   @override
+  State<GlassVibrantFill> createState() => _GlassVibrantFillState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('color', color))
+      ..add(
+        DiagnosticsProperty<GlassVibrancy>(
+          'vibrancy',
+          vibrancy,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'strength',
+          strength,
+          defaultValue: null,
+        ),
+      );
+  }
+}
+
+class _GlassVibrantFillState() extends State<GlassVibrantFill> {
+  // The child, a whole page of a sheet, keeps its state as Reduce Transparency
+  // or what it sits on changes the layers of the fill under it.
+  late final _child = GlobalKey(debugLabel: 'GlassVibrantFill.child');
+
+  @override
   Widget build(BuildContext context) {
-    final material = GlassMaterialContext.maybeOf(context);
     final traits = GlassTraits.of(context);
-    final strength = this.strength;
-    final vibrancy = this.vibrancy;
-    final child = this.child;
+    final GlassVibrantFill(:color, :strength, :vibrancy) = widget;
+    final material = strength == null
+        ? _MaterialScope.shareOf(context)
+        : GlassMaterialContext.maybeOf(context);
+    final child = switch (widget.child) {
+      final child? => KeyedSubtree(key: _child, child: child),
+      null => null,
+    };
     // A page's fill leaves the glass under it as it is where it sits on some;
     // a cell's shifts it, and cells come by the dozen.
     final whole = vibrancy == null

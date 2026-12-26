@@ -10,15 +10,15 @@ class const BoardingPage({super.key}) extends StatelessWidget {
     // #docregion look
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.bag),
           semanticLabel: 'Bags',
           badge: const GlassBadge.count(2),
           onPressed: () {},
         ),
-        GlassBarButton(label: const Text('Seat 14A'), onPressed: () {}),
+        GlassBarItem(label: const Text('Seat 14A'), onPressed: () {}),
         const GlassBarSpacer.flexible(),
-        GlassBarButton.prominent(label: const Text('Board'), onPressed: () {}),
+        GlassBarItem.prominent(label: const Text('Board'), onPressed: () {}),
       ],
     ),
     // #enddocregion look

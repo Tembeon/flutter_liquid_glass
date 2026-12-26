@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:apple_liquid_glass/src/motion/animation/transaction.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
 /// A render object that places its presentation from this frame's layout,
@@ -69,7 +70,7 @@ mixin MotionResolveHost on RenderObject {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _ResolveOwner.of(owner)._hosts.add(this);
+    _ResolveOwner.of(owner)._add(this);
   }
 
   @override
@@ -100,6 +101,24 @@ mixin MotionTransactionReader on RenderObject {
   }
 }
 
+/// Keeps the frame's transaction while it is in the tree, as a
+/// [MotionTransactionReader] does, for a widget whose state reads it and that
+/// has no render object of its own.
+@internal
+class const TransactionReader({super.child, super.key})
+    extends SingleChildRenderObjectWidget {
+  /// Keeps the frame's transaction around [child].
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTransactionReader();
+}
+
+class _RenderTransactionReader()
+    extends RenderProxyBox
+    with MotionTransactionReader {}
+
 int _transactionKeepers = 0;
 
 void _keepTransactions() {
@@ -110,6 +129,55 @@ void _keepTransactions() {
 
 void _releaseTransactions() {
   if (--_transactionKeepers == 0) onLayoutTransaction = null;
+}
+
+/// Runs [action] in this frame after the layout of [view], before its hosts
+/// resolve and it paints, and lays out what [action] changed: for what learns
+/// in a build or a layout of a change it may only make outside one, and which
+/// cannot wait for the next frame.
+@internal
+void runAfterLayout(PipelineOwner view, VoidCallback action) {
+  _ResolveOwner.of(view)._afterLayout.add(action);
+}
+
+/// Has [mark] tell the semantics where [box] is once it rests, after a move by
+/// paint alone: at the end of the first frame of its view that did not move it
+/// again, or after which none is asked for, and at least every
+/// [semanticsHeldFor] of a move that goes on.
+///
+/// A screen reader's focus does not chase what moves, and a frame that marks
+/// one node has Flutter gather and send the semantics around it. This asks for
+/// no frame of its own, and does nothing where nothing reads the view.
+///
+/// [box] calls [releaseSemanticsAtRest] as it detaches.
+@internal
+void markSemanticsAtRest(RenderObject box, VoidCallback mark) {
+  final view = box.owner;
+  if (view?.semanticsOwner == null) return;
+  _ResolveOwner.of(view!)._hold(box, mark);
+}
+
+/// Lets go of a move of [box] the semantics have not heard of
+/// ([markSemanticsAtRest]): one that comes back is read anew. Call it in
+/// `detach`, before `super.detach`.
+@internal
+void releaseSemanticsAtRest(RenderObject box) {
+  final owner = switch (box.owner) {
+    final view? => _ResolveOwner._owners[view],
+    null => null,
+  };
+  if (owner?._held.remove(box) != null && owner!._idle) owner._leave();
+}
+
+/// The longest a move by paint alone goes on, in seconds, before the semantics
+/// hear where it is ([markSemanticsAtRest]).
+@internal
+const double semanticsHeldFor = 0.5;
+
+// A move by paint alone the semantics have not heard of.
+final class _HeldMove(final VoidCallback mark, final double since) {
+  // Whether it went on since the view last painted.
+  bool goesOn = true;
 }
 
 /// How many rounds a frame's resolve phase runs before what is still
@@ -148,15 +216,75 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   final Set<MotionResolveHost> _hosts = {};
   final Set<MotionResolveHost> _scheduled = {};
 
+  // The hosts from the shallowest down, or null once one came or went: a
+  // frame in which none resolves only walks them.
+  List<MotionResolveHost>? _inOrder;
+
+  final List<VoidCallback> _afterLayout = [];
+
   static void _release(PipelineOwner view, MotionResolveHost host) {
     final owner = _owners[view];
     if (owner == null) return;
     owner._hosts.remove(host);
+    owner._inOrder = null;
     owner._scheduled.remove(host);
-    if (owner._hosts.isNotEmpty) return;
-    _owners[view] = null;
-    view.dropChild(owner);
-    owner.dispose();
+    if (owner._idle) owner._leave();
+  }
+
+  bool get _idle => _hosts.isEmpty && _afterLayout.isEmpty && _held.isEmpty;
+
+  final Map<RenderObject, _HeldMove> _held = {};
+
+  void _hold(RenderObject box, VoidCallback mark) {
+    (_held[box] ??= _HeldMove(mark, _frameTime)).goesOn = true;
+  }
+
+  // The engine's stamp of the frame, in seconds.
+  static double get _frameTime =>
+      SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds /
+      1e6;
+
+  // Once the view painted and before its semantics are gathered, marks what
+  // rests.
+  @override
+  void flushPaint() {
+    super.flushPaint();
+    if (_held.isEmpty) return;
+    final now = _frameTime;
+    final more = SchedulerBinding.instance.hasScheduledFrame;
+    _held.removeWhere((box, move) {
+      if (more &&
+          move.goesOn &&
+          box.attached &&
+          now - move.since < semanticsHeldFor) {
+        move.goesOn = false;
+        return false;
+      }
+      if (box.attached) move.mark();
+      return true;
+    });
+    if (_idle) _leave(flushing: true);
+  }
+
+  // Goes from the view with its last host. A host may be the last to go in a
+  // layout of the resolve phase.
+  void _leave({bool flushing = false}) {
+    if (_resolving || flushing) {
+      // After the frame: none leaves the view's children while Flutter flushes
+      // them one by one.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (_idle && identical(_owners[_view], this)) _leave();
+      });
+      return;
+    }
+    _owners[_view] = null;
+    // What joined this for a frame it could not join the view in.
+    final guests = <PipelineOwner>[];
+    visitChildren(guests.add);
+    guests.forEach(dropChild);
+    _view.dropChild(this);
+    guests.forEach(_view.adoptChild);
+    dispose();
     _releaseTransactions();
   }
 
@@ -176,7 +304,29 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     scheduler.scheduleFrame();
   }
 
+  void _add(MotionResolveHost host) {
+    _hosts.add(host);
+    _inOrder = null;
+  }
+
   void _schedule(MotionResolveHost host) => _scheduled.add(host);
+
+  List<MotionResolveHost> _hostsInOrder() {
+    final last = _inOrder;
+    if (last != null) {
+      // A host moved in the tree changes its depth and tells nobody.
+      var deepest = 0;
+      for (final MotionResolveHost(:depth) in last) {
+        if (depth < deepest) return _sortHosts();
+        deepest = depth;
+      }
+      return last;
+    }
+    return _sortHosts();
+  }
+
+  List<MotionResolveHost> _sortHosts() =>
+      _inOrder = _hosts.toList()..sort((a, b) => a.depth - b.depth);
 
   bool _resolving = false;
 
@@ -186,11 +336,21 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
     if (_resolving) return;
     _resolving = true;
     try {
+      if (_afterLayout.isNotEmpty) _runAfterLayout();
       _resolveRounds();
+      if (_idle) _leave();
     } finally {
       _resolving = false;
     }
     super.flushCompositingBits();
+  }
+
+  void _runAfterLayout() {
+    final due = List<VoidCallback>.of(_afterLayout);
+    _afterLayout.clear();
+    runResolvePhase(due, 'while changing the tree after its layout');
+    _view.flushLayout();
+    _view.flushCompositingBits();
   }
 
   void _resolveRounds() {
@@ -204,11 +364,8 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       bool inView(MotionResolveHost host) =>
           host.attached && identical(host.owner, _view);
       bool asks(MotionResolveHost host) =>
-          scheduled.contains(host) || host.resolvesEveryFrame;
-      final hosts = [
-        for (final host in _hosts)
-          if (inView(host)) host,
-      ]..sort((a, b) => a.depth - b.depth);
+          inView(host) && (scheduled.contains(host) || host.resolvesEveryFrame);
+      final hosts = _hostsInOrder();
       final first = hosts.indexWhere(asks);
       if (first < 0) {
         if (round == 0) return;
@@ -218,7 +375,7 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
         hosts[first].resolve,
         for (final host in hosts.skip(first + 1))
           () {
-            if (inView(host) && asks(host)) host.resolve();
+            if (asks(host)) host.resolve();
           },
       ], 'while resolving a layout motion');
       _view.flushLayout();

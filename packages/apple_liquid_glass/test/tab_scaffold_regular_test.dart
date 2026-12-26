@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -430,6 +431,37 @@ void main() {
     expect(controller.selectedTab, 'two');
     expect(find.text('Two page'), findsOneWidget);
     expect(_sidebar, findsOneWidget);
+  });
+
+  testWidgets('a sidebar on its way out takes no tap and is not read', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
+    controller.sidebarShown = true;
+    await tester.settleMotion();
+    final row = find.descendant(
+      of: find.byType(GlassTabSidebar),
+      matching: find.text('Two'),
+    );
+    final at = tester.getCenter(row);
+    expect(find.semantics.byLabel('Two'), findsOne);
+    controller.sidebarShown = false;
+    await tester.pumpMotionFrames(2);
+    expect(row, findsOneWidget);
+    expect(find.semantics.byLabel('Two'), findsNothing);
+    await tester.tapAt(at);
+    await tester.settleMotion();
+    expect(controller.selectedTab, isNot('two'));
+    expect(find.text('Two page'), findsNothing);
+    semantics.dispose();
   });
 
   testWidgets("the band above the sidebar's rows takes every hit its "
@@ -896,6 +928,26 @@ void main() {
     expect(accessory.bottom, 834 - 20);
     expect(accessory.center.dx, 280 + (1210 - 280) / 2);
     expect(_padding['One']!.bottom, 84);
+  });
+
+  testWidgets('an accessory that fills its room stands 20 from the sidebar '
+      'and the window', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro11Landscape,
+      accessory: const Row(children: [Expanded(child: Text('Now'))]),
+    );
+    final accessory = tester.getRect(
+      find.ancestor(
+        of: find.text('Now'),
+        matching: _private('_RegularAccessory'),
+      ),
+    );
+    expect(accessory.left, 280 + 20);
+    expect(accessory.right, 1210 - 20);
   });
 
   testWidgets('a sidebar over the content leaves the accessory undimmed, in '

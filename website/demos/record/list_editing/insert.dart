@@ -7,7 +7,7 @@ Finder _row(String tile) => find.ancestor(
   matching: find.byType(GlassListRow),
 );
 
-const _control = Alignment(-0.89, 0);
+const _control = Alignment(-0.82, 0);
 
 final script = Script(
   seconds: 4.8,

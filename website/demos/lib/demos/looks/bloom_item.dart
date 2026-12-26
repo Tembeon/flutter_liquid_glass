@@ -33,14 +33,14 @@ class _PicturePageState() extends State<PicturePage> {
         GlassBarItem(
           icon: Icon(CupertinoIcons.heart, color: _liked ? _ink : null),
           semanticLabel: 'Like',
-          selected: _liked,
+          isSelected: _liked,
           tint: _liked ? _clear : null,
           onPressed: () => setState(() => _liked = !_liked),
         ),
         GlassBarItem(
           icon: Icon(CupertinoIcons.bookmark, color: _kept ? _ink : null),
           semanticLabel: 'Keep',
-          selected: _kept,
+          isSelected: _kept,
           tint: _kept ? _clear : null,
           onPressed: () => setState(() => _kept = !_kept),
         ),

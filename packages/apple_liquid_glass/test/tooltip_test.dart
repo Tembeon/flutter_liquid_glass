@@ -1,6 +1,10 @@
+import 'dart:async' show unawaited;
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +120,37 @@ Rect _panelOf(WidgetTester tester, String message) => tester.getRect(
 );
 
 void main() {
+  testWidgets('a tooltip names a segmented control without a label', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 300,
+            child: GlassTooltip(
+              message: 'Range',
+              child: GlassSegmentedControl<int>(
+                value: 0,
+                onChanged: (_) {},
+                segments: const [
+                  GlassSegment(value: 0, label: Text('Day')),
+                  GlassSegment(value: 1, label: Text('Week')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.semantics.byPredicate((node) => node.tooltip == 'Range'),
+      findsOne,
+    );
+    semantics.dispose();
+  });
+
   testWidgets('a mouse resting half a second shows the hint 6 below the '
       'child, centered, with its shortcut after the message', (tester) async {
     macWindow.apply(tester);
@@ -165,6 +200,39 @@ void main() {
     expect(log, ['under', 'button']);
     await _pumpFor(tester, _pastTheWait);
     expect(_tip, findsNothing, reason: 'a press waits for the mouse to leave');
+  });
+
+  testWidgets('Escape takes the hint away until the mouse comes back, and is '
+      'heard by the page', (tester) async {
+    final keys = <LogicalKeyboardKey>[];
+    await tester.pumpWidget(
+      Focus(
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent) keys.add(event.logicalKey);
+          return KeyEventResult.ignored;
+        },
+        child: _app(log: []),
+      ),
+    );
+    final mouse = await _mouse(tester);
+    final button = tester.getCenter(find.byKey(_button));
+    await mouse.moveTo(button);
+    await _pumpFor(tester, _pastTheWait);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pump();
+    expect(_tip, findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(_tip, findsNothing);
+    expect(keys, [LogicalKeyboardKey.keyA, LogicalKeyboardKey.escape]);
+    await mouse.moveTo(button + const Offset(2, 2));
+    await _pumpFor(tester, _pastTheWait);
+    expect(_tip, findsNothing);
+    await mouse.moveTo(Offset.zero);
+    await mouse.moveTo(button);
+    await _pumpFor(tester, _pastTheWait);
+    expect(_tip, findsOneWidget);
   });
 
   testWidgets('a touch shows nothing', (tester) async {
@@ -469,5 +537,118 @@ void main() {
     await tester.tap(find.byKey(const Key('a')));
     await tester.pump();
     expect(focused(), plainClick);
+  });
+
+  testWidgets('an open hint stays under its bar button as the bar lays out '
+      'again within a frame, and as a page comes over it', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    Widget app(String title) => GlassTestApp(
+      navigatorKey: navigator,
+      home: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: Text(title),
+          trailing: [
+            GlassBarItem(
+              tooltip: 'New letter',
+              onPressed: () {},
+              icon: const SizedBox(key: _button, width: 20, height: 20),
+            ),
+          ],
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpWidget(app('Post'));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(find.byKey(_button)));
+    await _pumpFor(tester, _pastTheWait);
+    await tester.pumpWidget(app('All of the post'));
+    for (var i = 0; i < 40; i++) {
+      final button = tester.getRect(find.byKey(_button));
+      final hint = _panelOf(tester, 'New letter');
+      expect(hint.top, greaterThan(button.bottom));
+      expect(
+        hint.center.dx,
+        moreOrLessEquals(
+          math.min(button.center.dx, 800 - 8 - hint.width / 2),
+          epsilon: 0.5,
+        ),
+        reason: 'frame $i',
+      );
+      await tester.pump(glassPumpStep);
+    }
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Letter')),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("a tooltip inside a button leaves the button's name on it", (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final control in [
+      GlassButton(
+        onPressed: () {},
+        child: const GlassTooltip(message: 'In full', child: Text('Save')),
+      ),
+      GlassListRow(
+        onPressed: () {},
+        title: const GlassTooltip(message: 'In full', child: Text('Save')),
+      ),
+    ]) {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => GlassTestScope(
+            child: Overlay.wrap(child: Center(child: control)),
+          ),
+        ),
+      );
+      final data = tester.getSemantics(find.text('Save')).getSemanticsData();
+      expect(data.label, 'Save');
+      expect(data.tooltip, 'In full');
+      expect(data.flagsCollection.isButton, isTrue);
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('a tooltip around a list row is read on the row', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    for (final onPressed in [null, () {}]) {
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => GlassTestScope(
+            child: Overlay.wrap(
+              child: Center(
+                child: GlassTooltip(
+                  message: 'In full',
+                  child: GlassListRow(
+                    title: const Text('Ada'),
+                    onPressed: onPressed,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final data = tester.getSemantics(find.text('Ada')).getSemanticsData();
+      expect(data.label, 'Ada');
+      expect(data.tooltip, 'In full');
+    }
+    semantics.dispose();
   });
 }

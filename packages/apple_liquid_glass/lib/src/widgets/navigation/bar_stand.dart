@@ -1,0 +1,253 @@
+part of 'bar.dart';
+
+/// How a page has its navigation bar out of the way while one of its searches
+/// is open: one value, that of the page's bar, so that what one bar gives and
+/// another takes back is never a half of it.
+@internal
+final class const GlassBarAside({
+  /// The opacity the bar fades by.
+  required final ValueListenable<double> opacity,
+
+  /// How far the bar stands above its place, in points, up negative.
+  required final ValueListenable<double> rise,
+}) {
+  /// Creates the value a page's bar gives.
+  this;
+}
+
+/// How far the navigation bar is drawn from its place: widths of it toward the
+/// leading side, and points down.
+typedef _BarShift = ({double slide, double rise});
+
+/// Where the navigation bar the pages share is drawn, out of its place or in
+/// it: the one writer of its opacity and its shift.
+///
+/// Two things have it out of its place. A page with a search open has it out
+/// of the way ([GlassPageBarLink._aside]). And while the topmost page moves
+/// over a page that differs from it in having a navigation bar, as one that is
+/// not a glass page does, or leaves it, the bar of the one that has a bar rides
+/// with it, a width aside where the other has come all the way in, as iOS
+/// slides the bar a page hides.
+///
+/// Where the bars go to another page on a change, the bar goes from where it is
+/// drawn to where that page has it: a page with its search open has its bar out
+/// of the way, the one pushed from it has it in place. Where pages come or go
+/// so fast that another of them rules how far aside it is, or a page gives its
+/// bar up on the way, it slides on from there too. NEAR, ours: iOS's own way
+/// is not measured. A bar that goes leaves from where it is drawn.
+final class _BarStand(final GlassBarHost _host) {
+  ValueListenable<double> get opacity => _opacity;
+  final _opacity = ValueNotifier<double>(1);
+
+  ValueListenable<_BarShift> get shift => _shift;
+  final _shift = ValueNotifier<_BarShift>((slide: 0, rise: 0));
+
+  // How the last frame drew it, and whether it drew one at all: what is new in
+  // the pages goes on from there, however many of its parts are told one after
+  // another in a frame.
+  ({bool bar, double opacity, _BarShift shift}) _drawn = (
+    bar: false,
+    opacity: 1,
+    shift: (slide: 0, rise: 0),
+  );
+
+  // How far the bar is on its way from [_from] to where its page has it.
+  late final _way = MotionValue<double>(
+    1,
+    converter: MotionConverter.opacity,
+    clock: _host._clock,
+  )..addListener(_moved);
+  ({double opacity, double rise}) _from = (opacity: 1, rise: 0);
+
+  // The change that brings the bars to their page in this frame, or none that
+  // puts them there at once, until it is laid out: the page may tell how it has
+  // its bar only as it builds.
+  ({BarTransition? on})? _change;
+
+  // How far aside of where its page has it the bar still is.
+  late final _late = MotionValue<double>(
+    0,
+    restDistance: () => MotionRest.scale(_bar.width),
+    clock: _host._clock,
+  )..addListener(_moved);
+
+  // What it hears of the page whose bar is drawn, and how present the topmost
+  // page is.
+  GlassBarAside? _aside;
+  ValueListenable<double>? _presence;
+  GlassPageBarLink? _slides;
+  bool _follows = false;
+
+  _Bar get _bar => _host._bars[GlassBarKind.navigation]!;
+
+  /// The page whose navigation bar shows and how far aside, while the bar
+  /// slides; null while it does not. A page on its way out uncovers the page
+  /// the bars went to, which is not the one it lies on where the pages between
+  /// them leave with it. A page that is not a glass page has no bar here.
+  ({GlassPageBarLink shows, double slide})? get rule {
+    final top = _host._painter.value;
+    if (top == null || !top._slides) return null;
+    final stands = identical(top, _host._shown);
+    final below = stands ? top._below : _host._shown;
+    final overForeign = below == null && top._previous != null;
+    if (below == null && !overForeign) return null;
+    final bare = top._declaration == null;
+    if (bare == (below?._declaration == null)) return null;
+    final p = top._presence?.value ?? 1;
+    if (p >= 1 && stands) return null;
+    return bare ? (shows: below!, slide: -p) : (shows: top, slide: 1 - p);
+  }
+
+  /// The page whose bar is drawn: the one that slides, else the one that has
+  /// the bars.
+  GlassPageBarLink? get page => rule?.shows ?? _host._shown;
+
+  /// Whether the last frame drew a bar in the window, which goes on from
+  /// there.
+  bool get seen => _drawn.bar && _drawn.shift.slide.abs() < 1 - 1e-3;
+
+  /// The bar is laid out for the frame.
+  void laidOut() {
+    _change = null;
+    _draws(bar: page?._declaration != null);
+  }
+
+  /// A page that is not a glass page lies over the bar as another one comes in
+  /// over it: that one's bar goes on from none.
+  void covered() => _draws(bar: false);
+
+  void _draws({required bool bar}) =>
+      _drawn = (bar: bar, opacity: _opacity.value, shift: _shift.value);
+
+  /// The bars went to another page, on the change [on], or at once with none.
+  void went({BarTransition? on}) {
+    _change = (on: on);
+    if (on == null) _way.snap(_host._now, 1);
+    follow();
+  }
+
+  /// Hears the page whose bar is drawn and the topmost one, as they are now:
+  /// the pages, their order or their bars changed.
+  void follow() {
+    _follows = true;
+    final another = _hearAside();
+    final presence = _host._painter.value?._presence;
+    if (!identical(presence, _presence)) {
+      _presence?.removeListener(_moved);
+      _presence = presence?..addListener(_moved);
+    }
+    switch (_change) {
+      case (on: final change?):
+        _turn(change);
+      // The page put another bar in the place of its own.
+      case null when another && _aside != null:
+        _turn(BarTransition.standard);
+      case _:
+    }
+    _slideOn();
+    _follows = false;
+    _resolve();
+  }
+
+  // On the change that brings the bars to their page, the bar goes from where
+  // it was drawn to where that page has it.
+  void _turn(BarTransition change) {
+    final to = (
+      opacity: _aside?.opacity.value ?? 1,
+      rise: _aside?.rise.value ?? 0,
+    );
+    final from = (opacity: _drawn.opacity, rise: _drawn.shift.rise);
+    if (!_drawn.bar || from == to) {
+      if (_way.value < 1) _way.snap(_host._now, 1);
+      return;
+    }
+    _from = from;
+    _way
+      ..snap(_host._now, 0)
+      ..animate(
+        _host._now,
+        1,
+        animation: _animationOf(change),
+        delay: change.contentDelay,
+      );
+  }
+
+  // A bar in the window slides on from there, whichever page rules it now.
+  void _slideOn() {
+    final away = seen ? _drawn.shift.slide - (rule?.slide ?? 0) : 0.0;
+    if (away == _late.value) return;
+    if (away == 0) {
+      _late.snap(_host._now, 0);
+      return;
+    }
+    _late
+      ..shift(0, away - _late.value)
+      ..animate(_host._now, 0, animation: _animationOf(_bar.pushSpec));
+  }
+
+  MotionAnimation _animationOf(BarTransition change) => change.contentAnimation
+      .resolve(reduceMotion: _bar.motion.traits.reduceMotion);
+
+  // Hears how the page whose bar is drawn has it stand; tells whether that is
+  // another one's word than before.
+  bool _hearAside() {
+    final aside = page?._aside;
+    if (identical(aside, _aside)) return false;
+    _hear(aside);
+    return true;
+  }
+
+  void _hear(GlassBarAside? aside) {
+    _aside?.opacity.removeListener(_moved);
+    _aside?.rise.removeListener(_moved);
+    _aside = aside
+      ?..opacity.addListener(_moved)
+      ..rise.addListener(_moved);
+  }
+
+  // The bar moves by itself, with a search or with the page over the others.
+  void _moved() {
+    if (_follows) return;
+    // The bar may begin or cease to slide.
+    _hearAside();
+    _resolve();
+    if (_change == null) _draws(bar: _drawn.bar);
+  }
+
+  void _resolve() {
+    final rule = this.rule;
+    if (!identical(rule?.shows, _slides)) {
+      _slides = rule?.shows;
+      _bar.rebuild();
+    }
+    if (page?._declaration == null) return;
+    final toOpacity = _aside?.opacity.value ?? 1;
+    final toRise = _aside?.rise.value ?? 0;
+    final p = _way.value;
+    _shift.value = (
+      slide: (rule?.slide ?? 0) + _late.value,
+      // On its way, a bar that comes in does so in its place, and one that goes
+      // leaves from where it stands.
+      rise: p >= 1 || _from.opacity <= 0
+          ? toRise
+          : toOpacity <= 0
+          ? _from.rise
+          : lerpDouble(_from.rise, toRise, p)!,
+    );
+    final opacity = p >= 1
+        ? toOpacity
+        : lerpDouble(_from.opacity, toOpacity, p.clamp(0.0, 1.0))!;
+    if (opacity == _opacity.value) return;
+    _opacity.value = opacity;
+    if (_bar.items != null) _bar.publish();
+  }
+
+  void dispose() {
+    _hear(null);
+    _presence?.removeListener(_moved);
+    _late.removeListener(_moved);
+    _way.removeListener(_moved);
+    _opacity.dispose();
+    _shift.dispose();
+  }
+}

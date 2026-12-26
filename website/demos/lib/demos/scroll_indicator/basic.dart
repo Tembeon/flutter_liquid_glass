@@ -18,7 +18,9 @@ class const FieldNotes({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView.builder(
         itemCount: 48,
         itemBuilder: (context, i) => GlassListRow(

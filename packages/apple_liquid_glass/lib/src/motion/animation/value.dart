@@ -102,6 +102,7 @@ final class MotionValue<T>._(
         null,
       ) {
     converter.write(value, _y0);
+    assert(_y0.every(_isNumber), 'A value moves between numbers, not $value.');
     _target.setAll(0, _y0);
   }
 
@@ -135,6 +136,7 @@ final class MotionValue<T>._(
   double _origin = 0;
   bool _moved = false;
   double _memoT = double.nan;
+  bool _memoRates = false;
   double? _restedAt;
   double _swing = 0;
   double _restMemoTolerance = double.nan;
@@ -170,6 +172,7 @@ final class MotionValue<T>._(
   ///
   /// Writing the target it already has changes nothing, not even the animation.
   set target(T next) {
+    noteMotionValueSent();
     final components = _components(next);
     if (_same(components, _pendingTarget ?? _target)) return;
     final t = clock.now;
@@ -221,7 +224,7 @@ final class MotionValue<T>._(
 
   @override
   void addListener(VoidCallback listener) {
-    final publisher = _publisher ??= _ValuePublisher<T>(this);
+    final publisher = _publish();
     publisher.addListener(listener);
     if (_needsSteps) publisher.stepOn(clock);
   }
@@ -232,7 +235,7 @@ final class MotionValue<T>._(
 
   @override
   void addRenderListener(VoidCallback listener) {
-    final publisher = _publisher ??= _ValuePublisher<T>(this);
+    final publisher = _publish();
     publisher.addRenderListener(listener);
     if (_needsSteps) publisher.stepOn(clock);
   }
@@ -241,12 +244,29 @@ final class MotionValue<T>._(
   void removeRenderListener(VoidCallback listener) =>
       _publisher?.removeRenderListener(listener);
 
-  void _afterCommand() {
-    changed();
-    _wakeTime = null;
+  _ValuePublisher<T> _publish() {
+    final publisher = _publisher;
+    if (publisher != null) return publisher;
+    onUnmuted = _show;
+    return _publisher = _ValuePublisher<T>(this);
+  }
+
+  void _show() {
+    if (_publisher case final publisher? when publisher.hasListeners) {
+      publisher.showOn(clock);
+    }
+  }
+
+  void _publishAgain() {
     if (_publisher case final publisher? when publisher.hasListeners) {
       publisher.stepOn(clock);
     }
+  }
+
+  void _afterCommand() {
+    changed();
+    _wakeTime = null;
+    _publishAgain();
   }
 
   /// Moves the value's whole course at once by the change from [from] to
@@ -314,8 +334,18 @@ final class MotionValue<T>._(
 
   @override
   bool restsAt(double t, [double? tolerance]) {
+    // A change that came due while nothing read the value starts now, or it
+    // would wait for ever and the value never be settled.
+    _applyPending(t);
     if (_composed case final composed?) return !composed.runsAt(t);
-    return reach(t) < (tolerance ?? restDistance);
+    _state(t);
+    final within = tolerance ?? restDistance;
+    // The reach is never less than the offset: a value far from its target
+    // needs no more of its course.
+    for (var i = 0; i < _n; i++) {
+      if ((_memoY[i] - _target[i]).abs() >= within) return false;
+    }
+    return _reachAt(t) < within;
   }
 
   @override
@@ -341,8 +371,10 @@ final class MotionValue<T>._(
 
   @override
   double? dueAfter(double t) {
-    if (_pendingDue != null) return _pendingDue;
-    return _composed?.dueAfter(t);
+    final due = _pendingDue;
+    final curve = _composed?.dueAfter(t);
+    if (due == null || curve == null) return due ?? curve;
+    return math.min(due, curve);
   }
 
   /// When a clock that has shown the value at [t] has something new to show:
@@ -355,10 +387,11 @@ final class MotionValue<T>._(
   @override
   double? wakeAt(double t) {
     final composed = _composed;
+    final due = _pendingDue;
+    if (composed == null && due == null) return null;
     if (composed == null || restsAt(t)) return super.wakeAt(t);
     final shows = _givenRest?.call() ?? converter.restFor(0);
     final at = composed.showsAfter(t, _n, shows);
-    final due = _pendingDue;
     return at == null || due == null ? at : math.min(at, due);
   }
 
@@ -406,8 +439,14 @@ final class MotionValue<T>._(
     final components = second ? _writtenToo : _written;
     components.fillRange(0, _n, 0);
     converter.write(value, components);
+    assert(
+      components.every(_isNumber),
+      'A value moves between numbers, not $value.',
+    );
     return components;
   }
+
+  static bool _isNumber(double component) => component.isFinite;
 
   bool _same(List<double> a, List<double> b) {
     for (var i = 0; i < _n; i++) {
@@ -564,7 +603,7 @@ final class MotionValue<T>._(
     }
     final at = _since(t);
     _startSwing(at);
-    _state(at);
+    _rates(at);
     _composed = null;
     final push = use.stiffness * spring.impulse;
     for (var i = 0; i < _n; i++) {
@@ -592,7 +631,7 @@ final class MotionValue<T>._(
     }
     final at = _since(t);
     _startSwing(at);
-    _state(at);
+    _rates(at);
     final simulations = [
       for (var i = 0; i < _n; i++)
         simulation.simulate(_memoY[i], target[i], _memoV[i]),
@@ -659,7 +698,7 @@ final class MotionValue<T>._(
   // sent it; one inside a transaction with a completion joins its wait.
   void _takenOver({TransactionCompletion? by}) {
     if (identical(_completion, by)) return;
-    _completion?.interrupt();
+    _completion?.interrupt(by: by);
     _completion = by;
     by?.join(this, () => settledAt(clock.now));
   }
@@ -714,33 +753,50 @@ final class MotionValue<T>._(
   void _changed() {
     _memoT = double.nan;
     _restMemoTolerance = double.nan;
-    _simulations.fillRange(0, _n, null);
+    _simulations.fillRange(0, _n);
   }
 
+  // Whether the value stands at its target at [t], with no velocity.
+  bool _standsAt(double t) => _atRest && t >= (_restedAt ?? _origin);
+
+  // Works out the components at [t], into [_memoY].
   void _state(double t) {
     _applyPending(t);
     if (t == _memoT) return;
+    _memoT = t;
+    _memoRates = false;
+    if (_standsAt(t)) {
+      _memoY.setAll(0, _target);
+      return;
+    }
+    if (_composed case final composed?) {
+      composed.valueAt(math.max(t, _origin), _target, _memoY, null);
+      return;
+    }
+    final dt = t - _origin;
+    for (var i = 0; i < _n; i++) {
+      _memoY[i] = dt <= 0 ? _y0[i] : _simulation(i).x(dt);
+    }
+  }
+
+  // Works out the components at [t] and their velocities, into [_memoV]:
+  // most frames draw a value and never ask how fast it goes.
+  void _rates(double t) {
+    _state(t);
+    if (_memoRates) return;
+    _memoRates = true;
+    if (_standsAt(t)) {
+      _memoV.fillRange(0, _n, 0);
+      return;
+    }
     if (_composed case final composed?) {
       composed.valueAt(math.max(t, _origin), _target, _memoY, _memoV);
-    } else {
-      final dt = t - _origin;
-      for (var i = 0; i < _n; i++) {
-        if (dt <= 0) {
-          _memoY[i] = _y0[i];
-          _memoV[i] = _v0[i];
-          continue;
-        }
-        final simulation = _simulation(i);
-        _memoY[i] = simulation.x(dt);
-        _memoV[i] = simulation.dx(dt);
-      }
+      return;
     }
-    final rested = _restedAt;
-    if (rested != null && t >= rested) {
-      _memoY.setAll(0, _target);
-      _memoV.fillRange(0, _n, 0);
+    final dt = t - _origin;
+    for (var i = 0; i < _n; i++) {
+      _memoV[i] = dt <= 0 ? _v0[i] : _simulation(i).dx(dt);
     }
-    _memoT = t;
   }
 
   SpringSimulation _simulation(int i) => _simulations[i] ??= SpringSimulation(
@@ -764,7 +820,7 @@ final class MotionValue<T>._(
 
   /// The velocity at time [t], per second.
   T velocityAt(double t) {
-    _state(t);
+    _rates(t);
     return converter.read(_memoV);
   }
 
@@ -804,7 +860,9 @@ final class MotionValue<T>._(
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
   /// and turns toward [target] then. When [animation] is an additive
-  /// [TimingCurve], the curve stacks on top of running curves. A finger
+  /// [TimingCurve], the curve stacks on top of running curves. A plain one
+  /// follows a delayed curve due before it, which runs until this one starts,
+  /// and drops the ones due later. A finger
   /// drives a change through [retarget]'s `tracking`.
   void animate(
     double t,
@@ -836,10 +894,7 @@ final class MotionValue<T>._(
   }
 
   bool _restsOn(double t, List<double> components) =>
-      _atRest &&
-      _pendingDue == null &&
-      t >= (_restedAt ?? _origin) &&
-      _same(components, _target);
+      _pendingDue == null && _standsAt(t) && _same(components, _target);
 
   /// Gives the value [velocity] at time [t], keeping its position and
   /// target.
@@ -884,13 +939,53 @@ final class MotionValue<T>._(
       if (!composed.runsAfter(t)) return 0;
       return math.max(composed.reachAt(t, _n), restDistance);
     }
-    _state(t);
+    return _reachAt(t);
+  }
+
+  double _reachAt(double t) {
+    _rates(t);
+    if (_standsAt(t)) return 0;
     var reach = 0.0;
     for (var i = 0; i < _n; i++) {
       reach = math.max(reach, _reach(_memoY[i] - _target[i], _memoV[i]));
     }
     return reach;
   }
+}
+
+/// What the other laws of the motion libraries ask of a value.
+@internal
+extension MotionValueCourse<T> on MotionValue<T> {
+  /// Goes the way [other] goes from now on, as far from it at every moment as
+  /// the second value of [by] is from the first: on its spring or its curves, a
+  /// change that waits included.
+  void goAlong(MotionValue<T> other, {required (T, T) by}) {
+    _y0.setAll(0, other._y0);
+    _v0.setAll(0, other._v0);
+    _target.setAll(0, other._target);
+    _named = other._named;
+    _spring = other._spring;
+    _tracking = other._tracking;
+    _atRest = other._atRest;
+    _restedAt = other._restedAt;
+    _origin = other._origin;
+    _moved = other._moved;
+    _swing = other._swing;
+    _pendingDue = other._pendingDue;
+    _pendingTarget = switch (other._pendingTarget) {
+      final target? => Float64List.fromList(target),
+      null => null,
+    };
+    _pendingAnimation = other._pendingAnimation;
+    _pendingTracking = other._pendingTracking;
+    _composed = other._composed?.copy();
+    final (from, to) = by;
+    shift(from, to);
+    _takenOver();
+  }
+
+  /// Whether curves or a simulation move the value, and not a spring alone.
+  bool get isOnCurves => _composed != null;
 }
 
 final class _ValuePublisher<T>(final MotionValue<T> _host)
@@ -901,7 +996,7 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
   double? get wakeTime => _host._wakeTime;
 
   @override
-  bool stepTo(double time) => _host._stepTo(time);
+  bool stepTo(double time) => _host._stepTo(time) && !_host.muted;
 }
 
 /// What a value runs while curves move it: its curves, and beside them the
@@ -909,6 +1004,12 @@ final class _ValuePublisher<T>(final MotionValue<T> _host)
 /// over, or a [MotionSimulation]'s course, which runs with no curves.
 final class _Composed(final _Course? course) {
   final List<_CurveSegment> curves = [];
+
+  /// The same, for another value to go on with.
+  _Composed copy() => _Composed(course?.copy())
+    ..curves.addAll([
+      for (final seg in curves) seg.copy(),
+    ]);
 
   /// When the last of them ends.
   double get end {
@@ -1044,6 +1145,13 @@ final class _CurveSegment(
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
 
+  _CurveSegment copy() => _CurveSegment(
+    start,
+    timing,
+    Float64List.fromList(step),
+    Float64List.fromList(span),
+  )..cutoff = cutoff;
+
   double get end => math.min(start + timing.duration, cutoff);
 
   Float64List courseAt(double t) => t >= start ? span : step;
@@ -1099,6 +1207,9 @@ final class _Course(
 
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
+
+  _Course copy() =>
+      _Course(origin, ends, target, simulations, bound)..cutoff = cutoff;
 
   double get until => math.min(end, cutoff);
 

@@ -1,6 +1,7 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass_example/frame_meter.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -139,9 +140,9 @@ class const _Posed({
             left: _iPadButtons,
             lineCenter: buttonsLine,
           ),
-          GalleryPose.desktopWindow => GlassWindowControls(
+          // On the first row's line.
+          GalleryPose.desktopWindow => const GlassWindowControls(
             left: _desktopButtons,
-            lineCenter: buttonsLine,
           ),
           _ => null,
         },

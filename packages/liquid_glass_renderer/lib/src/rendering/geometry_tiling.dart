@@ -9,7 +9,9 @@ import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_atlas.dart';
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_bounds.dart';
+part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_grid.dart';
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_groups.dart';
+part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_paths.dart';
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_values.dart';
 
 /// Which tiles of one geometry buffer need exact texels and which read a
@@ -29,13 +31,11 @@ final class Tiling {
     required this.field,
     required this.columns,
     required this.rows,
-    required this.kinds,
     required this.runs,
     required this.deeps,
     required this.shapeSets,
     required this.droppedShapes,
     required this.looks,
-    required this.deepLooks,
     this.slack = 0,
     this._tiled,
   });
@@ -74,9 +74,10 @@ final class Tiling {
     ];
     final bounds = over(size);
     final groups = _ShapeGroups.of(shapes);
+    final tiles = _TileGrid(columns, rows)..clear();
     final classifier = _Classifier(
-      columns: columns,
-      rows: rows,
+      tiles,
+      bounds,
       reach: reach,
       listable: shapes.count <= geometryMaxShapesPerDraw,
     );
@@ -85,71 +86,37 @@ final class Tiling {
       classifier.add(
         group,
         groups.members[group],
-        tiles: bounds,
         blocks: blocks,
         smoothing: groups.smoothingOf(group),
         sharp: groups.blendOf(group) < 8.0 * reach.coarseTexel,
       );
     }
-    final (:kinds, :density, :lists, :wholes) = classifier.finish();
-    final deepLooks = looks == null
-        ? null
-        : _lookKinds(
-            bounds,
-            groups,
-            looks,
-            reach,
-            columns,
-            rows,
-            kinds,
-            density,
-          );
-    // A deep tile of two looks turns ring, so with looks a deep block is
-    // read tile by tile.
     if (looks != null) {
-      for (var block = 0; block < wholes.length; block++) {
-        if (wholes[block] == _Whole.allDeep) wholes[block] = _Whole.byTile;
-      }
+      _lookKinds(bounds, blocks, groups, looks, reach, tiles);
     }
-    final (sets, tileSets, dropped) = _shapeSets(
+    final (sets, dropped) = _shapeSets(
+      classifier,
       bounds,
       groups,
-      columns,
-      rows,
       reach,
-      kinds,
+      tiles,
       looks: looks != null,
     );
-    final interior = reach.interiorTexel;
+    final (runs, deeps) = _runsOf(tiles, reach, oneSet: sets.length == 1);
     final tiling = Tiling._(
       reach: reach,
       shapes: shapes,
       field: null,
       columns: columns,
       rows: rows,
-      kinds: kinds,
-      runs: _runs(
-        columns,
-        rows,
-        kinds,
-        tileSets,
-        density,
-        reach.coarseTexel,
-        lists,
-        wholes,
-        interiorTexel: interior,
-        oneSet: sets.length == 1,
-      ),
-      deeps: interior > 0
-          ? const []
-          : _deeps(columns, rows, kinds, deepLooks, wholes),
+      runs: runs,
+      deeps: deeps,
       shapeSets: List.unmodifiable(sets),
       droppedShapes: dropped,
       looks: looks,
-      deepLooks: deepLooks,
       slack: slack,
     );
-    if (tiling._fits || reach.inward <= 1) return tiling;
+    if (tiling.fits || reach.inward <= 1) return tiling;
     return Tiling.shapes(
       shapes,
       width: width,
@@ -180,41 +147,36 @@ final class Tiling {
     );
     final columns = _tilesOver(width);
     final rows = _tilesOver(height);
-    final (kinds, density) = _fieldKinds(field, columns, rows, reach);
-    final deepLooks = looks == null
-        ? null
-        : _lookKinds(
-            [for (var i = 0; i < shapes.count; i++) _ShapeBounds.of(shapes, i)],
-            _ShapeGroups.of(shapes),
-            looks,
-            reach,
-            columns,
-            rows,
-            kinds,
-            density,
-          );
+    final tiles = _TileGrid(columns, rows)..cutAll();
+    _fieldKinds(field, tiles, reach);
+    if (looks != null) {
+      List<_ShapeBounds> over(int cell) => [
+        for (var i = 0; i < shapes.count; i++)
+          _ShapeBounds.of(shapes, i, cell: cell),
+      ];
+      _lookKinds(
+        over(size),
+        over(size * blockTiles),
+        _ShapeGroups.of(shapes),
+        looks,
+        reach,
+        tiles,
+      );
+    }
+    final (runs, deeps) = _runsOf(
+      tiles,
+      reach,
+      oneSet: true,
+      deepsEndAtBlocks: false,
+    );
     final tiling = Tiling._(
       reach: reach,
       shapes: looks == null ? ShapeSet.empty : shapes,
       field: field,
       columns: columns,
       rows: rows,
-      kinds: kinds,
-      runs: _runs(
-        columns,
-        rows,
-        kinds,
-        Int32List(columns * rows),
-        density,
-        reach.coarseTexel,
-        Uint32List(columns * rows),
-        null,
-        interiorTexel: reach.interiorTexel,
-        oneSet: true,
-      ),
-      deeps: reach.interiorTexel > 0
-          ? const []
-          : _deeps(columns, rows, kinds, deepLooks, null),
+      runs: runs,
+      deeps: deeps,
       shapeSets: List.unmodifiable([
         if (looks == null)
           const <int>[]
@@ -223,9 +185,8 @@ final class Tiling {
       ]),
       droppedShapes: 0,
       looks: looks,
-      deepLooks: deepLooks,
     );
-    if (tiling._fits || reach.inward <= 1) return tiling;
+    if (tiling.fits || reach.inward <= 1) return tiling;
     return Tiling.field(
       field,
       width: width,
@@ -247,7 +208,8 @@ final class Tiling {
     ShapeLooks? looks,
   }) {
     final tiled = _tiled ?? this;
-    if (slack <= 0 || field != null || !this.reach.covers(reach)) return null;
+    if (slack <= 0 || field != null) return null;
+    if (!this.reach.covers(reach)) return null;
     final from = this.looks;
     if ((looks == null) != (from == null)) return null;
     if (looks != null &&
@@ -264,13 +226,11 @@ final class Tiling {
       field: null,
       columns: columns,
       rows: rows,
-      kinds: kinds,
       runs: runs,
       deeps: deeps,
       shapeSets: shapeSets,
       droppedShapes: droppedShapes,
       looks: looks,
-      deepLooks: deepLooks,
       slack: slack,
       tiled: tiled,
     );
@@ -288,6 +248,7 @@ final class Tiling {
     bool apart(double a, double b) => (a - b).abs() > 1e-6 * (1 + a.abs());
     var farthest = 0.0;
     for (var i = 0; i < from.count; i++) {
+      if (from.fields[i] != to.fields[i]) return null;
       for (final lane in ShapeLane.values) {
         if (lane == ShapeLane.centerX || lane == ShapeLane.centerY) continue;
         if (apart(from.at(i, lane), to.at(i, lane))) return null;
@@ -310,111 +271,200 @@ final class Tiling {
   }
 
   // The ring tiles as runs along each row, a run sharing one set of shapes,
-  // one list of them and one density; with an [interiorTexel], the deep
-  // tiles too, at that texel and with every shape of their set: a block of
-  // them one run where every tile takes the one set, else runs along a row
-  // that end at each block's edge.
-  static List<TileRun> _runs(
-    int columns,
-    int rows,
-    Uint8List kinds,
-    Int32List tileSets,
-    Uint8List density,
-    int coarseTexel,
-    Uint32List lists,
-    List<_Whole>? wholes, {
-    required int interiorTexel,
+  // one list of them and one density, and the deep tiles as rectangles of
+  // one look ([deeps]). With an [GlassReach.interiorTexel] the deep tiles
+  // are runs too, at that texel and with every shape of their set: a block
+  // of them one run where every tile takes the one set, else runs along a
+  // row. A deep tile's run or rectangle ends at its block's edge.
+  @pragma('vm:unsafe:no-bounds-checks')
+  static (List<TileRun>, List<DeepTiles>) _runsOf(
+    _TileGrid tiles,
+    GlassReach reach, {
     required bool oneSet,
+    bool deepsEndAtBlocks = true,
   }) {
     final runs = <TileRun>[];
-    final blockColumns = (columns + blockTiles - 1) ~/ blockTiles;
-    for (var row = 0; row < rows; row++) {
-      var column = 0;
-      while (column < columns) {
-        if (wholes != null && column % blockTiles == 0) {
-          final whole =
-              wholes[row ~/ blockTiles * blockColumns + column ~/ blockTiles];
-          if (whole == _Whole.allDeep && interiorTexel > 0 && oneSet) {
-            if (row % blockTiles == 0) {
-              runs.add(
-                TileRun(
-                  row,
-                  column,
-                  min(blockTiles, columns - column),
-                  tileSets[row * columns + column],
-                  interiorTexel,
-                  TileMembers.whole,
-                  min(blockTiles, rows - row),
-                ),
-              );
-            }
-            column += blockTiles;
-            continue;
-          }
-          if (whole == _Whole.allOutside ||
-              (whole == _Whole.allDeep && interiorTexel == 0)) {
-            column += blockTiles;
-            continue;
-          }
-        }
-        final tile = row * columns + column;
-        if (interiorTexel > 0 && kinds[tile] == TileKind.deep.index) {
-          final set = tileSets[tile];
-          var end = column + 1;
-          while (end < columns &&
-              end - column < maxRunTiles &&
-              (wholes == null || end % blockTiles != 0) &&
-              kinds[tile + end - column] == TileKind.deep.index &&
-              tileSets[tile + end - column] == set) {
-            end++;
-          }
-          runs.add(TileRun(row, column, end - column, set, interiorTexel));
-          column = end;
+    final deeps = <DeepTiles>[];
+    final _TileGrid(:columns, :rows, :blockColumns) = tiles;
+    final wholes = tiles.wholes;
+    // Where the blocks bounded tile by tile lie in a row of blocks: the
+    // first block of each stretch of them and the one past its last.
+    final stretches = Int32List(blockColumns + 1);
+    for (var top = 0; top < rows; top += blockTiles) {
+      final first = top ~/ blockTiles * blockColumns;
+      final tall = min(blockTiles, rows - top);
+      var stretched = 0;
+      var at = 0;
+      while (at < blockColumns) {
+        final whole = wholes[first + at];
+        if (whole == _Whole.outside) {
+          at++;
           continue;
         }
-        if (kinds[tile] != TileKind.ring.index) {
-          column++;
+        final column = at * blockTiles;
+        if (whole == _Whole.ring) {
+          runs.add(
+            TileRun(
+              top,
+              column,
+              min(blockTiles, columns - column),
+              0,
+              reach.coarseTexel,
+              TileMembers(tiles.blockLists[first + at]),
+              tall,
+            ),
+          );
+          at++;
           continue;
         }
-        final set = tileSets[tile];
-        final members = TileMembers(lists[tile]);
-        final tileDensity = coarseTexel == 1 ? _fineTexels : density[tile];
-        if (tileDensity == _inBlock) {
-          // A block's tiles are one run, met at its first tile.
-          if (row % blockTiles == 0 && column % blockTiles == 0) {
-            runs.add(
-              TileRun(
-                row,
-                column,
-                min(blockTiles, columns - column),
-                set,
-                coarseTexel,
-                members,
-                min(blockTiles, rows - row),
-              ),
-            );
-          }
-          column += blockTiles - column % blockTiles;
+        if (whole == _Whole.deep && reach.interiorTexel > 0 && oneSet) {
+          runs.add(
+            TileRun(
+              top,
+              column,
+              min(blockTiles, columns - column),
+              0,
+              reach.interiorTexel,
+              TileMembers.whole,
+              tall,
+            ),
+          );
+          at++;
           continue;
         }
-        var end = column + 1;
-        while (end < columns &&
-            end - column < maxRunTiles &&
-            kinds[tile + end - column] == TileKind.ring.index &&
-            tileSets[tile + end - column] == set &&
-            lists[tile + end - column] == members.word &&
-            (coarseTexel == 1 || density[tile + end - column] == tileDensity)) {
+        var end = at + 1;
+        while (end < blockColumns && wholes[first + end] == whole) {
           end++;
         }
-        final texel = tileDensity != _coarseTexels ? 1 : coarseTexel;
-        runs.add(TileRun(row, column, end - column, set, texel, members));
-        column = end;
+        if (whole == _Whole.deep) {
+          deeps.add((
+            column: column,
+            row: top,
+            columns: min(columns - column, (end - at) * blockTiles),
+            rows: tall,
+            look: 0,
+          ));
+        } else {
+          stretches[stretched++] = at;
+          stretches[stretched++] = end;
+          _rowRuns(
+            tiles,
+            reach,
+            top,
+            column,
+            end * blockTiles,
+            runs,
+            deeps,
+            deepsEndAtBlocks: deepsEndAtBlocks,
+          );
+        }
+        at = end;
+      }
+      for (var row = top + 1; row < top + tall; row++) {
+        for (var i = 0; i < stretched; i += 2) {
+          _rowRuns(
+            tiles,
+            reach,
+            row,
+            stretches[i] * blockTiles,
+            stretches[i + 1] * blockTiles,
+            runs,
+            deeps,
+            deepsEndAtBlocks: deepsEndAtBlocks,
+          );
+        }
       }
     }
-    return List.unmodifiable(runs);
+    return (
+      List.unmodifiable(runs),
+      reach.interiorTexel > 0 ? const [] : List.unmodifiable(deeps),
+    );
   }
 
-  bool get _fits => layout.height <= AtlasLayout.maxSize;
+  // The runs and deep rectangles of the tiles of [row] from column [from]
+  // to [to], each of which holds its own kind.
+  @pragma('vm:unsafe:no-bounds-checks')
+  static void _rowRuns(
+    _TileGrid tiles,
+    GlassReach reach,
+    int row,
+    int from,
+    int to,
+    List<TileRun> runs,
+    List<DeepTiles> deeps, {
+    required bool deepsEndAtBlocks,
+  }) {
+    final GlassReach(:coarseTexel, :interiorTexel) = reach;
+    final kinds = tiles.kinds;
+    final density = tiles.density;
+    final lists = tiles.lists;
+    final sets = tiles.sets;
+    final looks = tiles.looks;
+    const deep = _TileGrid.deep;
+    const ring = _TileGrid.ring;
+    final last = min(to, tiles.columns);
+    // Tile [end] of the buffer is column [end] - [start] of the row.
+    final start = row * tiles.columns;
+    final stop = start + last;
+    var tile = start + from;
+    while (tile < stop) {
+      final kind = kinds[tile];
+      final set = sets[tile];
+      var end = tile + 1;
+      if (kind == ring) {
+        final list = lists[tile];
+        final coarse = coarseTexel > 1 && density[tile] == _coarseTexels;
+        while (end < stop &&
+            end - tile < maxRunTiles &&
+            kinds[end] == ring &&
+            sets[end] == set &&
+            lists[end] == list &&
+            (coarseTexel > 1 && density[end] == _coarseTexels) == coarse) {
+          end++;
+        }
+        runs.add(
+          TileRun(
+            row,
+            tile - start,
+            end - tile,
+            set,
+            coarse ? coarseTexel : 1,
+            TileMembers(list),
+          ),
+        );
+      } else if (kind == deep) {
+        final look = looks[tile];
+        final edge = deepsEndAtBlocks
+            ? min(stop, start + ((tile - start) ~/ blockTiles + 1) * blockTiles)
+            : stop;
+        if (interiorTexel > 0) {
+          while (end < edge &&
+              end - tile < maxRunTiles &&
+              kinds[end] == deep &&
+              sets[end] == set) {
+            end++;
+          }
+          runs.add(TileRun(row, tile - start, end - tile, set, interiorTexel));
+        } else {
+          while (end < edge && kinds[end] == deep && looks[end] == look) {
+            end++;
+          }
+          deeps.add((
+            column: tile - start,
+            row: row,
+            columns: end - tile,
+            rows: 1,
+            look: look,
+          ));
+        }
+      }
+      tile = end;
+    }
+  }
+
+  /// Whether one atlas holds it: what an inward reach of 1 leaves too large
+  /// does not fit.
+  bool get fits => layout.height <= AtlasLayout.maxSize;
 
   /// How far each shape may move from where it was tiled with the tiling
   /// still holding ([held]).
@@ -422,6 +472,8 @@ final class Tiling {
 
   // The tiling this one holds for other shapes, if it is held.
   final Tiling? _tiled;
+
+  late final _Strips _strips = _Strips(runs);
 
   /// Where the atlas holds this tiling's table and strips: about as wide as
   /// it is tall.
@@ -479,6 +531,11 @@ final class Tiling {
   /// Tile edge in buffer pixels.
   static const int size = atlasTileSize;
 
+  /// The longest side a buffer of one atlas has, in pixels: its table holds a
+  /// texel a tile.
+  static const int longestSide =
+      (AtlasLayout.maxSize - AtlasLayout._tableRow - 1) * size;
+
   /// The longest run: short strips fill an atlas row with little left over.
   static const int maxRunTiles = 8;
 
@@ -496,76 +553,9 @@ final class Tiling {
   /// blocks, each one run ([TileRun.tall]).
   static const int blockTiles = 4;
 
-  // What a tile's density says: its texels coarse, one a pixel, or the
-  // tile part of a block.
+  // What a tile's density says: its texels coarse, or one a pixel.
   static const int _coarseTexels = 0;
   static const int _fineTexels = 1;
-  static const int _inBlock = 2;
-
-  // The deep tiles as rectangles ([deeps]): a deep block, with the deep
-  // blocks beside it, is one; elsewhere a row's deep tiles of one look.
-  static List<DeepTiles> _deeps(
-    int columns,
-    int rows,
-    Uint8List kinds,
-    Uint8List? deepLooks,
-    List<_Whole>? wholes,
-  ) {
-    final deeps = <DeepTiles>[];
-    final blockColumns = (columns + blockTiles - 1) ~/ blockTiles;
-    for (var row = 0; row < rows; row++) {
-      var column = 0;
-      while (column < columns) {
-        if (wholes != null && column % blockTiles == 0) {
-          final block = row ~/ blockTiles * blockColumns + column ~/ blockTiles;
-          final whole = wholes[block];
-          if (whole == _Whole.allDeep) {
-            var end = block + 1;
-            while (end % blockColumns != 0 && wholes[end] == _Whole.allDeep) {
-              end++;
-            }
-            if (row % blockTiles == 0) {
-              deeps.add((
-                column: column,
-                row: row,
-                columns: min(columns - column, (end - block) * blockTiles),
-                rows: min(rows - row, blockTiles),
-                look: 0,
-              ));
-            }
-            column += (end - block) * blockTiles;
-            continue;
-          }
-          if (whole != _Whole.byTile) {
-            column += blockTiles;
-            continue;
-          }
-        }
-        final tile = row * columns + column;
-        if (kinds[tile] != TileKind.deep.index) {
-          column++;
-          continue;
-        }
-        final look = deepLooks?[tile] ?? 0;
-        var end = column + 1;
-        while (end < columns &&
-            (wholes == null || end % blockTiles != 0) &&
-            kinds[tile + end - column] == TileKind.deep.index &&
-            (deepLooks?[tile + end - column] ?? 0) == look) {
-          end++;
-        }
-        deeps.add((
-          column: column,
-          row: row,
-          columns: end - column,
-          rows: 1,
-          look: look,
-        ));
-        column = end;
-      }
-    }
-    return List.unmodifiable(deeps);
-  }
 
   /// The most shapes a run lists ([TileRun.members]): what one vertex
   /// carries to the geometry pass.
@@ -577,39 +567,84 @@ final class Tiling {
   /// Tiles along y.
   final int rows;
 
-  /// [TileKind.index] of every tile, row-major.
-  final Uint8List kinds;
-
   /// The ring tiles, row by row.
   final List<TileRun> runs;
 
   /// The deep tiles as rectangles of one look.
   final List<DeepTiles> deeps;
 
-  /// The shapes each run evaluates, in chain order. A buffer of at most
-  /// [geometryMaxShapesPerDraw] shapes has one set: all of them.
+  /// The shapes each run evaluates, in chain order: whole blend groups, or
+  /// of groups of too many shapes the ones that change the scene there. A
+  /// buffer of at most [geometryMaxShapesPerDraw] shapes has one set: all of
+  /// them.
   final List<List<int>> shapeSets;
 
   /// Shapes left out of a set that had more than
-  /// [geometryMaxShapesPerDraw] within reach of one tile.
+  /// [geometryMaxShapesPerDraw] changing one tile, which takes the nearest.
   final int droppedShapes;
+
+  /// Whether the texels of [run] evaluate a path.
+  bool reachesPath(TileRun run) {
+    final set = shapeSets[run.shapes];
+    final members = run.members;
+    if (members.isWhole) return set.any((i) => shapes.fields[i] != null);
+    for (var slot = 0; slot < maxListed; slot++) {
+      final place = members.placeAt(slot);
+      if (place < 0) return false;
+      if (shapes.fields[set[place]] != null) return true;
+    }
+    return false;
+  }
 
   /// The looks the atlas carries beside the geometry, where the shapes' looks
   /// differ.
   final ShapeLooks? looks;
 
-  /// The look of every deep tile, row-major, with [looks].
-  final Uint8List? deepLooks;
+  /// The kind of every tile, row by row, as the [runs] and [deeps] cover
+  /// them.
+  @visibleForTesting
+  late final List<TileKind> kinds = _spread(
+    TileKind.outside,
+    ofRun: (run) =>
+        run.texel == reach.interiorTexel ? TileKind.deep : TileKind.ring,
+    ofDeep: (_) => TileKind.deep,
+  );
 
   /// The kind of the tile at [column], [row].
   @visibleForTesting
-  TileKind kindAt(int column, int row) =>
-      TileKind.values[kinds[row * columns + column]];
+  TileKind kindAt(int column, int row) => kinds[row * columns + column];
 
   /// The look of the deep tile at [column], [row].
   @visibleForTesting
-  int deepLookAt(int column, int row) =>
-      deepLooks?[row * columns + column] ?? 0;
+  int deepLookAt(int column, int row) => _looks[row * columns + column];
+
+  late final List<int> _looks = _spread(
+    0,
+    ofRun: (_) => 0,
+    ofDeep: (deep) => deep.look,
+  );
+
+  List<T> _spread<T>(
+    T rest, {
+    required T Function(TileRun) ofRun,
+    required T Function(DeepTiles) ofDeep,
+  }) {
+    final tiles = List.filled(columns * rows, rest);
+    void fill(int column, int row, int across, int down, T value) {
+      for (var y = row; y < row + down; y++) {
+        final from = y * columns + column;
+        tiles.fillRange(from, from + across, value);
+      }
+    }
+
+    for (final run in runs) {
+      fill(run.column, run.row, run.length, run.tall, ofRun(run));
+    }
+    for (final deep in deeps) {
+      fill(deep.column, deep.row, deep.columns, deep.rows, ofDeep(deep));
+    }
+    return tiles;
+  }
 
   // A deep tile reads one look only where one look's shapes alone weigh in:
   // a shape's weight in a smooth union is gone once its distance exceeds the
@@ -619,53 +654,82 @@ final class Tiling {
   // as it draws around its edge. Other deep tiles turn ring and are
   // evaluated; so does a deep tile of a field no shape reaches. Returns each
   // deep tile's look.
-  static Uint8List _lookKinds(
+  @pragma('vm:unsafe:no-bounds-checks')
+  static void _lookKinds(
     List<_ShapeBounds> bounds,
+    List<_ShapeBounds> blocks,
     _ShapeGroups groups,
     ShapeLooks looks,
     GlassReach reach,
-    int columns,
-    int rows,
-    Uint8List kinds,
-    Uint8List density,
+    _TileGrid tiles,
   ) {
-    const none = -1;
-    const mixed = -2;
-    final owners = Int8List(columns * rows)..fillRange(0, columns * rows, none);
+    const mixed = 0xff;
+    final _TileGrid(:columns, :rows, :blockColumns, :blockRows) = tiles;
+    final wholes = tiles.wholes;
+    final kinds = tiles.kinds;
+    // One past the look that alone reaches a tile, 0 where none does.
+    final owners = tiles.looks;
+    for (var row = 0; row < blockRows; row++) {
+      for (var column = 0; column < blockColumns; column++) {
+        if (wholes[row * blockColumns + column] == _Whole.deep) {
+          tiles.cut(column, row, _TileGrid.deep);
+        }
+      }
+    }
     for (var i = 0; i < bounds.length; i++) {
-      final shape = bounds[i];
       final weighs = max(groups.lookReach(i), reach.outward);
-      final look = looks.lookOf[i];
-      final (c0, r0, c1, r1) = shape.tileSpan(weighs, columns, rows);
+      final look = looks.lookOf[i] + 1;
+      final (c0, r0, c1, r1) = blocks[i].tileSpan(
+        weighs,
+        blockColumns,
+        blockRows,
+      );
       for (var row = r0; row <= r1; row++) {
         for (var column = c0; column <= c1; column++) {
-          final tile = row * columns + column;
-          final owner = owners[tile];
-          if (kinds[tile] != TileKind.deep.index ||
-              owner == mixed ||
-              owner == look) {
+          if (wholes[row * blockColumns + column] != _Whole.byTile ||
+              blocks[i].lowerOverTile(column, row) >= weighs) {
             continue;
           }
-          if (shape.lowerOverTile(column, row) < weighs) {
-            owners[tile] = owner == none ? look : mixed;
+          final everywhere = blocks[i].upperOverTile(column, row) < weighs;
+          final right = min(columns, (column + 1) * blockTiles);
+          final bottom = min(rows, (row + 1) * blockTiles);
+          for (var y = row * blockTiles; y < bottom; y++) {
+            for (var x = column * blockTiles; x < right; x++) {
+              final tile = y * columns + x;
+              final owner = owners[tile];
+              if (kinds[tile] != _TileGrid.deep ||
+                  owner == mixed ||
+                  owner == look) {
+                continue;
+              }
+              if (everywhere || bounds[i].lowerOverTile(x, y) < weighs) {
+                owners[tile] = owner == 0 ? look : mixed;
+              }
+            }
           }
         }
       }
     }
     // Such a tile keeps one texel a pixel: looks of different groups meet at
     // a hard seam.
-    final deepLooks = Uint8List(columns * rows);
-    for (var tile = 0; tile < kinds.length; tile++) {
-      if (kinds[tile] != TileKind.deep.index) continue;
-      final owner = owners[tile];
-      if (owner < 0) {
-        kinds[tile] = TileKind.ring.index;
-        density[tile] = _fineTexels;
-      } else {
-        deepLooks[tile] = owner;
+    for (var row = 0; row < rows; row++) {
+      for (var column = 0; column < columns; column++) {
+        if (wholes[row ~/ blockTiles * blockColumns + column ~/ blockTiles] !=
+            _Whole.byTile) {
+          column += blockTiles - 1;
+          continue;
+        }
+        final tile = row * columns + column;
+        if (kinds[tile] != _TileGrid.deep) continue;
+        final owner = owners[tile];
+        if (owner == 0 || owner == mixed) {
+          kinds[tile] = _TileGrid.ring;
+          tiles.density[tile] = _fineTexels;
+        } else {
+          owners[tile] = owner - 1;
+        }
       }
     }
-    return deepLooks;
   }
 
   // Each tile's kind, and whether it keeps one texel a pixel.
@@ -681,14 +745,14 @@ final class Tiling {
   // a sixth of a pixel on a corner six nodes in radius, half a pixel in
   // the tightest neck a grid holds.
   @pragma('vm:unsafe:no-bounds-checks')
-  static (Uint8List, Uint8List) _fieldKinds(
+  static void _fieldKinds(
     BufferField field,
-    int columns,
-    int rows,
+    _TileGrid tiles,
     GlassReach reach,
   ) {
-    final kinds = Uint8List(columns * rows);
-    final density = Uint8List(columns * rows);
+    final _TileGrid(:columns, :rows) = tiles;
+    final kinds = tiles.kinds;
+    final density = tiles.density;
     final (xx, xy, yx, yy, dx, dy) = field.bufferToGrid;
     final LiquidGlassField(:samples, columns: cols, rows: nodeRows, :step) =
         field.field;
@@ -699,82 +763,127 @@ final class Tiling {
     final outward = reach.outward / distanceScale;
     final inward = -reach.inward / distanceScale;
     const agreement = _fieldAgreement * _fieldAgreement;
-    // A tile's nodes are those over it and over its strip's apron.
-    final apron = reach.coarseTexel / 2;
-    final spanX = (xx.abs() + xy.abs()) * (size / 2 + apron);
-    final spanY = (yx.abs() + yy.abs()) * (size / 2 + apron);
     final lastColumn = cols - 1;
     final lastRow = nodeRows - 1;
-    final outside = TileKind.outside.index;
-    final deep = TileKind.deep.index;
-    final ring = TileKind.ring.index;
-    var tile = 0;
-    for (var row = 0; row < rows; row++) {
-      final y = (row + 0.5) * size;
-      for (var column = 0; column < columns; column++, tile++) {
-        final x = (column + 0.5) * size;
-        final gx = xx * x + xy * y + dx;
-        final gy = yx * x + yy * y + dy;
-        // Bilinear values stay within their nodes, and the field pass
-        // clamps to the grid, so the nodes over the tile bound it.
-        var i0 = (gx - spanX).floor();
-        var i1 = (gx + spanX).ceil();
-        var j0 = (gy - spanY).floor();
-        var j1 = (gy + spanY).ceil();
-        if (i0 < 0) i0 = 0;
-        if (i0 > lastColumn) i0 = lastColumn;
-        if (i1 < 0) i1 = 0;
-        if (i1 > lastColumn) i1 = lastColumn;
-        if (j0 < 0) j0 = 0;
-        if (j0 > lastRow) j0 = lastRow;
-        if (j1 < 0) j1 = 0;
-        if (j1 > lastRow) j1 = lastRow;
-        var lowest = double.infinity;
-        var highest = double.negativeInfinity;
-        for (var j = j0; j <= j1; j++) {
-          final from = (j * cols + i0) * 4;
-          final to = (j * cols + i1) * 4;
-          for (var at = from; at <= to; at += 4) {
-            final d = samples[at];
-            if (d < lowest) lowest = d;
-            if (d > highest) highest = d;
+    const ring = _TileGrid.ring;
+    // Bilinear values stay within their nodes, and the field pass clamps to
+    // the grid, so the nodes over a tile, and over its strip's apron, bound it.
+    // Most of a body is deep: a block of tiles is asked before its tiles are.
+    final apron = reach.coarseTexel / 2;
+    final perX = xx.abs() + xy.abs();
+    final perY = yx.abs() + yy.abs();
+    final spanX = perX * (size / 2 + apron);
+    final spanY = perY * (size / 2 + apron);
+    const blockSize = size * blockTiles;
+    final blockSpanX = perX * (blockSize / 2 + apron);
+    final blockSpanY = perY * (blockSize / 2 + apron);
+    for (var top = 0; top < rows; top += blockTiles) {
+      final bottom = min(rows, top + blockTiles);
+      final blockY = top * size + blockSize / 2;
+      for (var left = 0; left < columns; left += blockTiles) {
+        final right = min(columns, left + blockTiles);
+        final blockX = left * size + blockSize / 2;
+        final blockGx = xx * blockX + xy * blockY + dx;
+        final blockGy = yx * blockX + yy * blockY + dy;
+        final whole = _fieldKindOver(
+          samples,
+          cols,
+          _nodeAt((blockGx - blockSpanX).floor(), lastColumn),
+          _nodeAt((blockGy - blockSpanY).floor(), lastRow),
+          _nodeAt((blockGx + blockSpanX).ceil(), lastColumn),
+          _nodeAt((blockGy + blockSpanY).ceil(), lastRow),
+          outward: outward,
+          inward: inward,
+        );
+        for (var y = top; y < bottom; y++) {
+          final first = y * columns;
+          if (whole != ring) {
+            kinds.fillRange(first + left, first + right, whole);
+            continue;
           }
-        }
-        if (lowest >= outward) {
-          kinds[tile] = outside;
-          continue;
-        }
-        if (highest <= inward) {
-          kinds[tile] = deep;
-          continue;
-        }
-        kinds[tile] = ring;
-        if (!coarse) {
-          density[tile] = _fineTexels;
-          continue;
-        }
-        // Only a ring tile has texels to keep fine or coarse, and most of a
-        // body's tiles are deep or outside: their gradients are not read.
-        var sumX = 0.0;
-        var sumY = 0.0;
-        var lengths = 0.0;
-        for (var j = j0; j <= j1; j++) {
-          final from = (j * cols + i0) * 4;
-          final to = (j * cols + i1) * 4;
-          for (var at = from; at <= to; at += 4) {
-            final nx = samples[at + 1];
-            final ny = samples[at + 2];
-            sumX += nx;
-            sumY += ny;
-            lengths += sqrt(nx * nx + ny * ny);
+          final tileY = (y + 0.5) * size;
+          for (var x = left; x < right; x++) {
+            final tile = first + x;
+            final tileX = (x + 0.5) * size;
+            final gx = xx * tileX + xy * tileY + dx;
+            final gy = yx * tileX + yy * tileY + dy;
+            final i0 = _nodeAt((gx - spanX).floor(), lastColumn);
+            final j0 = _nodeAt((gy - spanY).floor(), lastRow);
+            final i1 = _nodeAt((gx + spanX).ceil(), lastColumn);
+            final j1 = _nodeAt((gy + spanY).ceil(), lastRow);
+            final kind = _fieldKindOver(
+              samples,
+              cols,
+              i0,
+              j0,
+              i1,
+              j1,
+              outward: outward,
+              inward: inward,
+            );
+            kinds[tile] = kind;
+            if (kind != ring) continue;
+            if (!coarse) {
+              density[tile] = _fineTexels;
+              continue;
+            }
+            // Only a ring tile has texels to keep fine or coarse.
+            var sumX = 0.0;
+            var sumY = 0.0;
+            var lengths = 0.0;
+            for (var j = j0; j <= j1; j++) {
+              final from = (j * cols + i0) * 4;
+              final to = (j * cols + i1) * 4;
+              for (var at = from; at <= to; at += 4) {
+                final nx = samples[at + 1];
+                final ny = samples[at + 2];
+                sumX += nx;
+                sumY += ny;
+                lengths += sqrt(nx * nx + ny * ny);
+              }
+            }
+            density[tile] =
+                sumX * sumX + sumY * sumY < agreement * lengths * lengths
+                ? _fineTexels
+                : _coarseTexels;
           }
-        }
-        if (sumX * sumX + sumY * sumY < agreement * lengths * lengths) {
-          density[tile] = _fineTexels;
         }
       }
     }
-    return (kinds, density);
+  }
+
+  @pragma('vm:prefer-inline')
+  static int _nodeAt(int at, int last) => at < 0
+      ? 0
+      : at > last
+      ? last
+      : at;
+
+  // What lies under the nodes from ([i0], [j0]) to ([i1], [j1]): all of it at
+  // [outward] or past it, all of it at [inward] or deeper, or the edge.
+  @pragma('vm:unsafe:no-bounds-checks')
+  static int _fieldKindOver(
+    Float32List samples,
+    int columns,
+    int i0,
+    int j0,
+    int i1,
+    int j1, {
+    required double outward,
+    required double inward,
+  }) {
+    var isOutside = true;
+    var isDeep = true;
+    for (var j = j0; j <= j1; j++) {
+      final to = (j * columns + i1) * 4;
+      for (var at = (j * columns + i0) * 4; at <= to; at += 4) {
+        final distance = samples[at];
+        if (distance < outward) isOutside = false;
+        if (distance > inward) isDeep = false;
+      }
+      if (!isOutside && !isDeep) return _TileGrid.ring;
+    }
+    return isOutside ? _TileGrid.outside : _TileGrid.deep;
   }
 
   // How much of their summed length the gradients of a tile's nodes keep
@@ -782,35 +891,42 @@ final class Tiling {
   // 0.8 is a corner turning through about 130 degrees over the tile.
   static const double _fieldAgreement = 0.8;
 
-  static (List<List<int>>, Int32List, int) _shapeSets(
+  // Which shapes each evaluated tile takes, as the place of their set among
+  // the sets returned, and how many shapes the fullest tile leaves out.
+  static (List<List<int>>, int) _shapeSets(
+    _Classifier classifier,
     List<_ShapeBounds> bounds,
     _ShapeGroups groups,
-    int columns,
-    int rows,
     GlassReach reach,
-    Uint8List kinds, {
+    _TileGrid tiles, {
     required bool looks,
   }) {
     final count = bounds.length;
-    final tileSets = Int32List(columns * rows);
-    bool evaluated(int tile) =>
-        kinds[tile] == TileKind.ring.index ||
-        (reach.interiorTexel > 0 && kinds[tile] == TileKind.deep.index);
     if (count <= geometryMaxShapesPerDraw) {
-      return (
-        [List<int>.generate(count, (i) => i, growable: false)],
-        tileSets,
-        0,
-      );
+      return ([List<int>.generate(count, (i) => i, growable: false)], 0);
+    }
+    final _TileGrid(:columns, :rows, :blockColumns, :blockRows) = tiles;
+    final kinds = tiles.kinds;
+    final wholes = tiles.wholes;
+    final interior = reach.interiorTexel > 0;
+    if (interior) {
+      for (var row = 0; row < blockRows; row++) {
+        for (var column = 0; column < blockColumns; column++) {
+          if (wholes[row * blockColumns + column] == _Whole.deep) {
+            tiles.cut(column, row, _TileGrid.deep);
+          }
+        }
+      }
     }
     // A group reaches a pixel only where its smoothed union can come within
     // the outward reach, or its look can weigh in, so a ring tile evaluates
     // every group that can; whole groups keep the chain's order exact.
-    final reached = List<Set<int>>.generate(
-      columns * rows,
-      (_) => <int>{},
-      growable: false,
-    );
+    //
+    // A tile's groups are a path through a tree of them: the shapes come in
+    // chain order, so each tile meets its groups in order.
+    final reached = tiles.sets;
+    final paths = <(int, int)>[(0, -1)];
+    final onward = <(int, int), int>{};
     for (var i = 0; i < count; i++) {
       final shape = bounds[i];
       final group = groups.groupOf[i];
@@ -820,12 +936,24 @@ final class Tiling {
       );
       final (c0, r0, c1, r1) = shape.tileSpan(reachOut, columns, rows);
       for (var row = r0; row <= r1; row++) {
+        final blocks = row ~/ blockTiles * blockColumns;
         for (var column = c0; column <= c1; column++) {
+          if (wholes[blocks + column ~/ blockTiles] != _Whole.byTile) continue;
           final tile = row * columns + column;
-          if (!evaluated(tile)) continue;
-          if (shape.lowerOverTile(column, row) < reachOut) {
-            reached[tile].add(group);
+          final kind = kinds[tile];
+          if (kind == _TileGrid.outside ||
+              (kind == _TileGrid.deep && !interior)) {
+            continue;
           }
+          final path = reached[tile];
+          if (paths[path].$2 == group ||
+              shape.lowerOverTile(column, row) >= reachOut) {
+            continue;
+          }
+          reached[tile] = onward.putIfAbsent((path, group), () {
+            paths.add((path, group));
+            return paths.length - 1;
+          });
         }
       }
     }
@@ -834,27 +962,119 @@ final class Tiling {
       equals: listEquals,
       hashCode: Object.hashAll,
     );
+    const unknown = -1;
+    const crowded = -2;
+    final setOf = Int32List(paths.length)..fillRange(0, paths.length, unknown);
+    // Where the groups of a tile hold more shapes than a draw evaluates, it
+    // takes the shapes that change its block, or where those are too many
+    // too, the ones that change the tile itself. Such blocks share a set
+    // while a draw evaluates the shapes of all: one that changes nothing
+    // over a block leaves its scene as it was. Only the sets made last are
+    // tried, which hold the tiles nearby: a crowd of 60 shapes makes hundreds,
+    // and trying all of them for every tile took half of its tiling.
+    final setOfBlock = HashMap<int, int>();
+    const tried = 8;
+    final shared = <int>[];
     var dropped = 0;
-    for (var tile = 0; tile < tileSets.length; tile++) {
-      if (!evaluated(tile)) continue;
-      final members = [
-        for (final group in reached[tile].toList()..sort())
-          ...groups.members[group],
-      ];
+    int sharedSet(List<int> members) => index.putIfAbsent(members, () {
+      var fullest = -1;
+      var held = 0;
+      for (final set in shared.reversed.take(tried)) {
+        final both = _countOfBoth(sets[set], members);
+        if (both <= held) continue;
+        if (sets[set].length + members.length - both >
+            geometryMaxShapesPerDraw) {
+          continue;
+        }
+        fullest = set;
+        held = both;
+      }
+      if (fullest < 0) {
+        shared.add(sets.length);
+        sets.add(members);
+        return sets.length - 1;
+      }
+      sets[fullest] = {...sets[fullest], ...members}.toList()..sort();
+      return fullest;
+    });
+
+    int crowdedSet(int column, int row) {
+      final blockColumn = column ~/ blockTiles;
+      final blockRow = row ~/ blockTiles;
+      final ofBlock = setOfBlock.putIfAbsent(
+        blockRow * blockColumns + blockColumn,
+        () {
+          final members = classifier.changingBlock(blockColumn, blockRow);
+          return members.length > geometryMaxShapesPerDraw
+              ? crowded
+              : sharedSet(members);
+        },
+      );
+      if (ofBlock != crowded) return ofBlock;
+      final members = classifier.changingTile(column, row);
       if (members.length > geometryMaxShapesPerDraw) {
         dropped = max(dropped, members.length - geometryMaxShapesPerDraw);
-        members.length = geometryMaxShapesPerDraw;
+        members
+          ..sort(
+            (a, b) => bounds[a]
+                .lowerOverTile(column, row)
+                .compareTo(bounds[b].lowerOverTile(column, row)),
+          )
+          ..length = geometryMaxShapesPerDraw
+          ..sort();
       }
-      tileSets[tile] = index.putIfAbsent(members, () {
-        sets.add(List.unmodifiable(members));
-        return sets.length - 1;
-      });
+      return sharedSet(members);
     }
-    return (sets, tileSets, dropped);
+
+    for (var row = 0; row < rows; row++) {
+      final blocks = row ~/ blockTiles * blockColumns;
+      for (var column = 0; column < columns; column++) {
+        if (wholes[blocks + column ~/ blockTiles] != _Whole.byTile) {
+          column += blockTiles - 1;
+          continue;
+        }
+        final tile = row * columns + column;
+        final kind = kinds[tile];
+        if (kind == _TileGrid.outside ||
+            (kind == _TileGrid.deep && !interior)) {
+          reached[tile] = 0;
+          continue;
+        }
+        final path = reached[tile];
+        if (setOf[path] == unknown) {
+          final along = <int>[];
+          for (var at = path; at != 0; at = paths[at].$1) {
+            along.add(paths[at].$2);
+          }
+          final members = [
+            for (final group in along.reversed) ...groups.members[group],
+          ];
+          setOf[path] = members.length > geometryMaxShapesPerDraw
+              ? crowded
+              : index.putIfAbsent(members, () {
+                  sets.add(members);
+                  return sets.length - 1;
+                });
+        }
+        final set = setOf[path];
+        reached[tile] = set == crowded ? crowdedSet(column, row) : set;
+      }
+    }
+    return (sets, dropped);
+  }
+
+  // How many shapes [a] and [b] share, each in chain order.
+  static int _countOfBoth(List<int> a, List<int> b) {
+    var both = 0;
+    for (var i = 0, j = 0; i < a.length && j < b.length;) {
+      final order = a[i] - b[j];
+      if (order == 0) both++;
+      if (order <= 0) i++;
+      if (order >= 0) j++;
+    }
+    return both;
   }
 }
 
 /// A rectangle of deep tiles of one look ([Tiling.deeps]), in tiles.
 typedef DeepTiles = ({int column, int row, int columns, int rows, int look});
-
-enum _Whole { byTile, allOutside, coarseRing, allDeep }

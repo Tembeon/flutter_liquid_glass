@@ -36,3 +36,33 @@ flutter:
   assets:
     - assets/backdrops/
     - assets/video/
+  # The brands' fonts, each under the SIL Open Font License beside it.
+  fonts:
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans-Regular.ttf
+        - asset: assets/fonts/InstrumentSans-Bold.ttf
+          weight: 700
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Regular.ttf
+        - asset: assets/fonts/BricolageGrotesque-Bold.ttf
+          weight: 700
+    - family: Red Hat Mono
+      fonts:
+        - asset: assets/fonts/RedHatMono-Regular.ttf
+        - asset: assets/fonts/RedHatMono-Bold.ttf
+          weight: 700
+    - family: Crimson Pro
+      fonts:
+        - asset: assets/fonts/CrimsonPro-Regular.ttf
+        - asset: assets/fonts/CrimsonPro-Italic.ttf
+          style: italic
+    - family: Gloock
+      fonts:
+        - asset: assets/fonts/Gloock-Regular.ttf
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Regular.ttf
+        - asset: assets/fonts/Outfit-Bold.ttf
+          weight: 700

@@ -1,7 +1,9 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -742,6 +744,27 @@ void main() {
       expect(seen.length, builds);
     });
 
+    testWidgets('a glass scope shows the theme it was given where one long '
+        'frame takes the whole of its spring', (tester) async {
+      GlassThemeData? seen;
+      final reader = Builder(
+        builder: (context) {
+          seen = GlassTheme.of(context);
+          return const SizedBox();
+        },
+      );
+      const to = GlassThemeData(primaryColor: Color(0xFFFFFFFF));
+      Widget themed(GlassThemeData data) =>
+          GlassScope(theme: data, child: reader);
+      await tester.pumpWidget(
+        themed(const GlassThemeData(primaryColor: Color(0xFF000000))),
+      );
+      await tester.pumpWidget(themed(to));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(seen, to);
+    });
+
     testWidgets('during a spring that changes one style, the readers of what '
         'stays do not rebuild, and a retarget settles', (tester) async {
       var buttons = 0;
@@ -871,6 +894,127 @@ void main() {
         const EdgeInsets.all(8),
       );
     });
+
+    test('text styles lerp their colors as dynamic colors, and an attribute '
+        'only one end sets jumps at the middle', () {
+      const a = GlassToastStyle(
+        titleTextStyle: TextStyle(
+          color: GlassColors.systemRed,
+          fontSize: 10,
+          letterSpacing: 2,
+        ),
+      );
+      const b = GlassToastStyle(
+        titleTextStyle: TextStyle(color: GlassColors.systemGreen, fontSize: 20),
+      );
+      const plain = GlassToastStyle(titleTextStyle: TextStyle(fontSize: 20));
+      const dark = GlassTraits(brightness: Brightness.dark);
+      final middle = a.lerp(b, 0.5).titleTextStyle!;
+      expect(
+        GlassDynamicColor.resolveWith(middle.color!, dark).toARGB32(),
+        Color.lerp(
+          GlassColors.systemRed.darkColor,
+          GlassColors.systemGreen.darkColor,
+          0.5,
+        )!.toARGB32(),
+      );
+      expect(middle.fontSize, 15);
+      expect(a.lerp(b, 0.4).titleTextStyle!.letterSpacing, 2);
+      expect(a.lerp(b, 0.6).titleTextStyle!.letterSpacing, isNull);
+      expect(a.lerp(plain, 0.4).titleTextStyle!.color, GlassColors.systemRed);
+      expect(a.lerp(plain, 0.6).titleTextStyle!.color, isNull);
+      expect(plain.lerp(a, 0.4).titleTextStyle!.color, isNull);
+    });
+
+    test('a text style leaves none of its attributes behind on its way to '
+        'another, and arrives as that one', () {
+      final ink = Paint()..color = const Color(0xFF123456);
+      const a = TextStyle(
+        color: Color(0xFF000000),
+        backgroundColor: Color(0xFF102030),
+        fontSize: 10,
+        fontWeight: FontWeight.w400,
+        fontStyle: FontStyle.italic,
+        letterSpacing: 1,
+        wordSpacing: 2,
+        textBaseline: TextBaseline.ideographic,
+        height: 1.2,
+        leadingDistribution: TextLeadingDistribution.even,
+        locale: Locale('ar'),
+        shadows: [Shadow(blurRadius: 2)],
+        fontFeatures: [FontFeature.tabularFigures()],
+        fontVariations: [FontVariation('wght', 400)],
+        decoration: TextDecoration.underline,
+        decorationColor: Color(0xFF000000),
+        decorationStyle: TextDecorationStyle.dotted,
+        decorationThickness: 1,
+        fontFamily: 'Serif',
+        fontFamilyFallback: ['Emoji'],
+        overflow: TextOverflow.fade,
+      );
+      final b = TextStyle(
+        inherit: false,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        wordSpacing: 6,
+        height: 1.6,
+        foreground: ink,
+        background: ink,
+        shadows: const [Shadow(blurRadius: 6)],
+        fontVariations: const [FontVariation('wght', 800)],
+        decorationThickness: 3,
+        fontFamily: 'Sans',
+      );
+      TextStyle at(double t) => GlassStyle.lerpTextStyle(a, b, t)!;
+      expect(at(0), a);
+      expect(at(1), b);
+
+      final early = at(0.25);
+      expect(early.inherit, isTrue);
+      expect(early.wordSpacing, 3);
+      expect(early.height, closeTo(1.3, 1e-9));
+      expect(early.fontWeight, FontWeight.w500);
+      expect(early.shadows!.single.blurRadius, 3);
+      expect(early.fontVariations, const [FontVariation('wght', 500)]);
+      expect(early.decorationThickness, 1.5);
+      expect(early.decoration, a.decoration);
+      expect(early.locale, a.locale);
+      expect(early.fontFamily, 'Serif');
+      expect(early.backgroundColor, a.backgroundColor);
+
+      final late = at(0.75);
+      expect(late.inherit, isFalse);
+      expect(late.wordSpacing, 5);
+      expect(late.decoration, isNull);
+      expect(late.locale, isNull);
+      expect(late.fontFamily, 'Sans');
+      expect(late.foreground, ink);
+      expect(late.backgroundColor, isNull);
+    });
+
+    testWidgets(
+      'a glass scope moves between two text styles in system colors',
+      (
+        tester,
+      ) async {
+        Widget app(TextStyle body) => _app(
+          GlassScope(
+            renderer: const FlatGlassRenderer(),
+            theme: GlassThemeData(textTheme: GlassTextTheme(body: body)),
+            child: const Text('Text'),
+          ),
+        );
+        await tester.pumpWidget(
+          app(const TextStyle(color: GlassColors.systemRed)),
+        );
+        await tester.pumpWidget(
+          app(const TextStyle(color: GlassColors.systemGreen)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Text'), findsOneWidget);
+      },
+    );
 
     test('a copy of a style replaces the fields given', () {
       const sheet = GlassSheetStyle(
@@ -1142,7 +1286,7 @@ void main() {
                     GlassSegment(value: 'a', label: Text('A')),
                     GlassSegment(value: 'b', label: Text('B')),
                   ],
-                  groupValue: 'a',
+                  value: 'a',
                   onChanged: (_) {},
                 ),
                 GlassPageControl(count: 3, page: 0, onChanged: (_) {}),
@@ -1451,7 +1595,7 @@ void main() {
 }
 
 @immutable
-class const _TagStyle({final Color? color, final double? radius})
+final class const _TagStyle({final Color? color, final double? radius})
     extends GlassStyle<_TagStyle> {
   @override
   _TagStyle merge(_TagStyle? other) => _TagStyle(

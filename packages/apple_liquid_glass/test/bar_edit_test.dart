@@ -67,7 +67,7 @@ class const _Page(final ValueListenable<_Look> look) extends StatelessWidget {
               icon: const SizedBox.square(key: Key('item'), dimension: 22),
               semanticLabel: 'Item',
               badge: look.badge,
-              selected: look.selected,
+              isSelected: look.selected,
               tint: look.tint,
               onPressed: look.onPressed,
             ),
@@ -113,6 +113,46 @@ void main() {
     );
     await tester.pump(glassPumpStep);
     expect(find.byKey(const Key('badge')), findsOneWidget);
+  });
+
+  testWidgets('an edited title menu is the one the overflow menu shows', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    // The items stay the ones they were, so only the title's menu changes.
+    GlassBarItem item(String label) => GlassBarItem(
+      icon: const SizedBox.square(dimension: 22),
+      semanticLabel: label,
+      onPressed: () {},
+    );
+    final leading = [for (var i = 0; i < 7; i++) item('Leading $i')];
+    final trailing = [for (var i = 0; i < 3; i++) item('Trailing $i')];
+    final action = ValueNotifier('Rename');
+    addTearDown(action.dispose);
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: action,
+          builder: (context, action, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Document'),
+              titleMenu: [GlassMenuItem(title: action, onPressed: () {})],
+              leading: leading,
+              trailing: trailing,
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+
+    action.value = 'Move';
+    await tester.settleMotion();
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('More')));
+    await tester.settleMotion();
+    expect(find.text('Move'), findsOneWidget);
+    expect(find.text('Rename'), findsNothing);
   });
 
   testWidgets("a shown item's selection and tint are drawn in the next frame", (

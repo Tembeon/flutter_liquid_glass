@@ -200,6 +200,10 @@ final class GlassShadowRecorder {
 
   static const double _sameSize = 1e-6;
 
+  /// Forgets the silhouettes of the last draw: a hot reload changes what a
+  /// [LiquidPathShape] draws, and not the shape.
+  void debugForget() => _silhouettes = const [];
+
   List<_Silhouette> _currentSilhouettes(LiquidGlassField? field) {
     if (field != null) {
       if (_silhouettes.singleOrNull case final _EdgeSilhouette old
@@ -335,7 +339,7 @@ sealed class _Body {
   double get visibility => drawn.shape.appearance.visibility;
 
   Rect get _ownShadowBounds =>
-      glassShadowBounds(silhouette.bounds, shadows, visibility);
+      glassShadowBounds(silhouette.filled, shadows, visibility);
 
   Rect get shadowBounds;
 

@@ -3,6 +3,7 @@ import 'dart:ui' show CheckedState, SemanticsRole, Tristate;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -324,6 +325,53 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets(
+    'on a desktop a mouse that rests on a submenu row opens its card, '
+    'and one that passes over it does not',
+    (tester) async {
+      await tester.pumpWidget(_app(_menu(<String>[])));
+      await tester.tap(find.byKey(const Key('source')));
+      await tester.settleMotion();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Sort By')));
+      await tester.pumpMotionFrames(6);
+      await mouse.moveTo(tester.getCenter(find.text('Copy')));
+      await tester.settleMotion();
+      expect(find.text('Name'), findsNothing, reason: 'it only passed');
+
+      await mouse.moveTo(tester.getCenter(find.text('Sort By')));
+      await tester.settleMotion();
+      expect(find.text('Name'), findsOneWidget, reason: 'it rests there');
+
+      final card = tester.getRect(find.text('Name'));
+      await mouse.moveTo(card.center);
+      await tester.pump();
+      await mouse.moveTo(Offset(card.center.dx, card.top - 120));
+      await tester.settleMotion();
+      expect(find.text('Name'), findsNothing, reason: 'it left the card');
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
+
+  testWidgets('on a desktop a menu that opens with a submenu row under a mouse '
+      'that lies still opens on its root list', (tester) async {
+    await tester.pumpWidget(_app(_menu(<String>[])));
+    await _openByKeys(tester);
+    final rest = tester.getCenter(find.text('Sort By'));
+    await pressKey(tester, LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: rest);
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Name'), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('a moving highlight rebuilds no menu layer', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
@@ -401,6 +449,72 @@ void main() {
     await tester.settleMotion();
     expect(log, ['Copy']);
     expect(find.text('Copy'), findsNothing);
+  });
+
+  testWidgets('the arrows enter a menu a finger opened or the mouse left: '
+      'down at its first row, up at its last', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    final log = <String>[];
+    await tester.pumpWidget(_app(_menu(log)));
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await pressKey(tester, LogicalKeyboardKey.arrowUp);
+    expect(isFocusedLabel(tester, 'Sort By'), isTrue);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.text('Pin')));
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    await mouse.moveTo(const Offset(20, 850));
+    await tester.pump();
+    expect(isFocusedLabel(tester, 'Pin'), isFalse);
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(isFocusedLabel(tester, 'Copy'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(log, ['Copy']);
+    handle.dispose();
+  });
+
+  testWidgets('a letter enters a menu a finger opened at the row it starts', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_menu([])));
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await pressKey(tester, LogicalKeyboardKey.keyP);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('a secondary click off an open menu closes it, on a row it '
+      'does nothing, and what lies under it hears neither', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(_menu(log)));
+    Future<void> click(Offset at) async {
+      await tester.tapAt(
+        at,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.settleMotion();
+    }
+
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await click(tester.getCenter(find.text('Pin')));
+    expect(find.text('Pin'), findsOneWidget);
+    await click(const Offset(20, 850));
+    expect(find.text('Pin'), findsNothing);
+    expect(log, isEmpty);
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    expect(find.text('Pin'), findsOneWidget, reason: 'it opens again');
   });
 
   testWidgets('leaving a menu with the mouse clears the row hover highlight '
@@ -591,5 +705,52 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     expect(heard.last, isFalse, reason: '$heard');
+  });
+
+  testWidgets('a rebuild that takes the highlighted row away tells it so once '
+      'the app may rebuild', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final rows = ValueNotifier(2);
+    final heard = ValueNotifier<bool?>(null);
+    addTearDown(rows.dispose);
+    addTearDown(heard.dispose);
+    await tester.pumpWidget(
+      _app(
+        ListenableBuilder(
+          listenable: Listenable.merge([rows, heard]),
+          builder: (context, _) => GlassMenuAnchor(
+            menuChildren: [
+              for (var i = 0; i < rows.value; i++)
+                GlassMenuItem(
+                  title: 'Row $i',
+                  onPressed: () {},
+                  onHighlightChanged: (on) => heard.value = on,
+                ),
+            ],
+            builder: (context, controller, child) => RawGlassButton(
+              onPressed: controller.open,
+              semanticLabel: 'More',
+              builder: (context, details) => details.label,
+              child: child!,
+            ),
+            child: const SizedBox(width: 120, height: 44, child: Text('More')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('More'));
+    await tester.settleMotion();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Row 1')),
+    );
+    await tester.pumpMotionFrames(10);
+    expect(heard.value, isTrue);
+    rows.value = 1;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(heard.value, isFalse);
+    await gesture.up();
+    await tester.settleMotion();
   });
 }

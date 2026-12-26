@@ -3,3 +3,5 @@ late GlassRefreshController refresh;
 class LettersPage extends _AppPage {
   const LettersPage({super.key});
 }
+
+Future<void> fetch() async {}

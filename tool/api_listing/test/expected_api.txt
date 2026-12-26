@@ -11,11 +11,16 @@ class Pair
   Pair(int left, {String? name})
   final int left
   final String? name
+class Panel extends StatefulWidget
+  Panel()
+mixin Paneled<T extends Panel> on State<T>
 abstract interface class Port
   Port()
   abstract void close()
   abstract int get size
   abstract set size(int value)
+final class Value
+  Value()
 
 # package:sample/sample.dart
 typedef Callback = void Function(Engine)

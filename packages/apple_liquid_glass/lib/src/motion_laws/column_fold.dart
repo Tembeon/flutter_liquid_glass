@@ -69,8 +69,15 @@ final class ColumnFold(
   /// Starts a drag of a column in the form at [form], [width] wide, the hand
   /// at [position] along the drag's axis.
   this
-    : assert(forms.isNotEmpty, 'a column has a form'),
-      assert(_form >= 0 && _form < forms.length, 'one of the forms'),
+    : assert(
+        forms.isNotEmpty,
+        'ColumnFold.forms is empty: name each width the column can take.',
+      ),
+      assert(
+        _form >= 0 && _form < forms.length,
+        'ColumnFold.form is the place of one of its ${forms.length} forms, '
+        'not $_form.',
+      ),
       _anchor = position,
       _anchorWidth = _width;
 

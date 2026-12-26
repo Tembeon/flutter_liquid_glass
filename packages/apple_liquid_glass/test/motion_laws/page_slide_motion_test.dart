@@ -122,6 +122,94 @@ void main() {
     expect(motion.presence, PresenceStatus.hidden);
   });
 
+  test('a pop during a cross-fade waits for its end and cross-fades too though '
+      'Reduce Motion went off meanwhile', () {
+    final motion = _pushed(crossFades: true)
+      ..advance(0.12)
+      ..traits = const MotionTraits()
+      ..leave(0.12);
+    final same = _pushed(crossFades: true)
+      ..advance(0.12)
+      ..leave(0.12);
+    expect(motion.crossFades, isTrue);
+    for (var t = 0.12; t < 1.2; t += 1 / 60) {
+      motion.advance(t);
+      same.advance(t);
+      expect(motion.crossFade, same.crossFade, reason: '$t');
+    }
+    expect(motion.presence, PresenceStatus.hidden);
+    expect(motion.crossFades, isFalse);
+  });
+
+  test(
+    'what waited for a cross-fade goes once, by a cross-fade too where Reduce '
+    'Motion went off meanwhile, and the page can be popped after it',
+    () {
+      final motion = _pushed(crossFades: true)
+        ..advance(1)
+        ..leave(1)
+        ..advance(1.1)
+        ..open(1.1)
+        ..start(1.1)
+        ..traits = const MotionTraits();
+      for (var t = 1.1; t < 4; t += 1 / 60) {
+        motion.advance(t);
+      }
+      expect(motion.progress, moreOrLessEquals(1, epsilon: 1e-3));
+      motion.leave(4);
+      for (var t = 4.0; t < 6; t += 1 / 60) {
+        motion.advance(t);
+      }
+      expect(motion.progress, moreOrLessEquals(0, epsilon: 1e-3));
+      expect(motion.presence, PresenceStatus.hidden);
+    },
+  );
+
+  test('a page put back in its fade-out and popped again in it fades out at '
+      'its pace, once', () {
+    final leaving = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final same = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final motion = PageSlideMotion(clock: ManualMotionClock(frameRate: 60))
+      ..traits = const MotionTraits(reduceMotion: true)
+      ..open(1.1);
+    expect(motion.goOnFrom(leaving, 1.1), isTrue);
+    motion.advance(1.15);
+    motion.leave(1.15);
+    for (var t = 1.15; t < 2.2; t += 1 / 60) {
+      motion.advance(t);
+      same.advance(t);
+      expect(motion.crossFade, same.crossFade, reason: '$t');
+    }
+    expect(motion.presence, PresenceStatus.hidden);
+  });
+
+  test('a page put back by another route during its cross-fade waits for the '
+      'end too, from the opacity it has', () {
+    final leaving = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final same = _pushed(crossFades: true)
+      ..advance(1)
+      ..leave(1);
+    final motion = PageSlideMotion(clock: ManualMotionClock(frameRate: 60))
+      ..traits = const MotionTraits(reduceMotion: true)
+      ..open(1.2);
+    expect(motion.goOnFrom(leaving, 1.2), isTrue);
+    same.open(1.2);
+    for (var t = 1.2; t < 2.2; t += 1 / 60) {
+      motion.advance(t);
+      same.advance(t);
+      if (t < 1.49) expect(motion.crossFade, same.crossFade, reason: '$t');
+    }
+    expect(motion.crossFade!.page, 1);
+    leaving.advance(1.21);
+    expect(leaving.presence, PresenceStatus.hidden);
+  });
+
   test('the page coming in fades in on top: on a pop that is the page '
       'below', () {
     final motion = _pushed(crossFades: true);
@@ -140,5 +228,39 @@ void main() {
     // As if the page below were drawn over the page at 1 - p: 1 - p of it
     // shows, and p of the page's p.
     expect((1 - pop.page) * pop.below, moreOrLessEquals(1 - p));
+  });
+
+  test('a page put back while its cross-fade still runs goes on in it: in to '
+      'its end where it came in, and out and in again where it went', () {
+    // Popped 0.2 s into its push, or once in; back 0.1 s later.
+    for (final popped in [0.2, 0.6]) {
+      final clock = ManualMotionClock(frameRate: 60);
+      PageSlideMotion page() =>
+          PageSlideMotion(clock: clock)
+            ..traits = const MotionTraits(
+              reduceMotion: true,
+              prefersCrossFade: true,
+            );
+      final leaving = page()
+        ..open(0)
+        ..start(0)
+        ..leave(popped);
+      final back = popped + 0.1;
+      leaving.advance(back);
+      final p = leaving.progress;
+      expect(p, inExclusiveRange(0.05, 0.95));
+      final motion = page()..open(back);
+      expect(motion.goOnFrom(leaving, back), isTrue);
+      expect(motion.progress, moreOrLessEquals(p));
+      expect(leaving.progress, 0);
+      var last = p;
+      for (var t = back; t < back + 1.2; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.progress, moreOrLessEquals(last, epsilon: 0.06));
+        last = motion.progress;
+      }
+      expect(motion.progress, 1);
+      expect(motion.presence, PresenceStatus.shown);
+    }
   });
 }

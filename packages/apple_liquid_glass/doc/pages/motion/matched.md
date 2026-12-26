@@ -1,7 +1,7 @@
 ---
 title: Matched geometry
-words: Hero, shared element
-names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced
+words: fly to cart, add to cart animation, flying emoji, confetti, Hero, shared element
+names: MatchMembership, MatchParticipant, MatchPolicy, MatchRole, Matched, MatchedParticipant, MatchedZoom, MatchedZoomPart, MatchedZoomScope, MotionNamespace, MotionNamespaceScope, MotionRect, MotionSource, MotionSourceBox, MotionSourceView, RectAnimation, RectVelocity, SourceGeometry, Sourced, showMotionFlight
 ---
 
 # Matched geometry
@@ -88,6 +88,18 @@ stretched on the way.
 Two `Matched` that take turns at the same spot of the tree need different keys. Otherwise Flutter
 updates one into the other, and there is no second place to fly from. The covers above use the
 record for it.
+
+## Parts of a page that zooms
+
+When a page [zooms out of a widget](widgets/page-route#zoom-out-of-a-card), a `Matched` in the
+`GlassZoomSource` and one with the same `id` on the page are one part. It doesn't fly on a spring of
+its own: it stands as far between its two places as the zoom has come. So a cover grows with the page
+under a finger, turns back with it, and shrinks home with it. Full-screen pages and sheets that zoom do
+the same. [A player to pull up](gallery/pull-up-player) shows it.
+
+Your own presentation does it with a `MatchedZoom`, which takes a progress from 0 to 1. Put a
+`MatchedZoomScope` around the source, the copy of its look that you draw, and the page, each with its
+`MatchedZoomPart`.
 
 ## One thing that moves between many
 
@@ -188,6 +200,61 @@ is, as if it weren't there.
 The child takes touches at its new place from the start, not where it is drawn on the way. Set
 `hitPolicy` to `MotionHitPolicy.drawn` for one that a finger should catch in flight.
 
+## Send one more thing across
+
+A cheer flies from its button to a friend's count, a coin into the purse, and the button stays. Nothing changes its
+place there, so there is nothing to match. `showMotionFlight` sends a widget of its own from one `MotionSource` to
+another, over all that lies between:
+
+*Recording: Two friends in a list with a count beside their names. A tap on the orange thumb sends a second thumb in an arc to the count, which bounces and goes up by one. Three quick taps send three on their way at once.*
+
+```dart
+final _hands = MotionSource();
+final _count = MotionSource();
+late var _cheers = widget.cheers;
+
+void _cheer() => showMotionFlight(
+  context,
+  from: _hands,
+  to: _count,
+  rise: 56,
+  poseAt: (way) => MotionPose(
+    scale: 1 + 1.6 * way * (1 - way),
+    rotation: -0.8 * way * (1 - way),
+    opacity: 1 - Ramp.fraction(way, 0.85, 1),
+  ),
+  onArrived: () => setState(() => _cheers++),
+  child: const Hands(),
+);
+
+Widget _counted(TextStyle style) => MotionSourceBox(
+  source: _count,
+  child: MotionReaction(
+    trigger: _cheers,
+    effect: const BounceSymbolEffect(),
+    haptic: MotionHaptic.softImpact,
+    child: MotionNumericText('$_cheers', style: style),
+  ),
+);
+
+Widget _button() => GlassButton.gray(
+  onPressed: _cheer,
+  semanticLabel: 'Cheer ${widget.name}',
+  child: MotionSourceBox(source: _hands, child: const Hands()),
+);
+```
+
+- `onArrived` is the moment to change your data. A [`MotionReaction`](motion/transitions#answer-a-change-with-a-movement)
+  around the place lets it answer.
+- Both places may move meanwhile, as in a list that scrolls. What flies goes along.
+- `rise` bends the way up, or down below 0. `poseAt` says how the thing looks at each part of it, and fades it out at
+  the end if you leave it away.
+- It is a picture of what happened. Touches go through it and a screen reader doesn't hear of it, so the count has to
+  tell the same.
+- Where one of the places is off the screen it arrives at once, and under Reduce Motion it shows at its end and fades.
+
+A `MotionSourceBox` goes around each place, as under [Open something from a widget](#open-something-from-a-widget).
+
 ## Take part with more than a child
 
 A glass surface flies better when its shape changes than when its picture is scaled, which is how a
@@ -266,7 +333,7 @@ uses all of it.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the `MotionNamespaceScope`'s.
 - `role`: `MatchRole`, by default `MatchRole.automatic`. What this participant does with the identity.
 - `policy`: `MatchPolicy`, by default `const MatchPolicy()`. How the identity flies to this participant when it takes it.
-- `borderRadius`: `BorderRadius`, by default `BorderRadius.zero`. The corners of this participant, which a flight turns from and to.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of this participant, which a flight turns from and to.
 - `participant`: `MatchedParticipant?`. What this box takes part as, or null for a participant that moves its child to the identity: one that answers how the identity comes in and goes, or draws its flight itself (`MatchedParticipant.drawsFlight`).
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where the child takes touches while the identity flies or cross-fades here: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the child while the identity flies here: by default where it is drawn, in every frame.
@@ -275,7 +342,7 @@ uses all of it.
 ### MotionSourceBox
 
 - `source`: `MotionSource`. The source shown.
-- `borderRadius`: `BorderRadius`, by default `BorderRadius.zero`. The source's corners.
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners.
 - `measureBorderRadius`: `BorderRadius? Function(RenderBox box)?`. Measures the source's corners where only layout tells them, as those of a capsule in [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html): given the render box of this widget, laid out, each time a presentation asks where the source is. Where it answers null, or is null, the corners are `borderRadius`.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
@@ -285,6 +352,9 @@ uses all of it.
 - MatchRole: What a `Matched` does with its identity.
 - Matched: Gives [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) an identity, `id` in `namespace`, that its geometry keeps across the tree: when another `Matched` with the same identity appears, it takes the identity and flies from where this one was presented to where it is laid out.
 - MatchedParticipant: What a `Matched` takes part in its identity as: its box says where it is laid out, presented and shown, and a subclass answers what `MatchParticipant` leaves open, how the identity comes in and goes.
+- MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
+- MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
+- MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
 - MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
 - MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.
 - MotionRect: A rect on a `RectAnimation`: its center, width and height each on their own animation.
@@ -295,3 +365,4 @@ uses all of it.
 - RectVelocity: How fast a rect moves, per second: its `center` and its `size`, each axis on its own.
 - SourceGeometry: A place on screen and how it moves: where a presentation grows from, where a matched identity is presented.
 - Sourced: A motion that grows out of a source and back into it: the shell tells it where the source is when it commits and in every frame's resolve phase after that, before paint.
+- showMotionFlight: Sends `child` from one place to another, over everything between them: a cheer that flies from a button to a friend's count, a coin into a purse, a thing into the bag.

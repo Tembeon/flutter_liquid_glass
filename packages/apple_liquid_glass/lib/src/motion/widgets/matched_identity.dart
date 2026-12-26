@@ -7,11 +7,13 @@ import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
 import 'package:apple_liquid_glass/src/motion/animation/transaction.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout.dart'
     show MotionLayout;
+import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
+    show facesInZoom;
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
     show MatchPolicy, MotionClock, MotionTraits, RectAnimation, SourceGeometry;
@@ -118,7 +120,7 @@ enum MatchRole() {
 ///  * `Matched`, the participant that draws its child, and
 ///    `MatchedParticipant`, what a `Matched` takes part as.
 ///  * [MatchMembership], its place in an identity.
-abstract class MatchParticipant() {
+abstract base class MatchParticipant() {
   /// Creates a participant.
   this;
 
@@ -283,6 +285,16 @@ final class MatchMembership._(
   /// corners moves it.
   void stir() => _entry.stir();
 
+  /// Ends the flight of the identity to this participant where it is, in the
+  /// frame's resolve phase.
+  ///
+  /// For a participant that goes on by a motion of its own from there, as an
+  /// island does out of the body of a union that ends. The identity is
+  /// presented at the participant's own place from then on.
+  void land() {
+    if (flies) _entry._land();
+  }
+
   /// Where the identity is presented in this participant, in global
   /// coordinates, or null at its own place.
   SourceGeometry? get presented => _entry.presented(_participant);
@@ -308,6 +320,13 @@ final class MatchMembership._(
   /// owner and a follower, 0 for one displaced, and in between while a
   /// cross-fade runs into the owner or out of the participant it left.
   double get opacity => _entry.opacityOf(_participant);
+}
+
+/// What a box asks of its [MatchMembership].
+@internal
+extension MatchMembershipInternal on MatchMembership {
+  /// The participant that owns the identity, as last decided.
+  MatchParticipant? get owner => _entry.owner;
 }
 
 /// One identity of one view: its participants in the order they joined,
@@ -519,6 +538,7 @@ final class MatchEntry(
     if (next != null && !next.isLaidOut) return;
     final previous = owner;
     final arrived = next != null && _arrivals.contains(next);
+    if (kDebugMode && _arrivals.length > 1) _debugTellTwins();
     _arrivals.clear();
     if (!identical(next, previous)) {
       // An owner that went off stage hands the identity over in place; one
@@ -529,13 +549,17 @@ final class MatchEntry(
       final handedOver =
           previous != null &&
           ((group != null && identical(group, next?.handOverGroup)) ||
+              facesInZoom(previous, next) ||
               (!_away.contains(previous) && !previous.leaves && !arrived));
       final t = _timeFor(next ?? previous!);
       final from = handedOver ? null : _presentedOf(previous, t) ?? departed;
       departed = null;
       _endRefusal();
       owner = next;
-      for (final changed in [?previous, ?next]) {
+      // With no owner nobody was hidden: the first one takes the identity from
+      // each that came in with it.
+      final lost = previous == null ? participants.where(hides) : [previous];
+      for (final changed in [...lost, ?next]) {
         changed.ownerChanged();
       }
       // SwiftUI's matching refuses a match under Prefer Cross-Fade
@@ -561,7 +585,12 @@ final class MatchEntry(
         return;
       }
       final animation = next.flightAnimation();
-      final start = handedOver ? null : from ?? _appearing(previous, next);
+      // One that left in an earlier frame, with nothing to fly from, hands
+      // nothing over.
+      final gone = _away.contains(previous);
+      final start = handedOver
+          ? null
+          : from ?? _appearing(gone ? null : previous, next);
       if (start == null || animation == null) {
         _land();
         return;
@@ -711,6 +740,32 @@ final class MatchEntry(
     }
     stir();
     registry.sweepAfterFrame();
+  }
+
+  bool _debugTold = false;
+
+  // Participants that come in together and stay are no hand-over: all but the
+  // last draw nothing from their first frame on.
+  void _debugTellTwins() {
+    bool stays(MatchParticipant participant) =>
+        participant.role == MatchRole.automatic &&
+        participant.shows &&
+        !participant.leaves;
+    final twins = _arrivals.where(stays).toList();
+    if (_debugTold || twins.length < 2) return;
+    // After the frame: one of them may leave in it; a report.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final stayed = twins.where(participants.contains).where(stays).length;
+      if (_debugTold || stayed < 2) return;
+      _debugTold = true;
+      debugPrint(
+        'apple_liquid_glass: $stayed widgets with the id ${identity.$2} came '
+        'in at once and stay, so only the last of them shows and the others '
+        'draw nothing. An id stands for one thing: give each Matched and each '
+        'GlassIsland an id of its own, and widgets that repeat one, such as '
+        'the rows of a list, a MotionNamespace each.',
+      );
+    }, debugLabel: 'MatchEntry.debugTellTwins');
   }
 
   // At the frame's end: the participants still away have left.

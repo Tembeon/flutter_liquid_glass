@@ -19,21 +19,33 @@ lies behind it and loads its shaders late, so a golden of glass needs a call of 
 
 `GlassTester.expectGlassGolden` takes a finder and a golden file, as `matchesGoldenFile` does:
 
-```dart
-testWidgets('the beds page', (tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
-  await tester.expectGlassGolden(
-    find.byType(BedsPage),
-    'goldens/beds.png',
-  );
-});
+```dart title="test/beds_golden_test.dart" {5,9-12}
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  setUpGlassGoldens(window: GlassTestWindows.iPhone);
+
+  testWidgets('the beds page', (tester) async {
+    await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+    await tester.expectGlassGolden(
+      find.byType(BedsPage),
+      'goldens/beds.png',
+    );
+  });
+}
 ```
+
+`setUpGlassGoldens` sets the file up in one line. It loads the fonts your app bundles, its icon fonts
+among them, loads the glass, and takes the debug banner off. Before each test it starts a fresh motion
+clock, lays the view out as the `window`, and gives the platform the `locale` you name. It works as
+well in the `testExecutable` of a `flutter_test_config.dart`, for every file of a folder. A date the
+page reads from `DateTime.now` is yours to fix.
 
 Run `flutter test --update-goldens` to write the picture, look at it, and commit it. Later runs
 compare against it pixel for pixel.
 
-It takes the place of `matchesGoldenFile` for two reasons.
+`expectGlassGolden` takes the place of `matchesGoldenFile` for two reasons.
 
 **The page under the glass.** `matchesGoldenFile` captures a widget from the nearest repaint
 boundary. Glass draws what lies under it, and that is outside the widget's own layers, so the picture
@@ -54,37 +66,30 @@ Without the wait the picture depends on how fast the machine was.
 | `LiquidGlassRenderer` | What a user sees on a phone that runs liquid glass | One operating system |
 
 Most screens need flat glass alone. Take liquid glass for the few pictures where the glass is the
-point, and put the renderer above the navigator, so what the page presents draws with it too:
+point, and give the renderer to `GlassTestApp`, so what the page presents draws with it too:
 
-```dart title="test/glass_golden_test.dart" {9,13,18-19,24-27}
+```dart title="test/glass_golden_test.dart" {8,11,14,20-23}
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _skip = !Platform.isMacOS || !ui.ImageFilter.isShaderFilterSupported;
 
 void main() {
-  WidgetsApp.debugAllowBannerOverride = false;
-  setUpAll(precacheGlass);
-  setUp(MotionClock.debugReset);
+  setUpGlassGoldens(window: GlassTestWindows.iPhone);
 
   testWidgets(
     'the beds page in liquid glass',
     tags: 'golden',
     skip: _skip,
     (tester) async {
-      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
-        GlassTestApp(
-          builder: (context, page) => GlassRendererScope(
-            renderer: const LiquidGlassRenderer(),
-            child: page!,
-          ),
-          home: const BedsPage(),
+        const GlassTestApp(
+          renderer: LiquidGlassRenderer(),
+          home: BedsPage(),
         ),
       );
       await tester.expectGlassGolden(
@@ -108,10 +113,10 @@ would compare fake glass with a picture of liquid glass, or write fake glass int
 `skip` can't see the second flag: a run with Impeller alone passes it and draws fake glass, so keep
 the two together in one script.
 
-`precacheGlass` in `setUpAll` loads the shaders outside any test. A load that starts inside a test
-can only finish inside that test, so in a file where an earlier test pumped liquid glass,
-`expectGlassGolden` waits 10 s and fails with `The glass did not load`. Keep the `setUpAll` at the top
-of `main`: in a group that runs after such a test, `precacheGlass` never returns.
+`setUpGlassGoldens` loads the shaders outside any test, as `precacheGlass` in a `setUpAll` does. A load
+that starts inside a test can only finish inside that test, so in a file without either, where an
+earlier test pumped liquid glass, `expectGlassGolden` waits 10 s and fails with `The glass did not load`.
+Keep the line at the top of `main`: in a group that runs after such a test the load never returns.
 
 ## Show an open menu
 
@@ -169,13 +174,13 @@ Declaring the tag keeps `flutter test` from warning about it.
 
 ## Read the picture you get
 
-flutter_test draws text in a font of its own, a box a letter, unless the test loads fonts first. For a
-golden of the layout that is a help, since no machine's fonts get into it. Icons are letters of a font
-too, so they come out as boxes with the rest. A picture people look at needs the app's font and its
-icon font, each loaded in `setUpAll` with a `FontLoader`.
+flutter_test draws text in a font of its own, a box a letter, unless the test loads fonts first.
+`setUpGlassGoldens` loads those of your app's bundle, so text and icons in them read as they do in the
+app. Text in the system's font, which glass widgets use unless their theme names another, stays boxes:
+no test has that font, and no machine's fonts get into the picture. For a page people read in the
+picture, bundle a font and name it in the theme.
 
-`GlassTestApp` shows Flutter's red debug banner in the corner, and so does the golden.
-`WidgetsApp.debugAllowBannerOverride = false` takes it out, as the file above does.
+Without `setUpGlassGoldens` the picture also shows Flutter's red debug banner in the corner.
 
 Shadows come out as hard edges, which flutter_test does so that pictures match across machines. A
 golden that is about a shadow sets `debugDisableShadows = false` before it pumps the screen, and back

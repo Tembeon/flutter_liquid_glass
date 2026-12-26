@@ -81,7 +81,7 @@ Widget build(BuildContext context) => LiquidGlassReportOverlay(
         ),
       ],
     ),
-    child: const GlassContentScroll(child: Frames()),
+    child: const Frames(),
   ),
 );
 ```
@@ -164,8 +164,8 @@ Glass in the rows of a list depends on what it shows. In the library's benchmark
 | A chat with a glass message and a glass button in each row, over a photo that stands still | 2 million |
 
 In the feed the photo scrolls along with the glass on it, so the glass shows what it showed a frame ago and is
-moved instead of drawn. That takes a page of one color, such as a `GlassPageScaffold` has, and a list inside a
-`GlassContentScroll`, which scrolls by whole pixels. Any other list needs
+moved instead of drawn. That takes a page of one color, such as a `GlassPageScaffold` has, and a list that scrolls
+by whole pixels, as those of a `GlassPageScaffold` do. Any other list needs
 [`WholePixelScrollPhysics`](motion/scroll#scroll-by-whole-pixels).
 
 In the chat every message slides over a new part of the photo, and all of them are drawn anew in every frame.
@@ -281,10 +281,10 @@ for as long, with the reason and a way out. `debugWarnLiquidGlassBackdropReads`,
 
 ## The first glass
 
-Full glass needs its shaders loaded, and the first glass on screen draws as fake glass until they are.
-Wait for `precacheGlass` before `runApp`, and they are there [from the first
-frame](guide/renderers#load-it-before-the-first-frame). The GPU's programs are still built the first time
-they draw, which a slower Android phone shows as a hitch. `precacheGlass(warmUp: true)` builds them ahead too.
+Glass draws as fake glass until its shaders are loaded. A `GlassApp` waits for them, and any other app
+[awaits `precacheGlass`](guide/renderers#load-it-before-the-first-frame). The GPU's programs are still built
+the first time they draw, which a slower Android phone shows as a hitch. `precacheGlass(warmUp: true)` before
+`runApp` builds them ahead too.
 The system keeps them on disk, so that spares the first launch after an install and makes every launch
 draw a little more before its first frame. It is off by default.
 
@@ -292,7 +292,7 @@ draw a little more before its first frame. It is off by default.
 
 A test catches the two common mistakes, a page that never comes to rest and a drag that builds too much:
 [Hold what a frame costs](testing/motion#hold-what-a-frame-costs). It can also
-[count the reads and passes](renderer/frame-report#hold-it-in-a-test) of a page.
+[count the reads and passes](testing/motion#hold-what-the-glass-costs) of a page.
 
 ## What the library does by itself
 

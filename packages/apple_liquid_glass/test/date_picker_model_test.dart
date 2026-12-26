@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -635,5 +636,71 @@ void main() {
       expect(_cellProperty(tester, '15', 'fill'), otherLabel);
       expect(number(tester, '1').color, otherLabel);
     });
+  });
+
+  for (final drag in ['still settling', 'under the finger']) {
+    testWidgets('an arrow tapped with a swiped month $drag turns one more', (
+      tester,
+    ) async {
+      final months = <DateTime>[];
+      await tester.pumpWidget(
+        _App(
+          home: Center(
+            child: _raw(
+              value: DateTime(2026, 10, 3),
+              onChanged: (_) {},
+              onDisplayedMonthChanged: months.add,
+            ),
+          ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('15')),
+      );
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(-20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      if (drag == 'still settling') {
+        await finger.up();
+        await tester.pump(const Duration(milliseconds: 16));
+        await tester.tap(find.text('>'));
+      } else {
+        await tester.tap(find.text('>'));
+        await tester.pump(const Duration(milliseconds: 500));
+        await finger.up();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(months, [DateTime(2026, 11), DateTime(2026, 12)]);
+    });
+  }
+
+  // A local date looks up its time zone as it is made.
+  testWidgets('a calendar makes each day of its month once', (tester) async {
+    final asked = <DateTime>[];
+    final built = <DateTime>[];
+    await tester.pumpWidget(
+      _App(
+        home: Center(
+          child: _raw(
+            value: DateTime(2026, 10, 15),
+            onChanged: (_) {},
+            selectableDayPredicate: (day) {
+              asked.add(day);
+              return true;
+            },
+            dayBuilder: (context, day) {
+              built.add(day.date);
+              return _plainDay(context, day);
+            },
+          ),
+        ),
+      ),
+    );
+    expect(built, hasLength(31));
+    for (final day in built) {
+      expect(asked.any((other) => identical(other, day)), isTrue);
+    }
   });
 }

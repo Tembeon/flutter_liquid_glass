@@ -4,10 +4,13 @@ import 'dart:convert';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'conformance/harness.dart' show globalRect;
 import 'support/device_time.dart';
 import 'support/fixtures.dart';
 import 'support/windows.dart';
@@ -18,6 +21,7 @@ Widget _app(
   TextDirection direction = TextDirection.ltr,
   GlassFormFactor? formFactor,
   bool liquid = false,
+  Widget home = const Text('Home'),
 }) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
@@ -35,9 +39,9 @@ Widget _app(
       ),
     ),
   ),
-  home: const ColoredBox(
-    color: Color(0xFFFFFFFF),
-    child: Center(child: Text('Home')),
+  home: ColoredBox(
+    color: const Color(0xFFFFFFFF),
+    child: Center(child: home),
   ),
 );
 
@@ -134,7 +138,7 @@ final _tracking = [
           GlassSegment(value: 'B', label: Text('B')),
           GlassSegment(value: 'C', label: Text('C')),
         ],
-        groupValue: value! as String,
+        value: value! as String,
         onChanged: changed,
       ),
     ),
@@ -155,7 +159,141 @@ final _tracking = [
 double _x(WidgetTester tester, String text) =>
     tester.getCenter(find.text(text)).dx;
 
+/// Reads where it stands as it lays out, as a text field whose text or edit
+/// menu changes does.
+class const _Standing(final int turn, final ValueSetter<Offset> stands)
+    extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderStanding(stands);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderStanding renderObject) =>
+      renderObject.markNeedsLayout();
+}
+
+class _RenderStanding(final ValueSetter<Offset> _stands) extends RenderBox {
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    _stands(localToGlobal(Offset.zero));
+  }
+}
+
 void main() {
+  testWidgets('no covered page has the keys while a swipe is held, and the one '
+      'swiped has them again', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final nodes = [for (var i = 0; i < 5; i++) FocusNode()];
+    for (final node in nodes) {
+      addTearDown(node.dispose);
+    }
+    Widget page(int i) => Center(
+      child: GlassTextField(autofocus: true, focusNode: nodes[i]),
+    );
+    await tester.pumpWidget(GlassApp(navigatorKey: navigator, home: page(0)));
+    for (final (i, isSheet) in [
+      (1, false),
+      (2, true),
+      (3, false),
+      (4, false),
+    ]) {
+      unawaited(
+        isSheet
+            ? showGlassSheet<void>(
+                context: navigator.currentState!.overlay!.context,
+                builder: (_) => page(i),
+              )
+            : navigator.currentState!.push(
+                GlassPageRoute<void>(builder: (_) => page(i)),
+              ),
+      );
+      await tester.settleMotion();
+      expect(nodes[i].hasPrimaryFocus, isTrue);
+    }
+    final finger = await tester.startGesture(const Offset(3, 300));
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(8, 0));
+      await tester.pump(glassPumpStep);
+      if (!navigator.currentState!.userGestureInProgress) continue;
+      expect([for (final node in nodes) node.hasFocus], everyElement(isFalse));
+    }
+    expect(navigator.currentState!.userGestureInProgress, isTrue);
+    await finger.cancel();
+    await tester.settleMotion();
+    expect(nodes.last.hasPrimaryFocus, isTrue);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('a page built under another takes the keyboard to its first '
+      'control as that one is popped', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    GlassPage<void> page(String name) => GlassPage(
+      key: ValueKey(name),
+      child: GlassPageScaffold(
+        child: Column(
+          children: [
+            for (final button in ['first', 'second'])
+              GlassButton(onPressed: () {}, child: Text('$name $button')),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Navigator(
+          key: navigator,
+          pages: [page('list'), page('detail')],
+          onDidRemovePage: (_) {},
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(Focus.of(tester.element(find.text('list first'))).hasFocus, isTrue);
+  });
+
+  testWidgets('semantics read a page where it stands once the pages over it '
+      'are popped', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    Widget page(int depth) => Center(
+      child: Semantics(container: true, child: Text('Page $depth')),
+    );
+    await tester.pumpWidget(_app(navigator));
+    await tester.settleMotion();
+    Rect read(int depth) {
+      final node = tester.getSemantics(find.text('Page $depth'));
+      var rect = node.rect;
+      for (SemanticsNode? at = node; at != null; at = at.parent) {
+        if (at.transform case final to?) {
+          rect = MatrixUtils.transformRect(to, rect);
+        }
+      }
+      return rect;
+    }
+
+    final at = <Rect>[];
+    for (var depth = 0; depth < 4; depth++) {
+      navigator.currentState!
+          .push(GlassPageRoute<void>(builder: (_) => page(depth)))
+          .ignore();
+      await tester.settleMotion();
+      at.add(read(depth));
+    }
+    for (var depth = 2; depth >= 0; depth--) {
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+      expect(read(depth), at[depth], reason: 'page $depth');
+    }
+  });
+
   testWidgets('a push slides the page in over the page below, which moves '
       'aside by the width less 0.7 of it', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);
@@ -664,6 +802,115 @@ void main() {
     );
   });
 
+  testWidgets('a screen reader finds the page below in its place where the '
+      'page over it goes before its slide has come to rest', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(
+        navigator,
+        home: Semantics(container: true, child: const Text('Home')),
+      ),
+    );
+    final home = find.text('Home');
+    final stands = globalRect(tester, tester.getSemantics(home));
+    final page = GlassPageRoute<void>(builder: (_) => _page('Next'));
+    unawaited(navigator.currentState!.push(page));
+    await tester.pump();
+    await tester.pumpMotionFrames(4);
+    navigator.currentState!.removeRoute(page);
+    await tester.settleMotion();
+    expect(globalRect(tester, tester.getSemantics(home)), stands);
+    semantics.dispose();
+  });
+
+  for (final (name, zooms, above) in [
+    ('the page below a sliding one', false, false),
+    ('a sliding page', false, true),
+    ('the page below a zooming one', true, false),
+    ('a zooming page', true, true),
+  ]) {
+    testWidgets('what lays out on $name finds where it stands', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final turn = ValueNotifier(0);
+      addTearDown(turn.dispose);
+      final source = MotionSource();
+      var stands = Offset.zero;
+      final standing = SizedBox.square(
+        dimension: 100,
+        child: ValueListenableBuilder(
+          valueListenable: turn,
+          builder: (_, turn, _) => _Standing(turn, (at) => stands = at),
+        ),
+      );
+      await tester.pumpWidget(
+        _app(
+          navigator,
+          home: Column(
+            children: [
+              GlassZoomSource(
+                source: source,
+                child: const SizedBox.square(dimension: 100),
+              ),
+              if (!above) standing,
+            ],
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: zooms ? source : null,
+            builder: (_) => Center(child: above ? standing : null),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        turn.value++;
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.takeException(), isNull);
+        expect(
+          stands,
+          offsetMoreOrLessEquals(tester.getTopLeft(find.byType(_Standing))),
+        );
+      }
+      await tester.settleMotion();
+    });
+  }
+
+  for (final goes in ['the page', 'the navigator']) {
+    testWidgets('a page added under one that is still coming in may go before '
+        'that rests: $goes goes', (tester) async {
+      Widget app(List<String> names) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassTestScope(
+          child: names.isEmpty
+              ? const SizedBox.expand()
+              : Navigator(
+                  onDidRemovePage: (_) {},
+                  pages: [
+                    for (final name in names)
+                      GlassPage<void>(key: ValueKey(name), child: _page(name)),
+                  ],
+                ),
+        ),
+      );
+      await tester.pumpWidget(app(['Home']));
+      await tester.pumpWidget(app(['Home', 'List', 'Item']));
+      await tester.pump(glassPumpStep);
+      await tester.pumpWidget(app(goes == 'the page' ? ['Home', 'Item'] : []));
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text('Item'),
+        goes == 'the page' ? findsOneWidget : findsNothing,
+      );
+      expect(find.text('List', skipOffstage: false), findsNothing);
+    });
+  }
+
   testWidgets('right to left, the page slides in from the left', (
     tester,
   ) async {
@@ -926,4 +1173,255 @@ void main() {
       },
     );
   }
+
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a finger that rests on a page that $name as another covers '
+        'it, then moves, leaves the page on top to touch', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      final pages = ValueNotifier(['A']);
+      addTearDown(pages.dispose);
+      var taps = 0;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: pages,
+            builder: (context, pages, child) => Navigator(
+              onDidRemovePage: (_) {},
+              pages: [
+                GlassPage<void>(
+                  child: Center(
+                    child: GlassZoomSource(
+                      source: link,
+                      child: const SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ),
+                for (final page in pages)
+                  GlassPage<void>(
+                    key: ValueKey(page),
+                    source: zooms && page == 'A' ? link : null,
+                    child: GestureDetector(
+                      onTap: () => taps++,
+                      child: _page(page),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final navigator = Navigator.of(tester.element(find.text('A')));
+      final finger = await tester.startGesture(const Offset(150, 300));
+      await tester.pumpMotionFrames(3);
+      pages.value = ['A', 'B'];
+      await tester.pumpMotionFrames(30);
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(glassPumpStep);
+      }
+      await tester.settleMotion();
+      await finger.up();
+      await tester.settleMotion();
+      expect(navigator.userGestureInProgress, isFalse);
+      await tester.tap(find.text('B'));
+      expect(taps, 1);
+    });
+  }
+
+  for (final removed in [false, true]) {
+    testWidgets('a page is read where it stands once the page over it was '
+        '${removed ? 'removed' : 'swiped back'}', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(navigator));
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => Center(
+              child: Semantics(container: true, child: const Text('Read')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final stands = tester.getRect(find.text('Read'));
+      final over = GlassPageRoute<void>(builder: (_) => _page('Page'));
+      unawaited(navigator.currentState!.push(over));
+      await tester.settleMotion();
+      if (removed) {
+        navigator.currentState!.removeRoute(over);
+      } else {
+        final finger = await tester.startGesture(const Offset(3, 300));
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(30, 0));
+          await tester.pump(glassPumpStep);
+        }
+        await finger.up();
+      }
+      await tester.settleMotion();
+      expect(over.isActive, isFalse);
+
+      // Where a screen reader finds the text, in the view's logical pixels.
+      SemanticsNode? node = tester.getSemantics(find.text('Read'));
+      var read = node.rect;
+      for (; node != null; node = node.parent) {
+        if (node.transform case final transform?) {
+          read = MatrixUtils.transformRect(transform, read);
+        }
+      }
+      final ratio = tester.view.devicePixelRatio;
+      read = read.topLeft / ratio & read.size / ratio;
+      expect(tester.getRect(find.text('Read')), stands);
+      expect(read, rectMoreOrLessEquals(stands, epsilon: 0.01));
+    });
+  }
+
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a page that $name, covered as a finger swipes it back, stays '
+        'below the page on top', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      final pages = ValueNotifier(['A']);
+      addTearDown(pages.dispose);
+      final removed = <String>[];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: pages,
+            builder: (context, pages, child) => Navigator(
+              onDidRemovePage: (page) => removed.add('${page.name}'),
+              pages: [
+                GlassPage<void>(
+                  child: Center(
+                    child: GlassZoomSource(
+                      source: link,
+                      child: const SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ),
+                for (final page in pages)
+                  GlassPage<void>(
+                    key: ValueKey(page),
+                    name: page,
+                    source: zooms && page == 'A' ? link : null,
+                    child: _page(page),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final route = ModalRoute.of(tester.element(find.text('A')))!;
+      final finger = await tester.startGesture(const Offset(3, 300));
+      Future<void> drag() async {
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(14, 0));
+          await tester.pump(glassPumpStep);
+        }
+      }
+
+      await drag();
+      expect(route.navigator!.userGestureInProgress, isTrue);
+      pages.value = ['A', 'B'];
+      await tester.pumpMotionFrames(3);
+      await drag();
+      await finger.up();
+      await tester.settleMotion();
+      expect(find.text('B'), findsOneWidget);
+      expect(route.isActive, isTrue);
+
+      pages.value = ['A'];
+      await tester.settleMotion();
+      expect(ModalRoute.of(tester.element(find.text('A'))), same(route));
+      expect(tester.getCenter(find.text('A')).dx, 201);
+      expect(route.navigator!.userGestureInProgress, isFalse);
+      expect(removed, isEmpty);
+    });
+  }
+
+  testWidgets('a page taken from the list under one that comes in stays where '
+      'that one has it, until the next page covers both', (tester) async {
+    final open = ValueNotifier(['a', 'b']);
+    addTearDown(open.dispose);
+    await tester.pumpWidget(
+      GlassApp(
+        home: ValueListenableBuilder(
+          valueListenable: open,
+          builder: (context, names, _) => Navigator(
+            pages: [
+              for (final name in names)
+                GlassPage<void>(
+                  key: ValueKey(name),
+                  child: SizedBox.expand(key: Key(name)),
+                ),
+            ],
+            onDidRemovePage: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double at() => tester.getTopLeft(find.byKey(const Key('b'))).dx;
+    open.value = ['a', 'b', 'c'];
+    await tester.pumpMotionFrames(8);
+    var last = at();
+    expect(last, lessThan(-50));
+    open.value = ['a', 'd'];
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expect(at(), lessThanOrEqualTo(last));
+      last = at();
+    }
+    await tester.settleMotion();
+    expect(find.byKey(const Key('b')), findsNothing);
+  });
+
+  testWidgets('the page below is drawn where it stands as a page that another '
+      'took the place of goes from between', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    const below = Key('below');
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: const RepaintBoundary(key: below, child: SizedBox.expand()),
+      ),
+    );
+    GlassPageRoute<void> page() =>
+        GlassPageRoute(builder: (_) => const SizedBox.expand());
+    double drawn() {
+      final layers = [
+        for (
+          Layer? layer = tester.renderObject(find.byKey(below)).debugLayer;
+          layer?.parent != null;
+          layer = layer.parent
+        )
+          layer! as ContainerLayer,
+      ];
+      final to = Matrix4.identity();
+      for (final layer in layers.reversed) {
+        layer.applyTransform(layer.firstChild ?? layer, to);
+      }
+      return to.getTranslation().x;
+    }
+
+    for (final frames in [10, 30, 50, 70]) {
+      unawaited(navigator.currentState!.push(page()));
+      await tester.pumpMotionFrames(12);
+      unawaited(navigator.currentState!.pushReplacement(page()));
+      await tester.pumpMotionFrames(frames);
+      navigator.currentState!.pop();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(glassPumpStep);
+        await tester.pump();
+        expect(
+          drawn(),
+          closeTo(tester.getTopLeft(find.byKey(below)).dx, 0.01),
+          reason: 'popped after $frames frames, frame $i',
+        );
+      }
+      await tester.settleMotion();
+    }
+  });
 }

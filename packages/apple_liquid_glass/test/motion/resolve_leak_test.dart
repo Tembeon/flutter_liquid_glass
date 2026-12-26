@@ -22,6 +22,51 @@ class _RenderHost() extends RenderProxyBox with MotionResolveHost {
 
 // Leaks are collected once every test of the file has run, and a leak
 // fails the file then.
+class const _Sized(final ValueNotifier<double> width, {super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSized(width);
+}
+
+// Lays its child out at the width of last frame's resolve phase.
+class _RenderSized(final ValueNotifier<double> width) extends RenderProxyBox {
+  this {
+    width.addListener(markNeedsLayout);
+  }
+
+  @override
+  void performLayout() {
+    child!.layout(BoxConstraints.tightFor(width: width.value));
+    size = constraints.biggest;
+  }
+
+  @override
+  void dispose() {
+    width.removeListener(markNeedsLayout);
+    super.dispose();
+  }
+}
+
+class const _Narrows(final ValueNotifier<double> width)
+    extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderNarrows(width);
+}
+
+class _RenderNarrows(final ValueNotifier<double> width)
+    extends RenderBox
+    with MotionResolveHost {
+  @override
+  void performLayout() {
+    size = constraints.smallest;
+    scheduleResolve();
+  }
+
+  @override
+  void resolve() => width.value = 50;
+}
+
 void main() {
   LeakTesting.enable();
   LeakTracking.warnForUnsupportedPlatforms = false;
@@ -34,5 +79,25 @@ void main() {
     await tester.pumpWidget(const _Host());
     await tester.pumpWidget(const SizedBox());
     semantics.dispose();
+  });
+
+  testWidgets('the last resolve host may go in the layout its own resolve '
+      'brings about', (tester) async {
+    final width = ValueNotifier<double>(150);
+    addTearDown(width.dispose);
+    await tester.pumpWidget(
+      _Sized(
+        width,
+        child: LayoutBuilder(
+          builder: (context, constraints) =>
+              constraints.maxWidth < 100 ? const SizedBox() : _Narrows(width),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(_Narrows), findsNothing);
+    var owners = 0;
+    tester.binding.renderViews.first.owner!.visitChildren((_) => owners++);
+    expect(owners, 0);
   });
 }

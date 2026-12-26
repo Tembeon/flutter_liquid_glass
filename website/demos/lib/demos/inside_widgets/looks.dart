@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/inside_measured/_ink.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -47,7 +48,10 @@ class _Needle(final GlassSwitchDetails details, final FigureInk ink)
     extends CustomPainter {
   this
     : super(
-        repaint: Listenable.merge([details.thumb, details.progress]),
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
       );
 
   @override
@@ -90,7 +94,7 @@ class _Needle(final GlassSwitchDetails details, final FigureInk ink)
 
 class _Words(final GlassSwitchDetails details, final FigureInk ink)
     extends CustomPainter {
-  this : super(repaint: details.thumb);
+  this : super(repaint: details.thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

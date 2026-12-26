@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -32,7 +33,7 @@ import 'package:flutter/foundation.dart';
 ///  * [PressInteraction], a press that activates on the release.
 ///  * `TapInteraction`, which counts taps in a row.
 ///  * `DwellInteraction`, a rest that never takes the touch.
-class LongPressInteraction({
+base class LongPressInteraction({
   super.role,
 
   /// How long the press is held, from contact, in seconds.
@@ -79,7 +80,8 @@ class LongPressInteraction({
   this
     : assert(
         armAfter == null || (armAfter >= 0 && armAfter <= duration),
-        'a press arms before it is recognized',
+        'LongPressInteraction.armAfter is in seconds, from 0 to its '
+        'duration, $duration, not $armAfter.',
       );
 
   PointerDownInput? _down;
@@ -128,22 +130,22 @@ class LongPressInteraction({
       case PointerUpInput() when input.pointer == down?.pointer:
         if (_recognized) {
           _reset();
-          onCommit?.call(input.time);
+          tellApp(() => onCommit?.call(input.time));
           return InteractionUpdate.none;
         }
         if (!_armed) return _fail(input.time);
         final recognized = _recognize(input.time);
         _reset();
-        onCommit?.call(input.time);
+        tellApp(() => onCommit?.call(input.time));
         return recognized;
       case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail(input.time);
         _reset();
-        onCancel?.call(input.time);
+        tellApp(() => onCancel?.call(input.time));
         return const InteractionUpdate(fails: true);
       case LongPressInput() when down == null:
-        onStart?.call(input.time);
-        onCommit?.call(input.time);
+        tellApp(() => onStart?.call(input.time));
+        tellApp(() => onCommit?.call(input.time));
         return InteractionUpdate(
           events: [LongPressStartEvent(time: input.time, source: input.source)],
         );
@@ -159,7 +161,7 @@ class LongPressInteraction({
     if (armDue != null && time >= armDue) {
       _armDue = null;
       _armed = true;
-      onArmed?.call(armDue);
+      tellApp(() => onArmed?.call(armDue));
       update = InteractionUpdate(
         verdict: .claimed,
         events: [LongPressArmEvent(time: armDue)],
@@ -174,7 +176,7 @@ class LongPressInteraction({
     _due = null;
     _armDue = null;
     _recognized = true;
-    onStart?.call(t);
+    tellApp(() => onStart?.call(t));
     return InteractionUpdate(
       verdict: .recognized,
       events: [LongPressStartEvent(time: t, source: InputSource.pointer)],
@@ -183,7 +185,7 @@ class LongPressInteraction({
 
   InteractionUpdate _fail(double t) {
     _reset();
-    onFail?.call(t);
+    tellApp(() => onFail?.call(t));
     return const InteractionUpdate(fails: true);
   }
 

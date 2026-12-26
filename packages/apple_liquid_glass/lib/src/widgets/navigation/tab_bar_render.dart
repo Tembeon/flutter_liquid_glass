@@ -349,7 +349,7 @@ class _TabTitleState() extends State<_TabTitle> {
         .measure(data, style, textDirection: direction, maxLines: 1)
         .size;
     return _TitleSize(
-      size: measured,
+      size: Size(upToDevicePixels(measured.width, pixelRatio), measured.height),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final tightening = _tighteningFor(
@@ -372,7 +372,11 @@ class _TabTitleState() extends State<_TabTitle> {
             textDirection: label.textDirection,
             locale: label.locale,
             softWrap: label.softWrap,
-            overflow: label.overflow,
+            // The last tightening tried may be a hair too wide, which iOS
+            // draws whole: an ellipsis would take two letters for it.
+            overflow: tightening < _most
+                ? TextOverflow.visible
+                : label.overflow,
             maxLines: label.maxLines,
             semanticsLabel: label.semanticsLabel,
             textWidthBasis: label.textWidthBasis,
@@ -413,11 +417,11 @@ class _TabTitleState() extends State<_TabTitle> {
           )
           .size
           .width;
-      return (measured * pixelRatio - 1e-6).ceilToDouble() / pixelRatio;
+      return upToDevicePixels(measured, pixelRatio);
     }
 
     final tightening = switch (room) {
-      _ when room >= width(0) => 0.0,
+      _ when room >= width(0) - precisionErrorTolerance => 0.0,
       _ when width(_most) >= room => _most,
       _ => _search(width, room),
     };

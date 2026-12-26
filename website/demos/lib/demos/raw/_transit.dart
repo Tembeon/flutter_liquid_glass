@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// The two colors, the one weight and the one gesture of a night bus
@@ -53,7 +54,11 @@ class const TransitSelector({
     semanticLabel: semanticLabel,
     itemLabels: items,
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 16),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 16,
+      ),
     ),
     itemBuilder: (context, item) => Text(
       items[item.index].toUpperCase(),
@@ -76,7 +81,7 @@ class const TransitSelector({
 }
 
 class _Block(final MotionSelection<GlassFrame> lens) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -139,7 +144,7 @@ class _LinePainter(
   final List<Offset> ticks,
   final MotionSelection<GlassFrame> thumb,
 ) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -252,7 +257,7 @@ class const TransitSlider({
 }
 
 class _Hazard(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -313,7 +318,13 @@ class const TransitSwitch({
 }
 
 class _Lever(final GlassSwitchDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.thumb, details.progress]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -340,7 +351,8 @@ class _Lever(final GlassSwitchDetails details) extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final free = on > 0.5
+    // The word stands where the thumb leaves room, read from either side.
+    final free = rect.left > size.width - rect.right
         ? Rect.fromLTRB(0, 0, rect.left, size.height)
         : Rect.fromLTRB(rect.right, 0, size.width, size.height);
     word
@@ -503,7 +515,8 @@ class const RollBlind({
         ),
       ),
       child: RawGlassWheel(
-        count: rows.length,
+        itemCount: rows.length,
+        looping: true,
         value: value,
         onChanged: onChanged,
         cylinder: _cylinder,

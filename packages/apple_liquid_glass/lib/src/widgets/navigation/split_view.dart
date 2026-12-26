@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -5,6 +6,9 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/split_view_motion.dart'
+    show SplitViewMotionInternal;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
@@ -12,6 +16,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.d
 import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
@@ -41,13 +46,17 @@ part 'package:apple_liquid_glass/src/widgets/navigation/split_view_layout.dart';
 ///
 ///  * [GlassSplitView] and `GlassTabScaffold`, which handle it.
 ///  * `GlassSelectTabIntent`, which selects a tab.
-class const GlassToggleSidebarIntent() extends Intent {
+final class const GlassToggleSidebarIntent() extends Intent {
   /// Creates the intent.
   this;
 
   static const Map<ShortcutActivator, Intent> _controlCommandS = {
-    SingleActivator(LogicalKeyboardKey.keyS, control: true, meta: true):
-        GlassToggleSidebarIntent(),
+    SingleActivator(
+      LogicalKeyboardKey.keyS,
+      control: true,
+      meta: true,
+      includeRepeats: false,
+    ): GlassToggleSidebarIntent(),
   };
 
   /// The keys that toggle a sidebar on [platform]: control-command-S on iOS
@@ -76,9 +85,10 @@ class const GlassToggleSidebarIntent() extends Intent {
 ///  * [GlassSplitView], which wears it.
 ///  * [GlassColumnDividerStyle], the look of its divider.
 @immutable
-class const GlassSplitViewStyle({
+final class const GlassSplitViewStyle({
   /// The background of the primary column's pages; by default a blue gray,
-  /// 0xEAEFF2 in light and 0x181D20 in dark.
+  /// 0xEAEFF2 in light and 0x181D20 in dark, on which a grouped list draws
+  /// its cells 0xDBE0E3 and 0x272C2F.
   final Color? primaryBackgroundColor,
 
   /// The look of the sidebar button over the bar's items' style: its glyph
@@ -166,7 +176,7 @@ enum GlassSplitViewMode() {
 
   /// UIKit's mode for a view [width] wide in [environment]: [stacked] where
   /// the window is compact across, [beside] where the primary column keeps
-  /// [primaryWidth]'s minimum beside [minimumSecondaryWidth], and
+  /// [primaryWidth]'s minimum beside [minSecondaryWidth], and
   /// [secondaryOnly] between.
   ///
   /// Measured on the iOS 27.2 simulator: an iPad window stands the primary
@@ -177,10 +187,10 @@ enum GlassSplitViewMode() {
     GlassEnvironment environment,
     double width, {
     GlassWidthRange primaryWidth = GlassSplitView.defaultPrimaryWidth,
-    double minimumSecondaryWidth = GlassSplitView.defaultMinimumSecondaryWidth,
+    double minSecondaryWidth = GlassSplitView.defaultMinSecondaryWidth,
   }) => !environment.isRegularWidth
       ? stacked
-      : width - minimumSecondaryWidth >= primaryWidth.minimum
+      : width - minSecondaryWidth >= primaryWidth.min
       ? beside
       : secondaryOnly;
 }
@@ -202,7 +212,7 @@ enum GlassSplitViewMode() {
   return (shown, showsPrimary ?? shown != GlassSplitViewMode.secondaryOnly);
 }
 
-/// A width a hand drags between [minimum] and [maximum], starting at a
+/// A width a hand drags between [min] and [max], starting at a
 /// preferred width in points or at a fraction of what holds it until it
 /// does ([preferredIn]).
 ///
@@ -216,59 +226,68 @@ enum GlassSplitViewMode() {
 ///    `GlassTabLayout.listWidth`, the widths given as ranges.
 @immutable
 final class GlassWidthRange {
-  /// Creates a range from [minimum] to [maximum] that starts at
+  /// Creates a range from [min] to [max] that starts at
   /// [preferred].
   const GlassWidthRange({
-    required this.minimum,
+    required this.min,
     required double preferred,
-    required this.maximum,
+    required this.max,
   }) : _value = preferred,
        _fractional = false,
        assert(
-         minimum <= preferred && preferred <= maximum,
-         'a preferred width within the range',
+         min <= preferred && preferred <= max,
+         'GlassWidthRange: preferred, $preferred, lies between min, '
+         '$min, and max, $max.',
        );
 
-  /// Creates a range from [minimum] to [maximum] that starts at the
+  /// Creates a range from [min] to [max] that starts at the
   /// [fraction] of the width that holds it.
   const GlassWidthRange.fraction(
     double fraction, {
-    required this.minimum,
-    required this.maximum,
+    required this.min,
+    required this.max,
   }) : _value = fraction,
        _fractional = true,
-       assert(fraction >= 0 && fraction <= 1, 'a fraction of the width'),
-       assert(minimum <= maximum, 'a minimum below the maximum');
+       assert(
+         fraction >= 0 && fraction <= 1,
+         'GlassWidthRange.fraction takes a part of the width, from 0 to 1, '
+         'not $fraction: for points use GlassWidthRange(preferred: '
+         '$fraction).',
+       ),
+       assert(
+         min <= max,
+         'GlassWidthRange.fraction: min, $min, must not be above max, $max.',
+       );
 
   /// The narrowest a hand makes it.
-  final double minimum;
+  final double min;
 
   final double _value;
   final bool _fractional;
 
   /// The widest a hand makes it.
-  final double maximum;
+  final double max;
 
   /// The width until a hand gives it another, in something [width] wide,
-  /// within [minimum] and [maximum].
+  /// within [min] and [max].
   double preferredIn(double width) =>
-      (_fractional ? _value * width : _value).clamp(minimum, maximum);
+      (_fractional ? _value * width : _value).clamp(min, max);
 
   @override
   bool operator ==(Object other) =>
       other is GlassWidthRange &&
-      other.minimum == minimum &&
+      other.min == min &&
       other._value == _value &&
       other._fractional == _fractional &&
-      other.maximum == maximum;
+      other.max == max;
 
   @override
-  int get hashCode => Object.hash(minimum, _value, _fractional, maximum);
+  int get hashCode => Object.hash(min, _value, _fractional, max);
 
   @override
   String toString() => _fractional
-      ? 'GlassWidthRange.fraction($_value, $minimum, $maximum)'
-      : 'GlassWidthRange($minimum, $_value, $maximum)';
+      ? 'GlassWidthRange.fraction($_value, $min, $max)'
+      : 'GlassWidthRange($min, $_value, $max)';
 }
 
 /// Which columns of a [GlassSplitView] show and how wide its primary column
@@ -289,7 +308,7 @@ final class GlassWidthRange {
 ///  * [GlassSplitView], which reads it.
 ///  * [GlassToggleSidebarIntent], which shows and hides the primary column from
 ///    the keys.
-class GlassSplitViewController({
+base class GlassSplitViewController({
   var double? _primaryWidth,
   var bool? _showsPrimary,
 }) extends ChangeNotifier {
@@ -502,7 +521,7 @@ final class const GlassSplitViewState({
 /// The primary column starts at [primaryWidth]'s preferred width, by default
 /// UIKit's 320 points between 280 and 400 ([defaultPrimaryWidth]), stays
 /// within that range, and leaves the secondary at least
-/// [minimumSecondaryWidth], by default [defaultMinimumSecondaryWidth]. A
+/// [minSecondaryWidth], by default [defaultMinSecondaryWidth]. A
 /// view too narrow for both minimums shares its width between the columns
 /// as their minimums do. A [GlassPageScaffold] in the primary column takes
 /// the sidebar's tint as its background.
@@ -526,7 +545,7 @@ final class const GlassSplitViewState({
 /// [GlassToggleSidebarIntent] from the keys, control-command-S on iOS and
 /// macOS by default ([shortcuts]), while the focus is in the view.
 ///
-/// With [resizable], a divider between the columns follows a finger or a
+/// While [resizable], a divider between the columns follows a finger or a
 /// mouse, its cursor the column resize one; it is a Tab stop whose arrow
 /// keys, like a screen reader's increment and decrement, step the primary
 /// column by a twentieth of the view in whole points. A mouse over it
@@ -650,10 +669,10 @@ class const GlassSplitView({
 
   /// The width the secondary column keeps however wide the primary is
   /// asked to be.
-  final double minimumSecondaryWidth = defaultMinimumSecondaryWidth,
+  final double minSecondaryWidth = defaultMinSecondaryWidth,
 
   /// Whether a divider between the columns resizes them.
-  final bool resizable = false,
+  final bool resizable = true,
 
   /// Whether the sidebar button shows (UIKit
   /// `displayModeButtonVisibility`).
@@ -726,9 +745,9 @@ class const GlassSplitView({
   /// stands the primary column beside the secondary (iPad window passport,
   /// "Thresholds by window width").
   static const defaultPrimaryWidth = GlassWidthRange(
-    minimum: 280,
+    min: 280,
     preferred: 320,
-    maximum: 400,
+    max: 400,
   );
 
   /// The width the secondary column keeps by default: UIKit clamps the primary
@@ -737,7 +756,7 @@ class const GlassSplitView({
   /// Measured on the iOS 27.2 simulator, the Duo 867 and the iPad 834 points
   /// wide (split view passport, "Columns"; iPad window passport, "Thresholds by
   /// window width").
-  static const double defaultMinimumSecondaryWidth = 448;
+  static const double defaultMinSecondaryWidth = 448;
 
   /// The tint of the primary column's background, in light and dark.
   ///
@@ -745,6 +764,14 @@ class const GlassSplitView({
   static const _sidebarColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFEAEFF2),
     darkColor: Color(0xFF181D20),
+  );
+
+  /// The cells of a grouped list over [_sidebarColor], in light and dark.
+  ///
+  /// Measured on the iOS 27.2 simulator.
+  static const _sidebarCellColor = GlassDynamicColor.withBrightness(
+    color: Color(0xFFDBE0E3),
+    darkColor: Color(0xFF272C2F),
   );
 
   static const _defaults = GlassSplitViewStyle(
@@ -770,6 +797,98 @@ class const GlassSplitView({
 
   @override
   State<GlassSplitView> createState() => _GlassSplitViewState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        IterableProperty<GlassPage<Object?>>(
+          'secondaryPages',
+          secondaryPages,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassPage<Object?>>>.has(
+          'onDidRemoveSecondaryPage',
+          onDidRemoveSecondaryPage,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'restorationScopeId',
+          restorationScopeId,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSplitViewController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(EnumProperty<GlassSplitViewMode>('mode', mode, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassWidthRange>(
+          'primaryWidth',
+          primaryWidth,
+          defaultValue: defaultPrimaryWidth,
+        ),
+      )
+      ..add(
+        DoubleProperty(
+          'minSecondaryWidth',
+          minSecondaryWidth,
+          defaultValue: defaultMinSecondaryWidth,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('resizable', resizable, defaultValue: true),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSidebarButton',
+          showsSidebarButton,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSplitViewStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassSidebarButtonBuilder>.has(
+          'sidebarButtonBuilder',
+          sidebarButtonBuilder,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<String Function(double share)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassSplitViewColumn>(
+          'topColumnWhenCollapsed',
+          topColumnWhenCollapsed,
+          defaultValue: GlassSplitViewColumn.secondary,
+        ),
+      )
+      ..add(DoubleProperty('leadingInset', leadingInset, defaultValue: 0))
+      ..add(
+        DiagnosticsProperty<Map<ShortcutActivator, Intent>>(
+          'shortcuts',
+          shortcuts,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class const _SplitColumn({
@@ -785,6 +904,8 @@ class const _SplitColumn({
 class _GlassSplitViewState() extends State<GlassSplitView> {
   GlassSplitViewController? _own;
   late final SplitViewMotion _motion;
+  late final _reveal = _motion.select((motion) => motion.reveal);
+  late final _share = _motion.select((motion) => motion.share);
   final _drag = ValueNotifier<double?>(null);
   ColumnFold? _fold;
   // The width a column the divider folded away leaves at, the one in hand.
@@ -801,6 +922,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   double? _bandWidth;
   final _primaryKey = GlobalKey(debugLabel: 'GlassSplitView.primary');
   final _secondaryKey = GlobalKey(debugLabel: 'GlassSplitView.secondary');
+
+  // The place on the stack that holds the secondary column: a page of an
+  // earlier place, still on its way out as the column comes back, has given
+  // it up.
+  final _secondaryPlace = ValueNotifier<int>(0);
+  bool _secondaryLeft = false;
   final _stack = GlobalKey<NavigatorState>(debugLabel: 'GlassSplitView');
   final _primaryStack = GlobalKey<NavigatorState>(
     debugLabel: 'GlassSplitView primary',
@@ -812,10 +939,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // place, so that a page keeps its state as it moves between the stack and
   // the secondary column.
   final _pageKeys = <Object, GlobalKey>{};
-  // The state key of the page of each route while the route was on its
-  // stack, for a route on its way out, which keeps its page's state until it
-  // is gone.
-  final _placed = Expando<GlobalKey>();
+  // The state key of the page of each route.
+  final _placed = RoutePlaces<GlobalKey>();
   final _primaryFocus = FocusNode(debugLabel: 'GlassSplitView primary');
   final _secondaryFocus = FocusNode(debugLabel: 'GlassSplitView secondary');
 
@@ -847,6 +972,10 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       _controller.addListener(_changed);
       _follow();
     }
+    if ((oldWidget.secondaryPages?.isNotEmpty ?? false) &&
+        (widget.secondaryPages?.isEmpty ?? false)) {
+      _returnFocus();
+    }
   }
 
   @override
@@ -855,6 +984,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     _controller.removeListener(_changed);
     _own?.dispose();
     _drag.dispose();
+    _secondaryPlace.dispose();
     _primaryFocus.dispose();
     _secondaryFocus.dispose();
     super.dispose();
@@ -876,30 +1006,61 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     });
   }
 
+  // The last page beside the primary column gives the focus back to the column,
+  // which may never have had it: it left it to the pages.
+  void _returnFocus() {
+    void give() {
+      if (!mounted || !_shows) return;
+      if (!FocusScope.of(context, createDependency: false).hasPrimaryFocus) {
+        return;
+      }
+      for (final node in _primaryFocus.descendants) {
+        if (node is FocusScopeNode) return node.requestFocus();
+      }
+    }
+
+    // After the frame: the page that went leaves the tree with it, and the
+    // focus manager takes the focus from it in a microtask of its own.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => scheduleMicrotask(give),
+    );
+  }
+
+  // The primary column's width heads somewhere else, from where the last layout
+  // had it: a hand or code gave it another, or the fold it left at is over.
+  void _turnWidth() {
+    _from = _laid;
+    _motion.resize(_motion.clock.now);
+  }
+
   void _follow() {
     final controller = _controller;
     final shows = controller.isShowing(GlassSplitViewColumn.primary);
     if (controller._mode != GlassSplitViewMode.stacked && shows != _shows) {
       _shows = shows;
-      _folded = shows ? null : _fold?.forms.last.min;
+      final folded = shows ? null : _fold?.forms.last.min;
+      if (folded != _folded) {
+        _folded = folded;
+        _turnWidth();
+      }
       _motion.show(_motion.clock.now, shown: shows);
       _keepFocus();
     }
     if (controller.primaryWidth != _width) {
       _width = controller.primaryWidth;
-      _from = _laid;
-      _motion.resize(_motion.clock.now);
+      _turnWidth();
     }
   }
 
-  // The primary column's forms as a hand drags the divider: hidden, when
-  // the sidebar button brings it back, and its width within its limits.
-  List<ColumnForm> _forms() {
-    final (low, high) = _limits(_viewWidth);
+  // The primary column's forms as a hand drags the divider of a view [width]
+  // wide: hidden, when the sidebar button brings it back, and its width
+  // within its limits.
+  List<ColumnForm> _formsIn(double width) {
+    final (low, high) = _limits(width);
     return [
       if (widget.showsSidebarButton) const ColumnForm(width: 0),
       ColumnForm(
-        width: _settledWidth(_viewWidth),
+        width: _settledWidth(width),
         min: low,
         max: math.max(low, high),
       ),
@@ -907,7 +1068,10 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   }
 
   void _dragStarted() {
-    final forms = _forms();
+    final forms = _formsIn(_viewWidth);
+    // The hand takes the column where it is, also on its way to a width.
+    _drag.value = _laid;
+    _motion.holdWidth(_motion.clock.now);
     setState(() {
       _fold = ColumnFold(forms, form: forms.length - 1, width: _laid);
     });
@@ -920,6 +1084,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final shows = fold.form == fold.forms.length - 1;
     _drag.value = shows ? fold.width : null;
     if (!folded) return;
+    _turnWidth();
     shows
         ? _controller.show(GlassSplitViewColumn.primary)
         : _controller.hide(GlassSplitViewColumn.primary);
@@ -933,29 +1098,34 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final had = _fold?.forms.last.width;
     setState(() => _fold = null);
     if (dragged == null) return;
-    _laid = dragged;
+    _laid = _liveWidth(_viewWidth);
     _drag.value = null;
     if (dragged != had) _controller.primaryWidth = dragged;
   }
 
+  // Where a step of [by] takes the primary column of a view [width] wide.
+  ColumnFoldStep _stepped(double width, double by) {
+    final forms = _formsIn(width);
+    return ColumnFold.step(
+      forms,
+      form: forms.length - 1,
+      width: forms.last.width,
+      by: by,
+    );
+  }
+
   void _step(ValueCommand command) {
-    final forms = _forms();
+    final forms = _formsIn(_viewWidth);
     final column = forms.last;
-    final from = _settledWidth(_viewWidth);
     final by = GlassColumnDivider.stepOf(
       command,
       width: _viewWidth,
-      from: from,
+      from: column.width,
       min: column.min,
       max: column.max,
     );
     if (by == 0) return;
-    final ColumnFoldStep(:form, :width) = ColumnFold.step(
-      forms,
-      form: forms.length - 1,
-      width: from,
-      by: by,
-    );
+    final ColumnFoldStep(:form, :width) = _stepped(_viewWidth, by);
     if (form < forms.length - 1) {
       _controller.hide(GlassSplitViewColumn.primary);
     } else {
@@ -967,8 +1137,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // wide; the widest falls below the narrowest when the view is too narrow
   // for both minimums.
   (double, double) _limits(double width) => (
-    widget.primaryWidth.minimum,
-    math.min(widget.primaryWidth.maximum, width - widget.minimumSecondaryWidth),
+    widget.primaryWidth.min,
+    math.min(widget.primaryWidth.max, width - widget.minSecondaryWidth),
   );
 
   double _preferred(double width) => widget.primaryWidth.preferredIn(width);
@@ -978,7 +1148,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   double _fit(double width, double asked) {
     final (low, high) = _limits(width);
     if (high >= low) return asked.clamp(low, high);
-    final minimums = low + widget.minimumSecondaryWidth;
+    final minimums = low + widget.minSecondaryWidth;
     return minimums <= 0 ? width / 2 : width * low / minimums;
   }
 
@@ -987,10 +1157,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   double _liveWidth(double width) {
     if (_bandWidth case final band?) return band;
-    final held = _drag.value ?? _folded;
-    if (held != null) return _fit(width, held);
-    final rule = _width ?? _preferred(width);
-    return _fit(width, lerpDouble(_from, rule, _motion.share.value)!);
+    final to = _drag.value ?? _folded ?? _width ?? _preferred(width);
+    return _fit(width, lerpDouble(_from, to, _motion.share)!);
   }
 
   double _laidOut(double width) {
@@ -1064,7 +1232,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             environment,
             width,
             primaryWidth: widget.primaryWidth,
-            minimumSecondaryWidth: widget.minimumSecondaryWidth,
+            minSecondaryWidth: widget.minSecondaryWidth,
           ),
       showsPrimary: null,
       showsSidebarButton: widget.showsSidebarButton,
@@ -1088,8 +1256,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     controller._mode = mode;
     if (mode == GlassSplitViewMode.stacked) controller._secondaryOnTop = top;
     if (was != null || showing() != before) {
-      // After the frame: a layout cannot notify the controller's listeners.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A layout cannot notify the controller's listeners.
+      tellApp(() {
         if (identical(controller, _controller)) controller._modeChanged();
       });
     }
@@ -1099,59 +1267,73 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   Widget _collapsedStack(GlassLocalizations strings) {
     final controller = _controller;
     final secondaryOnTop = controller._secondaryOnTop;
-    return GlassNestedPop(
+    if (secondaryOnTop && _secondaryLeft) _secondaryPlace.value++;
+    _secondaryLeft = !secondaryOnTop;
+    final place = _secondaryPlace.value;
+    return GlassNestedNavigator(
       navigator: _stack,
       active: secondaryOnTop,
-      child: Navigator(
-        key: _stack,
-        restorationScopeId: widget.restorationScopeId,
-        pages: [
-          GlassPage<void>(
-            key: const ValueKey(GlassSplitViewColumn.primary),
-            child: _SplitColumn(
-              column: GlassSplitViewColumn.primary,
-              beside: false,
-              child: GlassMovableSubtree(
-                key: _primaryKey,
-                child: widget.primary,
-              ),
+      restorationScopeId: widget.restorationScopeId,
+      pages: [
+        GlassPage<void>(
+          key: const ValueKey(GlassSplitViewColumn.primary),
+          child: _SplitColumn(
+            column: GlassSplitViewColumn.primary,
+            beside: false,
+            child: GlassMovableSubtree(
+              key: _primaryKey,
+              child: widget.primary,
             ),
           ),
-          if (secondaryOnTop)
-            GlassPage<void>(
-              key: const ValueKey(GlassSplitViewColumn.secondary),
-              child: GlassBarSupplement(
-                leading: GlassBarButton(
-                  icon: const GlassBackChevron(),
-                  semanticLabel: strings.backButtonLabel,
-                  onPressed: () =>
-                      controller.hide(GlassSplitViewColumn.secondary),
-                ),
-                child: _SplitColumn(
-                  column: GlassSplitViewColumn.secondary,
-                  beside: false,
-                  child: KeyedSubtree(
+        ),
+        if (secondaryOnTop)
+          GlassPage<void>(
+            key: const GlassTurningPageKey(GlassSplitViewColumn.secondary),
+            child: GlassBarSupplement(
+              leading: GlassBarButton(
+                icon: const GlassBackChevron(),
+                semanticLabel: strings.backButtonLabel,
+                onPressed: () =>
+                    controller.hide(GlassSplitViewColumn.secondary),
+              ),
+              child: _SplitColumn(
+                column: GlassSplitViewColumn.secondary,
+                beside: false,
+                child: ListenableBuilder(
+                  listenable: _secondaryPlace,
+                  builder: (context, secondary) =>
+                      _secondaryPlace.value == place
+                      ? secondary!
+                      : const SizedBox.expand(),
+                  child: GlassMovableSubtree(
                     key: _secondaryKey,
                     child: widget.secondary,
                   ),
                 ),
               ),
             ),
-        ],
-        onDidRemovePage: (page) {
-          if (page.key == const ValueKey(GlassSplitViewColumn.secondary)) {
-            controller.hide(GlassSplitViewColumn.secondary);
-          }
-        },
-      ),
+          ),
+      ],
+      onDidRemovePage: (page) {
+        if (page.key ==
+            const GlassTurningPageKey(GlassSplitViewColumn.secondary)) {
+          controller.hide(GlassSplitViewColumn.secondary);
+        }
+      },
     );
   }
 
   // The primary column as the page at the bottom of a stack of a view in
   // page form.
-  GlassPage<void> _primaryPage({required bool beside}) => GlassPage<void>(
+  // Beside pages it leaves them the focus as it is built: they are what
+  // the keys go back from, however the view came to have them.
+  GlassPage<void> _primaryPage({
+    required bool beside,
+    bool leavesFocus = false,
+  }) => GlassPage<void>(
     key: const ValueKey<Object>(#glassSplitPrimary),
     restorationId: 'primary',
+    requestFocus: leavesFocus ? false : null,
     child: _SplitColumn(
       column: GlassSplitViewColumn.primary,
       beside: beside,
@@ -1160,20 +1342,20 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   );
 
   // The stack of a view in page form: the primary column, then the pages.
-  Widget _pagedStack(List<GlassPage<Object?>> pages) => GlassNestedPop(
+  Widget _pagedStack(List<GlassPage<Object?>> pages) => GlassNestedNavigator(
     navigator: _stack,
-    child: Navigator(
-      key: _stack,
-      restorationScopeId: widget.restorationScopeId,
-      pages: [_primaryPage(beside: false), ...pages],
-      onDidRemovePage: _removed,
-    ),
+    restorationScopeId: widget.restorationScopeId,
+    pages: [_primaryPage(beside: false), ...pages],
+    onDidRemovePage: _removed,
   );
 
   void _removed(Page<Object?> page) {
     if (widget.secondaryPages case final pages?
         when page is GlassPage<Object?> && pages.contains(page)) {
-      widget.onDidRemoveSecondaryPage!(page);
+      // The route on its way out keeps the key: a page given in its place
+      // before the next build gets one of its own.
+      _pageKeys.remove(page.key ?? pages.indexOf(page) + 1);
+      tellApp(() => widget.onDidRemoveSecondaryPage!(page));
     }
   }
 
@@ -1181,7 +1363,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final pages = widget.secondaryPages;
     if (pages == null) return;
     for (final page in pages.reversed.toList()) {
-      widget.onDidRemoveSecondaryPage!(page);
+      tellApp(() => widget.onDidRemoveSecondaryPage!(page));
     }
   }
 
@@ -1193,20 +1375,19 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     Widget child, {
     required bool beside,
   }) {
-    final route = ModalRoute.of(context);
-    if (route == null) return child;
-    final pages = widget.secondaryPages ?? const [];
-    final at = route.isActive ? pages.indexOf(page) : -1;
-    final key = at < 0
-        ? _placed[route]
-        : _placed[route] = _pageKeys[page.key ?? at + 1] ??= GlobalKey(
-            debugLabel: 'GlassSplitView page ${at + 1}',
-          );
+    final key = _placed.of(
+      context,
+      widget.secondaryPages ?? const [],
+      page,
+      (at) => _pageKeys[page.key ?? at + 1] ??= GlobalKey(
+        debugLabel: 'GlassSplitView page ${at + 1}',
+      ),
+    );
     if (key == null) return child;
     return _SplitColumn(
       column: GlassSplitViewColumn.secondary,
       beside: beside,
-      child: KeyedSubtree(key: key, child: child),
+      child: GlassMovableSubtree(key: key, child: child),
     );
   }
 
@@ -1229,7 +1410,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final strings = GlassLocalizations.of(context);
     final direction = Directionality.of(context);
     final media = MediaQuery.of(context);
-    final back = GlassBarSupplement.maybeOf(context)?.back;
+    final around = GlassBarSupplement.maybeOf(context);
+    // The columns have bars of their own, which know nothing of the page
+    // under the view's.
+    ModalRoute.canPopOf(context);
+    final page = GlassPageBarLink.maybeOf(context);
+    final pops = page != null && page.hasPageBelow;
+    final back = pops ? page.goBack : around?.back;
     final look = GlassTheme.resolveStyle(
       context,
       widget.style,
@@ -1266,9 +1453,15 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final inset = _inset(width);
           final rest = width - inset;
           if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
-            final stack = pages == null
-                ? _collapsedStack(strings)
-                : _wrapPages(outer, _pagedStack(pages), beside: false);
+            final stack = GlassBarSupplement(
+              leading: pops ? null : around?.leading,
+              trailing: pops ? null : around?.trailing,
+              beforeBack: around?.beforeBack,
+              back: back,
+              child: pages == null
+                  ? _collapsedStack(strings)
+                  : _wrapPages(outer, _pagedStack(pages), beside: false),
+            );
             return InputCommands(
               shortcuts: shortcuts,
               child: inset > 0
@@ -1302,7 +1495,6 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             final id? => '$id:$column',
             null => null,
           };
-          final share = rest > 0 ? columnWidth / rest : 0.0;
           final primaryLeft = ltr ? 0.0 : width - primaryWidth;
           final secondaryLeft = _shows && ltr ? primaryWidth : 0.0;
           final secondaryWidth = _shows ? width - primaryWidth : width;
@@ -1315,10 +1507,11 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                       math.max(band.left, left),
                 );
           final primaryInner = inner(band, primaryLeft, primaryWidth);
+          // Beside the primary column, whether it shows yet or not.
           final secondaryInner = inner(
-            secondaryBand,
-            secondaryLeft,
-            secondaryWidth,
+            band,
+            ltr ? primaryWidth : 0,
+            width - primaryWidth,
           );
           final primary = Focus(
             focusNode: _primaryFocus,
@@ -1328,41 +1521,59 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             descendantsAreFocusable: _shows,
             child: ExcludeSemantics(
               excluding: !_shows,
-              child: GlassBandPane(
-                frame: Rect.fromLTWH(primaryLeft, 0, primaryWidth, size.height),
-                within: size,
-                band: band,
-                covered: EdgeInsetsDirectional.only(
-                  start: inset,
-                  end: primaryInner,
-                ),
-                child: _sizeClassOf(
-                  columnWidth,
-                  GlassPageBackground(
-                    color: background,
-                    child: GlassBarSupplement(
-                      trailing: _shows ? button : null,
-                      back: _shows ? back : null,
-                      child: GlassOwnBars(
-                        child: _SplitColumn(
-                          column: GlassSplitViewColumn.primary,
-                          beside: _shows,
-                          child: RepaintBoundary(
-                            child: pages == null
-                                ? GlassMovableSubtree(
-                                    key: _primaryKey,
-                                    child: widget.primary,
-                                  )
-                                : GlassNestedPop(
-                                    navigator: _primaryStack,
-                                    active: pages.isEmpty,
-                                    child: Navigator(
-                                      key: _primaryStack,
+              child: GlassHiddenSubtree(
+                hidden: !_shows,
+                child: GlassBandPane(
+                  frame: Rect.fromLTWH(
+                    primaryLeft,
+                    0,
+                    primaryWidth,
+                    size.height,
+                  ),
+                  within: size,
+                  band: band,
+                  covered: EdgeInsetsDirectional.only(
+                    start: inset,
+                    end: primaryInner,
+                  ),
+                  child: _sizeClassOf(
+                    columnWidth,
+                    GlassPageBackground(
+                      color: background,
+                      cellColor:
+                          look.primaryBackgroundColor ==
+                              GlassSplitView._sidebarColor
+                          ? GlassDynamicColor.resolve(
+                              GlassSplitView._sidebarCellColor,
+                              context,
+                            )
+                          : null,
+                      child: GlassBarSupplement(
+                        trailing: _shows ? button : null,
+                        back: _shows ? back : null,
+                        child: GlassOwnBars(
+                          child: _SplitColumn(
+                            column: GlassSplitViewColumn.primary,
+                            beside: _shows,
+                            child: RepaintBoundary(
+                              child: pages == null
+                                  ? GlassMovableSubtree(
+                                      key: _primaryKey,
+                                      child: widget.primary,
+                                    )
+                                  : GlassNestedNavigator(
+                                      navigator: _primaryStack,
+                                      active: pages.isEmpty,
                                       restorationScopeId: scope('primary'),
-                                      pages: [_primaryPage(beside: _shows)],
+                                      pages: [
+                                        _primaryPage(
+                                          beside: _shows,
+                                          leavesFocus: pages.isNotEmpty,
+                                        ),
+                                      ],
                                       onDidRemovePage: _removed,
                                     ),
-                                  ),
+                            ),
                           ),
                         ),
                       ),
@@ -1376,18 +1587,34 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             focusNode: _secondaryFocus,
             skipTraversal: true,
             includeSemantics: false,
-            child: GlassBandPane(
-              frame: Rect.fromLTWH(
-                secondaryLeft,
-                0,
-                secondaryWidth,
-                size.height,
-              ),
-              within: size,
-              band: secondaryBand,
-              covered: EdgeInsetsDirectional.only(
-                start: _shows ? secondaryInner : inset,
-              ),
+            // As the primary column comes over what covers the leading side of
+            // the view, this one has less and less of it: a safe area reaches
+            // what reads it by a build, as the window's own does.
+            child: ListenableBuilder(
+              listenable:
+                  inset > 0 ||
+                      band != null ||
+                      GlassBandPane.leadsAnything(context)
+                  ? _reveal
+                  : const AlwaysStoppedAnimation<double>(0),
+              builder: (context, child) {
+                final reveal = _motion.reveal.clamp(0.0, 1.0);
+                return GlassBandPane(
+                  frame: Rect.fromLTWH(
+                    secondaryLeft,
+                    0,
+                    secondaryWidth,
+                    size.height,
+                  ),
+                  within: size,
+                  band: secondaryBand,
+                  leading: 1 - reveal,
+                  covered: EdgeInsetsDirectional.only(
+                    start: lerpDouble(inset, secondaryInner, reveal)!,
+                  ),
+                  child: child!,
+                );
+              },
               child: _sizeClassOf(
                 _shows ? rest - columnWidth : rest,
                 GlassBarSupplement(
@@ -1397,22 +1624,25 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                     child: _SplitColumn(
                       column: GlassSplitViewColumn.secondary,
                       beside: _shows,
-                      child: RepaintBoundary(
-                        child: KeyedSubtree(
-                          key: _secondaryKey,
-                          child: pages == null || pages.isEmpty
-                              ? widget.secondary
-                              : GlassNestedPop(
-                                  navigator: _secondaryStack,
-                                  child: Navigator(
-                                    key: _secondaryStack,
+                      child: GlassColumnsBeside(
+                        columns: [
+                          _primaryFocus,
+                          ...GlassColumnsBeside.of(context),
+                        ],
+                        child: RepaintBoundary(
+                          child: GlassMovableSubtree(
+                            key: _secondaryKey,
+                            child: pages == null || pages.isEmpty
+                                ? widget.secondary
+                                : GlassNestedNavigator(
+                                    navigator: _secondaryStack,
                                     restorationScopeId: scope('secondary'),
                                     pages: pages,
                                     transitionDelegate:
                                         const _SecondaryTransitions(),
                                     onDidRemovePage: _removed,
                                   ),
-                                ),
+                          ),
                         ),
                       ),
                     ),
@@ -1422,40 +1652,57 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             ),
           );
           final (low, high) = _limits(rest);
-          String value(double share) =>
-              widget.semanticFormatterCallback?.call(share) ??
-              strings.percentValue(share);
-          final step = rest > 0 ? 1 / ColumnDividerTuning.keyboardSteps : 0.0;
+          String value(double width) {
+            final share = rest > 0 ? width / rest : 0.0;
+            return widget.semanticFormatterCallback?.call(share) ??
+                strings.percentValue(share);
+          }
+
+          final step = GlassColumnDivider.keyStepOf(rest);
           final divider =
               widget.resizable && band == null && (_shows || _fold != null)
-              ? GlassColumnDivider(
-                  range: AdjustRange.of(
-                    columnWidth,
-                    min: widget.showsSidebarButton ? 0 : low,
-                    max: high,
+              // Its own picture: what repaints in a column leaves it as it is.
+              ? RepaintBoundary(
+                  child: GlassColumnDivider(
+                    range: AdjustRange.of(
+                      columnWidth,
+                      min: widget.showsSidebarButton ? 0 : low,
+                      max: high,
+                    ),
+                    value: value(columnWidth),
+                    increasedValue: value(_stepped(rest, step).width),
+                    decreasedValue: value(_stepped(rest, -step).width),
+                    onDragStart: _dragStarted,
+                    onDragUpdate: _dragged,
+                    onDragEnd: _released,
+                    onStep: _step,
+                    onReset: _controller.resetPrimaryWidth,
+                    style: look.dividerStyle,
                   ),
-                  value: value(share),
-                  increasedValue: value(math.min(share + step, 1)),
-                  decreasedValue: value(math.max(share - step, 0)),
-                  onDragStart: _dragStarted,
-                  onDragUpdate: _dragged,
-                  onDragEnd: _released,
-                  onStep: _step,
-                  onReset: _controller.resetPrimaryWidth,
-                  style: look.dividerStyle,
                 )
               : null;
           // Each column is a semantics container of its own: a modal route
           // in the primary column's navigator blocks the semantics painted
           // before it in its container, which would be the secondary column.
+          //
+          // And a group of its own for Tab, which reads the other column once
+          // this one ends, not row by row across both.
+          Widget column(Widget child) => FocusTraversalGroup(
+            policy: FocusTraversalGroup.maybeOf(context),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: child,
+            ),
+          );
           final columns = ClipRect(
             child: _SplitLayout(
               state: this,
               direction: direction,
               clipsSecondary: background.a == 1,
               children: [
-                Semantics(container: true, child: secondary),
-                Semantics(container: true, child: primary),
+                column(secondary),
+                column(primary),
                 ?divider,
               ],
             ),
@@ -1478,8 +1725,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 // The secondary column of a view in page form swaps the page standing first
 // in it in place, as UIKit's split view replaces its secondary column; a page
 // pushed on that page slides in and goes back as in any stack.
-class const _SecondaryTransitions() extends TransitionDelegate<void> {
-  static const _slides = DefaultTransitionDelegate<void>();
+class const _SecondaryTransitions() extends TransitionDelegate<Object?> {
+  static const _slides = DefaultTransitionDelegate<Object?>();
 
   @override
   Iterable<RouteTransitionRecord> resolve({

@@ -79,6 +79,13 @@ void main() {
     expect(debugOnProfilePaint, isNull);
   });
 
+  testWidgets('a screen at rest passes when it is watched for all of the '
+      'time given', (tester) async {
+    await tester.pumpWidget(const GlassTestApp(home: _Page()));
+    await tester.expectFramesRest();
+    await tester.expectFramesRest(watch: const Duration(seconds: 10));
+  });
+
   testWidgets('an animation that never ends fails, and the failure names the '
       'layer it paints', (tester) async {
     await tester.pumpWidget(const GlassTestApp(home: Center(child: _Pulse())));
@@ -114,6 +121,17 @@ void main() {
     expect(failure.message, contains('GlassActivityIndicator'));
   });
 
+  testWidgets('a focused field passes at the rate of its caret', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const GlassTestApp(home: Center(child: GlassTextField())),
+    );
+    await tester.tap(find.byType(GlassTextField));
+    await tester.expectFramesRest(framesPerSecond: 9);
+    await _failure(() => tester.expectFramesRest(framesPerSecond: 8));
+  });
+
   testWidgets('a drag counts what it builds again and names where from', (
     tester,
   ) async {
@@ -126,5 +144,31 @@ void main() {
     expect(work.mostRebuilt, greaterThan(100), reason: '$work');
     expect(work.rebuiltFrom.keys, contains(startsWith('_Page')));
     expect(tester.widget<GlassSlider>(find.byType(GlassSlider)).value, 0.8);
+  });
+
+  testWidgets('an action that pumps no frame is told to, and counts once it '
+      'does', (tester) async {
+    var on = false;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: GlassSwitch(
+              value: on,
+              onChanged: (value) => setState(() => on = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    Future<void> tap() => tester.tap(find.byType(GlassSwitch));
+    final failure = await _failure(() => tester.watchFrameWork(tap));
+    expect(failure.message, contains('await tester.settleMotion()'));
+    final work = await tester.watchFrameWork(() async {
+      await tap();
+      await tester.settleMotion();
+    });
+    expect(work.frames, greaterThan(5));
   });
 }

@@ -220,7 +220,7 @@ class const _Composer({
         ? GlassSurface(
             shape: const LiquidRoundedSuperellipse(radius: 26),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 5, 5, 5),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 5, 5, 5),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

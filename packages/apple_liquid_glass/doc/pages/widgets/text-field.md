@@ -1,6 +1,6 @@
 ---
 title: Text field
-words: TextFormField, CupertinoTextField, InputDecoration, input, password
+words: TextFormField, CupertinoTextField, InputDecoration, input, password, form, validation, validator, amount, money, number pad, numeric keyboard, FormField, one-time code, one time code, otp, pin code, verification code, sms code, autofill, hint text, number input
 names: GlassClearButtonMode, GlassTextField, GlassTextFieldBorderStyle, GlassTextFieldBuilder, GlassTextFieldDetails, GlassTextFieldStyle, RawGlassTextField
 ---
 
@@ -135,7 +135,30 @@ off for anything that isn't prose, or an email address starts with a capital.
 | Password | `obscureText: true`, `autofillHints: [AutofillHints.password]` |
 
 `maxLength` stops typing and pasting at that many characters; text you set through the controller can
-be longer. It shows no counter; put one in `helperText`.
+be longer. It shows no counter; put one in `helperText`. To let people type past the end and say so, as
+a post with a limit does, set `maxLengthEnforcement: MaxLengthEnforcement.none` and an `errorText`.
+
+A few settings are for one kind of field, and each field of the package takes them:
+
+- **A chat.** `contentInsertionConfiguration` takes the pictures and stickers a keyboard on Android offers.
+- **A card number, a private search.** `enableIMEPersonalizedLearning: false` asks a keyboard on Android to
+  remember nothing of it.
+- **A word in another language.** `hintLocales` names the languages the keyboard offers first.
+- **A keypad of your own.** `readOnly: true` keeps the system's keyboard away, and `showCursor: true` shows the
+  caret all the same. Your keys edit the text through the controller.
+- **A code drawn in tiles.** `enableInteractiveSelection: false` leaves the caret and typing, with no selection, loupe
+  or edit menu.
+
+```dart
+GlassTextField(
+  placeholder: 'Message',
+  contentInsertionConfiguration: ContentInsertionConfiguration(
+    onContentInserted: (content) => debugPrint('Send ${content.uri}'),
+  ),
+)
+```
+
+`scrollPadding` is how much room a page leaves around the caret as it scrolls it into view.
 
 Misspelled words are not marked by default. On iOS and Android, where Flutter has a service for it,
 pass a `SpellCheckConfiguration`. It needs a `misspelledTextStyle`, or Flutter's assert stops you.
@@ -178,32 +201,33 @@ class const BookingCodeFormatter() extends TextInputFormatter {
 
 ## Check a form
 
-The field has no validator of its own. Wrap it in Flutter's `FormField` and hand the error over:
+Give the field a `validator`, and Flutter's `Form` above checks it with the others. It gets the text and
+says what is wrong, or null:
 
 *Recording: A sign-in card. Leaving the email field with half an address shows an error under it, and an eye button reveals the password.*
 
 ```dart
-FormField<String>(
-  initialValue: '',
-  autovalidateMode: AutovalidateMode.onUnfocus,
+GlassTextField(
   validator: (email) =>
-      email!.contains('@') ? null : 'Enter your full email.',
-  builder: (field) => GlassTextField(
-    onChanged: field.didChange,
-    errorText: field.errorText,
-    placeholder: 'Email',
-    keyboardType: TextInputType.emailAddress,
-    textCapitalization: TextCapitalization.none,
-    autocorrect: false,
-    autofillHints: const [AutofillHints.username],
-    textInputAction: TextInputAction.next,
-    style: _style,
-  ),
+      email.contains('@') ? null : 'Enter your full email.',
+  autovalidateMode: AutovalidateMode.onUnfocus,
+  placeholder: 'Email',
+  keyboardType: TextInputType.emailAddress,
+  textCapitalization: TextCapitalization.none,
+  autocorrect: false,
+  autofillHints: const [AutofillHints.username],
+  textInputAction: TextInputAction.next,
+  style: _style,
 ),
 ```
 
-Then `Form.validate`, `Form.save` and `AutovalidateMode` work as for any field. `Form.reset` resets
-the `FormField`, not the text, so clear the field's controller with it.
+Then `Form.validate`, `Form.save` with `onSaved`, `Form.reset` and `AutovalidateMode` work as they do for a
+`TextFormField`. You need no controller: `initialValue` is the text the field starts with and resets
+to, and `onSaved` hands you what was typed. A field with no `validator`, `onSaved` or `initialValue` is no
+part of the form.
+
+What only a server can tell goes into `errorText`. It stands in place of the validator's answer until you
+take it away, and doesn't stop `Form.validate`, so your user can try again.
 
 For a password manager to fill both fields and offer to save them, put them in one `AutofillGroup`,
 give each its `autofillHints`, and call `TextInput.finishAutofillContext` once the sign-in worked.
@@ -219,9 +243,9 @@ smart dashes and quotes are off in it.
 `textInputAction` names the action key. `TextInputAction.next` moves the focus to the next field and
 `done`, `go`, `search` and `send` give it up, with nothing to wire.
 
-**Next can stop at a button** Next goes to whatever takes the focus next, and a clear button or a button in `suffix` does. The
-  keyboard then closes, or, with `GlassClearButtonMode.whileEditing`, the focus falls back into the
-  same field. In such a field say where to go: `onEditingComplete: passwordFocus.requestFocus`.
+**Next can stop at a button** Next passes by a field's own clear button and what stands in its `prefix` and `suffix`. Past the
+  field it goes to whatever takes the focus next, and the keyboard closes at a button between two
+  fields. Before such a button say where to go: `onEditingComplete: passwordFocus.requestFocus`.
 
 On a phone a tap beside the field leaves the keyboard up, as with Flutter's own fields; on a desktop
 a click beside it drops the focus. To close the keyboard on any tap outside:
@@ -253,7 +277,7 @@ Widget build(BuildContext context) => GlassSurface(
     children: [
       Expanded(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 13, 8, 13),
+          padding: const EdgeInsetsDirectional.fromSTEB(18, 13, 8, 13),
           child: GlassTextField(
             controller: _message,
             placeholder: 'Message',
@@ -345,8 +369,8 @@ static Widget _underlined(
                 focused && details.controller.text.isNotEmpty
                 ? GlassClearButton.searchField(
                     onPressed: details.clear,
-                    fill: _ink,
-                    cross: const Color(0xFF10222B),
+                    backgroundColor: _ink,
+                    foregroundColor: const Color(0xFF10222B),
                   )
                 : const SizedBox.square(dimension: 20),
           ),
@@ -417,8 +441,11 @@ fill, border, text, placeholder and cursor are a `WidgetStateProperty` each, ove
 - `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of the placeholder; by default UIKit's placeholderText at standard contrast, whatever the contrast.
 - `cursorColor`: `WidgetStateProperty<Color?>?`. The color of the text cursor, of the selection's grabbers, and at a fifth of its alpha (0.35 in dark) of the selection; by default the tint's, UIKit's legacy blues with the default system tint (`GlassTheme.caretColorOf`).
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of the text and the placeholder: the theme's body style, 17 points regular, by default.
-- `errorColor`: `Color?`. The color of the error text; `GlassColors.systemRed` by default.
+- `labelTextStyle`: `TextStyle?`. The text style of `GlassTextField.labelText`, over the theme's body style in the secondary label color.
+- `helperTextStyle`: `TextStyle?`. The text style of `GlassTextField.helperText` and of the error in its place, over the theme's footnote style in the secondary label color.
+- `errorColor`: `Color?`. The color of the error text; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `borderStyle`: `GlassTextFieldBorderStyle?`. The field's border; `GlassTextFieldBorderStyle.none` by default, as UIKit's and SwiftUI's.
+- `padding`: `EdgeInsetsGeometry?`. The space between the field's edges, or a side view, and its text; by default the `borderStyle`'s (`GlassTextFieldBorderStyle.textInset`, and over and under several lines `GlassTextFieldBorderStyle.lineInset`).
 - `focusColor`: `Color?`. The ring around the field and its clear button focused from the keyboard; null derives it from systemBlue as every control's, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over the field adds to it, and over the clear button to its disc; null adds nothing over the field, as over a `UITextField`, and a pressed glass's wash at half strength over the clear button, and a transparent color shows none over either.
 - `builder`: `GlassTextFieldBuilder?`. Builds the field in place of its default look, which then ignores the other fields.
@@ -449,9 +476,8 @@ themselves, so paste, autofill and the screen reader find one field, not five.
 - **Screen reader.** The field is named by `semanticLabel`, or by `labelText` without one. The
   placeholder is its hint, and the error is read after it.
 - **Keys.** Tab moves in, then to the clear button and the suffix. Focus from a keyboard draws a
-  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab can't leave a field that holds
-  text: the clear button goes away as it takes the focus, and the focus falls back into the field.
-  Where people work with a keyboard, use `always`.
+  ring in `focusColor`. With `GlassClearButtonMode.whileEditing` Tab passes the clear button by: it
+  shows only while the text has the focus. Where people clear a field from a keyboard, use `always`.
 - **Mouse.** The pointer turns into a text cursor. Nothing lights up under it unless you set
   `hoverColor`.
 - **Text size.** Text, field and clear button grow with it, without a cap.
@@ -476,11 +502,15 @@ testWidgets('a short code is refused', (tester) async {
 ## Reference
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
+- `initialValue`: `String?`. The text the field starts with where it has no `controller`, and goes back to with `Form.reset`; null for none.
+- `validator`: `String? Function(String text)?`. Checks the text and says what is wrong with it, or null for nothing: the [`Form`](https://api.flutter.dev/flutter/widgets/Form-class.html) above asks it in `validate`, and its answer shows as `errorText` does, as a `TextFormField`'s.
+- `onSaved`: `ValueChanged<String>?`. Called with the text when the [`Form`](https://api.flutter.dev/flutter/widgets/Form-class.html) above saves.
+- `autovalidateMode`: `AutovalidateMode?`. When `validator` checks the text unasked, or null for the mode of the [`Form`](https://api.flutter.dev/flutter/widgets/Form-class.html) above.
 - `focusNode`: `FocusNode?`. The field's focus node, or null for its own.
 - `labelText`: `String?`. What stands above the field, naming it, and what accessibility reads for it unless `semanticLabel` says otherwise; null for nothing.
 - `placeholder`: `String?`. What the empty field shows, and what accessibility reads after its value; null for nothing.
 - `helperText`: `String?`. What stands under the field, saying what it takes, unless `errorText` stands there; null for nothing.
-- `errorText`: `String?`. What is wrong with the text, shown under the field in place of `helperText`; null for nothing.
+- `errorText`: `String?`. What is wrong with the text, shown under the field in place of `helperText`; null for nothing, or for what `validator` says.
 - `prefix`: `Widget?`. What stands at the field's leading edge, or null for nothing.
 - `suffix`: `Widget?`. What stands at the field's trailing edge, such as a button that shows a password, or null for nothing.
 - `clearButtonMode`: `GlassClearButtonMode`, by default `GlassClearButtonMode.never`. When the clear button shows, before `suffix`: a disc with a cross cut out, which clears the text and tells `onChanged`.
@@ -505,9 +535,17 @@ testWidgets('a short code is refused', (tester) async {
 - `smartQuotesType`: `SmartQuotesType?`. Whether the keyboard turns straight quotes into curly ones, or null for yes unless the text is obscured.
 - `spellCheckConfiguration`: `SpellCheckConfiguration?`. How the field checks its spelling, or null for none.
 - `undoController`: `UndoHistoryController?`. The undo and redo history of the text, or null for the field's own.
+- `obscuringCharacter`: `String`, by default `'•'`. The character each one shows as under `obscureText`: a dot by default.
+- `maxLengthEnforcement`: `MaxLengthEnforcement?`. How `maxLength` holds what an input method composes, or null for the platform's way: most let the composing run over and cut it as it ends.
+- `contentInsertionConfiguration`: `ContentInsertionConfiguration?`. Takes the pictures the user puts in from the keyboard on Android, as a chat does, or null for a field of text alone.
+- `enableIMEPersonalizedLearning`: `bool`, by default `true`. Whether the keyboard may learn from what is typed; false for what it should not suggest later, on Android.
+- `hintLocales`: `List<Locale>?`. The languages the keyboard should offer first, or null for the user's.
+- `enableInteractiveSelection`: `bool`, by default `true`. Whether a gesture or a key selects text and an edit menu shows for it; false leaves the caret and typing.
+- `showCursor`: `bool?`. Whether the caret shows while the field has the focus, or null for yes unless it is `readOnly`: an app with a keypad of its own shows it in a read-only field.
+- `scrollPadding`: `EdgeInsets`, by default `const EdgeInsets.all(20)`. The room around the caret that a scroll view brings into view with it.
 - `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
 - `cursorWidth`: `double`, by default `2`. The width of the cursor.
-- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for square ones.
+- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.
 - `mouseCursor`: `MouseCursor?`. The cursor over the field, or null for the text cursor, and the arrow while it is disabled.
 - `onChanged`: `ValueChanged<String>?`. Called with the text as the user edits it.
 - `onEditingComplete`: `VoidCallback?`. Called when the user finishes editing with the keyboard's action key, before `onSubmitted`; null lets the field submit and give up the focus.

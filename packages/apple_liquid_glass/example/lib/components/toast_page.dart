@@ -29,7 +29,7 @@ class _ToastPageState() extends State<ToastPage> {
           backgroundColor: Color(0xB3FF8A3D),
           foregroundColor: Color(0xFFFFFFFF),
           titleTextStyle: TextStyle(fontWeight: FontWeight.w700),
-          metrics: GlassToastMetrics(radius: 12),
+          metrics: GlassToastMetrics(cornerRadius: 12),
         )
       : null;
 
@@ -42,7 +42,7 @@ class _ToastPageState() extends State<ToastPage> {
   void _notice(_Level level) => showGlassToast(
     context: context,
     duration: _duration,
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       style: _styleOf(level),
       icon: const Icon(CupertinoIcons.doc_on_clipboard),
       title: const Text('Link copied'),
@@ -52,7 +52,7 @@ class _ToastPageState() extends State<ToastPage> {
   void _failure(_Level level) => showGlassToast(
     context: context,
     duration: _duration,
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       style: _styleOf(level),
       icon: Icon(
         CupertinoIcons.exclamationmark_circle_fill,
@@ -64,36 +64,38 @@ class _ToastPageState() extends State<ToastPage> {
 
   void _archive(_Level level) {
     setState(() => _archived++);
-    showGlassToast(
+    void undo() {
+      // The toast outlives the page.
+      if (mounted) setState(() => _archived--);
+    }
+
+    late final GlassToastEntry toast;
+    toast = showGlassToast(
       context: context,
       duration: _duration,
-      builder: (context, toast) {
-        void undo() {
-          toast.dismiss();
-          setState(() => _archived--);
-        }
-
-        return level == _Level.parts
-            ? DrainingToast(
-                message: 'Moved to Archive',
-                action: 'Undo',
-                duration: _duration,
-                onAction: undo,
-              )
-            : GlassToast(
-                style: _styleOf(level),
-                title: const Text('Moved to Archive'),
-                action: GlassButton.plain(
-                  onPressed: undo,
-                  style: level == _Level.style
-                      ? GlassButton.styleFrom(
-                          foregroundColor: const Color(0xFFFFFFFF),
-                        )
-                      : null,
-                  child: const Text('Undo'),
-                ),
-              );
-      },
+      toast: level == _Level.parts
+          ? DrainingToast(
+              message: 'Moved to Archive',
+              action: 'Undo',
+              duration: _duration,
+              onAction: undo,
+            )
+          : GlassToast(
+              style: _styleOf(level),
+              title: const Text('Moved to Archive'),
+              action: GlassButton.plain(
+                onPressed: () {
+                  toast.dismiss();
+                  undo();
+                },
+                style: level == _Level.style
+                    ? GlassButton.styleFrom(
+                        foregroundColor: const Color(0xFFFFFFFF),
+                      )
+                    : null,
+                child: const Text('Undo'),
+              ),
+            ),
     );
   }
 
@@ -102,12 +104,12 @@ class _ToastPageState() extends State<ToastPage> {
     _retry = showGlassToast(
       context: context,
       duration: null,
-      builder: (context, toast) => GlassToast(
+      toast: GlassToast(
         icon: const Icon(CupertinoIcons.wifi_slash),
         title: const Text('Could not refresh'),
         subtitle: const Text('What is on screen is from an hour ago.'),
-        action: GlassButton.plain(
-          onPressed: toast.dismiss,
+        action: GlassToastAction(
+          onPressed: () {},
           child: const Text('Retry'),
         ),
       ),

@@ -31,7 +31,7 @@ programs that compile, as Markdown:
 | glass that moves every frame | `renderer/live` |
 | a glow under a finger, shadows | `renderer/light` |
 | tint and color, bending | `renderer/color`, `renderer/refraction` |
-| any path as an outline | `renderer/outlines` |
+| any path as an outline | `renderer/path-shapes`, `renderer/outlines` |
 | dark mode, contrast, Reduce Transparency | `renderer/theme` |
 | what draws where full glass can't | `renderer/fake-glass` |
 | frost without glass | `renderer/backdrop-filters` |
@@ -57,6 +57,9 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
 - Without Flutter GPU, on Skia or on the web, every layer draws fake glass and
   nothing throws. When glass looks flat, check what `precacheLiquidGlass()`
   returns.
+- Call `installLiquidGlassComposer()`, from `composer.dart`, before anything else
+  of the package. Without it one glass, however small, takes the whole frame
+  offscreen (see the `liquid-glass-renderer-performance` skill).
 - To draw full glass from the first frame, call `await precacheLiquidGlass()`
   before `runApp`. `warmUp: true` also creates the GPU pipelines in one
   offscreen frame per launch.
@@ -76,21 +79,26 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   the lifted lenses) take no numbers. For your own refraction, blur or
   shadows, use `LiquidGlassSettings.custom(colorModel: ...)`.
 - The nearest `LiquidGlassTheme` gives the appearance, Increase Contrast, the
-  Liquid Glass slider, Reduce Transparency and the fake-glass policy. Without
-  a theme, the appearance and contrast follow `MediaQuery`. Flutter reports
-  neither the slider nor Reduce Transparency, so pass them once, above the
-  glass, with
+  Liquid Glass slider, Reduce Transparency, Reduce Motion and the fake-glass
+  policy. Without a theme, the appearance, contrast and Reduce Motion follow
+  `MediaQuery`. Flutter reports neither the slider nor Reduce Transparency, so
+  pass them once, above the glass, with
   `LiquidGlassTheme.merge(sliderPosition: ..., reduceTransparency: ...)`.
 - The shapes are `LiquidRoundedSuperellipse` (also `.capsule`, and `.vertical`
-  with a top and a bottom radius), `LiquidOval` and `LiquidRoundedRectangle`.
-  No shape takes a radius per corner.
-- Any other closed outline is a field: `LiquidGlassLayer(field:
+  with a top and a bottom radius), `LiquidOval`, `LiquidRoundedRectangle` and
+  `LiquidPathShape`. No shape takes a radius per corner.
+- Any other closed outline is a `LiquidPathShape(pathOf)`, `pathOf` a top-level
+  or static function from a `Size` to a `Path`: glass, shadow, clip and hit test
+  follow it. It fuses in a blend group as the others do. A closure made in
+  `build` measures the outline again on each build. `renderer/path-shapes` has
+  the whole pattern.
+- One body in place of a layer's shapes is a field: `LiquidGlassLayer(field:
   LiquidGlassField.fromPath(path))` over one `LiquidGlass`, on a layer of its
   own. Compute it when the path changes and keep it in a `State`. In `build` it
   costs milliseconds every time. `renderer/outlines` has the whole pattern.
 - Shapes blend only inside a `LiquidGlassBlendGroup`, and every `LiquidGlass`
-  inside one blends. Where more than 16 shapes blend or sit within a few
-  pixels of each other, the extra ones are not drawn.
+  inside one blends. A group has any number of shapes; where more than 16 are
+  heaped on one spot, that spot is drawn from the nearest 16.
 - A layer shades at most three looks exactly. A look is a size between 64 and
   160 points with a grey or a colored tint. Glass past three draws with the
   nearest look, and debug builds say so. Give such glass a layer of its own.
@@ -101,14 +109,13 @@ comments in the package's `lib/src/widgets/` and `lib/src/painting/`.
   `HitTestBehavior.opaque`.
 - A touch glow is the frame's `glow`, a `LiquidGlassGlow` in the shape's own
   space, from its top left corner.
-- Fake glass leaves out refraction and the lens. It is not cheaper than full
-  glass. The theme's `fallback` says where it draws. The default,
+- Fake glass leaves out refraction and the lens. It saves little: it pays for
+  the same read and blur. The theme's `fallback` says where it draws. The default,
   `LiquidGlassFallback.whereWeak`, also draws it on GPUs that draw full glass
   slowly. Pass `whereUnavailable` to keep full glass there, or `always` for
   fake glass everywhere.
 - Frost a panel with `LiquidGlassBackdropFilter`, not Flutter's
-  `BackdropFilter`. It draws from a copy too when the composer is installed
-  (see the `liquid-glass-renderer-performance` skill).
+  `BackdropFilter`. It draws from a copy too when the composer is installed.
 - In a shader of your own (`LiquidGlassFilterEffect.shader`), do math in
   pixels at `highp`. On some mobile GPUs `mediump` is a 16-bit float with a
   largest value of 65504. A distance of more than about 256 pixels, squared,
@@ -244,6 +251,7 @@ class _GlowingButtonState extends State<GlowingButton> {
   @override
   Widget build(BuildContext context) => LiquidGlassLayer(
     child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onPanDown: (details) => _glowAt(details.localPosition),
       onPanUpdate: (details) => _glowAt(details.localPosition),
       onPanEnd: (_) => _glowAt(null),

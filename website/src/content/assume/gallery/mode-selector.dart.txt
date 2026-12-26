@@ -9,3 +9,5 @@ late Size size;
 late TextDirection direction;
 late GlassSelectorItemDetails item;
 late Color resting;
+late final ({IconData icon, String title}) mode;
+late final Color color;

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -37,9 +38,9 @@ class _SegmentsState() extends State<_Segments> {
       for (final value in values)
         GlassSegment(value: value, label: Text(value)),
     ],
-    groupValue: 'c',
+    value: 'c',
     onChanged: (_) {},
-    style: GlassSegmentedStyle(builder: widget.probe.build),
+    style: GlassSegmentedControlStyle(builder: widget.probe.build),
   );
 }
 
@@ -281,9 +282,9 @@ void main() {
             for (final value in values)
               GlassSegment(value: value, label: Text(value)),
           ],
-          groupValue: selected,
+          value: selected,
           onChanged: picked.add,
-          style: GlassSegmentedStyle(builder: probe.build),
+          style: GlassSegmentedControlStyle(builder: probe.build),
         ),
       );
       await tester.pumpWidget(control(before, given));
@@ -294,6 +295,94 @@ void main() {
       await tester.tapAt(tester.getCenter(_item(const ValueKey('a'))));
       await tester.settleMotion();
       expect(picked, ['a']);
+    });
+  }
+
+  testWidgets('a tap whose answer inserts a segment before the tapped one '
+      'leaves the lens on the tapped segment', (tester) async {
+    final probe = _Probe();
+    var values = ['a', 'b', 'c'];
+    var selected = 'a';
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassSegmentedControl<String>(
+            segments: [
+              for (final value in values)
+                GlassSegment(value: value, label: Text(value)),
+            ],
+            value: selected,
+            onChanged: (value) => setState(() {
+              selected = value;
+              values = ['a', 'x', 'b', 'c'];
+            }),
+            style: GlassSegmentedControlStyle(builder: probe.build),
+          ),
+        ),
+      ),
+    );
+    final left = tester.getTopLeft(find.byType(GlassSegmentedControl<String>));
+
+    await tester.tap(find.text('b').first);
+    await tester.settleMotion();
+    expect(selected, 'b');
+    expect(
+      probe.lens.rect!.center.dx,
+      closeTo(_laidOutCenter(tester, b) - left.dx, 0.5),
+    );
+  });
+
+  for (final (:removed, :left) in const [
+    (removed: 'x', left: ['a', 'b', 'c']),
+    (removed: 'a', left: ['b', 'c', 'x']),
+  ]) {
+    testWidgets("the '$removed' item goes away as it was where what its look "
+        'reads changes on the way', (tester) async {
+      final scale = ValueNotifier<double>(1);
+      addTearDown(scale.dispose);
+      var shown = const ['a', 'b', 'c', 'x'];
+      late StateSetter set;
+      await tester.pumpWidget(
+        _app(
+          ValueListenableBuilder(
+            valueListenable: scale,
+            builder: (context, scale, child) => MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                set = setState;
+                final items = shown;
+                return RawGlassSelector(
+                  itemCount: items.length,
+                  itemKeys: [for (final item in items) ValueKey(item)],
+                  selectedIndex: 1,
+                  onChanged: (_) {},
+                  itemBuilder: (context, item) => Text(
+                    items[item.index],
+                    textScaler: MediaQuery.textScalerOf(context),
+                  ),
+                  builder: (context, details) => details.items(),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      withSpring(_spring, () => set(() => shown = left));
+      await tester.pump(glassPumpStep);
+      scale.value = 1.5;
+      await tester.pump(glassPumpStep);
+      expect(
+        find.descendant(
+          of: _item(ValueKey(removed)),
+          matching: find.text(removed),
+        ),
+        findsOneWidget,
+      );
+      await tester.settleMotion();
+      expect(find.text(removed), findsNothing);
     });
   }
 }

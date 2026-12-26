@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motion/animation/frame_cadence.dart';
 import 'package:apple_liquid_glass/src/motion/animation/loop.dart';
 import 'package:apple_liquid_glass/src/motion/animation/part.dart';
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart';
+import 'package:apple_liquid_glass/src/motion/animation/tracker.dart';
 import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
 import 'package:flutter/foundation.dart';
 
@@ -63,6 +64,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   MotionTraits? _traits;
   int _retains = 0;
   int _mutes = 0;
+  bool _stopped = false;
   int _debugCommands = 0;
   // The kernel's own time: the Motion's cursor, which its parts read.
   double _now = 0;
@@ -90,12 +92,20 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
 
   /// The motion preferences of the root: those of the `MotionScope` that
   /// holds it, [MotionTraits.platform] otherwise.
-  MotionTraits get traits => _root._traits ?? MotionTraits.platform();
+  MotionTraits get traits {
+    final _ = now;
+    return _root._traits ?? MotionTraits.platform();
+  }
 
   /// Sets the root's preferences: `MotionScope` writes those of its
   /// context; a host that holds a motion without one, as a render object
   /// does, writes `MotionTraitsOverride.of` itself.
-  set traits(MotionTraits traits) => _root._traits = traits;
+  set traits(MotionTraits traits) {
+    final root = _root;
+    if (traits == root._traits) return;
+    root._traits = traits;
+    root._stepper.invalidate();
+  }
 
   void _partChanged() {
     final root = _root;
@@ -120,7 +130,23 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
     _partChanged();
   }
 
-  bool get _attached => _retains > 0 || (_mutes == 0 && _stepper.hasListeners);
+  bool get _muted => _mutes > 0 && _retains == 0;
+
+  // Shown again: it draws where it would be from this frame on.
+  void _show() {
+    if (_attached) clock.stepShown(_stepper);
+    _publishAgain();
+  }
+
+  void _publishAgain() {
+    for (var i = 0; i < _parts.length; i++) {
+      final part = _parts[i];
+      part is Motion ? part._publishAgain() : part.unmuted();
+    }
+  }
+
+  bool get _attached =>
+      !_stopped && (_retains > 0 || (_mutes == 0 && _stepper.hasListeners));
 
   void _wake() {
     if (_attached) clock.startStepping(_stepper);
@@ -130,7 +156,17 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// backwards.
   ///
   /// A smaller motion owned by another shares its cursor.
-  double get now => _root._now;
+  ///
+  /// A `MotionSelection` or a `MotionDriven` whose function reads it follows
+  /// the motion: a getter of the motion that reads its parts at this time
+  /// moves what is made from it. One that answers from state of the motion's
+  /// own, such as a flag, reads it too, or what is made from the flag misses
+  /// its change.
+  double get now {
+    final root = _root;
+    ReadTracker.read(root._stepper);
+    return root._now;
+  }
 
   /// Registers [part] and returns it: `late final x = own(MotionValue(0.0))`.
   ///
@@ -140,7 +176,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// a change: the root's selections read the part from now on.
   @protected
   P own<P extends MotionPart>(P part) {
-    assert(part.owner == null, 'A part has one owner.');
+    assert(
+      part.owner == null,
+      'own was given a part another motion owns: make one for each motion.',
+    );
     assert(
       part is! Motion || part._reactions.isEmpty,
       'A motion joins its owner before it schedules a reaction.',
@@ -158,7 +197,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   @protected
   void disown(MotionPart part) {
     final i = _parts.indexOf(part);
-    assert(i >= 0, 'Only an owned part is disowned.');
+    assert(i >= 0, 'disown was given a part this motion does not own.');
     if (i < 0) return;
     _parts.removeAt(i);
     part.owner = null;
@@ -233,6 +272,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// run after the one under way, in their order.
   void advance(double t) {
     final root = _root;
+    if (root._stopped) return;
     if (root._advancing) {
       assert(
         t <= root._now,
@@ -295,9 +335,47 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   @protected
   bool get holds => false;
 
+  /// Whether all that [holds] the motion now is a finger that moves it by
+  /// commands: once the parts rest under it, nothing changes until the next
+  /// one, and the motion asks for no frame until then, though it is not
+  /// settled.
+  ///
+  /// False for what goes on by itself, such as a hold that comes due.
+  @protected
+  bool get restsHeld => false;
+
+  // Nothing moves and nothing waits, but for the finger that holds it.
+  bool get _restsInHand =>
+      restsHeld &&
+      _root._reactions.isEmpty &&
+      _parts.every((part) => part.restsAt(now));
+
   /// Whether nothing moves from [now] on: no reaction waits, nothing
   /// [holds] and every part rests at [now].
-  bool get isSettled => _root._reactions.isEmpty && settledAt(now);
+  bool get isSettled {
+    final t = now;
+    return _root._reactions.isEmpty && settledAt(t);
+  }
+
+  /// Whether all that still moves is parts that are endless
+  /// ([MotionPart.isEndless]).
+  ///
+  /// A motion that moves something beside its parts, and so overrides
+  /// [restsAt], overrides this as well.
+  @override
+  bool get isEndless {
+    final t = now;
+    if (holds || _root._reactions.isNotEmpty) return false;
+    var endless = false;
+    for (final part in _parts) {
+      if (part.isEndless) {
+        endless = true;
+      } else if (!part.settledAt(t)) {
+        return false;
+      }
+    }
+    return endless;
+  }
 
   /// Declares at rest every part whose rest time has come by [now], each
   /// from that time; parts still moving keep their courses.
@@ -381,6 +459,9 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
     }
     return due;
   }
+
+  @override
+  String toString() => describeIdentity(this);
 }
 
 final class _Reaction(
@@ -431,8 +512,10 @@ extension MotionInternal on Motion {
   /// Keeps the root on the clock while retained, as `MotionScope` does.
   void retain() {
     final root = _root;
+    final was = root._muted;
     root._retains++;
     root._wake();
+    if (was) root._show();
   }
 
   /// Ends a retain.
@@ -446,8 +529,16 @@ extension MotionInternal on Motion {
   /// motion whose count stands runs on its own.
   int get debugCommands => _root._debugCommands;
 
-  /// Takes the root off the clock, whoever listens to it, unless it is
-  /// retained: a `MotionScope` under a muted `TickerMode`.
+  /// Has the root stand as it is from now on, whoever holds it: for what shows
+  /// it a last time.
+  void stop() {
+    final root = _root;
+    root._stopped = true;
+    root.clock.stopStepping(root._stepper);
+  }
+
+  /// Takes the root off the clock, whoever listens to it or to a part of it,
+  /// unless it is retained: a `MotionScope` under a muted `TickerMode`.
   void mute() {
     final root = _root;
     root._mutes++;
@@ -457,9 +548,14 @@ extension MotionInternal on Motion {
   /// Ends a mute.
   void unmute() {
     final root = _root;
+    final was = root._muted;
     root._mutes--;
     root._wake();
+    if (was && !root._muted) root._show();
   }
+
+  /// Whether a scope mutes the root and none holds it.
+  bool get muted => _root._muted;
 
   /// Keeps the root on the clock while [listener] hears each step it
   /// publishes: for an owner that places the motion in its own phase,
@@ -472,8 +568,11 @@ extension MotionInternal on Motion {
 }
 
 final class _RootStepper(final Motion motion)
-    implements MotionStepped, Listenable {
+    implements MotionStepped, SettledListenable {
   final List<VoidCallback> _listeners = [];
+
+  @override
+  bool get isSettled => motion.isSettled;
 
   bool get hasListeners => _listeners.isNotEmpty;
 
@@ -481,7 +580,7 @@ final class _RootStepper(final Motion motion)
   void addListener(VoidCallback listener) {
     final first = _listeners.isEmpty;
     _listeners.add(listener);
-    if (first) motion._wake();
+    if (first && motion._attached) motion.clock.stepShown(this);
   }
 
   @override
@@ -493,7 +592,7 @@ final class _RootStepper(final Motion motion)
   @override
   bool stepTo(double time) {
     motion.advance(time);
-    if (!motion.isSettled) {
+    if (!motion.isSettled && !motion._restsInHand) {
       if (motion.fullFrameRate) FrameCadence.instance.hold();
       return true;
     }
@@ -503,6 +602,9 @@ final class _RootStepper(final Motion motion)
 
   @override
   double? get wakeTime => motion.wakeTime;
+
+  @override
+  bool get isEndless => motion.isEndless;
 
   // Its listeners are selections, which publish to their own widget
   // followers.

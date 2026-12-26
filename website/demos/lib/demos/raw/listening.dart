@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -44,7 +45,9 @@ class _LevelState() extends State<Level> {
               painter: _Bars(
                 details.thumb,
                 color: GlassDynamicColor.resolve(GlassColors.label, context),
-                onPaint: () => _painted.value++,
+                onPaint: () {
+                  if (mounted) _painted.value++;
+                },
               ),
             ),
           ),
@@ -76,7 +79,7 @@ class _Bars(
   required final Color color,
   required final VoidCallback onPaint,
 }) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -63,11 +63,7 @@ void main(List<String> args) async {
       Architecture.x64 => 'x86_64',
       final other => throw UnsupportedError('No build for $other'),
     };
-    final sdk = await _firstLine('xcrun', [
-      '--show-sdk-path',
-      '--sdk',
-      platform.sdk,
-    ]);
+    final sdk = await sdkPath(platform.sdk);
     final compiler = code.cCompiler?.compiler.toFilePath() ?? 'clang';
     final flags = [
       '-isysroot',
@@ -124,6 +120,7 @@ void main(List<String> args) async {
     output.dependencies
       ..add(shared)
       ..add(own)
+      ..add(shared.resolve('glass_engine.h'))
       ..add(shared.resolve('glass_platform.h'))
       ..addAll(sources.map(Uri.file));
     output.assets.code.add(
@@ -166,9 +163,30 @@ _Platform _macOS(CodeConfig code) {
   );
 }
 
-Future<String> _firstLine(String command, List<String> args) async {
-  final result = await Process.run(command, args);
-  return (result.stdout as String).trim().split('\n').first;
+/// The folder of Apple's [sdk], as `xcrun` names it; an [InfraError] that says
+/// what to install where it finds none.
+Future<String> sdkPath(String sdk) async {
+  String reason;
+  try {
+    final result = await Process.run('xcrun', [
+      '--show-sdk-path',
+      '--sdk',
+      sdk,
+    ]);
+    if (result.exitCode == 0) {
+      return (result.stdout as String).trim().split('\n').first;
+    }
+    reason = (result.stderr as String).trim();
+  } on ProcessException catch (error) {
+    reason = error.message;
+  }
+  throw InfraError(
+    message:
+        'apple_liquid_glass needs the $sdk SDK, and xcrun found none: $reason\n'
+        'Install Xcode with the platform (Xcode, Settings, Components), and '
+        'choose it with `sudo xcode-select -s /Applications/Xcode.app`: the '
+        'Command Line Tools alone have no iOS SDK.',
+  );
 }
 
 Future<void> _run(String command, List<String> args) async {

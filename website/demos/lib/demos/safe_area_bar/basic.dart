@@ -30,18 +30,24 @@ class _TripsPageState() extends State<TripsPage> {
     navigationBar: const GlassNavigationBar(largeTitle: Text('Trips')),
     child: GlassSafeAreaBar(
       edge: AxisDirection.up,
-      bar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-        child: GlassSegmentedControl(
-          segments: [
-            for (final name in _trips.keys)
-              GlassSegment(value: name, label: Text(name)),
-          ],
-          groupValue: _shown,
-          onChanged: (name) => setState(() => _shown = name),
+      bar: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: GlassSegmentedControl(
+            segments: [
+              for (final name in _trips.keys)
+                GlassSegment(value: name, label: Text(name)),
+            ],
+            value: _shown,
+            onChanged: (name) => setState(() => _shown = name),
+          ),
         ),
       ),
-      child: GlassContentScroll(
+      child: SafeArea(
+        top: false,
+        bottom: false,
         child: ListView(
           children: [
             for (final (photo, place, dates) in _trips[_shown]!)

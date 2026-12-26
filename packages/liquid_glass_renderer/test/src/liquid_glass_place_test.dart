@@ -33,18 +33,18 @@ Widget _scene({required bool fake, double shift = 0}) => Directionality(
                     children: [
                       regular.wrap(
                         const LiquidGlass(
-                          shape: LiquidRoundedSuperellipse.capsule,
+                          shape: LiquidShape.capsule,
                           child: SizedBox(key: Key('a'), width: 60, height: 40),
                         ),
                       ),
                       const LiquidGlass(
-                        shape: LiquidRoundedSuperellipse.capsule,
+                        shape: LiquidShape.capsule,
                         child: SizedBox(key: Key('b'), width: 60, height: 40),
                       ),
                       SizedBox(width: 10 + shift),
                       regular.wrap(
                         const LiquidGlass(
-                          shape: LiquidRoundedSuperellipse.capsule,
+                          shape: LiquidShape.capsule,
                           child: SizedBox(key: Key('c'), width: 60, height: 40),
                         ),
                       ),

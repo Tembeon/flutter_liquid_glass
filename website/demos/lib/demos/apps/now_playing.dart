@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -87,31 +88,29 @@ class _MusicAppState() extends State<MusicApp> {
       preferredSize: const Size.fromHeight(76),
       child: MiniPlayer(_player),
     ),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => GridView.count(
-          crossAxisCount: 2,
-          childAspectRatio: 0.79,
-          mainAxisSpacing: 14,
-          crossAxisSpacing: 14,
-          padding: MediaQuery.paddingOf(
-            context,
-          ).add(const EdgeInsets.symmetric(horizontal: 16)),
-          children: [
-            for (final track in Player.queue)
-              GestureDetector(
-                onTap: () => _player.play(track),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: Art(track.art, radius: 14)),
-                    const SizedBox(height: 7),
-                    Names(track),
-                  ],
-                ),
+    child: Builder(
+      builder: (context) => GridView.count(
+        crossAxisCount: 2,
+        childAspectRatio: 0.79,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 14,
+        padding: MediaQuery.paddingOf(
+          context,
+        ).add(const EdgeInsets.symmetric(horizontal: 16)),
+        children: [
+          for (final track in Player.queue)
+            GestureDetector(
+              onTap: () => _player.play(track),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Art(track.art, radius: 14)),
+                  const SizedBox(height: 7),
+                  Names(track),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     ),
   );
@@ -149,7 +148,7 @@ class _MiniPlayerState() extends State<MiniPlayer> {
           semanticLabel: 'Now playing',
           builder: (context, details) => GlassSurface.live(
             frame: details.body,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             glass: Glass.regular(
               tint: widget.player.track.tint.withValues(alpha: 0.3),
             ),
@@ -230,47 +229,51 @@ class const PlayerPage(final Player player, {super.key})
         ),
       ),
       // #enddocregion art
-      Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 28, 36),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          spacing: 26,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Names(track, large: true)),
-                _button(CupertinoIcons.star, 'Favorite'),
-              ],
-            ),
-            Scrubber(player),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _button(
-                  CupertinoIcons.backward_fill,
-                  'Previous',
-                  size: 64,
-                  onPressed: () => player.skip(-1),
-                ),
-                GlassButton.prominent(
-                  onPressed: player.toggle,
-                  semanticLabel: player.playing ? 'Pause' : 'Play',
-                  style: GlassButton.styleFrom(
-                    minimumSize: const Size.square(88),
-                    iconSize: 40,
+      SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 36),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            spacing: 26,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Names(track, large: true)),
+                  _button(CupertinoIcons.star, 'Favorite'),
+                ],
+              ),
+              Scrubber(player),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _button(
+                    CupertinoIcons.backward_fill,
+                    'Previous',
+                    size: 64,
+                    onPressed: () => player.skip(-1),
                   ),
-                  child: Icon(player.icon),
-                ),
-                _button(
-                  CupertinoIcons.forward_fill,
-                  'Next',
-                  size: 64,
-                  onPressed: () => player.skip(1),
-                ),
-              ],
-            ),
-            const Volume(),
-          ],
+                  GlassButton.prominent(
+                    onPressed: player.toggle,
+                    semanticLabel: player.playing ? 'Pause' : 'Play',
+                    style: GlassButton.styleFrom(
+                      minimumSize: const Size.square(88),
+                      iconSize: 40,
+                    ),
+                    child: Icon(player.icon),
+                  ),
+                  _button(
+                    CupertinoIcons.forward_fill,
+                    'Next',
+                    size: 64,
+                    onPressed: () => player.skip(1),
+                  ),
+                ],
+              ),
+              const Volume(),
+            ],
+          ),
         ),
       ),
     ],
@@ -306,6 +309,8 @@ class const Scrubber(final Player player, {super.key}) extends StatelessWidget {
         GlassSlider(
           value: at,
           max: player.track.seconds.toDouble(),
+          // Another track starts over.
+          animated: true,
           showsThumb: false,
           semanticLabel: 'Position',
           semanticFormatterCallback: _clock,

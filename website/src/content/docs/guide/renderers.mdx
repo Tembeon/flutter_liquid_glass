@@ -37,7 +37,6 @@ default. It goes through these in order and stops at the first that is true:
 
 1. **The system asks for less, or your app does.** The fallback. The system says so through
    `GlassTraits.prefersReducedResourceUsage`, your app with the policy `LiquidGlassFallback.always`.
-   Full glass isn't even loaded.
 2. **Full glass is still loading.** The capable one, which draws fake glass by itself until its
    shaders are there.
 3. **The policy allows full glass on this GPU.** The capable one.
@@ -75,9 +74,9 @@ Widget build(BuildContext context) => LiquidGlassTheme.merge(
 
 ### Load it before the first frame
 
-The first adaptive surface starts loading the shaders, and until they are there the app shows fake
-glass. Wait for `precacheGlass` ahead of `runApp` and it's there from the
-first frame:
+A `GlassApp` loads the shaders as it starts and keeps the launch screen up until they are there. In any
+other app the first adaptive surface starts loading them, and shows fake glass meanwhile. Wait for
+`precacheGlass` ahead of `runApp` there:
 
 ```dart
 Future<void> main() async {
@@ -89,7 +88,7 @@ Future<void> main() async {
 
 With `warmUp: true` it also draws each shader once off the screen, which moves the first frame's
 pipeline work ahead of it. The system keeps those pipelines on disk, so that helps the first launch
-after an install and costs a little on every one. It is off by default. A failure is reported
+after an install and costs a little on every one. It is off by default, and a `GlassApp` needs the call in `main` for it. A failure is reported
 through `FlutterError`, and the app draws fake glass.
 
 ### What this device can do

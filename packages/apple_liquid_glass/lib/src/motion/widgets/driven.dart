@@ -203,8 +203,21 @@ class _MotionDrivenElement(_MotionChain super.widget)
   }
 
   @override
-  void unmount() {
+  void activate() {
+    super.activate();
+    _follow.attach();
+  }
+
+  // One taken out of the tree is unmounted only as the frame ends, after the
+  // frame's resolve phase, which may still move what it follows.
+  @override
+  void deactivate() {
     _follow.detach();
+    super.deactivate();
+  }
+
+  @override
+  void unmount() {
     final inner = _levels.skip(1).toList();
     super.unmount();
     // The framework disposes the top of the chain, which has an element;

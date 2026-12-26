@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
@@ -121,7 +122,7 @@ class BackdropRig {
   // A filter made after the clip was painted goes into the clip: a retained
   // refresh does not paint.
   BackdropFilterLayer _newFilterLayer() {
-    final backdrop = BackdropFilterLayer();
+    final backdrop = NearBackdropFilterLayer();
     (_clipRect.layer ?? _clipPath.layer)?.append(backdrop);
     return backdrop;
   }
@@ -165,7 +166,7 @@ class BackdropRig {
         bounds,
         outline,
         paintFilter,
-        oldLayer: _clipPath.layer,
+        oldLayer: _clipPath.layer ?? ReadClipLayer(),
       );
       _clipPath.layer = layer;
     }
@@ -185,4 +186,19 @@ class BackdropRig {
     _clipPath.layer = null;
     _clipRect.layer = null;
   }
+}
+
+/// The outline a backdrop read is cut to.
+///
+/// It holds the read alone, which says nothing of itself: Flutter looks for a
+/// status bar's style through every layer after each frame, and the web builds
+/// a path to tell whether a point lies in it.
+@internal
+final class ReadClipLayer extends ClipPathLayer {
+  @override
+  bool findAnnotations<S extends Object>(
+    AnnotationResult<S> result,
+    Offset localPosition, {
+    required bool onlyFirst,
+  }) => false;
 }

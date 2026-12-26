@@ -24,9 +24,9 @@ class const MoonDay({
   @override
   Widget build(BuildContext context) {
     final label = GlassDynamicColor.resolve(GlassColors.label, context);
-    final ink = day.selected
+    final ink = day.isSelected
         ? const Color(0xFFFFFFFF)
-        : day.today
+        : day.isToday
         ? accent
         : label;
     return Opacity(
@@ -37,7 +37,7 @@ class const MoonDay({
           height: math.min(40, day.size.height),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: day.selected ? accent : null,
+              color: day.isSelected ? accent : null,
               borderRadius: const BorderRadius.all(Radius.circular(14)),
             ),
             child: Column(
@@ -48,7 +48,7 @@ class const MoonDay({
                   size: const Size.square(14),
                   painter: _MoonPainter(
                     phaseOf(day.date),
-                    day.selected ? ink : const Color(0xFFE9B949),
+                    day.isSelected ? ink : const Color(0xFFE9B949),
                     ink.withValues(alpha: 0.2),
                   ),
                 ),

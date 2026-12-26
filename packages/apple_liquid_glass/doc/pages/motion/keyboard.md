@@ -1,7 +1,7 @@
 ---
 title: Keys, commands and zones
-words: viewInsets, resizeToAvoidBottomInset, soft keyboard
-names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyboardUse, ScopeCommands
+words: keyboard shortcuts, Shortcuts, FocusNode
+names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyShortcut, KeyboardUse, ScopeCommands, TypeSelectFocus
 ---
 
 # Keys, commands and zones
@@ -69,6 +69,9 @@ more keys to it with `Shortcuts` above the control, or answer it with `Actions` 
 the app's own shortcuts. The other keys in the table the region binds itself, and its binding comes
 before one further out.
 
+Space or Enter held down presses once, as a finger that rests does, and Escape closes one thing. An arrow
+held down goes on stepping. For a key of your own, `KeyboardUse.keyRepeats` says whether it is held.
+
 ### Keys that change a value
 
 `AdjustValueIntent` carries a `ValueCommand`:
@@ -116,6 +119,11 @@ Read it in a widget of your own while you listen to `KeyboardUse.changes`. It ke
 somebody listens, as every region does. `KeyboardUse.isShortcut` says whether Control, Alt or Meta is
 held.
 
+`KeyboardUse.extendsSelection` and `KeyboardUse.togglesSelection` say what a click does to a selection with
+the keys held now: Shift takes all up to it, and Command, or Control outside of Apple's platforms, adds one.
+A [list selection](widgets/list-editing#select-with-a-mouse-and-keys) reads them; read them for a grid of
+your own.
+
 ```dart
 ListenableBuilder(
   listenable: KeyboardUse.changes,
@@ -147,6 +155,10 @@ fainter than `PressReach.minimumOpacity`, one hundredth, takes nothing.
 Where a control scrolls its parts, `clip` is the box it scrolls them in. A finger finds only what shows
 in it. The keyboard and a screen reader reach a part past the edge too, and `InputZones.onReveal` then
 asks you to scroll there.
+
+A screen reader follows a part that moves in every frame. Where parts only arrive, as the rows of an
+opening menu do, set `InputZones.semanticsPolicy` to `MotionSemanticsPolicy.atRest`: they are read where
+they come to rest, and the frames on the way cost less while a screen reader is on.
 
 - `rect`: `Rect`. The zone's box as painted, in the coordinates of the `InputZones` host, which are those of its child.
 - `opacity`: `double`, by default `1`. How opaque the zone is painted, from 0 to 1.
@@ -219,8 +231,10 @@ finger drags one thing across all of them, such as a lens.
 - `onEdge`: `bool Function(T zone, TraversalDirection direction)?`. Called when an arrow finds no zone in its direction, with the focused zone; true when the control handled it (a calendar turning its month), false to let Flutter's directional focus move on.
 - `onReveal`: `ValueChanged<T>?`. Called with a zone its `InputZoneFrame.clip` cuts, to scroll it into view: as it takes the focus while the keyboard is in use, other than by its `InputZone.autofocus`, and as a screen reader comes to it.
 - `onType`: `bool Function(T zone, String character, double time)?`. Called with the focused zone, a printable `character` typed there and the key's time in seconds on the motion clock; true when the control handled it (a menu moving the focus to the row the letters start, as UIKit's type select).
+- `takesSpace`: `bool Function(double time)?`. Whether a space pressed on a zone at a time in seconds on the motion clock goes on with what is typed: `onType` has it then, and the zone is not activated. Null for a control in which it never does.
 - `port`: `InputPort?`. Where touches handed on from another region arrive, or null.
 - `excludeChildSemantics`: `bool`, by default `true`. Whether the semantics of `child` are dropped, leaving the zones'.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.everyFrame`. When accessibility reads the zones on the move: where they are drawn in every frame, as a bar's buttons that change sides, or once they rest, as the rows of a menu that opens or scrolls.
 - `interactions`: `List<Interaction>`, by default `const []`. What hears the touches on the host as a whole, in the host's coordinates; when two recognize on one input, the first wins. A rebuilt list takes over as `InputRegion.interactions` says.
 
 - `id`: `T`. What the zone stands for; unique among the host's zones.
@@ -234,6 +248,9 @@ finger drags one thing across all of them, such as a lens.
 - `focusable`: `bool`, by default `true`. Whether the zone is a focus target of its own.
 - `semantics`: `SemanticsProperties?`. What accessibility reads for the zone, or null for a node with only what the zone does: Flutter's description of a rectangle that has no widget, as `CustomPainterSemantics.properties` and `Semantics`.
 - `adjustRange`: `ValueListenable<AdjustRange>?`. Which ways the value of a zone that adjusts can move now, or null when it always can; as `InputRegion.adjustRange`, followed without a rebuild.
+
+`TypeSelectFocus` hears the letters typed before any zone has the focus, as in a menu that a finger opened.
+Once a zone has it, they go to `InputZones.onType`.
 
 ## Keys for a page
 
@@ -263,8 +280,11 @@ Widget build(BuildContext context) => ScopeCommands(
 second part is what `Shortcuts` alone misses: a page that has just opened has focused nothing, and its
 keys do nothing.
 
-It steps aside for text. While a field has the focus every key goes on to the field. A key whose action is
-disabled goes on as well.
+A text field keeps the keys it types and edits with: letters, Return, Delete, Escape, the arrows, and
+shortcuts such as Command-A and Command-Z (Control outside of Apple's platforms). The page still answers the
+others while somebody types, so Command-K opens your palette from the search field and F5 reloads. For a
+command that would take people away from what they are typing, set `answersInText` to false: the field then
+keeps every key. A key whose action is disabled goes on as well.
 
 `InputCommands` is for one part of the page. Its keys work while the focus is inside that part and are
 silent otherwise. An action you leave in but disable stops the key here, as in Flutter, so leave out what
@@ -283,10 +303,46 @@ InputCommands(
 )
 ```
 
+Where several parts of a page bind the same key, the one nearest to the focus answers: in a split view, the bar
+of the column people are in. A part that is hidden answers nothing.
+
+### One shortcut everywhere
+
+A shortcut is bound in one place and written in two or three: the menu, the tooltip, a list of commands. And
+it is Command on a Mac and Control elsewhere. `KeyShortcut` is one constant for all of it:
+
+```dart
+const palette = KeyShortcut(LogicalKeyboardKey.keyK, command: true);
+
+Widget page(BuildContext context) => ScopeCommands(
+  shortcuts: const {palette: OpenPaletteIntent()},
+  actions: {
+    OpenPaletteIntent: CallbackAction<OpenPaletteIntent>(
+      onInvoke: (_) => openPalette(context),
+    ),
+  },
+  child: GlassTooltip(
+    message: 'Commands',
+    shortcut: Text(palette.label),
+    child: paletteButton,
+  ),
+);
+```
+
+`command` asks for Command on iOS and macOS and for Control on every other system. `label` is how the platform
+writes the keys: ⇧⌘K, or Ctrl+Shift+K. It is a `ShortcutActivator`, so it goes into Flutter's `Shortcuts` as
+well. A [menu item](widgets/menu#give-an-item-keys) and a
+[bar button](widgets/bar-items#say-its-name-and-its-keys) take one and answer it themselves.
+
+- `command`: `bool`, by default `false`. Whether the platform's own shortcut key is held: Command on iOS and macOS, Control elsewhere.
+- `shift`: `bool`, by default `false`. Whether Shift is held.
+- `alt`: `bool`, by default `false`. Whether Option, or Alt, is held.
+- `includeRepeats`: `bool`, by default `false`. Whether a key that is held on answers again.
+
 ## States without zones
 
-A control with one target keeps its states with the `ControlStates` mixin. It makes a
-`WidgetStatesController` unless the widget was given one, and disposes only its own:
+A control with one target keeps its states with the `ControlStates` mixin. It has a
+`WidgetStatesController` of its own and keeps it in step with the one the widget was given, if any:
 
 ```dart
 class _FanButtonState extends State<FanButton> with ControlStates<FanButton> {
@@ -311,12 +367,16 @@ class _FanButtonState extends State<FanButton> with ControlStates<FanButton> {
 Pass `ControlStates.widgetStates` to the region, which writes them, and build the look inside
 `ControlStates.withStates`, which reads them. Only the look is rebuilt.
 
+A region that leaves the tree under a finger takes its press off the controller. A control whose parts
+are zones, and that writes their states into controllers its app gave it, does the same as it goes
+with `ControlStates.release`.
+
 ## All names
 
 - AdjustRange: Which ways an adjustable value can move now: a value at its maximum cannot increase, one at its minimum cannot decrease.
 - AdjustValueIntent: Asks the focused region to step its value, through `defaultShortcuts` or an app's own keys, on a slider, a stepper or a page control.
 - ContextMenuIntent: Asks the focused control for its context menu, through `defaultShortcuts` or an app's own keys.
-- ControlStates: Holds a control's [`WidgetState`](https://api.flutter.dev/flutter/widgets/WidgetState.html) set in one [`WidgetStatesController`](https://api.flutter.dev/flutter/widgets/WidgetStatesController-class.html): the one the control's widget gives (`statesController`) or one of the state's own.
+- ControlStates: Holds a control's [`WidgetState`](https://api.flutter.dev/flutter/widgets/WidgetState.html) set in one [`WidgetStatesController`](https://api.flutter.dev/flutter/widgets/WidgetStatesController-class.html) of the state's own (`widgetStates`), in step with the one the control's widget gives (`statesController`), if any.
 - InputCommands: The commands of a part of the screen while the focus is in it, such as a shell's key to show its sidebar.
 - InputZone: One interactive part of a control that paints many parts in one render object: a bar item, an alert action, a segment, a menu row, a day.
 - InputZoneArrows: How the arrow keys move focus among the zones of an `InputZones`.
@@ -324,5 +384,7 @@ Pass `ControlStates.widgetStates` to the region, which writes them, and build th
 - InputZoneStops: Where Tab stops among the zones of an `InputZones` host.
 - InputZones: Gives each of the interactive `zones` a control paints inside `child` what an `InputRegion` gives a box: touch, mouse, focus, keys, semantics, states and haptics, while the zones move every frame.
 - InputZonesController: The states of an `InputZones` host's zones, and its focus.
+- KeyShortcut: A key with its modifiers, bound and written as each platform does: one constant for the key an app listens to, the hint in its menu and the one in its tooltip.
 - KeyboardUse: Whether the keyboard is what the person uses now: a key went down since the last pointer did.
 - ScopeCommands: Commands that answer keys while the focus is anywhere in the focus scope around them, the scope's own node included, such as a page's key to go back.
+- TypeSelectFocus: The focus of a control that selects by typing, for as long as none of its parts has it: a menu a finger opened, before the keys enter it.

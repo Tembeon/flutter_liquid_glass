@@ -51,6 +51,9 @@ Every tab is a stack of pages. `GlassTabStack.of` finds the one your widget is o
 
 `GlassTabStack.maybeOf` gives null outside a scaffold.
 
+`Navigator.push` and `Navigator.pushNamed` work in a tab too, with the named routes of your app. A page
+pushed that way stands on the page that pushed it and is in no list of `GlassTabController`.
+
 A tap on the selected tab goes back to its first page. Set `GlassTab.onReselected` to do something
 else, such as scrolling to the top. The callback then replaces the popping.
 
@@ -94,6 +97,9 @@ GlassTab(
 Give pages a key, as in a `Navigator`. A page without one is matched by its place in the list.
 `GlassTabStack.push` is an error on such a tab: add the page to your list instead.
 
+go_router keeps a navigator for each tab itself. [With a router](/guide/router/) puts those into the
+tabs of this scaffold.
+
 ## Show a list beside its pages
 
 <Demo
@@ -107,6 +113,9 @@ first page stands in a column and the pages it opens stand beside it. The placeh
 place until something is opened. It already stands on a page with an empty navigation bar, so return
 only its content. In a narrow window the same pages cover the list, and they keep their state on the
 way.
+
+A page with a [`source`](/widgets/page-route/#zoom-out-of-a-card) grows out of its card where it covers the list.
+Beside the list it is there at once, and the card stays in its place.
 
 A button hides and shows the column. Set `GlassTab.showsListButton` to false to keep it always in
 place. The user can also drag the edge between the two.
@@ -174,12 +183,10 @@ a `GlassListSection` do that by themselves. The rows of a plain `ListView` don't
 edge of the window, under the sidebar. Wrap them in a `SliverSafeArea`:
 
 ```dart
-GlassContentScroll(
-  child: CustomScrollView(
-    slivers: [
-      SliverSafeArea(sliver: SliverList.list(children: rows)),
-    ],
-  ),
+CustomScrollView(
+  slivers: [
+    SliverSafeArea(sliver: SliverList.list(children: rows)),
+  ],
 )
 ```
 

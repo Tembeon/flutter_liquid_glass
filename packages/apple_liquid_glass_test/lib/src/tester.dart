@@ -3,15 +3,22 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
+import 'package:apple_liquid_glass_test/src/frame_work.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, clampDouble, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/rendering.dart'
+    show debugPlansImagesAsFrames;
 
 /// The step of every pump [GlassTester] makes, [GlassTester.settleMotion]'s
 /// by default: 16 ms of the binding's test time, about a frame of a 60 Hz
@@ -24,9 +31,39 @@ const Duration glassPumpStep = Duration(milliseconds: 16);
 /// Its actions end in [settleMotion], so they wait on the motion of the
 /// binding's clock ([MotionClock.instance], which the pumps run); a tree
 /// on a `ManualMotionClock` moves only as `MotionClockTester.runMotionClock`
-/// runs it. On a screen that moves forever, such as one with an activity
-/// indicator, nothing rests, and they fail.
+/// runs it. Motion without an end by design, such as an activity indicator
+/// or an active `MotionIdle`, is not waited for.
+///
+/// An action fails where a finger could not do it: on a control scrolled out
+/// of the window or covered, whose touch would land on something else, on a
+/// disabled one, which would do nothing, and on a finder of no control or of
+/// several. It names the control and what takes its touch. Bring a control
+/// on screen first, with [scrollGlassTo]. A test that a disabled control
+/// does nothing touches it with flutter_test's `tap`.
 extension GlassTester on WidgetTester {
+  /// The pointer the actions use, a finger ([PointerDeviceKind.touch]) unless
+  /// a test sets another; it is a finger again at the test's end.
+  ///
+  /// With [PointerDeviceKind.mouse] they act as on a desktop: they click and
+  /// drag with the test's one mouse, which hovers over what it presses and
+  /// rests there after, open a context menu with its secondary button, and
+  /// scroll with its wheel. What a mouse does not do, such as pulling a list
+  /// for a refresh, fails.
+  PointerDeviceKind get glassPointer =>
+      _pointers[this] ?? PointerDeviceKind.touch;
+
+  set glassPointer(PointerDeviceKind kind) {
+    if (!const {
+      PointerDeviceKind.touch,
+      PointerDeviceKind.stylus,
+      PointerDeviceKind.mouse,
+    }.contains(kind)) {
+      throw ArgumentError.value(kind, 'glassPointer', 'presses nothing');
+    }
+    if (_pointers[this] == null) addTearDown(() => _pointers[this] = null);
+    _pointers[this] = kind;
+  }
+
   /// Pumps frames of [step] until nothing has asked for a frame and every
   /// motion value on the binding's clock has rested
   /// ([MotionClock.isSettled]) for [quiet], and returns how many frames the
@@ -43,9 +80,17 @@ extension GlassTester on WidgetTester {
   /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
   /// A longer stay, such as a toast's, is not waited out.
   ///
-  /// It fails past [timeout], as a motion that never rests is a bug; a
-  /// screen that moves forever on purpose, as an activity indicator does,
-  /// is stepped through with [pumpMotionFrames] instead. It also fails when
+  /// Motion that has no end by design is left out, as nothing waits for it on
+  /// a device either: an activity indicator, a `MotionIdle`, keyframes or a
+  /// symbol effect that repeats forever, a part of your own whose
+  /// `MotionPart.isEndless` says so. It stands still unless something else
+  /// draws a frame, and goes on after. So a screen with a spinner or typing
+  /// dots settles once everything else has. What such a screen waits for is not
+  /// waited out: pump that time, or complete it.
+  ///
+  /// It fails past [timeout] and names what its last frames built and
+  /// painted, as any other motion that never rests is a bug, such as an
+  /// `AnimationController` that repeats. It also fails when
   /// motion that has not rested runs on a `ManualMotionClock`, which its
   /// pumps never move: after the first frame for [MotionClock.instance],
   /// after the quiet stretch for the clock of a `MotionClockScope`. Unlike
@@ -56,16 +101,31 @@ extension GlassTester on WidgetTester {
     Duration quiet = const Duration(milliseconds: 400),
     Duration timeout = const Duration(seconds: 10),
   }) async {
+    assert(step > Duration.zero, 'time stands still in steps of $step');
+    final rested = MotionClock.debugEndlessRests;
+    MotionClock.debugEndlessRests = true;
+    try {
+      return await _settle(step: step, quiet: quiet, timeout: timeout);
+    } finally {
+      MotionClock.debugEndlessRests = rested;
+    }
+  }
+
+  Future<int> _settle({
+    required Duration step,
+    required Duration quiet,
+    required Duration timeout,
+  }) async {
     var elapsed = Duration.zero;
     var still = Duration.zero;
     var frames = 0;
     var asked = 0;
     while (still < quiet) {
       if (elapsed > timeout) {
+        final work = await countFrameWork(this, () => pumpMotionFrames(12));
         throw FlutterError(
-          'The motion did not settle within $timeout: a spring or loop keeps '
-          'asking for frames, or a future the widget waits on, such as a '
-          "refresh's, does not complete.",
+          'The motion did not settle within $timeout: '
+          '${_whatMoves(work)}',
         );
       }
       final wasBusy =
@@ -137,7 +197,8 @@ extension GlassTester on WidgetTester {
   /// The load is the process's, and a load started in a test's fake time
   /// completes only in that test: where a test before this one pumped liquid
   /// glass and this call came after it, this fails after 10 s. Such a file
-  /// awaits `precacheGlass()` in `setUpAll`, outside any test.
+  /// calls `setUpGlassGoldens`, or awaits `precacheGlass()` in `setUpAll`,
+  /// outside any test.
   ///
   /// ```dart
   /// testWidgets('the alarms page', (tester) async {
@@ -150,6 +211,7 @@ extension GlassTester on WidgetTester {
   /// });
   /// ```
   Future<void> expectGlassGolden(Finder finder, Object key) async {
+    _oneOf(finder, 'widget to picture');
     await _loadGlass(this);
     await runAsync(() => Future<void>.delayed(_glassLoadWait));
     await settleMotion();
@@ -163,7 +225,11 @@ extension GlassTester on WidgetTester {
 
   /// Taps the switch [glassSwitch] finds and waits for its knob to rest.
   Future<void> toggleGlassSwitch(Finder glassSwitch) async {
-    await tap(glassSwitch);
+    final raw = _inside<RawGlassSwitch>(glassSwitch);
+    if (widget<RawGlassSwitch>(raw).onChanged == null) {
+      _failDisabled(raw, 'it has no onChanged');
+    }
+    await _tap(_reached(raw));
     await settleMotion();
   }
 
@@ -184,7 +250,7 @@ extension GlassTester on WidgetTester {
         '${segments.map((segment) => segment.value)}.',
       );
     }
-    await _tapSelectorItem(found, index);
+    await _tapSelectorItem(found, index, name: 'segment of $value');
     await settleMotion();
   }
 
@@ -201,7 +267,7 @@ extension GlassTester on WidgetTester {
     if (index < 0 || index >= count) {
       throw FlutterError('The selector has no item $index of $count.');
     }
-    await _tapSelectorItem(raw, index);
+    await _tapSelectorItem(raw, index, name: 'item $index');
     await settleMotion();
   }
 
@@ -213,9 +279,11 @@ extension GlassTester on WidgetTester {
   /// bar shows its search, it leaves the search as a finger does, as
   /// [closeGlassSearch] does: it ends the typing by the close button and
   /// taps the circle the tabs turned into, which shows the selected tab; any
-  /// other tab it then taps in the bar turned back.
+  /// other tab it then taps in the bar turned back. A bar minimized into its
+  /// circle it opens by a tap on the circle first. It fails where a page
+  /// hides the bar (`GlassPageScaffold.hidesTabBar`).
   Future<void> selectGlassTab(Object tab) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final searching = find.ancestor(
         of: find.glassTab(tab),
@@ -239,7 +307,7 @@ extension GlassTester on WidgetTester {
             .where((button) => _shellOf(button)?.widget is! GlassSplitView)
             .firstOrNull;
         if (button != null) {
-          await _tapAtCenter(button);
+          await _tap(_reached(_the(button), name: 'the sidebar button'));
           await settleMotion();
         }
       }
@@ -247,7 +315,8 @@ extension GlassTester on WidgetTester {
       if (target.evaluate().isEmpty) {
         throw FlutterError('No tab of $tab shows on screen.');
       }
-      await tapAt(getCenter(target.first));
+      await _expandTabBar(target, tab);
+      await _tap(_reached(target.first));
       await settleMotion();
     } finally {
       semantics.dispose();
@@ -264,18 +333,24 @@ extension GlassTester on WidgetTester {
   /// [shell] says whose to tap: a finder of the scaffold, the sidebar or
   /// the split view.
   Future<void> toggleGlassSidebar([Finder? shell]) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final owner = shell == null
           ? null
           : element(
-              find
-                  .descendant(
-                    of: shell,
-                    matching: find.byWidgetPredicate(_isShell),
-                    matchRoot: true,
-                  )
-                  .first,
+              _single(
+                shell,
+                'widget that is or holds a GlassTabScaffold, a '
+                'GlassTabSidebar or a GlassSplitView',
+                (found) => find
+                    .descendant(
+                      of: found,
+                      matching: find.byWidgetPredicate(_isShell),
+                      matchRoot: true,
+                    )
+                    .evaluate()
+                    .firstOrNull,
+              ),
             );
       final buttons = find.glassSidebarButton().evaluate().where(
         (button) => owner == null || _shellOf(button) == owner,
@@ -288,7 +363,9 @@ extension GlassTester on WidgetTester {
           'Several shells show a sidebar button: pass the one to toggle.',
         );
       }
-      await _tapAtCenter(buttons.first);
+      await _tap(
+        _reached(_the(buttons.first), name: 'the sidebar button'),
+      );
       await settleMotion();
     } finally {
       semantics.dispose();
@@ -300,13 +377,14 @@ extension GlassTester on WidgetTester {
   /// submenus to open on the way, outermost first.
   ///
   /// The entries are found with [GlassSemanticsFinders.glassMenuItem], so
-  /// an entry titled as the anchor's own text is told apart from it.
+  /// an entry titled as the anchor's own text is told apart from it. A menu
+  /// too long to show whole is scrolled to the entry.
   Future<void> pickGlassMenuItem(
     Finder anchor,
     String title, {
     List<String> submenus = const [],
   }) async {
-    await tap(anchor);
+    await _tap(_reached(_oneOf(anchor, "menu's anchor")));
     await settleMotion();
     await _pickInMenu(title, submenus);
   }
@@ -320,15 +398,31 @@ extension GlassTester on WidgetTester {
   /// it follows the hold the menu asks for, and fails when none shows
   /// within 3 s.
   Future<void> openGlassContextMenu(Finder target) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
-      final gesture = await startGesture(getCenter(target));
+      _oneOf(target, 'child of a context menu');
+      final at = _reached(target);
       final entries = find.semantics.byPredicate(isGlassMenuItem);
+      if (_byMouse) {
+        await _secondaryClick(at);
+        await settleMotion();
+        if (entries.evaluate().isNotEmpty) return;
+        throw FlutterError(
+          'No menu showed after a click of the secondary button: is '
+          '${_nameOf(element(target))} in an enabled GlassContextMenu, or a '
+          'GlassListRow under a GlassListContextMenu?',
+        );
+      }
+      final gesture = await _press(at);
       var held = Duration.zero;
       while (entries.evaluate().isEmpty) {
         if (held > const Duration(seconds: 3)) {
           await gesture.up();
-          throw FlutterError('No menu showed after a hold of $held.');
+          throw FlutterError(
+            'No menu showed after a hold of $held: is '
+            '${_nameOf(element(target))} in an enabled GlassContextMenu, or a '
+            'GlassListRow under a GlassListContextMenu?',
+          );
         }
         await pump(glassPumpStep);
         held += glassPumpStep;
@@ -373,8 +467,9 @@ extension GlassTester on WidgetTester {
     String title, {
     List<String> submenus = const [],
   }) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
+      _oneOf(anchor, "menu's anchor");
       final menuAnchor = find.ancestor(
         of: anchor,
         matching: find.byType(GlassMenuAnchor),
@@ -383,12 +478,13 @@ extension GlassTester on WidgetTester {
       final source = getRect(
         menuAnchor.evaluate().isEmpty ? anchor : menuAnchor.first,
       );
-      var at = getCenter(anchor);
-      final gesture = await startGesture(at);
+      var at = _reached(anchor);
+      final gesture = await _press(at);
       await _holdUntil(
         gesture,
         find.semantics.byPredicate(isGlassMenuItem),
-        'No menu showed',
+        'No menu showed on ${_nameOf(element(anchor))}, which lies in no '
+        'enabled GlassMenuAnchor or menu button',
       );
       await settleMotion();
       final path = [...submenus, title];
@@ -396,9 +492,25 @@ extension GlassTester on WidgetTester {
         final found = find.semantics.glassMenuItem(entry).evaluate();
         if (found.isEmpty) {
           await gesture.up();
-          throw FlutterError('The menu shows no entry $entry.');
+          throw FlutterError(
+            'The menu shows no entry $entry${_among(
+              find.semantics.byPredicate(isGlassMenuItem),
+            )}.',
+          );
         }
         final to = _onScreen(found.last).center;
+        if (_isDisabled(found.last)) {
+          await gesture.up();
+          throw FlutterError(_disabledEntry(entry));
+        }
+        if (found.last.flagsCollection.isHidden) {
+          await gesture.up();
+          throw FlutterError(
+            'The entry $entry lies outside the part of the menu that shows, '
+            'and a finger that slides over a menu does not scroll it: '
+            'pickGlassMenuItem scrolls to an entry.',
+          );
+        }
         if (index == 0) {
           final off = Offset(
             at.dx,
@@ -426,13 +538,13 @@ extension GlassTester on WidgetTester {
   }
 
   /// Taps the action titled [title] of the alert or the action sheet on
-  /// screen and waits for it to close.
+  /// screen, scrolling a long one to it, and waits for it to close.
   ///
   /// The action is found by what a screen reader reads for it, its title,
   /// among the buttons of the topmost dialog. An action sheet shown as a
   /// popover draws no cancel action; [dismissGlassPresentation] chooses it.
   Future<void> pickGlassAlertAction(String title) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final dialogs = find.semantics.byPredicate(
         (node) =>
@@ -447,11 +559,21 @@ extension GlassTester on WidgetTester {
               node.getSemanticsData().flagsCollection.isButton,
         ),
       );
-      final found = action.evaluate();
-      if (found.isEmpty) {
-        throw FlutterError('No alert or action sheet shows an action $title.');
-      }
-      await tapAt(_onScreen(found.last).center);
+      final at = await _scrolledTo(
+        () => action.evaluate().lastOrNull,
+        missing:
+            'No alert or action sheet shows an action $title${_among(
+              find.semantics.descendant(
+                of: dialogs,
+                matching: find.semantics.byPredicate(
+                  (node) => node.getSemanticsData().flagsCollection.isButton,
+                ),
+              ),
+            )}.',
+        cutOff: 'The action $title lies past the edge of its card.',
+        disabled: 'The action $title is disabled: its enabled is false.',
+      );
+      await _tap(at);
       await settleMotion();
     } finally {
       semantics.dispose();
@@ -465,9 +587,11 @@ extension GlassTester on WidgetTester {
   /// It acts on the dimming around the presentation as a screen reader
   /// does, through the dismissal the dimming offers under its label (Dismiss
   /// popover, Dismiss menu and so on, or an app's presentation's own
-  /// `barrierLabel`), the same dismissal a finger's tap outside makes.
+  /// `barrierLabel`), the same dismissal a finger's tap outside makes. On
+  /// Windows and Linux, where Flutter's dimming offers none, it taps the
+  /// dimming beside the presentation.
   Future<void> dismissGlassPresentation() async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final labels = {
         for (final barrier in find.byType(ModalBarrier).evaluate())
@@ -481,9 +605,17 @@ extension GlassTester on WidgetTester {
           .byPredicate((node) => labels.contains(node.label))
           .evaluate();
       if (dimmings.isEmpty) {
-        throw FlutterError(
-          'No presentation that a tap outside dismisses shows on screen.',
+        // Flutter's dimming offers no dismissal to a screen reader on Windows
+        // and Linux.
+        await _tap(
+          _besidePresentation() ??
+              (throw FlutterError(
+                'No presentation that a tap outside dismisses shows on '
+                'screen.',
+              )),
         );
+        await settleMotion();
+        return;
       }
       final dimming = dimmings.last;
       final data = dimming.getSemanticsData();
@@ -526,11 +658,18 @@ extension GlassTester on WidgetTester {
   /// Swipes the toast [toast] finds up, as a finger sends a toast away, and
   /// waits for it to leave.
   Future<void> dismissGlassToast(Finder toast) async {
-    final from = getCenter(toast);
-    final gesture = await startGesture(from);
+    final found = _oneOf(toast, 'toast');
+    final from = _reached(found);
+    final gesture = await _press(from);
     await _slide(gesture, from, const Offset(0, -60));
     await gesture.up();
     await settleMotion();
+    if (toast.evaluate().isNotEmpty) {
+      throw FlutterError(
+        'A swipe up sent ${_nameOf(element(toast.first))} nowhere: the finder '
+        'finds no toast that showGlassToast shows.',
+      );
+    }
   }
 
   /// Rests a mouse on what [child] finds until the `GlassTooltip` at or
@@ -562,22 +701,20 @@ extension GlassTester on WidgetTester {
       );
     }
     final box = renderObject<RenderBox>(child);
-    final point = box.localToGlobal(at ?? box.size.center(Offset.zero));
+    final point = _reached(
+      _the(tooltip),
+      at: box.localToGlobal(at ?? box.size.center(Offset.zero)),
+    );
     final style = (tooltip.widget as GlassTooltip).style;
     final wait =
         GlassTheme.givenStyle(tooltip, style)?.waitDuration ??
         GlassTooltip.waitDuration;
-    var mouse = _mice[this];
-    if (mouse == null) {
-      final added = await createGesture(kind: PointerDeviceKind.mouse);
-      _mice[this] = mouse = added;
-      await added.addPointer(location: point);
-      addTearDown(() async {
-        _mice[this] = null;
-        await added.removePointer();
-      });
+    // A mouse that rests there already, as after a click, enters anew.
+    if (_mice[this] case final mouse?) {
+      await mouse.moveTo(const Offset(-1, -1));
+      await pump(glassPumpStep);
     }
-    await mouse.moveTo(point);
+    final mouse = await _mouseAt(point);
     for (var waited = Duration.zero; waited <= wait; waited += glassPumpStep) {
       await pump(glassPumpStep);
     }
@@ -596,17 +733,20 @@ extension GlassTester on WidgetTester {
     Finder row, {
     GlassSwipeSide side = GlassSwipeSide.trailing,
   }) async {
-    final actions = find
-        .ancestor(of: row, matching: find.byType(RawGlassSwipeActions))
-        .first;
+    final actions = _swipeActionsOf(row);
+    if (_actionsOn(actions, side).isEmpty) {
+      throw FlutterError(
+        '${_nameOf(element(actions))} has no ${side.name} actions.',
+      );
+    }
     final reach = getSize(actions).width * SwipeActionsMotion.commitShare - 20;
     final ltr = Directionality.of(element(actions)) == TextDirection.ltr;
     final rightward = (side == GlassSwipeSide.leading) == ltr;
-    final gesture = await startGesture(getCenter(row));
-    await pump(glassPumpStep);
-    await gesture.moveBy(Offset(rightward ? reach : -reach, 0));
-    await pump(glassPumpStep);
-    await gesture.up();
+    final step = Offset((rightward ? reach : -reach) / 4, 0);
+    final (gesture, time) = await _stampedDrag(_reached(row), [
+      for (var i = 0; i < 4; i++) step,
+    ]);
+    await gesture.up(timeStamp: time);
     await settleMotion();
   }
 
@@ -617,8 +757,18 @@ extension GlassTester on WidgetTester {
     String title, {
     GlassSwipeSide side = GlassSwipeSide.trailing,
   }) async {
+    final actions = _swipeActionsOf(row);
+    final titles = [
+      for (final action in _actionsOn(actions, side)) action.title,
+    ];
+    if (!titles.contains(title)) {
+      throw FlutterError(
+        '${_nameOf(element(actions))} has no ${side.name} action $title'
+        '${titles.isEmpty ? '' : ' among ${titles.join(', ')}'}.',
+      );
+    }
     await swipeGlassRow(row, side: side);
-    await tap(find.text(title));
+    await _tapLabeled(actions, title, 'The row did not open on $title.');
     await settleMotion();
   }
 
@@ -654,10 +804,11 @@ extension GlassTester on WidgetTester {
       final bounds = getRect(actions);
       final shown = getRect(content).intersect(bounds);
       if (shown.width >= bounds.width - 0.5) continue;
-      await tapAt(shown.center);
+      await _tap(shown.center);
       await settleMotion();
       return;
     }
+    _oneOf(row, 'row');
     throw FlutterError('The row is not open on its swipe actions.');
   }
 
@@ -688,7 +839,7 @@ extension GlassTester on WidgetTester {
     if (action.evaluate().isEmpty) {
       throw FlutterError('The delete control opened no Delete action.');
     }
-    await tapAt(getCenter(action.first));
+    await _tap(_reached(action.first));
     await settleMotion();
   }
 
@@ -723,7 +874,7 @@ extension GlassTester on WidgetTester {
         'GlassListEditing that is editing, with a selection.',
       );
     }
-    await tapAt(getCenter(listRow));
+    await _tap(_reached(listRow));
     await settleMotion();
   }
 
@@ -758,10 +909,65 @@ extension GlassTester on WidgetTester {
         'reorder, or it does not edit.',
       );
     }
-    final from = getCenter(_the(handle.first));
-    final gesture = await startGesture(from);
+    final from = _reached(
+      _the(handle.first),
+      name: "the row's reorder control",
+    );
+    final gesture = await _press(from);
     await pump(glassPumpStep);
     await _slide(gesture, from, Offset(0, by));
+    await gesture.up();
+    await settleMotion();
+  }
+
+  /// Lifts what [item] finds, a thing that can be dragged and dropped
+  /// (`MotionDragSource`, a row of a list section with a `GlassListDrag`, an
+  /// item of a `SliverMotionDragList` or a `MotionDragLayout`), with a context
+  /// menu or without, and returns the finger that holds it.
+  ///
+  /// A finger holds still until the thing lifts, and a mouse drags it a few
+  /// points. Then move the gesture ([TestGesture.moveTo]) a frame at a time and
+  /// lift it to drop the thing: for a test that looks at what shows on the way.
+  /// [dragGlassItem] does all of it.
+  Future<TestGesture> liftGlassItem(Finder item) async {
+    final from = _reached(item.first, name: 'the item');
+    final lifted = _liftedOf(item.first);
+    final before = (item.evaluate().length, getCenter(lifted.first));
+    final gesture = await _press(from);
+    for (var i = 0; i < 40 && !_byMouse; i++) {
+      await pump(glassPumpStep);
+    }
+    // Past the 10 points that take a thing out of its context menu.
+    const nudge = Offset(0, 12);
+    await gesture.moveBy(nudge);
+    await pump(glassPumpStep);
+    // What is lifted goes with the finger, or a copy of it does.
+    if ((item.evaluate().length, getCenter(lifted.first)) == before) {
+      await gesture.up();
+      throw FlutterError(
+        'A finger held on ${_nameOf(element(item.first))} lifted nothing: it '
+        'is in no MotionDragSource, SliverMotionDragList or MotionDragLayout '
+        'that lets it be picked up.',
+      );
+    }
+    return gesture;
+  }
+
+  /// Drags what [item] finds, as [liftGlassItem] lifts it, onto what [onto]
+  /// finds, drops it there and waits until it has landed.
+  ///
+  /// The finger lets go at [at] in the box of [onto] as that stood before the
+  /// drag. Over a row of a list the item takes the row's place; to put it last,
+  /// let go below the last row, as with `at: const Alignment(0, 5)`.
+  Future<void> dragGlassItem(
+    Finder item, {
+    required Finder onto,
+    Alignment at = Alignment.center,
+  }) async {
+    final from = getCenter(item.first);
+    final to = at.withinRect(getRect(onto.first).deflate(1));
+    final gesture = await liftGlassItem(item);
+    await _slide(gesture, from, to - from);
     await gesture.up();
     await settleMotion();
   }
@@ -777,7 +983,7 @@ extension GlassTester on WidgetTester {
         'GlassListAccessory.outlineDisclosure, or its list edits.',
       );
     }
-    await tapAt(getCenter(chevron.first));
+    await _tap(_reached(chevron.first, name: "the row's outline chevron"));
     await settleMotion();
   }
 
@@ -815,9 +1021,19 @@ extension GlassTester on WidgetTester {
     Finder stepper, {
     GlassStepperHalf half = GlassStepperHalf.increment,
   }) async {
-    await tapAt(
-      half.rectIn(getRect(stepper), Directionality.of(element(stepper))).center,
-    );
+    final raw = _inside<RawGlassStepper>(stepper);
+    final zones = widget<InputZones<GlassStepperHalf>>(
+      find.descendant(
+        of: raw,
+        matching: find.byType(InputZones<GlassStepperHalf>),
+      ),
+    ).zones;
+    if (!zones.singleWhere((zone) => zone.id == half).enabled) {
+      _failDisabled(raw, _whyNoStep(widget<RawGlassStepper>(raw), half));
+    }
+    final box = getRect(raw);
+    final direction = Directionality.of(element(raw));
+    await _tap(_reached(raw, at: half.rectIn(box, direction).center));
     await settleMotion();
   }
 
@@ -834,6 +1050,9 @@ extension GlassTester on WidgetTester {
     if (page < 0 || page >= count) {
       throw FlutterError('The page control has no page $page of $count.');
     }
+    if (widget<RawGlassPageControl>(raw).onChanged == null) {
+      _failDisabled(raw, 'it has no onChanged');
+    }
     for (var taps = 0; taps <= count; taps++) {
       final control = widget<RawGlassPageControl>(raw);
       if (control.page == page) return;
@@ -848,7 +1067,7 @@ extension GlassTester on WidgetTester {
         AxisDirection.down => box.bottomCenter - const Offset(0, 6),
         AxisDirection.up => box.topCenter + const Offset(0, 6),
       };
-      await tapAt(end);
+      await _tap(_reached(raw, at: end));
       await settleMotion();
     }
     throw FlutterError(
@@ -866,6 +1085,13 @@ extension GlassTester on WidgetTester {
   Future<void> setGlassSlider(Finder slider, double value) async {
     final raw = _inside<RawGlassSlider>(slider);
     final widget = this.widget<RawGlassSlider>(raw);
+    if (widget.onChanged == null) _failDisabled(raw, 'it has no onChanged');
+    if (value < widget.min || value > widget.max) {
+      throw FlutterError(
+        '${_nameOf(element(raw))} has no value $value: it runs from '
+        '${widget.min} to ${widget.max}.',
+      );
+    }
     final box = getRect(raw);
     final metrics = widget.metrics;
     final rtl = Directionality.of(element(raw)) == TextDirection.rtl;
@@ -880,7 +1106,7 @@ extension GlassTester on WidgetTester {
     if (dx == 0) return;
     dx += dx.sign * SliderMotion.panSlop;
     if (rtl) dx = -dx;
-    final gesture = await startGesture(from);
+    final gesture = await _press(_reached(raw, at: from));
     await _slide(gesture, from, Offset(dx, 0));
     await gesture.up();
     await settleMotion();
@@ -896,20 +1122,36 @@ extension GlassTester on WidgetTester {
   /// to [row].
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
+    final RawGlassWheel(
+      itemCount: count,
+      :onChanged,
+      cylinder: GlassPickerCylinder(row: extent),
+    ) = widget<RawGlassWheel>(
+      raw,
+    );
+    if (row < 0 || row >= count) {
+      throw FlutterError('The wheel has no row $row of $count.');
+    }
+    if (onChanged == null) _failDisabled(raw, 'it has no onChanged');
     for (var drags = 0; ; drags++) {
       final widget = this.widget<RawGlassWheel>(raw);
       var rows = row - widget.value;
       if (widget.looping) {
-        final count = widget.count;
+        final count = widget.itemCount;
         rows = ((rows % count) + count) % count;
         if (rows > count / 2) rows -= count;
       }
       if (rows == 0) return;
       if (drags == 4) break;
-      final from = getCenter(raw);
-      final gesture = await startGesture(from);
-      await _slide(gesture, from, Offset(0, -rows * widget.cylinder.row));
-      await gesture.up();
+      final rolls = _inside<Scrollable>(raw);
+      if (_byMouse) {
+        _reached(raw);
+        await _wheelBy(rolls, rows * extent);
+      } else {
+        final gesture = await _press(_reached(raw));
+        await _dragScroll(gesture, rolls, rows * extent);
+        await gesture.up();
+      }
       await settleMotion();
     }
     throw FlutterError(
@@ -928,9 +1170,12 @@ extension GlassTester on WidgetTester {
   /// shown within 120 months of the picker's value, and fails when 240
   /// turns do not bring [day] on screen.
   Future<void> selectGlassDate(Finder calendar, DateTime day) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final raw = _inside<RawGlassDatePicker>(calendar);
+      if (widget<RawGlassDatePicker>(raw).onChanged == null) {
+        _failDisabled(raw, 'it has no onChanged');
+      }
       final words = GlassLocalizations.of(element(raw));
       final area = getRect(raw);
       FinderBase<SemanticsNode> inCalendar(RegExp label) =>
@@ -956,7 +1201,16 @@ extension GlassTester on WidgetTester {
       for (var turns = 0; ; turns++) {
         final target = cell(day);
         if (target.evaluate().isNotEmpty) {
-          await tapAt(_onScreen(target.evaluate().first).center);
+          final shown = target.evaluate().first;
+          if (_isDisabled(shown)) {
+            _failDisabled(
+              raw,
+              'its minimumDate, maximumDate or selectableDayPredicate leaves '
+              'it out',
+              part: 'day ${shown.label}',
+            );
+          }
+          await _tap(_reached(raw, at: _onScreen(shown).center));
           await settleMotion();
           return;
         }
@@ -968,9 +1222,18 @@ extension GlassTester on WidgetTester {
         );
         final label = later ? words.nextMonthLabel : words.previousMonthLabel;
         final arrow = inCalendar(RegExp('^${RegExp.escape(label)}\$'));
-        await tapAt(_onScreen(arrow.evaluate().first).center);
+        final turn = arrow.evaluate().firstOrNull;
+        if (turn == null || _isDisabled(turn)) {
+          throw FlutterError(
+            'selectGlassDate found no way to $day: the calendar does not turn '
+            'past ${month.year}-${month.month}. Is $day outside its '
+            'minimumDate and maximumDate?',
+          );
+        }
+        await _tap(_reached(raw, at: _onScreen(turn).center));
         await settleMotion();
       }
+      _reached(raw);
       throw FlutterError(
         'selectGlassDate found no way to $day on the calendar.',
       );
@@ -984,28 +1247,35 @@ extension GlassTester on WidgetTester {
   /// waits after each tap.
   ///
   /// The drag handle is found as a screen reader finds it, which reaches only
-  /// the topmost sheet: a sheet under another is not stepped.
+  /// the topmost sheet: a sheet under another is not stepped. In a window
+  /// compact in height, such as a phone in landscape, every detent has one
+  /// height and the sheet no drag handle: there it fails, but for the detent
+  /// the sheet rests at.
   Future<void> selectGlassSheetDetent(
     Finder inSheet,
     GlassSheetDetent detent,
   ) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
-      final sheet = GlassSheet.of(element(inSheet));
+      final found = _inSheet(inSheet);
+      final sheet = GlassSheet.of(element(found));
       if (!sheet.detents.contains(detent)) {
         throw FlutterError('The sheet has no $detent among ${sheet.detents}.');
       }
-      final dragHandle = find.semantics.byLabel(
-        GlassLocalizations.of(element(inSheet)).sheetDragHandleLabel,
-      );
+      final label = GlassLocalizations.of(element(found)).sheetDragHandleLabel;
+      final dragHandle = find.semantics.byLabel(label);
       for (var taps = 0; taps <= sheet.detents.length; taps++) {
         if (sheet.detent == detent) return;
-        await tapAt(
-          _onScreen(dragHandle.evaluate().last).topCenter + const Offset(0, 4),
+        final handle = dragHandle.evaluate().lastOrNull;
+        if (handle == null) throw FlutterError(_whyNoDragHandle(found, sheet));
+        await _tap(
+          _onScreen(handle).topCenter + const Offset(0, 4),
         );
         await settleMotion();
       }
-      throw FlutterError('The sheet did not come to $detent.');
+      throw FlutterError(
+        'The sheet did not come to $detent: it rests at ${sheet.detent}.',
+      );
     } finally {
       semantics.dispose();
     }
@@ -1023,7 +1293,8 @@ extension GlassTester on WidgetTester {
   /// points short. The sheet's frame is the dialog a screen reader hears
   /// it as.
   Future<void> dragGlassSheet(Finder inSheet, double by) async {
-    final top = _sheetFrame(inSheet).topCenter + const Offset(0, 8);
+    final sheet = _inSheet(inSheet);
+    final top = _grip(sheet, await _sheetFrame(sheet));
     final travel = by + by.sign * InteractionSession.panHysteresis;
     final (gesture, time) = await _stampedDrag(top, [
       for (var i = 0; i < 24; i++) Offset(0, travel / 24),
@@ -1042,7 +1313,8 @@ extension GlassTester on WidgetTester {
   /// apart, and lifts with the last move, so the sheet reads [velocity] as
   /// the release's.
   Future<void> flingGlassSheet(Finder inSheet, double velocity) async {
-    final top = _sheetFrame(inSheet).topCenter + const Offset(0, 8);
+    final sheet = _inSheet(inSheet);
+    final top = _grip(sheet, await _sheetFrame(sheet));
     final step = velocity * glassPumpStep.inMicroseconds / 1e6;
     final (gesture, time) = await _stampedDrag(top, [
       Offset(0, velocity.sign * 20),
@@ -1062,11 +1334,13 @@ extension GlassTester on WidgetTester {
   /// shown with `isDismissible` false or under a `PopScope` that vetoes it
   /// does, springing back to its detent.
   Future<void> dragGlassSheetAway(Finder inSheet) async {
+    _inSheet(inSheet);
     if (_zoomedSheet(inSheet)) {
       await dragGlassZoomClosed(inSheet);
       return;
     }
-    await dragGlassSheet(inSheet, _sheetFrame(inSheet).height);
+    final frame = await _sheetFrame(inSheet);
+    await dragGlassSheet(inSheet, frame.height);
     if (inSheet.evaluate().isNotEmpty &&
         GlassSheet.maybeOf(element(inSheet)) != null) {
       throw FlutterError(
@@ -1076,10 +1350,33 @@ extension GlassTester on WidgetTester {
     }
   }
 
-  /// Taps the bar item whose `GlassBarItem.key` is [key] where the bar
-  /// draws it and waits; the bar, not the item's own box, takes the touch.
-  Future<void> tapGlassBarItem(LocalKey key) async {
-    await tapAt(getCenter(find.glassBarItem(key)));
+  /// Taps the bar item [GlassFinders.glassBarItem] finds for [item], its key
+  /// or its title, where the bar draws it and waits; the bar, not the item's
+  /// own box, takes the touch.
+  Future<void> tapGlassBarItem(Object item) async {
+    final shown = _oneOf(
+      find.glassBarItem(item),
+      item is LocalKey
+          ? 'shown bar item of the key $item'
+          : 'shown bar item titled $item',
+    );
+    final semantics = await _readSemantics();
+    try {
+      final at = getCenter(shown);
+      final off = find.semantics
+          .byPredicate(
+            (node) => _isDisabled(node) && _onScreen(node).contains(at),
+          )
+          .evaluate();
+      if (off.isNotEmpty) {
+        throw FlutterError(
+          'The bar item $item is disabled: it has no onPressed and no menu.',
+        );
+      }
+      await _tap(_reachedInBar(shown, 'the bar item $item'));
+    } finally {
+      semantics.dispose();
+    }
     await settleMotion();
   }
 
@@ -1099,7 +1396,7 @@ extension GlassTester on WidgetTester {
             : '$shown back buttons show: popGlassPage taps one.',
       );
     }
-    await tapAt(getCenter(back));
+    await _tap(_reachedInBar(back, 'the back button'));
     await settleMotion();
   }
 
@@ -1121,22 +1418,50 @@ extension GlassTester on WidgetTester {
   ///
   /// The page is the topmost of the innermost navigator on screen, a
   /// column's in a split view. The finger touches 4 points in from its
-  /// leading edge, halfway down, and jumps past the swipe's slop
-  /// (`NavigationPopMotion.edgeHysteresis`) in one move, so the page follows
-  /// it from where it touched, then slides on in small steps and holds
-  /// still.
+  /// leading edge, halfway down, or beside a sidebar that floats over that
+  /// edge, and jumps past the swipe's slop
+  /// (`NavigationPopMotion.edgeHysteresis`, or `contentHysteresis` away from
+  /// the edge) in one move, then slides on in small steps and holds still.
+  /// It fails where no page follows: on the first page, and on one whose
+  /// `PopScope` refuses to pop.
   Future<TestGesture> startGlassPageBackSwipe(double progress) async {
     final navigator = find.byType(Navigator).last;
+    final pages = state<NavigatorState>(navigator);
     final page = getRect(navigator);
     final rtl = Directionality.of(element(navigator)) == TextDirection.rtl;
     final inward = rtl ? -1.0 : 1.0;
-    final touch = Offset(rtl ? page.right - 4 : page.left + 4, page.center.dy);
-    final travel = progress * page.width;
-    final jump = math.min(travel, NavigationPopMotion.edgeHysteresis + 1);
-    final gesture = await startGesture(touch);
+    final edge = Offset(rtl ? page.right - 4 : page.left + 4, page.center.dy);
+    // A sidebar floats over the page's edge on an iPad: the swipe starts
+    // beside it.
+    final top = _topRoute(pages);
+    final touch =
+        [
+          for (var into = 0.0; into < page.width / 2; into += 8)
+            edge + Offset(inward * into, 0),
+        ].firstWhere(
+          (point) => switch (_elementAt(point)) {
+            final over? => ModalRoute.of(over) == top,
+            null => false,
+          },
+          orElse: () => edge,
+        );
+    var travel = progress * page.width;
+    var jump = math.min(travel, NavigationPopMotion.edgeHysteresis + 1);
+    if (touch != edge) {
+      // Away from the edge the page follows from where the swipe begins.
+      jump = NavigationPopMotion.contentHysteresis;
+      travel += jump;
+    }
+    final gesture = await _press(touch);
     await pump(glassPumpStep);
     await gesture.moveBy(Offset(inward * jump, 0));
     await pump(glassPumpStep);
+    if (jump < travel && !pages.userGestureInProgress) {
+      final why = _whyNoSwipe(pages, touch);
+      await gesture.up();
+      await settleMotion();
+      throw FlutterError('The page on top does not follow a swipe back: $why');
+    }
     await _slide(
       gesture,
       touch + Offset(inward * jump, 0),
@@ -1148,11 +1473,9 @@ extension GlassTester on WidgetTester {
   /// Focuses the field [field] finds, a text or search field, replaces its
   /// text with [text] as flutter_test's `enterText` does, and waits.
   Future<void> enterGlassText(Finder field, String text) async {
-    final editable = find.descendant(
-      of: field,
-      matching: find.byType(EditableText),
-    );
-    await tap(editable);
+    final editable = _editableIn(field);
+    _failUntyped(editable);
+    await _tap(_reached(field, at: getCenter(editable)));
     await enterText(editable, text);
     await settleMotion();
   }
@@ -1166,9 +1489,7 @@ extension GlassTester on WidgetTester {
   /// lines, which submits nothing.
   Future<void> submitGlassText(Finder field, String text) async {
     await enterGlassText(field, text);
-    final editable = widget<EditableText>(
-      find.descendant(of: field, matching: find.byType(EditableText)).first,
-    );
+    final editable = widget<EditableText>(_editableIn(field));
     await testTextInput.receiveAction(
       editable.textInputAction ??
           (editable.keyboardType == TextInputType.multiline
@@ -1185,8 +1506,9 @@ extension GlassTester on WidgetTester {
   /// field's `clearSemanticLabel`, or Clear text in the app's
   /// `GlassLocalizations`.
   Future<void> clearGlassField(Finder field) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
+      _editableIn(field);
       final search = find.descendant(
         of: field,
         matching: find.byType(GlassSearchField),
@@ -1204,7 +1526,7 @@ extension GlassTester on WidgetTester {
       if (button.evaluate().isEmpty) {
         throw FlutterError('The field shows no clear button.');
       }
-      await tapAt(getCenter(button.first));
+      await _tap(_reached(button.first, name: "the field's clear button"));
       await settleMotion();
     } finally {
       semantics.dispose();
@@ -1225,12 +1547,17 @@ extension GlassTester on WidgetTester {
   ///
   /// The loupe rises where the test runs as iOS or Android, as Flutter's
   /// magnifier does: under a `TargetPlatformVariant` of them, or flutter_test's
-  /// default Android. The field needs an `Overlay` above it, such as the
-  /// `Navigator` of a `WidgetsApp` with a home page, to show the loupe in.
+  /// default Android; elsewhere it fails. The field needs an `Overlay` above
+  /// it, such as the `Navigator` of a `WidgetsApp` with a home page, to show
+  /// the loupe in.
   Future<TestGesture> raiseGlassLoupe(Finder field) async {
-    final editable = find
-        .descendant(of: field, matching: find.byType(EditableText))
-        .first;
+    if (_byMouse) {
+      throw FlutterError(
+        'A mouse raises no loupe: set glassPointer to a touch for it.',
+      );
+    }
+    final editable = _editableIn(field);
+    _failDisabledField(editable);
     Offset middle() {
       final state = this.state<EditableTextState>(editable);
       final text = state.renderEditable;
@@ -1240,15 +1567,27 @@ extension GlassTester on WidgetTester {
       return text.localToGlobal(caret.center);
     }
 
-    await tapAt(middle());
+    await _tap(_reached(field, at: middle()));
     await settleMotion();
-    final gesture = await startGesture(middle());
+    final gesture = await _press(_reached(field, at: middle()));
     var held = Duration.zero;
     while (held <= kLongPressTimeout) {
       await pump(glassPumpStep);
       held += glassPumpStep;
     }
     await settleMotion();
+    if (find.byType(GlassTextLoupe).evaluate().isEmpty) {
+      await gesture.up();
+      await settleMotion();
+      throw FlutterError(switch (defaultTargetPlatform) {
+        TargetPlatform.iOS || TargetPlatform.android =>
+          'No loupe rose over ${_nameOf(_fieldAround(editable))}: the field '
+              'needs an Overlay above it, such as an app of a home page has.',
+        final platform =>
+          'No loupe rises on ${platform.name}: run the test as iOS or '
+              'Android, with a TargetPlatformVariant.',
+      });
+    }
     return gesture;
   }
 
@@ -1279,7 +1618,7 @@ extension GlassTester on WidgetTester {
       );
     }
     if (shown == 1) {
-      await tapAt(getCenter(fields));
+      await _tap(getCenter(fields));
       await settleMotion();
       return;
     }
@@ -1292,7 +1631,7 @@ extension GlassTester on WidgetTester {
     if (tab.evaluate().isEmpty) {
       throw FlutterError('No search field or search tab shows.');
     }
-    await tapAt(getCenter(tab.last));
+    await _tap(getCenter(tab.last));
     await settleMotion();
   }
 
@@ -1360,7 +1699,7 @@ extension GlassTester on WidgetTester {
     final close = [...buttons.evaluate(), ...onBars];
     final typing = close.isNotEmpty;
     if (typing) {
-      await tapAt(getCenter(_the(close.last)));
+      await _tap(getCenter(_the(close.last)));
       await settleMotion();
     }
     final searching = _searchingTabBars;
@@ -1401,7 +1740,7 @@ extension GlassTester on WidgetTester {
           )
           .hitTestable();
       if (close.evaluate().isNotEmpty) {
-        await tapAt(getCenter(close.last));
+        await _tap(getCenter(close.last));
         await settleMotion();
       }
     }
@@ -1412,7 +1751,7 @@ extension GlassTester on WidgetTester {
       );
     }
     final box = renderObject<RenderBox>(selector);
-    await tapAt(box.localToGlobal(circle.circleIn(box.size).center));
+    await _tap(box.localToGlobal(circle.circleIn(box.size).center));
     await settleMotion();
   }
 
@@ -1420,7 +1759,8 @@ extension GlassTester on WidgetTester {
   /// points toward its end, a positive [by] taking the content under the
   /// top bar of its page, and waits for the bars to follow.
   ///
-  /// The finger starts at the middle of the scroll view, clear of the bars,
+  /// The finger starts at the middle of the scroll view, clear of the bars and
+  /// of a picker's wheel there,
   /// moves past the drag's slop, which scrolls nothing, then follows the
   /// content until it has moved [by], or to the end it reaches first, and
   /// holds still before it lifts, so the content does not glide on. The
@@ -1437,43 +1777,14 @@ extension GlassTester on WidgetTester {
   /// point or more short of [by].
   Future<void> scrollGlassContent(Finder scrollView, double by) async {
     final scrollable = _inside<Scrollable>(scrollView);
-    final state = this.state<ScrollableState>(scrollable);
-    final start = state.position.pixels;
-    Offset finger(double scroll) => switch (state.axisDirection) {
-      AxisDirection.down => Offset(0, -scroll),
-      AxisDirection.up => Offset(0, scroll),
-      AxisDirection.right => Offset(-scroll, 0),
-      AxisDirection.left => Offset(scroll, 0),
-    };
-    final slop =
-        MediaQuery.maybeGestureSettingsOf(element(scrollable))?.touchSlop ??
-        kTouchSlop;
-    final gesture = await startGesture(getCenter(scrollable));
-    await gesture.moveBy(finger(by.sign * (slop + 0.5)));
-    await pump(glassPumpStep);
-    double left() {
-      final position = state.position;
-      final target = (start + by).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      );
-      return target - position.pixels;
+    final double short;
+    if (_byMouse) {
+      short = await _wheelBy(scrollable, by);
+    } else {
+      final gesture = await _press(_clearOf(scrollable));
+      short = await _dragScroll(gesture, scrollable, by);
+      await gesture.up();
     }
-
-    var stalled = 0;
-    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
-      if (left().abs() < 0.01) break;
-      final before = state.position.pixels;
-      await gesture.moveBy(finger(left().clamp(-12.0, 12.0)));
-      await pump(glassPumpStep);
-      stalled = state.position.pixels == before ? stalled + 1 : 0;
-    }
-    final short = left().abs();
-    for (var i = 0; i < 8; i++) {
-      await gesture.moveBy(Offset.zero);
-      await pump(glassPumpStep);
-    }
-    await gesture.up();
     await settleMotion();
     if (short >= 0.5) {
       throw FlutterError(
@@ -1482,6 +1793,56 @@ extension GlassTester on WidgetTester {
         'the drag?',
       );
     }
+  }
+
+  /// Scrolls with a finger until what [target] finds stands clear of the
+  /// bars, in the middle of its scroll view or as near as the content goes,
+  /// and waits; where a finger reaches it already, nothing moves.
+  ///
+  /// It scrolls every scroll view around the target, the outermost first. A
+  /// target its list has not built yet is searched for in [scrollView], or in
+  /// the scroll view under the middle of the page on top: toward the end of
+  /// the content, then toward its start. It fails where the target does not
+  /// show up on the way, and where something lies over the scroll view.
+  ///
+  /// flutter_test's `ensureVisible` leaves a control at the edge of its scroll
+  /// view, which on a page with glass bars lies under a bar.
+  Future<void> scrollGlassTo(Finder target, {Finder? scrollView}) async {
+    if (target.evaluate().isEmpty) {
+      await _scrollUntilBuilt(target, scrollView);
+    }
+    final found = _oneOf(target, 'widget to scroll to');
+    // A large title that folds on the way moves the content under the finger.
+    for (var tries = 0; tries < 4; tries++) {
+      if (_clearInScrollView(found)) return;
+      // What each scroll view brings into view: its inner one's window, and
+      // the innermost the target. A finger reaches an inner one only once
+      // those around it show it.
+      final reveals = <(Finder, RenderAbstractViewport, RenderObject)>[];
+      var inner = renderObject(found);
+      for (final around in _scrollablesAround(found)) {
+        final viewport = RenderAbstractViewport.maybeOf(inner.parent);
+        if (viewport == null) break;
+        reveals.add((around, viewport, inner));
+        inner = viewport;
+      }
+      for (final (around, viewport, shown) in reveals.reversed) {
+        final position = state<ScrollableState>(around).position;
+        final by =
+            clampDouble(
+              viewport.getOffsetToReveal(shown, 0.5).offset,
+              position.minScrollExtent,
+              position.maxScrollExtent,
+            ) -
+            position.pixels;
+        if (by.abs() >= 0.5) await scrollGlassContent(around, by);
+      }
+    }
+    if (_clearInScrollView(found)) return;
+    throw FlutterError(
+      'scrollGlassTo could not bring ${_nameOf(element(found))} clear: '
+      '${_whyUnreached(element(found), getCenter(found))}',
+    );
   }
 
   /// Pulls the content of the scroll view [scrollView] finds down from its
@@ -1497,10 +1858,53 @@ extension GlassTester on WidgetTester {
     Duration timeout = const Duration(seconds: 10),
   }) async {
     final scrollable = _inside<Scrollable>(scrollView);
-    final gesture = await startGesture(getCenter(scrollable));
+    final control = find.descendant(
+      of: scrollable,
+      matching: find.byType(RawGlassSliverRefreshControl, skipOffstage: false),
+      skipOffstage: false,
+    );
+    if (control.evaluate().isEmpty) {
+      throw FlutterError(
+        '${_nameOf(element(scrollable), public: true)} holds no '
+        'GlassSliverRefreshControl to pull.',
+      );
+    }
+    if (_byMouse) {
+      throw FlutterError(
+        'A mouse pulls no content down for a refresh: set glassPointer to a '
+        'touch for it.',
+      );
+    }
+    final position = state<ScrollableState>(scrollable).position;
+    final gesture = await _press(_reached(scrollable));
     for (var moved = 0; moved < 1000; moved += 20) {
       await gesture.moveBy(const Offset(0, 20));
       await pump(glassPumpStep);
+    }
+    if (position.pixels >= position.minScrollExtent) {
+      final at = position.pixels - position.minScrollExtent;
+      final fits = !position.physics.shouldAcceptUserOffset(position);
+      final inSheet = GlassSheet.maybeOf(element(scrollable)) != null;
+      await gesture.up();
+      await settleMotion();
+      throw FlutterError(
+        at > 0
+            ? 'No refresh started: the content is scrolled '
+                  '${at.toStringAsFixed(0)} points down after a pull of 1000. '
+                  'Scroll it to its top first, with scrollGlassContent.'
+            : fits
+            ? 'No refresh started: the content fits its window, and its '
+                  'physics take no drag there, on a device either. Give it '
+                  'an AlwaysScrollableScrollPhysics around its physics.'
+            : inSheet
+            ? 'No refresh started: the sheet around the content takes a pull '
+                  'at its top and moves with it, on a device too.'
+            : 'No refresh started: the content does not follow a pull past '
+                  'its top. Its physics clamp, as every scroll view does by '
+                  'default on Android, the platform of a test: give it '
+                  'BouncingScrollPhysics or GlassPageScrollPhysics, or run '
+                  'the test as iOS with a TargetPlatformVariant.',
+      );
     }
     await gesture.up();
     await settleMotion(timeout: timeout);
@@ -1520,12 +1924,13 @@ extension GlassTester on WidgetTester {
   /// page does whose scroll view [inPage] lies in stands scrolled down: the
   /// scroll view keeps that drag.
   Future<void> dragGlassZoomClosed(Finder inPage) async {
+    _oneOf(inPage, 'widget on a page or in a sheet');
     final route = ModalRoute.of(element(inPage));
     final (from, travel) = switch (route) {
       GlassPageRoute(source: _?) => (getCenter(inPage), _zoomTravel),
-      _ when _zoomedSheet(inPage) => switch (_sheetFrame(inPage)) {
+      _ when _zoomedSheet(inPage) => switch (await _sheetFrame(inPage)) {
         final frame => (
-          frame.topCenter + const Offset(0, 8),
+          _grip(inPage, frame),
           frame.height + _zoomTravel,
         ),
       },
@@ -1539,7 +1944,7 @@ extension GlassTester on WidgetTester {
       ),
     };
     final before = getRect(inPage);
-    final under = _hitAt(from);
+    final under = _widgetsAt(from);
     final (gesture, time) = await _stampedDrag(from, [
       for (var i = 0; i < 24; i++) Offset(0, travel / 24),
       for (var i = 0; i < 8; i++) Offset.zero,
@@ -1561,12 +1966,6 @@ extension GlassTester on WidgetTester {
       );
     }
   }
-
-  // The first render objects a touch at [position] reaches, topmost first.
-  String _hitAt(Offset position) => [
-    for (final entry in hitTestOnBinding(position).path.take(6))
-      entry.target.runtimeType,
-  ].join(', ');
 
   static const double _zoomTravel = 240;
 
@@ -1610,11 +2009,11 @@ extension GlassTester on WidgetTester {
     );
     final pitch = shown.metrics.touchPitch;
     final first = strip.height / 2 - titles.length * pitch / 2;
-    await tapAt(
+    await _tap(
       Offset(strip.center.dx, strip.top + first + (at + 0.5) * pitch),
     );
     await settleMotion();
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       final picked = find.semantics.byLabel(label).evaluate();
       final value = picked.isEmpty
@@ -1673,7 +2072,24 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
   final view = (root as RenderView).flutterView;
   final layer = root.debugLayer! as OffsetLayer;
   final whole = Offset.zero & view.physicalSize;
-  final scene = (await tester.runAsync(() => layer.toImage(whole)))!;
+  // In a task of its own: from Flutter 3.52 on, a Flutter GPU pass of the last
+  // frame waits for the next one where the engine rasters on Dart's thread,
+  // as in flutter_tester, and an image taken before it lacks the glass's
+  // shape. A task handles the first message that waits, so a timer that fired
+  // in this task may be handled before the pass: the first wait ends the task,
+  // the second outlasts the tasks behind it.
+  final scene = (await tester.runAsync(() async {
+    await Future<void>(() {});
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    // Of the whole view at its own pixels, so its glass draws as in the frame.
+    final asFrame = debugPlansImagesAsFrames;
+    debugPlansImagesAsFrames = true;
+    try {
+      return await layer.toImage(whole);
+    } finally {
+      debugPlansImagesAsFrames = asFrame;
+    }
+  }))!;
   final ratio = view.devicePixelRatio;
   final cut = Rect.fromLTRB(
     (rect.left * ratio).floorToDouble(),
@@ -1701,13 +2117,297 @@ Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
 }
 
 extension on WidgetTester {
-  Finder _inside<T extends Widget>(Finder outer) => find
-      .descendant(
-        of: outer,
-        matching: find.byWidgetPredicate((widget) => widget is T),
-        matchRoot: true,
-      )
-      .first;
+  // Semantics on, with the tree a screen reader reads. A test that runs
+  // without them (`semanticsEnabled: false`) has none before a frame builds
+  // it.
+  Future<SemanticsHandle> _readSemantics() async {
+    final builds = !binding.semanticsEnabled;
+    final handle = ensureSemantics();
+    if (builds) await pump();
+    return handle;
+  }
+
+  // The one [T] [outer] finds, or the first inside what it finds.
+  Finder _inside<T extends Widget>(Finder outer) => _single(
+    outer,
+    'widget that is or holds a ${'$T'.split('<').first}',
+    (found) => find
+        .descendant(
+          of: found,
+          matching: find.byWidgetPredicate((widget) => widget is T),
+          matchRoot: true,
+        )
+        .evaluate()
+        .firstOrNull,
+  );
+
+  // What [pick] takes from each widget [outer] finds, where that is one
+  // widget; [what] names it in the failure where it is none or several.
+  Finder _single(Finder outer, String what, Element? Function(Finder) pick) {
+    final picked = {
+      for (final element in outer.evaluate()) ?pick(GlassTester._the(element)),
+    };
+    if (picked.length != 1) {
+      final found = picked.isEmpty ? 'none' : '${picked.length}';
+      final lazy =
+          outer.evaluate().isEmpty &&
+          find
+              .byWidgetPredicate((widget) => widget is Scrollable)
+              .evaluate()
+              .isNotEmpty;
+      throw FlutterError(
+        'An action takes one $what, and the finder finds $found: $outer.'
+        '${lazy ? ' A list builds only the rows near its window: where it is '
+                  'in one, bring it there first, with scrollGlassTo.' : ''}',
+      );
+    }
+    return GlassTester._the(picked.single);
+  }
+
+  // Fails as [control], or the [part] of it, is disabled, for what [why]
+  // says.
+  Never _failDisabled(Finder control, String why, {String? part}) =>
+      throw FlutterError(
+        '${part == null ? '' : 'The $part of '}${_nameOf(element(control))} '
+        'is disabled: $why. A finger on it does nothing, so the action fails; '
+        'a test that it does nothing touches it with tester.tap.',
+      );
+
+  bool _isDisabled(SemanticsNode node) =>
+      node.flagsCollection.isEnabled == ui.Tristate.isFalse;
+
+  // The one editable text at or inside what [field] finds.
+  Finder _editableIn(Finder field) {
+    final editable = find.descendant(
+      of: field,
+      matching: find.byType(EditableText),
+      matchRoot: true,
+    );
+    final found = editable.evaluate().length;
+    if (found == 1) return editable;
+    throw FlutterError(
+      'An action on text takes one widget that is or holds a text field, and '
+      'the finder finds ${found == 0 ? 'none' : '$found fields'}: $field.',
+    );
+  }
+
+  // Fails where the field around [editable] is disabled.
+  void _failDisabledField(Finder editable) {
+    for (final around
+        in find
+            .ancestor(
+              of: editable,
+              matching: find.byWidgetPredicate(
+                (widget) => switch (widget) {
+                  RawGlassTextField(:final enabled) ||
+                  RawGlassSearchField(:final enabled) => !enabled,
+                  _ => false,
+                },
+              ),
+            )
+            .evaluate()) {
+      _failDisabled(GlassTester._the(around), 'its enabled is false');
+    }
+  }
+
+  // Fails where the keyboard does not type into [editable].
+  void _failUntyped(Finder editable) {
+    _failDisabledField(editable);
+    if (!widget<EditableText>(editable).readOnly) return;
+    throw FlutterError(
+      'The keyboard does not type into ${_nameOf(_fieldAround(editable))}: '
+      'its readOnly is true.',
+    );
+  }
+
+  Element _fieldAround(Finder editable) =>
+      find
+          .ancestor(
+            of: editable,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is RawGlassTextField || widget is RawGlassSearchField,
+            ),
+          )
+          .evaluate()
+          .firstOrNull ??
+      element(editable);
+
+  // [at], or the middle of what [finder] finds, once a finger there touches
+  // it: it fails where the touch would land on something else, as one on a
+  // row scrolled away or a control under a sheet does, and says on what. A
+  // widget that takes no touch itself, such as the bare child of a context
+  // menu, is touched where what lies around it is the first to hear the
+  // finger. [name] names it where its own widget has no name of its own.
+  Offset _reached(Finder finder, {Offset? at, String? name}) {
+    final point = at ?? getCenter(finder);
+    final box = renderObject(finder);
+    final hit = [
+      for (final entry in hitTestOnBinding(point).path)
+        if (entry.target case final RenderObject target) target,
+    ];
+    if (hit.any((target) => _isUnder(target, box))) return point;
+    if (hit.firstOrNull case final first?
+        when first is! RenderView &&
+            _isUnder(box, first) &&
+            !_isKept(box, point, under: first)) {
+      return point;
+    }
+    final reached = element(finder);
+    throw FlutterError(
+      'A finger does not reach ${name ?? _nameOf(reached)} at $point: '
+      '${_whyUnreached(reached, point)}',
+    );
+  }
+
+  // Whether something between [box] and [under] keeps a finger at [point] from
+  // it: a clip, such as a scroll view's, or an [IgnorePointer].
+  bool _isKept(RenderObject box, Offset point, {required RenderObject under}) {
+    for (var child = box; !identical(child, under); child = child.parent!) {
+      if (child
+          case RenderIgnorePointer(ignoring: true) ||
+              RenderAbsorbPointer(absorbing: true)) {
+        return true;
+      }
+      final parent = child.parent;
+      if (parent is! RenderBox) continue;
+      final clip = parent.describeApproximatePaintClip(child);
+      if (clip != null && !clip.contains(parent.globalToLocal(point))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  String _whyUnreached(Element element, Offset point) {
+    final window = Offset.zero & view.physicalSize / view.devicePixelRatio;
+    if (!window.contains(point)) {
+      return 'it lies outside the window, $window. Bring it on screen first, '
+          'with scrollGlassTo.';
+    }
+    String? why;
+    element.visitAncestorElements((around) {
+      why = switch (around.widget) {
+        IgnorePointer(ignoring: true) || AbsorbPointer(absorbing: true) =>
+          'the ${_nameOf(around)} around it keeps touches from it.',
+        Scrollable() when !getRect(GlassTester._the(around)).contains(point) =>
+          'it is scrolled out of the ${_nameOf(around, public: true)} it lies '
+              'in. Bring it on screen first, with scrollGlassTo.',
+        _ => null,
+      };
+      return why == null;
+    });
+    return why ??
+        _routeOver(element, point) ??
+        'something else takes the touch there: ${_widgetsAt(point)}.';
+  }
+
+  // That what a touch at [point] lands on belongs to a page or a
+  // presentation over the one of [element], and what that one shows.
+  String? _routeOver(Element element, Offset point) {
+    final over = _elementAt(point);
+    if (over == null) return null;
+    final route = ModalRoute.of(over);
+    // The dimming around a presentation lies in no route of its own.
+    final dims = over.findAncestorWidgetOfExactType<ModalBarrier>() != null;
+    if (route == null ? !dims : _routesAround(element).contains(route)) {
+      return null;
+    }
+    bool isOver(ModalRoute<Object?>? shown) => route == null
+        ? shown != ModalRoute.of(element) && (shown?.isCurrent ?? false)
+        : shown == route;
+    final shown = find
+        .byType(Text)
+        .evaluate()
+        .where((text) => isOver(ModalRoute.of(text)))
+        .map((text) => glassLabelTextOf(text.widget))
+        .nonNulls
+        .firstOrNull;
+    return 'the page, sheet, menu or alert over it'
+        '${shown == null ? '' : ' that shows "$shown"'} takes the touch. '
+        'Close that first.';
+  }
+
+  // The routes [element] lies in, its own first, then those of the
+  // navigators around it, as a tab's page lies in the app's.
+  Set<ModalRoute<Object?>> _routesAround(Element element) {
+    final routes = <ModalRoute<Object?>>{};
+    for (
+      BuildContext? at = element;
+      at != null;
+      at = at.findAncestorStateOfType<NavigatorState>()?.context
+    ) {
+      if (ModalRoute.of(at) case final route?) routes.add(route);
+    }
+    return routes;
+  }
+
+  // What the glass widgets are built of, which names none of them.
+  static const _glassParts = {
+    'GlassBody',
+    'GlassContainer',
+    'GlassGround',
+    'GlassGroup',
+    'GlassIsland',
+    'GlassSurface',
+  };
+
+  // The widgets a touch at [position] lands on: the topmost, then those
+  // around it a reader knows, the glass widgets and the app's keyed ones, or
+  // else what the app wrote around it.
+  String _widgetsAt(Offset position) {
+    final topmost = _elementAt(position);
+    if (topmost == null) return 'nothing';
+    final known = <String>[];
+    final written = <String>[];
+    var named = topmost;
+    topmost.visitAncestorElements((ancestor) {
+      final widget = ancestor.widget;
+      final name = widget.toStringShort();
+      if (name.startsWith('_')) return true;
+      if ('${named.widget.runtimeType}'.startsWith('_')) {
+        named = ancestor;
+      } else if (widget.key is ValueKey ||
+          name.startsWith('Glass') && !_glassParts.contains(name)) {
+        known.add(name);
+      } else if (debugIsWidgetLocalCreation(widget)) {
+        written.add(name);
+      }
+      return known.length < 3 && widget is! Navigator;
+    });
+    return [
+      named.widget.toStringShort(),
+      ...(known.isEmpty ? written : known).take(3),
+    ].join(' in ');
+  }
+
+  // The topmost widget a touch at [position] lands on.
+  Element? _elementAt(Offset position) {
+    for (final entry in hitTestOnBinding(position).path) {
+      if (entry.target case RenderObject(
+        debugCreator: DebugCreator(:final element),
+      )) {
+        return element;
+      }
+    }
+    return null;
+  }
+
+  // What still moves after a wait for it ran out, as its last frames, [work],
+  // show it.
+  String _whatMoves(GlassFrameWork work) {
+    if (work.rebuiltFrom.isNotEmpty || work.repainted.isNotEmpty) {
+      return 'something moves on without an end. The last $work';
+    }
+    return MotionClock.instance.isSettled
+        ? 'frames are asked for that build and paint nothing: an animation '
+              'runs whose value nothing on screen shows, such as an '
+              'AnimationController without a listener.'
+        : 'a motion waits out a delay longer than that, or moves something '
+              'that does not paint. A longer timeout waits it out. A motion '
+              'whose Motion.holds is true, as while a finger is down, never '
+              'rests: let it go first, or step it with pumpMotionFrames.';
+  }
 
   // An app's localizations stand below its root: its navigator reads them.
   GlassLocalizations _strings() {
@@ -1717,27 +2417,185 @@ extension on WidgetTester {
     );
   }
 
-  Future<void> _tapAtCenter(Element element) => tapAt(
-    getCenter(find.byElementPredicate((candidate) => candidate == element)),
+  bool get _byMouse => glassPointer == PointerDeviceKind.mouse;
+
+  // Taps or clicks at [point] with the test's pointer.
+  Future<void> _tap(Offset point) async {
+    final gesture = await _press(point);
+    await gesture.up();
+  }
+
+  // Presses [point] with the test's pointer and holds it.
+  Future<TestGesture> _press(Offset point) async {
+    if (!_byMouse) return startGesture(point, kind: glassPointer);
+    final mouse = await _mouseAt(point);
+    await mouse.down(point);
+    return mouse;
+  }
+
+  // The test's one mouse, moved to [point]: flutter_test gives every mouse one
+  // device, which the mouse tracker takes once.
+  Future<TestGesture> _mouseAt(Offset point) async {
+    var mouse = _mice[this];
+    if (mouse == null) {
+      final added = await createGesture(kind: PointerDeviceKind.mouse);
+      _mice[this] = mouse = added;
+      await added.addPointer(location: point);
+      addTearDown(() async {
+        _mice[this] = null;
+        await added.removePointer();
+      });
+    }
+    await mouse.moveTo(point);
+    return mouse;
+  }
+
+  // Clicks the mouse's secondary button at [point].
+  Future<void> _secondaryClick(Offset point) async {
+    await _mouseAt(point);
+    final button = TestPointer(
+      nextPointer,
+      PointerDeviceKind.mouse,
+      null,
+      kSecondaryButton,
+    );
+    await sendEventToBinding(button.down(point));
+    await sendEventToBinding(button.up());
+  }
+
+  // Turns the mouse's wheel over [scrollable] by [by] toward its end.
+  Future<double> _wheelBy(Finder scrollable, double by) async {
+    final position = state<ScrollableState>(scrollable).position;
+    final target = clampDouble(
+      position.pixels + by,
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    final at = _clearOf(scrollable);
+    await _mouseAt(at);
+    for (var turns = 0; turns < 600; turns++) {
+      final left = target - position.pixels;
+      if (left.abs() < 0.01) break;
+      final before = position.pixels;
+      await sendEventToBinding(
+        PointerScrollEvent(
+          position: at,
+          scrollDelta: -_fingerFor(scrollable, left.clamp(-60.0, 60.0)),
+        ),
+      );
+      await pump(glassPumpStep);
+      if (position.pixels == before) break;
+    }
+    return (target - position.pixels).abs();
+  }
+
+  // The one widget [finder] finds, which [what] names in the failure where it
+  // finds none or several.
+  Finder _oneOf(Finder finder, String what) =>
+      _single(finder, what, (found) => found.evaluate().firstOrNull);
+
+  // Why the sheet around [inSheet] offers no drag handle to tap.
+  String _whyNoDragHandle(Finder inSheet, GlassSheet sheet) {
+    final at =
+        'The sheet rests at ${sheet.detent}, and no finger moves it to '
+        'another of its detents: ';
+    if (GlassEnvironment.of(element(inSheet)).verticalSizeClass ==
+        GlassSizeClass.compact) {
+      final window = view.physicalSize / view.devicePixelRatio;
+      return '${at}the window, $window, is compact in height, as a phone in '
+          'landscape is, where every detent has one height. Test them in a '
+          'taller window, such as GlassTestWindows.iPhone.';
+    }
+    final top = getRect(inSheet).center;
+    return '$at${_routeOver(element(inSheet), top) ?? 'its drag handle does '
+            'not show to a screen reader.'}';
+  }
+
+  // The one widget [inSheet] finds, once it lies in a sheet.
+  Finder _inSheet(Finder inSheet) => _single(
+    inSheet,
+    'widget inside an open sheet',
+    (found) => GlassSheet.maybeOf(element(found)) == null
+        ? null
+        : found.evaluate().first,
   );
+
+  // The middle of [item], drawn by a bar that hears its touches, once a
+  // finger there touches the bar: a box around the item, smaller than the
+  // page both the bar and what covers it stand on.
+  Offset _reachedInBar(Finder item, String name) {
+    final at = getCenter(item);
+    final touched = {
+      for (final entry in hitTestOnBinding(at).path) entry.target,
+    };
+    RenderObject? up = renderObject(item);
+    while (up != null && !touched.contains(up)) {
+      up = up.parent;
+    }
+    final window = view.physicalSize / view.devicePixelRatio;
+    if (up case RenderBox(:final size)
+        when size.width * size.height < window.width * window.height / 2) {
+      return at;
+    }
+    return _reached(item, name: name);
+  }
+
+  // The swipe actions around the row [row] finds, or the only ones in it, as
+  // where it is a widget of the app's that builds the row.
+  Finder _swipeActionsOf(Finder row) => _single(
+    row,
+    'widget that is, holds or lies in a GlassSwipeActions',
+    (found) {
+      final actions = find.byType(RawGlassSwipeActions);
+      return find
+              .ancestor(of: found, matching: actions)
+              .evaluate()
+              .firstOrNull ??
+          find
+              .descendant(of: found, matching: actions, matchRoot: true)
+              .evaluate()
+              .singleOrNull;
+    },
+  );
+
+  // What goes with the finger as [item] is lifted: itself, or what the only
+  // drag source in it lifts, as where it is a widget of the app's that builds
+  // the source.
+  Finder _liftedOf(Finder item) {
+    final sources = find.byWidgetPredicate(
+      (widget) => widget is MotionDragSource,
+    );
+    if (find.ancestor(of: item, matching: sources).evaluate().isNotEmpty) {
+      return item;
+    }
+    final held = find
+        .descendant(of: item, matching: sources, matchRoot: true)
+        .evaluate()
+        .singleOrNull;
+    return held == null
+        ? item
+        : find.byWidget((held.widget as MotionDragSource).child);
+  }
+
+  List<GlassSwipeAction> _actionsOn(Finder actions, GlassSwipeSide side) {
+    final raw = widget<RawGlassSwipeActions>(actions);
+    return side == GlassSwipeSide.leading ? raw.leading : raw.trailing;
+  }
 
   // The list row [row] finds, or the one around what it finds, such as the
   // row's title.
-  Finder _rowOf(Finder row) {
-    final inside = find.descendant(
-      of: row,
-      matching: find.byType(GlassListRow),
-      matchRoot: true,
-    );
-    if (inside.evaluate().isNotEmpty) return inside.first;
-    final around = find.ancestor(of: row, matching: find.byType(GlassListRow));
-    if (around.evaluate().isEmpty) {
-      throw FlutterError(
-        'The finder finds no GlassListRow and none around it.',
-      );
-    }
-    return around.first;
-  }
+  Finder _rowOf(Finder row) => _single(
+    row,
+    'widget that is, holds or lies in a GlassListRow',
+    (found) {
+      final rows = find.byType(GlassListRow);
+      return find
+              .descendant(of: found, matching: rows, matchRoot: true)
+              .evaluate()
+              .firstOrNull ??
+          find.ancestor(of: found, matching: rows).evaluate().firstOrNull;
+    },
+  );
 
   // The outline chevron of [listRow]: of the row's marks, only it turns.
   Finder _outlineChevron(Finder listRow) => find.descendant(
@@ -1750,59 +2608,208 @@ extension on WidgetTester {
   // Taps the control inside [outer] a screen reader reads as [label], or
   // fails with [missing].
   Future<void> _tapLabeled(Finder outer, String label, String missing) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
-      final control = find
-          .descendant(of: outer, matching: find.bySemanticsLabel(label))
-          .hitTestable();
+      final control = find.descendant(
+        of: outer,
+        matching: find.bySemanticsLabel(label),
+      );
       if (control.evaluate().isEmpty) throw FlutterError(missing);
-      await tapAt(getCenter(control.first));
+      final touched = control.hitTestable();
+      if (touched.evaluate().isEmpty) {
+        _reached(control.first, name: 'the control $label');
+      }
+      if (_isDisabled(getSemantics(touched.first))) {
+        _failDisabled(outer, 'its row is not enabled', part: 'control $label');
+      }
+      await _tap(getCenter(touched.first));
     } finally {
       semantics.dispose();
     }
   }
 
+  // Opens the bar of the tab [target] finds where it is minimized into its
+  // circle, which offers a screen reader the selected tab alone; a hidden
+  // bar offers it none. A sidebar's row and a prominent tab stand in no
+  // selector.
+  Future<void> _expandTabBar(Finder target, Object tab) async {
+    final bar = find.ancestor(
+      of: target.first,
+      matching: find.byType(RawGlassSelector),
+    );
+    if (bar.evaluate().isEmpty) return;
+    final items = _selectorItems(bar);
+    if (items.isEmpty) throw FlutterError('The tab bar of $tab is hidden.');
+    if (items.length < widget<RawGlassSelector>(bar).itemCount) {
+      await _tap(_onScreen(items.single).center);
+      await settleMotion();
+    }
+  }
+
+  // The items of the raw selector [raw] finds that a screen reader reads.
+  List<SemanticsNode> _selectorItems(Finder raw) {
+    final area = getRect(raw);
+    return [
+      for (final node in semantics.simulatedAccessibilityTraversal())
+        if (_isSelectorItem(node) && area.contains(_onScreen(node).center))
+          node,
+    ];
+  }
+
   // Taps the item of the raw selector inside [outer] that a screen reader
   // reads [index]-th: its items read in index order, from the right in
   // right to left as they stand.
-  Future<void> _tapSelectorItem(Finder outer, int index) async {
-    final semantics = ensureSemantics();
+  Future<void> _tapSelectorItem(
+    Finder outer,
+    int index, {
+    required String name,
+  }) async {
+    final semantics = await _readSemantics();
     try {
       final raw = _inside<RawGlassSelector>(outer);
-      final count = widget<RawGlassSelector>(raw).itemCount;
-      final area = getRect(raw);
-      final items = [
-        for (final node in this.semantics.simulatedAccessibilityTraversal())
-          if (_isSelectorItem(node) && area.contains(_onScreen(node).center))
-            node,
-      ];
+      final selector = widget<RawGlassSelector>(raw);
+      final count = selector.itemCount;
+      if (selector.onChanged == null && selector.onReselected == null) {
+        _failDisabled(outer, 'it has no onChanged');
+      }
+      if (selector.disabledItems.contains(index)) {
+        _failDisabled(outer, 'it is not enabled', part: name);
+      }
+      final items = _selectorItems(raw);
       if (items.length != count) {
+        _reached(raw);
         throw FlutterError(
           'The selector offers ${items.length} of its $count items to a '
           'screen reader, so its item $index cannot be told: is it a tab bar '
           'collapsed into its circle?',
         );
       }
-      await tapAt(_onScreen(items[index]).center);
+      await _tap(_reached(raw, at: _onScreen(items[index]).center));
     } finally {
       semantics.dispose();
     }
   }
 
   Future<void> _pickInMenu(String title, List<String> submenus) async {
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
-      for (final submenu in [...submenus, title]) {
-        final entry = find.semantics.glassMenuItem(submenu).evaluate();
-        if (entry.isEmpty) {
-          throw FlutterError('The menu shows no entry $submenu.');
-        }
-        await tapAt(_onScreen(entry.last).center);
+      for (final entry in [...submenus, title]) {
+        await _tap(await _scrolledToEntry(entry));
         await settleMotion();
       }
     } finally {
       semantics.dispose();
     }
+  }
+
+  // The labels of what [shown] finds, for a failure that looked for another.
+  String _among(FinderBase<SemanticsNode> shown) {
+    final labels = {
+      for (final node in shown.evaluate())
+        if (node.label.isNotEmpty) node.label,
+    };
+    return labels.isEmpty ? ': none is open' : ' among ${labels.join(', ')}';
+  }
+
+  // The middle of the menu entry titled [title], once it shows.
+  Future<Offset> _scrolledToEntry(String title) => _scrolledTo(
+    () => find.semantics.glassMenuItem(title).evaluate().lastOrNull,
+    missing:
+        'The menu shows no entry $title${_among(
+          find.semantics.byPredicate(isGlassMenuItem),
+        )}.',
+    cutOff:
+        'The entry $title is cut off by its card, which does not scroll to '
+        'it.',
+    disabled: _disabledEntry(title),
+  );
+
+  String _disabledEntry(String title) =>
+      'The menu entry $title is disabled: its enabled is false.';
+
+  // The middle of what [node] finds in a presentation, once a finger has
+  // scrolled it there: what lies past the edge of a scroll view is in the
+  // semantics tree, hidden. It fails with [missing] where there is no such
+  // node, with [cutOff] where nothing scrolls to it and with [disabled] where
+  // a finger on it does nothing.
+  Future<Offset> _scrolledTo(
+    SemanticsNode? Function() node, {
+    required String missing,
+    required String cutOff,
+    required String disabled,
+  }) async {
+    while (true) {
+      final found = node();
+      if (found == null) throw FlutterError(missing);
+      final at = _onScreen(found).center;
+      if (!found.flagsCollection.isHidden) {
+        if (_isDisabled(found)) throw FlutterError(disabled);
+        return at;
+      }
+      final view = find
+          .byType(Scrollable)
+          .evaluate()
+          .map(GlassTester._the)
+          .where(
+            (list) {
+              final position = state<ScrollableState>(list).position;
+              final box = getRect(list);
+              return position.physics.shouldAcceptUserOffset(position) &&
+                  position.axis == Axis.vertical &&
+                  at.dx >= box.left &&
+                  at.dx <= box.right;
+            },
+          )
+          .lastOrNull;
+      if (view == null) throw FlutterError(cutOff);
+      final position = state<ScrollableState>(view).position;
+      final by = clampDouble(
+        at.dy - getCenter(view).dy,
+        // scrollGlassContent gives up a drag past 600 steps of 12 points, so
+        // a list of thousands takes several.
+        math.max(-4000, -position.extentBefore),
+        math.min(4000, position.extentAfter),
+      );
+      if (by.abs() < 0.5) throw FlutterError(cutOff);
+      await scrollGlassContent(view, by);
+    }
+  }
+
+  // A place on the dimming of the presentation on top that a tap dismisses, or
+  // null where none shows.
+  Offset? _besidePresentation() {
+    final dimmings = {
+      for (final barrier in find.byType(ModalBarrier).evaluate())
+        if (barrier.widget case ModalBarrier(barrierSemanticsDismissible: true))
+          ?barrier.renderObject,
+    };
+    final window = view.physicalSize / view.devicePixelRatio;
+    for (var y = 12.0; dimmings.isNotEmpty && y < window.height; y += 24) {
+      for (var x = 12.0; x < window.width; x += 24) {
+        final touched = _elementAt(Offset(x, y))?.renderObject;
+        if (touched != null &&
+            dimmings.any((dimming) => _isUnder(touched, dimming))) {
+          return Offset(x, y);
+        }
+      }
+    }
+    // An open menu and a compact picker's calendar hear every touch over
+    // their dimming: the corner farthest from what they show lies outside.
+    final entry = find.semantics
+        .byPredicate(isGlassMenuItem)
+        .evaluate()
+        .lastOrNull;
+    final calendar = find.byType(RawGlassDatePicker).evaluate().lastOrNull;
+    final from = switch ((entry, calendar)) {
+      (final entry?, _) => _onScreen(entry).center,
+      (_, final calendar?) => getCenter(GlassTester._the(calendar)),
+      _ => null,
+    };
+    if (dimmings.isEmpty || from == null) return null;
+    return Offset(
+      from.dx < window.width / 2 ? window.width - 12 : 12,
+      from.dy < window.height / 2 ? window.height - 12 : 12,
+    );
   }
 
   // Holds [gesture] still, a frame at a time, until [shows] finds
@@ -1823,12 +2830,49 @@ extension on WidgetTester {
     }
   }
 
+  // Where a finger takes the sheet around [inSheet], just below the top edge
+  // of its [frame], once nothing lies over the sheet.
+  Offset _grip(Finder inSheet, Rect frame) {
+    final top = frame.topCenter + const Offset(0, 8);
+    if (_routeOver(element(inSheet), top) case final over?) {
+      throw FlutterError('A finger does not reach the sheet at $top: $over');
+    }
+    return top;
+  }
+
+  Route<Object?>? _topRoute(NavigatorState pages) {
+    Route<Object?>? top;
+    pages.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return top;
+  }
+
+  // Why a swipe from [touch] moves no page of [pages].
+  String _whyNoSwipe(NavigatorState pages, Offset touch) {
+    final route = _topRoute(pages);
+    if (route == null || route.isFirst) {
+      return 'it is the first page of its navigator, with none under it.';
+    }
+    if (route is! GlassPageRoute) {
+      return 'it is a ${route.runtimeType}, and only a GlassPageRoute takes '
+          'the swipe.';
+    }
+    if (!route.canDismiss(DismissTrigger.interaction)) {
+      return 'a PopScope on it refuses to pop, which turns the swipe off, as '
+          'on iOS.';
+    }
+    return 'something else takes the touch at its leading edge, $touch: '
+        '${_widgetsAt(touch)}.';
+  }
+
   // The frame on screen of the sheet [inSheet] lies in: the node under
   // the dialog a screen reader hears the sheet as, whose own node covers
   // the screen.
-  Rect _sheetFrame(Finder inSheet) {
+  Future<Rect> _sheetFrame(Finder inSheet) async {
     GlassSheet.of(element(inSheet));
-    final semantics = ensureSemantics();
+    final semantics = await _readSemantics();
     try {
       SemanticsNode? node = getSemantics(inSheet);
       while (node != null &&
@@ -1853,7 +2897,9 @@ extension on WidgetTester {
     List<Offset> moves,
   ) async {
     var time = Duration.zero;
-    final gesture = await createGesture();
+    final gesture = _pointers[this] == PointerDeviceKind.mouse
+        ? await _mouseAt(from)
+        : await createGesture(kind: glassPointer);
     await gesture.down(from, timeStamp: time);
     await pump(glassPumpStep);
     for (final move in moves) {
@@ -1862,6 +2908,180 @@ extension on WidgetTester {
       await pump(glassPumpStep);
     }
     return (gesture, time);
+  }
+
+  // The scroll views around what [finder] finds, the innermost first.
+  List<Finder> _scrollablesAround(Finder finder) {
+    final around = <Finder>[];
+    element(finder).visitAncestorElements((ancestor) {
+      if (ancestor.widget is Scrollable) around.add(GlassTester._the(ancestor));
+      return true;
+    });
+    return around;
+  }
+
+  // Whether a finger on the middle of what [finder] finds touches its scroll
+  // view there, and no bar over it; true outside a scroll view.
+  bool _clearInScrollView(Finder finder) {
+    final around = _scrollablesAround(finder).firstOrNull;
+    if (around == null) return true;
+    final view = renderObject(around);
+    return hitTestOnBinding(getCenter(finder)).path.any(
+      (entry) => switch (entry.target) {
+        final RenderObject target => _isUnder(target, view),
+        _ => false,
+      },
+    );
+  }
+
+  bool _isUnder(RenderObject target, RenderObject ancestor) {
+    for (RenderObject? up = target; up != null; up = up.parent) {
+      if (identical(up, ancestor)) return true;
+    }
+    return false;
+  }
+
+  // Where a finger drags the content of [scrollable]: its middle, or the
+  // nearest place above or below that no scroll view inside it takes, such as
+  // the wheel of a picker, which the drag would turn.
+  Offset _clearOf(Finder scrollable) {
+    final middle = _reached(scrollable);
+    final view = element(scrollable);
+    final box = getRect(scrollable);
+    bool isFree(Offset point) {
+      Element? nearest;
+      _elementAt(point)?.visitAncestorElements((ancestor) {
+        if (ancestor.widget is Scrollable) nearest = ancestor;
+        return nearest == null;
+      });
+      return identical(nearest, view);
+    }
+
+    for (var off = 0.0; off < box.height / 2; off += 24) {
+      for (final point in [
+        middle + Offset(0, off),
+        middle - Offset(0, off),
+      ]) {
+        if (isFree(point)) return point;
+      }
+    }
+    return middle;
+  }
+
+  // Scrolls [scrollView], or the scroll view under the middle of the window,
+  // toward its end and then toward its start until [target] is built.
+  Future<void> _scrollUntilBuilt(Finder target, Finder? scrollView) async {
+    Element? under;
+    if (scrollView == null) {
+      final window = view.physicalSize / view.devicePixelRatio;
+      final middle = _elementAt(window.center(Offset.zero));
+      // The outermost of its page, not a picker's wheel inside it.
+      middle?.visitAncestorElements((ancestor) {
+        if (ancestor.widget case Scrollable(axis: Axis.vertical)) {
+          under = ancestor;
+        }
+        return ancestor.widget is! Navigator;
+      });
+    }
+    final found = switch ((scrollView, under)) {
+      (final given?, _) => _inside<Scrollable>(given),
+      (_, final under?) => GlassTester._the(under),
+      _ => throw FlutterError(
+        'scrollGlassTo finds nothing to scroll for: $target. No scroll view '
+        'lies under the middle of the window; name one as its scrollView.',
+      ),
+    };
+    final position = state<ScrollableState>(found).position;
+    for (final toward in [1.0, -1.0]) {
+      while (_byMouse && target.evaluate().isEmpty) {
+        final before = position.pixels;
+        await _wheelBy(found, toward * _searchStep);
+        if (position.pixels == before) break;
+      }
+      if (_byMouse) {
+        await settleMotion();
+        if (target.evaluate().isNotEmpty) return;
+        continue;
+      }
+      final gesture = await _press(_clearOf(found));
+      var stalled = 0;
+      while (target.evaluate().isEmpty && stalled < 8) {
+        final before = position.pixels;
+        await gesture.moveBy(_fingerFor(found, toward * _searchStep));
+        await pump(glassPumpStep);
+        // Past its end the content stretches, or stands still.
+        final ended = toward > 0
+            ? position.extentAfter < 0.5
+            : position.extentBefore < 0.5;
+        stalled = ended || position.pixels == before ? stalled + 1 : 0;
+      }
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(Offset.zero);
+        await pump(glassPumpStep);
+      }
+      await gesture.up();
+      await settleMotion();
+      if (target.evaluate().isNotEmpty) return;
+    }
+    throw FlutterError(
+      'scrollGlassTo scrolled ${_nameOf(element(found), public: true)} from '
+      'end to end, and nothing showed up for: $target.',
+    );
+  }
+
+  // How far a finger that looks for a row moves in a frame.
+  static const double _searchStep = 80;
+
+  // The move of a finger that scrolls [scrollable] by [by] toward its end.
+  Offset _fingerFor(Finder scrollable, double by) =>
+      switch (state<ScrollableState>(scrollable).axisDirection) {
+        AxisDirection.down => Offset(0, -by),
+        AxisDirection.up => Offset(0, by),
+        AxisDirection.right => Offset(-by, 0),
+        AxisDirection.left => Offset(by, 0),
+      };
+
+  // Moves [gesture] until the content of [scrollable] has scrolled by [by]
+  // toward its end, or to the end it reaches first, then holds it still;
+  // returns how far short of that the content stopped. It follows the
+  // content, not the finger: a drag's slop, which scrolls nothing, is larger
+  // where a sheet or another scroll view around also listens for the drag.
+  Future<double> _dragScroll(
+    TestGesture gesture,
+    Finder scrollable,
+    double by,
+  ) async {
+    final state = this.state<ScrollableState>(scrollable);
+    final start = state.position.pixels;
+    Offset finger(double scroll) => _fingerFor(scrollable, scroll);
+    final slop =
+        MediaQuery.maybeGestureSettingsOf(element(scrollable))?.touchSlop ??
+        kTouchSlop;
+    await gesture.moveBy(finger(by.sign * (slop + 0.5)));
+    await pump(glassPumpStep);
+    double left() {
+      final position = state.position;
+      final target = (start + by).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      return target - position.pixels;
+    }
+
+    var stalled = 0;
+    for (var frames = 0; stalled < 8 && frames < 600; frames++) {
+      if (left().abs() < 0.01) break;
+      final before = state.position.pixels;
+      await gesture.moveBy(finger(left().clamp(-12.0, 12.0)));
+      await pump(glassPumpStep);
+      stalled = state.position.pixels == before ? stalled + 1 : 0;
+    }
+    final short = left().abs();
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(Offset.zero);
+      await pump(glassPumpStep);
+    }
+    return short;
   }
 
   // Moves a finger by [by] in small steps a frame apart, then holds it
@@ -1897,6 +3117,46 @@ extension on WidgetTester {
   }
 }
 
+// Why [half], which [stepper] disables, steps nothing.
+String _whyNoStep(RawGlassStepper stepper, GlassStepperHalf half) {
+  final RawGlassStepper(
+    :value,
+    :min,
+    :max,
+    :onChanged,
+    :onIncrement,
+    :onDecrement,
+  ) = stepper;
+  final up = half == GlassStepperHalf.increment;
+  if (onIncrement != null || onDecrement != null) {
+    return up ? 'it has no onIncrement' : 'it has no onDecrement';
+  }
+  if (onChanged == null) return 'it has no onChanged';
+  return up
+      ? 'a step up from $value passes its max, $max'
+      : 'a step down from $value passes its min, $min';
+}
+
+// The widget of [element] as an app names it: a raw control by the glass
+// widget that builds it, and with [public] a widget of the framework's by
+// the one the app wrote.
+String _nameOf(Element element, {bool public = false}) {
+  final type = '${element.widget.runtimeType}';
+  var named = element;
+  if (type.startsWith('Raw') || public) {
+    var left = 12;
+    element.visitAncestorElements((around) {
+      final match = public
+          ? debugIsWidgetLocalCreation(around.widget)
+          : 'Raw${around.widget.runtimeType}'.split('<').first ==
+                type.split('<').first;
+      if (match) named = around;
+      return !match && --left > 0;
+    });
+  }
+  return named.widget.toStringShort();
+}
+
 Element? _shellOf(Element element) {
   Element? shell;
   element.visitAncestorElements((ancestor) {
@@ -1914,11 +3174,13 @@ bool _isSelectorItem(SemanticsNode node) {
           data.flagsCollection.isInMutuallyExclusiveGroup;
 }
 
-// The mouse of `showGlassTooltip`, one a test: flutter_test adds every
-// mouse as one device, which the mouse tracker takes once.
+// The mouse of a test, which every action that needs one shares.
 final _mice = Expando<TestGesture>();
 
 bool _isShell(Widget widget) =>
     widget is GlassTabScaffold ||
     widget is GlassTabSidebar ||
     widget is GlassSplitView;
+
+// The pointer a test gave its actions.
+final _pointers = Expando<PointerDeviceKind>();

@@ -5,9 +5,34 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/roboto.dart';
 import 'fixtures/described.dart';
 
 void main() {
+  test('a transition of poses runs straight between them and rest, in the '
+      'pose of the way it goes', () {
+    const transition = ContentTransition.pose(
+      insert: MotionPose(offsetFraction: Offset(0, 1), opacity: 0.5, blur: 4),
+      remove: MotionPose(scale: 0.8),
+    );
+    expect(
+      transition.poseAt(0.5, incoming: true),
+      const MotionPose(offsetFraction: Offset(0, 0.5), opacity: 0.75, blur: 2),
+    );
+    expect(
+      transition.poseAt(0.5, incoming: false),
+      const MotionPose(scale: 0.9),
+    );
+    expect(transition.poseAt(1, incoming: true), MotionPose.identity);
+    expect(transition.poseAt(0, incoming: false), MotionPose.identity);
+    final past = transition.poseAt(1.25, incoming: true);
+    expect(past.offsetFraction, const Offset(0, -0.25));
+    expect(past.opacity, 1);
+    expect(past.blur, 0);
+    const both = ContentTransition.pose(insert: MotionPose(opacity: 0));
+    expect(both.poseAt(1, incoming: false), const MotionPose(opacity: 0));
+  });
+
   testWidgets('MotionText animates TextStyle and FontVariation with zero '
       'widget rebuilds per frame', (tester) async {
     final clock = ManualMotionClock();
@@ -130,6 +155,54 @@ void main() {
     expect(paragraph().locale, const Locale('ja'));
     await tester.pumpWidget(app(maxLines: 1));
     expect(paragraph().maxLines, 1);
+  });
+
+  testWidgets('MotionText and MotionNumericText follow Bold Text and the '
+      "reader's own text spacing, as a Text does", (tester) async {
+    await tester.runAsync(() => loadRoboto('Weighed', ['Regular', 'Bold']));
+    const style = TextStyle(fontFamily: 'Weighed', fontSize: 20);
+    final live = ValueNotifier(style);
+    addTearDown(live.dispose);
+    Future<List<Size>> sizes(MediaQueryData media) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: media,
+            child: Column(
+              children: [
+                const Text('10:41 AM', style: style),
+                MotionText('10:41 AM', style: live),
+                const MotionNumericText('10:41 AM', style: style),
+              ],
+            ),
+          ),
+        ),
+      );
+      return [
+        for (final type in [Text, MotionText, MotionNumericText])
+          tester.getSize(find.byType(type)),
+      ];
+    }
+
+    final plain = await sizes(const MediaQueryData());
+    expect(plain.toSet(), hasLength(1));
+    for (final media in const [
+      MediaQueryData(boldText: true),
+      MediaQueryData(letterSpacingOverride: 4),
+      MediaQueryData(wordSpacingOverride: 9),
+      MediaQueryData(lineHeightScaleFactorOverride: 3),
+      MediaQueryData(),
+    ]) {
+      final drawn = await sizes(media);
+      final reason = '$media: $drawn';
+      expect(drawn.toSet(), hasLength(1), reason: reason);
+      expect(
+        drawn.first == plain.first,
+        media == const MediaQueryData(),
+        reason: reason,
+      );
+    }
   });
 
   testWidgets('MotionContentTransition cross-fades and removes outgoing on '
@@ -533,10 +606,10 @@ void main() {
           style: style,
           maxLines: 2,
           locale: const Locale('ja'),
-          semanticsLabel: 'A',
+          semanticLabel: 'A',
         ),
       ),
-      containsAll(['maxLines: 2', 'locale: ja', 'semanticsLabel: "A"']),
+      containsAll(['maxLines: 2', 'locale: ja', 'semanticLabel: "A"']),
     );
   });
 
@@ -643,7 +716,7 @@ class _ProbeState() extends State<_Probe> {
   );
 }
 
-class const _Turn() extends ContentTransition {
+final class const _Turn() extends ContentTransition {
   @override
   MotionPose poseAt(double progress, {required bool incoming}) =>
       MotionPose(rotation: (incoming ? 1 - progress : -progress) * 0.5);

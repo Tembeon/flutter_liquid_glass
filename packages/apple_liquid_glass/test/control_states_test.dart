@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -100,7 +101,7 @@ final List<_Control> _controls = [
         GlassSegment(value: 'a', label: Text('One')),
         GlassSegment(value: 'b', label: Text('Two')),
       ],
-      groupValue: 'a',
+      value: 'a',
       onChanged: enabled ? (_) {} : null,
       statesController: states,
     ),

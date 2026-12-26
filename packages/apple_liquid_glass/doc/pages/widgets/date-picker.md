@@ -1,7 +1,7 @@
 ---
 title: Date and time pickers
-words: showDatePicker, showTimePicker, CupertinoDatePicker, CupertinoTimerPicker, calendar
-names: GlassCompactDatePicker, GlassCountDownPicker, GlassDateBounds, GlassDatePicker, GlassDatePickerArrowBuilder, GlassDatePickerArrowChevron, GlassDatePickerArrowDetails, GlassDatePickerDayBuilder, GlassDatePickerDayCell, GlassDatePickerDayDetails, GlassDatePickerMode, GlassDatePickerMonthYearBuilder, GlassDatePickerMonthYearDetails, GlassDatePickerStyle, GlassDatePickerTitleBuilder, GlassDatePickerTitleDetails, GlassDatePickerTitleLabel, GlassDatePickerWeekdayBuilder, GlassDatePickerWeekdayDetails, GlassMonthYearPicker, GlassTimePicker, RawGlassDatePicker
+words: showDatePicker, showTimePicker, CupertinoDatePicker, CupertinoTimerPicker, calendar, TimeOfDay, CalendarDatePicker
+names: GlassCompactDatePicker, GlassCountDownPicker, GlassDateBounds, GlassDatePicker, GlassDatePickerArrowBuilder, GlassDatePickerArrowChevron, GlassDatePickerArrowDetails, GlassDatePickerDayBuilder, GlassDatePickerDayCell, GlassDatePickerDayDetails, GlassDatePickerLabelBuilder, GlassDatePickerLabelDetails, GlassDatePickerMode, GlassDatePickerMonthYearBuilder, GlassDatePickerMonthYearDetails, GlassDatePickerStyle, GlassDatePickerTitleBuilder, GlassDatePickerTitleDetails, GlassDatePickerTitleLabel, GlassDatePickerWeekdayBuilder, GlassDatePickerWeekdayDetails, GlassMonthYearPicker, GlassTimePicker, RawGlassDatePicker
 ---
 
 # Date and time pickers
@@ -58,12 +58,13 @@ Use the compact picker in a form, where a date is one field of many. Put the oth
 picking the date is what the page is for.
 
 Each one shows the `value` you pass and hands the new one to `onChanged`. Store it there with
-`setState`. To refuse a value, leave yours as it is, and the wheels turn back to it. The wheels of
-`GlassCountDownPicker` do that only when the picker is built again, so call `setState` there all the
-same. Without `onChanged` a picker is disabled.
+`setState`. Set the value first, then save it: a picker goes back to the old value if the app has not
+set the new one by the next frame. To refuse a value, leave yours as it is. Without `onChanged` a
+picker is disabled.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.
+Only at a [bound](#set-the-bounds) you get the bound itself, with the seconds and the time zone you gave it.
 `GlassMonthYearPicker` keeps nothing and gives the first day of the month at midnight.
 
 ## Put a label in a row
@@ -186,8 +187,9 @@ Widget build(BuildContext context) => GlassDatePicker(
 ```
 
 - Both bounds are moments with a time. A day is offered if any moment of it is.
-- No picker reports a moment outside the bounds. With a minimum of 9:00 on the 10th and a `value` at
-  8:00 on the 12th, a tap on the 10th reports 9:00 that day.
+- No picker of a day or a time reports a moment outside the bounds. With a minimum of 9:00 on the 10th
+  and a `value` at 8:00 on the 12th, a tap on the 10th reports 9:00 that day. `GlassMonthYearPicker`
+  holds to the months of the bounds: with a minimum of March 15 it still reports March 1.
 - A `value` outside the bounds shows as the nearest one inside. Only the label of the compact picker
   shows it as it is.
 - The arrows and swipes stop at the months the bounds reach. If the minimum is later than the
@@ -240,7 +242,7 @@ Names of months and days, the order of a date and the first day of the week come
 *Recording: A calendar in Dutch, headed maart 2026, with Monday as the first column.*
 
 ```dart
-class const DutchGlass() extends DefaultGlassLocalizations {
+final class const DutchGlass() extends DefaultGlassLocalizations {
   static const _months = [
     ...['januari', 'februari', 'maart', 'april', 'mei', 'juni'],
     ...['juli', 'augustus', 'september', 'oktober', 'november', 'december'],
@@ -269,22 +271,18 @@ Hand the class to the app through a delegate. [Localization](guide/localization#
 how to write one:
 
 ```dart
-WidgetsApp(
-  color: brand,
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(settings: settings, builder: builder),
+GlassApp(
   supportedLocales: const [Locale('en'), Locale('nl')],
   localizationsDelegates: const [
     DefaultGlassLocalizations.delegate,
     DutchGlassDelegate(),
   ],
-  builder: (context, child) => GlassScope(child: child!),
   home: const TripPage(),
 )
 ```
 
-These are the members the date pickers read. If your app has `intl`, let its `DateFormat` answer for
-the first three rows.
+These are the members the date pickers read. If your app has `intl`, let it answer for the dates, the
+times and the digits, as in [Localization](guide/localization#dates-times-and-numbers).
 
 | Members | Where they show |
 | --- | --- |
@@ -293,6 +291,8 @@ the first three rows.
 | `compactDate`, `compactNumericDate`, `compactTime` | the labels |
 | `firstDayOfWeek` | the first column; the picker's own `firstDayOfWeek` goes over it |
 | `anteMeridiemAbbreviation`, `postMeridiemAbbreviation` | the AM/PM wheel, 12-hour labels |
+| `formatDigits` | the numbers of the days, hours and minutes |
+| `yearName` | the wheel of years |
 | `countDownHoursUnit`, `countDownMinutesUnit` | the units of a duration |
 | `dayLabel`, `compactDatePickerLabel`, `compactDatePickerHint` | what a screen reader says for a day and a label |
 | `previousMonthLabel`, `nextMonthLabel`, `showYearPickerLabel`, `hideYearPickerLabel` | the arrows and the title |
@@ -337,7 +337,8 @@ A style in the theme reaches every date picker below it, and a style on the widg
 by field.
 
 - `accentColor`: `Color?`. The accent: the text of an open label, the month title's chevron, today's number and, when today is the chosen day, its disc, with the number on it in the color that reads on it (`GlassThemeData.primaryContrastingColor`); the theme's primary color, then systemBlue, by default.
-- `labelColor`: `Color?`. The text of a compact label, the month title, a day, the month chevrons and the disc behind the chosen day when it is not today; label by default. The wheels' rows take `wheels`.
+- `backgroundColor`: `Color?`. The tint of the glass a compact picker opens its calendar or its wheels on, or null for untinted glass, the default.
+- `labelColor`: `Color?`. The text of a compact label, the month title, a day, the month chevrons and the disc behind the chosen day when it is not today; label by default. A chevron that leads past the picker's range takes tertiaryLabel instead. The wheels' rows take `wheels`.
 - `labelFillColor`: `Color?`. The fill of a compact label; tertiarySystemFill by default.
 - `weekdayColor`: `Color?`. The weekday initials; secondaryLabel by default.
 - `todayFillColor`: `Color?`. The fill behind today when it is not selected; the accent at the default's opacity by default.
@@ -351,6 +352,7 @@ by field.
 - `selectedDayTextStyle`: `TextStyle?`. The chosen day's number, over the default 20 points, semibold.
 - `labelTextStyle`: `TextStyle?`. A compact label, over the default 17 points.
 - `wheels`: `GlassPickerStyle?`. The wheels: the time, count-down and month and year pickers' and the calendar's month and year wheels, over the theme's `GlassPickerStyle` and a picker's defaults, as one `UIPickerView` styles every wheel.
+- `labelBuilder`: `GlassDatePickerLabelBuilder?`. Builds each label of a compact picker in place of the default capsule, which it may keep; null leaves it to the theme's builder, then the default.
 - `dayBuilder`: `GlassDatePickerDayBuilder?`. Builds each day of the calendar's month, as wide as its cell (`GlassDatePickerDayDetails.size`), in place of the default `GlassDatePickerDayCell` in this style's colors and text styles, which it may keep; null leaves it to the theme's builder, then the default.
 - `titleBuilder`: `GlassDatePickerTitleBuilder?`. Builds the calendar's month title in place of the default `GlassDatePickerTitleLabel`, which it may keep; null leaves it to the theme's builder, then the default.
 - `arrowBuilder`: `GlassDatePickerArrowBuilder?`. Builds each of the calendar's two month arrows in place of the default `GlassDatePickerArrowChevron`, which it may keep; null leaves it to the theme's builder, then the default.
@@ -408,8 +410,8 @@ The builder gets a `GlassDatePickerDayDetails`:
 
 - `date`: `DateTime`. The day, at midnight.
 - `size`: `Size`. The day's cell: as wide as a seventh of the grid, as tall as its week's row.
-- `selected`: `bool`. Whether the day is the picked one.
-- `today`: `bool`. Whether the day is today.
+- `isSelected`: `bool`. Whether the day is the picked one.
+- `isToday`: `bool`. Whether the day is today.
 - `enabled`: `bool`. Whether the day can be picked: the picker is enabled, the day lies between its minimum and maximum dates, and its selectable-day predicate, if any, allows it.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The day's states as they change: pressed, hovered and focused (only while focus should show), selected and disabled.
 
@@ -539,10 +541,47 @@ The other parts have a builder in the style too, and a stock widget each to keep
 
 | Builder and what it draws | It gets | Stock part |
 | --- | --- | --- |
+| `labelBuilder`, a label of the compact picker | `GlassDatePickerLabelDetails` | its `child` |
 | `titleBuilder`, the month and year | `GlassDatePickerTitleDetails` | `GlassDatePickerTitleLabel` |
 | `arrowBuilder`, one of the two arrows | `GlassDatePickerArrowDetails` | `GlassDatePickerArrowChevron` |
 | `weekdayBuilder`, the head of a column | `GlassDatePickerWeekdayDetails` | a `Text` of its `label` |
 | `monthYearBuilder`, what the title opens | `GlassDatePickerMonthYearDetails` | the month and year wheels |
+
+A label of your own still opens its picker, which grows out of whatever you draw:
+
+*Recording: The date set as a large day number over its month. A tap opens the calendar out of it, and picking another day changes the number.*
+
+```dart
+static Widget _label(
+  BuildContext context,
+  GlassDatePickerLabelDetails details,
+) => Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    GlassDefaultTextStyle(
+      role: GlassTextRole.largeTitle,
+      style: TextStyle(
+        fontWeight: FontWeight.w700,
+        color: details.isOpen ? GlassTheme.tintOf(context) : null,
+      ),
+      child: Text('${details.value.day}'),
+    ),
+    GlassDefaultTextStyle(
+      role: GlassTextRole.subheadline,
+      child: Text(_months[details.value.month - 1]),
+    ),
+  ],
+);
+
+@override
+Widget build(BuildContext context) => GlassCompactDatePicker(
+  value: _day,
+  semanticLabel: 'Departure',
+  style: const GlassDatePickerStyle(labelBuilder: _label),
+  onChanged: (day) => setState(() => _day = day),
+);
+```
 
 An arrow's `pointsRight` is already mirrored for right to left, so draw what it says. The title's
 `chevronAngle` moves every frame while the wheels open: hand it to something that listens, such as a
@@ -550,7 +589,7 @@ An arrow's `pointsRight` is already mirrored for right to left, so draw what it 
 moves the answer into the bounds by itself.
 
 `RawGlassDatePicker` is the calendar without a look. It pages, picks, keeps the bounds and speaks to
-keys and screen readers, and takes all five builders, none of them optional. It reads no style and no theme, and its
+keys and screen readers, and takes the other five builders, none of them optional. It reads no style and no theme, and its
 `firstDayOfWeek` is Sunday unless you set it.
 
 The wheel pickers have one core below their style, `RawGlassWheel`, on the
@@ -654,7 +693,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 
 ### GlassMonthYearPicker
 
-- `value`: `DateTime`. The month shown; its day and time are not read.
+- `value`: `DateTime`. The month shown, moved into `minimumDate` and `maximumDate` by month; its day and time are not read.
 - `onChanged`: `ValueChanged<DateTime>?`. Called with the first day of the month a wheel comes to rest on; null disables the wheels.
 - `minimumDate`: `DateTime?`. The earliest month that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest month that can be picked; null for no limit.
@@ -682,11 +721,13 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 - GlassDateBounds: The moments a date picker offers: from `minimum` to `maximum`, either open.
 - GlassDatePicker: The iOS 27 calendar date picker: a month calendar in place.
 - GlassDatePickerArrowBuilder: Builds a month arrow of a `RawGlassDatePicker`.
-- GlassDatePickerArrowChevron: The chevron of a month arrow of a glass date picker, a part of its look a raw date picker's `RawGlassDatePicker.arrowBuilder` may keep: 10 by 17.33 points with a 2.6 point stroke, pointing the arrow's way and shifted as iOS 27 draws it, faint where the month it turns to may not be shown.
+- GlassDatePickerArrowChevron: The chevron of a month arrow of a glass date picker, a part of its look a raw date picker's `RawGlassDatePicker.arrowBuilder` may keep: 10 by 17.33 points with a 2.6 point stroke, pointing the arrow's way and shifted as iOS 27 draws it, in tertiaryLabel where the month it turns to may not be shown.
 - GlassDatePickerArrowDetails: What a `GlassDatePickerArrowBuilder` builds a month arrow from.
 - GlassDatePickerDayBuilder: Builds one day of a `RawGlassDatePicker`; it runs when the picker builds a month or that month's days change, never on a frame of its motion.
 - GlassDatePickerDayCell: One day of a glass date picker's month, a part of its look a raw date picker's `RawGlassDatePicker.dayBuilder` may keep: the day's number centered on a disc as wide as the cell's shorter side, or 44 points across at the accessibility text sizes, past the cell's edges, both colored by the day's state.
 - GlassDatePickerDayDetails: What a `GlassDatePickerDayBuilder` builds one day of the month from.
+- GlassDatePickerLabelBuilder: Builds a label of a compact date picker; it runs again when the label's value or look changes, and as it opens and closes.
+- GlassDatePickerLabelDetails: What a `GlassDatePickerLabelBuilder` builds a label of a `GlassCompactDatePicker` from.
 - GlassDatePickerMode: What a `GlassCompactDatePicker` picks.
 - GlassDatePickerMonthYearBuilder: Builds the month and year wheels a `RawGlassDatePicker` shows in place of its day grid while its title is turned.
 - GlassDatePickerMonthYearDetails: What a `GlassDatePickerMonthYearBuilder` builds the month and year wheels from.

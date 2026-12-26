@@ -8,26 +8,59 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/colors.dart'
+    show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
+    show GlassListRowAnimationInternal;
+import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart'
+    show GlassTraitsInternal;
+import 'package:apple_liquid_glass/src/foundation/type_selection.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/list.dart'
+    show ListRowEnds, listRowEndsOf, listRowLiftOf;
+import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
+import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
+    show SwipeLine, SwipePlace;
+import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
+import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
+    show GlassMaterialContextInternal;
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/switch.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart'
+    show MenuItemIntent, menuShortcuts;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassListRowAnimation;
+export 'package:apple_liquid_glass/raw.dart' show GlassListDrag;
 
 part 'package:apple_liquid_glass/src/widgets/controls/list_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_field_row.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_marks.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_render.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
+part 'package:apple_liquid_glass/src/widgets/controls/list_selection.dart';
+part 'package:apple_liquid_glass/src/widgets/controls/list_switch_row.dart';
 
 /// The page behind an inset grouped list.
 ///
@@ -48,7 +81,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
 ///    behind.
 ///  * [GlassColors.systemGroupedBackground], its color.
 class const GlassListBackground({
-  /// The color of the page.
+  /// The color of the page; the default gives way to the theme's
+  /// [GlassColorScheme.background].
   final Color color = GlassColors.systemGroupedBackground,
 
   /// The list.
@@ -60,10 +94,34 @@ class const GlassListBackground({
 
   @override
   Widget build(BuildContext context) => GlassVibrantFill(
-    color: GlassDynamicColor.resolve(color, context),
+    color: GlassDynamicColor.resolve(
+      glassPageColorOf(context, color),
+      context,
+    ),
     child: child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ColorProperty(
+        'color',
+        color,
+        defaultValue: GlassColors.systemGroupedBackground,
+      ),
+    );
+  }
 }
+
+// The page a list stands on: the page's own in a column that colors its pages,
+// such as a split view's sidebar, else the app's, or the [native] one of its
+// layout.
+Color _pageColor(BuildContext context, Color native) =>
+    switch (GlassPageBackground.maybeOf(context)) {
+      final column? => GlassChrome.maybeOf(context)?.edges.background ?? column,
+      null => GlassTheme.colorSchemeOf(context)?.background ?? native,
+    };
 
 /// Puts the list rows below it into editing, as UIKit's `isEditing` on a
 /// table and SwiftUI's `editMode` do.
@@ -92,14 +150,15 @@ class const GlassListBackground({
 /// Fidelity. Measured on the iOS 27.2 simulator: the places and colors (list
 /// API passport, "Editing mode"). Measured: the spring (list API passport,
 /// "Table animations"). The minus of a row showing its Delete action does not
-/// turn. Rows reorder by hand in a [GlassSliverListSection] with
-/// `onReorderItem`, whose rows then show UIKit's reorder control. NEAR: UIKit
-/// also fades its accessories out and in.
+/// turn. Rows reorder by hand in a section with `onReorderItem`, whose rows
+/// then show UIKit's reorder control. NEAR: UIKit also fades its accessories
+/// out and in.
 ///
 /// See also:
 ///
 ///  * [GlassListRow], whose controls it shows.
-///  * [GlassSliverListSection], whose rows reorder under it.
+///  * [GlassListSection] and [GlassSliverListSection], whose rows reorder under
+///    it.
 ///  * [GlassListContextMenu], which acts on its selection.
 class const GlassListEditing<T extends Object?>({
   /// Whether the rows are in editing.
@@ -224,12 +283,22 @@ class const _EditingScope({
 ///
 /// See also:
 ///
-///  * [GlassListEditing], whose rows it selects.
+///  * [GlassListEditing] and [GlassListSelection], whose rows it selects.
 ///  * [GlassListContextMenu], which acts on it.
-class GlassListSelectionController<T extends Object?>([Set<T>? selection])
+base class GlassListSelectionController<T extends Object?>([Set<T>? selection])
     extends ValueNotifier<Set<T>> {
   /// Creates a controller holding [selection], or nothing selected.
-  this : super(selection ?? <T>{});
+  this : super(Set.unmodifiable(selection ?? <T>{}));
+
+  /// The ids of the selected rows, a set that cannot be changed: the methods
+  /// below change the selection, or a new set given here.
+  @override
+  Set<T> get value => super.value;
+
+  @override
+  set value(Set<T> newValue) {
+    if (!identical(newValue, value)) super.value = Set.unmodifiable(newValue);
+  }
 
   /// Selects [id], or deselects it when it is selected.
   void toggle(T id) =>
@@ -250,6 +319,30 @@ class GlassListSelectionController<T extends Object?>([Set<T>? selection])
     if (value.isNotEmpty) value = <T>{};
   }
 
+  // The list the methods below move the selection of: the newest one given
+  // this controller.
+  _GlassListSelectionState<Object>? _list;
+
+  /// Moves the selection of a [GlassListSelection] to the row after the one its
+  /// keys are at and scrolls to it, as its down arrow does: for a key of the
+  /// app's, a Next button, or an action that takes the selected row away.
+  ///
+  /// It goes to the first row where none is selected, to the one in the place
+  /// of a selected row that has left the list, and stays on the last one. With
+  /// [extend] it stretches the selection, as Shift does. The focus stays where
+  /// it is.
+  ///
+  /// It does nothing while no [GlassListSelection] has the controller; of
+  /// several, it moves in the newest.
+  void selectNext({bool extend = false}) =>
+      _list?._step(_ListKey.next, extend: extend);
+
+  /// Moves the selection of a [GlassListSelection] to the row before the one
+  /// its keys are at and scrolls to it, as [selectNext] does to the one after;
+  /// to the last row where none is selected.
+  void selectPrevious({bool extend = false}) =>
+      _list?._step(_ListKey.previous, extend: extend);
+
   bool _accepts(Object? id) => id is T;
 
   Type get _idType => T;
@@ -265,10 +358,12 @@ class GlassListSelectionController<T extends Object?>([Set<T>? selection])
 /// A [GlassListRow] with an id below it (its section's, or its own
 /// `GlassListRow.id`), held, opens a [GlassContextMenu] of the entries
 /// [menuBuilder] gives for the ids it acts on: the whole selection of a
-/// [GlassListEditing] that selects when the held row is in it, the row's own
-/// id otherwise. No entries, no menu. [onPrimaryAction] runs with the row's
-/// id on a tap of a row without an `onPressed` of its own, out of editing,
-/// as SwiftUI's primary action on iOS. Each id must be a [T].
+/// [GlassListEditing] that selects, or of a [GlassListSelection], when the held
+/// row is in it, the row's own id otherwise. No entries, no menu.
+/// [onPrimaryAction] runs with the row's id on a tap of a row without an
+/// `onPressed` of its own, out of editing, as SwiftUI's primary action on iOS;
+/// a [GlassListSelection] selects on a tap
+/// and has a primary action of its own. Each id must be a [T].
 ///
 /// Fidelity. Which values a menu acts on follows SwiftUI's documentation;
 /// the hold, the menu and its preview of the held row are
@@ -278,7 +373,7 @@ class GlassListSelectionController<T extends Object?>([Set<T>? selection])
 /// See also:
 ///
 ///  * `GlassContextMenu`, the menu it opens.
-///  * [GlassListEditing], whose selection it acts on.
+///  * [GlassListEditing] and [GlassListSelection], whose selection it acts on.
 class const GlassListContextMenu<T extends Object?>({
   /// The entries of the menu over the ids of the rows a held row acts on.
   required final List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)
@@ -290,6 +385,9 @@ class const GlassListContextMenu<T extends Object?>({
   /// Called with a tapped row's id, out of editing, for a row without an
   /// `onPressed` of its own; null for rows a tap leaves alone.
   final ValueChanged<Set<T>>? onPrimaryAction,
+
+  /// The look of the rows' menus, over the theme's.
+  final GlassMenuStyle? style,
   super.key,
 }) extends StatelessWidget {
   /// Gives the rows below context menus of [menuBuilder]'s entries.
@@ -304,7 +402,7 @@ class const GlassListContextMenu<T extends Object?>({
   bool get _acts => onPrimaryAction != null;
 
   void _act(Set<Object?> ids) =>
-      onPrimaryAction?.call({for (final id in ids) id as T});
+      tellApp(() => onPrimaryAction?.call({for (final id in ids) id as T}));
 
   bool _accepts(Object? id) => id is T;
 
@@ -314,6 +412,26 @@ class const GlassListContextMenu<T extends Object?>({
   Object get _builderKey => menuBuilder;
 
   Object? get _actionKey => onPrimaryAction;
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ObjectFlagProperty<
+          List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)
+        >.has('menuBuilder', menuBuilder),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<Set<T>>>.has(
+          'onPrimaryAction',
+          onPrimaryAction,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      );
+  }
 }
 
 class const _MenuScope({
@@ -323,10 +441,14 @@ class const _MenuScope({
   static _MenuScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_MenuScope>();
 
+  static bool standsOver(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_MenuScope>() != null;
+
   @override
   bool updateShouldNotify(_MenuScope oldWidget) =>
       menu._builderKey != oldWidget.menu._builderKey ||
-      menu._actionKey != oldWidget.menu._actionKey;
+      menu._actionKey != oldWidget.menu._actionKey ||
+      menu.style != oldWidget.menu.style;
 }
 
 // A card's margin from the list's edges, past the safe area's sides as
@@ -341,7 +463,11 @@ EdgeInsets _sectionMargin(
   final margin = layout == GlassListLayout.insetGrouped
       ? look.sectionMargin ?? GlassListSection.margin
       : 0.0;
-  return EdgeInsets.only(left: margin + safe.left, right: margin + safe.right);
+  final index = EdgeInsetsDirectional.only(
+    end: SectionIndexRoom.lackingOf(context, layout: layout, margin: margin),
+  ).resolve(Directionality.of(context));
+  return EdgeInsets.only(left: margin + safe.left, right: margin + safe.right) +
+      index;
 }
 
 /// How a list section lays out its rows, as UIKit's table styles do.
@@ -398,30 +524,39 @@ extension on GlassListLayout {
 
 // A grouped card's separators across its whole width at its top and
 // bottom.
-class _EdgeLines(
+@immutable
+class const _EdgeLines(
   final Color color, {
   required final bool top,
   required final bool bottom,
-}) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
+}) {
+  void paint(Canvas canvas, Rect card) {
     final line = Paint();
     line.color = color;
     const thickness = _Metrics.separatorThickness;
-    if (top) canvas.drawRect(Rect.fromLTWH(0, 0, size.width, thickness), line);
+    if (top) canvas.drawRect(card.topLeft & Size(card.width, thickness), line);
     if (bottom) {
       canvas.drawRect(
-        Rect.fromLTWH(0, size.height - thickness, size.width, thickness),
+        Rect.fromLTWH(
+          card.left,
+          card.bottom - thickness,
+          card.width,
+          thickness,
+        ),
         line,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_EdgeLines oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.top != top ||
-      oldDelegate.bottom != bottom;
+  bool operator ==(Object other) =>
+      other is _EdgeLines &&
+      other.color == color &&
+      other.top == top &&
+      other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(color, top, bottom);
 }
 
 // The fill of a card in [look], or of a [lifted] piece of it, and whether
@@ -439,7 +574,9 @@ class _EdgeLines(
         GlassColors.secondarySystemGroupedBackground,
         context,
       );
-  if (stock && !lifted && GlassMaterialContext.maybeOf(context) != null) {
+  if (stock &&
+      !lifted &&
+      GlassMaterialContextInternal.maybeGlassOf(context) != null) {
     return (
       GlassVibrantFill(color: fill, vibrancy: _Metrics.cardVibrancy),
       true,
@@ -452,28 +589,26 @@ class _EdgeLines(
 }
 
 // The card of a section, or a piece of it: its fill where it [fills] its
-// piece, its corners where the layout rounds them and a grouped card's edge
-// lines. A section of rows that never come or go fills its card once under
-// all of them ([_SliverCardFill]); a row that can come, go or be held up
-// fills its own piece, which goes with it.
+// piece, and its corners where the layout rounds them. A section of rows that
+// never come or go fills its card once under all of them ([_SliverCardFill]);
+// a row that can come, go or be held up fills its own piece, which goes with
+// it.
 Widget _card(
   BuildContext context, {
   required GlassListLayout layout,
   required GlassListStyle look,
-  required bool separators,
   required BorderRadius radius,
-  required bool top,
-  required bool bottom,
+  required ValueListenable<ListRowEnds>? ends,
   required bool fills,
   required Widget child,
   bool lifted = false,
 }) {
   final (fill, vibrant) = _cardFill(context, look, lifted: lifted);
-  final material = GlassMaterialContext.maybeOf(context);
-  var card = material == null
+  final glass = GlassMaterialContextInternal.maybeGlassOf(context);
+  var card = glass == null
       ? child
       : GlassMaterialScope(
-          glass: vibrant ? material.glass : GlassMaterialContext.opaque.glass,
+          glass: vibrant ? glass : GlassMaterialContext.opaque.glass,
           child: child,
         );
   // A lift changes only what lies under the row, which keeps its place in
@@ -487,19 +622,46 @@ Widget _card(
       ],
     );
   }
-  final color = StateColors(context, const {});
-  if (layout == GlassListLayout.grouped && separators && (top || bottom)) {
-    card = CustomPaint(
-      foregroundPainter: _EdgeLines(
-        color(look.separatorColor),
-        top: top,
-        bottom: bottom,
-      ),
-      child: card,
+  // The same widgets around a row in every layout: it keeps its state as the
+  // layout changes.
+  return ClipRSuperellipse(
+    borderRadius: radius,
+    clipper: ends == null ? null : _CardPiece(ends),
+    clipBehavior: layout == GlassListLayout.insetGrouped
+        ? Clip.antiAlias
+        : Clip.none,
+    child: card,
+  );
+}
+
+// The outline of a row's piece of a card whose rows come and go: the card's,
+// which ends where the rows are drawn to end. A last row that slides out from
+// under the one above it brings the card's corners along, and the row above
+// gives its own up by as much as shows below it.
+class _CardPiece(final ValueListenable<ListRowEnds> _ends)
+    extends CustomClipper<RSuperellipse> {
+  this : super(reclip: _ends.inFrame);
+
+  @override
+  RSuperellipse getClip(Size size) {
+    final (:top, :bottom) = _ends.value;
+    const radius = _Metrics.cornerRadius;
+    final (first, last) = (
+      Radius.circular(radius - top),
+      Radius.circular(radius - bottom),
+    );
+    return RSuperellipse.fromRectAndCorners(
+      Offset.zero & size,
+      topLeft: first,
+      topRight: first,
+      bottomLeft: last,
+      bottomRight: last,
     );
   }
-  if (layout != GlassListLayout.insetGrouped) return card;
-  return ClipRSuperellipse(borderRadius: radius, child: card);
+
+  @override
+  bool shouldReclip(_CardPiece oldClipper) =>
+      !identical(oldClipper._ends, _ends);
 }
 
 /// One section of an inset grouped list, as iOS 27 settings screens draw
@@ -593,6 +755,10 @@ class const GlassListSection({
   /// rows need [ids].
   final void Function(int fromIndex, int toIndex)? onReorderItem,
 
+  /// Lets the rows be picked up and dropped, here and in other sections; the
+  /// rows need [ids].
+  final GlassListDrag<Object>? drag,
+
   /// The label above the card, usually a [Text]: 17 points semibold in the
   /// secondary color unless it sets its own style.
   final Widget? header,
@@ -617,15 +783,24 @@ class const GlassListSection({
   this
     : assert(
         ids == null || ids.length == children.length,
-        'One id per row.',
+        'A GlassListSection takes one id for each of its children, and got '
+        '${ids.length} ids for ${children.length}. A row that is always there, '
+        'such as one that says the list is empty, needs an id too.',
       ),
       assert(
         onReorderItem == null || ids != null,
-        'Rows reorder by their ids.',
+        'onReorderItem needs ids: a row that moves is known by its id, '
+        'not by its place. Give the section ids, one for each row.',
+      ),
+      assert(
+        drag == null || ids != null,
+        'drag needs ids: a row that is lifted is known by its id, not by '
+        'its place. Give the section ids, one for each row.',
       ),
       assert(
         outlineLevelOf == null || ids != null,
-        'An outline gives the levels of ids.',
+        'outlineLevelOf is asked for the level of an id: give the '
+        'section ids, one for each row.',
       );
 
   /// How far a section's card stands in from the list's edges, past the
@@ -650,6 +825,7 @@ class const GlassListSection({
     Color? disabledSecondaryColor,
     Color? iconColor,
     Color? disabledIconColor,
+    Color? destructiveColor,
     Color? disclosureColor,
     Color? disabledDisclosureColor,
     Color? focusColor,
@@ -679,6 +855,7 @@ class const GlassListSection({
       disabledSecondaryColor,
     ),
     iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
+    destructiveColor: destructiveColor,
     disclosureColor: GlassStyle.enabledOrDisabled(
       disclosureColor,
       disabledDisclosureColor,
@@ -710,6 +887,7 @@ class const GlassListSection({
         rowAnimation: rowAnimation,
         outlineLevelOf: outlineLevelOf,
         onReorderItem: onReorderItem,
+        drag: drag,
         header: header,
         footer: footer,
         showsSeparators: showsSeparators,
@@ -719,7 +897,80 @@ class const GlassListSection({
       ),
     ),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    _describeSection(
+      properties,
+      ids: ids,
+      rowAnimation: rowAnimation,
+      outlineLevelOf: outlineLevelOf,
+      onReorderItem: onReorderItem,
+      drag: drag,
+      showsSeparators: showsSeparators,
+      layout: layout,
+      style: style,
+    );
+  }
 }
+
+// What both kinds of sections tell the inspector.
+void _describeSection(
+  DiagnosticPropertiesBuilder properties, {
+  required List<Object>? ids,
+  required GlassListRowAnimation rowAnimation,
+  required int? Function(Object id)? outlineLevelOf,
+  required void Function(int fromIndex, int toIndex)? onReorderItem,
+  required GlassListDrag<Object>? drag,
+  required bool showsSeparators,
+  required GlassListLayout layout,
+  required GlassListStyle? style,
+}) => properties
+  ..add(IterableProperty<Object>('ids', ids, defaultValue: null))
+  ..add(
+    DiagnosticsProperty<GlassListRowAnimation>(
+      'rowAnimation',
+      rowAnimation,
+      defaultValue: GlassListRowAnimation.automatic,
+    ),
+  )
+  ..add(
+    ObjectFlagProperty<int? Function(Object id)>.has(
+      'outlineLevelOf',
+      outlineLevelOf,
+    ),
+  )
+  ..add(
+    ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
+      'onReorderItem',
+      onReorderItem,
+    ),
+  )
+  ..add(
+    DiagnosticsProperty<GlassListDrag<Object>>(
+      'drag',
+      drag,
+      defaultValue: null,
+    ),
+  )
+  ..add(
+    DiagnosticsProperty<bool>(
+      'showsSeparators',
+      showsSeparators,
+      defaultValue: true,
+    ),
+  )
+  ..add(
+    EnumProperty<GlassListLayout>(
+      'layout',
+      layout,
+      defaultValue: GlassListLayout.insetGrouped,
+    ),
+  )
+  ..add(
+    DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+  );
 
 bool _endSeparator(GlassListLayout layout, Widget? footer) =>
     layout == GlassListLayout.plain && footer == null;
@@ -783,7 +1034,8 @@ class const GlassSliverListSection({
   /// How a deleted row leaves and an inserted one arrives when [ids] change
   /// inside a `withSpring`, as UIKit's `UITableView.RowAnimation`; every row
   /// moves on UIKit's table spring (critically damped, 0.3) whatever spring the
-  /// change came with.
+  /// change came with. With [GlassListRowAnimation.automatic] the rows an
+  /// outline row opens or closes move on the 0.25 of its chevron.
   ///
   /// Measured (list API passport, "Table animations").
   final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
@@ -807,6 +1059,15 @@ class const GlassSliverListSection({
   /// Needs [ids].
   final void Function(int fromIndex, int toIndex)? onReorderItem,
 
+  /// Lets the rows be picked up, by a hold or with a mouse, and dropped into
+  /// this section and into others; null for rows that stay in their section.
+  ///
+  /// The [ids] are what is carried. The rows part and close on UIKit's table
+  /// spring, the card stays one card around the gap, with its corners on
+  /// whatever ends it, and what the hand has is the row on a platter of the
+  /// card's corners, without its separator. Needs [ids].
+  final GlassListDrag<Object>? drag,
+
   /// The label above the card; see [GlassListSection.header].
   final Widget? header,
 
@@ -829,14 +1090,25 @@ class const GlassSliverListSection({
 }) extends StatelessWidget {
   /// Creates a section of [itemCount] rows built by [itemBuilder].
   this
-    : assert(ids == null || ids.length == itemCount, 'One id per row.'),
+    : assert(
+        ids == null || ids.length == itemCount,
+        'A GlassSliverListSection takes one id for each of its rows, and got '
+        '${ids.length} ids for an itemCount of $itemCount.',
+      ),
       assert(
         onReorderItem == null || ids != null,
-        'Rows reorder by their ids.',
+        'onReorderItem needs ids: a row that moves is known by its id, '
+        'not by its place. Give the section ids, one for each row.',
+      ),
+      assert(
+        drag == null || ids != null,
+        'drag needs ids: a row that is lifted is known by its id, not by '
+        'its place. Give the section ids, one for each row.',
       ),
       assert(
         outlineLevelOf == null || ids != null,
-        'An outline gives the levels of ids.',
+        'outlineLevelOf is asked for the level of an id: give the '
+        'section ids, one for each row.',
       );
 
   @override
@@ -848,6 +1120,7 @@ class const GlassSliverListSection({
     rowAnimation: rowAnimation,
     outlineLevelOf: outlineLevelOf,
     onReorderItem: onReorderItem,
+    drag: drag,
     header: header,
     footer: footer,
     showsSeparators: showsSeparators,
@@ -855,7 +1128,35 @@ class const GlassSliverListSection({
     style: style,
     box: false,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ObjectFlagProperty<IndexedWidgetBuilder>.has(
+          'itemBuilder',
+          itemBuilder,
+        ),
+      )
+      ..add(IntProperty('itemCount', itemCount));
+    _describeSection(
+      properties,
+      ids: ids,
+      rowAnimation: rowAnimation,
+      outlineLevelOf: outlineLevelOf,
+      onReorderItem: onReorderItem,
+      drag: drag,
+      showsSeparators: showsSeparators,
+      layout: layout,
+      style: style,
+    );
+  }
 }
+
+// The rows among a section's slivers, which hold their place in the tree as a
+// header over them starts to pin.
+const _rowsKey = ValueKey('rows');
 
 /// A list section as slivers, the one core of both sections. In a viewport
 /// a plain section's header pins and each row of a lazy list is its own
@@ -869,6 +1170,7 @@ Widget _section(
   required GlassListRowAnimation rowAnimation,
   required int? Function(Object id)? outlineLevelOf,
   required void Function(int fromIndex, int toIndex)? onReorderItem,
+  required GlassListDrag<Object>? drag,
   required Widget? header,
   required Widget? footer,
   required bool showsSeparators,
@@ -876,16 +1178,36 @@ Widget _section(
   required GlassListStyle? style,
   required bool box,
 }) {
+  assert(
+    ids == null ||
+        debugCheckDistinct(
+          ids,
+          owner: box ? 'GlassListSection' : 'GlassSliverListSection',
+          whose: 'rows',
+          called: 'id',
+          because:
+              'A row is known by its id, by which it keeps its state and its '
+              'place as rows come, go and move.',
+        ),
+    'the ids of the rows differ',
+  );
   final look = _sectionLook(context, style, layout);
-  Widget piece(BuildContext context, int i) => _SliverRow(
-    index: i,
+  final corners = layout == GlassListLayout.insetGrouped
+      ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
+      : BorderRadius.zero;
+  // The row at [i]; null for one held over the section, of which it knows no
+  // more than the room it takes.
+  Widget piece(BuildContext context, int? i) => _SliverRow(
+    index: i ?? itemCount,
     count: itemCount,
     layout: layout,
     look: look,
     separators: showsSeparators,
     endSeparator: _endSeparator(layout, footer),
     fills: ids != null,
-    row: itemBuilder(context, i),
+    row: i == null
+        ? SizedBox(height: RawGlassList.guestSizeOf(context)?.height)
+        : itemBuilder(context, i),
   );
 
   final indexOf = {for (final (i, id) in (ids ?? const []).indexed) id: i};
@@ -913,21 +1235,35 @@ Widget _section(
       ),
     if (ids case final ids?)
       RawGlassList(
+        key: _rowsKey,
         ids: ids,
         planner: ListRowPlanner(
-          rowAnimation: rowAnimation,
+          rowAnimation: rowAnimation.readIn(Directionality.of(context)),
           levelOf: outlineLevelOf,
         ),
         onReorderItem: onReorderItem,
-        itemBuilder: (context, id) => piece(context, indexOf[id]!),
+        drag: drag,
+        dragRadius: corners,
+        cardBuilder: drag == null
+            ? null
+            : (context, parted, rows) => _SliverCardFill(
+                // Two vibrant fills would show through each other.
+                fill: switch (_cardFill(context, look)) {
+                  (_, true) => const SizedBox.shrink(),
+                  (final fill, false) => fill,
+                },
+                corners: corners,
+                parted: parted,
+                rows: rows,
+              ),
+        itemBuilder: (context, id) => piece(context, indexOf[id]),
       )
     else
       _SliverCardFill(
+        key: _rowsKey,
         fill: _cardFill(context, look).$1,
-        corners: layout == GlassListLayout.insetGrouped
-            ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
-            : BorderRadius.zero,
-        rows: SliverList.builder(
+        corners: corners,
+        rows: SliverJumpList.builder(
           itemCount: itemCount,
           itemBuilder: piece,
           addRepaintBoundaries: !box,
@@ -943,13 +1279,12 @@ Widget _section(
   ];
   final section = SliverPadding(
     padding: _sectionMargin(context, layout, look),
-    sliver: pins
-        ? PinnedSectionLayout(
-            headers: scope?.headers,
-            gap: layout.headerGap,
-            slivers: slivers,
-          )
-        : SliverMainAxisGroup(slivers: slivers),
+    // With no header that pins it lays out as a SliverMainAxisGroup.
+    sliver: PinnedSectionLayout(
+      headers: scope?.headers,
+      gap: layout.headerGap,
+      slivers: slivers,
+    ),
   );
   return SwipeGroup(
     child: GlassTheme(
@@ -960,9 +1295,12 @@ Widget _section(
                 GlassTheme.styleOf<GlassSwipeActionsStyle>(
                   context,
                 )?.revealColor ??
-                (layout == GlassListLayout.plain
-                    ? GlassColors.systemBackground
-                    : GlassColors.systemGroupedBackground),
+                _pageColor(
+                  context,
+                  layout == GlassListLayout.plain
+                      ? GlassColors.systemBackground
+                      : GlassColors.systemGroupedBackground,
+                ),
           ),
         ],
       ),
@@ -1004,14 +1342,22 @@ class const _SliverRow({
       radius: layout == GlassListLayout.insetGrouped
           ? corners
           : BorderRadius.zero,
+      edges:
+          layout == GlassListLayout.grouped && separators && (at == 0 || last)
+          ? _EdgeLines(
+              StateColors(context, const {})(look.separatorColor),
+              top: at == 0,
+              bottom: last,
+            )
+          : null,
       child: _card(
         context,
         layout: layout,
         look: look,
-        separators: separators,
         radius: corners,
-        top: at == 0,
-        bottom: last,
+        ends: layout == GlassListLayout.insetGrouped
+            ? listRowEndsOf(context, within: _Metrics.cornerRadius)
+            : null,
         fills: fills,
         lifted: lift != null,
         child: _RowCorners(
@@ -1024,7 +1370,10 @@ class const _SliverRow({
             layout: layout,
             endSeparator: endSeparator,
             look: look,
-            child: row,
+            around: listRowLiftOf(context) == null
+                ? MotionDragSource.liftOf(context)
+                : null,
+            child: SwipePlace(index: at, child: row),
           ),
         ),
       ),
@@ -1060,8 +1409,12 @@ GlassListStyle _sectionLook(
     GlassListStyle(
       backgroundColor: WidgetStatePropertyAll(
         layout == GlassListLayout.plain
-            ? GlassColors.systemBackground
-            : GlassColors.secondarySystemGroupedBackground,
+            ? _pageColor(context, GlassColors.systemBackground)
+            // On glass a list keeps the cells that show it.
+            : (GlassMaterialContextInternal.maybeGlassOf(context) == null
+                      ? GlassPageBackground.maybeCellColorOf(context)
+                      : null) ??
+                  GlassColors.secondarySystemGroupedBackground,
       ),
       overlayColor: const WidgetStatePropertyAll(GlassColors.systemGray4),
       separatorColor: const WidgetStatePropertyAll(
@@ -1077,8 +1430,13 @@ GlassListStyle _sectionLook(
       }),
       iconColor: WidgetStateMapper<Color?>({
         WidgetState.disabled: tertiary,
-        WidgetState.any: GlassTheme.tintOf(context),
+        // Resolved where an icon is drawn, so that the tint of a window that
+        // dims builds the icons and not every row.
+        WidgetState.any: GlassDynamicColorInternal.tintOfPlace(
+          GlassTheme.primaryColorOf(context) ?? GlassColors.systemBlue,
+        ),
       }),
+      destructiveColor: GlassTheme.colorsOf(context).destructive,
       disclosureColor: WidgetStatePropertyAll(tertiary),
     ),
   );
@@ -1154,7 +1512,13 @@ abstract final class _Metrics() {
   /// The width of the leading slot where body text is [body] points: the
   /// text after it starts at 60, 62.33, 64.33 and 67.67 points from the
   /// card's edge from Large to the largest size before the accessibility
-  /// ones, which keep the largest (iOS 27.2 simulator).
+  /// ones (iOS 27.2 simulator).
+  ///
+  /// NEAR: the accessibility sizes keep the slot of the largest size before
+  /// them, with every line of the text after it. In UIKit the text starts at
+  /// the row's own inset there and the symbol stands on its first line, 16
+  /// points before the words of that line; where its second line starts is
+  /// not measured.
   static double leadingWidthAt(double body) =>
       _leadingWidths[_stepAt(body, _largestStandardStep)];
 
@@ -1213,12 +1577,6 @@ abstract final class _Metrics() {
   /// dark, the card 0.06 either way, so over the card the press shifts it
   /// the rest of the way.
   static const pressVibrancy = GlassVibrancy(light: -15.3, dark: 12.75);
-
-  /// A lifted row's shadow: black at 0.2, a blur of 16, 2 down (UIKit's
-  /// lift view, list API passport).
-  static const double liftShadowOpacity = 0.2;
-  static const double liftShadowBlur = 16;
-  static const double liftShadowOffset = 2;
 
   /// UIKit's reorder control: 27 wide, the row's height, its end 20 from the
   /// card's edge in every layout, with a value ending 8 before it; its glyph

@@ -6,6 +6,21 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a wiggle shakes the symbol along its direction alone', () {
+    Offset shaken(WiggleDirection direction) {
+      final motion = SymbolEffectMotion(
+        clock: ManualMotionClock(frameRate: 120),
+      )..add(0, WiggleSymbolEffect(direction: direction));
+      motion.advance(0.18);
+      return motion.pose.offsetFraction;
+    }
+
+    final across = shaken(WiggleDirection.horizontal);
+    expect(across.dx, closeTo(0.05, 0.001));
+    expect(across.dy, 0);
+    expect(shaken(WiggleDirection.vertical), Offset(0, across.dx));
+  });
+
   group('SymbolEffectMotion', () {
     test('queues same discrete effect and stacks distinct effects', () {
       const bounce = BounceSymbolEffect();
@@ -227,6 +242,32 @@ void main() {
     expect(unanimated, [true]);
   });
 
+  test('a held effect removed before it has come in was cut short, at any '
+      'speed, and comes back from where it stood', () {
+    for (final speed in [0.4, 1.0, 2.0]) {
+      final heard = <String>[];
+      final motion = SymbolEffectMotion()
+        ..add(
+          0,
+          const ScaleSymbolEffect(),
+          options: SymbolEffectOptions(speed: speed),
+          onComplete: (ok) => heard.add('add $ok'),
+        );
+      const cut = 0.1;
+      final before = motion.poseAt(cut).scale;
+      expect(before, greaterThan(1));
+      motion.remove<ScaleSymbolEffect>(
+        cut,
+        onComplete: (ok) => heard.add('remove $ok'),
+      );
+      expect(heard, ['add false'], reason: 'at speed $speed');
+      expect(motion.poseAt(cut).scale, closeTo(before, 1e-9));
+      motion.advance(5);
+      expect(heard, ['add false', 'remove true'], reason: 'at speed $speed');
+      expect(motion.pose, MotionPose.identity);
+    }
+  });
+
   test('a held effect added without animation holds at once', () {
     final added = <bool>[];
     final motion = SymbolEffectMotion()
@@ -239,6 +280,32 @@ void main() {
     expect(added, [true]);
     expect(motion.poseAt(0).scale, const ScaleSymbolEffect().targetScale);
     expect(motion.restsAt(0), isTrue);
+  });
+
+  testWidgets('an effect that takes the place of one whose completion throws '
+      'plays, and both that end together are told', (tester) async {
+    final motion = SymbolEffectMotion();
+    final told = <String>[];
+    motion
+      ..add(
+        0,
+        const ScaleSymbolEffect(),
+        onComplete: (_) => throw StateError('first'),
+      )
+      ..add(
+        0.01,
+        const ScaleSymbolEffect(),
+        onComplete: (_) => throw StateError('second'),
+      );
+    expect('${tester.takeException()}', contains('first'));
+    motion.add(
+      0.01,
+      const DisappearSymbolEffect(),
+      onComplete: (_) => told.add('disappeared'),
+    );
+    motion.advance(5);
+    expect('${tester.takeException()}', contains('second'));
+    expect(told, ['disappeared']);
   });
 
   test('a completion may add an effect of another type', () {

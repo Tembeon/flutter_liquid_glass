@@ -6,7 +6,7 @@ title: Trips on an iPad
 
 A travel app for a wide window, with a sidebar, cards that zoom into a full page, and an inspector that slides in beside the photo.
 
-*Recording: A tap on a photo card in a two column window zooms it into a full page. A button slides a glass panel in from the right with a budget, a segmented control, two steppers and a switch, and the budget rolls as the number of travelers changes. A drag down shrinks the page back into its card.*
+*Recording: A tap on a photo card in a two column window zooms it into a full page. A button slides a glass panel in from the right with a budget, a segmented control, two steppers and two switches, and the budget rolls as the number of travelers changes. A drag down shrinks the page back into its card.*
 
 ```dart
 import 'dart:async';
@@ -78,29 +78,26 @@ class _TripsPageState() extends State<TripsPage> {
   Widget build(BuildContext context) => GlassSplitView(
     controller: _columns,
     primaryWidth: const GlassWidthRange(
-      minimum: 230,
+      min: 230,
       preferred: 264,
-      maximum: 340,
+      max: 340,
     ),
-    resizable: true,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final shelf in Shelf.values)
-                  GlassListRow(
-                    leading: Icon(shelf.icon),
-                    title: Text(shelf.title),
-                    selected: shelf == _shelf,
-                    onPressed: () => _choose(shelf),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final shelf in Shelf.values)
+                GlassListRow(
+                  leading: Icon(shelf.icon),
+                  title: Text(shelf.title),
+                  isSelected: shelf == _shelf,
+                  onPressed: () => _choose(shelf),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: GlassPageScaffold(
@@ -114,9 +111,7 @@ class _TripsPageState() extends State<TripsPage> {
           ),
         ],
       ),
-      child: GlassContentScroll(
-        child: ListView(children: [_cards()]),
-      ),
+      child: ListView(children: [_cards()]),
     ),
   );
 
@@ -168,7 +163,7 @@ class const TripCard(
             children: [
               Image(image: trip.photo.image, fit: BoxFit.cover),
               Align(
-                alignment: Alignment.bottomLeft,
+                alignment: AlignmentDirectional.bottomStart,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: TripTitle(trip, size: 22),
@@ -318,7 +313,7 @@ class _PlanState() extends State<Plan> {
               for (final way in const ['Train', 'Car', 'Plane'])
                 GlassSegment(value: way, label: Text(way)),
             ],
-            groupValue: _way,
+            value: _way,
             onChanged: (way) => setState(() => _way = way),
           ),
           const Spacer(),
@@ -393,7 +388,7 @@ navigator, as in [Your first app](guide/first-app): without one, glass draws fla
 
 ### The columns
 
-A `GlassSplitView` stands the shelves beside the cards. `resizable` lets a pointer or a finger drag
+A `GlassSplitView` stands the shelves beside the cards. A pointer or a finger drags
 the line between them, inside the `GlassWidthRange`. Each column is a `GlassPageScaffold` with a bar
 of its own:
 
@@ -404,29 +399,26 @@ of its own:
 Widget build(BuildContext context) => GlassSplitView(
   controller: _columns,
   primaryWidth: const GlassWidthRange(
-    minimum: 230,
+    min: 230,
     preferred: 264,
-    maximum: 340,
+    max: 340,
   ),
-  resizable: true,
   primary: GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Wander')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final shelf in Shelf.values)
-                GlassListRow(
-                  leading: Icon(shelf.icon),
-                  title: Text(shelf.title),
-                  selected: shelf == _shelf,
-                  onPressed: () => _choose(shelf),
-                ),
-            ],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final shelf in Shelf.values)
+              GlassListRow(
+                leading: Icon(shelf.icon),
+                title: Text(shelf.title),
+                isSelected: shelf == _shelf,
+                onPressed: () => _choose(shelf),
+              ),
+          ],
+        ),
+      ],
     ),
   ),
   secondary: GlassPageScaffold(
@@ -440,9 +432,7 @@ Widget build(BuildContext context) => GlassSplitView(
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(children: [_cards()]),
-    ),
+    child: ListView(children: [_cards()]),
   ),
 );
 ```

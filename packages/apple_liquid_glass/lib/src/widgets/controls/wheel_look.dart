@@ -9,6 +9,9 @@ import 'package:flutter/widgets.dart';
 /// Measured (picker passport, "Wheel geometry").
 @internal
 abstract final class WheelLook() {
+  /// The height of a picker, whatever it picks.
+  static const double height = 216;
+
   /// The size of a row's title.
   static const double titleSize = 21;
 
@@ -23,11 +26,11 @@ Widget glassPickerHighlight(
   GlassHighlightLook highlights, {
   required ValueListenable<Set<WidgetState>> states,
   required Widget child,
-  LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  LiquidShape shape = LiquidShape.capsule,
 }) => GlassHighlightPaint(
   focusColor: highlights.focusColor,
   hoverColor: highlights.hoverColor,
-  states: states,
+  statesListenable: states,
   shape: shape,
   inside: true,
   wash: true,

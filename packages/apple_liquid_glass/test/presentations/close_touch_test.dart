@@ -39,7 +39,7 @@ final _cases = [
       showGlassAlert(
         context: context,
         title: const Text('Content'),
-        actions: [const GlassAlertAction(child: Text('OK'))],
+        actions: [const GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
   }, (tester, context) => tester.tap(find.text('OK'))),
@@ -48,7 +48,7 @@ final _cases = [
       showGlassActionSheet(
         context: context,
         title: const Text('Content'),
-        actions: [const GlassAlertAction(child: Text('OK'))],
+        actions: [const GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
   }, (tester, context) => tester.tap(find.text('OK'))),

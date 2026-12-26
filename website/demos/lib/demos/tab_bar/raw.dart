@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
@@ -50,9 +50,9 @@ class _InkBarState() extends State<InkBar> {
   // #enddocregion look
 }
 
-class const _InkDrop(final ValueListenable<GlassFrame> lens, final Color color)
+class _InkDrop(final ValueListenable<GlassFrame> lens, final Color color)
     extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

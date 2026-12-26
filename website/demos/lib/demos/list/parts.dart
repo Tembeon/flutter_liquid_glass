@@ -30,7 +30,7 @@ class _MailboxesState() extends State<Mailboxes> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               child: GlassHighlightPaint(
-                states: details.statesListenable,
+                statesListenable: details.statesListenable,
                 pressed: details.highlight,
                 pressColor: const Color(0x555B4BD6),
                 shape: const LiquidRoundedSuperellipse(radius: 20),
@@ -49,7 +49,7 @@ class _MailboxesState() extends State<Mailboxes> {
           leading: Icon(icon),
           title: Text(name),
           detail: Text(count),
-          selected: _shown == name,
+          isSelected: _shown == name,
           onPressed: () => setState(() => _shown = name),
         ),
     ],

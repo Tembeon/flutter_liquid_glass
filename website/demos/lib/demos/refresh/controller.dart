@@ -48,34 +48,32 @@ class _DeparturesPageState() extends State<DeparturesPage> {
     navigationBar: GlassNavigationBar(
       title: const Text('Departures'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.arrow_clockwise),
           semanticLabel: 'Reload',
           onPressed: () => unawaited(_reload()),
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          GlassSliverRefreshControl(controller: _refresh, onRefresh: _load),
-          SliverSafeArea(
-            top: false,
-            sliver: GlassSliverListSection(
-              layout: GlassListLayout.plain,
-              itemCount: _ferries.length,
-              itemBuilder: (context, i) => GlassListRow(
-                title: Text(_ferries[i].$1),
-                detail: Text(_ferries[i].$2),
-              ),
+    child: CustomScrollView(
+      controller: _scroll,
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        GlassSliverRefreshControl(controller: _refresh, onRefresh: _load),
+        SliverSafeArea(
+          top: false,
+          sliver: GlassSliverListSection(
+            layout: GlassListLayout.plain,
+            itemCount: _ferries.length,
+            itemBuilder: (context, i) => GlassListRow(
+              title: Text(_ferries[i].$1),
+              detail: Text(_ferries[i].$2),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

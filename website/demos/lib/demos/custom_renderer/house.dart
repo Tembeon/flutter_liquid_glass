@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -13,17 +14,7 @@ final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
     }
     return super.buildSurface(
       context,
-      GlassSurfaceDetails(
-        role: details.role,
-        glass: Glass.clear(tint: tint),
-        frame: details.frame,
-        lens: details.lens,
-        states: details.states,
-        focusColor: details.focusColor,
-        hoverColor: details.hoverColor,
-        lensContent: details.lensContent,
-        child: details.child,
-      ),
+      details.copyWith(glass: Glass.clear(tint: tint)),
     );
   }
 

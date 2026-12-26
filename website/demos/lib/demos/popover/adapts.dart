@@ -35,38 +35,44 @@ class const Bookmarks({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 300,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 14, 0),
-          child: Row(
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 14, 14, 0),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: GlassDefaultTextStyle(
+                      role: GlassTextRole.headline,
+                      child: Text('Bookmarks'),
+                    ),
+                  ),
+                  GlassButton(
+                    semanticLabel: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Icon(CupertinoIcons.xmark),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          GlassListSection(
             children: [
-              const Expanded(
-                child: GlassDefaultTextStyle(
-                  role: GlassTextRole.headline,
-                  child: Text('Bookmarks'),
+              for (final (chapter, page) in _pages)
+                GlassListRow(
+                  title: Text(chapter),
+                  detail: Text(page),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-              ),
-              GlassButton(
-                semanticLabel: 'Close',
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Icon(CupertinoIcons.xmark),
-              ),
             ],
           ),
-        ),
-        GlassListSection(
-          children: [
-            for (final (chapter, page) in _pages)
-              GlassListRow(
-                title: Text(chapter),
-                detail: Text(page),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-          ],
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

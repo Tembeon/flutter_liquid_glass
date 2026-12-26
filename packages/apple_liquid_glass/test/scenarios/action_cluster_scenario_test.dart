@@ -164,8 +164,10 @@ void main() {
     await tester.pumpMotionFrames(2);
     final leaving = tester.probeGlassContainer().shownByContainer;
     expect(leaving, hasLength(_actions.length));
-    await tester.pumpMotionFrames(20);
-    for (final body in tester.probeGlassContainer().shownByContainer) {
+    await tester.pumpMotionFrames(13);
+    final shrunk = tester.probeGlassContainer().shownByContainer;
+    expect(shrunk, hasLength(_actions.length));
+    for (final body in shrunk) {
       expect(main.inflate(8).contains(body.rect.center), isTrue);
     }
     await tester.pumpAndSettle();

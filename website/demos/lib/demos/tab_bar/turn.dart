@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -40,22 +41,24 @@ class const Guides({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name, place) in _guides)
-            GestureDetector(
-              onTap: () => GlassTabStack.of(context).push(
-                GlassPage<void>(child: Chat(photo, name)),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name, place) in _guides)
+          GestureDetector(
+            onTap: () => GlassTabStack.of(context).push(
+              GlassPage<void>(child: Chat(photo, name)),
+            ),
+            child: Container(
+              height: 290,
+              padding: const EdgeInsets.all(20),
+              alignment: AlignmentDirectional.bottomStart,
+              decoration: BoxDecoration(
+                image: DecorationImage(image: photo.image, fit: BoxFit.cover),
               ),
-              child: Container(
-                height: 290,
-                padding: const EdgeInsets.all(20),
-                alignment: Alignment.bottomLeft,
-                decoration: BoxDecoration(
-                  image: DecorationImage(image: photo.image, fit: BoxFit.cover),
-                ),
+              child: SafeArea(
+                top: false,
+                bottom: false,
                 child: Text(
                   '$name, $place',
                   style: const TextStyle(
@@ -67,8 +70,8 @@ class const Guides({super.key}) extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
@@ -82,35 +85,39 @@ class const Chat(final Photo photo, final String name, {super.key})
     resizeToAvoidBottomInset: false,
     navigationBar: GlassNavigationBar(title: Text(name)),
     child: GlassKeyboardBar(
-      bar: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: GlassContainer(
-          slot: GlassTabBar.maybeSlotOf(context),
-          spacing: 8,
-          child: Row(
-            children: [
-              const Expanded(
-                child: GlassIsland(
-                  id: 'field',
-                  child: MessageField(),
+      bar: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GlassContainer(
+            slot: GlassTabBar.maybeSlotOf(context),
+            spacing: 8,
+            child: Row(
+              children: [
+                const Expanded(
+                  child: GlassIsland(
+                    id: 'field',
+                    child: MessageField(),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              RawGlassButton(
-                semanticLabel: 'Send',
-                onPressed: () {},
-                builder: (context, details) => GlassIsland.live(
-                  id: 'send',
-                  frame: details.body,
-                  states: details.statesListenable,
-                  child: details.label,
+                const SizedBox(width: 8),
+                RawGlassButton(
+                  semanticLabel: 'Send',
+                  onPressed: () {},
+                  builder: (context, details) => GlassIsland.live(
+                    id: 'send',
+                    frame: details.body,
+                    statesListenable: details.statesListenable,
+                    child: details.label,
+                  ),
+                  child: const SizedBox.square(
+                    dimension: 50,
+                    child: Icon(CupertinoIcons.arrow_up, size: 22),
+                  ),
                 ),
-                child: const SizedBox.square(
-                  dimension: 50,
-                  child: Icon(CupertinoIcons.arrow_up, size: 22),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -147,7 +154,9 @@ class const Messages(final Photo photo, {super.key}) extends StatelessWidget {
         ),
       ),
     ),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 90, 16, 120),
         children: const [
@@ -165,7 +174,9 @@ class const Bubble(final String text, {final bool mine = false, super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
-    alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+    alignment: mine
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart,
     child: Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),

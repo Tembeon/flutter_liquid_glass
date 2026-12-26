@@ -16,7 +16,8 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 `MotionNumericText` takes a string. When you build it with another one, it finds what the two have in
 common, keeps that and rolls the rest. A plain `setState` is enough: like everything on this page
-that swaps one thing for another, it has a spring of its own.
+that swaps one thing for another, it has a spring of its own. All of it comes with
+`package:apple_liquid_glass/motion.dart`.
 
 ## Roll a number
 
@@ -27,8 +28,8 @@ The width slides along, and so does everything laid out around it.
 
 The digits roll up when the number grows and down when it shrinks. To find out, the widget reads all
 digits of a text as one number, with the first `.` among them as its decimal point. That goes wrong
-for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. Set `roll`
-yourself there:
+for a clock that strikes one: `12:59` is 1259, `1:00` is 100, and the text rolls down. So it does where
+a language groups with a point, `999` to `1.000`. Set `roll` yourself there:
 
 <Values of="NumericRollDirection" />
 
@@ -48,7 +49,8 @@ ones set out. Inside `withSpring` the roll takes that spring, and `withoutAnimat
 number at once. Under Reduce Motion the digits fade in place.
 
 It draws a single line, without wrapping or an ellipsis, and digits on their way are drawn above and
-below it, over whatever is there. Leave them some room.
+below it, over whatever is there. Leave them some room. A number wider than its place runs on past its end,
+as a balance does at the largest text size: put a `FittedBox` with `BoxFit.scaleDown` around it.
 
 `transition` changes the look of one glyph. `NumericTextTransition.roll` has its `travel`, a share of
 the line height, its `blur` and its `scale`. `NumericTextTransition.fade` stays in place, and a
@@ -90,7 +92,7 @@ A child is a different one when its type or its key changed, the rule by which F
 widget's state. Two `Text`s without keys are the same child with new words, and nothing moves. Give
 them keys.
 
-Four transitions come ready:
+These transitions come ready:
 
 | | |
 | --- | --- |
@@ -98,6 +100,9 @@ Four transitions come ready:
 | `ContentTransition.fade` | fades one into the other in place |
 | `ContentTransition.scale` | shrinks the old one a little as it fades and grows the new one from there, about an `alignment` |
 | `ContentTransition.slide` | brings the new one in from an offset and sends the old one out the opposite way |
+| `ContentTransition.pose` | brings the new one in from a `MotionPose` of yours and sends the old one into another |
+
+Each is a constructor: `transition: const ContentTransition.fade()`.
 
 Extend `ContentTransition` and override `poseAt` for one of your own; `progress` works as for a
 glyph above. If the content changes again before the swap is over, all of them carry on from where
@@ -127,6 +132,11 @@ the converter can't move, such as the `fontFamily`, it takes from the style you 
 only paints. That is fine for a title and too much for a page of text. To grow a label by a few
 percent, scale it with a `MotionTransition`.
 
+A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
+Text, a line height, a letter or word spacing. If you lay text out yourself, with a
+[TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
+`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+
 ## Bring an icon to life
 
 `SymbolEffectMotion` plays effects on whatever stands inside a `MotionSymbol`: an answer to a tap, a
@@ -148,10 +158,13 @@ Widget build(BuildContext context) =>
     MotionSymbol(motion: bell, child: icon);
 ```
 
+For an effect that plays once whenever something changes, a
+[`MotionReaction`](/motion/transitions/#answer-a-change-with-a-movement) keeps the motion for you.
+
 | Effect | What the icon does | Use it when |
 | --- | --- | --- |
 | `BounceSymbolEffect` | swells by a quarter, dips below its size and settles in 0.7 s; with `down` it shrinks first | a tap did something: liked, added, saved |
-| `WiggleSymbolEffect` | shakes sideways and dies down in 1 s; up and down with `horizontal: false` | it wants to be noticed: a bell, a wrong code |
+| `WiggleSymbolEffect` | shakes sideways and dies down in 1 s; up and down with `direction: .vertical` | it wants to be noticed: a bell, a wrong code |
 | `RotateSymbolEffect` | makes one full turn in 2 s, either way | something was refreshed or is set in motion |
 | `BreatheSymbolEffect` | grows by a fifth, holds and eases back, every 3 s | something is live: a recording, a call |
 | `PulseSymbolEffect` | dims and returns, every 2 s | something is being waited for |

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/script.dart';
 
@@ -15,8 +16,12 @@ final script = Script(
   ],
 );
 
+/// Back to where the edge set off with the finger, past the slop of its drag.
 class const _ThereAndBack() extends Curve {
+  static const _slop = kTouchSlop / 170;
+
   @override
-  double transform(double t) =>
-      Curves.easeInOut.transform(t < 0.5 ? t * 2 : 2 - t * 2);
+  double transform(double t) => t < 0.5
+      ? Curves.easeInOut.transform(t * 2)
+      : _slop + (1 - _slop) * Curves.easeInOut.transform(2 - t * 2);
 }

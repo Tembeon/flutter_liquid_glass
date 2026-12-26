@@ -20,7 +20,7 @@ class _LightFilterState() extends State<LightFilter> {
         // #docregion look
         GlassSurface(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 10, 9),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 8,

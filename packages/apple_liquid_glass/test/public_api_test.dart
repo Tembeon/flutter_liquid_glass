@@ -10,32 +10,9 @@ void main() {
     listing = await listApi(Directory.current);
   });
 
-  void hold(String? failure) {
-    if (failure != null) fail(failure);
-  }
-
-  test('the public API matches test/api/public_api.txt', () {
-    hold(
-      checkSnapshot(
-        File('test/api/public_api.txt'),
-        listing.api,
-        update: updateRequested,
-      ),
-    );
-  });
-
-  test('the public names match test/api/public_names.txt', () {
-    hold(
-      checkSnapshot(
-        File('test/api/public_names.txt'),
-        listing.names,
-        update: updateRequested,
-      ),
-    );
-  });
-
-  test('no public parameter has a private name', () {
-    expect(listing.privateParameters, isEmpty);
+  test('the public API is the one reviewed in test/api', () {
+    final apart = checkPublicApi(listing);
+    if (apart.isNotEmpty) fail(apart.join('\n\n'));
   });
 
   test('every public class that extends Motion is named *Motion', () {
@@ -62,16 +39,6 @@ void main() {
         (name) => !name.endsWith('Motion') && !motionVocabulary.contains(name),
       ),
       isEmpty,
-    );
-  });
-
-  test('public signatures leak only the internal types listed', () {
-    hold(
-      checkAllowlist(
-        File('test/api/internal_in_signatures.txt'),
-        listing.leaks,
-        update: updateRequested,
-      ),
     );
   });
 }

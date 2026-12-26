@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/color_backdrop_filter.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:meta/meta.dart';
 
@@ -24,8 +25,13 @@ ui.ImageFilter glassBackdropFilter(ui.ImageFilter shader, double sigma) =>
       )
     : shader;
 
+/// What a pass that starts on its backdrop reads it with.
+@internal
+ui.ImageFilter get passSeedFilter =>
+    nearReadOf(identityColorFilter)?.read ?? identityColorFilter;
+
 /// A filter that leaves what it filters as it is.
 @internal
-const ui.ImageFilter identityColorFilter = ui.ColorFilter.matrix(
-  identityColorMatrix,
+final ui.ImageFilter identityColorFilter = colorBackdropFilter(
+  const ui.ColorFilter.matrix(identityColorMatrix),
 );

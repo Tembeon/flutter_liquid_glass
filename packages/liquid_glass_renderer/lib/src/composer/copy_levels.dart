@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -7,6 +7,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
+import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
@@ -60,6 +61,52 @@ final class GlassBlur {
     Object.hashAll(sigmas),
     Object.hashAll(depths),
     Object.hashAll(fillMix),
+  );
+}
+
+/// What glass blurs a copy by from its [recipes] (`blurRecipesOf`), at [scale]
+/// times its logical pixels on a screen of [devicePixelRatio]: the levels its
+/// read lays out, or null for none, and what its shader blurs by from them.
+///
+/// NEAR: the levels span the ramp's inner two stops, so the outer point of
+/// the rim blurs no further than they reach, and not at all where the glass
+/// blurs nothing inside: a level pass for each control would buy a 1 pt
+/// band.
+@internal
+({CopyLevels? levels, GlassBlur blur}) copyBlurOf(
+  BlurRecipes recipes, {
+  required double devicePixelRatio,
+  double scale = 1,
+}) {
+  final dpr = devicePixelRatio;
+  final (:blur, :fill) = recipes;
+  double sigma(double strength) => blur.radius * strength * blur.unit * scale;
+  final stops = blur.stops;
+  final deep = sigma(stops[0].strength);
+  final rim = sigma(stops[1].strength);
+  final fills =
+      fill.radius > 0 &&
+      (fill.lighten > 0 || fill.darken > 0 || fill.cover > 0);
+  final levels = CopyLevels(
+    least: math.min(deep, rim),
+    most: math.max(deep, rim),
+    fill: fills ? fill.radius * fill.unit * scale : 0,
+    margin: switch (blur.margin) {
+      final margin? => margin * scale,
+      null => null,
+    },
+  );
+  return (
+    levels: levels.blurs || levels.fills ? levels : null,
+    blur: GlassBlur(
+      sigmas: [for (final stop in stops) sigma(stop.strength) * dpr],
+      depths: [for (final stop in stops.skip(1)) stop.depth * dpr],
+      fillMix: [
+        clampDouble(fill.lighten, 0, 1),
+        clampDouble(fill.darken, 0, 1),
+        clampDouble(fill.cover, 0, 1),
+      ],
+    ),
   );
 }
 
@@ -255,171 +302,175 @@ final class CopyLevelPasses extends PinnedPasses {
     if (shaders.containsValue(null)) return null;
     if (_cached.length >= _mostHeld) _cached.clear();
 
-    final corner = at.translate(strip.left, strip.top);
-    final grid = strip.grid;
-    final within = strip.band ?? Offset.zero & strip.copy;
-    final rowsAt = corner.dx + strip.rowsAt;
-    final readsRows = (strip.fillRows || strip.bandFillRows) && !whole;
-    final outer = switch ((readsRows, strip.covers)) {
-      (false, false) => ShaderProgram.copyLevels,
-      (false, true) => ShaderProgram.copyLevelsCover,
-      (true, false) => ShaderProgram.copyLevelsFillRows,
-      (true, true) => ShaderProgram.copyLevelsFillRowsCover,
-    };
-    ui.ImageFilter pass(
-      ShaderProgram program, {
-      required double from,
-      required double to,
-      required bool fill,
-      required Offset source,
-      required double stride,
-      required Rect bounds,
-    }) {
-      final shader = shaders[program]!;
-      putUniform(shader, 'uStrip', [
+    final passes = levelPassesOf(strip, at, fills: fills, readsWhole: whole);
+    return _cached[key] = CopyLevelPasses._(
+      [
+        for (final (:program, :uniforms) in passes.reversed)
+          () {
+            final shader = shaders[program]!;
+            for (final MapEntry(key: name, value: floats) in uniforms.entries) {
+              putUniform(shader, name, floats);
+            }
+            // The shader holds other uniforms by the time a scene takes its
+            // filter.
+            return inputShaderFilterNow(shader);
+          }(),
+      ],
+      [for (final pass in passes.reversed) pass.program],
+      strip,
+      fills,
+      (strip.fillRows || strip.bandFillRows) && !whole,
+    );
+  }
+}
+
+/// A pass that draws levels: its program, and each uniform the program takes
+/// by its name, but for `uSize`, the size of the texture it reads, which an
+/// image filter's engine sets.
+@internal
+typedef LevelPass = ({
+  ShaderProgram program,
+  Map<String, List<double>> uniforms,
+});
+
+/// The passes that draw the levels [strip] lays out beside a copy whose top
+/// left lies at [at] of the texture, the first drawn first, the cells [fills]
+/// of its fill levels alone. With [readsWhole] the last reads every fill level
+/// whole, whatever rows are drawn for it.
+@internal
+List<LevelPass> levelPassesOf(
+  LevelStrip strip,
+  Offset at, {
+  required FillDraws fills,
+  bool readsWhole = false,
+}) {
+  final corner = at.translate(strip.left, strip.top);
+  final grid = strip.grid;
+  final within = strip.band ?? Offset.zero & strip.copy;
+  final rowsAt = corner.dx + strip.rowsAt;
+  final readsRows = (strip.fillRows || strip.bandFillRows) && !readsWhole;
+  final fillCells = _cellsLanes(fills.fill);
+  final bandFillCells = _cellsLanes(fills.bandFill);
+  LevelPass pass(
+    ShaderProgram program, {
+    required int from,
+    required int to,
+    required bool fill,
+    required Offset source,
+    required int stride,
+    required Rect bounds,
+  }) => (
+    program: program,
+    uniforms: {
+      'uStrip': [
         corner.dx,
         corner.dy,
         strip.fillColumns.toDouble(),
         strip.fillStride.toDouble(),
-      ]);
-      putUniform(shader, 'uBandFill', [
+      ],
+      'uBandFill': [
         strip.bandFillColumns.toDouble(),
         strip.bandFillStride.toDouble(),
-      ]);
-      putUniform(shader, 'uFillCells', _cellsLanes(fills.fill));
-      putUniform(shader, 'uBandFillCells', _cellsLanes(fills.bandFill));
-      putUniform(shader, 'uLevels', [
+      ],
+      'uFillCells': fillCells,
+      'uBandFillCells': bandFillCells,
+      'uLevels': [
         strip.width.toDouble(),
         strip.height.toDouble(),
         strip.first.toDouble(),
         strip.last.toDouble(),
-      ]);
-      putUniform(shader, 'uGrid', [grid.dx, grid.dy]);
-      putUniform(shader, 'uPass', [
-        from,
-        to,
+      ],
+      'uGrid': [grid.dx, grid.dy],
+      'uPass': [
+        from.toDouble(),
+        to.toDouble(),
         if (fill) 1 else 0,
         strip.reach.toDouble(),
-      ]);
+      ],
       if (program
           case ShaderProgram.copyLevelsFillRows ||
-              ShaderProgram.copyLevelsFillRowsCover) {
-        putUniform(shader, 'uFillRows', [
+              ShaderProgram.copyLevelsFillRowsCover)
+        'uFillRows': [
           if (strip.fillRows) rowsAt else 0,
           if (strip.bandFillRows) rowsAt + strip.fillRowColumns else 0,
-        ]);
-      }
-      putUniform(shader, 'uSource', [source.dx, source.dy, stride]);
-      putUniform(shader, 'uBounds', [
-        bounds.left,
-        bounds.top,
-        bounds.right,
-        bounds.bottom,
-      ]);
+        ],
+      'uSource': [source.dx, source.dy, stride.toDouble()],
+      'uBounds': _edgesOf(bounds),
       if (program
           case ShaderProgram.copyLevelsCover ||
-              ShaderProgram.copyLevelsFillRowsCover) {
-        putUniform(shader, 'uWithin', [
-          within.left,
-          within.top,
-          within.right,
-          within.bottom,
-        ]);
-      }
-      // The shader holds other uniforms by the time a scene takes its
-      // filter.
-      return inputShaderFilterNow(shader);
-    }
+              ShaderProgram.copyLevelsFillRowsCover)
+        'uWithin': _edgesOf(within),
+    },
+  );
 
-    final fine = pass(
-      ShaderProgram.copyLevels,
-      from: strip.first.toDouble(),
-      to: coarseSourceLevel.toDouble(),
-      fill: false,
-      source: grid - at,
-      stride: 1,
-      bounds: within.shift(at).deflate(0.5),
-    );
-    if (strip.passes == 1) {
-      return _cached[key] = CopyLevelPasses._(
-        [fine],
-        const [ShaderProgram.copyLevels],
-        strip,
-        fills,
-        readsRows,
-      );
-    }
-    const source = coarseSourceLevel;
-    const stride = 1 << source;
-    final base = Offset(
-      corner.dx + strip.columnOf(source),
-      at.dy + strip.cellsTop,
-    );
-    final sourceAt = Offset(
-      stride * ((grid.dx / stride).floor() - base.dx),
-      stride * ((grid.dy / stride).floor() - base.dy),
-    );
-    final sourceBounds = (base & strip.cellsOf(source)).inflate(0.5);
-    final coarse = pass(
-      outer,
-      from: (source + 1).toDouble(),
-      to: strip.last.toDouble(),
-      fill: strip.fillStride > 0 || strip.bandFillStride > 0,
-      source: sourceAt,
-      stride: stride.toDouble(),
-      bounds: sourceBounds,
-    );
-    if (strip.passes == 2) {
-      return _cached[key] = CopyLevelPasses._(
-        [coarse, fine],
-        [outer, ShaderProgram.copyLevels],
-        strip,
-        fills,
-        readsRows,
-      );
-    }
-    final rowing = shaders[ShaderProgram.copyLevelsRows]!;
-    putUniform(rowing, 'uRows', [
-      rowsAt,
-      corner.dy,
-      strip.fillRowColumns.toDouble(),
-      strip.fillStride.toDouble(),
-    ]);
-    putUniform(rowing, 'uBandRows', [
-      strip.bandFillRowColumns.toDouble(),
-      strip.bandFillStride.toDouble(),
-    ]);
-    putUniform(rowing, 'uFillCells', _cellsLanes(fills.fill));
-    putUniform(rowing, 'uBandFillCells', _cellsLanes(fills.bandFill));
-    putUniform(rowing, 'uGrid', [grid.dx, grid.dy]);
-    putUniform(rowing, 'uSource', [
-      sourceAt.dx,
-      sourceAt.dy,
-      stride.toDouble(),
-    ]);
-    putUniform(rowing, 'uBounds', [
-      sourceBounds.left,
-      sourceBounds.top,
-      sourceBounds.right,
-      sourceBounds.bottom,
-    ]);
-    final weighed = strip.covers ? within : _everything;
-    putUniform(rowing, 'uWithin', [
-      weighed.left,
-      weighed.top,
-      weighed.right,
-      weighed.bottom,
-    ]);
-    final rows = inputShaderFilterNow(rowing);
-    return _cached[key] = CopyLevelPasses._(
-      [coarse, rows, fine],
-      [outer, ShaderProgram.copyLevelsRows, ShaderProgram.copyLevels],
-      strip,
-      fills,
-      readsRows,
-    );
-  }
+  final fine = pass(
+    ShaderProgram.copyLevels,
+    from: strip.first,
+    to: coarseSourceLevel,
+    fill: false,
+    source: grid - at,
+    stride: 1,
+    bounds: within.shift(at).deflate(0.5),
+  );
+  if (strip.passes == 1) return [fine];
+  const stride = 1 << coarseSourceLevel;
+  final base = Offset(
+    corner.dx + strip.columnOf(coarseSourceLevel),
+    at.dy + strip.cellsTop,
+  );
+  final source = Offset(
+    stride * ((grid.dx / stride).floor() - base.dx),
+    stride * ((grid.dy / stride).floor() - base.dy),
+  );
+  final sourceBounds = (base & strip.cellsOf(coarseSourceLevel)).inflate(0.5);
+  final coarse = pass(
+    switch ((readsRows, strip.covers)) {
+      (false, false) => ShaderProgram.copyLevels,
+      (false, true) => ShaderProgram.copyLevelsCover,
+      (true, false) => ShaderProgram.copyLevelsFillRows,
+      (true, true) => ShaderProgram.copyLevelsFillRowsCover,
+    },
+    from: coarseSourceLevel + 1,
+    to: strip.last,
+    fill: strip.fillStride > 0 || strip.bandFillStride > 0,
+    source: source,
+    stride: stride,
+    bounds: sourceBounds,
+  );
+  if (strip.passes == 2) return [fine, coarse];
+  return [
+    fine,
+    (
+      program: ShaderProgram.copyLevelsRows,
+      uniforms: {
+        'uRows': [
+          rowsAt,
+          corner.dy,
+          strip.fillRowColumns.toDouble(),
+          strip.fillStride.toDouble(),
+        ],
+        'uBandRows': [
+          strip.bandFillRowColumns.toDouble(),
+          strip.bandFillStride.toDouble(),
+        ],
+        'uFillCells': fillCells,
+        'uBandFillCells': bandFillCells,
+        'uGrid': [grid.dx, grid.dy],
+        'uSource': [source.dx, source.dy, stride.toDouble()],
+        'uBounds': _edgesOf(sourceBounds),
+        'uWithin': _edgesOf(strip.covers ? within : _everything),
+      },
+    ),
+    coarse,
+  ];
 }
+
+List<double> _edgesOf(Rect rect) => [
+  rect.left,
+  rect.top,
+  rect.right,
+  rect.bottom,
+];
 
 // What the rows of a strip that weighs no pixel by how much of it lies
 // inside the copy weigh whole: farther than any copy reaches.
@@ -445,7 +496,10 @@ List<double> _cellsLanes(FillCells? cells) => switch (cells) {
 const double _everyCell = 65536;
 
 // Chrome over a scroll keeps a copy's place, so its levels too; glass in the
-// scroll comes back to its phases of the grid.
+// scroll comes back to its phases of the grid. A copy the screen's edge cuts
+// has another size each frame the glass moves across it, and passes no other
+// frame had: of 482 misses over four scrolls of the app bench, 480 held
+// uniforms never drawn before, so no other key saves them.
 final _cached = <Object, CopyLevelPasses>{};
 
 // A few reads in motion, each through the phases of its period.

@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,100 @@ BuildContext _context(GlobalKey<NavigatorState> navigator) =>
     navigator.currentContext!;
 
 void main() {
+  group('a confirmation', () {
+    Future<List<bool>> ask(
+      WidgetTester tester, {
+      bool destructive = false,
+      bool anchored = false,
+    }) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(alertApp(navigator));
+      final answers = <bool>[];
+      final context = _context(navigator);
+      unawaited(
+        showGlassConfirmation(
+          context: context,
+          title: const Text('Delete?'),
+          confirmLabel: const Text('Delete'),
+          cancelLabel: const Text('Keep'),
+          destructive: destructive,
+          anchor: anchored
+              ? const GlassAnchor.rect(Rect.fromLTWH(100, 300, 100, 44))
+              : null,
+        ).then(answers.add),
+      );
+      await tester.settleMotion();
+      return answers;
+    }
+
+    testWidgets('is true for its own button alone', (tester) async {
+      final yes = await ask(tester, destructive: true);
+      await tester.pickGlassAlertAction('Delete');
+      expect(yes, [true]);
+      final no = await ask(tester, destructive: true);
+      await tester.pickGlassAlertAction('Keep');
+      expect(no, [false]);
+      final popped = await ask(tester, destructive: true);
+      Navigator.of(tester.element(find.text('Delete?'))).pop();
+      await tester.settleMotion();
+      expect(popped, [false]);
+    });
+
+    testWidgets('says Cancel in the words of the app for its other button, '
+        'unless given one', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      for (final delegate in [null, const _DutchDelegate()]) {
+        await tester.pumpWidget(
+          alertApp(
+            navigator,
+            home: Builder(
+              builder: (context) => Localizations.override(
+                context: context,
+                delegates: [?delegate],
+                child: const Center(child: Text('Home')),
+              ),
+            ),
+          ),
+        );
+        final answer = showGlassConfirmation(
+          context: tester.element(find.text('Home')),
+          title: const Text('Delete?'),
+          confirmLabel: const Text('Delete'),
+        );
+        await tester.settleMotion();
+        await tester.pickGlassAlertAction(
+          delegate == null ? 'Cancel' : 'Annuleer',
+        );
+        expect(await answer, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('answers Return with yes unless it is destructive', (
+      tester,
+    ) async {
+      final yes = await ask(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.settleMotion();
+      expect(yes, [true]);
+      final escaped = await ask(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(escaped, [false]);
+    });
+
+    testWidgets('stands at its anchor, where a tap outside is no', (
+      tester,
+    ) async {
+      final answers = await ask(tester, destructive: true, anchored: true);
+      expect(find.text('Keep'), findsNothing);
+      await tester.dismissGlassPresentation();
+      expect(answers, [false]);
+    });
+  });
+
   testWidgets('at AX3 the text grows as UIKit grows it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 40 / 17;
@@ -26,7 +121,7 @@ void main() {
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Title'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -37,6 +132,59 @@ void main() {
 
     expect(drawn('Title'), closeTo(40, 0.01));
     expect(drawn('OK'), closeTo(40, 0.01));
+  });
+
+  testWidgets('buttons grow with the text: 48 point capsules by default, '
+      '72 tall with corners of 32 at AX3, 8 apart', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    unawaited(
+      showGlassAlert(
+        context: _context(navigator),
+        title: const Text('Title'),
+        actions: const [
+          GlassAlertAction(value: 'One', child: Text('One')),
+          GlassAlertAction(value: 'Two', child: Text('Two')),
+          GlassAlertAction(value: 'Three', child: Text('Three')),
+        ],
+      ),
+    );
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (size, height, radius) in [
+      (14.0, 48.0, 24.0),
+      (17.0, 48.0, 24.0),
+      (40.0, 72.0, 32.0),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = size / 17;
+      await tester.settleMotion();
+      final button = find.ancestor(
+        of: find.text('Two'),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is SizedBox && widget.child is Padding,
+        ),
+      );
+      final rect = tester.getRect(button.first);
+      expect(rect.width, 288);
+      expect(rect.height, closeTo(height, 1e-6), reason: 'at $size');
+      expect(
+        tester.getCenter(find.text('Three')).dy - rect.center.dy,
+        closeTo(height + 8, 1e-6),
+      );
+      expect(
+        tester.renderObject(
+          find
+              .ancestor(of: button.first, matching: find.byType(CustomPaint))
+              .first,
+        ),
+        paints..rrect(
+          rrect: RRect.fromRectAndRadius(
+            Offset.zero & rect.size,
+            Radius.circular(radius),
+          ),
+        ),
+      );
+    }
   });
 
   testWidgets("onDismissed runs once the alert has gone, after the chosen "
@@ -52,7 +200,7 @@ void main() {
           title: const Text('Title'),
           onDismissed: () => log.add('dismissed'),
           actions: [
-            GlassAlertAction(
+            GlassAlertCommand(
               child: const Text('OK'),
               onPressed: () => log.add('OK'),
             ),
@@ -76,6 +224,28 @@ void main() {
     expect(log, ['OK', 'dismissed', 'dismissed']);
   });
 
+  testWidgets('the dim behind an alert that shows follows a switch to dark', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    unawaited(
+      showGlassAlert(
+        context: _context(navigator),
+        title: const Text('Title'),
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
+      ),
+    );
+    await tester.settleMotion();
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      await tester.pump();
+      expect(pageDim(tester), GlassColors.dimmingOpacityOf(brightness));
+    }
+  });
+
   testWidgets('a message that changes while the alert shows changes in '
       'place, as a widget that listens', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -91,7 +261,7 @@ void main() {
           valueListenable: left,
           builder: (context, count, _) => Text('$count photos left'),
         ),
-        actions: const [GlassAlertAction(child: Text('Hide'))],
+        actions: const [GlassAlertAction(value: 'Hide', child: Text('Hide'))],
       ),
     );
     await tester.settleMotion();
@@ -102,7 +272,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the message under a title is secondaryLabel, 0.8 under '
+  testWidgets('the message under a title is secondaryLabel, and label under '
       'Increase Contrast', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
@@ -112,7 +282,7 @@ void main() {
         context: _context(navigator),
         title: const Text('Title'),
         message: const Text('Message'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -126,7 +296,7 @@ void main() {
         const FakeAccessibilityFeatures(highContrast: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.pump();
-    expect(message(), isSameColorAs(const Color(0xCC3C3C43)));
+    expect(message(), isSameColorAs(const Color(0xFF000000)));
   });
 
   testWidgets(
@@ -152,8 +322,9 @@ void main() {
             ),
           ],
           actions: [
-            const GlassAlertAction.cancel(child: Text('Cancel')),
+            const GlassAlertCancel(child: Text('Cancel')),
             GlassAlertAction(
+              value: 'Save',
               isDefaultAction: true,
               enabledListenable: ready,
               child: const Text('Save'),
@@ -185,7 +356,7 @@ void main() {
     addTearDown(name.dispose);
     final ready = ValueNotifier(false);
     addTearDown(ready.dispose);
-    GlassAlertAction? result;
+    String? result;
     unawaited(
       showGlassAlert(
         context: _context(navigator),
@@ -200,8 +371,9 @@ void main() {
           const GlassAlertTextField(placeholder: 'Password', obscureText: true),
         ],
         actions: [
-          const GlassAlertAction.cancel(child: Text('Cancel')),
+          const GlassAlertCancel(child: Text('Cancel')),
           GlassAlertAction(
+            value: 'OK',
             isDefaultAction: true,
             enabledListenable: ready,
             child: const Text('OK'),
@@ -239,8 +411,40 @@ void main() {
     expect(ready.value, isTrue);
     await tester.tap(find.text('OK'));
     await tester.settleMotion();
-    expect(result?.isDefaultAction, isTrue);
+    expect(result, 'OK');
     expect(name.text, 'Ann');
+  });
+
+  testWidgets('a text field keeps its room around the line that larger text '
+      'grows', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final rooms = <double>[];
+    for (final scale in [1.0, 40 / 17]) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(alertApp(navigator));
+      unawaited(
+        showGlassAlert<String>(
+          context: _context(navigator),
+          title: const Text('Sign in'),
+          textFields: const [
+            GlassAlertTextField(placeholder: 'Name'),
+            GlassAlertTextField(placeholder: 'Password'),
+          ],
+          actions: const [GlassAlertCancel(child: Text('Cancel'))],
+        ),
+      );
+      await tester.settleMotion();
+      final field = tester.getRect(find.byType(RawGlassTextField).first);
+      final line = tester.getRect(find.byType(EditableText).first);
+      expect(line.center.dy, moreOrLessEquals(field.center.dy, epsilon: 0.5));
+      rooms.add(field.height - line.height);
+      await tester.pumpWidget(const SizedBox());
+    }
+    // The test font's lines stand a little under the system font's, which the
+    // row makes room for.
+    expect(rooms.last, inInclusiveRange(rooms.first - 1, rooms.first + 5));
   });
 
   testWidgets('a tap chooses an action, whose handler runs once the alert '
@@ -249,18 +453,19 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(alertApp(navigator));
     final ran = <String>[];
-    GlassAlertAction? result;
+    String? result;
     unawaited(
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Delete draft?'),
         message: const Text('It cannot be undone.'),
         actions: [
-          GlassAlertAction.cancel(
+          GlassAlertCancel(
             child: const Text('Cancel'),
             onPressed: () => ran.add('cancel'),
           ),
           GlassAlertAction.destructive(
+            value: 'Delete',
             isDefaultAction: true,
             onPressed: () => ran.add('delete'),
             child: const Text('Delete'),
@@ -277,9 +482,9 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pump();
     expect(ran, isEmpty);
+    expect(result, 'Delete', reason: 'it answers as it starts to close');
     await tester.settleMotion();
     expect(ran, ['delete']);
-    expect(result?.isDestructive, isTrue);
     expect(find.text('Delete draft?'), findsNothing);
   });
 
@@ -288,11 +493,15 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(alertApp(navigator));
-    GlassAlertAction? result;
+    String? result = 'open';
     final actions = [
-      const GlassAlertAction.cancel(child: Text('Cancel')),
-      const GlassAlertAction(child: Text('Keep')),
-      const GlassAlertAction(isDefaultAction: true, child: Text('Save')),
+      const GlassAlertCancel(child: Text('Cancel')),
+      const GlassAlertAction(value: 'Keep', child: Text('Keep')),
+      const GlassAlertAction(
+        value: 'Save',
+        isDefaultAction: true,
+        child: Text('Save'),
+      ),
     ];
     unawaited(
       showGlassAlert(
@@ -309,7 +518,8 @@ void main() {
     expect(save, lessThan(cancel));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.settleMotion();
-    expect(result, same(actions[0]));
+    expect(find.text('Save changes?'), findsNothing);
+    expect(result, isNull);
 
     unawaited(
       showGlassAlert(
@@ -321,7 +531,7 @@ void main() {
     await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.settleMotion();
-    expect(result, same(actions[2]));
+    expect(result, 'Save');
   });
 
   testWidgets('a cancel action that is enabled later answers Escape then, and '
@@ -331,18 +541,18 @@ void main() {
     await tester.pumpWidget(alertApp(navigator));
     final enabled = ValueNotifier(false);
     addTearDown(enabled.dispose);
-    final cancel = GlassAlertAction.cancel(
+    final cancel = GlassAlertCancel(
       enabledListenable: enabled,
       child: const Text('Cancel'),
     );
-    GlassAlertAction? result;
+    String? result = 'open';
     unawaited(
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Wait'),
         actions: [
           cancel,
-          const GlassAlertAction(child: Text('OK')),
+          const GlassAlertAction(value: 'OK', child: Text('OK')),
         ],
       ).then((value) => result = value),
     );
@@ -364,7 +574,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.settleMotion();
     expect(find.text('Wait'), findsNothing);
-    expect(result, same(cancel));
+    expect(result, isNull);
   });
 
   testWidgets('a disabled cancel action that the alert closes without runs '
@@ -378,12 +588,12 @@ void main() {
         context: _context(navigator),
         title: const Text('Wait'),
         actions: [
-          GlassAlertAction.cancel(
+          GlassAlertCancel(
             enabled: false,
             onPressed: () => ran++,
             child: const Text('Cancel'),
           ),
-          const GlassAlertAction(child: Text('OK')),
+          const GlassAlertAction(value: 'OK', child: Text('OK')),
         ],
       ),
     );
@@ -399,16 +609,19 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(alertApp(navigator));
-    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
-    final results = <GlassAlertAction?>[];
+    final results = <String?>[];
     unawaited(
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Save changes?'),
         actions: const [
-          GlassAlertAction(child: Text('Keep')),
-          GlassAlertAction(isDefaultAction: true, child: Text('Save')),
-          cancel,
+          GlassAlertAction(value: 'Keep', child: Text('Keep')),
+          GlassAlertAction(
+            value: 'Save',
+            isDefaultAction: true,
+            child: Text('Save'),
+          ),
+          GlassAlertCancel(child: Text('Cancel')),
         ],
       ).then(results.add),
     );
@@ -423,7 +636,7 @@ void main() {
     await tester.pump(glassPumpStep);
     await gesture.up();
     await tester.settleMotion();
-    expect(results, [cancel]);
+    expect(results, [null]);
   });
 
   testWidgets('a finger held on an action lifts the whole card about its '
@@ -437,9 +650,9 @@ void main() {
         title: const Text('Delete the draft?'),
         message: const Text('It cannot be restored.'),
         actions: const [
-          GlassAlertAction(child: Text('OK')),
-          GlassAlertAction(child: Text('Delete')),
-          GlassAlertAction.cancel(child: Text('Cancel')),
+          GlassAlertAction(value: 'OK', child: Text('OK')),
+          GlassAlertAction(value: 'Delete', child: Text('Delete')),
+          GlassAlertCancel(child: Text('Cancel')),
         ],
       ),
     );
@@ -484,9 +697,9 @@ void main() {
         context: _context(navigator),
         title: const Text('Pick'),
         actions: const [
-          GlassAlertAction(child: Text('One')),
-          GlassAlertAction(child: Text('Two')),
-          GlassAlertAction(child: Text('Three')),
+          GlassAlertAction(value: 'One', child: Text('One')),
+          GlassAlertAction(value: 'Two', child: Text('Two')),
+          GlassAlertAction(value: 'Three', child: Text('Three')),
         ],
       ),
     );
@@ -515,8 +728,8 @@ void main() {
         context: _context(navigator),
         title: const Text('Pick'),
         actions: const [
-          GlassAlertAction(child: Text('One')),
-          GlassAlertAction(child: Text('Two')),
+          GlassAlertAction(value: 'One', child: Text('One')),
+          GlassAlertAction(value: 'Two', child: Text('Two')),
         ],
       ).then((_) => done = true),
     );
@@ -547,11 +760,11 @@ void main() {
           context: _context(navigator),
           title: const Text('Pick'),
           actions: const [
-            GlassAlertAction(child: Text('One')),
-            GlassAlertAction(child: Text('Two')),
+            GlassAlertAction(value: 'One', child: Text('One')),
+            GlassAlertAction(value: 'Two', child: Text('Two')),
           ],
         ).then((value) {
-          chosen = (value?.child as Text?)?.data;
+          chosen = value;
           done = true;
         }),
       );
@@ -590,8 +803,8 @@ void main() {
         title: const Text('Pick'),
         message: Text('A long message. ' * 120),
         actions: const [
-          GlassAlertAction(child: Text('One')),
-          GlassAlertAction(child: Text('Two')),
+          GlassAlertAction(value: 'One', child: Text('One')),
+          GlassAlertAction(value: 'Two', child: Text('Two')),
         ],
       ).then((_) => done = true),
     );
@@ -621,7 +834,7 @@ void main() {
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Stay'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -631,16 +844,15 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.settleMotion();
 
-    GlassAlertAction? result;
-    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
+    String? result = 'open';
     unawaited(
       showGlassActionSheet(
         context: _context(navigator),
         title: const Text('Share'),
         actions: const [
-          cancel,
-          GlassAlertAction(child: Text('Copy')),
-          GlassAlertAction(child: Text('Mail')),
+          GlassAlertCancel(child: Text('Cancel')),
+          GlassAlertAction(value: 'Copy', child: Text('Copy')),
+          GlassAlertAction(value: 'Mail', child: Text('Mail')),
         ],
       ).then((value) => result = value),
     );
@@ -651,7 +863,7 @@ void main() {
     );
     await tester.tapAt(const Offset(20, 60));
     await tester.settleMotion();
-    expect(result, same(cancel));
+    expect(result, isNull);
     expect(find.text('Share'), findsNothing);
   });
 
@@ -665,7 +877,7 @@ void main() {
       showGlassAlert(
         context: _context(navigator),
         title: const Text('Wide'),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -691,7 +903,7 @@ void main() {
         context: _context(navigator),
         title: const Text('Long'),
         message: Text(List.filled(400, 'word').join(' ')),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -711,8 +923,9 @@ void main() {
         context: _context(navigator),
         title: const Text('Delete?'),
         actions: const [
-          GlassAlertAction.cancel(child: Text('Cancel')),
+          GlassAlertCancel(child: Text('Cancel')),
           GlassAlertAction.destructive(
+            value: 'Delete',
             isDefaultAction: true,
             child: Text('Delete'),
           ),
@@ -756,7 +969,11 @@ void main() {
         context: _context(navigator),
         title: const Text('Grey'),
         actions: const [
-          GlassAlertAction(isDefaultAction: true, child: Text('OK')),
+          GlassAlertAction(
+            value: 'OK',
+            isDefaultAction: true,
+            child: Text('OK'),
+          ),
         ],
       ),
     );
@@ -784,7 +1001,7 @@ void main() {
         context: _context(navigator),
         title: const Text('Long'),
         message: Text(List.filled(400, 'word').join(' ')),
-        actions: const [GlassAlertAction(child: Text('OK'))],
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
       ),
     );
     await tester.settleMotion();
@@ -817,7 +1034,7 @@ void main() {
         showGlassAlert(
           context: _context(navigator),
           title: const Text('Dim'),
-          actions: const [GlassAlertAction(child: Text('OK'))],
+          actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
         ),
       );
       await tester.settleMotion();
@@ -838,8 +1055,12 @@ void main() {
         context: _context(navigator),
         title: const Text('Title'),
         actions: const [
-          GlassAlertAction.cancel(child: Text('Cancel')),
-          GlassAlertAction(isDefaultAction: true, child: Text('OK')),
+          GlassAlertCancel(child: Text('Cancel')),
+          GlassAlertAction(
+            value: 'OK',
+            isDefaultAction: true,
+            child: Text('OK'),
+          ),
         ],
         style: const GlassAlertStyle(
           titleTextStyle: TextStyle(color: Color(0xFF00AA00)),
@@ -880,16 +1101,18 @@ void main() {
         title: const Text('Title'),
         actions: [
           GlassAlertAction(
+            value: 'Keep',
             focusNode: focus,
             statesController: states,
             child: const Text('Keep'),
           ),
           GlassAlertAction(
+            value: 'Off',
             enabled: false,
             statesController: off,
             child: const Text('Off'),
           ),
-          const GlassAlertAction.cancel(child: Text('Cancel')),
+          const GlassAlertCancel(child: Text('Cancel')),
         ],
       ),
     );
@@ -949,6 +1172,7 @@ void main() {
                   onChosen: (_) {},
                   actions: [
                     GlassAlertAction(
+                      value: 'Keep',
                       statesController: current,
                       child: const Text('Keep'),
                     ),
@@ -977,6 +1201,62 @@ void main() {
     expect(current.value, {WidgetState.hovered});
   });
 
+  testWidgets('an action taken away with its page under a finger ends its '
+      'press on the states controller, for what outlives the page and rebuilds '
+      'on it; one its app disposed with the page is left alone', (
+    tester,
+  ) async {
+    for (final disposes in [false, true]) {
+      final states = WidgetStatesController({WidgetState.error});
+      Widget app(Widget page) => GlassTestApp(
+        home: Column(
+          children: [
+            if (!disposes)
+              ListenableBuilder(
+                listenable: states,
+                builder: (_, _) => Text('${states.value}'),
+              ),
+            page,
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        app(
+          _Disposing(
+            onDispose: disposes ? states.dispose : () {},
+            child: GlassAlertActions(
+              onChosen: (_) {},
+              actions: [
+                GlassAlertAction(
+                  value: 'Keep',
+                  statesController: states,
+                  child: const Text('Keep'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Keep')),
+      );
+      await tester.pump();
+      expect(states.value, {WidgetState.error, WidgetState.pressed});
+
+      await tester.pumpWidget(app(const SizedBox()));
+      expect(tester.takeException(), isNull, reason: 'disposes $disposes');
+      if (!disposes) {
+        expect(states.value, {WidgetState.error});
+        await tester.pump();
+        expect(find.text('${states.value}'), findsOneWidget);
+      }
+      await finger.up();
+      await tester.pumpWidget(const SizedBox());
+      if (!disposes) states.dispose();
+    }
+  });
+
   testWidgets('an action that swaps its states controller shows its states '
       'on the new one and leaves the old one as it was; a swapped '
       'focus node takes the focus', (tester) async {
@@ -1002,6 +1282,7 @@ void main() {
                   onChosen: (_) {},
                   actions: [
                     GlassAlertAction(
+                      value: 'Keep',
                       statesController: swapped ? second : first,
                       focusNode: swapped ? secondFocus : firstFocus,
                       child: const Text('Keep'),
@@ -1058,7 +1339,7 @@ void main() {
           message: Text('A long message. ' * 120),
           actions: [
             for (final name in ['One', 'Two', 'Three'])
-              GlassAlertAction(
+              GlassAlertCommand(
                 onPressed: () => chosen.add(name),
                 child: Text(name),
               ),
@@ -1091,6 +1372,24 @@ void main() {
       expect(chosen, ['Three']);
     });
 
+    testWidgets('take a tap where a jump of the scroll has brought them', (
+      tester,
+    ) async {
+      final chosen = await open(tester);
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+      scroll.position.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      // A second jump, whose hit areas the first one's frame has settled.
+      scroll.position.jumpTo(scroll.position.maxScrollExtent - 60);
+      await tester.pump();
+      final card = tester.getRect(find.byType(GlassAlert));
+      final two = tester.getRect(find.text('Two'));
+      expect(two.bottom, lessThan(card.bottom));
+      await tester.tapAt(two.center);
+      await tester.settleMotion();
+      expect(chosen, ['Two']);
+    });
+
     testWidgets('are read as hidden, and a screen reader that comes to one '
         'scrolls to it', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -1118,4 +1417,42 @@ void main() {
       semantics.dispose();
     });
   });
+}
+
+/// A page's state, which lets go of what it owns before [child] goes, as a
+/// page under an alert does.
+class const _Disposing({
+  required final VoidCallback onDispose,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_Disposing> createState() => _DisposingState();
+}
+
+class _DisposingState() extends State<_Disposing> {
+  @override
+  void deactivate() {
+    super.deactivate();
+    widget.onDispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+final class const _Dutch() extends DefaultGlassLocalizations {
+  @override
+  String get cancelButtonLabel => 'Annuleer';
+}
+
+class const _DutchDelegate() extends LocalizationsDelegate<GlassLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<GlassLocalizations> load(Locale locale) =>
+      SynchronousFuture(const _Dutch());
+
+  @override
+  bool shouldReload(_DutchDelegate old) => false;
 }

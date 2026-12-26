@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -47,7 +49,7 @@ Widget _surface(
   size: _body,
   child: GlassSurface.live(
     frame: frame ?? MotionSelection(() => const GlassFrame()),
-    states: states,
+    statesListenable: states,
     focusColor: focusColor,
     child: const SizedBox.expand(),
   ),
@@ -513,7 +515,7 @@ void main() {
       builder: (context) => SizedBox.fromSize(
         size: _body,
         child: GlassHighlightPaint(
-          states: states,
+          statesListenable: states,
           hoverColor: const Color(0x40FF0000),
           shape: const LiquidRoundedRectangle(radius: 0),
           inside: inside,
@@ -592,7 +594,7 @@ void main() {
       builder: (context) => SizedBox.fromSize(
         size: _body,
         child: GlassHighlightPaint(
-          states: states,
+          statesListenable: states,
           hoverColor: hoverColor,
           pressColor: press,
           pressed: pressed,
@@ -665,7 +667,7 @@ void main() {
           RawGlassButton(
             onPressed: () {},
             builder: (context, details) => GlassHighlightPaint(
-              states: details.statesListenable,
+              statesListenable: details.statesListenable,
               pressColor: press,
               child: details.label,
             ),

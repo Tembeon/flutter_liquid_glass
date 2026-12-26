@@ -18,24 +18,68 @@ import ApiIndex from '~/components/ApiIndex.astro';
 ## Use it
 
 `showGlassAlert` shows the alert over the whole window. It takes a `title`, a `message`, and a list of
-`actions`, all optional, and returns a future of the `GlassAlertAction` the user chose:
+`actions`, all optional, and returns a future of the answer:
 
-- `GlassAlertAction` is a plain button.
+- `GlassAlertAction` is a plain button. The alert answers with its `value`.
 - `GlassAlertAction.destructive` is red, for what can't be undone.
-- `GlassAlertAction.cancel` is the way out. Escape, Android's back and a screen reader's dismiss choose
-  it for the user. In an alert without one they do nothing, and neither does a tap beside any alert, so
-  give it at least one action.
+- `GlassAlertCancel` is the way out, and answers null. Escape, Android's back and a screen reader's
+  dismiss choose it for the user. In an alert without one they do nothing, and neither does a tap beside
+  any alert, so give it at least one action.
+- `GlassAlertCommand` has no value. Its `onPressed` is what it is for, and the alert answers null.
 
-There are two places to put what happens next. Read the returned action, as above, or give the action
-an `onPressed`. Either way your code can show the next thing: the future completes as the alert starts
-to fade, and `onPressed` runs once it has gone.
+The answer has the type of the values. Give each action a case of an enum, and a `switch` that forgets
+one does not compile:
 
-A `Navigator.pop` of yours closes the alert too. With no result it counts as the cancel action, whose
-`onPressed` runs. The future gives null only when there is no cancel action to choose.
+```dart
+final answer = await showGlassAlert(
+  context: context,
+  title: const Text('Save the draft?'),
+  actions: const [
+    GlassAlertAction(value: Draft.save, child: Text('Save')),
+    GlassAlertAction.destructive(value: Draft.discard, child: Text('Discard')),
+    GlassAlertCancel(child: Text('Cancel')),
+  ],
+);
+switch (answer) {
+  case Draft.save:
+    save();
+  case Draft.discard:
+    discard();
+  case null: // cancelled
+}
+```
+
+An alert that only tells something has one button, a `GlassAlertCancel` that says OK.
+
+An action with a value can have an `onPressed` too. Either way your code can show the next thing: the
+future completes as the alert starts to fade, and `onPressed` runs once it has gone.
+
+A `Navigator.pop` of yours closes the alert too. With a value it answers with that value and runs no
+`onPressed`. Without one it counts as the cancel action, whose `onPressed` runs.
 
 The alert goes on the app's outermost navigator, over every bar and tab. Its glass comes from a
 `GlassScope` [above that navigator](/guide/scope/#put-it-above-the-navigator); with none there it draws
 flat. While it is up, the accent of everything under it [turns gray](/guide/colors/).
+
+## Ask yes or no
+
+Most alerts ask before something is done. `showGlassConfirmation` is that alert, and its future gives true
+or false:
+
+```dart
+final agreed = await showGlassConfirmation(
+  context: context,
+  title: const Text('Delete this trip?'),
+  message: const Text('Its 48 photos stay in your library.'),
+  confirmLabel: const Text('Delete'),
+  destructive: true,
+);
+if (agreed) deleteTrip();
+```
+
+Every other way out gives false. Leave out `destructive` for a yes in the accent color that Return chooses,
+and give it an `anchor` to have it grow out of the button that asked. The `confirm` of
+[a swipe action](/widgets/swipe-actions/) takes its answer as it is.
 
 ## Name the way forward
 
@@ -45,7 +89,7 @@ focus, so Return chooses it.
 <Demo
   id="alert/actions"
   region="look"
-  alt="An alert with three stacked buttons: a blue Save, a red Discard changes and Keep drawing. A finger slides down across them, each button lifting under it, and lifts on the last."
+  alt="An alert with three stacked buttons: a blue Save, a red Discard changes and Keep drawing. A finger slides down across them, each button changing its shade under it, and lifts on the last."
 />
 
 Two actions stand side by side, with cancel first, when both labels fit half the width. Any other
@@ -78,7 +122,7 @@ so the keyboard comes up with it, and the alert stays clear of the keyboard.
 
 You own each `TextEditingController`, and read it after the alert has closed. The keyboard's Return key
 only ends the typing. To make it answer the alert, give the field an `onSubmitted` that pops the alert
-with an action. Two fields stand as one group, as a sign-in does:
+with a value. Two fields stand as one group, as a sign-in does:
 
 ```dart
 showGlassAlert(
@@ -111,12 +155,13 @@ Hand `showGlassActionSheet` an `anchor` and it grows out of the button with an a
 panel follows the button if the page moves, and stands on whichever side has room;
 `permittedArrowDirections` narrows that down.
 
-It shows no cancel button, since a tap beside it cancels. List a `GlassAlertAction.cancel` anyway: it is
-what the future returns for that tap.
+It shows no cancel button, since a tap beside it cancels and the future gives null. List a
+`GlassAlertCancel` when that tap has an `onPressed` to run, or when the sheet can also stand without an
+`anchor`.
 
 Without an `anchor` the action sheet stands in the middle of the window, looks like an alert and stacks
 its actions in a column, cancel included. A tap on the dimmed page chooses cancel there too, or closes
-the sheet when there is none. A tap beside an alert does nothing.
+the sheet when there is none.
 
 For commands rather than a decision, a [menu](/widgets/menu/) is quicker: it opens under the finger.
 
@@ -124,7 +169,9 @@ For commands rather than a decision, a [menu](/widgets/menu/) is quicker: it ope
 
 An alert is 320 points wide, less on a screen that leaves no 20 points at its sides. Above and below it
 stays 27 points inside the safe area. When it would be taller than that,
-its text scrolls and the buttons stay in reach. Text grows with the system's setting up to 2.4 times.
+it scrolls as a whole, and the buttons stand at the end of the text. Keep the message short enough that
+nobody has to scroll to answer. Text grows with the system's setting up to 2.4 times, and
+the buttons with it, from 48 points tall to 72.
 
 On a phone with a fold, `anchorPoint` says which half of the screen to stand in, as it does for
 Flutter's `showDialog`.
@@ -149,6 +196,22 @@ takes it. The measures are a value of their own, so you can change one and keep 
 
 <Fields of="GlassAlertMetrics" />
 
+### Its own way in and out
+
+`motion` replaces the fade and the settle: a spring or a curve for each way, and a
+[transition](/widgets/page-route/#come-in-your-own-way) the alert wears.
+
+```dart
+const GlassAlertStyle(
+  motion: GlassPresentationMotionStyle(
+    open: Spring.response(0.45, dampingRatio: 0.72),
+    transition: ContentTransition.slide(offset: Offset(0, 60)),
+  ),
+)
+```
+
+The page dims with the alert's progress either way, and under Reduce Motion the alert fades in its place.
+
 ### A body of your own
 
 `GlassAlertStyle.builder` replaces everything inside the alert. The dimming, the place on the screen, the
@@ -168,7 +231,8 @@ The same builder serves both, and `GlassAlertDetails.form` tells you which one i
 ### In a page
 
 `GlassAlert` is the body by itself, for a card that doesn't stop anyone. It stands where you put it and
-calls `onChosen` with the action. Nothing closes it and no `onPressed` runs: what follows is up to you.
+calls `onChosen` with the action, whose `value` is the answer. Nothing closes it and no `onPressed` runs:
+what follows is up to you.
 Its default action, or its first text field, still takes the focus as the card is first built.
 
 <Demo
@@ -207,6 +271,10 @@ testWidgets('a trip can be deleted', (tester) async {
 
 ## Reference
 
+### showGlassConfirmation
+
+<Params of="showGlassConfirmation" />
+
 ### showGlassAlert
 
 <Params of="showGlassAlert" />
@@ -218,6 +286,14 @@ testWidgets('a trip can be deleted', (tester) async {
 ### GlassAlertAction
 
 <Params of="GlassAlertAction" />
+
+### GlassAlertCancel
+
+<Params of="GlassAlertCancel" />
+
+### GlassAlertCommand
+
+<Params of="GlassAlertCommand" />
 
 `glassAlertRoute` and `glassActionSheetRoute` give the same two as routes, for a router or for
 `Navigator.restorablePush`.

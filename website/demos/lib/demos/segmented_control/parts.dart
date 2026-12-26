@@ -19,12 +19,16 @@ class _SceneryState() extends State<Scenery> {
       GlassSegment(value: 'Dusk', label: Text('Dusk')),
       GlassSegment(value: 'Night', label: Text('Night')),
     ],
-    groupValue: _hour,
+    value: _hour,
     onChanged: (hour) => setState(() => _hour = hour),
     semanticLabel: 'Hour',
     style: GlassSegmentedControl.styleFrom(
       foregroundColor: const Color(0xFFFFFFFF),
-      metrics: const GlassSegmentedMetrics(height: 48, inset: 4, padding: 14),
+      metrics: const GlassSegmentedControlMetrics(
+        height: 48,
+        inset: 4,
+        padding: 14,
+      ),
       builder: (context, details) => Stack(
         children: [
           Positioned.fill(

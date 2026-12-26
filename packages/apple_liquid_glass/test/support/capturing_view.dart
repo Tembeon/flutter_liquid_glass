@@ -9,12 +9,29 @@ import 'package:flutter_test/flutter_test.dart';
 /// shader image filters (no Impeller) draws fake glass, which reads no copies.
 final bool skipWithoutCopies = !ui.ImageFilter.isShaderFilterSupported;
 
-/// A test view that keeps the last scene it renders as an image, for a test
-/// that reads the pixels the real renderer draws: [logicalSize] at
-/// [pixelRatio], the image [logicalSize] times [pixelRatio], truncated.
+/// The image [draw] takes, in real time and in a task of its own, after every
+/// task posted before it.
+///
+/// Flutter_tester draws an image as it is taken, while from Flutter 3.52 on a
+/// Flutter GPU pass of the last frame waits there for the next task: an image
+/// taken before it lacks the shape of the glass that frame changed. The frame
+/// itself, a later task, shows it. A task handles the first message that waits,
+/// so a timer that fired in this task may be handled before the pass: this
+/// waits for the task to end, and then for the tasks behind it.
+Future<ui.Image> imageNextTask(
+  WidgetTester tester,
+  Future<ui.Image> Function() draw,
+) async => (await tester.runAsync(() async {
+  await Future<void>(() {});
+  return Future.delayed(const Duration(milliseconds: 1), draw);
+}))!;
+
+/// A test view that keeps the last scene it renders, for a test that reads
+/// the pixels the real renderer draws: [logicalSize] at [pixelRatio], the
+/// image [logicalSize] times [pixelRatio], truncated.
 ///
 /// Pump into it with `View(view: view, child: ...)` and
-/// `wrapWithView: false`. The image goes at the test's end, or at
+/// `wrapWithView: false`. The scene goes at the test's end, or at
 /// [release].
 ///
 /// Flutter_tester's software Vulkan crashes under frames drawn back to
@@ -35,16 +52,30 @@ final class CapturingView(
         display: _tester.view.display,
       ) {
     physicalSize = logicalSize * pixelRatio;
+    // The display's, so the tester's view has it too until it is reset.
     devicePixelRatio = pixelRatio;
+    addTearDown(reset);
     addTearDown(release);
   }
 
-  ui.Image? _last;
+  ui.Scene? _last;
 
-  /// The last scene rendered, as an image, until [release].
-  ui.Image get last => _last ?? (throw StateError('Nothing was rendered.'));
+  /// An image of the last scene rendered, until [release], which the caller
+  /// disposes: of the view, or of the [topLeft] of it alone, which takes the
+  /// time of the pixels it has.
+  Future<ui.Image> image({Size? topLeft}) {
+    final last = _last ?? (throw StateError('Nothing was rendered.'));
+    final size = topLeft ?? logicalSize;
+    return imageNextTask(
+      _tester,
+      () => last.toImage(
+        (size.width * pixelRatio).toInt(),
+        (size.height * pixelRatio).toInt(),
+      ),
+    );
+  }
 
-  /// Disposes of the last image.
+  /// Disposes of the last scene.
   void release() {
     _last?.dispose();
     _last = null;
@@ -53,10 +84,11 @@ final class CapturingView(
   @override
   void render(ui.Scene scene, {Size? size}) {
     _last?.dispose();
-    _last = scene.toImageSync(
-      (logicalSize.width * pixelRatio).toInt(),
-      (logicalSize.height * pixelRatio).toInt(),
-    );
+    // The scene is disposed as this returns, and its root layer kept.
+    final root = RendererBinding.instance.renderViews
+        .firstWhere((renderView) => identical(renderView.flutterView, this))
+        .debugLayer!;
+    _last = (ui.SceneBuilder()..addRetained(root.engineLayer!)).build();
   }
 
   /// Pumps an empty view: a view keeps what it holds by a global key, so
@@ -66,12 +98,18 @@ final class CapturingView(
     wrapWithView: false,
   );
 
-  /// The pixels of the last scene.
-  Future<RgbaPixels> pixels() =>
-      readPixels(_tester, last, pixelRatio: pixelRatio);
+  /// The pixels of the last scene, or of the [topLeft] of it ([image]).
+  Future<RgbaPixels> pixels({Size? topLeft}) async {
+    final image = await this.image(topLeft: topLeft);
+    try {
+      return await readPixels(_tester, image, pixelRatio: pixelRatio);
+    } finally {
+      image.dispose();
+    }
+  }
 
   /// Waits until the last scene is drawn, by reading it.
-  Future<void> rastered() => _tester.runAsync(last.toByteData);
+  Future<void> rastered() async => pixels();
 }
 
 /// Pumps a frame of [duration], then lets 30 ms of real time pass, so the
@@ -112,11 +150,43 @@ Future<RgbaPixels> boundaryPixels(
   double pixelRatio = 1,
 }) async {
   final box = tester.renderObject<RenderRepaintBoundary>(boundary);
-  final image = (await tester.runAsync(
+  final image = await imageNextTask(
+    tester,
     () => box.toImage(pixelRatio: pixelRatio),
-  ))!;
+  );
   try {
     return await readPixels(tester, image, pixelRatio: pixelRatio);
+  } finally {
+    image.dispose();
+  }
+}
+
+/// The pixel at [at], in logical pixels, of the [RepaintBoundary] [boundary]
+/// finds, drawn at [pixelRatio]: read from an image of the 140 points around
+/// it, past which no blur of the glass reaches, as one of a whole phone's
+/// screen takes seconds.
+Future<({int r, int g, int b, int a})> boundaryPixelAt(
+  WidgetTester tester,
+  Finder boundary,
+  Offset at, {
+  double pixelRatio = 1,
+}) async {
+  final box = tester.renderObject<RenderRepaintBoundary>(boundary);
+  final around = Rect.fromCenter(
+    center: Offset(at.dx.floorToDouble(), at.dy.floorToDouble()),
+    width: 280,
+    height: 280,
+  ).intersect(Offset.zero & box.size);
+  final image = await imageNextTask(
+    tester,
+    () => (box.debugLayer! as OffsetLayer).toImage(
+      around,
+      pixelRatio: pixelRatio,
+    ),
+  );
+  try {
+    final pixels = await readPixels(tester, image, pixelRatio: pixelRatio);
+    return pixels.at(at - around.topLeft);
   } finally {
     image.dispose();
   }

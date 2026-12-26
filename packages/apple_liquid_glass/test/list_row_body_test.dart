@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -113,5 +114,38 @@ void main() {
         ?.color;
     expect(colorOf('On'), enabled);
     expect(colorOf('Off'), disabled);
+  });
+
+  testWidgets("a row that acts through its list's primary action highlights", (
+    tester,
+  ) async {
+    GlassListRowBodyDetails? drawn;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassListContextMenu<String>(
+          menuBuilder: (context, ids) => const [GlassMenuItem(title: 'X')],
+          onPrimaryAction: (_) {},
+          child: ListView(
+            children: [
+              GlassListSection(
+                style: GlassListSection.styleFrom(
+                  builder: (context, details) {
+                    drawn = details;
+                    return GlassListRowBody(details: details);
+                  },
+                ),
+                ids: const ['a'],
+                children: const [GlassListRow(title: Text('Row'))],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.pump();
+    expect(drawn!.states, contains(WidgetState.focused));
+    expect(drawn!.highlights, isTrue);
   });
 }

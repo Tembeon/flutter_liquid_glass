@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
@@ -66,38 +67,41 @@ class _CameraPageState() extends State<CameraPage> {
   @override
   Widget build(BuildContext context) => GlassTraitsOverride(
     data: const GlassTraitsOverrideData(brightness: Brightness.dark),
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        // #docregion finder
-        ValueListenableBuilder(
-          valueListenable: _dial,
-          builder: (context, dial, photo) =>
-              Transform.scale(scale: _zoomAt(dial), child: photo),
-          child: Image(image: Photo.alpine.image, fit: BoxFit.cover),
-        ),
-        // #enddocregion finder
-        const IgnorePointer(child: CustomPaint(painter: _Thirds())),
-        FadeTransition(
-          opacity: _blink.asAnimation,
-          child: const IgnorePointer(
-            child: ColoredBox(color: Color(0xFF000000)),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.2,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // #docregion finder
+          ValueListenableBuilder(
+            valueListenable: _dial,
+            builder: (context, dial, photo) =>
+                Transform.scale(scale: _zoomAt(dial), child: photo),
+            child: Image(image: Photo.alpine.image, fit: BoxFit.cover),
           ),
-        ),
-        Positioned(left: 45, right: 45, bottom: 200, child: _zoom()),
-        Positioned(left: 26, right: 26, bottom: 98, child: _controls()),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 30,
-          child: AnimatedSlide(
-            offset: Offset(0, _rolling ? 2 : 0),
-            duration: const Duration(milliseconds: 380),
-            curve: Curves.easeInOutCubic,
-            child: Center(child: _selector()),
+          // #enddocregion finder
+          const IgnorePointer(child: CustomPaint(painter: _Thirds())),
+          FadeTransition(
+            opacity: _blink.asAnimation,
+            child: const IgnorePointer(
+              child: ColoredBox(color: Color(0xFF000000)),
+            ),
           ),
-        ),
-      ],
+          Positioned(left: 45, right: 45, bottom: 200, child: _zoom()),
+          Positioned(left: 26, right: 26, bottom: 98, child: _controls()),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 30,
+            child: AnimatedSlide(
+              offset: Offset(0, _rolling ? 2 : 0),
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeInOutCubic,
+              child: Center(child: _selector()),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -222,7 +226,7 @@ class _CameraPageState() extends State<CameraPage> {
       semanticLabel: 'Mode',
       itemLabels: _modes,
       layout: const SegmentedSelectorLayout(
-        metrics: GlassSegmentedMetrics(height: 44, inset: 4, padding: 8),
+        metrics: GlassSegmentedControlMetrics(height: 44, inset: 4, padding: 8),
       ),
       itemBuilder: (context, item) => Text(
         _modes[item.index],
@@ -303,7 +307,7 @@ class _Wheel(
   required final double longest,
   required final TextStyle style,
 }) extends CustomPainter {
-  this : super(repaint: track);
+  this : super(repaint: track.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

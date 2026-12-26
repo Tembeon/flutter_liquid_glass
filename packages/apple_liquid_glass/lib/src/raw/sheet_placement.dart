@@ -48,6 +48,92 @@ enum GlassSheetPlacement() {
   trailing,
 }
 
+/// Where a sheet stands in its window and the room its law lays it out in:
+/// all the sheet reads of its window, its parameters and the sheet below, as
+/// one value.
+typedef _SheetPlace = ({
+  SheetStance stance,
+  // What the law keeps clear of the sheet at the top and the bottom.
+  EdgeInsets padding,
+  // The height of the keyboard the sheet lays out over.
+  double keyboard,
+  double topOffset,
+  GlassSizeClass horizontalSizeClass,
+  GlassSizeClass verticalSizeClass,
+  // Whether the sheet leaves a band of a docked sheet below it showing.
+  bool banded,
+  // Whether the safe area insets the window on both sides.
+  bool insetBothSides,
+  // The radius the sheet was given for its corners.
+  double? cornerRadius,
+});
+
+extension on _SheetPlace {
+  // Where the sheet stands clear of the window's edges, in the window, or
+  // null where it hangs from the bottom edge across the window.
+  Rect? get detached => switch (stance) {
+    FloatingSheetStance(:final frame) || FormSheetStance(:final frame) => frame,
+    EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
+  };
+
+  // The top corners' radius: the sheet's own, else UIKit's 38.
+  double get topRadius =>
+      cornerRadius ??
+      (detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
+}
+
+/// The place of [sheet] at [context]: with a detent other than the large one
+/// when [detented], over a keyboard [keyboard] tall, on a docked sheet when
+/// [overDocked].
+_SheetPlace _placeOf(
+  BuildContext context,
+  RawGlassSheet sheet, {
+  required bool detented,
+  required double keyboard,
+  required bool overDocked,
+}) {
+  final padding = MediaQuery.paddingOf(context);
+  final environment = GlassEnvironment.of(context);
+  final topOffset = SheetLayout.topOffsetFor(
+    phone: environment.formFactor == GlassFormFactor.phone,
+    homeIndicator: MediaQuery.viewPaddingOf(context).bottom > 0,
+    compactWidth: environment.horizontalSizeClass == GlassSizeClass.compact,
+    compactHeight: environment.verticalSizeClass == GlassSizeClass.compact,
+  );
+  // Over a docked sheet, a stacked one leaves a band of it showing above.
+  final band = overDocked ? topOffset : 0.0;
+  final stance = _stanceAt(
+    context,
+    sizing: sheet.sizing,
+    placement: sheet.placement,
+    detented: detented,
+    keyboard: keyboard,
+    formSize: sheet.formSize,
+  );
+  return (
+    stance: stance,
+    padding: switch (stance) {
+      FloatingSheetStance(:final frame) ||
+      FormSheetStance(:final frame) => EdgeInsets.only(
+        top: frame.top,
+        bottom: MediaQuery.sizeOf(context).height - frame.bottom,
+      ),
+      FullScreenSheetStance() => EdgeInsets.only(bottom: padding.bottom),
+      EdgeAttachedSheetStance() => EdgeInsets.only(
+        top: padding.top + band,
+        bottom: padding.bottom,
+      ),
+    },
+    keyboard: keyboard,
+    topOffset: topOffset,
+    horizontalSizeClass: environment.horizontalSizeClass,
+    verticalSizeClass: environment.verticalSizeClass,
+    banded: band > 0,
+    insetBothSides: padding.left > 0 && padding.right > 0,
+    cornerRadius: sheet.cornerRadius,
+  );
+}
+
 /// Where a sheet shown at [context] stands, asking for [sizing], over a
 /// keyboard [keyboard] tall; a sheet [detented] below the large detent
 /// asking for the form sizing stands at [placement] in a tablet's regular
@@ -68,11 +154,14 @@ SheetStance _stanceAt(
       environment.formFactor != GlassFormFactor.phone &&
       environment.isRegularWidth &&
       environment.isRegularHeight) {
+    final room = window.width - padding.horizontal;
     final width = math.min(
       (formSize ?? SheetStance.formSize(_screenOf(context))).width,
-      window.width - padding.horizontal,
+      room,
     );
-    const margin = SheetLayout.detachedWindowMargin;
+    // A card that fills its room, as on one half of a foldable, has less to
+    // stand off the side.
+    final margin = math.min(SheetLayout.detachedWindowMargin, room - width);
     final leading = padding.left + margin;
     final trailing = window.width - padding.right - margin - width;
     final rtl = Directionality.of(context) == TextDirection.rtl;

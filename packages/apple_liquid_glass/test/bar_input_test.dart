@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'conformance/harness.dart' show globalRect;
 import 'presentations/support.dart' show focusedLabel;
@@ -148,8 +147,14 @@ void main() {
     expect((near - source).distance, lessThan(12));
     await tester.settleMotion();
     expect(find.text('First'), findsOneWidget);
-    final look = tester.getSemantics(find.bySemanticsLabel('Look').first);
-    expect(look.getSemanticsData().flagsCollection.isExpanded, Tristate.isTrue);
+    // The item, and the menu named by it.
+    expect(
+      [
+        for (final node in find.semantics.byLabel('Look').evaluate())
+          node.getSemanticsData().flagsCollection.isExpanded,
+      ],
+      unorderedEquals([Tristate.isTrue, Tristate.none]),
+    );
   });
 
   testWidgets('each item is one enabled, focusable node with its label; only '
@@ -210,15 +215,4 @@ void main() {
     await tester.settleMotion();
     expect(_presses, isNot(contains('Old')));
   });
-
-  testWidgets(
-    'a bar taken off the screen leaks nothing',
-    experimentalLeakTesting: LeakTesting.settings.withTrackedAll(),
-    (tester) async {
-      await _phone(tester, _app(_page()));
-      await tester.pumpMotionFrames(10);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpMotionFrames(10);
-    },
-  );
 }

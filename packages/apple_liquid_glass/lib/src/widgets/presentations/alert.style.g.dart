@@ -2,7 +2,7 @@
 
 part of 'alert.dart';
 
-mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
+base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   GlassAlertStyle get _self => this as GlassAlertStyle;
 
   @override
@@ -10,6 +10,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassAlertStyle(
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
       titleTextStyle:
           other.titleTextStyle?.merge(self.titleTextStyle) ??
           self.titleTextStyle,
@@ -33,6 +36,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassAlertStyle copyWith({
+    Color? backgroundColor,
+    Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -46,6 +52,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   }) {
     final self = _self;
     return GlassAlertStyle(
+      backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
+      motion: motion ?? self.motion,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       messageTextStyle: messageTextStyle ?? self.messageTextStyle,
       actionTextStyle: actionTextStyle ?? self.actionTextStyle,
@@ -66,17 +75,28 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassAlertStyle(
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
+        t,
+      ),
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
+        t,
+      ),
+      motion: GlassPresentationMotionStyle.lerp(self.motion, other.motion, t),
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      messageTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      messageTextStyle: GlassStyle.lerpTextStyle(
         self.messageTextStyle,
         other.messageTextStyle,
         t,
       ),
-      actionTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      actionTextStyle: GlassStyle.lerpTextStyle(
         self.actionTextStyle,
         other.actionTextStyle,
         t,
@@ -120,6 +140,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassAlertStyle &&
+        other.backgroundColor == self.backgroundColor &&
+        other.dimmingColor == self.dimmingColor &&
+        other.motion == self.motion &&
         other.titleTextStyle == self.titleTextStyle &&
         other.messageTextStyle == self.messageTextStyle &&
         other.actionTextStyle == self.actionTextStyle &&
@@ -136,6 +159,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
+      self.backgroundColor,
+      self.dimmingColor,
+      self.motion,
       self.titleTextStyle,
       self.messageTextStyle,
       self.actionTextStyle,
@@ -153,6 +179,27 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassPresentationMotionStyle>(
+        'motion',
+        self.motion,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<TextStyle>(
         'titleTextStyle',

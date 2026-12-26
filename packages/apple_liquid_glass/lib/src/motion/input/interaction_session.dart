@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -20,6 +23,11 @@ final class const SessionOutput({
   /// [GestureDisposition.accepted] holds it against other gestures,
   /// [GestureDisposition.rejected] gives it up, null leaves it be.
   final GestureDisposition? disposition,
+
+  /// What the region does with the touches beside the input's own, by their
+  /// pointers: a pinch that starts as one finger moves takes the other
+  /// fingers too.
+  final Map<int, GestureDisposition> others = const {},
 
   /// What the interactions did, for haptics.
   final List<InteractionEvent> events = const [],
@@ -46,19 +54,31 @@ final class const SessionOutput({
 /// that a scroll takes while held back never reaches content; one already
 /// delivered is cancelled. When an interaction recognizes its gesture, the
 /// others are cancelled for the rest of the touch. Claims of content are
-/// ignored. A second pointer during a touch is rejected. Timed deliveries
+/// ignored. A second pointer during a touch is rejected, unless an
+/// interaction takes several ([InputKind.pinch]), which alone hears it.
+/// Timed deliveries
 /// come due at [nextDue] and run in [advance], so scroll timing replays from
 /// recorded input.
 /// Observers ([InteractionRole.observer]) hear every pointer they accept
 /// at once, beside all of this, and are not cancelled when another gesture
 /// takes the touch.
 ///
+/// A trackpad's pan ([PointerDownInput.isTrackpadPan]) is a touch for the
+/// interactions that take it ([InputKind.trackpadPan]), less what scrolls
+/// under the pointer ([PointerDownInput.innerScrollAxes]). It keeps to the
+/// axis it begins along, decided in its first 4 points: those that
+/// do not follow that axis ([Interaction.dragAxes]) give it up there, so a
+/// list scrolls almost at once under a drag across it, as the trackpad, unlike
+/// a finger, has no tap to tell from a scroll. Until an interaction claims it,
+/// it gives way to a pointer that presses: fingers that rest on a trackpad to
+/// click it have begun a pan.
+///
 /// See also:
 ///
 ///  * [Interaction], what a session runs.
 ///  * [InteractionInput], what it takes.
 ///  * [SessionOutput], what it answers.
-class InteractionSession(List<Interaction> interactions) {
+final class InteractionSession(List<Interaction> interactions) {
   /// Creates a session over [interactions].
   this : interactions = List.unmodifiable(interactions) {
     _observers = [
@@ -92,16 +112,26 @@ class InteractionSession(List<Interaction> interactions) {
   final List<Interaction> _accepting = [];
   final Set<Interaction> _failed = {};
   final Set<Interaction> _cancelled = {};
+  // Those that have heard the end of [_down], while the others are told.
+  final Set<Interaction> _ended = {};
   double _time = 0;
   final Map<Interaction, double> _held = {};
   PointerDownInput? _down;
   PointerMoveInput? _latest;
   bool _claimed = false;
+  bool _panLocked = false;
+
+  // The fingers beside the touch of [_down], each with the interactions that
+  // hear it. While one is down no new touch begins: a finger joins them.
+  final Map<int, List<Interaction>> _others = {};
+  // The axes scroll views under a trackpad's pan take it along.
+  Set<Axis> _scrolledInside = const {};
 
   /// Whether nothing the interactions started is under way: no touch, no
   /// pointer an observer hears, and no held delivery or timed reaction due,
   /// a second tap's wait included.
-  bool get isIdle => _down == null && _observing.isEmpty && nextDue == null;
+  bool get isIdle =>
+      _down == null && _others.isEmpty && _observing.isEmpty && nextDue == null;
 
   /// The time the next held delivery or timed reaction comes due, a
   /// reaction to hover between touches included.
@@ -137,6 +167,7 @@ class InteractionSession(List<Interaction> interactions) {
     if (observed.events.isEmpty) return output;
     return SessionOutput(
       disposition: output.disposition,
+      others: output.others,
       events: [...observed.events, ...output.events],
     );
   }
@@ -158,10 +189,10 @@ class InteractionSession(List<Interaction> interactions) {
       }
       if (next == null || at == null || down == null) break;
       _held.remove(next);
-      output = _apply(output, next, next.handle(down.continued(time: at)));
+      output = _apply(output, next, _hear(next, down.continued(time: at)));
       final latest = _latest;
       if (latest != null) {
-        output = _apply(output, next, next.handle(latest.copyWith(time: at)));
+        output = _apply(output, next, _hear(next, latest.copyWith(time: at)));
       }
     }
     for (final interaction in interactions) {
@@ -170,7 +201,7 @@ class InteractionSession(List<Interaction> interactions) {
       }
       final due = interaction.nextDue;
       if (due != null && due <= time) {
-        output = _apply(output, interaction, interaction.advance(time));
+        output = _apply(output, interaction, _react(interaction, time));
       }
     }
     return output;
@@ -201,19 +232,90 @@ class InteractionSession(List<Interaction> interactions) {
       output = _apply(
         output,
         interaction,
-        interaction.handle(down.continued(time: move.time)),
+        _hear(interaction, down.continued(time: move.time)),
       );
     }
     return output;
   }
+
+  // Once a trackpad's pan has an axis, the interactions that do not follow
+  // it there give it up; once it pinches, all but those that take a pinch do.
+  SessionOutput _lockPan(SessionOutput before, PointerMoveInput move) {
+    final down = _down;
+    if (down == null || !down.isTrackpadPan || _claimed) return before;
+    if (move.pinches) return _givePanUp(before, move, (_) => true);
+    if (_panLocked) return before;
+    final travel = move.position - down.position;
+    final (dx, dy) = (travel.dx.abs(), travel.dy.abs());
+    if (math.max(dx, dy) < _trackpadPanLock) return before;
+    _panLocked = true;
+    final axis = dx > dy ? Axis.horizontal : Axis.vertical;
+    final scrolls = _scrolledInside.contains(axis);
+    return _givePanUp(
+      before,
+      move,
+      (interaction) => scrolls || !interaction.dragAxes.contains(axis),
+    );
+  }
+
+  SessionOutput _givePanUp(
+    SessionOutput before,
+    PointerMoveInput move,
+    bool Function(Interaction interaction) givesUp,
+  ) {
+    var output = before;
+    for (final interaction in _accepting) {
+      if (interaction.takesSeveral || !givesUp(interaction)) continue;
+      if (!_cancelled.add(interaction)) continue;
+      final heard = _held.remove(interaction) == null;
+      final update = heard
+          ? _hear(
+              interaction,
+              PointerCancelInput(
+                time: move.time,
+                pointer: move.pointer,
+                reason: PointerCancelReason.taken,
+              ),
+            )
+          : InteractionUpdate.none;
+      output = _apply(
+        output,
+        interaction,
+        update.then(const InteractionUpdate(fails: true)),
+      );
+    }
+    return output;
+  }
+
+  // One that throws leaves the input to the other interactions and to the
+  // session, which otherwise would follow a touch that has lifted and take no
+  // other.
+  InteractionUpdate _hear(Interaction by, InteractionInput input) =>
+      askApp(() => by.handle(input), otherwise: InteractionUpdate.none);
+
+  InteractionUpdate _react(Interaction by, double time) =>
+      askApp(() => by.advance(time), otherwise: InteractionUpdate.none);
 
   SessionOutput _deliver(SessionOutput before, InteractionInput input) {
     var output = before;
     for (final interaction in _accepting) {
       if (!_held.containsKey(interaction) &&
           !_cancelled.contains(interaction)) {
-        output = _apply(output, interaction, interaction.handle(input));
+        output = _apply(output, interaction, _hear(interaction, input));
       }
+    }
+    return output;
+  }
+
+  // One that recognizes at the end takes nothing from those that heard it.
+  SessionOutput _tellEnd(SessionOutput before, TouchInput input) {
+    var output = before;
+    for (final interaction in _accepting) {
+      if (_held.containsKey(interaction) || _cancelled.contains(interaction)) {
+        continue;
+      }
+      _ended.add(interaction);
+      output = _apply(output, interaction, _hear(interaction, input));
     }
     return output;
   }
@@ -227,6 +329,7 @@ class InteractionSession(List<Interaction> interactions) {
       if (update.events.isEmpty) return output;
       return SessionOutput(
         disposition: output.disposition,
+        others: output.others,
         events: [...output.events, ...update.events],
       );
     }
@@ -236,9 +339,20 @@ class InteractionSession(List<Interaction> interactions) {
         !(_down?.contested ?? false) || update.recognizes,
       InteractionRole.content || InteractionRole.observer => false,
     };
-    final claim = holds && update.claims && !_claimed;
+    // One that takes several fingers takes each of them, whatever claimed the
+    // first.
+    final several = update.recognizes && interaction.takesSeveral;
+    final claim = holds && update.claims && (!_claimed || several);
     if (claim) _claimed = true;
-    if (update.recognizes) _recognized(interaction);
+    final others = {
+      ...output.others,
+      if (update.recognizes) ..._recognized(interaction),
+      if (claim && several) ...{
+        ?_down?.pointer: GestureDisposition.accepted,
+        for (final MapEntry(:key, :value) in _others.entries)
+          if (value.contains(interaction)) key: GestureDisposition.accepted,
+      },
+    };
     final reject =
         update.fails &&
         _failed.add(interaction) &&
@@ -249,34 +363,110 @@ class InteractionSession(List<Interaction> interactions) {
       (_, true) => GestureDisposition.rejected,
       _ => null,
     };
-    if (disposition == null && update.events.isEmpty) return output;
+    if (disposition == null && others.isEmpty && update.events.isEmpty) {
+      return output;
+    }
     return SessionOutput(
       disposition: output.disposition ?? disposition,
+      others: others,
       events: [...output.events, ...update.events],
     );
   }
 
-  void _recognized(Interaction winner) {
+  // Cancels the interactions beside [winner], and gives up the fingers that
+  // nothing hears any more.
+  Map<int, GestureDisposition> _recognized(Interaction winner) {
+    void take(Interaction from, int pointer) => _hear(
+      from,
+      PointerCancelInput(
+        time: _time,
+        pointer: pointer,
+        reason: PointerCancelReason.taken,
+      ),
+    );
     final pointer = _down?.pointer;
     for (final other in _accepting) {
-      if (identical(other, winner) || !_cancelled.add(other)) continue;
+      if (identical(other, winner) ||
+          _ended.contains(other) ||
+          !_cancelled.add(other)) {
+        continue;
+      }
       if (_held.remove(other) != null || pointer == null) continue;
-      other.handle(
-        PointerCancelInput(
-          time: _time,
-          pointer: pointer,
-          reason: PointerCancelReason.taken,
-        ),
-      );
+      take(other, pointer);
     }
+    final left = <int, GestureDisposition>{};
+    for (final MapEntry(key: pointer, value: hearing)
+        in _others.entries.toList()) {
+      for (final other in hearing.toList()) {
+        if (identical(other, winner)) continue;
+        hearing.remove(other);
+        take(other, pointer);
+      }
+      if (hearing.isNotEmpty) continue;
+      _others.remove(pointer);
+      left[pointer] = GestureDisposition.rejected;
+    }
+    return left;
   }
 
+  // A finger that lands beside others, for the interactions that take several.
+  SessionOutput _join(PointerDownInput down) {
+    const rejected = SessionOutput(disposition: GestureDisposition.rejected);
+    if (down.isTrackpadPan) return rejected;
+    final hearing = _others[down.pointer] = <Interaction>[];
+    var output = SessionOutput.none;
+    for (final interaction in interactions) {
+      if (interaction.role == InteractionRole.observer ||
+          !interaction.takesSeveral ||
+          _cancelled.contains(interaction) ||
+          !interaction.hears(down)) {
+        continue;
+      }
+      hearing.add(interaction);
+      final update = _hear(interaction, down);
+      output = _apply(output, interaction, update);
+      // It takes the finger: the rest never hear of it.
+      if (update.recognizes) break;
+    }
+    if (hearing.isNotEmpty) return output;
+    _others.remove(down.pointer);
+    return rejected;
+  }
+
+  SessionOutput _tellOthers(List<Interaction> hearing, TouchInput input) {
+    var output = SessionOutput.none;
+    for (final interaction in hearing.toList()) {
+      // One hears a single end of the finger.
+      if (input is PointerMoveInput
+          ? !hearing.contains(interaction)
+          : !hearing.remove(interaction)) {
+        continue;
+      }
+      output = _apply(output, interaction, _hear(interaction, input));
+    }
+    return output;
+  }
+
+  // An interaction that lost this touch is free again: what it waits for
+  // between touches, such as a resting mouse, still comes due.
   void _end() {
     _down = null;
     _latest = null;
     _held.clear();
+    _ended.clear();
+    if (_others.isEmpty) _cancelled.clear();
   }
 }
+
+/// How far a trackpad's pan travels before it keeps to its axis, in points.
+///
+/// NEAR, ours: not measured. Fingers that come down on a trackpad shake by a
+/// point or two.
+const double _trackpadPanLock = 4;
+
+/// The pointer of a gesture the wheel makes, which no touch has.
+@internal
+const int wheelPointer = -1;
 
 /// How an input host hands a session its touches, in two halves.
 ///
@@ -307,7 +497,7 @@ extension InteractionSessionInternal on InteractionSession {
       case PointerDownInput(:final pointer):
         observers = [
           for (final observer in _observers)
-            if (observer.accepts(input)) observer,
+            if (observer.hears(input)) observer,
         ];
         if (observers.isEmpty) return SessionOutput.none;
         _observing[pointer] = observers;
@@ -319,8 +509,11 @@ extension InteractionSessionInternal on InteractionSession {
         return SessionOutput.none;
     }
     if (observers == null) return SessionOutput.none;
+    // A trackpad's pinch is no pan, unless something already drags with it.
+    final pinches = input is PointerMoveInput && input.pinches && !_claimed;
     final events = <InteractionEvent>[
-      for (final observer in observers) ...observer.handle(input).events,
+      for (final observer in observers)
+        if (!pinches || observer.takesSeveral) ..._hear(observer, input).events,
     ];
     return events.isEmpty ? SessionOutput.none : SessionOutput(events: events);
   }
@@ -332,17 +525,39 @@ extension InteractionSessionInternal on InteractionSession {
     _time = input.time;
     switch (input) {
       case PointerDownInput():
-        if (_down != null) {
-          return const SessionOutput(disposition: GestureDisposition.rejected);
+        var output = SessionOutput.none;
+        if (_others.isNotEmpty) return _join(input);
+        if (_down case final followed?) {
+          if (!followed.isTrackpadPan ||
+              input.isTrackpadPan ||
+              _claimed ||
+              !interactions.any(
+                (i) => i.role != InteractionRole.observer && i.hears(input),
+              )) {
+            return _join(input);
+          }
+          // What gives the pan up says nothing about this touch.
+          output = SessionOutput(
+            events: lost(input.time, followed.pointer).events,
+          );
         }
         _accepting.clear();
         _failed.clear();
         _cancelled.clear();
         _held.clear();
         _claimed = false;
+        _panLocked = false;
+        _scrolledInside = input.isTrackpadPan
+            ? input.innerScrollAxes
+            : const {};
         for (final interaction in interactions) {
           if (interaction.role != InteractionRole.observer &&
-              interaction.accepts(input)) {
+              interaction.hears(input) &&
+              (!input.isTrackpadPan ||
+                  interaction.takesSeveral ||
+                  interaction.dragAxes.any(
+                    (axis) => !_scrolledInside.contains(axis),
+                  ))) {
             _accepting.add(interaction);
           }
         }
@@ -351,20 +566,34 @@ extension InteractionSessionInternal on InteractionSession {
         }
         _down = input;
         _latest = null;
-        var output = SessionOutput.none;
+        // Held until its turn: one before it that recognizes takes the touch,
+        // and the rest never hear of it.
         for (final interaction in _accepting) {
-          final at = _deliveryTime(interaction, input);
-          if (at > input.time) {
-            _held[interaction] = at;
-          } else {
-            output = _apply(output, interaction, interaction.handle(input));
-          }
+          _held[interaction] = _deliveryTime(interaction, input);
+        }
+        for (final interaction in _accepting) {
+          final at = _held[interaction];
+          if (at == null || at > input.time) continue;
+          _held.remove(interaction);
+          output = _apply(output, interaction, _hear(interaction, input));
         }
         return output;
       case PointerMoveInput():
+        if (_others[input.pointer] case final hearing?) {
+          return _tellOthers(hearing, input);
+        }
         if (_down?.pointer != input.pointer) return SessionOutput.none;
         _latest = input;
-        return _deliver(_dragging(advance(input.time), input), input);
+        return _deliver(
+          _dragging(_lockPan(advance(input.time), input), input),
+          input,
+        );
+      case PointerUpInput() || PointerCancelInput()
+          when _others.containsKey((input as TouchInput).pointer):
+        final output = _tellOthers(_others[input.pointer]!, input);
+        _others.remove(input.pointer);
+        if (_down == null) _end();
+        return output;
       case PointerUpInput():
         final down = _down;
         if (down == null || down.pointer != input.pointer) {
@@ -372,17 +601,14 @@ extension InteractionSessionInternal on InteractionSession {
         }
         var output = advance(input.time);
         for (final interaction in _held.keys.toList()) {
-          _held.remove(interaction);
+          if (_held.remove(interaction) == null) continue;
           output = _apply(
             output,
             interaction,
-            interaction.handle(down.continued(time: input.time)),
+            _hear(interaction, down.continued(time: input.time)),
           );
         }
-        for (final interaction in _accepting) {
-          if (_cancelled.contains(interaction)) continue;
-          output = _apply(output, interaction, interaction.handle(input));
-        }
+        output = _tellEnd(output, input);
         _end();
         return output;
       case PointerAcceptedInput():
@@ -393,13 +619,13 @@ extension InteractionSessionInternal on InteractionSession {
         if (down == null || down.pointer != input.pointer) {
           return SessionOutput.none;
         }
-        final output = _deliver(SessionOutput.none, input);
+        final output = _tellEnd(SessionOutput.none, input);
         _end();
         return output;
       default:
         var output = SessionOutput.none;
         for (final interaction in interactions) {
-          output = _apply(output, interaction, interaction.handle(input));
+          output = _apply(output, interaction, _hear(interaction, input));
         }
         return output;
     }
@@ -417,4 +643,17 @@ extension InteractionSessionInternal on InteractionSession {
       reason: PointerCancelReason.taken,
     ),
   );
+
+  /// Ends at [time], for [reason], the gestures the wheel made
+  /// ([PointerScaleInput]), which no touch ends: they hear a cancel of
+  /// [wheelPointer].
+  void endWheel(double time, PointerCancelReason reason) {
+    for (final interaction in interactions) {
+      if (!interaction.takesSeveral) continue;
+      _hear(
+        interaction,
+        PointerCancelInput(time: time, pointer: wheelPointer, reason: reason),
+      );
+    }
+  }
 }

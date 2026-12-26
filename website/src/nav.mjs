@@ -5,9 +5,11 @@
  * names a page explains. The coverage check fails when a source file with
  * public names belongs to no page.
  *
+ * `names` takes single names a page explains from the page that has their file.
+ *
  * `foot` says that what a page is about stands at the foot of its demo's phone.
  *
- * @typedef {{ slug: string, title: string, api?: string[], foot?: boolean }} NavPage
+ * @typedef {{ slug: string, title: string, api?: string[], names?: string[], foot?: boolean }} NavPage
  * @typedef {{ title: string, pages: NavPage[] }} NavGroup
  * @typedef {{ id: string, title: string, href: string, groups: NavGroup[] }} NavTopic
  * @type {NavTopic[]}
@@ -26,14 +28,17 @@ export const topics = [
           { slug: 'guide/first-app', title: 'Your first app' },
           { slug: 'guide/platforms', title: 'Platforms' },
           { slug: 'guide/existing-app', title: 'In an app you already have' },
+          { slug: 'guide/router', title: 'With a router' },
+          { slug: 'guide/from-material', title: 'Coming from Material' },
           { slug: 'guide/from-cupertino', title: 'Coming from Cupertino' },
+          { slug: 'guide/hot-reload', title: 'Working with hot reload' },
           { slug: 'guide/agents', title: 'Working with AI agents' },
         ],
       },
       {
         title: 'Foundations',
         pages: [
-          { slug: 'guide/scope', title: 'GlassScope', api: ['apple:liquid/scope.dart', 'apple:foundation/platform.dart'] },
+          { slug: 'guide/scope', title: 'GlassApp and GlassScope', api: ['apple:app/app.dart', 'apple:liquid/scope.dart', 'apple:foundation/platform.dart'] },
           { slug: 'guide/renderers', title: 'Renderers', api: ['apple:liquid/adaptive.dart', 'apple:liquid/liquid.dart', 'apple:surfaces/flat.dart', 'apple:surfaces/renderer_scope.dart'] },
           { slug: 'guide/theme', title: 'Theme', api: ['apple:foundation/theme.dart'] },
           { slug: 'guide/customization', title: 'Four levels of customization' },
@@ -54,7 +59,7 @@ export const topics = [
           { slug: 'glass/outlines', title: 'Outlines', api: ['apple:foundation/outline.dart'] },
           { slug: 'glass/touch', title: 'Touch: glow and highlight', api: ['apple:surfaces/highlight.dart', 'apple:foundation/touch_glow.dart', 'apple:foundation/target.dart'] },
           { slug: 'glass/content', title: 'Content on glass', api: ['apple:surfaces/material_context.dart', 'apple:surfaces/backdrop_fill.dart', 'apple:surfaces/presentation_boundary.dart', 'apple:foundation/presentation_stack.dart'] },
-          { slug: 'glass/lenses', title: 'Lenses and magnifiers', api: ['apple:surfaces/magnifier.dart', 'apple:liquid/lens_content.dart', 'apple:liquid/lens_shadows.dart'] },
+          { slug: 'glass/lenses', title: 'Lenses and magnifiers', api: ['apple:surfaces/magnifier.dart', 'apple:widgets/controls/loupe.dart', 'apple:liquid/lens_content.dart', 'apple:liquid/lens_shadows.dart'] },
           { slug: 'glass/custom-renderer', title: 'A renderer of your own', api: ['apple:surfaces/renderer.dart'] },
         ],
       },
@@ -93,7 +98,7 @@ export const topics = [
         title: 'Text',
         pages: [
           { slug: 'widgets/text-field', title: 'Text field', api: ['apple:widgets/controls/text_field.dart', 'apple:raw/text_field.dart'] },
-          { slug: 'widgets/text-view', title: 'Text view', api: ['apple:widgets/controls/text_view.dart'] },
+          { slug: 'widgets/text-view', title: 'Text view', api: ['apple:widgets/controls/text_view.dart', 'apple:raw/text_place.dart'] },
           { slug: 'widgets/search-field', title: 'Search field', api: ['apple:widgets/controls/search_field.dart', 'apple:widgets/controls/search_glyphs.dart', 'apple:raw/search_field.dart', 'apple:raw/search_controller.dart'] },
           { slug: 'widgets/edit-menu', title: 'Edit menu and loupe', api: ['apple:widgets/presentations/edit_menu.dart', 'apple:widgets/controls/text_loupe.dart', 'apple:raw/text_loupe.dart'] },
         ],
@@ -121,7 +126,7 @@ export const topics = [
           { slug: 'widgets/floating-tab-bar', foot: true, title: 'Floating tab bar', api: ['apple:widgets/navigation/floating_tab_bar.dart'] },
           { slug: 'widgets/safe-area-bar', foot: true, title: 'Bars of your own', api: ['apple:widgets/navigation/chrome_safe_area_bar.dart', 'apple:widgets/navigation/chrome_keyboard_bar.dart'] },
           { slug: 'widgets/scroll-edge', title: 'Scroll edge effects', api: ['apple:widgets/navigation/chrome.dart', 'apple:surfaces/scroll_edge.dart'] },
-          { slug: 'widgets/page-route', title: 'Page transitions', api: ['apple:widgets/navigation/page_route.dart'] },
+          { slug: 'widgets/page-route', title: 'Page transitions', api: ['apple:widgets/navigation/page_route.dart', 'apple:widgets/navigation/page_style.dart', 'apple:widgets/presentations/motion_style.dart'] },
           { slug: 'widgets/page-view', title: 'Page view', api: ['apple:widgets/navigation/page_view.dart', 'apple:widgets/navigation/page_scroll_physics.dart'] },
           { slug: 'widgets/split-view', title: 'Split view', api: ['apple:widgets/navigation/split_view.dart', 'apple:widgets/navigation/column_divider.dart'] },
           { slug: 'widgets/arrangement', title: 'Arrangements and panes', api: ['apple:widgets/navigation/arrangement.dart', 'apple:widgets/navigation/pane.dart'] },
@@ -131,7 +136,7 @@ export const topics = [
         title: 'Presentations',
         pages: [
           { slug: 'widgets/menu', title: 'Menu', api: ['apple:widgets/presentations/menu_anchor.dart', 'apple:widgets/presentations/menu_anchor_widget.dart', 'apple:widgets/presentations/menu_entries.dart', 'apple:widgets/presentations/menu_parts.dart', 'apple:widgets/presentations/menu_style.dart', 'apple:foundation/menu_metrics.dart'] },
-          { slug: 'widgets/context-menu', title: 'Context menu' },
+          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuOrder'] },
           { slug: 'widgets/pop-up-button', title: 'Pop-up button', api: ['apple:widgets/presentations/pop_up_button.dart'] },
           { slug: 'widgets/alert', title: 'Alert and action sheet', api: ['apple:widgets/presentations/alert.dart', 'apple:foundation/alert_metrics.dart'] },
           { slug: 'widgets/sheet', foot: true, title: 'Sheet', api: ['apple:widgets/presentations/sheet.dart', 'apple:foundation/sheet_detent.dart', 'apple:raw/sheet.dart'] },
@@ -160,28 +165,29 @@ export const topics = [
         pages: [
           { slug: 'motion/overview', title: 'Overview' },
           { slug: 'motion/springs', title: 'Springs and curves', api: ['motion:animation/animation.dart', 'motion:animation/simulation.dart', 'motion:animation/spring.dart', 'motion:animation/timing.dart', 'motion:animation/keyframes.dart', 'motion:animation/loop.dart', 'motion:animation/ramp.dart'] },
-          { slug: 'motion/values', title: 'MotionValue', api: ['motion:animation/value.dart', 'motion:animation/value_animation.dart', 'motion:animation/converter.dart', 'motion:animation/transaction.dart', 'motion:animation/selection.dart', 'motion:animation/listen.dart', 'motion:widgets/controlled_value.dart', 'motion:widgets/driven.dart'] },
-          { slug: 'motion/clock', title: 'The clock', api: ['motion:animation/clock.dart', 'motion:widgets/scope.dart', 'motion:widgets/resolve.dart', 'motion:widgets/visible_ticker_mode.dart', 'motion:widgets/wasted_frames.dart', 'motion:widgets/frame_cadence_scope.dart', 'motion:animation/caret_blink.dart'] },
+          { slug: 'motion/values', title: 'MotionValue', api: ['motion:animation/value.dart', 'motion:animation/value_animation.dart', 'motion:animation/converter.dart', 'motion:animation/transaction.dart', 'motion:animation/selection.dart', 'motion:animation/listen.dart', 'motion:widgets/controlled_value.dart', 'motion:widgets/value_builder.dart', 'motion:widgets/driven.dart'] },
+          { slug: 'motion/clock', title: 'The clock', api: ['motion:animation/clock.dart', 'motion:widgets/scope.dart', 'motion:widgets/resolve.dart', 'motion:widgets/carrier.dart', 'motion:widgets/visible_ticker_mode.dart', 'motion:widgets/wasted_frames.dart', 'motion:widgets/frame_cadence_scope.dart', 'motion:animation/caret_blink.dart'] },
           { slug: 'motion/reduce-motion', title: 'Reduce Motion', api: ['motion:animation/traits.dart'] },
         ],
       },
       {
         title: 'Widgets that move',
         pages: [
-          { slug: 'motion/transitions', title: 'Transitions', api: ['motion:widgets/transition.dart', 'motion:widgets/visibility.dart', 'motion:animation/pose.dart', 'motion:widgets/drawn.dart', 'motion:widgets/transformed.dart', 'motion:animation/presence.dart'] },
-          { slug: 'motion/layout', title: 'Layouts that animate', api: ['motion:widgets/layout.dart', 'motion:animation/layout.dart', 'motion:widgets/sliver_layout.dart', 'motion:widgets/measure.dart'] },
-          { slug: 'motion/matched', title: 'Matched geometry', api: ['motion:widgets/matched.dart', 'motion:widgets/matched_identity.dart', 'motion:animation/match.dart', 'motion:animation/rect.dart', 'motion:widgets/source.dart', 'motion:animation/source_geometry.dart'] },
-          { slug: 'motion/text-and-symbols', title: 'Text, numbers and symbols', api: ['motion:widgets/content_transition.dart', 'motion:widgets/motion_text.dart', 'motion:widgets/motion_numeric_text.dart', 'motion:animation/numeric_text.dart', 'motion:widgets/motion_symbol.dart', 'motion:animation/symbol_effect.dart'] },
-          { slug: 'motion/scroll', title: 'Moving with a scroll', api: ['motion:widgets/scroll.dart', 'motion:widgets/whole_pixel_scroll_physics.dart', 'motion:widgets/follow.dart', 'motion:animation/scroll_physics.dart'] },
+          { slug: 'motion/transitions', title: 'Transitions', api: ['motion:widgets/transition.dart', 'motion:widgets/posed.dart', 'motion:widgets/reaction.dart', 'motion:widgets/idle.dart', 'motion:widgets/visibility.dart', 'motion:animation/pose.dart', 'motion:widgets/drawn.dart', 'motion:widgets/transformed.dart', 'motion:animation/presence.dart'] },
+          { slug: 'motion/layout', title: 'Layouts that animate', api: ['motion:widgets/layout.dart', 'motion:animation/layout.dart', 'motion:widgets/sliver_layout.dart', 'motion:widgets/size.dart', 'motion:widgets/item_size.dart', 'motion:widgets/measure.dart'] },
+          { slug: 'motion/matched', title: 'Matched geometry', api: ['motion:widgets/matched.dart', 'motion:widgets/matched_identity.dart', 'motion:widgets/matched_zoom.dart', 'motion:widgets/flight.dart', 'motion:animation/match.dart', 'motion:animation/rect.dart', 'motion:widgets/source.dart', 'motion:animation/source_geometry.dart'] },
+          { slug: 'motion/text-and-symbols', title: 'Text, numbers and symbols', api: ['motion:widgets/content_transition.dart', 'motion:widgets/motion_text.dart', 'motion:widgets/motion_numeric_text.dart', 'motion:widgets/reader_text_style.dart', 'motion:animation/numeric_text.dart', 'motion:widgets/motion_symbol.dart', 'motion:animation/symbol_effect.dart'] },
+          { slug: 'motion/scroll', title: 'Moving with a scroll', api: ['motion:widgets/sliver_jump_list.dart', 'motion:widgets/scroll.dart', 'motion:widgets/scroll_posed.dart', 'motion:widgets/scroll_handoff.dart', 'motion:widgets/whole_pixel_scroll_physics.dart', 'motion:widgets/snap_scroll_physics.dart', 'motion:widgets/wheel_scroll_physics.dart', 'motion:widgets/follow.dart', 'motion:animation/scroll_physics.dart'] },
         ],
       },
       {
         title: 'Fingers',
         pages: [
           { slug: 'motion/input', title: 'Input regions', api: ['motion:widgets/input_region.dart', 'motion:widgets/input_capture.dart', 'motion:input/port.dart', 'motion:input/interaction.dart', 'motion:input/interaction_event.dart', 'motion:input/interaction_input.dart', 'motion:input/interaction_session.dart', 'motion:input/interaction_values.dart', 'motion:input/press_reach.dart'] },
-          { slug: 'motion/gestures', title: 'Presses, drags and holds', api: ['motion:input/press_interaction.dart', 'motion:input/tap_interaction.dart', 'motion:input/drag_interaction.dart', 'motion:input/long_press_interaction.dart', 'motion:input/dwell_interaction.dart', 'motion:input/secondary_click_interaction.dart', 'motion:input/command_interaction.dart', 'motion:input/travel_limit.dart'] },
+          { slug: 'motion/gestures', title: 'Presses, drags and holds', api: ['motion:input/press_interaction.dart', 'motion:input/tap_interaction.dart', 'motion:input/drag_interaction.dart', 'motion:input/turn_interaction.dart', 'motion:input/pinch_interaction.dart', 'motion:input/point_interaction.dart', 'motion:input/long_press_interaction.dart', 'motion:input/dwell_interaction.dart', 'motion:input/secondary_click_interaction.dart', 'motion:input/command_interaction.dart', 'motion:input/travel_limit.dart'] },
+          { slug: 'motion/drag-and-drop', title: 'Drag and drop', api: ['motion:widgets/drag.dart', 'motion:widgets/drag_list.dart', 'motion:widgets/drag_target.dart', 'motion:widgets/edge_scroll.dart', 'apple:surfaces/drag_look.dart'] },
           { slug: 'motion/follow', title: 'Velocity, projection and follow', api: ['motion:input/follow.dart', 'motion:input/pan_velocity.dart', 'motion:animation/projection.dart', 'motion:animation/rubber_band.dart'] },
-          { slug: 'motion/keyboard', title: 'Keys, commands and zones', api: ['motion:widgets/input_commands.dart', 'motion:widgets/input_intents.dart', 'motion:widgets/input_zone.dart', 'motion:widgets/input_zones.dart', 'motion:widgets/keyboard_use.dart', 'motion:widgets/control_states.dart'] },
+          { slug: 'motion/keyboard', title: 'Keys, commands and zones', api: ['motion:widgets/input_commands.dart', 'motion:widgets/input_intents.dart', 'motion:widgets/input_zone.dart', 'motion:widgets/input_zones.dart', 'motion:widgets/key_shortcut.dart', 'motion:widgets/keyboard_use.dart', 'motion:widgets/type_select_focus.dart', 'motion:widgets/control_states.dart'] },
           { slug: 'motion/haptics', title: 'Haptics', api: ['motion:widgets/haptics.dart'] },
           { slug: 'motion/own-control', title: 'Build a control' },
         ],
@@ -189,7 +195,7 @@ export const topics = [
       {
         title: 'Presentations',
         pages: [
-          { slug: 'motion/presentations', title: 'Presentations of your own', api: ['motion:presentation/presentation.dart', 'motion:presentation/route.dart', 'motion:presentation/portal.dart', 'motion:presentation/level.dart', 'motion:presentation/dismiss.dart', 'motion:animation/presented.dart', 'motion:widgets/last_presented.dart', 'motion:widgets/inherited_theme_chain.dart'] },
+          { slug: 'motion/presentations', title: 'Presentations of your own', api: ['motion:presentation/presentation.dart', 'motion:presentation/route.dart', 'motion:presentation/portal.dart', 'motion:presentation/level.dart', 'motion:presentation/dismiss.dart', 'motion:animation/presented.dart', 'motion:widgets/keep_touch.dart', 'motion:widgets/last_presented.dart', 'motion:widgets/inherited_theme_chain.dart'] },
           { slug: 'motion/motions', title: 'Motions of many parts', api: ['motion:animation/motion.dart', 'motion:animation/part.dart', 'motion:animation/animator.dart', 'motion:animation/rest.dart', 'motion:animation/signal.dart'] },
         ],
       },
@@ -199,7 +205,7 @@ export const topics = [
           { slug: 'motion/laws', title: 'The laws of iOS motion' },
           { slug: 'motion/laws-controls', title: 'Controls and lenses', api: ['laws:activity_motion.dart', 'laws:date_picker_motion.dart', 'laws:flex_interaction.dart', 'laws:glass_press_motion.dart', 'laws:hold_repeat.dart', 'laws:lens_motion.dart', 'laws:lens_values.dart', 'laws:list_highlight.dart', 'laws:list_reorder.dart', 'laws:list_row_animation.dart', 'laws:page_control_motion.dart', 'laws:picker_cylinder.dart', 'laws:progress_motion.dart', 'laws:refresh_motion.dart', 'laws:scroll_indicator_motion.dart', 'laws:segment_highlight_motion.dart', 'laws:selector_motion.dart', 'laws:slider_motion.dart', 'laws:small_lens_motion.dart', 'laws:swipe_actions_motion.dart', 'laws:switch_motion.dart', 'laws:text_loupe_motion.dart', 'laws:touch_glow.dart'] },
           { slug: 'motion/laws-bars', title: 'Bars, islands and pages', api: ['laws:arrangement_layout.dart', 'laws:bar_frames.dart', 'laws:bar_layout.dart', 'laws:column_fold.dart', 'laws:island_motion.dart', 'laws:large_title_snap.dart', 'laws:navigation_motion.dart', 'laws:part_presence.dart', 'laws:search_motion.dart', 'laws:search_tab_motion.dart', 'laws:split_view_motion.dart', 'laws:stacked_search_motion.dart', 'laws:tab_bar_hiding_motion.dart', 'laws:tab_bar_layout.dart', 'laws:tab_circle_motion.dart', 'laws:tab_minimize.dart', 'laws:tab_sidebar_motion.dart', 'laws:zoom_frame.dart', 'laws:zoom_page_motion.dart'] },
-          { slug: 'motion/laws-presentations', title: 'Menus, sheets and alerts', api: ['laws:alert_motion.dart', 'laws:full_screen_motion.dart', 'laws:menu_context_hold.dart', 'laws:menu_event.dart', 'laws:menu_layout.dart', 'laws:menu_motion.dart', 'laws:menu_placed.dart', 'laws:menu_specs.dart', 'laws:menu_values.dart', 'laws:popover_motion.dart', 'laws:popover_shape.dart', 'laws:sheet_event.dart', 'laws:sheet_layout.dart', 'laws:sheet_motion.dart', 'laws:toast_motion.dart'] },
+          { slug: 'motion/laws-presentations', title: 'Menus, sheets and alerts', api: ['laws:alert_motion.dart', 'laws:full_screen_motion.dart', 'laws:menu_context_hold.dart', 'laws:menu_event.dart', 'laws:menu_layout.dart', 'laws:menu_motion.dart', 'laws:menu_placed.dart', 'laws:menu_specs.dart', 'laws:menu_values.dart', 'laws:popover_motion.dart', 'laws:popover_shape.dart', 'laws:sheet_event.dart', 'laws:sheet_layout.dart', 'laws:sheet_motion.dart', 'laws:sheet_zoom.dart', 'laws:toast_motion.dart'] },
         ],
       },
     ],
@@ -217,6 +223,7 @@ export const topics = [
           { slug: 'renderer/layers', title: 'Layers and shapes of glass', api: ['renderer:widgets/liquid_glass.dart', 'renderer:widgets/liquid_glass_layer.dart', 'renderer:widgets/liquid_glass_place.dart', 'renderer:painting/liquid_shape.dart'] },
           { slug: 'renderer/settings', title: 'Kinds of glass', api: ['renderer:painting/liquid_glass_settings.dart'] },
           { slug: 'renderer/blending', title: 'Blending', api: ['renderer:widgets/liquid_glass_blend_group.dart'] },
+          { slug: 'renderer/path-shapes', title: 'A shape from a path', api: ['renderer:painting/liquid_path_shape.dart'] },
           { slug: 'renderer/outlines', title: 'Outlines of any form', api: ['renderer:painting/liquid_glass_field.dart', 'renderer:painting/liquid_glass_body.dart'] },
         ],
       },
@@ -224,7 +231,7 @@ export const topics = [
         title: 'What glass looks like',
         pages: [
           { slug: 'renderer/color', title: 'Tint and color', api: ['renderer:painting/liquid_glass_color_model.dart'] },
-          { slug: 'renderer/refraction', title: 'Refraction and lenses', api: ['renderer:painting/liquid_glass_lens.dart', 'renderer:painting/liquid_glass_content_bend.dart', 'renderer:rendering/bent_content.dart', 'renderer:widgets/liquid_glass_lens_of.dart'] },
+          { slug: 'renderer/refraction', title: 'Refraction and lenses', api: ['renderer:painting/liquid_glass_lens.dart', 'renderer:painting/liquid_glass_content_bend.dart', 'renderer:painting/liquid_glass_outline_rings.dart', 'renderer:rendering/bent_content.dart', 'renderer:widgets/liquid_glass_lens_of.dart'] },
           { slug: 'renderer/light', title: 'Glow and shadow', api: ['renderer:painting/liquid_glass_glow.dart', 'renderer:painting/liquid_glass_shadow.dart'] },
           { slug: 'renderer/theme', title: 'Following the system', api: ['renderer:widgets/liquid_glass_theme.dart', 'renderer:painting/liquid_glass_theme_data.dart'] },
           { slug: 'renderer/fake-glass', title: 'Fake glass' },
@@ -236,7 +243,7 @@ export const topics = [
         title: 'What glass costs',
         pages: [
           { slug: 'renderer/composer', title: 'The composer', api: ['renderer:composer/composer_install.dart', 'renderer:composer/glass_composer.dart', 'renderer:composer/liquid_glass_underlay.dart', 'renderer:composer/backdrop_warning.dart', 'renderer:painting/liquid_glass_backdrop.dart'] },
-          { slug: 'renderer/frame-report', title: 'Frame reports', api: ['renderer:composer/frame_report.dart', 'renderer:composer/liquid_glass_report_overlay.dart', 'renderer:painting/liquid_glass_backdrop_cause.dart', 'renderer:painting/liquid_glass_pass_work.dart'] },
+          { slug: 'renderer/frame-report', title: 'Frame reports', api: ['renderer:composer/frame_report.dart', 'renderer:composer/liquid_glass_report_overlay.dart', 'renderer:painting/liquid_glass_backdrop_cause.dart', 'renderer:painting/liquid_glass_pass_work.dart', 'renderer:rendering/glass_frames.dart'] },
           { slug: 'renderer/performance', title: 'Performance', api: ['renderer:rendering/ground_layer.dart', 'renderer:rendering/debug.dart'] },
           { slug: 'renderer/upgrading', title: 'Upgrading' },
         ],
@@ -281,6 +288,7 @@ export const topics = [
         pages: [
           { slug: 'gallery/now-playing', title: 'Now playing' },
           { slug: 'gallery/map-sheet', title: 'Map and places' },
+          { slug: 'gallery/map-pins', title: 'Pins on a map' },
           { slug: 'gallery/camera', title: 'Camera' },
           { slug: 'gallery/chat', title: 'Chat' },
           { slug: 'gallery/photo-editor', title: 'Photo editor' },
@@ -289,6 +297,31 @@ export const topics = [
           { slug: 'gallery/reader', title: 'Reader' },
           { slug: 'gallery/trips', title: 'Trips on an iPad' },
           { slug: 'gallery/greenhouse', title: 'Greenhouse' },
+        ],
+      },
+      {
+        title: 'Blocks to copy',
+        pages: [
+          { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
+          { slug: 'gallery/filter-chips', title: 'Filter chips' },
+          { slug: 'gallery/price-range', title: 'Price range' },
+          { slug: 'gallery/shelf', title: 'Shelf' },
+          { slug: 'gallery/inbox', title: 'Inbox' },
+          { slug: 'gallery/board', title: 'Board' },
+          { slug: 'gallery/triage', title: 'Triage' },
+          { slug: 'gallery/draft', title: 'A draft that folds' },
+          { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
+          { slug: 'gallery/pull-up-player', title: 'A player to pull up' },
+          { slug: 'gallery/poured-page', title: 'A page poured from its button' },
+          { slug: 'gallery/assistant', title: 'Assistant' },
+          { slug: 'gallery/first-minute', title: 'A first minute' },
+          { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
+          { slug: 'gallery/year-chart', title: 'A year in a chart' },
+          { slug: 'gallery/slide-to-pay', title: 'Slide to pay' },
+          { slug: 'gallery/note-editor', title: 'Note editor' },
+          { slug: 'gallery/token-field', title: 'Token field' },
+          { slug: 'gallery/color-picker', title: 'Color picker' },
+          { slug: 'gallery/command-palette', title: 'Command palette' },
         ],
       },
       {
@@ -325,6 +358,7 @@ export const topics = [
       {
         title: 'Glass in motion',
         pages: [
+          { slug: 'gallery/brand-blossom', title: 'Brand blossom' },
           { slug: 'gallery/lava-lamp', title: 'Lava lamp' },
           { slug: 'gallery/pads', title: 'Glass pads' },
           { slug: 'gallery/tag-cloud', title: 'Tag cloud' },

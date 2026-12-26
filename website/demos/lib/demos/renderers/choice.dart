@@ -37,7 +37,7 @@ class _GlassSettingState() extends State<GlassSetting> {
               semanticLabel: 'Volume',
             ),
             GlassSegmentedControl<GlassChoice>(
-              groupValue: _choice,
+              value: _choice,
               onChanged: (choice) => setState(() => _choice = choice),
               segments: [
                 for (final choice in GlassChoice.values)

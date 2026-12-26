@@ -54,7 +54,13 @@ class _WaterTodayState() extends State<WaterToday> {
 
 // #docregion ring
 class _Ring(final GlassProgressViewDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.fraction, details.opacity]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.fraction.inFrame,
+          details.opacity.inFrame,
+        ]),
+      );
 
   static const _width = 14.0;
   static const _water = Color(0xFF1E9BF0);

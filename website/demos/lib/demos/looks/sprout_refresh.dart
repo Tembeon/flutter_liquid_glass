@@ -15,27 +15,25 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Beds')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          SproutRefreshControl(
-            onRefresh: () =>
-                Future<void>.delayed(const Duration(milliseconds: 2300)),
-          ),
-          SliverSafeArea(
-            top: false,
-            sliver: SliverList.list(
-              children: [
-                for (final (photo, name, state) in _beds)
-                  _BedCard(photo, name, state),
-              ],
-            ),
-          ),
-        ],
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
+      slivers: [
+        SproutRefreshControl(
+          onRefresh: () =>
+              Future<void>.delayed(const Duration(milliseconds: 2300)),
+        ),
+        SliverSafeArea(
+          top: false,
+          sliver: SliverList.list(
+            children: [
+              for (final (photo, name, state) in _beds)
+                _BedCard(photo, name, state),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

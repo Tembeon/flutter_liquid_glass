@@ -1,0 +1,6 @@
+class Filters extends StatelessWidget {
+  const Filters({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}

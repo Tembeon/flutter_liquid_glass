@@ -43,7 +43,11 @@ final class const MotionPose({
   final double blur = 0,
 }) {
   /// Creates a pose; every field defaults to identity.
-  this : assert(blur >= 0, 'blur is a sigma and cannot be negative');
+  this
+    : assert(
+        blur >= 0,
+        'MotionPose.blur is a sigma in points, 0 or more, not $blur.',
+      );
 
   /// The pose [t] of the way from [a] to [b], a null end standing for
   /// [identity]; a field equal at both ends keeps its value.
@@ -85,6 +89,23 @@ final class const MotionPose({
     rotation: rotation + other.rotation,
     opacity: opacity * other.opacity,
     blur: math.sqrt(blur * blur + other.blur * other.blur),
+  );
+
+  /// This pose with the given values in place of its own.
+  MotionPose copyWith({
+    Offset? offset,
+    Offset? offsetFraction,
+    double? scale,
+    double? rotation,
+    double? opacity,
+    double? blur,
+  }) => MotionPose(
+    offset: offset ?? this.offset,
+    offsetFraction: offsetFraction ?? this.offsetFraction,
+    scale: scale ?? this.scale,
+    rotation: rotation ?? this.rotation,
+    opacity: opacity ?? this.opacity,
+    blur: blur ?? this.blur,
   );
 
   @override

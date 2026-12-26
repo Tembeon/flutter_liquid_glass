@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
@@ -6,7 +8,12 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show ofSamePresentation;
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
@@ -17,6 +24,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.dart';
@@ -24,7 +32,15 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart'
+    show MenuFadingLook;
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart'
+    show MenuControlRead;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart'
+    show PresentedTransition;
+import 'package:apple_liquid_glass/src/widgets/presentations/tooltip.dart'
+    show GlassTooltipArea, GlassTooltipConfiguration;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -32,13 +48,17 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_edits.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_inputs.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_pages.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_render.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_runs.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_search.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_stand.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_state.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_title.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/bar_widgets.dart';
 
 /// The share of an interactive pop's progress the navigation bar's capsules
 /// lean toward their places on the page below while the finger drags the page:
@@ -136,7 +156,7 @@ GlassBarLook glassBarLookAt(
     ),
     _ => glass ?? const Glass.regular(),
   },
-  itemBuilder: itemBuilder,
+  itemBuilder: itemBuilder ?? itemStyle?.builder,
 );
 
 /// The space between the box of a bar of [kind] at [context] and its outer
@@ -213,11 +233,6 @@ final class const GlassBarDeclaration({
   this;
 }
 
-/// Where a page's inline title may sit in the bar's row, from the page's
-/// final layout.
-@internal
-typedef GlassTitleRoom = ({double start, double end});
-
 /// One page's end of its navigator's shared bar.
 ///
 /// The route creates it when it installs and drops it when it disposes (a
@@ -238,6 +253,10 @@ final class GlassPageBarLink._(
   final bool _slides = true,
 }) {
   GlassPageBarLink? _below;
+  // The routes right over and right under the page's, as the navigator last
+  // told it.
+  Route<Object?>? _next;
+  Route<Object?>? _previous;
   GlassBarDeclaration? _declaration;
   Object? _declarer;
   List<GlassBarEntry>? _toolbar;
@@ -247,19 +266,23 @@ final class GlassPageBarLink._(
   _PageSearch? _search;
   final Map<GlassBarKind, List<GlassBarCapsuleLayout>> _layouts = {};
   bool _coveredByForeign = false;
-  ValueListenable<double>? _fade;
-  ValueListenable<double>? _rise;
+  // Whether the page is on its way out: it takes the bars no more.
+  bool _leaves = false;
 
-  /// The room of the page's inline title in its final layout.
-  final ValueNotifier<GlassTitleRoom?> titleRoom = ValueNotifier(null);
+  // Whether the page is there to stay, not leaving nor put away by another.
+  bool get _stays => !_leaves && (route?.isActive ?? true);
+  // How its navigation bar stands out of the way, as that bar has it.
+  GlassBarAside? _aside;
 
-  /// The page's inline title as the bar's row lays it out, which the bar
-  /// asks for its width with room to spare; null while none is attached.
-  RenderBox? titleBox;
+  /// The page's inline title in the bar's row.
+  late final inlineTitle = GlassInlineTitle._(this);
 
-  /// Tells the navigation bar that [titleBox] may have changed its width,
-  /// so it lays the page's bar out again in this frame.
-  void titleChanged() => host._titleChanged(this);
+  _Bar get _navigationBar => host._bars[GlassBarKind.navigation]!;
+
+  /// Runs [callback] in the navigation bar's resolve phase of this frame
+  /// ([_Bar.runInResolve]).
+  void runInResolve(VoidCallback callback) =>
+      _navigationBar.runInResolve(callback);
 
   /// Whether a glass page lies below this one in its navigator, so that
   /// its navigation bar gets a back button.
@@ -275,14 +298,23 @@ final class GlassPageBarLink._(
     if (declaration != null && !declaration.automaticallyImplyLeading) {
       return null;
     }
-    if (_below != null) return () => route?.navigator?.maybePop<Object?>();
-    return declaration?.back;
+    return _below == null ? declaration?.back : goBack;
   }
 
-  /// The link of the page [context] belongs to, without a dependency: a
-  /// page never rebuilds because the bar moved.
-  static GlassPageBarLink? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_LinkScope>()?.link;
+  /// Pops the page off the glass page below it.
+  void goBack() => route?.navigator?.maybePop<Object?>();
+
+  /// The link of the page [context] belongs to. A page never rebuilds because
+  /// the bar moved: the link stays while the page does, but for a part of it
+  /// whose bars come to be its own ([GlassOwnBars]). A route of the app's own
+  /// in a navigator inside a glass page is no part of that page: it has none.
+  static GlassPageBarLink? maybeOf(BuildContext context) {
+    final link = ofSamePresentation<_LinkScope>(context)?.link;
+    final navigator = link?.route?.navigator;
+    return navigator == null || identical(Navigator.maybeOf(context), navigator)
+        ? link
+        : null;
+  }
 }
 
 /// How one bar widget's State declares to the page's [GlassBarHost].
@@ -312,8 +344,15 @@ final class GlassBarClient(
   GlassPageBarLink get target => _link ?? _standalone!.standaloneLink;
 
   /// Finds the page's link, and the own host when there is none.
-  void resolve(BuildContext context) {
-    _link = GlassPageBarLink.maybeOf(context);
+  ///
+  /// A bar that stands while its part of the page comes to have bars of its own
+  /// takes what it declared from the page's at once, with [aside].
+  void resolve(BuildContext context, {GlassBarAside? aside}) {
+    final link = GlassPageBarLink.maybeOf(context);
+    if (_link case final old? when !identical(link, old)) {
+      old.host.withdraw(old, declarer, aside: aside, movedOn: true);
+    }
+    _link = link;
     if (_link == null) {
       _standalone ??= GlassBarHost.standalone(
         clock: MotionClockScope.of(context),
@@ -325,28 +364,32 @@ final class GlassBarClient(
   }
 
   /// Takes the declaration back once the host has laid out what is on screen.
-  void withdraw({ValueListenable<double>? fade}) {
+  ///
+  /// A bar that leaves the tree calls it as it deactivates, while the frame
+  /// still builds: once it is disposed of, the frame has laid out, and
+  /// nothing would ask for the next one.
+  void withdraw({GlassBarAside? aside}) {
     if (_link case final link?) {
-      link.host.withdraw(link, declarer, fade: fade);
+      link.host.withdraw(link, declarer, aside: aside);
     }
   }
 
-  /// Releases the own host and the declaration.
+  /// Releases the own host.
   ///
   /// A toolbar's search lets its page's navigation bar back down at once,
   /// while the page that lifts it still lives: the field leaves later.
-  void dispose({ValueListenable<double>? fade}) {
+  void dispose() {
     if (target
         case GlassPageBarLink(
           _search: final search?,
           _toolbarDeclarer: final by,
         )
         when identical(by, declarer)) {
-      search.searching?.value = 0;
-      search.searching = null;
+      search
+        ..lift = 0
+        ..searching = null;
     }
     if (_standalone case final host?) host.detach(host.standaloneLink);
-    withdraw(fade: fade);
   }
 }
 
@@ -381,6 +424,7 @@ final class GlassBarHost {
   /// bar itself and moves it on the clock it is given.
   GlassBarHost.standalone({required this._clock}) : _navigator = null {
     final link = _standalone = GlassPageBarLink._(this, null, null, null);
+    _attached++;
     _pages.add(link);
     _show(link);
     _painter.value = link;
@@ -417,116 +461,35 @@ final class GlassBarHost {
   /// The one page of a standalone host.
   GlassPageBarLink get standaloneLink => _standalone;
 
-  // Live glass pages, bottom to top, the order of their overlay entries.
-  final List<GlassPageBarLink> _pages = [];
+  late final _pages = _BarPages(_navigator);
+  // How many pages the host stands for, those the navigator has not told of
+  // yet among them.
+  int _attached = 0;
   GlassPageBarLink? _shown;
-  // The shown page's fade, which the navigation bar's capsules follow.
-  final _fade = ValueNotifier<double>(1);
-  ValueListenable<double>? _following;
+  late final _stand = _BarStand(this);
 
-  void _show(GlassPageBarLink? link) {
+  // The bars go to [link]'s page: on the change [on], or at once with none.
+  void _show(GlassPageBarLink? link, {BarTransition? on}) {
     _shown = link;
-    _followFade();
-    _followRise();
-    _slid();
+    // Its search may have opened or closed while no page showed it.
+    if (link != null) _bars[GlassBarKind.toolbar]!.standAsControlled(link);
+    _stand.went(on: on);
   }
 
-  /// How far the navigation bar stands above its place, in points: the
-  /// shown page's bar rises out of the way of its toolbar's search.
-  ValueListenable<double> get rise => _rise;
-  final _rise = ValueNotifier<double>(0);
-  ValueListenable<double>? _risingWith;
+  /// Tells how [link]'s page has its navigation bar stand out of the way.
+  void standsAside(GlassPageBarLink link, GlassBarAside aside) =>
+      _setAside(link, aside);
 
-  /// Tells how far [link]'s page's navigation bar rises, up negative.
-  void risenBy(GlassPageBarLink link, ValueListenable<double>? rise) {
-    if (identical(link._rise, rise)) return;
-    link._rise = rise;
-    if (identical(link, _shown)) _followRise();
+  /// Forgets [aside] as how [link]'s page has its bar stand if it still is: the
+  /// bar that told it goes away.
+  void dropAside(GlassPageBarLink link, GlassBarAside aside) {
+    if (identical(link._aside, aside)) _setAside(link, null);
   }
 
-  void _followRise() {
-    final rise = _shown?._rise;
-    if (identical(rise, _risingWith)) return;
-    _risingWith?.removeListener(_rose);
-    _risingWith = rise;
-    rise?.addListener(_rose);
-    _rose();
-  }
-
-  void _rose() => _rise.value = _risingWith?.value ?? 0;
-
-  /// How far the navigation bar stands aside, in its widths toward the
-  /// leading side.
-  ///
-  /// While the topmost page moves over a page that differs from it in
-  /// having a navigation bar, or leaves it, the bar of the one that has a
-  /// bar rides with it, a width aside where the other has come all the way
-  /// in, as iOS slides the bar a page hides.
-  ValueListenable<double> get slide => _slide;
-  final _slide = ValueNotifier<double>(0);
-  ValueListenable<double>? _top;
-  GlassPageBarLink? _slideShows;
-
-  void _followTop() {
-    final presence = _painter.value?._presence;
-    if (!identical(presence, _top)) {
-      _top?.removeListener(_slid);
-      _top = presence;
-      presence?.addListener(_slid);
-    }
-    _slid();
-  }
-
-  // The page whose navigation bar shows and how far aside, while the bar
-  // slides; null while it does not.
-  ({GlassPageBarLink shows, double shift})? get _slideRule {
-    final top = _painter.value;
-    final below = top?._below;
-    if (top == null || below == null || !top._slides) return null;
-    final bare = top._declaration == null;
-    if (bare == (below._declaration == null)) return null;
-    final p = top._presence?.value ?? 1;
-    if (p >= 1 && identical(top, _shown)) return null;
-    return bare ? (shows: below, shift: -p) : (shows: top, shift: 1 - p);
-  }
-
-  void _slid() {
-    final rule = _slideRule;
-    _slide.value = rule?.shift ?? 0;
-    if (identical(rule?.shows, _slideShows)) return;
-    _slideShows = rule?.shows;
-    _bars[GlassBarKind.navigation]!.rebuild();
-  }
-
-  void _followFade() {
-    final fade = _shown?._fade;
-    if (identical(fade, _following)) return;
-    _following?.removeListener(_faded);
-    _following = fade;
-    fade?.addListener(_faded);
-    _faded();
-  }
-
-  void _faded() {
-    final fade = _following?.value ?? 1;
-    if (fade == _fade.value) return;
-    _fade.value = fade;
-    final bar = _bars[GlassBarKind.navigation]!;
-    if (bar.items != null) bar.publish();
-  }
-
-  /// Tells which opacity [link]'s page's navigation bar fades by while its
-  /// stacked search shows.
-  void fadedBy(GlassPageBarLink link, ValueListenable<double>? fade) {
-    if (identical(link._fade, fade)) return;
-    link._fade = fade;
-    if (identical(link, _shown)) _followFade();
-  }
-
-  /// Forgets [fade] as [link]'s page's fade if it still is: the bar that
-  /// reported it goes away, and the fade with it.
-  void dropFade(GlassPageBarLink link, ValueListenable<double> fade) {
-    if (identical(link._fade, fade)) fadedBy(link, null);
+  void _setAside(GlassPageBarLink link, GlassBarAside? aside) {
+    if (identical(link._aside, aside)) return;
+    link._aside = aside;
+    if (identical(link, _stand.page)) _stand.follow();
   }
 
   GlassPageBarLink? _swiped;
@@ -555,35 +518,27 @@ final class GlassBarHost {
       title,
       slides: slides,
     );
-    _pages.add(link);
+    _attached++;
     return link;
   }
 
   /// Unregisters [link]'s page.
   void detach(GlassPageBarLink link) {
-    _pages.remove(link);
     for (final page in _pages) {
       if (identical(page._below, link)) page._below = link._below;
+      if (identical(page._next, link.route)) page._next = null;
     }
-    _settle();
+    _drop(link);
     if (identical(_swiped, link)) _unswipe();
-    link.titleRoom.dispose();
-    if (_pages.isEmpty) _dispose();
+    link.inlineTitle._room.dispose();
+    if (--_attached == 0) _dispose();
   }
 
   // The last page went: the host goes with it, and the navigator's next
   // glass page makes a new one.
   void _dispose() {
-    _following?.removeListener(_faded);
-    _following = null;
-    _top?.removeListener(_slid);
-    _top = null;
-    _slide.dispose();
-    _risingWith?.removeListener(_rose);
-    _risingWith = null;
-    _rise.dispose();
+    _stand.dispose();
     _painter.dispose();
-    _fade.dispose();
     if (_navigator case final navigator?
         when identical(_hosts[navigator], this)) {
       _hosts[navigator] = null;
@@ -594,41 +549,54 @@ final class GlassBarHost {
   /// under it: pushed when [animated], else added or put in place of another,
   /// cross-fading in when [crossFades].
   ///
-  /// A [current] page takes the bars: their layouts follow the ones they show,
-  /// or grow in place when they show nothing.
+  /// A page with no glass page over it takes the bars, a dialog or a sheet
+  /// over it or not: their layouts follow the ones they show, or grow in place
+  /// when they show nothing. [previous] is the route under it, glass page or
+  /// not; the one over it came with [nextChanged].
   void presented(
     GlassPageBarLink link, {
     required GlassPageBarLink? below,
-    required bool current,
+    required Route<Object?>? previous,
     required bool animated,
     required double time,
     bool crossFades = false,
   }) {
-    link._below = below;
-    _pages.remove(link);
-    if (current) {
-      _pages.add(link);
-    } else {
-      // A page with no glass page below is the bottom one, whenever the
-      // navigator tells of it: it starts with several pages from the top.
-      final under = below == null ? -1 : _pages.indexOf(below);
-      _pages.insert(
-        below == null
-            ? 0
-            : under < 0
-            ? _pages.length
-            : under + 1,
-        link,
-      );
-    }
-    _settle();
-    if (!current) {
+    link
+      .._below = below
+      .._previous = previous;
+    _pages.put(link);
+    // Only a page over it keeps the bars from it, not a dialog or a sheet
+    // that came with it.
+    if (!identical(link, _pages.heir)) {
+      _settle();
       _refreshShown(time);
       return;
     }
     final shown = _shown;
     final empty = shown == null || shown._coveredByForeign;
-    _show(link);
+    if (empty) _stand.covered();
+    _paintTop();
+    // A page the app added under one that was still coming in is told of as
+    // that one goes: the bar goes to it on that pop, not to the page below it.
+    if (!animated &&
+        !empty &&
+        _bars.values.every((bar) => bar.changes.lastOrNull?.spec != null)) {
+      _show(link, on: _bars[GlassBarKind.navigation]!.changes.last.spec);
+      for (final bar in _bars.values) {
+        final going = bar.changes.removeLast();
+        bar.enqueue(_Change(link, going.time, going.spec));
+      }
+      return;
+    }
+    _show(
+      link,
+      on: animated && !empty
+          ? _bars[GlassBarKind.navigation]!.specAs(
+              link,
+              crossFades: crossFades,
+            )
+          : null,
+    );
     for (final bar in _bars.values) {
       bar.enqueue(
         _Change(
@@ -641,35 +609,53 @@ final class GlassBarHost {
     }
   }
 
-  /// Reports that the page below [link]'s page changed without a push of
-  /// [link]: its back button follows.
+  /// Reports that [previous], the route under [link]'s page, changed without
+  /// a push of [link], and [below], where that is a glass page: its back button
+  /// follows, and its place among the pages where the app put them in another
+  /// order.
   void previousChanged(
     GlassPageBarLink link, {
     required GlassPageBarLink? below,
+    required Route<Object?>? previous,
     required double time,
   }) {
-    if (identical(link._below, below)) return;
-    link._below = below;
-    if (identical(link, _shown)) _refreshShown(time);
+    final same = identical(link._below, below);
+    link
+      .._below = below
+      .._previous = previous;
+    _pages.moved(link);
+    _settle();
+    if (!same && identical(link, _shown)) _refreshShown(time);
   }
 
-  /// Reports whether a route that is not a glass page covers [link]'s page.
-  void coveredChanged(GlassPageBarLink link, {required bool covered}) {
+  /// Reports that [next], the route over [link]'s page, changed, and whether
+  /// it is a page that is not a glass page and so covers it.
+  void nextChanged(
+    GlassPageBarLink link, {
+    required Route<Object?>? next,
+    required bool covered,
+  }) {
     final uncovered = link._coveredByForeign && !covered;
-    link._coveredByForeign = covered;
+    if (link._coveredByForeign != covered && identical(link, _shown)) {
+      for (final bar in _bars.values) {
+        bar._rebuildIslands();
+      }
+    }
+    link
+      .._next = next
+      .._coveredByForeign = covered;
+    final moved = _pages.moved(link);
     // The pages over it left together, the foreign one among them: no pop
     // tells of it, and nothing has the bars.
-    if (!uncovered || _shown != null) return;
-    _show(link);
-    for (final bar in _bars.values) {
-      bar.enqueue(_Change(link, _now, bar.pushSpec));
-    }
+    if (moved || uncovered && _shown == null) _settle();
   }
 
   /// Reports that a route that is not a glass page left [link]'s page on
   /// top again: the bars, covered meanwhile, stand on its layouts.
   void revealed(GlassPageBarLink link) {
-    link._coveredByForeign = false;
+    link
+      .._next = null
+      .._coveredByForeign = false;
     if (identical(link, _shown)) return;
     _show(link);
     for (final bar in _bars.values) {
@@ -685,9 +671,17 @@ final class GlassBarHost {
     required double time,
     bool crossFades = false,
   }) {
+    link._leaves = true;
     if (!identical(link, _shown)) return;
-    final below = link._below ?? _liveUnder(link);
-    _show(below);
+    final below = _pages.heir;
+    _show(
+      below,
+      on: _bars[GlassBarKind.navigation]!.specAs(
+        link,
+        crossFades: crossFades,
+        popping: true,
+      ),
+    );
     _unswipe();
     for (final bar in _bars.values) {
       bar.enqueue(
@@ -700,41 +694,33 @@ final class GlassBarHost {
     }
   }
 
-  // The glass page that shows under [link]'s, over which a route that is not
-  // a page stands between them: a dialog or a sheet pushed [link]'s page.
-  GlassPageBarLink? _liveUnder(GlassPageBarLink link) {
-    final at = _pages.indexOf(link);
-    if (at < 1) return null;
-    final under = _pages[at - 1];
-    return under._coveredByForeign ? null : under;
+  /// [link]'s page has gone, its motion over.
+  void finished(GlassPageBarLink link) => _drop(link);
+
+  void _drop(GlassPageBarLink link) {
+    if (_pages.remove(link)) _settle();
   }
 
-  /// Reports that [link]'s page left the overlay: the topmost glass page
-  /// left takes the bar view.
-  void finished(GlassPageBarLink link) {
-    _pages.remove(link);
-    _settle();
-  }
-
-  // What follows from the live pages: the topmost one paints the bars, and
-  // a shown page that left them gives the bars to the live page under it. A
-  // shown page goes without leaving where the navigator removes it in the
-  // update that pops the page over it.
+  // What follows from the live pages and their order, where no push or pop
+  // tells it: the navigator removed the shown page, under a dialog or in the
+  // update that pops the page over it, or put another one over it.
   void _settle() {
-    _painter.value = _pages.isEmpty ? null : _pages.last;
-    _followTop();
-    final shown = _shown;
-    if (shown == null || _pages.contains(shown)) return;
-    var below = shown._below;
-    while (below != null && !_pages.contains(below)) {
-      below = below._below;
-    }
-    _show(below);
-    if (below == null) return;
+    _paintTop();
+    final heir = _pages.heir;
+    // A page that another one is on its way to cover keeps its bars.
+    if (identical(heir, _shown) || identical(_pages.live, _shown)) return;
+    if (_swiped case final swiped?) swipeEnded(swiped);
+    _show(heir, on: _bars[GlassBarKind.navigation]!.pushSpec);
+    if (heir == null) return;
     final time = _now;
     for (final bar in _bars.values) {
-      bar.enqueue(_Change(below, time, bar.pushSpec));
+      bar.enqueue(_Change(heir, time, bar.pushSpec));
     }
+  }
+
+  void _paintTop() {
+    _painter.value = _pages.top;
+    _stand.follow();
   }
 
   /// Reports that a finger began to drag [link]'s page toward a pop: until
@@ -756,7 +742,7 @@ final class GlassBarHost {
     _unswipe();
     final bar = _bars[GlassBarKind.navigation]!;
     bar.motion.endDrift(_now);
-    bar._leaned(follows: false);
+    bar._leansNoMore();
   }
 
   void _unswipe() {
@@ -772,7 +758,7 @@ final class GlassBarHost {
       _swiped?._below?._layouts[GlassBarKind.navigation],
       glassBarDrift * (1 - presence.value).clamp(0.0, 1.0),
     );
-    bar._leaned(follows: true);
+    bar._leans();
   }
 
   // --- the page's declarations --------------------------------------------
@@ -789,66 +775,20 @@ final class GlassBarHost {
     link._declaration = declaration;
     link._declarer = by;
     final bar = _bars[GlassBarKind.navigation]!;
-    final same =
-        previous != null &&
-        previous.automaticallyImplyLeading ==
-            declaration.automaticallyImplyLeading &&
-        previous.leadingSupplementsBack == declaration.leadingSupplementsBack &&
-        previous.previousPageTitle == declaration.previousPageTitle &&
-        previous.backButtonDisplayMode == declaration.backButtonDisplayMode &&
-        previous.title == declaration.title &&
-        previous.titled == declaration.titled &&
-        (previous.titleMenu == null) == (declaration.titleMenu == null) &&
-        previous.regularWidth == declaration.regularWidth &&
-        previous.back == declaration.back &&
-        _sameEntries([?previous.beforeBack], [?declaration.beforeBack]) &&
-        _sameEntries([?previous.titleItem], [?declaration.titleItem]) &&
-        _sameEntries(
-          [?previous.leadingSupplement],
-          [?declaration.leadingSupplement],
-        ) &&
-        _sameEntries(previous.leading, declaration.leading) &&
-        _sameEntries(previous.trailing, declaration.trailing);
-    final edited =
-        same &&
-        !(identical(previous.beforeBack, declaration.beforeBack) &&
-            identical(previous.titleItem, declaration.titleItem) &&
-            identical(
-              previous.leadingSupplement,
-              declaration.leadingSupplement,
-            ) &&
-            _identicalEntries(previous.leading, declaration.leading) &&
-            _identicalEntries(previous.trailing, declaration.trailing) &&
-            previous.look.itemStyle == declaration.look.itemStyle &&
-            identical(
-              previous.look.itemBuilder,
-              declaration.look.itemBuilder,
-            ));
-    _declared(
-      bar,
-      link,
-      first: previous == null,
-      same: same,
-      edited: edited,
-      restyled: same && _movesGlass(previous.look, declaration.look),
-      drawnAlike:
-          edited &&
-          _drawnAlike([?previous.beforeBack], [?declaration.beforeBack]) &&
-          _drawnAlike([?previous.titleItem], [?declaration.titleItem]) &&
-          _drawnAlike(
-            [?previous.leadingSupplement],
-            [?declaration.leadingSupplement],
-          ) &&
-          _drawnAlike(previous.leading, declaration.leading) &&
-          _drawnAlike(previous.trailing, declaration.trailing) &&
-          previous.look.itemStyle == declaration.look.itemStyle &&
-          identical(previous.look.itemBuilder, declaration.look.itemBuilder),
+    final edit = _editOf(
+      previous,
+      declaration,
+      titleFolds: bar._overflows[link]?.titleFolds ?? false,
     );
-    if (previous == null) _slid();
-    if (same) return;
-    // A title the page above names its back button after.
+    _declared(bar, link, edit, first: previous == null);
+    if (previous == null) _stand.follow();
+    if (edit != _Edit.items) return;
+    // A title the page above names its back button after, once it has one: a
+    // page that has yet to declare its bar stands as it does.
     for (final page in _pages) {
-      if (identical(page._below, link) && identical(page, _shown)) {
+      if (identical(page._below, link) &&
+          identical(page, _shown) &&
+          page._declaration != null) {
         bar.enqueue(_Change(page, _now, BarTransition.standard));
       }
     }
@@ -879,47 +819,52 @@ final class GlassBarHost {
         ..closeLabel = closeLabel
         ..searching = searching
         ..controller = item.controller;
+      // The bar may lay the page out before its view builds again.
+      _bars[GlassBarKind.toolbar]!.standAsControlled(link);
     } else {
-      link._search?.searching?.value = 0;
-      link._search = null;
+      _dropSearch(link);
     }
-    final same =
-        previous != null && items != null && _sameEntries(previous, items);
-    final lookEdited =
-        before != null &&
-        (before.itemStyle != look.itemStyle ||
-            !identical(before.itemBuilder, look.itemBuilder));
     _declared(
       _bars[GlassBarKind.toolbar]!,
       link,
+      _editOfItems([(previous, items)], before, look),
       first: previous == null && !link._declaredToolbar,
-      same: same || (previous == null && items == null),
-      edited: same && !_identicalEntries(previous, items) || lookEdited,
-      restyled: before != null && _movesGlass(before, look),
-      drawnAlike: same && !lookEdited && _drawnAlike(previous, items),
     );
     link._declaredToolbar = true;
   }
 
-  /// Withdraws what [declarer] declared for [link]'s page, and [fade] as its
-  /// fade, if they still stand: its tab was left or it went away, and the
-  /// page's bar empties unless another bar declared since.
+  /// Withdraws what [declarer] declared for [link]'s page, and [aside] as how
+  /// its bar stands, if they still hold: its tab was left or it went away, and
+  /// the page's bar empties unless another bar declared since.
   ///
   /// It happens in the bars' next layout, in this frame, once a bar that shows
-  /// now has declared; a declaration of [declarer] before then cancels it.
+  /// now has declared; a declaration of [declarer] before then cancels it. What
+  /// [movedOn] to a bar elsewhere, which shows it from this frame on, goes at
+  /// once.
   void withdraw(
     GlassPageBarLink link,
     Object declarer, {
-    ValueListenable<double>? fade,
+    GlassBarAside? aside,
+    bool movedOn = false,
   }) {
-    _withdrawals.add((link: link, declarer: declarer, fade: fade));
+    _withdrawals.add((
+      link: link,
+      declarer: declarer,
+      aside: aside,
+      movedOn: movedOn,
+    ));
     for (final bar in _bars.values) {
       bar.rebuild();
     }
   }
 
   final List<
-    ({GlassPageBarLink link, Object declarer, ValueListenable<double>? fade})
+    ({
+      GlassPageBarLink link,
+      Object declarer,
+      GlassBarAside? aside,
+      bool movedOn,
+    })
   >
   _withdrawals = [];
 
@@ -934,13 +879,17 @@ final class GlassBarHost {
     if (_withdrawals.isEmpty) return;
     final pending = List.of(_withdrawals);
     _withdrawals.clear();
-    for (final (:link, :declarer, :fade) in pending) {
-      _withdraw(link, declarer);
-      if (fade != null) dropFade(link, fade);
+    for (final (:link, :declarer, :aside, :movedOn) in pending) {
+      _withdraw(link, declarer, movedOn: movedOn);
+      if (aside != null) dropAside(link, aside);
     }
   }
 
-  void _withdraw(GlassPageBarLink link, Object declarer) {
+  void _withdraw(
+    GlassPageBarLink link,
+    Object declarer, {
+    required bool movedOn,
+  }) {
     if (!_pages.contains(link)) return;
     if (identical(link._declarer, declarer)) {
       link._declarer = null;
@@ -948,34 +897,46 @@ final class GlassBarHost {
       _declared(
         _bars[GlassBarKind.navigation]!,
         link,
-        first: false,
-        same: false,
+        _Edit.items,
+        first: movedOn,
       );
+      _stand.follow();
     }
     if (identical(link._toolbarDeclarer, declarer)) {
       link._toolbarDeclarer = null;
       link._toolbar = null;
       link._toolbarLook = null;
-      link._search = null;
-      _declared(_bars[GlassBarKind.toolbar]!, link, first: false, same: false);
+      _dropSearch(link);
+      _declared(
+        _bars[GlassBarKind.toolbar]!,
+        link,
+        _Edit.items,
+        first: movedOn,
+      );
+      // Its next bar here is the first again.
+      if (movedOn) link._declaredToolbar = false;
     }
+  }
+
+  // The page's toolbar has no search any more: the navigation bar it raised
+  // out of its way stands back at once.
+  void _dropSearch(GlassPageBarLink link) {
+    link._search?.lift = 0;
+    link._search = null;
   }
 
   void _declared(
     _Bar bar,
-    GlassPageBarLink link, {
+    GlassPageBarLink link,
+    _Edit edit, {
     required bool first,
-    required bool same,
-    bool edited = false,
-    bool restyled = false,
-    bool drawnAlike = false,
   }) {
-    if (same) {
-      if (edited && drawnAlike && !restyled && bar.handOver(link)) return;
+    if (edit != _Edit.items) {
+      if (edit == _Edit.callbacks && bar.handOver(link)) return;
       bar.rememberButtons(link);
-      if (restyled && identical(link, _shown)) {
+      if (edit == _Edit.glass && identical(link, _shown)) {
         bar.restyle();
-      } else if (edited || restyled) {
+      } else if (edit != _Edit.none) {
         bar.rebuild();
       }
       return;
@@ -1011,83 +972,9 @@ final class GlassBarHost {
     );
   }
 
-  // Whether a page's new look moves its capsules or changes their glass,
-  // which the bar shows at once, as it does a new width.
-  static bool _movesGlass(GlassBarLook before, GlassBarLook after) =>
-      before.metrics != after.metrics ||
-      before.traits != after.traits ||
-      before.tint != after.tint ||
-      before.disabledTint != after.disabledTint ||
-      before.glass != after.glass;
-
-  static bool _identicalEntries(
-    List<GlassBarEntry> x,
-    List<GlassBarEntry> y,
-  ) => x.length == y.length && _BarRuns._identicalAll(x, y);
-
-  // Whether entries the same in structure ([_sameEntries]) also draw alike:
-  // they differ at most in the callbacks of buttons with no menu, which the
-  // bar hands to their inputs with no build ([_BarRuns.handOver]).
-  static bool _drawnAlike(List<GlassBarEntry> x, List<GlassBarEntry> y) {
-    if (x.length != y.length) return false;
-    for (var i = 0; i < x.length; i++) {
-      final alike = switch ((x[i], y[i])) {
-        (final p, final q) when identical(p, q) => true,
-        (final GlassBarSpacer p, final GlassBarSpacer q) =>
-          p.flexible == q.flexible && p.width == q.width,
-        (final GlassBarButton p, final GlassBarButton q) =>
-          p.key == q.key &&
-              identical(p.icon, q.icon) &&
-              identical(p.label, q.label) &&
-              p.semanticLabel == q.semanticLabel &&
-              identical(p.menuChildren, q.menuChildren) &&
-              (p.menuChildren == null || identical(p.onPressed, q.onPressed)) &&
-              (p.onPressed == null) == (q.onPressed == null) &&
-              p.menuOrder == q.menuOrder &&
-              p.selected == q.selected &&
-              identical(p.badge, q.badge) &&
-              p.tint == q.tint &&
-              identical(p.zoomSource, q.zoomSource) &&
-              identical(p.statesController, q.statesController) &&
-              identical(p.focusNode, q.focusNode) &&
-              p.sharesBackground == q.sharesBackground &&
-              p.visibilityPriority == q.visibilityPriority &&
-              identical(p.menuRepresentation, q.menuRepresentation),
-        _ => false,
-      };
-      if (!alike) return false;
-    }
-    return true;
-  }
-
-  static bool _sameEntries(List<GlassBarEntry> x, List<GlassBarEntry> y) {
-    if (x.length != y.length) return false;
-    for (var i = 0; i < x.length; i++) {
-      final same = switch ((x[i], y[i])) {
-        (final GlassBarSpacer p, final GlassBarSpacer q) =>
-          p.flexible == q.flexible && p.width == q.width,
-        (final GlassBarButton p, final GlassBarButton q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              (p.menuChildren == null) == (q.menuChildren == null) &&
-              (p.onPressed == null) == (q.onPressed == null) &&
-              p.prominent == q.prominent &&
-              p.sharesBackground == q.sharesBackground,
-        (final GlassBarCustomItem p, final GlassBarCustomItem q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              Widget.canUpdate(p.child, q.child) &&
-              p.sharesBackground == q.sharesBackground,
-        (final GlassBarSearchItem p, final GlassBarSearchItem q) =>
-          _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
-              identical(p.controller, q.controller),
-        _ => false,
-      };
-      if (!same) return false;
-    }
-    return true;
-  }
-
   // The pages whose layout [bar] needs: the shown one, those its changes
-  // head to, and, for the navigation bar, the page below a swiped one.
+  // head to, and, for the navigation bar, the page below a swiped one and the
+  // page whose bar slides.
   Iterable<GlassPageBarLink> _measured(_Bar bar) sync* {
     final seen = <GlassPageBarLink>{};
     final shown = _shown;
@@ -1099,6 +986,8 @@ final class GlassBarHost {
     if (bar.kind == GlassBarKind.navigation) {
       final below = _swiped?._below;
       if (below != null && seen.add(below)) yield below;
+      final slides = _stand.rule?.shows;
+      if (slides != null && seen.add(slides)) yield slides;
     }
   }
 }

@@ -5,6 +5,7 @@ description: Pushes pages that slide in under one shared bar, follow a finger ba
 
 import { Aside } from '@astrojs/starlight/components';
 import Demo from '~/components/Demo.astro';
+import Fields from '~/components/Fields.astro';
 import Params from '~/components/Params.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
 
@@ -24,8 +25,8 @@ any other route, such as the `home` of a `MaterialApp`, it adds none:
 - `title` names the page. A screen reader announces it as the page opens, and it stands in for the
   bar's title when the back button of the next page needs a name.
 
-To make it the transition of every page, give it to the app. Named routes and `home` then use it
-too:
+In a `GlassApp` it is the transition of every page: named routes and `home` use it too. A `WidgetsApp`
+of your own takes it as its `pageRouteBuilder`:
 
 ```dart {2-3}
 WidgetsApp(
@@ -79,9 +80,11 @@ has the bar itself, and [Bar items](/widgets/bar-items/) what goes in it.
 A finger takes the page back from anywhere on it, and the page follows it one to one:
 
 - **From the leading edge** the swipe begins after 15 points. The edge is about a tenth of a phone's
-  portrait width, and 13 points on tablets and desktops.
+  portrait width, and 13 points on tablets and desktops. The swipe goes before a map, a canvas or a card
+  that follows a finger there, and gives the finger up once it moves along the edge.
 - **From anywhere else** it begins after 30 points, and only within about 40 degrees of level. A
   slider, a carousel or a list that claims the touch first keeps it.
+- **On a trackpad** two fingers swipe as a finger does away from the edge, wherever the pointer is.
 
 Let go and the page goes by where it would be 0.35 seconds later at the finger's speed. Past half its
 width, or 187.5 points where that is less, it pops. So a short flick is enough, and a finger that
@@ -113,6 +116,52 @@ A page that refuses doesn't move under a finger either. No swipe begins on it, a
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
 
+## Come in your own way
+
+A `GlassPageStyle` replaces the slide with a `ContentTransition`: what changes places is the page and the
+one below. The new page comes in as the transition's incoming content does, the one below goes out as its
+outgoing content does, and a pop runs both back.
+
+<Demo
+  id="page_route/transition"
+  region="look"
+  alt="A tap on a chapter raises the next page from below while the list shrinks behind it. A finger pulls the page back from the edge, half way and home again, and a second swipe takes it away."
+/>
+
+`ContentTransition.fade`, `ContentTransition.blurReplace`, `ContentTransition.scale` and
+`ContentTransition.slide` are there to take. `ContentTransition.pose` is made of two looks, as in the demo:
+`insert` is where a new page starts, `remove` where the old one ends. For a look that isn't a straight
+line between two poses, extend `ContentTransition` and answer a pose for each moment:
+
+```dart
+// The old page is gone before the new one shows.
+final class FadeThrough extends ContentTransition {
+  const FadeThrough();
+
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (incoming ? 2 * progress - 1 : 1 - 2 * progress).clamp(0, 1),
+    scale: incoming ? 0.96 + 0.04 * progress : 1,
+  );
+}
+```
+
+What a page of iOS's does stays. A swipe takes the page back, along the transition, as far as the finger
+has crossed the screen, and lets it return or go by the same rule. Android's back gesture does too. A pop
+in the middle of a push turns around where the page is. The bar's capsules still change in their place, and
+the page below keeps its state. Offsets across the screen are mirrored in a right-to-left language, and
+under Reduce Motion the pages cross-fade.
+
+Put the style in the theme to change every page, or pass it as the `style` of one `GlassPageRoute` or
+`GlassPage`. A page reads it as it is pushed. One with a `source` keeps its zoom.
+
+<Fields of="GlassPageStyle" />
+
+An alert, a popover and the toasts take the same value as the `motion` of their style, and a
+[full-screen page](/widgets/full-screen/) takes a transition through `GlassFullScreenTransition.content`:
+
+<Fields of="GlassPresentationMotionStyle" />
+
 ## Zoom out of a card
 
 Give the route a `source` and the page grows out of a widget and shrinks back into it. Three
@@ -135,9 +184,45 @@ Make one `MotionSource` per thumbnail and keep it: it is an identity, like a `La
 thumbnail is not on the screen when you push, because the list scrolled it away or a link opened the
 page, the page slides in instead. That choice holds for the life of the page.
 
-The source hides while its page shows. It still takes its space and its taps.
+The source hides while its page shows over it. It still takes its space and its taps. A page that stands beside its
+source, as a detail beside a list, leaves it alone.
 
 <Params of="GlassZoomSource" />
+
+### Open it by a finger
+
+With `openRoute` the source opens the page itself: on a tap, with Space or Enter, and for a screen
+reader, which reads it as one button. With `pullToOpen` a finger pulls the page out of it too:
+
+```dart {5-6}
+GlassZoomSource(
+  source: source,
+  borderRadius: BorderRadius.circular(28),
+  // The way on the screen that the finger goes.
+  pullToOpen: AxisDirection.up,
+  openRoute: () => GlassPageRoute<void>(
+    source: source,
+    builder: (context) => const PlayerPage(),
+  ),
+  child: const MiniPlayer(),
+)
+```
+
+The page is pushed as soon as the finger leans that way, and the same touch moves it. The finger can
+turn back at any moment and take the page home. On release the page opens if the finger went 150
+points, a tenth of a second of its speed included. A finger on its way back closes it, unless the page
+is nearly open. One that rested before it lifted has no speed, so the page stays with whichever side
+of the 150 points it is on.
+
+Buttons in the source keep their taps and leave a pull to the source. A scroll view that scrolls the
+same way keeps its swipes, whether it is in the source or around it.
+
+`openRoute` returns any route that grows out of the source: `glassFullScreenRoute` for a
+[full-screen page](/widgets/full-screen/), or `glassSheetRoute` for a [sheet](/widgets/sheet/). They
+follow the finger too.
+A [route of your own](/motion/presentations/#a-page-that-comes-its-own-way) works as well: it follows the finger
+where its motion has `PulledOpen`.
+[A player to pull up](/gallery/pull-up-player/) is a whole mini player built this way.
 
 ### Pull it back
 
@@ -150,6 +235,8 @@ A zoomed page has more ways out than a sliding one:
 - **Drag from the leading edge** inward, at any slant. This one passes at 200 points.
 - **Pinch in** with two fingers. The page goes when you let go under half its size, or 200 points
   lower.
+
+None of them has to wait for the page to arrive: a finger takes it on its way in, where it is.
 
 A page that scrolls keeps its scrolling. A swipe down that begins with the list at its top shrinks the
 page instead, as long as that list is the page's primary scroll view. A list with a `controller` of
@@ -167,7 +254,8 @@ GlassPageRoute<void>(
 )
 ```
 
-`zoomDimmingColor` is the dim over the page below, black at 15 percent unless you set it.
+`zoomDimmingColor` is the dim over the page below: the theme's `GlassColorScheme.dimming`, or black at
+15 percent, unless you set it.
 
 ### Zoom out of a bar button
 
@@ -230,8 +318,7 @@ Give every page a `key`. A page with the key it had before updates in place, wit
 with.
 
 With go_router, return a `GlassPage` from `pageBuilder`.
-[In an app you already have](/guide/existing-app/#with-go_router) has a whole app around it, with tabs
-and a sheet:
+[With a router](/guide/router/) has a whole app around it, with tabs, a zoom, a sheet and an alert:
 
 ```dart
 GoRoute(
@@ -250,7 +337,7 @@ in place. `context.push` slides a new one over it.
 
 ## In a tab, or over the tabs
 
-Each tab of a `GlassTabScaffold` can hold a navigator of its own. `Navigator.of` finds the one
+Each tab of a `GlassTabScaffold` has a navigator of its own. `Navigator.of` finds the one
 around `context`, so a push from a page in a tab slides in above that tab's page and leaves the tab
 bar. To cover the tab bar as well, push on the root:
 

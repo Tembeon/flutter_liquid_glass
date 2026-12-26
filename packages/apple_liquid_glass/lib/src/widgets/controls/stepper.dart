@@ -22,7 +22,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/stepper.style.g.dart';
 ///  * [GlassStepper], the stepper it styles.
 ///  * [GlassStepperMetrics], its geometry.
 @immutable
-class const GlassStepperStyle({
+final class const GlassStepperStyle({
   /// The fill of each half; by default UIStepper's.
   ///
   /// Measured on an iPhone 16 Pro (stepper passport, "Device").
@@ -58,6 +58,9 @@ class const GlassStepperStyle({
 
   /// Builds the stepper's look in place of the default one; the stepper then
   /// ignores the colors.
+  ///
+  /// It may keep the default one's [GlassStepperPlatter] and
+  /// [GlassStepperSign].
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassStepperBuilder? builder,
@@ -101,7 +104,7 @@ class const GlassStepperStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassStepper], the core it is built on.
+///  * [RawGlassStepper], the core it is built on, in `raw.dart`.
 ///  * [GlassStepperStyle], its look.
 ///  * `GlassSlider`, which drags a value instead.
 class GlassStepper extends StatelessWidget {
@@ -127,7 +130,15 @@ class GlassStepper extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     super.key,
-  }) : onIncrement = null,
+  }) : assert(
+         min <= max,
+         'GlassStepper: min, $min, must not be above max, $max.',
+       ),
+       assert(
+         step > 0,
+         'GlassStepper.step is above 0, not $step: the minus subtracts it.',
+       ),
+       onIncrement = null,
        onDecrement = null,
        _custom = false;
 
@@ -182,12 +193,12 @@ class GlassStepper extends StatelessWidget {
   /// See [RawGlassStepper.onChanged].
   final ValueChanged<double>? onChanged;
 
-  /// Called with the value when a finger comes down on a half that can step.
+  /// Called with the value when a finger comes down on a half.
   ///
   /// See [RawGlassStepper.onChangeStart].
   final ValueChanged<double>? onChangeStart;
 
-  /// Called with the value the touch left when it lifts from a half.
+  /// Called with the value the touch left when it ends.
   ///
   /// See [RawGlassStepper.onChangeEnd].
   final ValueChanged<double>? onChangeEnd;
@@ -347,6 +358,82 @@ class GlassStepper extends StatelessWidget {
       builder: builder(),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onIncrement', onIncrement))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDecrement', onDecrement))
+      ..add(DoubleProperty('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('wraps', wraps, defaultValue: false))
+      ..add(
+        DiagnosticsProperty<bool>('autorepeat', autorepeat, defaultValue: true),
+      )
+      ..add(DoubleProperty('min', min, defaultValue: 0))
+      ..add(DoubleProperty('max', max, defaultValue: 100))
+      ..add(DoubleProperty('step', step, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<GlassStepperStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'decrementSemanticLabel',
+          decrementSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'incrementSemanticLabel',
+          incrementSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      );
+  }
 }
 
 class const _StepperLook({
@@ -461,7 +548,7 @@ class const GlassStepperPlatter({
     final listenable = details.statesListenable;
     if (listenable == null) return painted;
     return GlassHighlightPaint(
-      states: listenable,
+      statesListenable: listenable,
       focusColor: focusColor,
       hoverColor: hoverColor ?? GlassHighlights.hoverFillOf(_pressedShade),
       child: painted,
