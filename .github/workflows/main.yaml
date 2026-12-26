@@ -8,7 +8,7 @@ name: CI
 # |------|--------------|---------------------------------------------|----------------------------------------------------------------------------------------------------|
 # | 2    | main.yaml    | every push to main or beta and every PR     | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the agent skills, the tests, generated code, web builds |
 # | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47, latest stable and (weekly) beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES tour, the renderer's macOS device tests |
-# | 4    | goldens.yaml | every push to main, `goldens` label         | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there             |
+# | 4    | goldens.yaml | every push to main, nightly with tier 3, `goldens` label | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there |
 #
 # beta holds the work on the next release until it goes to main.
 #
@@ -52,8 +52,9 @@ jobs:
 
   analyze:
     name: Analyze
-    # Analysis, formatting, dart fix data and the agent skills on the
-    # Flutter .fvmrc pins.
+    # Analysis, formatting, dart fix data, the agent skills and the generated
+    # code on the Flutter .fvmrc pins. Each tells what it finds, whatever the
+    # one before it found.
     needs: changes
     if: needs.changes.outputs.packages != ''
     runs-on: ubuntu-latest
@@ -61,17 +62,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Analyze
         env:
@@ -79,18 +73,30 @@ jobs:
         run: melos run analyze
 
       - name: Check formatting
+        if: ${{ !cancelled() }}
         env:
           MELOS_PACKAGES: ${{ needs.changes.outputs.packages }}
         run: melos run format:check
 
       - name: Check dart fix data
-        if: needs.changes.outputs.fix_data == 'true'
+        if: ${{ !cancelled() && needs.changes.outputs.fix_data == 'true' }}
         env:
           MELOS_PACKAGES: ${{ needs.changes.outputs.packages }}
         run: melos run fix-data
 
       - name: Check the agent skills
+        if: ${{ !cancelled() }}
         run: melos run skills:check
+
+      - name: Check the generated code
+        # The generated parts (the styles' `.style.g.dart`) are checked in and
+        # match their sources.
+        if: ${{ !cancelled() && needs.changes.outputs.codegen == 'true' }}
+        run: |
+          melos run generate
+          git add .
+          git diff --cached --exit-code -- . \
+            ':!**/GeneratedPluginRegistrant.swift'
 
   analyze_oldest:
     name: Analyze on Flutter 3.47
@@ -106,18 +112,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
         with:
-          channel: stable
-          flutter-version: 3.47.x
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+          flutter: 3.47.x
 
       - name: Analyze
         env:
@@ -126,9 +126,9 @@ jobs:
 
   test:
     name: Tests (${{ matrix.job.name }})
-    # One job per package, side by side: each runner builds its own shader
-    # bundle, which packages on one runner would race on. The packages with
-    # the most tests are cut into shards of their files.
+    # The files of the picked packages, dealt to jobs that take about as long
+    # (tool/ci/bin/plan.dart). A job tests one package after another: they
+    # write the same shader bundle.
     needs: changes
     if: needs.changes.outputs.tests != '[]'
     strategy:
@@ -140,58 +140,65 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Run the tests without goldens
         env:
-          MELOS_PACKAGES: ${{ matrix.job.package }}
-          TEST_SHARD: ${{ matrix.job.shard }}
-        run: melos run test-without-goldens:select --no-select
+          TEST_JOB: ${{ toJSON(matrix.job) }}
+        run: tool/ci/test_job.sh
 
-  check_generation:
-    name: Check Code Generation
-    # The generated parts (the styles' `.style.g.dart`) are checked in and
-    # match their sources.
-    needs: changes
-    if: needs.changes.outputs.codegen == 'true'
+      - name: Keep what each file took
+        if: github.event_name == 'push' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-times-${{ strategy.job-index }}
+          path: build/test_times/
+          retention-days: 1
+
+  test_times:
+    name: Test times
+    # What each test file took goes to the runs after this one, which deal
+    # their jobs by it. A pull request reads what its base branch keeps.
+    needs: test
+    if: github.event_name == 'push' && !cancelled() && needs.test.result != 'skipped'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
         with:
-          flutter-version-file: .fvmrc
-          cache: true
+          sdk: "3.14"
 
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
+      - name: Take the times known so far
+        uses: actions/cache/restore@v5
         with:
-          melos-version: 6.3.3
+          path: build/known_times.json
+          key: test-times-${{ github.run_id }}
+          restore-keys: test-times-
 
-      - name: Generate
-        run: melos run generate
+      - name: Take the times of this run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-times-*
+          path: build/test_times
 
-      - name: Check there are no uncommitted changes
-        run: |
-          git add .
-          git diff --cached --exit-code -- . \
-            ':!**/GeneratedPluginRegistrant.swift'
+      - name: Join them
+        run: dart tool/ci/bin/times.dart build/known_times.json build/test_times
+
+      - name: Keep them
+        uses: actions/cache/save@v5
+        with:
+          path: build/known_times.json
+          key: test-times-${{ github.run_id }}-${{ github.run_attempt }}
 
   web:
-    name: Web build (${{ matrix.example }})
+    name: Web builds
     # Web draws fake glass with Skia: the build fails if a pubspec shader
     # cannot compile to SkSL, or if a dart:ffi or dart:io import is not
     # behind a conditional import. Flutter's Widget Previewer runs previews
@@ -199,35 +206,73 @@ jobs:
     # liquid glass shaders are bundled by the build hook as .iplr instead.
     needs: changes
     if: needs.changes.outputs.web != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        example: ${{ fromJSON(needs.changes.outputs.web) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
-
-      - name: Build for web
-        working-directory: ${{ matrix.example }}
+      - name: Build the examples for web
+        env:
+          EXAMPLES: ${{ needs.changes.outputs.web }}
         run: |
-          [ -d web ] || flutter create --platforms web .
-          # main.dart is the short program; the playground or the gallery
-          # reaches the rest of the public API.
-          target=lib/main.dart
-          for full in lib/playground_main.dart lib/gallery_main.dart; do
-            [ -f "$full" ] && target=$full
+          status=0
+          for example in $(jq -r '.[]' <<<"$EXAMPLES"); do
+            echo "::group::$example"
+            cd "$GITHUB_WORKSPACE/$example"
+            [ -d web ] || flutter create --platforms web .
+            # main.dart is the short program; the playground or the gallery
+            # reaches the rest of the public API.
+            target=lib/main.dart
+            for full in lib/playground_main.dart lib/gallery_main.dart; do
+              [ -f "$full" ] && target=$full
+            done
+            flutter build web -t "$target" || { status=1; echo "::error::$example does not build for web"; }
+            echo "::endgroup::"
           done
-          flutter build web -t "$target"
+          exit $status
+
+  workflows:
+    name: Check the workflows
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check the workflows and the scripts in them
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+
+      - name: Check the scripts of tool/ci
+        run: shellcheck tool/ci/*.sh
+
+  passed:
+    name: CI passed
+    # The one check that tells of all the others: which of them run, and the
+    # names of the tests' jobs, differ from run to run.
+    needs:
+      - semantic_pull_request
+      - changes
+      - analyze
+      - analyze_oldest
+      - test
+      - web
+      - workflows
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or had nothing to check
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [[ "$RESULTS" != *failure* && "$RESULTS" != *cancelled* ]]
