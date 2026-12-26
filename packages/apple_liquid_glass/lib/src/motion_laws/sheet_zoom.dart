@@ -349,7 +349,6 @@ final class _SheetZoom(
   void _prefetch() {
     if (!MenuFusion.prefetches || _restingBottom == 0) return;
     final period = _sheet.clock.framePeriod;
-    if (period == null) return;
     final t = _now;
     for (var frame = 1; frame <= MenuFusion.prefetchFrames; frame++) {
       final ahead = t + period * frame;

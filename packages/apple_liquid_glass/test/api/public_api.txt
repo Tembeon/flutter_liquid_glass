@@ -7012,7 +7012,7 @@ sealed class MotionClock
   static Duration Function()? debugEngineNow
   static Duration Function()? debugPointerClockOffset
   static void debugReset()
-  abstract double? get framePeriod
+  abstract double get framePeriod
   abstract double get frameRate
   abstract double get frameTime
   void input(double time, void Function() body)
@@ -11734,7 +11734,7 @@ abstract base class PageMotion extends Motion with Presented
   static double transitionOrigin({
     required double call,
     required double firstFrame,
-    required double? framePeriod,
+    required double framePeriod,
   })
   overrides: needsFullFrameRate
 final class PageSlideMotion extends PageMotion with PredictiveBack
