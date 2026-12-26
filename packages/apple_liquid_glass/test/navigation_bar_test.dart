@@ -892,6 +892,36 @@ void main() {
       expect(controller.offset, closeTo(65.67, 0.5));
     });
 
+    testWidgets('a large title that snaps under the bar fades the title in the '
+        'bar in where its last step takes it there', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        sized(
+          const TextScaler.linear(1.35),
+          _page(largeTitle: const Text('Notes'), controller: controller),
+        ),
+      );
+      await tester.pump();
+      await tester.timedDrag(
+        find.byType(ListView),
+        const Offset(0, -36),
+        const Duration(milliseconds: 600),
+      );
+      final shown = <double>[];
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(glassPumpStep);
+        shown.add(_titleOpacity(tester));
+      }
+      expect(controller.offset, moreOrLessEquals(56.67, epsilon: 0.01));
+      expect(shown.first, 0);
+      expect(shown.last, 1);
+      for (var i = 1; i < shown.length; i++) {
+        expect(shown[i] - shown[i - 1], lessThan(0.3), reason: '$i');
+      }
+    });
+
     testWidgets('the page starts below the line of a large title at the '
         'largest text sizes', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

@@ -27,6 +27,23 @@ export 'package:apple_liquid_glass/motion/widgets.dart' show MotionScroll;
 /// What stands at a bar's edge for the content scrolled under it.
 @internal
 extension BarEdgeScroll on MotionScroll {
+  // When a scroll that frames had shown on its way came to its end.
+  static final _ended = Expando<double>('BarEdgeScroll.ended');
+
+  /// Follows [notification] ([MotionScroll.handle]), and knows a scroll that
+  /// comes to rest from content that jumps: both are over as what stands at
+  /// the edge hears of them, but only of the first did a frame hear before.
+  bool follow(Notification notification) {
+    final was = phase;
+    final handled = handle(notification);
+    if (was != MotionScrollPhase.idle &&
+        phase == MotionScrollPhase.idle &&
+        notification is ScrollEndNotification) {
+      _ended[this] = clock.now;
+    }
+    return handled;
+  }
+
   /// Shows or hides [part] at [t] for where the content is: on its animation
   /// while the content moves, and at once where it [appears] with the content
   /// already there or the content jumps. A scroll that comes to rest leaves a
@@ -42,7 +59,8 @@ extension BarEdgeScroll on MotionScroll {
       PresenceStatus.hidden || PresenceStatus.leaving => false,
     };
     if (heads == shown && !appears) return;
-    final moving = position?.isScrollingNotifier.value ?? false;
+    final moving =
+        (position?.isScrollingNotifier.value ?? false) || _ended[this] == t;
     part.turn(t, shown: shown, animated: !appears && moving);
   }
 }
@@ -623,7 +641,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   }
 
   void _follow(Notification notification) {
-    _scroll.handle(notification);
+    _scroll.follow(notification);
     _watch();
     if (_follows) return;
     if (_shown) _claim();
@@ -652,7 +670,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         FocusManager.instance.primaryFocus?.unfocus();
       }
     }
-    return _scroll.handle(notification);
+    return _scroll.follow(notification);
   }
 
   // Whether [context] is in a [ScrollView] with no behavior of its own, which
