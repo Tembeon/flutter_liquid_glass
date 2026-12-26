@@ -24,9 +24,10 @@ class _PhotoCardState() extends State<PhotoCard> {
         ..leave(t, delay: 0.9),
     ).exclusively(
       TapInteraction(
-        onTap: (t) {
+        // It waited for a second tap: `t` is 0.3 s ago.
+        onTap: (_) {
           _captioned = !_captioned;
-          _caption.turn(t, shown: _captioned);
+          _caption.turn(_caption.clock.now, shown: _captioned);
         },
       ),
     ),

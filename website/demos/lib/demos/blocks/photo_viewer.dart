@@ -159,8 +159,8 @@ class _PhotoViewerState() extends State<PhotoViewer> {
                   onZoomed: _setZoomed,
                 ),
               ),
-              MotionVisibility(
-                visible: AlwaysStoppedAnimation(!_bare),
+              _Fading(
+                shown: !_bare,
                 child: SafeArea(
                   minimum: const EdgeInsets.all(16),
                   child: Row(
@@ -194,6 +194,22 @@ class _PhotoViewerState() extends State<PhotoViewer> {
     ),
   );
   // #enddocregion viewer
+}
+
+class const _Fading({required final bool shown, required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !shown,
+    child: ExcludeFocus(
+      excluding: !shown,
+      child: AnimatedOpacity(
+        opacity: shown ? 1 : 0,
+        duration: const Duration(milliseconds: 200),
+        child: child,
+      ),
+    ),
+  );
 }
 
 // #docregion zoom

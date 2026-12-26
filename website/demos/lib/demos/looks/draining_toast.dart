@@ -30,15 +30,18 @@ class _LetterBoxState() extends State<LetterBox> {
   }
 
   @override
-  Widget build(BuildContext context) => GlassButton(
-    onPressed: _archived ? null : _archive,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        const Icon(CupertinoIcons.archivebox_fill, size: 20),
-        Text(_archived ? 'Archived' : 'Archive the letter'),
-      ],
+  Widget build(BuildContext context) => SizedBox(
+    width: 200,
+    child: GlassButton(
+      onPressed: _archived ? null : _archive,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          const Icon(CupertinoIcons.archivebox_fill, size: 20),
+          Text(_archived ? 'Archived' : 'Archive the letter'),
+        ],
+      ),
     ),
   );
 }

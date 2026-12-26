@@ -24,6 +24,7 @@ class _GuestsState() extends State<Guests> {
     planner: _arrivals,
     layoutBuilder: (context, guests) => Wrap(
       alignment: WrapAlignment.center,
+      runAlignment: WrapAlignment.center,
       spacing: 8,
       runSpacing: 8,
       children: guests,
@@ -50,7 +51,7 @@ class _GuestsState() extends State<Guests> {
     mainAxisSize: MainAxisSize.min,
     spacing: 20,
     children: [
-      SizedBox(width: 320, height: 104, child: Center(child: _row())),
+      SizedBox(width: 320, height: 104, child: _row()),
       GlassButton(onPressed: _invite, child: const Text('Invite')),
     ],
   );

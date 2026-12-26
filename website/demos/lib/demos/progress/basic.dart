@@ -52,9 +52,12 @@ class _OfflineMapState() extends State<OfflineMap> {
               semanticLabel: 'Offline map',
             ),
           ),
-          GlassButton.prominent(
-            onPressed: _loaded == 0 ? _download : _remove,
-            child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+          SizedBox(
+            width: 90,
+            child: GlassButton.prominent(
+              onPressed: _loaded == 0 ? _download : _remove,
+              child: Text(_loaded == 0 ? 'Get' : 'Remove'),
+            ),
           ),
         ],
       ),
