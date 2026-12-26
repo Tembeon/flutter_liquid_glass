@@ -769,6 +769,7 @@ class GlassButton extends StatelessWidget {
     };
     return GlassSource(
       description: GlassSourceDescription(
+        shape: look.shape ?? LiquidShape.capsule,
         tint: StateColors(
           context,
           states,

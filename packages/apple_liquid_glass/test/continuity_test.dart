@@ -307,6 +307,39 @@ void main() {
     });
   }
 
+  testWidgets('a button with corners of its own keeps them as its menu fades '
+      'in and out in its place under Reduce Motion', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(
+          disableAnimations: true,
+          reduceMotion: true,
+        );
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+            builder: (context, controller, _) => GlassButton(
+              onPressed: controller.open,
+              style: GlassButton.styleFrom(
+                shape: const LiquidRoundedRectangle(radius: 3),
+              ),
+              child: const Text('More'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    await tester.tap(find.text('More'));
+    await _frames(tester, probe, 60);
+    await tester.tapAt(const Offset(20, 700));
+    await _frames(tester, probe, 90);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   for (final direction in TextDirection.values) {
     testWidgets('a title that other items of its bar leave no room fades away '
         'and back with them (${direction.name})', (tester) async {
