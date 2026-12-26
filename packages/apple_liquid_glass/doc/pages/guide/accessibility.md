@@ -1,6 +1,7 @@
 ---
 title: Accessibility
 words: VoiceOver, TalkBack, semantics, screen reader, reduce motion, contrast
+names: GlassLargeContentViewer
 ---
 
 # Accessibility
@@ -178,6 +179,29 @@ section index never get larger. Others stop part of the way:
 | Alert | 2.4 |
 
 Bold Text sets the same labels bolder, except in tab bars and segmented controls.
+
+### What stays small
+
+At the accessibility sizes iOS shows what a bar keeps small in a card, large and in the middle of the window, for as
+long as a finger rests on it. The tabs with the circle beside them, the segments of a segmented control, and
+the buttons of a navigation bar and a toolbar do the same after half a second. The card
+follows the finger from one to the next, and the lift presses the one it shows.
+
+A control of your own that can't grow, such as one in a bar, gets the card from a
+`GlassLargeContentViewer`:
+
+```dart
+GlassBarItem.custom(
+  child: GlassLargeContentViewer(
+    title: 'Trip days',
+    icon: const Icon(CupertinoIcons.calendar),
+    child: DayBadge(day: 12, onPressed: showDays),
+  ),
+)
+```
+
+The touch stays the control's, so its button still answers the lift. At the other text sizes the widget
+does nothing. Don't put it around what grows with the text: that is large already.
 
 ## Reduce Motion
 
