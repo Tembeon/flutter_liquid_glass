@@ -259,6 +259,21 @@ a photo, an entry. It selects no tab. On a scaffold it is the `action` parameter
 search or an action, one of the two. Where the tabs become a sidebar the action becomes a row after
 them, or before them with `GlassTabBarAction.atSidebarStart`.
 
+For the action your app is about, use `GlassTabBarAction.prominent`. Its circle is tinted glass, in
+the primary color of the theme or in a `tint` of its own, and the icon takes the color that reads on
+it. In a sidebar the row stands on a pill of the same color.
+
+```dart
+GlassTabScaffold(
+  action: GlassTabBarAction.prominent(
+    icon: const Icon(CupertinoIcons.paperplane_fill),
+    semanticLabel: 'Send',
+    onPressed: send,
+  ),
+  tabs: tabs,
+)
+```
+
 On a bar of your own, the same place takes a circle you draw yourself:
 
 ```dart
