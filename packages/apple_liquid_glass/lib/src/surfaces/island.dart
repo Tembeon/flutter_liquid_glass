@@ -70,18 +70,20 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// materializes by its opacity alone.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
-/// implicit animation does, carries it along from the third frame on rather
-/// than sliding it again, until an island comes or goes: two frames in a row
-/// may be two changes, each of which slides it. A scroll view inside the
-/// container moves no island by its scroll. A container moved whole carries
-/// its islands, and slides none of them: by a scroll view it is in, a parent's
-/// layout or a keyboard inset. One that grows or shrinks around its islands, as
-/// a container wrapping a column bottom-aligned in it grows upward as the
-/// column does, reads them where they stood on screen, or in the content of a
-/// scroll view it is in: an island that stays where it stood does not move, one
-/// coming in grows out of a neighbour where that one stands, and one the change
-/// moves slides from where it stood. Where such a container is also moved whole
-/// in the same change, the part of the move its two edges share carries it.
+/// implicit animation does, carries it along after the first frame rather than
+/// sliding it again, until an island comes or goes. Such frames may as well be
+/// changes one after another, so where the layout goes far in each the glass
+/// takes a few of them to pick its speed up, and slides the rest of the way. A
+/// scroll view inside the container moves no island by its scroll. A container
+/// moved whole carries its islands, and slides none of them: by a scroll view
+/// it is in, a parent's layout or a keyboard inset. One that grows or shrinks
+/// around its islands, as a container wrapping a column bottom-aligned in it
+/// grows upward as the column does, reads them where they stood on screen, or
+/// in the content of a scroll view it is in: an island that stays where it
+/// stood does not move, one coming in grows out of a neighbour where that one
+/// stands, and one the change moves slides from where it stood. Where such a
+/// container is also moved whole in the same change, the part of the move its
+/// two edges share carries it.
 ///
 /// ```dart
 /// GlassContainer(
@@ -936,6 +938,42 @@ typedef _Place = ({Rect? box, Rect? laidOut});
 /// they stood in the container.
 typedef _Drawn = Map<_UnionSlot, Map<_GlassIslandState, Rect>>;
 
+/// How a layout that moves an island with no change to account for it takes the
+/// glass along: at [speed], in points a second, in the frame at [at].
+///
+/// Nothing tells a layout that animates by itself from changes in one frame
+/// after another, where what an app shows brings about the next once it is
+/// laid out. So the first such frame slides the glass, and from the second on
+/// it goes along no faster than it can pick speed up ([along]) and slides the
+/// rest of the way: the glass of an animation hardly trails it, and that of a
+/// change is not in its new box at once.
+@immutable
+final class const _Carry({
+  required final double at,
+  final double speed = 0,
+}) {
+  // The speed the glass takes up at once, and how long it takes to double one.
+  // No spring gives them: glass on a spring trails what it follows by a time of
+  // its own, by many steps however short they are. The first is a millimeter in
+  // a frame, which reads as a motion that starts and not as a jump; the second
+  // is as fast as an implicit animation over a phone's width speeds up past it
+  // (`Curves.fastOutSlowIn`, 300 points in 300 ms). NEAR, ours: iOS has none
+  // to measure, as a change with no animation cuts there.
+  static const double _atOnce = 400;
+  static const double _doubles = 1 / 60;
+
+  // How far of [step] the glass goes along in the frame at [t].
+  double along(double step, double t) {
+    final dt = t - at;
+    final speed = math.max(_atOnce, this.speed * math.pow(2, dt / _doubles));
+    return math.min(step, speed * dt);
+  }
+
+  // The frame at [t] took the glass [distance] along.
+  _Carry went(double distance, double t) =>
+      t > at ? _Carry(at: t, speed: distance / (t - at)) : this;
+}
+
 /// What a frame left of a container's islands, as the next one finds it: a
 /// value, moved whole into the coordinates of a container that grew around its
 /// islands and written by nothing.
@@ -954,18 +992,9 @@ final class const _Ledger({
   // and the size it was laid out at.
   final ({Rect rect, Size size})? host,
 
-  // The islands layout moved, each with the frames in a row it did so with no
-  // change to account for it.
-  final Map<_GlassIslandState, int> moving = const {},
+  // The islands layout moved, and how it takes each along.
+  final Map<_GlassIslandState, _Carry> moving = const {},
 }) {
-  // Whether the layout [island] is in animates by itself: it moved it in each
-  // of the last two frames, and nothing else did. One such frame may be a change
-  // of its own, as may the next, where what an app shows brings about another
-  // change once it is laid out. Taken for an animation, the second would put the
-  // glass in its new box at once; an animation taken for two changes has the
-  // glass one more of its steps behind for as long as a slide lasts.
-  bool carries(_GlassIslandState island) => (moving[island] ?? 0) >= 2;
-
   Rect? boxOf(_GlassIslandState? island) => places[island]?.box;
 
   bool had(_GlassIslandState island) => boxOf(island) != null;
@@ -1041,6 +1070,14 @@ bool _samePlace(Rect? a, Rect? b, {double within = 1e-6}) =>
           (a.right - b.right).abs() < within &&
           (a.bottom - b.bottom).abs() < within;
 
+// How far the edge that goes farthest goes from [a] to [b].
+double _farthest(Rect a, Rect b) => [
+  a.left - b.left,
+  a.top - b.top,
+  a.right - b.right,
+  a.bottom - b.bottom,
+].fold(0, (far, by) => math.max(far, by.abs()));
+
 /// A frame of a container's islands: what the [last] one left, and what this
 /// one has found and done since. It ends in the ledger the next one starts from
 /// ([_GlassContainerState._endFrame]), and all it holds goes with it; one that
@@ -1070,14 +1107,10 @@ final class _Frame(var _Ledger last) {
   final gone =
       <(MotionNamespace, Object), ({Rect rect, _GlassIslandState? of})>{};
 
-  // The islands layout moved, and those of them that slide there, which a
-  // union of theirs follows.
-  final moved = <_GlassIslandState>{};
+  // The islands layout moved, as the ledger has them ([_Ledger.moving]), and
+  // those of them that slide there, which a union of theirs follows.
+  final moved = <_GlassIslandState, _Carry>{};
   final slid = <_GlassIslandState>{};
-
-  // Whether a change moved them: one in a transaction, or an island that came
-  // or went.
-  bool changed = false;
 
   // The islands that came back while their glass shrank into a neighbour, whose
   // glass grows again or goes into the union they came back to.
@@ -1917,11 +1950,11 @@ class _GlassContainerState()
       moving: {
         for (final MapEntry(key: island, value: (:box, :laidOut))
             in places.entries)
-          if (frame.moved.contains(island) ||
+          if (frame.moved.containsKey(island) ||
               box != null &&
                   frame.places[island]?.laidOut != null &&
                   !_samePlace(frame.places[island]!.laidOut, laidOut))
-            island: (frame.last.moving[island] ?? 0) + (frame.changed ? 0 : 1),
+            island: frame.moved[island] ?? _Carry(at: _clock.now),
       },
     );
     assert(
@@ -3611,11 +3644,11 @@ class _GlassContainerState()
   // In the frame's resolve phase: each island present before and after the
   // change whose place layout moved slides from where it was drawn to its
   // new place, on the frame's move animation, with no swell (islands
-  // passport: a reused island just moves). One in a layout that animates by
-  // itself ([_Ledger.carries]) follows it as it goes, unless the frame has a
-  // transaction or an island came or went in it: that is a change, whatever
-  // else animates. One whose identity flies is moved by its flight. A carry is
-  // no move.
+  // passport: a reused island just moves). One that moved in the frame
+  // before too goes along as fast as it can ([_Carry]) and slides the rest of
+  // the way, unless the frame has a transaction or an island came or went in
+  // it: that is a change, whatever else animates. One whose identity flies is
+  // moved by its flight. A carry is no move.
   void _resolveMoves(_RenderIslandHost host) {
     if (!_settled) return;
     final frame = _frame;
@@ -3651,19 +3684,25 @@ class _GlassContainerState()
       if (!_samePlace(frame.last.boxOf(island), box)) _recordAfterFrame();
       final was = places[island]?.laidOut;
       if (was == null || _samePlace(was, laidOut)) continue;
-      frame.moved.add(island);
-      if (changed) frame.changed = true;
       _recordAfterFrame();
-      if (island._motion.flies) continue;
-      if (!changed && frame.last.carries(island)) {
-        island._motion.resized(now, from: was.size, to: laidOut.size);
+      final step = _farthest(was, laidOut);
+      final last = frame.last.moving[island] ?? _Carry(at: now);
+      if (island._motion.flies) {
+        frame.moved[island] = last.went(step, now);
         continue;
       }
+      final went = changed ? 0.0 : last.along(step, now);
+      frame.moved[island] = changed
+          ? _Carry(at: now, speed: last.speed)
+          : last.went(went, now);
+      final along = Rect.lerp(was, laidOut, went / step)!;
+      island._motion.resized(now, from: was.size, to: along.size);
+      if (went == step) continue;
       change ??= _change();
       final animation = change.moveAnimation;
       island._motion.slide(
         now,
-        from: was,
+        from: along,
         to: laidOut,
         animation: animation,
         delay: change.wait,
