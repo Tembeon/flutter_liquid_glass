@@ -118,7 +118,7 @@ const Map<String, String> _cuts = {
       'GlassBarTitleNode|_BarIslands|RenderImage|RenderParagraph',
   'split_view/window':
       'GlassBarTitleNode|_BarIslands|_BarItem|RenderImage|RenderParagraph',
-  'tab_bar/search': r'^vanishes: "[^"]+, [^"]+" .*_InVerticalScroll',
+  'tab_bar/search': '^vanishes: "[^"]+, [^"]+" .*_InVerticalScroll',
   'testing_accessibility/settings': '.',
   'toolbar/search': 'GlassListRow|_ScrollAway',
   // What is chosen, held or lit is marked at once.
