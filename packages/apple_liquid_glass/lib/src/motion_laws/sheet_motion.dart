@@ -706,8 +706,9 @@ final class SheetMotion extends Motion
             : SheetLayout.detachedRadius),
   );
 
-  /// The radius the app prefers for a floating sheet's corners, all four
-  /// (UIKit `preferredCornerRadius`), or null for the display's law.
+  /// The radius the app prefers for the top corners, and for the bottom ones of
+  /// a floating sheet (UIKit `preferredCornerRadius`), or null for iOS's own:
+  /// [topRadius] and [floatingRadius] have them.
   double? get preferredRadius => followed(_preferredRadius);
   set preferredRadius(double? value) {
     if (value == _preferredRadius) return;
@@ -733,7 +734,7 @@ final class SheetMotion extends Motion
   double get dockedRadius => displayRadius ?? 0;
 
   /// The radius of the bottom corners now, in unscaled pixels; the top
-  /// corners keep their own radius.
+  /// corners keep their own ([topRadius]).
   ///
   /// A programmatic docking turns it from [floatingRadius] to [dockedRadius]
   /// linearly in the docking progress `p`, and once the sheet rests docked
@@ -762,14 +763,20 @@ final class SheetMotion extends Motion
   /// unscaled points, or 0 without one.
   double get capsuleHeight => 2 * _capsuleRadiusAt(now);
 
-  /// The radius of the top corners, [base] turning to the capsule's as the
-  /// sheet becomes a capsule ([_capsuleRadiusAt]); in full screen the
-  /// display's.
-  double topRadiusFor(double base) {
-    final _ = now;
-    if (_fullScreen) return dockedRadius;
+  /// The radius of the top corners now, in unscaled pixels: [preferredRadius],
+  /// or iOS's own where the app gives none, [SheetLayout.attachedTopRadius] or,
+  /// for a sheet clear of the window's edges, [SheetLayout.detachedRadius]. It
+  /// turns to the capsule's as the sheet becomes one ([capsule]), and is the
+  /// display's in full screen.
+  double get topRadius {
     final t = now;
-    return base + (_capsuleRadiusAt(t) - base) * _capsuleAt(t);
+    if (_fullScreen) return dockedRadius;
+    final radius =
+        preferredRadius ??
+        (_attached
+            ? SheetLayout.attachedTopRadius
+            : SheetLayout.detachedRadius);
+    return radius + (_capsuleRadiusAt(t) - radius) * _capsuleAt(t);
   }
 
   /// The uniform scale of the sheet, the swell of a touch
