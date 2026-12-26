@@ -589,7 +589,7 @@ final class GlassBarSpacer extends GlassBarEntry {
 ///   title: const Text('Chat'),
 ///   titleItem: GlassBarItem.custom(
 ///     key: const ValueKey('person'),
-///     child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+///     child: const Text('Ines', maxLines: 1, overflow: TextOverflow.ellipsis),
 ///   ),
 ///   titleItemWidth: const GlassTitleItemWidth.fitted(max: 240),
 /// )
