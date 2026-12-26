@@ -859,11 +859,12 @@ final class BarItemMotion({
   /// How much of what [item] shows now has come in ([turn]), or null once all
   /// of it has.
   double? turnOf(Object item) {
+    final t = now;
     final shown = _turned[item];
     if (shown == null) return null;
     final dip = _dipOf(_known[item]!);
     if (dip != null) return dip < 0.5 ? 0 : 1;
-    return shown.valueAt(now).clamp(0.0, 1.0);
+    return shown.valueAt(t).clamp(0.0, 1.0);
   }
 
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
