@@ -108,6 +108,55 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a region described while the scopes around it take no focus '
+      'offers its own once both do again', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final outer = FocusScopeNode();
+    final inner = FocusScopeNode();
+    addTearDown(outer.dispose);
+    addTearDown(inner.dispose);
+    Future<void> pump(String label) => tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => FocusScope.withExternalFocusNode(
+          focusScopeNode: outer,
+          child: FocusScope.withExternalFocusNode(
+            focusScopeNode: inner,
+            child: Center(
+              child: InputRegion(
+                interactions: [PressInteraction()],
+                semantics: SemanticsProperties(label: label),
+                child: const SizedBox(width: 80, height: 40),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    bool offers(String label) =>
+        tester
+            .getSemantics(find.bySemanticsLabel(label))
+            .getSemanticsData()
+            .flagsCollection
+            .isFocused !=
+        Tristate.none;
+
+    await pump('one');
+    expect(offers('one'), isTrue);
+    outer.canRequestFocus = false;
+    inner.canRequestFocus = false;
+    await pump('two');
+    await tester.pump();
+    expect(offers('two'), isFalse);
+    for (final (scope, open) in [(inner, false), (outer, true)]) {
+      scope.canRequestFocus = true;
+      await tester.pump();
+      await tester.pump();
+      expect(offers('two'), open);
+    }
+    semantics.dispose();
+  });
+
   testWidgets("an assistive technology's focus on a region with a long press "
       'and a context menu leaves it to a part inside that has it, and one that '
       'acts takes it', (tester) async {

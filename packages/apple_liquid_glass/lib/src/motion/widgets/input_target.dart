@@ -463,7 +463,7 @@ abstract class InputTarget(
     if (node != null &&
         focusable &&
         (actions.isNotEmpty || !node.skipTraversal) &&
-        node.ancestors.every((ancestor) => ancestor.descendantsAreFocusable)) {
+        _isOpen(node)) {
       config.isFocused = node.hasPrimaryFocus;
       // As Focus does: iOS takes no focus action (flutter/flutter#150030).
       if (defaultTargetPlatform != TargetPlatform.iOS) {
@@ -490,6 +490,28 @@ abstract class InputTarget(
     }
     if (_takes.contains(InputKind.dismiss)) {
       config.onDismiss = () => input(DismissInput(time: clock.now));
+    }
+  }
+
+  FocusNode? _closed;
+
+  // Whether what is around [node] lets it take the focus. A route's scope
+  // lets nothing while a hand drags a page, and tells its own listeners
+  // alone when it does again, so the target listens to it until then.
+  bool _isOpen(FocusNode node) {
+    final closed = node.ancestors
+        .where((ancestor) => !ancestor.descendantsAreFocusable)
+        .firstOrNull;
+    if (!identical(closed, _closed)) {
+      _closed?.removeListener(_closedTold);
+      _closed = closed?..addListener(_closedTold);
+    }
+    return closed == null;
+  }
+
+  void _closedTold() {
+    if (_closed case final closed? when closed.descendantsAreFocusable) {
+      describedChanged();
     }
   }
 
@@ -524,6 +546,7 @@ abstract class InputTarget(
   /// its range.
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
+    _closed?.removeListener(_closedTold);
     _drop(PointerCancelReason.platform);
     _disposed = true;
     _cancelDue?.call();
