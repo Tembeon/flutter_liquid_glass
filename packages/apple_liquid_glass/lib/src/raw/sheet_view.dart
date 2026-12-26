@@ -1136,14 +1136,16 @@ class _SheetViewState()
 // A sheet as the presentation it stacks on reads it: a view over its motion
 // and over what is stacked on it in turn.
 final class _SheetPresence(final _SheetViewState _sheet)
+    extends HeardThrough
     implements GlassStackedPresence {
   SheetMotion get _motion => _sheet.widget.sheet.motion;
 
-  late final Listenable _changes = Listenable.merge([
+  @override
+  late final List<Listenable> sources = [
     _motion.select((m) => (m.entry, m.dock, m.presence, m.dimming)),
     _sheet._stack,
     _sheet._dimming,
-  ]);
+  ];
 
   @override
   double get entry => _motion.entry;
@@ -1164,33 +1166,21 @@ final class _SheetPresence(final _SheetViewState _sheet)
 
   @override
   double get stackedDimming => _sheet._stack._top?.dimming ?? 0;
-
-  @override
-  void addListener(VoidCallback listener) => _changes.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _changes.removeListener(listener);
 }
 
 // A sheet's capsule as a page in it reads it: a view over its motion that
 // notifies only when the share or the height changes.
 final class _SheetCapsule(final SheetMotion _motion)
+    extends HeardThrough
     implements GlassSheetCapsule {
-  late final MotionSelection<Object?> _changes = _motion.select(
-    (m) => m.isLaidOut ? (m.capsule, m.capsuleHeight) : null,
-  );
+  @override
+  late final List<Listenable> sources = [
+    _motion.select((m) => m.isLaidOut ? (m.capsule, m.capsuleHeight) : null),
+  ];
 
   @override
   double get share => _motion.isLaidOut ? _motion.capsule : 0;
 
   @override
   double get height => _motion.isLaidOut ? _motion.capsuleHeight : 0;
-
-  @override
-  void addListener(VoidCallback listener) => _changes.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _changes.removeListener(listener);
 }

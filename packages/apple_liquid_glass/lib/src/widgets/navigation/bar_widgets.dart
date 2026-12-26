@@ -1500,7 +1500,7 @@ class _CapsuleItems(
   /// the bars are on their way from one page to the other.
   required final bool zooms,
 }) extends FlowDelegate {
-  this : super(repaint: bar.frames);
+  this : super(repaint: bar.frames.inFrame);
 
   @override
   BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>

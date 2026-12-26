@@ -55,7 +55,7 @@ class _ButtonPainter({
   required final Color fill,
   required final double radius,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([states, highlight]));
+  this : super(repaint: Listenable.merge([states.inFrame, highlight.inFrame]));
 
   @override
   void paint(Canvas canvas, Size size) {

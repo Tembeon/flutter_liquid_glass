@@ -35,7 +35,7 @@ class _TitleLayout(
   /// does, rather than centered.
   final bool leading = false,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: link.inlineTitle.room);
+  this : super(relayout: link.inlineTitle.room.inFrame);
 
   ({double left, double right}) _boxIn(Size size) =>
       (left: covered.left, right: size.width - covered.right);

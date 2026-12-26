@@ -41,12 +41,12 @@ class _RenderSheetBox(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _frame.addListener(_changed);
+    _frame.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _frame.removeListener(_changed);
+    _frame.removeRenderListener(_changed);
     super.detach();
   }
 
@@ -229,12 +229,12 @@ class _RenderZoomLook(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _look.addListener(_changed);
+    _look.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _look.removeListener(_changed);
+    _look.removeRenderListener(_changed);
     super.detach();
   }
 
@@ -328,12 +328,12 @@ class _RenderShown(
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _fading = _shown.value < 1;
-    _shown.addListener(_changed);
+    _shown.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _shown.removeListener(_changed);
+    _shown.removeRenderListener(_changed);
     super.detach();
   }
 

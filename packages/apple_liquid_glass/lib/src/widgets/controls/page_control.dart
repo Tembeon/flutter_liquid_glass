@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:flutter/foundation.dart';
@@ -426,7 +427,7 @@ class _PageControlPainter({
   required final Color platterColor,
   required final Color platterIndicator,
 }) extends CustomPainter {
-  this : super(repaint: pose);
+  this : super(repaint: pose.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

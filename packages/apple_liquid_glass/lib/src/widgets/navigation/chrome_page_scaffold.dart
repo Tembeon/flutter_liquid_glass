@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
@@ -564,14 +565,10 @@ typedef _CapsuleShifts = ({
 final class _CapsuleShift(
   final GlassSheetCapsule _capsule,
   final double Function(double share, double height) _at,
-) implements ValueListenable<double> {
+) extends HeardThrough implements ValueListenable<double> {
   @override
   double get value => _at(_capsule.share, _capsule.height);
 
   @override
-  void addListener(VoidCallback listener) => _capsule.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _capsule.removeListener(listener);
+  Iterable<Listenable> get sources => [_capsule];
 }

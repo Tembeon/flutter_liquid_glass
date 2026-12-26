@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -255,7 +256,7 @@ class _Ticks({
   required final Color pulled,
   required final Color refreshing,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([reveal, spin]));
+  this : super(repaint: Listenable.merge([reveal.inFrame, spin.inFrame]));
 
   @override
   void paint(Canvas canvas, Size size) {

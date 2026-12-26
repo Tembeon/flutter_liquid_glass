@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/mirror.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
@@ -379,7 +380,7 @@ class _RawGlassSelectorState()
   );
 
   static Listenable _zoneFramesOf(_SelectorFrames frames) => Listenable.merge([
-    _HeardInResolve(frames.items),
+    frames.items.inFrame,
     ?frames.collapse?.morph,
     ?frames.collapse?.takesFingerChanges,
   ]);

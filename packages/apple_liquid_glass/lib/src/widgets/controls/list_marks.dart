@@ -85,7 +85,7 @@ class _OutlineChevronPainter({
   required final Color color,
   required final bool mirrored,
 }) extends CustomPainter {
-  this : super(repaint: turn);
+  this : super(repaint: turn.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

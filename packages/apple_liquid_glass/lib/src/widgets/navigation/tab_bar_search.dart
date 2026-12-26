@@ -543,7 +543,15 @@ class _SearchOverlayLayout({
   required final GlassTabBarMetrics metrics,
   required final double bottomInset,
 }) extends MultiChildLayoutDelegate {
-  this : super(relayout: Listenable.merge([q, p, minimized, keyboard]));
+  this
+    : super(
+        relayout: Listenable.merge([
+          q.inFrame,
+          p.inFrame,
+          minimized.inFrame,
+          keyboard.inFrame,
+        ]),
+      );
 
   @override
   void performLayout(Size size) {

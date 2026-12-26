@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_content.dart';
 import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
@@ -424,8 +426,8 @@ class _RenderFramedContent(
   set frame(ValueListenable<GlassFrame> value) {
     if (identical(value, _frame)) return;
     if (attached) {
-      _frame.removeListener(_onFrame);
-      value.addListener(_onFrame);
+      _frame.removeRenderListener(_onFrame);
+      value.addRenderListener(_onFrame);
     }
     _frame = value;
     _onFrame();
@@ -457,13 +459,13 @@ class _RenderFramedContent(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _frame.addListener(_onFrame);
+    _frame.addRenderListener(_onFrame);
     _onFrame();
   }
 
   @override
   void detach() {
-    _frame.removeListener(_onFrame);
+    _frame.removeRenderListener(_onFrame);
     super.detach();
   }
 

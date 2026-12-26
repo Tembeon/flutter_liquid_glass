@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart'
     show GlassThemeInternal;
@@ -1020,7 +1021,7 @@ class _FillPainter(
   final LiquidShape? shape,
   final double corner,
 ) extends CustomPainter {
-  this : super(repaint: dim);
+  this : super(repaint: dim.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

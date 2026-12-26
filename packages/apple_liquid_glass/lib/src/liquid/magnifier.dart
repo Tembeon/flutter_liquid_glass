@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -42,7 +43,7 @@ class const LiquidMagnifier({
 /// magnifier's clip cuts to.
 final class _OnBody(final ValueListenable<GlassFrame> frame)
     extends SingleChildLayoutDelegate {
-  this : super(relayout: frame);
+  this : super(relayout: frame.inFrame);
 
   Rect _bodyIn(Size box) => GlassBody.of(frame.value, box).drawnRect;
 

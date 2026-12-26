@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -708,8 +709,8 @@ class _RenderActionLayout({
   set compact(ValueListenable<bool> value) {
     if (identical(value, _compact)) return;
     if (attached) {
-      _compact.removeListener(markNeedsLayout);
-      value.addListener(markNeedsLayout);
+      _compact.removeRenderListener(markNeedsLayout);
+      value.addRenderListener(markNeedsLayout);
     }
     _compact = value;
     markNeedsLayout();
@@ -730,12 +731,12 @@ class _RenderActionLayout({
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _compact.addListener(markNeedsLayout);
+    _compact.addRenderListener(markNeedsLayout);
   }
 
   @override
   void detach() {
-    _compact.removeListener(markNeedsLayout);
+    _compact.removeRenderListener(markNeedsLayout);
     super.detach();
   }
 

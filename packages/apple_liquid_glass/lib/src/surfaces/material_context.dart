@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/surfaces/backdrop_fill.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
@@ -270,30 +271,26 @@ enum _MaterialAspect() {
 }
 
 final class _OpaqueShare(final ValueListenable<double> _glass)
+    extends HeardThrough
     implements ValueListenable<double> {
   @override
   double get value => 1 - _glass.value;
 
   @override
-  void addListener(VoidCallback listener) => _glass.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => _glass.removeListener(listener);
+  Iterable<Listenable> get sources => [_glass];
 }
 
 // Whether a colour shown at an opaque share leaves what lies under it in
 // sight, heard through the share itself: what hides behind it acts only
 // when the answer flips.
-final class const _Uncovered(final ValueListenable<double> _share)
+final class _Uncovered(final ValueListenable<double> _share)
+    extends HeardThrough
     implements ValueListenable<bool> {
   @override
   bool get value => _share.value < 1;
 
   @override
-  void addListener(VoidCallback listener) => _share.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => _share.removeListener(listener);
+  Iterable<Listenable> get sources => [_share];
 }
 
 /// How a [GlassVibrantFill] shifts the glass under it: every colour

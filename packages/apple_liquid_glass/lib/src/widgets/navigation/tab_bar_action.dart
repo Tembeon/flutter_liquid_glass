@@ -246,7 +246,7 @@ class _CircleSlotLayout({
   required final GlassTabBarMetrics metrics,
   required final ValueListenable<double>? minimized,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: minimized);
+  this : super(relayout: minimized?.inFrame);
 
   Rect _rectIn(Size size) {
     final g = tabBarGroupGeometry(

@@ -1003,7 +1003,7 @@ class const _FieldSeparator({
 /// 0.045 over its last 2 points, faded in over the last 6 points of scroll
 /// left, gone with none left (iOS 27.2 simulator).
 class _ScrollEdge(final ScrollController scroll) extends CustomPainter {
-  this : super(repaint: scroll);
+  this : super(repaint: scroll.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

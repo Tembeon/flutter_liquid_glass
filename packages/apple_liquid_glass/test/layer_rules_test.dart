@@ -315,6 +315,20 @@ const _memberLevelInternal = Ban(
 const _glassBans = [
   _memberLevelInternal,
   Ban(
+    'heard-a-frame-late',
+    r'\bsuper\(\s*(?:repaint|reclip|relayout):(?![^;]*\.inFrame\b)|'
+        r'\.addListener\(markNeeds(?!Semantics)|'
+        r'\bvoid addListener\(VoidCallback listener\)'
+        r'\s*=>\s*[\w.]+\.addListener\(listener\)',
+    reason:
+        "What draws from a value hears it in the frame's resolve phase, after "
+        'the layout that may change it: a delegate listens to `inFrame`, a '
+        'render object with addRenderListener, and a listenable made from '
+        'others is a HeardThrough (foundation/heard_in_frame.dart). A plain '
+        'listener shows the change a frame late.',
+    allowedIn: {'lib/src/foundation/heard_in_frame.dart'},
+  ),
+  Ban(
     'renderer-ground',
     r"""import 'package:liquid_glass_renderer/rendering\.dart'(?!\s+show LiquidGlassGroundLayer;)""",
     reason:
@@ -440,6 +454,8 @@ const _glassBans = [
     reason:
         'A motion runs on the clock of its place (MotionClockScope.of, '
         'Motion.clock), so a subtree replays on a clock of its own.',
+    // For a listenable over sources no clock publishes.
+    allowedIn: {'lib/src/foundation/heard_in_frame.dart'},
   ),
   Ban(
     'ValueListenableBuilder',

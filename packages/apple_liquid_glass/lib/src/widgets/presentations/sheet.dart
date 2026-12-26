@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
@@ -1018,10 +1019,10 @@ class _RenderSourceContent(
   set motion(SheetMotion value) {
     if (identical(value, _motion)) return;
     _motion = value;
-    if (attached) _frames.removeListener(_changed);
+    if (attached) _frames.removeRenderListener(_changed);
     _frames = _framesOf(value);
     if (attached) {
-      _frames.addListener(_changed);
+      _frames.addRenderListener(_changed);
       _changed();
     }
   }
@@ -1030,12 +1031,12 @@ class _RenderSourceContent(
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _drawing = _frames.value != null;
-    _frames.addListener(_changed);
+    _frames.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _frames.removeListener(_changed);
+    _frames.removeRenderListener(_changed);
     _giveBack();
     super.detach();
   }
@@ -1095,18 +1096,14 @@ class _RenderSourceContent(
 // Whether the presentation closes, as the sheet reads it at each touch:
 // the handle's own answer, which a dismissal begun in a build already
 // gives while its notifier waits for the build to end.
-final class const _Dismissing(final PresentationHandle _handle)
+final class _Dismissing(final PresentationHandle _handle)
+    extends HeardThrough
     implements ValueListenable<bool> {
   @override
   bool get value => _handle.isDismissing;
 
   @override
-  void addListener(VoidCallback listener) =>
-      _handle.dismissing.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _handle.dismissing.removeListener(listener);
+  Iterable<Listenable> get sources => [_handle.dismissing];
 }
 
 /// The colors of a sheet, light and dark (simulator).

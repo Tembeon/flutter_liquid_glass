@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -110,7 +111,7 @@ class _PathClipState() extends State<_PathClip> {
 
 class _ReloadedClipper(final CustomClipper<Path> clipper, final int reloads)
     extends CustomClipper<Path> {
-  this : super(reclip: clipper);
+  this : super(reclip: clipper.inFrame);
 
   @override
   Path getClip(Size size) => clipper.getClip(size);
@@ -131,7 +132,7 @@ class _ReloadedClipper(final CustomClipper<Path> clipper, final int reloads)
 class GlassFrameClipper(final ValueListenable<GlassFrame> frame)
     extends CustomClipper<Path> {
   /// Clips to the body of [frame], following it.
-  this : super(reclip: frame);
+  this : super(reclip: frame.inFrame);
 
   @override
   Path getClip(Size size) => GlassBody.of(frame.value, size).edgeInBox;

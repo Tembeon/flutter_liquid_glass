@@ -82,7 +82,7 @@ class _CircleLayout({
   required final ValueListenable<double> q,
   required final bool rtl,
 }) extends MultiChildLayoutDelegate {
-  this : super(relayout: q);
+  this : super(relayout: q.inFrame);
 
   @override
   void performLayout(Size size) {

@@ -39,7 +39,7 @@ class _SideLayout(
   required final double margin,
   final bool edge = false,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: width);
+  this : super(relayout: width.inFrame);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -95,7 +95,7 @@ class _FlushPanel({
   final ValueListenable<GlassFrame>? frame,
   final ValueListenable<double>? grown,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([frame, grown]));
+  this : super(repaint: Listenable.merge([frame?.inFrame, grown?.inFrame]));
 
   // The panel of [look] in [context], filled with [fill] unless [look]
   // names a fill.
@@ -154,7 +154,7 @@ class _FlushPanel({
 // morphs.
 class _FrameClip(final ValueListenable<GlassFrame> frame)
     extends CustomClipper<Rect> {
-  this : super(reclip: frame);
+  this : super(reclip: frame.inFrame);
 
   @override
   Rect getClip(Size size) => frame.value.rect ?? Offset.zero & size;
@@ -271,7 +271,7 @@ class _InsetShift(
   required final double settled,
   required final bool rtl,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: live);
+  this : super(relayout: live?.inFrame);
 
   double get _shift => (live?.value ?? settled) - settled;
 

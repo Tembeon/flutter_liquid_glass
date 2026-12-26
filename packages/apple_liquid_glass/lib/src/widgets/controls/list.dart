@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart'
     show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
     show GlassListRowAnimationInternal;
@@ -640,7 +641,7 @@ Widget _card(
 // gives its own up by as much as shows below it.
 class _CardPiece(final ValueListenable<ListRowEnds> _ends)
     extends CustomClipper<RSuperellipse> {
-  this : super(reclip: _ends);
+  this : super(reclip: _ends.inFrame);
 
   @override
   RSuperellipse getClip(Size size) {

@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -332,7 +333,7 @@ class _OnOffLabels({
   required final Color bar,
   required final Color ring,
 }) extends CustomPainter {
-  this : super(repaint: progress);
+  this : super(repaint: progress.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

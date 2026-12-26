@@ -7,7 +7,7 @@ class const _AccessoryScope({required super.notifier, required super.child})
 /// changes, without a rebuild.
 class _AccessoryLayout(final ValueListenable<Rect> rect)
     extends SingleChildLayoutDelegate {
-  this : super(relayout: rect);
+  this : super(relayout: rect.inFrame);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
