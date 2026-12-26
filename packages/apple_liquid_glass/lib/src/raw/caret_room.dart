@@ -96,12 +96,13 @@ class RenderCaretRoom(
     Curve curve = Curves.ease,
   }) {
     // Flutter brings the end of a selection that a finger drags into view at
-    // once, and its caret on the way. What it asks for within a frame follows
+    // once, and its caret on the way. What it asks for after a frame follows
     // the keyboard, which moves by itself, and the arrow keys go on from line
     // to line faster than the text would come.
     final glides =
         duration == Duration.zero &&
-        SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle &&
+        SchedulerBinding.instance.schedulerPhase !=
+            SchedulerPhase.postFrameCallbacks &&
         !KeyboardUse.inUse;
     super.showOnScreen(
       descendant: descendant,
