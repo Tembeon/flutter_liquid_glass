@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass_example/components/sheet_page.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
+import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
 import 'package:apple_liquid_glass_example/looks/leaf_dots.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
@@ -308,6 +309,21 @@ void main() {
     await probe.tap(_label('Close Light'));
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('the reading of the greenhouse keeps its size as it fills up', (
+    tester,
+  ) async {
+    final probe = await _open(tester, const GreenhousePage());
+    double size() => tester.getRect(find.textContaining('%').first).height;
+    final small = size();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(PourButton)),
+    );
+    await probe.pump(300);
+    await finger.up();
+    expect(find.text('100%').hitTestable(), findsWidgets);
+    expect(size(), small);
   });
 
   testWidgets("a bench's panel stays in place whatever its level's note says", (
