@@ -16,11 +16,12 @@ enum GlassSheetSizing() {
   /// below it (UIKit's form sheet, the style of a view controller UIKit
   /// presents without one set).
   ///
-  /// With [GlassSheetDetent.fitted] alone the card is as tall as its content, up
-  /// to the window's safe area, and grows and shrinks with it about its middle
-  /// (SwiftUI `presentationSizing(.form.fitted(horizontal: false, vertical:
-  /// true))`; UIKit's form sheet of a `preferredContentSize`). Where it is too
-  /// tall to clear the keyboard it keeps its height until the keyboard goes.
+  /// With [GlassSheetDetent.fitted] alone the card is as tall as its content,
+  /// up to the window's safe area, and grows and shrinks with it about its
+  /// middle (SwiftUI `presentationSizing(.form.fitted(horizontal: false,
+  /// vertical: true))`; UIKit's form sheet of a `preferredContentSize`). Where
+  /// it is too tall to clear the keyboard it keeps its height until the
+  /// keyboard goes.
   /// NEAR: no such card has been measured, neither as it grows nor over a
   /// keyboard.
   ///
