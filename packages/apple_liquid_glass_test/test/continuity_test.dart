@@ -609,6 +609,74 @@ void main() {
         hidden ? isEmpty : [(3, 'reveal')],
       );
     }
+
+    // A row that a list moves, whose ground opens as another comes over it.
+    Widget row(int frame, {required bool hidden}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 200 - 8.0 * frame,
+            width: frame < 3 ? 13 : 300,
+            height: 53,
+            child: const ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: 300,
+                maxWidth: 300,
+                child: ColoredBox(color: Color(0xFF202020)),
+              ),
+            ),
+          ),
+          if (hidden && frame >= 3)
+            Positioned(
+              top: 200 - 8.0 * frame,
+              left: 12,
+              width: 300,
+              height: 53,
+              child: const ColoredBox(color: Color(0xFFE0E0E0)),
+            ),
+        ],
+      ),
+    );
+    for (final hidden in [true, false]) {
+      final jumps = await run(tester, [
+        for (var i = 0; i < 6; i++) row(i, hidden: hidden),
+      ]);
+      expect(
+        jumps.where((jump) => jump.value == 'reveal').map((jump) => jump.frame),
+        hidden ? isEmpty : [3],
+      );
+    }
+  });
+
+  testWidgets('leaves alone a label that goes from under two rows that hide it '
+      'between them, and names one that a row leaves in sight', (tester) async {
+    Widget at({required bool label, required int rows}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          if (label) const Positioned(top: 13, child: Text('label')),
+          for (var row = 0; row < rows; row++)
+            Positioned(
+              top: 20.0 * row,
+              child: const ColoredBox(
+                color: Color(0xFFFFFFFF),
+                child: SizedBox(width: 200, height: 20),
+              ),
+            ),
+        ],
+      ),
+    );
+    for (final (rows, named) in [
+      (2, const <(int, String)>[]),
+      (1, const [(3, 'vanishes')]),
+    ]) {
+      final jumps = await run(tester, [
+        for (var i = 0; i < 6; i++) at(label: i < 3, rows: rows),
+      ]);
+      expect(jumps.map((jump) => (jump.frame, jump.value)), named);
+    }
   });
 
   testWidgets('leaves alone what jumps under the keyboard and what one '

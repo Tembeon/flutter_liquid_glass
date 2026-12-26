@@ -184,13 +184,14 @@ final class GlassContinuityProbe(
   }
 
   // Whether what the clip of [item] showed or hid in frame [at] lay under
-  // something solid, in the frame that shows it.
+  // something solid, in the frame that shows it. What it showed goes along with
+  // it, as in a list that moves.
   bool _cutUnseen(_Item item, int at) {
     final was = item.was;
     if (was == null) return false;
     bool under(_Item item, _Item other, List<_Item> frame) => _beside(
       item.shown,
-      other.shown,
+      other.shown.shift(item.bounds.topLeft - other.bounds.topLeft),
     ).every((part) => frame.any((over) => over.covers(item, part)));
     return under(item, was, _frames[at].items) &&
         under(was, item, _frames[at - 1].items);
@@ -982,18 +983,22 @@ class _Item({
       scrolls == 0 &&
       _in > 0.3 &&
       !reworded &&
-      !other.any(
-        (cover) =>
-            cover.solid &&
-            _part(cover.shown) > 0.6 &&
-            // One that lies under it in its own frame hid nothing of it.
-            ![cover.was, cover.next].any(
-              (there) =>
-                  there != null &&
-                  there.order < order &&
-                  frame.contains(there) &&
-                  _part(there.shown) > 0.6,
-            ),
+      !_hiddenBy(
+        other.where(
+          (cover) =>
+              cover.solid &&
+              // One that lies under it in its own frame hid nothing of it.
+              ![cover.was, cover.next].any(
+                (there) =>
+                    there != null &&
+                    there.order < order &&
+                    frame.contains(there) &&
+                    _part(there.shown) > 0.6,
+              ),
+        ),
+      ) &&
+      !_hiddenBy(
+        frame.where((other) => other.solid && other.order > order),
       ) &&
       !inLike(frame, alpha, linked) &&
       !_partOf(other) &&
@@ -1001,13 +1006,12 @@ class _Item({
       !frame.any(
         (other) =>
             !identical(other, this) &&
-            (other.solid && other.order > order
-                ? _part(other.shown) > 0.6
-                : linked(other) != null &&
-                      (other.shows || other.covered) &&
-                      other.text == text &&
-                      other.kind == kind &&
-                      other._beside(this) < 8),
+            !(other.solid && other.order > order) &&
+            linked(other) != null &&
+            (other.shows || other.covered) &&
+            other.text == text &&
+            other.kind == kind &&
+            other._beside(this) < 8,
       );
 
   /// Whether it lies in a fill of its color as strong as [alpha] that was
@@ -1061,30 +1065,41 @@ class _Item({
               .inflate(math.min(part.moved, part.was?.moved ?? 0))
               .intersect(rect),
     ].where((part) => !part.isEmpty).toList();
-    // The strips that no edge of a part crosses.
+    final whole = rect.width * rect.height;
+    return whole - _areaOf(like) < math.max(0.02 * whole, 3 * rect.longestSide);
+  }
+
+  // Whether [covers] take most of it between them, as two rows do that meet
+  // over a title.
+  bool _hiddenBy(Iterable<_Item> covers) {
+    final parts = [
+      for (final cover in covers)
+        if (cover.shown.overlaps(shown)) cover.shown.intersect(shown),
+    ];
+    return _areaOf(parts) > 0.6 * shown.width * shown.height;
+  }
+
+  // How much [rects] take together, what several lie over counted once.
+  static double _areaOf(List<Rect> rects) {
+    // The strips that no edge of a rect crosses.
     List<double> edges(
-      double from,
-      double to,
       double Function(Rect) near,
       double Function(Rect) far,
     ) => {
-      from,
-      to,
-      for (final part in like) ...[near(part), far(part)],
+      for (final rect in rects) ...[near(rect), far(rect)],
     }.toList()..sort();
-    final xs = edges(rect.left, rect.right, (r) => r.left, (r) => r.right);
-    final ys = edges(rect.top, rect.bottom, (r) => r.top, (r) => r.bottom);
+    final xs = edges((r) => r.left, (r) => r.right);
+    final ys = edges((r) => r.top, (r) => r.bottom);
     var area = 0.0;
     for (var x = 1; x < xs.length; x++) {
       for (var y = 1; y < ys.length; y++) {
         final strip = Rect.fromLTRB(xs[x - 1], ys[y - 1], xs[x], ys[y]);
-        if (like.any((part) => part.contains(strip.center))) {
+        if (rects.any((rect) => rect.contains(strip.center))) {
           area += strip.width * strip.height;
         }
       }
     }
-    final whole = rect.width * rect.height;
-    return whole - area < math.max(0.02 * whole, 3 * rect.longestSide);
+    return area;
   }
 
   bool sameColor(_Item other) => [
