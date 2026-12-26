@@ -125,6 +125,10 @@ class OpacityPassSeed {
       ..pinPass(devicePixelRatio);
   }
 
+  /// Whether the pass the glass reads its backdrop in was painted again since
+  /// [syncOpacityPass] had it begin where it says, and may begin elsewhere.
+  bool get lostPass => _layer.layer?.lostPin ?? false;
+
   /// Releases the retained seed layer.
   void dispose() => _layer.layer = null;
 }
@@ -177,9 +181,12 @@ class OpacitySeedLayer extends BackdropFilterLayer {
   void pinPass(double devicePixelRatio) =>
       _passCorner == null ? _pin.release() : _pin.pin(this, devicePixelRatio);
 
+  /// Whether the pass was painted again since [pinPass] had it begin there.
+  bool get lostPin => _pin.isLost;
+
   @override
   void detach() {
-    _pin.release();
+    _pin.leave();
     super.detach();
   }
 

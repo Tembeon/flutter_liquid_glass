@@ -32,9 +32,15 @@ final class PassCornerPin {
 
   _PassCorner? _pinned;
 
+  /// Whether the layer left the tree with its pass pinned ([leave]) and has
+  /// not asked for the pin again.
+  bool get isLost => _isLost;
+  bool _isLost = false;
+
   /// Pins the pass that [layer] reads its backdrop in where it needs it, or
   /// lets go of it. Runs between paint and the scene.
   void pin(Layer layer, double devicePixelRatio) {
+    _isLost = false;
     final pass = _cutPassAround(layer, devicePixelRatio);
     if (!identical(pass, _pinned?.pass)) release();
     _sweep();
@@ -49,6 +55,7 @@ final class PassCornerPin {
   /// A layer may leave while a list it is in is walked, so the corner goes as
   /// the next layer asks for one, or once the frame is over.
   void release() {
+    _isLost = false;
     final pinned = _pinned;
     if (pinned == null) return;
     _pinned = null;
@@ -62,6 +69,17 @@ final class PassCornerPin {
       );
     }
     _idle.add(pinned);
+  }
+
+  /// Lets go of the pass as the layer leaves the tree.
+  ///
+  /// It leaves also where the pass is painted again around it, which throws
+  /// the corner out, and is then back with nothing in it changed: it has to
+  /// ask again all the same ([isLost]).
+  void leave() {
+    final lost = _isLost || _pinned != null;
+    release();
+    _isLost = lost;
   }
 
   // The pass [layer] reads its backdrop in, where a layer between the two cuts

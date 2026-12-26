@@ -167,7 +167,7 @@ void main() {
         physicalSize: _view * dpr,
         devicePixelRatio: dpr,
       );
-      Widget scene(Widget? child, {double shift = 0}) => View(
+      Widget scene(Widget? child, {double shift = 0, double box = 0}) => View(
         view: view,
         child: Directionality(
           textDirection: TextDirection.ltr,
@@ -189,6 +189,13 @@ void main() {
                             child: RepaintBoundary(child: child),
                           ),
                         ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        width: box,
+                        height: 4,
+                        child: const ColoredBox(color: Color(0xFF00FF00)),
+                      ),
                     ],
                   ),
                 ),
@@ -197,9 +204,13 @@ void main() {
           ),
         ),
       );
-      Future<Uint8List> drawn(Widget? child, {double shift = 0}) async {
+      Future<Uint8List> drawn(
+        Widget? child, {
+        double shift = 0,
+        double box = 0,
+      }) async {
         await tester.pumpWidget(
-          scene(child, shift: shift),
+          scene(child, shift: shift, box: box),
           wrapWithView: false,
         );
         return view.bytes(tester);
@@ -234,6 +245,28 @@ void main() {
             .shift(_glass.topLeft.translate(shift, 0))
             .deflate(10);
         expect(most(whole, cut, inside), lessThanOrEqualTo(3));
+      }
+
+      // Nor does the glass move as the pass is painted again.
+      final inside = keeps.shift(_glass.topLeft).deflate(10);
+      final whole = await drawn(glass);
+      final standing = RepaintBoundary(child: glass);
+      for (final (:keeps, :box) in [
+        (keeps: keeps, box: 0.0),
+        (keeps: keeps, box: 5.0),
+        (keeps: keeps, box: 9.0),
+        (keeps: Offset.zero & _glass.size, box: 9.0),
+        (keeps: keeps, box: 9.0),
+      ]) {
+        final cut = await drawn(
+          ClipRect(clipper: _Keeps(keeps), child: standing),
+          box: box,
+        );
+        expect(
+          most(whole, cut, inside),
+          lessThanOrEqualTo(3),
+          reason: 'in a clip of $keeps, a box of $box beside it',
+        );
       }
 
       // What pinned the pass goes with the glass.

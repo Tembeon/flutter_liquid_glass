@@ -1066,11 +1066,11 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   // shape under the glass's own repaint boundary changes nothing around it.
   // Hidden glass paints nothing that clears either mark, and has nothing a
   // poll could move. Glass back in a scene that is as it was has its filter to
-  // bind.
+  // bind, and glass in a pass painted again around it has that pass to pin.
   @override
   bool get mayRest =>
       frameState == GlassFrameState.idle ||
-      (!_geometryStale && !_filterLacksAtlas);
+      (!_geometryStale && !_filterLacksAtlas && !lostFilterPass);
 
   // How far the encoded shapes moved since their encode, uniformly.
   Offset _encodedShift = Offset.zero;
