@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
@@ -769,7 +770,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     return _sourceIn(
       overlayBox,
       MatrixUtils.transformRect(
-        box.getTransformTo(overlayBox),
+        transformBetween(box, overlayBox),
         Offset.zero & box.size,
       ),
     );

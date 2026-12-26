@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show
         GlassBodyPart,
@@ -5584,7 +5585,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (flown == null || box is! RenderBox || !box.attached) {
       return _restRectIn(host);
     }
-    return MatrixUtils.transformRect(box.getTransformTo(host), flown);
+    return MatrixUtils.transformRect(transformBetween(box, host), flown);
   }
 
   // Where in the island's box the glass [_shownRectIn] tells of starts.
@@ -5621,7 +5622,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
-      box.getTransformTo(ancestor),
+      transformBetween(box, ancestor),
       Offset.zero & box.size,
     );
   }
