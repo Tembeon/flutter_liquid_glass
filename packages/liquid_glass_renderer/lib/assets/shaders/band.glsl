@@ -8,7 +8,7 @@
 // [sigma], by the share of the copy's variance the blur asks.
 float bandCover(float mask, highp float sigma, float fadesOut) {
     if (fadesOut < 0.5) return 1.0;
-    highp float held = levelVariance(0.0);
+    highp float held = levelVariance(0.0, 1.0);
     return min(
         clamp(mask / kBandFadeMask, 0.0, 1.0),
         clamp(sigma * sigma / held, 0.0, 1.0)

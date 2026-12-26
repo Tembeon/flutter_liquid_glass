@@ -158,7 +158,8 @@ void runSeededNestedTests(SubmittedSceneCapture binding) {
         _expectPixels(await capture(), originalMoved, 'restored opacity');
         // Exercise retained native-layer replacement repeatedly, including
         // nearly opaque frames, without repainting or rebuilding the child.
-        for (final alpha in [254, 128, 0, 255, 0, 128, 254, 255]) {
+        const alphas = [254, 128, 0, 255, 0, 128, 254, 255];
+        for (final alpha in alphas) {
           opacity.value = alpha / 255;
           final expected = Uint8List(originalMoved.length);
           for (var i = 0; i < expected.length; i++) {
@@ -174,13 +175,21 @@ void runSeededNestedTests(SubmittedSceneCapture binding) {
             tolerance: alpha == 0 || alpha == 255 ? 3 : 16,
           );
         }
+        // Faded out in full the glass leaves the scene and gives its atlases
+        // back, so it draws them as it returns.
+        final returns = 1 + alphas.where((alpha) => alpha == 0).length;
         expect(
           [
             for (final renderer in renderers)
               renderer.gpuGeometryRenderer.debugRenderCount,
           ],
-          counts,
-          reason: 'Alpha-only animation must not rebuild nested geometry.',
+          [
+            for (final count in counts)
+              if (count == 0) 0 else count + returns,
+          ],
+          reason:
+              'Alpha-only animation must not rebuild nested geometry but as '
+              'the glass returns.',
         );
       },
       // flutter_tester mis-renders the fading frames of this scene.

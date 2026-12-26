@@ -15,6 +15,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'path_outlines.dart';
 import 'plan_watch.dart';
 import 'shared.dart';
 
@@ -215,12 +216,41 @@ void main() {
     }
   }, skip: skipProperGlassTests);
 
+  testWidgets('a glow of a path leaves the other glass in its box unlit', (
+    tester,
+  ) async {
+    // A star over the corner of another glass, which its box covers.
+    const other = Rect.fromLTWH(20, 40, 100, 100);
+    const star = Rect.fromLTWH(90, 40, 120, 120);
+    LiquidGlassShapeFrame starFrame(LiquidGlassGlow? glow) =>
+        LiquidGlassShapeFrame(
+          shape: const LiquidPathShape(starPath),
+          glow: glow,
+        );
+    final plain = await _render(tester, [
+      (other, ValueNotifier(_frame(null))),
+      (star, ValueNotifier(starFrame(null))),
+    ]);
+    final lit = await _render(tester, [
+      (other, ValueNotifier(_frame(null))),
+      (star, ValueNotifier(starFrame(_glow))),
+    ]);
+
+    expect(
+      _at(lit, star.center).$1,
+      greaterThan(_at(plain, star.center).$1),
+    );
+    for (final p in const [Offset(98, 52), Offset(98, 128)]) {
+      _expectClose(_at(lit, p), _at(plain, p), '$p is outside the star');
+    }
+  }, skip: skipProperGlassTests);
+
   test('the fence of a glow holds its outline', () {
     for (final (shape, size) in const [
       (LiquidRoundedSuperellipse(radius: 20), Size(200, 100)),
-      (LiquidRoundedSuperellipse.capsule, Size(300, 62)),
-      (LiquidRoundedSuperellipse.capsule, Size(62, 62)),
-      (LiquidRoundedSuperellipse.capsule, Size(83, 62)),
+      (LiquidShape.capsule, Size(300, 62)),
+      (LiquidShape.capsule, Size(62, 62)),
+      (LiquidShape.capsule, Size(83, 62)),
       (LiquidRoundedSuperellipse.vertical(top: 30, bottom: 10), Size(120, 90)),
       (LiquidRoundedRectangle(radius: 16), Size(100, 44)),
       (LiquidOval(), Size(110, 62)),

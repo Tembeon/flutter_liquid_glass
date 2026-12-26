@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:layer_rules/layer_rules.dart';
 
+// A type of layer whose name tells what it does.
+const _layer = r'(?!Container|Render|On)[A-Z]\w+Layer';
+
 const _rules = LayerRules(
   package: 'liquid_glass_renderer',
   libraries: {
@@ -58,13 +61,15 @@ const _rules = LayerRules(
           'composer plans every read where it is. The warm-up draws its '
           'own detached layer tree that is never part of a frame, the '
           "shader filter's one image is the empty pixel bound "
-          'where a draw has no image of its own, the consolidated fake '
+          'where a draw has no image of its own, the pass order is told by '
+          'the image of one pixel a pass filled, the consolidated fake '
           'glass layer shares one capture among its own reads, a seeded '
           'mask reads the backdrop its content fades over, as the planner '
           'decides where one is installed, bent '
           'content draws a picture of what lies over a shape, which the '
           'caller paints and which holds nothing of the screen, and a '
-          "fake field body's node image holds the field's samples.",
+          "fake field body's node image holds the field's samples. The "
+          'table of what layers draw only names their types.',
       allowedIn: {
         'lib/src/composer/',
         'lib/src/rendering/backdrop_filter_layer.dart',
@@ -72,10 +77,44 @@ const _rules = LayerRules(
         'lib/src/rendering/bent_content.dart',
         'lib/src/rendering/consolidated_fake_glass_layer.dart',
         'lib/src/rendering/fake_glass_field_image.dart',
+        'lib/src/rendering/geometry_pass_order.dart',
+        'lib/src/rendering/layer_draws.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
         'lib/src/rendering/seeded_mask_layer.dart',
         'lib/src/rendering/shader_filter.dart',
         'lib/src/rendering/warm_up.dart',
+      },
+    ),
+    Ban(
+      'layer-type',
+      r'\b(?:is!?|case)\s+(?:final\s+)?'
+          '$_layer\\b|'
+          r'(?:runtimeType\s*[!=]=\s*|const \()'
+          '$_layer\\b|\\b$_layer'
+          r'(?:\((?::|\w+:\s*(?:final|true|false|null|_)\b)|'
+          r'(?:\(\))?\s*(?:=>|\|\|))',
+      reason:
+          'What a layer does to what it holds, whether it clips, fades, draws '
+          'it in a pass of its own or reads the backdrop, is one row of a '
+          'table (layerDraws): each list of layer types beside it came to '
+          'lack one the others had. The composer makes its node of a layer, '
+          'which replays it, by type, and layer_draws_test.dart holds the '
+          'nodes to the table. The rest names one type for one thing of its '
+          'own: where a follower lies, which glass a layer tracks, the '
+          'opacity a layer stands in for, an old layer of the same kind to '
+          'use again.',
+      allowedIn: {
+        'lib/src/composer/backdrop_warning.dart',
+        'lib/src/composer/glass_form.dart',
+        'lib/src/composer/glass_form_nodes.dart',
+        'lib/src/composer/glass_form_open.dart',
+        'lib/src/composer/read.dart',
+        'lib/src/rendering/follower_transform.dart',
+        'lib/src/rendering/glass_frames.dart',
+        'lib/src/rendering/layer_draws.dart',
+        'lib/src/rendering/liquid_glass.dart',
+        'lib/src/rendering/opacity_pass_seed.dart',
+        'lib/src/widgets/optimized_clip.dart',
       },
     ),
     Ban(
@@ -266,8 +305,13 @@ const _rules = LayerRules(
           'Whether full glass draws is one state for the process '
           '(FullGlass), and whether the engine draws shader filters one '
           'fact beside it; a layer or a read that asked the engine itself '
-          'would answer a third way.',
-      allowedIn: {'lib/src/rendering/full_glass.dart'},
+          'would answer a third way. A color filter that reads a '
+          "backdrop asks for the web's sake alone, whose engine disposes "
+          'the native filter of a bare one (colorBackdropFilter).',
+      allowedIn: {
+        'lib/src/painting/color_backdrop_filter.dart',
+        'lib/src/rendering/full_glass.dart',
+      },
     ),
     Ban(
       'planned-reads',

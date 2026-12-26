@@ -5,6 +5,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
+import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/scenery.dart';
@@ -198,6 +199,14 @@ final class GlassRead {
   /// How far, in whole device pixels, all it shows moved since the last
   /// frame: zero where it stands as it was, null where it shows something
   /// else.
+  ///
+  /// A page that scales, as the one under a zoom does, draws its glass again.
+  /// Finished at rest and scaled as a picture to 0.995 of its size, a button of
+  /// 44 points at 3 pixels each lay 18 levels off the glass drawn at that size,
+  /// a bar 13 to 25 and a panel's rim 27 to 48, and at 0.914 a bar up to 70: a
+  /// rim is about a pixel wide, and the refracted page under it is as sharp.
+  /// Under two bars that spares about 0.9 of 1.2 million pixels a frame, and
+  /// steps in the zoom's first frame and its last.
   Offset? movedBy = Offset.zero;
 
   /// Where its copy's pixels lie, for a read that takes a copy (not a
@@ -260,8 +269,14 @@ final class GlassRead {
 
   /// Whether it reads an image in every frame it can: its lead reads no
   /// scene, or its copy in the frame has no room for its fill
-  /// ([CornerPlace.losesFill]).
-  bool get readsNoScene => lead.readsNoScene || (inFrame?.losesFill ?? false);
+  /// ([CornerPlace.losesFill]) or is cut where it lies
+  /// ([CornerPlace.isCutShort]).
+  bool get readsNoScene =>
+      lead.readsNoScene ||
+      switch (inFrame) {
+        final place? => place.losesFill || place.isCutShort,
+        null => false,
+      };
 
   /// Whether an image of it blurs its copy where it lies
   /// ([ReadLayout.imageBlursInPlace]), as its copy in the frame does.
@@ -276,7 +291,8 @@ final class GlassRead {
   /// The passes it issues drawn in the scene: its filter's layer, the layers
   /// its copy passes through where it lies ([CornerPlace.passes]), what its
   /// copy draws apart of the screen, and all of that again for each read it
-  /// holds that is no image, where its copy holds some of it.
+  /// holds that is no image, where its copy holds some of it, or what halves
+  /// its image into the copy ([CornerPlace.imageHalvings]).
   int get scenePasses => source is BackdropRead
       ? 1
       : _drawnIn(CornerPlace.inFrame(layout), (place) => place.passes);
@@ -290,9 +306,11 @@ final class GlassRead {
   int _drawnIn(CornerPlace place, int Function(CornerPlace) passesOf) {
     var total = 1 + passesUnder + passesOf(place);
     for (final inner in nested) {
-      if (inner.source is ImageRead) continue;
+      final shown = inner.source is ImageRead;
+      // An image is halved into a coarse copy alone.
+      if (shown && place.share <= ImpellerLayers.mostDrawnShare) continue;
       if (CornerPlace.nestedIn(inner.layout, place) case final held?) {
-        total += inner._drawnIn(held, passesOf);
+        total += shown ? held.imageHalvings : inner._drawnIn(held, passesOf);
       }
     }
     return total;

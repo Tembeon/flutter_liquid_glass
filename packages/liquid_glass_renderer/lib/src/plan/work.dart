@@ -15,6 +15,11 @@ LiquidGlassPassWork passOver(Size size, {int reads = 0}) {
   return LiquidGlassPassWork(passes: 1, pixels: pixels, reads: pixels * reads);
 }
 
+/// What is drawn over [size] of a target that a pass of its own accounts for.
+@internal
+LiquidGlassPassWork contentOver(Size size) =>
+    LiquidGlassPassWork(pixels: _pixels(size));
+
 int _pixels(Size size) => size.width.ceil() * size.height.ceil();
 
 /// What a backdrop filter over [size] draws every frame: Impeller's blur of

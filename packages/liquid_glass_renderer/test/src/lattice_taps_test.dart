@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 
 void main() {
@@ -62,6 +63,21 @@ void main() {
         sqrt(variance),
         closeTo(asked, asked > 1.26 && asked < 1.27 ? 0.01 : 0.002),
       );
+    });
+  }
+
+  for (final taps in [frostEightTaps, frostSixteenTaps]) {
+    test('the ${taps.length} taps of a sparse frost blur by its width both '
+        'ways', () {
+      double mean(double Function(double x, double y) of) =>
+          [for (final (x, y) in taps) of(x, y)].reduce((a, b) => a + b) /
+          taps.length;
+
+      expect(mean((x, _) => x), closeTo(0, 1e-5));
+      expect(mean((_, y) => y), closeTo(0, 1e-5));
+      expect(mean((x, _) => x * x), closeTo(1, 1e-4), reason: 'along x');
+      expect(mean((_, y) => y * y), closeTo(1, 1e-4), reason: 'along y');
+      expect(mean((x, y) => x * y), closeTo(0, 1e-4), reason: 'aslant');
     });
   }
 }

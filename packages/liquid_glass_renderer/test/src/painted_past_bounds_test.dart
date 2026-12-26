@@ -253,10 +253,10 @@ void main() {
           ),
         ),
       );
-      return paintedPast(
+      return PaintedPast(
         tester.renderObject<RenderRepaintBoundary>(find.byKey(_key)),
         ownPaintOf,
-      );
+      ).read();
     }
 
     const hung = Positioned(
@@ -377,10 +377,10 @@ void main() {
         matching: find.byType(RepaintBoundary),
       );
       expect(
-        paintedPast(
+        PaintedPast(
           tester.renderObject<RenderRepaintBoundary>(layer.first),
           ownPaintOf,
-        ),
+        ).read(),
         isNull,
       );
     });

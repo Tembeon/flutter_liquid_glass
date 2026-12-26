@@ -99,7 +99,8 @@ float shapeDistance(vec2 p) {
   return max(d, -pairOtherEdge(q, split).distance);
 }
 
-vec2 shapeNormal(vec2 p) {
+// The outward normal of the edge nearest to p, which lies at [distance].
+vec2 shapeNormal(vec2 p, float distance) {
   vec2 halfSize = uSize * 0.5;
   if (abs(uShapeType - SHAPE_ELLIPSE) < 0.5) {
     vec2 radius = max(halfSize, vec2(0.001));
@@ -109,6 +110,11 @@ vec2 shapeNormal(vec2 p) {
   if (uBottomRadius >= 0.0) {
     PairSplit split = pairSplit();
     p = fromSplitLine(p, split);
+    // Where the other half's edge sets the depth, it sets the normal too.
+    PairEdge edge = pairOtherEdge(p, split);
+    if (edge.distance <= -distance + 1e-4) {
+      return edge.normal;
+    }
     halfSize.y = p.y > 0.0 ? split.below : split.above;
     cornerRadius = p.y > 0.0 ? uBottomRadius : uCornerRadius;
   }
@@ -132,7 +138,7 @@ void main() {
   float distance = shapeDistance(position);
   fragColor = fakeGlassLit(
     distance,
-    shapeNormal(position),
+    shapeNormal(position, distance),
     clamp(0.5 - distance / uPixelSize, 0.0, 1.0),
     0.5 * min(uSize.x, uSize.y)
   );

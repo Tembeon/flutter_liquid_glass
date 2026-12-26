@@ -4,11 +4,20 @@ import 'dart:ui' as ui;
 
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 
 /// The node image fake glass shades a field body from
 /// (fake_glass_field_surface.frag): one texel per node of a
-/// [LiquidGlassField].
+/// [LiquidGlassField] at its top left, the outer nodes repeated past them.
 final class FakeGlassFieldImage {
+  /// Creates a holder whose images measure whole multiples of [grain]: 1 on
+  /// Impeller. Skia on the web draws every image on one canvas, and resizing
+  /// it for the grid of each frame of a body that grows takes more than
+  /// drawing on it (measured in Chromium: half of the image's time).
+  FakeGlassFieldImage({int? grain})
+    : _grain = grain ?? (FullGlass.shaderFilters ? 1 : 64);
+
+  final int _grain;
   Float32List? _samples;
   int _cols = 0;
   int _rows = 0;
@@ -27,8 +36,14 @@ final class FakeGlassFieldImage {
     _samples = field.samples;
     _cols = field.columns;
     _rows = field.rows;
-    return _image = _drawNodes(field);
+    return _image = _drawNodes(
+      field,
+      width: _whole(field.columns),
+      height: _whole(field.rows),
+    );
   }
+
+  int _whole(int nodes) => (nodes / _grain).ceil() * _grain;
 
   /// Releases the image it holds.
   void dispose() {
@@ -41,12 +56,17 @@ final class FakeGlassFieldImage {
 // Vertices one Uint16 index list reaches.
 const _indexedVertices = 1 << 16;
 
-ui.Image _drawNodes(LiquidGlassField field) {
+ui.Image _drawNodes(
+  LiquidGlassField field, {
+  required int width,
+  required int height,
+}) {
   final LiquidGlassField(:samples, columns: cols, :rows) = field;
   final colors = _nodeColors(samples, cols, rows);
   // A ring of vertices half a texel outside the image repeats the outer
-  // nodes, so every texel's center lies inside the mesh, on its own node's
-  // vertex, whichever edges the rasterizer counts as inside.
+  // nodes, across what the image is larger than the field by, so every
+  // texel's center lies inside the mesh, a node's on its own vertex,
+  // whichever edges the rasterizer counts as inside.
   final across = cols + 2;
   final down = rows + 2;
   final bandRows = _indexedVertices ~/ across;
@@ -63,8 +83,8 @@ ui.Image _drawNodes(LiquidGlassField field) {
       final node = (b - 1).clamp(0, rows - 1) * cols;
       for (var a = 0; a < across; a++) {
         final at = (b - top) * across + a;
-        positions[at * 2] = a - 0.5;
-        positions[at * 2 + 1] = b - 0.5;
+        positions[at * 2] = (a > cols ? width + 1 : a) - 0.5;
+        positions[at * 2 + 1] = (b > rows ? height + 1 : b) - 0.5;
         vertexColors[at] = colors[node + (a - 1).clamp(0, cols - 1)];
       }
     }
@@ -94,7 +114,7 @@ ui.Image _drawNodes(LiquidGlassField field) {
     vertices.dispose();
   }
   final picture = recorder.endRecording();
-  final image = picture.toImageSync(cols, rows);
+  final image = picture.toImageSync(width, height);
   picture.dispose();
   return image;
 }

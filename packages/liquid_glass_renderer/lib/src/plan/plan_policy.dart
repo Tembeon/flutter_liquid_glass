@@ -133,9 +133,10 @@ final class PlanPolicy {
   final double imagePasses;
 
   /// How much larger than all its glass a read's quad may be before the
-  /// glass cuts the quad to itself, each glass with [clipApron] device pixels
-  /// around it: rejecting the pixels no glass paints saved 0.6 ms of GPU
-  /// time over twelve buttons on the Pixel 6a.
+  /// glass cuts the quad to itself, each glass, and each shape of a layer
+  /// whose shapes lie apart, with [clipApron] device pixels around it:
+  /// rejecting the pixels no glass paints saved 0.6 ms of GPU time over
+  /// twelve buttons on the Pixel 6a.
   final double clipDeadRatio;
 
   /// How much a pixel the glass shader draws over an image weighs against a

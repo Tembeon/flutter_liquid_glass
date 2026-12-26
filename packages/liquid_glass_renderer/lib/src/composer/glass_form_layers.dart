@@ -94,7 +94,7 @@ final class TransformNode extends OpenNode with _Matrix {
     final shift = outside.canvasShift;
     final own = _own;
     if (shift == Offset.zero || own == null) return Offset.zero;
-    final back = Matrix4.tryInvert(own);
+    final back = invertPlane(own);
     if (back == null) return Offset.zero;
     return MatrixUtils.transformPoint(back, shift) -
         MatrixUtils.transformPoint(back, Offset.zero);
@@ -194,6 +194,10 @@ final class AlphaNode extends OpenNode {
   }
 
   @override
+  void enterAround(SceneOut out, Rect footprint) =>
+      out.at += (layer as OpacityLayer).offset;
+
+  @override
   bool updateWorld(FormWorld outside) {
     final layer = this.layer as OpacityLayer;
     final alpha = layer.alpha ?? 255;
@@ -261,6 +265,12 @@ final class FilterNode extends OpenNode {
   }
 
   @override
+  void enterAround(SceneOut out, Rect footprint) {
+    final layer = this.layer as ImageFilterLayer;
+    if (layer.imageFilter != null) out.at += layer.offset;
+  }
+
+  @override
   bool updateWorld(FormWorld outside) {
     final layer = this.layer as ImageFilterLayer;
     final filter = layer.imageFilter;
@@ -274,7 +284,7 @@ final class FilterNode extends OpenNode {
     if (_chain == null ||
         !identical(_chainParent, outside.state) ||
         !identical(_chainFilter, filter)) {
-      _chain = StateChain(outside.state, filter);
+      _chain = StateChain(outside.state, filter, filters: true);
       _chainParent = outside.state;
       _chainFilter = filter;
     }
@@ -309,6 +319,9 @@ final class ColorNode extends OpenNode {
     if (filter == null) return;
     out.push((builder) => builder.pushColorFilter(filter));
   }
+
+  @override
+  void enterAround(SceneOut out, Rect footprint) {}
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -370,6 +383,9 @@ final class MaskNode extends OpenNode {
     if (shader == null || rect == null || blend == null) return;
     out.push((builder) => builder.pushShaderMask(shader, rect, blend));
   }
+
+  @override
+  void enterAround(SceneOut out, Rect footprint) {}
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -453,6 +469,9 @@ final class SeedMaskNode extends OpenNode {
   }
 
   @override
+  void enterAround(SceneOut out, Rect footprint) {}
+
+  @override
   bool updateWorld(FormWorld outside) {
     final fades = (layer as LiquidGlassSeededMaskLayer).fades;
     final shaded = fades.any((fade) => fade.shader is ui.FragmentShader);
@@ -516,7 +535,7 @@ final class ClipNode extends OpenNode {
     if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
       return false;
     }
-    final back = Matrix4.tryInvert(outside.base);
+    final back = invertPlane(outside.base);
     return back != null &&
         shape.holds(
           MatrixUtils.transformRect(
@@ -532,8 +551,8 @@ final class ClipNode extends OpenNode {
   bool get paintsInPlace => false;
 
   @override
-  Rect? get ownCanvas => switch (layer) {
-    ClipRectLayer(:final clipRect) => clipRect,
+  Rect? get ownCanvas => switch (layerDraws(layer).clip) {
+    final Rect rect => rect,
     _ => null,
   };
 
@@ -543,7 +562,7 @@ final class ClipNode extends OpenNode {
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final (clip, behavior) = clipOfLayer(layer);
+    final LayerDraws(:clip, :behavior) = layerDraws(layer);
     final shape = _shapeOf(clip);
     if (shape == null || behavior == Clip.none) return;
     // A rect that cuts nothing of the read costs a layer for nothing.
@@ -559,7 +578,7 @@ final class ClipNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) {
-    final (clip, behavior) = clipOfLayer(layer);
+    final LayerDraws(:clip, :behavior) = layerDraws(layer);
     final shape = _shapeOf(clip);
     _clipOfLayer = clip;
     final same = _behavior == behavior && _shape == shape;
@@ -578,7 +597,7 @@ final class ClipNode extends OpenNode {
       _seen = outside.stamp;
       _clip = outside.reaching(shape.bounds);
       _chain = StateChain(
-        StateChain(outside.state, shape, keepsOpaque: true),
+        StateChain(outside.state, shape, clips: true, keepsOpaque: true),
         behavior,
         keepsOpaque: true,
       );
@@ -645,14 +664,9 @@ final class EffectsNode extends OpenNode with _Matrix {
 
   @override
   void enter(SceneOut out, Rect footprint) {
-    final effects = underlayEffectsOf(layer)!;
-    out.transform(effects.transform);
+    enterAround(out, footprint);
+    final effects = layerEffectsOf(layer)!;
     final builder = out.builder;
-    if (effects.clip case final rounded?) {
-      out.push(
-        (builder) => builder.pushClipRRect(rounded, clipBehavior: _roundedClip),
-      );
-    }
     if (effects.alpha case final alpha? when alpha != 255) {
       out.pushAt((at) => builder.pushOpacity(alpha, offset: at));
     }
@@ -671,8 +685,19 @@ final class EffectsNode extends OpenNode with _Matrix {
   }
 
   @override
+  void enterAround(SceneOut out, Rect footprint) {
+    final effects = layerEffectsOf(layer)!;
+    out.transform(effects.transform);
+    if (effects.clip case final rounded?) {
+      out.push(
+        (builder) => builder.pushClipRRect(rounded, clipBehavior: _roundedClip),
+      );
+    }
+  }
+
+  @override
   bool updateWorld(FormWorld outside) {
-    final effects = underlayEffectsOf(layer)!;
+    final effects = layerEffectsOf(layer)!;
     _hidden = effects.alpha == 0;
     final token = (effects.clip, effects.alpha, effects.blurSigma);
     if (_token != token) edited = true;
@@ -688,6 +713,8 @@ final class EffectsNode extends OpenNode with _Matrix {
               outside.state,
               token,
               fades: (effects.alpha ?? 255) < 255,
+              filters: effects.blurSigma > 0,
+              clips: effects.clip != null,
             )
           : outside.state;
       _chainParent = outside.state;

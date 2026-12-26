@@ -55,13 +55,21 @@ Widget _page(int boundaries, ValueNotifier<double> at) => Directionality(
   ),
 );
 
+// How many listings of a page's layers ([_listMicroseconds]) a plan of it may
+// take.
+const _budget = 6;
+
 // The fewest microseconds the view's planner takes a frame over a page of
 // [boundaries], the filter moving each frame, after frames that warm it up,
-// and the fewest a bare walk of the same layers takes, one walk after each of
-// those frames: every frame plans the same work, the fastest is the one no
-// other process on the machine slowed down, and a walk taken between the same
-// frames meets the same machine.
-Future<({int plan, int walk})> _planMicroseconds(
+// and the fewest a listing of the same layers takes, one after each of those
+// frames: every frame plans the same work, the fastest is the one no other
+// process on the machine slowed down, and a listing taken between the same
+// frames meets the same machine. Two hundred frames, as a busy machine slowed
+// each of forty in a row, while the compiler still worked on the plan's code,
+// and up to two thousand while the plan is over its [_budget], as a CI runner
+// had not compiled it by the end of two hundred: a plan that costs too much
+// stays over it however long it runs.
+Future<({int plan, int listing})> _planMicroseconds(
   WidgetTester tester,
   int boundaries,
 ) async {
@@ -73,37 +81,46 @@ Future<({int plan, int walk})> _planMicroseconds(
   ).single.census;
   final root = tester.binding.renderViews.single.debugLayer!;
   final plans = <int>[];
-  final walks = <int>[];
-  for (var frame = 0; frame < 50; frame++) {
+  final listings = <int>[];
+  bool over() => plans.reduce(min) >= _budget * listings.reduce(min);
+  for (var frame = 0; frame < 210 || (frame < 2010 && over()); frame++) {
     final before = census.planMicroseconds;
     at.value = (frame % 7) * 0.5;
     await tester.pump();
     if (frame >= 10) {
       plans.add(census.planMicroseconds - before);
-      walks.add(_walkMicroseconds(root));
+      listings.add(_listMicroseconds(root));
     }
   }
   await tester.pumpWidget(const SizedBox());
-  return (plan: plans.reduce(min), walk: walks.reduce(min));
+  return (plan: plans.reduce(min), listing: listings.reduce(min));
 }
 
-// The microseconds a walk that visits every layer under [root] takes.
-int _walkMicroseconds(Layer root) {
+// A layer as a listing notes it.
+class _Node(final Layer layer, final Offset at) {
+  final List<_Node> children = [];
+}
+
+// The microseconds it takes to list every layer under [root] by where it is
+// and by what is in it, as whatever plans a frame has to.
+int _listMicroseconds(Layer root) {
   final watch = Stopwatch()..start();
-  var visited = 0;
-  void visit(Layer layer) {
-    visited++;
+  final nodes = Map<Layer, _Node>.identity();
+  _Node list(Layer layer, Offset at) {
+    final node = nodes[layer] = _Node(layer, at);
     if (layer is ContainerLayer) {
+      final to = layer is OffsetLayer ? at + layer.offset : at;
       for (var child = layer.firstChild; child != null;) {
-        visit(child);
+        node.children.add(list(child, to));
         child = child.nextSibling;
       }
     }
+    return node;
   }
 
-  visit(root);
+  list(root, Offset.zero);
   watch.stop();
-  assert(visited > 0, 'The walk visited nothing.');
+  assert(nodes.length > 1, 'The page has no layers.');
   return watch.elapsedMicroseconds;
 }
 
@@ -151,18 +168,21 @@ void main() {
     expect(_CountingLayer.planned, 0);
   });
 
-  // The budget is a multiple of the walk, not a number of microseconds, as a
-  // shared CI runner slows both alike: an M-series Mac plans this frame in
-  // about seven walks (251 to 267 us against 38 to 41, 2026-12-14), where a
-  // fixed quarter of a microsecond a layer failed once in a runner's 1870 us.
-  testWidgets('the composer plans a frame of 6000 layers in under 24 bare '
-      'walks of them', (tester) async {
+  // The budget is a multiple of the same work a layer on the same machine, not
+  // a number of microseconds, as a shared CI runner slows both alike. The work
+  // takes memory as a plan does: against a bare walk of the layers a plan took
+  // 7 of them on an M-series Mac, 11 to 20 on four x86 cores and up to 29 on a
+  // busy runner, where the walk ran in 46 us or in 134 us by how the compiler
+  // had left it. A plan takes 1.7 to 3.1 listings on those cores, alone and
+  // beside three busy processes (2026-12-26).
+  testWidgets('the composer plans a frame of 6000 layers in under $_budget '
+      'listings of them', (tester) async {
     await _planMicroseconds(tester, 3000);
-    final (:plan, :walk) = await _planMicroseconds(tester, 3000);
+    final (:plan, :listing) = await _planMicroseconds(tester, 3000);
     expect(
       plan,
-      lessThan(24 * max(walk, 1)),
-      reason: 'planned in $plan us, walked in $walk us',
+      lessThan(_budget * max(listing, 1)),
+      reason: 'planned in $plan us, listed in $listing us',
     );
   }, tags: 'composer');
 }

@@ -10,6 +10,13 @@ import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 final class PlanLedger {
   /// Per read's lead.
   final Map<Object, ReadMemo> reads = Map.identity();
+
+  /// Lets go of the image of the read [lead] leads, which lacks some of the
+  /// glass it holds: the next plan takes the read for changed, and so what
+  /// holds it.
+  void drawnWithoutGlass(Object lead) => reads[lead]
+    ?.._letGo()
+    ..lacked = true;
 }
 
 /// What a read's lead remembers.
@@ -58,6 +65,10 @@ final class ReadMemo {
   /// What its glass read as its image was drawn ([GlassRead.partReads]): once
   /// that moved in it, the image may hold what now lies between the glass.
   List<Rect> drawnFor = const [];
+
+  /// Whether what it drew last lacked some of the glass it holds
+  /// ([PlanLedger.drawnWithoutGlass]).
+  bool lacked = false;
 
   /// Whether its image holds what of its ground lies past the screen's edge
   /// (`GlassRead.edge`).

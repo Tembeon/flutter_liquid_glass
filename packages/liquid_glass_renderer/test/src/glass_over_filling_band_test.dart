@@ -114,12 +114,46 @@ class _Content extends CustomPainter {
   bool shouldRepaint(_Content old) => old.page != page || old.shift != shift;
 }
 
+class const _Button({final LiquidGlassGlow? glow}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => LiquidGlass.live(
+    frame: AlwaysStoppedAnimation(
+      LiquidGlassShapeFrame(
+        shape: const LiquidRoundedSuperellipse(radius: 26),
+        glow: glow,
+      ),
+    ),
+    child: const SizedBox.expand(),
+  );
+}
+
+// The button pressed beside another of its layer, whose shapes the shader
+// reads from an atlas then, as those of a bar.
+class const _PressedPair(final LiquidGlassGlow glow) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    textDirection: TextDirection.ltr,
+    children: [
+      Positioned.fill(child: _Button(glow: glow)),
+      const Positioned(
+        left: -72,
+        width: 52,
+        top: 0,
+        bottom: 0,
+        child: _Button(),
+      ),
+    ],
+  );
+}
+
 Widget _scene(
   _Page page,
   Rect button,
   double shift,
   double dpr,
   double scale,
+  LiquidGlassGlow? glow,
 ) => RepaintBoundary(
   key: _key,
   child: CustomPaint(
@@ -140,11 +174,8 @@ Widget _scene(
           ),
           Positioned.fromRect(
             rect: button,
-            child: const LiquidGlassLayer(
-              child: LiquidGlass(
-                shape: LiquidRoundedSuperellipse(radius: 26),
-                child: SizedBox.expand(),
-              ),
+            child: LiquidGlassLayer(
+              child: glow == null ? const _Button() : _PressedPair(glow),
             ),
           ),
         ],
@@ -171,6 +202,7 @@ Future<_Drawn> _drawn(
   double shift = 0,
   double scale = 1,
   Rect? movedTo,
+  LiquidGlassGlow? glow,
 }) async {
   useView(tester, _view * dpr, pixelRatio: dpr);
   debugLiquidGlassReadsCopies = true;
@@ -188,12 +220,12 @@ Future<_Drawn> _drawn(
   LiquidGlassFrameReports.addListener(hear);
   addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
   await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(_scene(page, button, shift, dpr, scale));
+  await tester.pumpWidget(_scene(page, button, shift, dpr, scale, glow));
   for (var i = 0; i < 3; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
   if (movedTo != null) {
-    await tester.pumpWidget(_scene(page, movedTo, shift, dpr, scale));
+    await tester.pumpWidget(_scene(page, movedTo, shift, dpr, scale, glow));
     for (var i = 0; i < 3; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
@@ -295,6 +327,52 @@ void main() {
       );
     }
   }
+
+  // No shader that draws the band under the glass lights a glow: a glow the
+  // glass left to its shader was drawn by none.
+  testWidgets(
+    'glass pressed over a filling band glows',
+    (tester) async {
+      const glow = LiquidGlassGlow(
+        center: Offset(26, 26),
+        sigma: 20,
+        gain: 0.5,
+        wash: 0.1,
+      );
+      final plain = await _drawn(
+        tester,
+        .solid,
+        glow: const LiquidGlassGlow(),
+      );
+      final lit = await _drawn(tester, .solid, glow: glow);
+      expect(lit.report.reads, hasLength(1), reason: 'shares the read');
+      for (final by in const [
+        Offset.zero,
+        Offset(-14, 6),
+        Offset(10, 12),
+        Offset(4, -16),
+      ]) {
+        final at = (_button.topLeft + glow.center + by) * _dpr;
+        final i = (at.dy.toInt() * plain.width + at.dx.toInt()) * 4;
+        final factor =
+            1 +
+            glow.gain *
+                exp(-by.distanceSquared / (2 * glow.sigma * glow.sigma));
+        for (var c = 0; c < 3; c++) {
+          expect(
+            lit.bytes[i + c],
+            closeTo(
+              min((plain.bytes[i + c] + glow.wash * 255) * factor, 255),
+              4,
+            ),
+            reason: '$by, channel $c',
+          );
+        }
+      }
+    },
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+    tags: 'composer',
+  );
 
   // NEAR: the band's fill level is read as rows (LevelStrip.bandFillRows),
   // held in the layer's 8 bits a channel; the band and the glass lie at most

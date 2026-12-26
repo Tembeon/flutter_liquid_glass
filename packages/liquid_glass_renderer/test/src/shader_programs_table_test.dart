@@ -33,4 +33,14 @@ void main() {
           '$shaderSources${program.stem}.frag',
     });
   });
+
+  test('a web build carries none of the programs the hook builds', () {
+    final lines = File('pubspec.yaml').readAsLinesSync();
+    final entry = lines.indexOf('    - path: $shaderBundles');
+    expect(entry, isNonNegative);
+    expect(
+      lines[entry + 1].trim(),
+      'platforms: [android, ios, linux, macos, windows]',
+    );
+  });
 }

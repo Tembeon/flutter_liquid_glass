@@ -49,6 +49,11 @@ abstract interface class FrameSite {
 /// and lets go of with the object.
 @internal
 abstract interface class PlannerAttachment {
+  /// The object it draws left its view's scene, as under a page or past a
+  /// list's edge: lets go of what the last plan had it draw from an atlas,
+  /// which goes. The plan of the frame the object is back in shows it anew.
+  void leftScene();
+
   /// Lets go of what it holds.
   void dispose();
 }
@@ -56,7 +61,10 @@ abstract interface class PlannerAttachment {
 /// What a planner adds in a layer's place in the scene where it draws the
 /// layer from a copy.
 @internal
-abstract interface class SceneStandIn implements PlannerAttachment {
+abstract interface class SceneStandIn {
+  /// Lets go of what it holds.
+  void dispose();
+
   /// Adds what the layer shows to [builder]; false where the layer adds
   /// itself as it would with no planner.
   bool addTo(ui.SceneBuilder builder);

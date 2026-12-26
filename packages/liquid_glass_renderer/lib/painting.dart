@@ -13,7 +13,8 @@
 /// a body its owner computed itself, `LiquidGlassGlow` the light a finger
 /// raises on a shape, `LiquidGlassSilhouette` the outline glass casts its
 /// shadows by, `LiquidGlassContentBend` how a shape bends what is drawn over
-/// it at its rim, `LiquidGlassShapeFrame` and `LiquidGlassLayerFrame` one
+/// it at its rim, `LiquidGlassOutlineRings` the mesh that shades or bends near
+/// a shape's outline, `LiquidGlassShapeFrame` and `LiquidGlassLayerFrame` one
 /// frame of a live shape and of a live layer, and `LiquidGlassBody` where a
 /// shape's frame draws its body. `LiquidGlassSupport` says whether the device
 /// draws full glass, and on what GPU.
@@ -56,6 +57,8 @@ export 'src/painting/liquid_glass_field.dart' show LiquidGlassField;
 export 'src/painting/liquid_glass_glow.dart' show LiquidGlassGlow;
 export 'src/painting/liquid_glass_layer_frame.dart' show LiquidGlassLayerFrame;
 export 'src/painting/liquid_glass_lens.dart' show LiquidGlassLens;
+export 'src/painting/liquid_glass_outline_rings.dart'
+    show LiquidGlassOutlineRings;
 export 'src/painting/liquid_glass_pass_work.dart'
     show LiquidGlassPassKind, LiquidGlassPassWork;
 export 'src/painting/liquid_glass_settings.dart'
@@ -84,6 +87,7 @@ export 'src/painting/liquid_glass_theme_data.dart'
 export 'src/painting/liquid_shape.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;

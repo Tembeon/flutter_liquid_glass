@@ -1,18 +1,24 @@
+import 'dart:async';
 import 'dart:io' show File, Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,6 +35,33 @@ bool get skipProperGlassTests =>
 /// macOS-only, so skip registration on other hosts instead of loading an
 /// empty variant.
 bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
+
+/// Has each test of the process draw the same whichever ran before it: on
+/// fresh atlas pages, and with the copies and the policy of the glass as they
+/// were before any test, which one may turn on or set freely. A test that fails
+/// before it puts Flutter's debug variables back fails alone: left on, they
+/// fail every test after it.
+void startTestsFresh() {
+  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  setUp(() {
+    final print = debugPrint;
+    final platform = debugDefaultTargetPlatformOverride;
+    final rebuilt = debugOnRebuildDirtyWidget;
+    final shadows = debugDisableShadows;
+    addTearDown(() {
+      debugPrint = print;
+      debugDefaultTargetPlatformOverride = platform;
+      debugOnRebuildDirtyWidget = rebuilt;
+      debugDisableShadows = shadows;
+    });
+  });
+  final copies = debugLiquidGlassReadsCopies;
+  final policy = debugGlassPolicy;
+  tearDown(() {
+    debugLiquidGlassReadsCopies = copies;
+    debugGlassPolicy = policy;
+  });
+}
 
 void expectGeneratedFile(String path, String text) {
   final file = File(path);
@@ -75,6 +108,29 @@ final class RgbaImage {
   }
 }
 
+/// What [run] gives in a task of its own, in real time, after every task
+/// posted before it.
+///
+/// `flutter_tester` rasters on the thread it runs Dart on and draws an image
+/// as it is taken, while from Flutter 3.52 on a submitted Flutter GPU pass
+/// waits there for the thread's next task (gpu_image_order_test.dart). An
+/// image taken in the task that pumped a frame so lacks the geometry of the
+/// frame's glass, which the frame itself, a later task, shows.
+///
+/// A task handles the first message that waits, so a timer that fired while
+/// the frame's task still ran is handled by whatever task was posted before
+/// the passes. This waits for the frame's task to end, and then for the tasks
+/// behind it.
+Future<T> afterTasks<T>(FutureOr<T> Function() run) => Zone.root.run(() async {
+  await Future<void>(() {});
+  return Future.delayed(const Duration(milliseconds: 1), run);
+});
+
+/// What the scene of [root] showed when it was built, for an image taken once
+/// that scene is disposed; the caller disposes it.
+ui.Scene sceneAgain(ui.EngineLayer root) =>
+    (ui.SceneBuilder()..addRetained(root)).build();
+
 /// The pixels of [image], which stays the caller's to dispose.
 Future<RgbaImage> rgbaImageOf(WidgetTester tester, ui.Image image) async {
   final data = (await tester.runAsync(image.toByteData))!;
@@ -94,7 +150,7 @@ Future<RgbaImage> boundaryImage(
 }) async {
   final render = tester.renderObject<RenderRepaintBoundary>(boundary);
   final image = (await tester.runAsync(
-    () => render.toImage(pixelRatio: pixelRatio),
+    () => afterTasks(() => render.toImage(pixelRatio: pixelRatio)),
   ))!;
   final pixels = await rgbaImageOf(tester, image);
   image.dispose();
@@ -108,7 +164,9 @@ Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
   await tester.pump();
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   final image = (await tester.runAsync(
-    () => layer.toImage(Offset.zero & tester.view.physicalSize),
+    () => afterTasks(
+      () => layer.toImage(Offset.zero & tester.view.physicalSize),
+    ),
   ))!;
   final pixels = await rgbaImageOf(tester, image);
   image.dispose();
@@ -116,7 +174,7 @@ Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
 }
 
 /// A view of [physicalSize] device pixels at [devicePixelRatio] that keeps
-/// the image of every scene it is given.
+/// the last scene it is given.
 final class CapturingView extends TestFlutterView {
   /// Creates the view over the tester's.
   CapturingView(
@@ -129,25 +187,36 @@ final class CapturingView extends TestFlutterView {
          display: tester.view.display,
        ) {
     this.physicalSize = physicalSize;
+    // The display's, so the tester's view has it too until it is reset.
     this.devicePixelRatio = devicePixelRatio;
+    addTearDown(reset);
+    addTearDown(() => _last?.dispose());
   }
 
-  /// The image of the last scene.
-  ui.Image? last;
+  ui.Scene? _last;
 
   @override
   void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      physicalSize.width.toInt(),
-      physicalSize.height.toInt(),
-    );
+    _last?.dispose();
+    final root = RendererBinding.instance.renderViews
+        .firstWhere((renderView) => identical(renderView.flutterView, this))
+        .debugLayer!;
+    _last = sceneAgain(root.engineLayer!);
   }
 
-  /// The RGBA bytes of [last].
+  /// The RGBA bytes of the last scene.
   Future<Uint8List> bytes(WidgetTester tester) async {
-    final data = (await tester.runAsync(last!.toByteData))!;
-    return data.buffer.asUint8List();
+    final image = (await tester.runAsync(
+      () => afterTasks(
+        () => _last!.toImage(
+          physicalSize.width.toInt(),
+          physicalSize.height.toInt(),
+        ),
+      ),
+    ))!;
+    final pixels = await rgbaImageOf(tester, image);
+    image.dispose();
+    return pixels.bytes;
   }
 }
 
@@ -210,6 +279,161 @@ Widget glassButton(double left, double top) => Positioned(
   ),
 );
 
+/// Its child in a [LiquidGlassSeededMaskLayer] of [fades], which lie in the
+/// coordinates of the child, seeded inside its bounds.
+final class SeededMasked extends SingleChildRenderObjectWidget {
+  /// Creates the masked child.
+  const SeededMasked({required this.fades, super.child, super.key});
+
+  /// What the mask erases.
+  final List<LiquidGlassMaskFade> fades;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSeededMasked(fades);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderSeededMasked).fades = fades;
+  }
+}
+
+final class _RenderSeededMasked extends RenderProxyBox {
+  _RenderSeededMasked(this._fades);
+
+  List<LiquidGlassMaskFade> _fades;
+  List<LiquidGlassMaskFade> get fades => _fades;
+  set fades(List<LiquidGlassMaskFade> value) {
+    _fades = value;
+    markNeedsPaint();
+  }
+
+  final _layer = LayerHandle<LiquidGlassSeededMaskLayer>();
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final layer = (_layer.layer ??= LiquidGlassSeededMaskLayer())
+      ..fades = [
+        for (final fade in _fades)
+          LiquidGlassMaskFade(
+            rect: fade.rect.shift(offset),
+            shader: fade.shader,
+          ),
+      ]
+      ..seedClip = offset & size;
+    context.pushLayer(layer, super.paint, offset);
+  }
+
+  @override
+  void dispose() {
+    _layer.layer = null;
+    super.dispose();
+  }
+}
+
+/// Its child in a layer of an app's own that moves, clips, fades and blurs what
+/// it holds, of a type [registerAppLayer] teaches the renderer.
+final class AppLayered extends SingleChildRenderObjectWidget {
+  /// Creates the child in its layer.
+  const AppLayered({
+    this.radius,
+    this.alpha,
+    this.blur = 0,
+    super.child,
+    super.key,
+  });
+
+  /// The radius of the clip to the child's bounds, or null for no clip.
+  final double? radius;
+
+  /// The opacity, 0 to 255, or null for none.
+  final int? alpha;
+
+  /// The sigma of the blur; zero for none.
+  final double blur;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAppLayered(this);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    (renderObject as _RenderAppLayered)
+      ..widget = this
+      ..markNeedsPaint();
+  }
+}
+
+/// Registers the layer of [AppLayered] until the test is over.
+void registerAppLayer() {
+  LiquidGlassUnderlay.registerLayer<_AppLayer>(
+    (layer) => LiquidGlassUnderlayEffects(
+      transform: Matrix4.translationValues(layer.offset.dx, layer.offset.dy, 0),
+      clip: layer.clip,
+      alpha: layer.alpha,
+      blurSigma: layer.blur,
+    ),
+  );
+  addTearDown(LiquidGlassUnderlay.unregisterLayer<_AppLayer>);
+}
+
+final class _AppLayer extends OffsetLayer {
+  RRect? clip;
+  int? alpha;
+  double blur = 0;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    builder.pushOffset(offset.dx, offset.dy);
+    var pushed = 1;
+    if (clip case final clip?) {
+      builder.pushClipRRect(clip);
+      pushed++;
+    }
+    if (alpha case final alpha?) {
+      builder.pushOpacity(alpha);
+      pushed++;
+    }
+    if (blur > 0) {
+      builder.pushImageFilter(ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur));
+      pushed++;
+    }
+    addChildrenToScene(builder);
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
+  }
+}
+
+final class _RenderAppLayered extends RenderProxyBox {
+  _RenderAppLayered(this.widget);
+
+  AppLayered widget;
+
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final added = (layer as _AppLayer?) ?? _AppLayer();
+    layer = added
+      ..offset = offset
+      ..clip = switch (widget.radius) {
+        final radius? => RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(radius),
+        ),
+        null => null,
+      }
+      ..alpha = widget.alpha
+      ..blur = widget.blur;
+    context.pushLayer(added, super.paint, Offset.zero);
+  }
+}
+
 /// [rgba], channels 0 to 255, through the 5 x 4 [matrix] of
 /// `ColorFilter.matrix`, whose fifth column adds 0 to 255; unclamped.
 List<double> throughColorMatrix(List<double> matrix, List<num> rgba) => [
@@ -224,6 +448,23 @@ List<double> throughColorMatrix(List<double> matrix, List<num> rgba) => [
 /// The largest channel difference between two frames.
 int largestDifference(List<int> a, List<int> b) {
   var largest = 0;
+  // The bytes of two images: most pixels are the same, four bytes at once.
+  if (a is Uint8List && b is Uint8List && a.length == b.length) {
+    final words = Uint32List.sublistView(a, 0, a.length & ~3);
+    final others = Uint32List.sublistView(b, 0, b.length & ~3);
+    for (var word = 0; word < words.length; word++) {
+      if (words[word] == others[word]) continue;
+      for (var i = word * 4; i < word * 4 + 4; i++) {
+        final d = (a[i] - b[i]).abs();
+        if (d > largest) largest = d;
+      }
+    }
+    for (var i = a.length & ~3; i < a.length; i++) {
+      final d = (a[i] - b[i]).abs();
+      if (d > largest) largest = d;
+    }
+    return largest;
+  }
   for (var i = 0; i < a.length; i++) {
     final d = (a[i] - b[i]).abs();
     if (d > largest) largest = d;

@@ -174,7 +174,6 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     if (_defaultAppearance == value) return;
     _defaultAppearance = value;
     _defaultWornByNone = null;
-    _defaultsChanged();
     onAppearanceChanged();
     markNeedsPaint();
   }
@@ -186,19 +185,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   set defaultShadows(List<ShapeShadow> value) {
     if (listEquals(_defaultShadows, value)) return;
     _defaultShadows = value;
-    _defaultsChanged();
     markNeedsPaint();
   }
 
   /// What its glass wears where it sets none of its own.
   LayerDefaults get defaults =>
       (appearance: _defaultAppearance, shadows: _defaultShadows);
-
-  void _defaultsChanged() {
-    for (final geometry in _link.geometries) {
-      geometry.layerDefaultsChanged();
-    }
-  }
 
   WornAppearance? _defaultWornByNone;
 
@@ -313,7 +305,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @protected
   void syncOpacityPass() {
     _syncSeed();
-    _opacityPassSeed.syncOpacityPass(this);
+    _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
   /// Where on the screen the pass begins that the filters of this glass run
@@ -391,14 +383,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   // MARK: Painting
 
   @override
-  @nonVirtual
   void paint(PaintingContext context, Offset offset) {
     _syncSeed();
     _opacityPassSeed.paint(
       context,
       offset,
       _paintGlass,
-      owner: this,
       rig: backdropRig,
     );
   }
@@ -731,6 +721,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// Drops the layer [recordGlassShadows] recorded.
   @protected
   void clearGlassShadows() => _shadows.clear();
+
+  @override
+  void reassemble() {
+    _shadows.debugForget();
+    super.reassemble();
+  }
 
   /// Forgets every registered geometry.
   @override

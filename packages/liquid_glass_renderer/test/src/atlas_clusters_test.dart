@@ -93,7 +93,7 @@ void main() {
         debugPrint = previousDebugPrint;
       }
 
-      expect(messages.where((m) => m.contains('are not drawn')), isEmpty);
+      expect(messages.where((m) => m.contains('the nearest')), isEmpty);
       expect(largestDifference(one, two), lessThanOrEqualTo(2));
       expect(largestDifference(one, most), greaterThan(10));
     },

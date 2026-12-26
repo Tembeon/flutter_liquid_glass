@@ -108,21 +108,23 @@ double _ellipseDistance(double x, double y, double rx, double ry) {
   final ay = max(ry, 1e-4);
   final px = x.abs();
   final py = y.abs();
-  var angle = ax * (px - ax) < ay * (py - ay) ? pi / 2 : 0.0;
-  for (var i = 0; i < 5; i++) {
-    final c = cos(angle);
-    final s = sin(angle);
-    final ux = ax * c;
-    final uy = ay * s;
-    final vx = -ax * s;
-    final vy = ay * c;
-    angle +=
-        ((px - ux) * vx + (py - uy) * vy) /
-        max((px - ux) * ux + (py - uy) * uy + vx * vx + vy * vy, 1e-6);
+  final fx = (ax * ax - ay * ay) / ax;
+  final fy = (ay * ay - ax * ax) / ay;
+  var tx = sqrt1_2;
+  var ty = sqrt1_2;
+  for (var i = 0; i < 4; i++) {
+    final cx = fx * tx * tx * tx;
+    final cy = fy * ty * ty * ty;
+    final reach =
+        sqrt(pow(ax * tx - cx, 2) + pow(ay * ty - cy, 2)) /
+        max(sqrt(pow(px - cx, 2) + pow(py - cy, 2)), 1e-6);
+    tx = ((cx + (px - cx) * reach) / ax).clamp(0.0, 1.0);
+    ty = ((cy + (py - cy) * reach) / ay).clamp(0.0, 1.0);
+    final length = max(sqrt(tx * tx + ty * ty), 1e-6);
+    tx /= length;
+    ty /= length;
   }
-  final distance = sqrt(
-    pow(px - ax * cos(angle), 2) + pow(py - ay * sin(angle), 2),
-  );
+  final distance = sqrt(pow(px - ax * tx, 2) + pow(py - ay * ty, 2));
   return pow(px / ax, 2) + pow(py / ay, 2) > 1 ? distance : -distance;
 }
 
@@ -328,17 +330,17 @@ void main() {
             for (final (x, y) in _pixels(column, row, width, height)) {
               if (kind == TileKind.outside) {
                 final d = _sceneDistance(shapes, all, x, y, smooth: true);
-                expect(
-                  d,
-                  greaterThanOrEqualTo(reach.outward),
-                  reason: 'scene $scene, outside tile $column, $row at $x, $y',
+                if (d >= reach.outward) continue;
+                fail(
+                  'Scene $scene, outside tile $column, $row at $x, $y lies '
+                  '$d out, within ${reach.outward}.',
                 );
               } else {
                 final d = _sceneDistance(shapes, all, x, y, smooth: false);
-                expect(
-                  d,
-                  lessThanOrEqualTo(-reach.inward),
-                  reason: 'scene $scene, deep tile $column, $row at $x, $y',
+                if (d <= -reach.inward) continue;
+                fail(
+                  'Scene $scene, deep tile $column, $row at $x, $y lies '
+                  '${-d} in, within ${reach.inward}.',
                 );
               }
             }
@@ -455,12 +457,11 @@ void main() {
                   y,
                   smooth: smooth,
                 );
-                final reason = 'scene $scene, $members at $x, $y';
-                if (full < blended) {
-                  expect(list, full, reason: reason);
-                } else {
-                  expect(list, greaterThanOrEqualTo(blended), reason: reason);
-                }
+                if (full < blended ? list == full : list >= blended) continue;
+                fail(
+                  'Scene $scene, $members at $x, $y lies $list from the shapes '
+                  'the run lists and $full from them all.',
+                );
               }
             }
           }
@@ -523,21 +524,11 @@ void main() {
           for (var column = 0; column < tiling.columns; column++) {
             final kind = tiling.kindAt(column, row);
             if (kind == TileKind.ring) continue;
+            final outside = kind == TileKind.outside;
             for (final (x, y) in _pixels(column, row, width, height)) {
-              final reason = 'scene $scene, $kind tile $column, $row';
-              if (kind == TileKind.outside) {
-                expect(
-                  _sceneDistance(moved, all, x, y, smooth: true),
-                  greaterThanOrEqualTo(reach.outward),
-                  reason: reason,
-                );
-              } else {
-                expect(
-                  _sceneDistance(moved, all, x, y, smooth: false),
-                  lessThanOrEqualTo(-reach.inward),
-                  reason: reason,
-                );
-              }
+              final d = _sceneDistance(moved, all, x, y, smooth: outside);
+              if (outside ? d >= reach.outward : d <= -reach.inward) continue;
+              fail('Scene $scene, $kind tile $column, $row lies $d out.');
             }
           }
         }
@@ -563,11 +554,11 @@ void main() {
                   y,
                   smooth: smooth,
                 );
-                if (full < blended) {
-                  expect(list, full, reason: 'scene $scene at $x, $y');
-                } else {
-                  expect(list, greaterThanOrEqualTo(blended));
-                }
+                if (full < blended ? list == full : list >= blended) continue;
+                fail(
+                  'Scene $scene at $x, $y lies $list from the shapes the run '
+                  'lists and $full from them all.',
+                );
               }
             }
           }
@@ -693,8 +684,10 @@ void main() {
       final looks = ShapeLooks([
         for (final _ in shapes) ...[random.nextInt(3) / 2, 0, 0, 1, 1, 1, 0, 1],
       ], tintOnly: true);
-      // 1.25 times the blends of each shape's group and a pixel, or as far as
-      // a glass draws around its edge.
+      // The blends of each shape's group: a shape weighs in only where it lies
+      // within its blend of the union before it, and each blend after that
+      // lowers the union by at most itself. Or as far as a glass draws around
+      // its edge.
       final lookReach = List<double>.filled(shapes.length, 0);
       for (var i = 0, start = 0; i <= shapes.length; i++) {
         if (i < shapes.length && !shapes[i].startsGroup) continue;
@@ -702,7 +695,7 @@ void main() {
         for (var j = start + 1; j < i; j++) {
           blends += shapes[j].blend;
         }
-        lookReach.fillRange(start, i, max(blends * 1.25 + 1, reach.outward));
+        lookReach.fillRange(start, i, max(blends, reach.outward));
         start = i;
       }
       final plain = Tiling.shapes(

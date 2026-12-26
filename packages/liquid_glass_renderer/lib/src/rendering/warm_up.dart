@@ -84,8 +84,8 @@ final GlassFace _face = GlassFace.of(
 );
 
 /// Draws once with each Flutter GPU pipeline of the geometry (atlas tiles of
-/// shapes and of a field, without looks, with the tint and with the whole
-/// look), then rasterizes an offscreen scene over a backdrop with glass
+/// shapes, of paths and of a field, without looks, with the tint and with the
+/// whole look), then rasterizes an offscreen scene over a backdrop with glass
 /// shadows that draws every program glass draws with the way glass draws
 /// it: each final shader as a backdrop filter, alone and over each frost
 /// sigma, and painted as a layer over a solid backdrop paints it; the fake
@@ -122,16 +122,31 @@ Future<void> warmLiquidGlassPipelines(
       boxes: const [4, 4, 12, 12],
     );
     const reach = GlassReach(inward: 4, outward: 1);
-    final field = BufferField(
-      LiquidGlassField(
-        samples: Float32List(2 * 2 * 4),
-        columns: 2,
-        rows: 2,
-        origin: Offset.zero,
-        step: 1,
-        edge: Path()..addRect(const Rect.fromLTWH(0, 0, 1, 1)),
+    final nodes = LiquidGlassField(
+      samples: Float32List(2 * 2 * 4),
+      columns: 2,
+      rows: 2,
+      origin: Offset.zero,
+      step: 1,
+      edge: Path()..addRect(const Rect.fromLTWH(0, 0, 1, 1)),
+    );
+    final field = BufferField(nodes, layerToBuffer: (1, 0, 0, 1, 0, 0));
+    // A path of the same size, its edge everywhere.
+    final path = ShapeSet.rows(
+      shapes: ShapeSet.row(
+        type: RawShapeType.path,
+        width: 8,
+        height: 8,
+        radius: 0,
+        center: const Offset(8, 8),
       ),
-      layerToBuffer: (1, 0, 0, 1, 0, 0),
+      boxes: const [4, 4, 12, 12],
+      superellipses: ShapeSet.pathRow(
+        nodes,
+        const Size.square(8),
+        unitsPerPixel: 1,
+      ),
+      fields: [nodes],
     );
     ui.Image? shapesAtlas;
     ui.Image? tint;
@@ -158,16 +173,26 @@ Future<void> warmLiquidGlassPipelines(
         case _:
           images.add(material = atlas.looks.first.clone());
       }
-      geometry.renderAtlas(
-        Tiling.field(
-          field,
-          width: 16,
-          height: 16,
-          reach: reach,
-          shapes: shape,
-          looks: looks,
-        ),
-      );
+      geometry
+        ..renderAtlas(
+          Tiling.shapes(
+            path,
+            width: 16,
+            height: 16,
+            reach: reach,
+            looks: looks,
+          ),
+        )
+        ..renderAtlas(
+          Tiling.field(
+            field,
+            width: 16,
+            height: 16,
+            reach: reach,
+            shapes: shape,
+            looks: looks,
+          ),
+        );
     }
     FlutterGpuGeometryRenderer.flush();
 

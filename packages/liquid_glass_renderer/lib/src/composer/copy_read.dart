@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
@@ -421,7 +422,9 @@ final class CornerRead extends PlacedCopy {
   /// keeps in [retained] what holds between scenes ([ReplayedCopy.addTo]).
   /// Returns the outermost engine layer. Where the layer is finer than the
   /// copy holding it, it is drawn at its own pixels and halved into that
-  /// copy's ([CornerPlace.layerHalvings]).
+  /// copy's ([CornerPlace.layerHalvings]), in layers pinned to its size: one
+  /// sized by what it holds ends at the screen, and cut the levels' rows off
+  /// that hang past it (glass_under_coarse_frost_test).
   ///
   /// The filter is cut to [clip], in the screen's device pixels, a hair
   /// above and left of where it lies with the read's layers
@@ -443,15 +446,7 @@ final class CornerRead extends PlacedCopy {
     ui.EngineLayer? outer;
     var toLocal = deviceToLocal;
     if (halvings > 0) {
-      final corner = MatrixUtils.transformPoint(deviceToLocal, device.topLeft);
-      outer = builder.pushOffset(corner.dx, corner.dy);
-      for (var i = 0; i < halvings; i++) {
-        builder.pushImageFilter(halvingFilter);
-      }
-      final scale = (1 << halvings).toDouble();
-      toLocal = Matrix4.diagonal3Values(scale, scale, 1)
-        ..translateByDouble(-corner.dx, -corner.dy, 0, 1)
-        ..multiply(deviceToLocal);
+      (outer, toLocal) = _pushHalved(builder, deviceToLocal, halvings);
     }
     final engine = builder.pushTransform(
       (toLocal.clone()..translateByDouble(
@@ -472,14 +467,12 @@ final class CornerRead extends PlacedCopy {
     }
     PinnedLayers.push(builder, filter, device.topLeft, place.layerSize);
     if (!kReleaseMode) {
-      GlassWork.addPass(LiquidGlassPassKind.glass, passOver(place.layerSize));
-      for (var i = 1; i <= halvings; i++) {
-        GlassWork.addPass(
-          LiquidGlassPassKind.halving,
-          passOver(device.size / (1 << i).toDouble()),
-        );
-      }
+      GlassWork.addPass(
+        LiquidGlassPassKind.glass,
+        passOver(place.layerSize / place.targetShare.toDouble()),
+      );
     }
+    final held = inPlace == null ? device.rect : device.topLeft & copySize;
     drawThroughCopyPasses(
       builder,
       origin: device.topLeft,
@@ -488,22 +481,82 @@ final class CornerRead extends PlacedCopy {
       blur: _blurInPlace,
       frost: inPlace,
       copySize: copySize,
-      draw: () => _copy.addTo(
-        builder,
-        place,
-        inPlace == null ? device.rect : device.topLeft & copySize,
-        retained,
-      ),
+      targetShare: place.targetShare,
+      content: place.layout.halvings > 0 ? null : place.copyIn(held).size,
+      draw: () => _copy.addTo(builder, place, held, retained),
     );
     PinnedLayers.pop(builder);
     if (clip != null) builder.pop();
     if (screenClip != null) builder.pop();
     builder.pop();
-    for (var i = 0; i < halvings; i++) {
-      builder.pop();
-    }
-    if (halvings > 0) builder.pop();
+    if (halvings > 0) _popHalved(builder, halvings);
     return outer ?? engine;
+  }
+
+  /// Adds [picture], what the glass shows from an image, to the copy this one
+  /// lies in, drawn finer than that copy and halved into it
+  /// ([CornerPlace.imageHalvings]). [builder] draws in the picture's
+  /// coordinates, which [deviceToLocal] takes the screen's device pixels to.
+  void addImageToScene(
+    ui.SceneBuilder builder,
+    ui.Picture picture,
+    Matrix4 deviceToLocal,
+  ) {
+    final halvings = place.imageHalvings;
+    final (_, toLocal) = _pushHalved(builder, deviceToLocal, halvings);
+    builder
+      ..pushTransform(
+        (toLocal.clone()..multiply(invertPlane(deviceToLocal)!)).storage,
+      )
+      ..addPicture(Offset.zero, picture)
+      ..pop();
+    _popHalved(builder, halvings);
+  }
+
+  // Pushes the layers that halve what is drawn next [halvings] times into the
+  // copy this one lies in, and returns the outermost with what takes the
+  // screen's device pixels to the innermost.
+  (ui.EngineLayer, Matrix4) _pushHalved(
+    ui.SceneBuilder builder,
+    Matrix4 deviceToLocal,
+    int halvings,
+  ) {
+    final corner = place.halvedCorner;
+    final outer = builder.pushTransform(
+      (deviceToLocal.clone()..translateByDouble(corner.dx, corner.dy, 0, 1))
+          .storage,
+    );
+    for (var i = 1; i <= halvings; i++) {
+      PinnedLayers.push(
+        builder,
+        halvingFilter,
+        Offset.zero,
+        place.layerSize * (1 << i).toDouble(),
+      );
+      if (!kReleaseMode) {
+        GlassWork.addPass(
+          LiquidGlassPassKind.halving,
+          passOver(
+            place.layerSize /
+                (place.targetShare << (place.layerHalvings - i + 1)).toDouble(),
+            reads: 1,
+          ),
+        );
+      }
+    }
+    final scale = (1 << halvings).toDouble();
+    return (
+      outer,
+      Matrix4.diagonal3Values(scale, scale, 1)
+        ..translateByDouble(-corner.dx, -corner.dy, 0, 1),
+    );
+  }
+
+  static void _popHalved(ui.SceneBuilder builder, int halvings) {
+    for (var i = 0; i < halvings; i++) {
+      PinnedLayers.pop(builder);
+    }
+    builder.pop();
   }
 }
 
@@ -542,6 +595,10 @@ final halvingFilter = ui.ImageFilter.matrix(
 /// [origin]: under its [levels], held to [levelSize], then Impeller's [blur]
 /// where the copy has no room for levels, then its in-place [frost], each
 /// held to [copySize].
+///
+/// The sizes count the screen's pixels, of which one of the target holds
+/// [targetShare] along each side. [draw] draws over [content] of them, or
+/// counts what it draws itself where that is null.
 @internal
 void drawThroughCopyPasses(
   ui.SceneBuilder builder, {
@@ -551,22 +608,28 @@ void drawThroughCopyPasses(
   required ui.ImageFilter? blur,
   required CopyFrost? frost,
   required Size copySize,
+  required Size? content,
   required VoidCallback draw,
+  int targetShare = 1,
 }) {
   if (!kReleaseMode) {
+    final share = targetShare.toDouble();
+    final copy = copySize / share;
     if (levels != null) {
-      GlassWork.addPass(LiquidGlassPassKind.levels, levels.workOver(levelSize));
+      GlassWork.addPass(
+        LiquidGlassPassKind.levels,
+        levels.workOver(levelSize / share),
+      );
     }
     if (blur != null) {
-      GlassWork.addPass(LiquidGlassPassKind.blur, impellerBlurOver(copySize));
+      GlassWork.addPass(LiquidGlassPassKind.blur, impellerBlurOver(copy));
     }
     if (frost != null) {
-      GlassWork.addPass(LiquidGlassPassKind.frost, frost.workOver(copySize));
+      GlassWork.addPass(LiquidGlassPassKind.frost, frost.workOver(copy));
     }
-    GlassWork.addPass(
-      LiquidGlassPassKind.copy,
-      LiquidGlassPassWork(pixels: passOver(copySize).pixels),
-    );
+    if (content != null) {
+      GlassWork.addPass(LiquidGlassPassKind.copy, contentOver(content / share));
+    }
   }
   levels?.push(builder, origin, levelSize);
   if (blur != null) PinnedLayers.push(builder, blur, origin, copySize);

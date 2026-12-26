@@ -315,14 +315,9 @@ typedef BandFrost = ({
 /// the mask, 0 where they hold.
 @internal
 List<double> bandFillOf(LiquidGlassFrostBand band) {
-  final fill = band.fill;
-  if (!fill.fills) return const [0, 0, 0, 0];
-  return [
-    clampDouble(fill.lighten, 0, 1),
-    clampDouble(fill.darken, 0, 1),
-    clampDouble(fill.cover, 0, 1),
-    if (band.fillFollowsMask) 1 else 0,
-  ];
+  if (!band.fill.fills) return const [0, 0, 0, 0];
+  final (:lighten, :darken, :cover) = band.drawnFill;
+  return [lighten, darken, cover, if (band.fillFollowsMask) 1 else 0];
 }
 
 /// What `backdrop_band.frag` draws of [band] from [copy], on a screen of
@@ -623,7 +618,7 @@ CopyFrost? _latticeOf(FrostSampling sampling) {
 
 // The most taps backdrop_frost.frag reads a pixel of a sparse frost
 // (frost.glsl's frostSixteen).
-const _sparseTaps = 16;
+final int _sparseTaps = frostSixteenTaps.length;
 
 // Chrome over a scroll keeps a copy's place, so its filter too.
 final _inPlaceFilters = <FrostSampling, CopyFrost>{};

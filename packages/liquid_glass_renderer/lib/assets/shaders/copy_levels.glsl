@@ -15,11 +15,17 @@ highp vec2 levelTexture() {
     return uSize * uLevelTexels;
 }
 
-// The uv of blur level [k] over the copy's uv [copyUV].
-highp vec2 levelUV(highp vec2 copyUV, highp float k) {
-    highp float stride = exp2(k);
+// The stride of blur level [k], 2^k to the last bit, which exp2 alone does
+// not promise: a stride a hair past it counts a cell less up to a grid that
+// lies on a cell's edge.
+highp float levelStride(highp float k) {
+    return floor(exp2(k) + 0.5);
+}
+
+// The uv of blur level [k], of [stride], over the copy's uv [copyUV].
+highp vec2 levelUV(highp vec2 copyUV, highp float k, highp float stride) {
     highp float column = uLevelBlurAt +
-        uLevelWidth * (exp2(1.0 - uLevelFinest) - exp2(1.0 - k)) +
+        uLevelWidth * (exp2(1.0 - uLevelFinest) - 2.0 / stride) +
         (1.0 + 2.0 * kLevelRing) * (k - uLevelFinest);
     return copyUV / stride + (
         vec2(column, uLevelRow) +
@@ -34,46 +40,103 @@ highp float levelBox() {
 }
 
 // The variance, in copy pixels squared, of a bilinear read of blur level
-// [k] (levelVariance in read_layout.dart).
-highp float levelVariance(highp float k) {
+// [k], of [stride] (levelVariance in read_layout.dart); level 0 is the copy.
+highp float levelVariance(highp float k, highp float stride) {
     highp float box = levelBox();
     highp float source = k > kCoarseSourceLevel + 0.5 ? kLevelSourceTent : 0.0;
     return k < 0.5
         ? box + kBilinearTapVariance
-        : box + source + exp2(2.0 * k) / kLevelSpanScale;
+        : box + source + stride * stride / kLevelSpanScale;
 }
 
-// [sharp], the copy read at [copyUV], blurred by [sigma] copy pixels: the
-// two levels whose blur brackets it, mixed by variance, toward [sharp]
-// below the finest.
-vec4 levelBlur(
-    sampler2D copy,
-    vec4 sharp,
-    highp vec2 copyUV,
-    highp float sigma
-) {
-    highp float variance = sigma * sigma;
-    highp float span = kLevelSpanScale * (variance - levelBox());
+// The finer of the two levels whose blur brackets [sigma] copy pixels, or
+// the one before the finest where the finest blurs more: the copy itself
+// stands for that one, and from the finest on the blur shows nothing of the
+// copy.
+highp float levelBelow(highp float sigma) {
+    highp float span = kLevelSpanScale * (sigma * sigma - levelBox());
     highp float k = floor(0.5 * log2(max(
         span >= kLevelSpanKnee
             ? span - kLevelSourceSpan
             : min(span, kLevelSpanKnee - kLevelSourceSpan - 1.0),
         1e-4
     )));
-    k = clamp(k, uLevelFinest - 1.0, uLevelCoarsest - 1.0);
-    highp float below = k < uLevelFinest ? 0.0 : k;
-    vec4 low = sharp;
-    if (below > 0.5) {
-        low = texture(copy, levelUV(copyUV, below));
-    }
-    vec4 high = texture(copy, levelUV(copyUV, k + 1.0));
-    highp float from = levelVariance(below);
-    float toHigh = clamp(
-        (variance - from) / (levelVariance(k + 1.0) - from),
+    return clamp(k, uLevelFinest - 1.0, uLevelCoarsest - 1.0);
+}
+
+// How much of the level over [below], of [stride], a blur of [sigma] copy
+// pixels takes, by variance: the rest comes from [below], a level where
+// [fromLevel] and else the copy.
+float levelAbove(
+    highp float sigma,
+    highp float below,
+    highp float stride,
+    bool fromLevel
+) {
+    highp float from = levelVariance(fromLevel ? below : 0.0, stride);
+    return clamp(
+        (sigma * sigma - from) /
+            (levelVariance(below + 1.0, 2.0 * stride) - from),
         0.0,
         1.0
     );
-    return mix(low, high, toHigh);
+}
+
+// [sharp], the copy read at [copyUV], blurred by [sigma] copy pixels: the
+// two levels around it ([levelBelow]) mixed, with [sharp] for a level below
+// the finest.
+vec4 levelBlur(
+    sampler2D copy,
+    vec4 sharp,
+    highp vec2 copyUV,
+    highp float sigma
+) {
+    highp float below = levelBelow(sigma);
+    highp float stride = levelStride(below);
+    bool fromLevel = below >= uLevelFinest;
+    vec4 low = sharp;
+    if (fromLevel) {
+        low = texture(copy, levelUV(copyUV, below, stride));
+    }
+    vec4 high = texture(copy, levelUV(copyUV, below + 1.0, 2.0 * stride));
+    return mix(low, high, levelAbove(sigma, below, stride, fromLevel));
+}
+
+// The [copy] at [copyUV] blurred by [sigma] copy pixels, in two reads: the
+// copy itself, at [sharpUV], is read only where it takes the place of a
+// level below the finest. The place is picked before the read, and the share
+// before both: a read of its own behind a branch takes the variant that
+// draws a scroll edge beside the glass from 32 work registers on a Mali-G78
+// to 47.
+vec4 levelBlurAt(
+    sampler2D copy,
+    highp vec2 sharpUV,
+    highp vec2 copyUV,
+    highp float sigma
+) {
+    highp float below = levelBelow(sigma);
+    highp float stride = levelStride(below);
+    bool fromLevel = below >= uLevelFinest;
+    float above = levelAbove(sigma, below, stride, fromLevel);
+    vec4 low = texture(
+        copy,
+        fromLevel ? levelUV(copyUV, below, stride) : sharpUV
+    );
+    vec4 high = texture(copy, levelUV(copyUV, below + 1.0, 2.0 * stride));
+    return mix(low, high, above);
+}
+
+// As [levelBlurAt], of a copy that may have no levels: that one is read as
+// it is. Glass, which asks before it, does not ask again here: the second
+// question spills 16 bytes on a Mali-G52 in the variant of any tints.
+vec4 copyBlurAt(
+    sampler2D copy,
+    highp vec2 sharpUV,
+    highp vec2 copyUV,
+    highp float sigma
+) {
+    if (uLevelCoarsest <= 0.0) return texture(copy, sharpUV);
+    return levelBlurAt(copy, sharpUV, copyUV, sigma);
 }
 
 // The fill level [at] says over the copy's uv [copyUV]: the inverse of its
