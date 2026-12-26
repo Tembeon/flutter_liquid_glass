@@ -112,12 +112,19 @@ bool applyPaintTransformNow(
 }
 
 // [layer]'s [ContainerLayer.applyTransform] for [child], with a
-// [FollowerLayer] mapped as [followerTransformNow] maps it.
+// [FollowerLayer] mapped as [followerTransformNow] maps it, and a
+// [TransformLayer] by the transform it has now: its own applyTransform gives
+// the one it last added itself to a scene with.
 void _applyTransformNow(ContainerLayer layer, Layer? child, Matrix4 transform) {
-  if (layer is FollowerLayer) {
-    transform.multiply(followerTransformNow(layer));
-  } else {
-    layer.applyTransform(child, transform);
+  switch (layer) {
+    case FollowerLayer():
+      transform.multiply(followerTransformNow(layer));
+    case TransformLayer(transform: final own?, :final offset):
+      transform
+        ..translateByDouble(offset.dx, offset.dy, 0, 1)
+        ..multiply(own);
+    default:
+      layer.applyTransform(child, transform);
   }
 }
 

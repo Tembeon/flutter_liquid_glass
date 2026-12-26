@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -188,6 +187,34 @@ void main() {
     await tester.settleMotion();
     expect(find.bySemanticsLabel('Home'), findsOneWidget);
     expect(tester.getCenter(find.byKey(const Key('share'))).dx, 364);
+    semantics.dispose();
+  });
+
+  testWidgets('the title of a route names a page whose bar is yet to be laid '
+      'out', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, child) => GlassTestScope(
+          child: Navigator(
+            onGenerateInitialRoutes: (navigator, name) => [
+              GlassPageRoute<void>(builder: (_) => _page('Home')),
+              GlassPageRoute<void>(
+                title: 'Inbox',
+                builder: (_) =>
+                    LayoutBuilder(builder: (_, _) => _page('Not built')),
+              ),
+              GlassPageRoute<void>(builder: (_) => _page('Next')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Not built', skipOffstage: false), findsNothing);
+    expect(find.bySemanticsLabel('Inbox'), findsOneWidget);
     semantics.dispose();
   });
 

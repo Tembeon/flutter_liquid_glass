@@ -89,6 +89,20 @@ though its `duration` is null.
 `GlassToaster.maxShown` changes the number and `alignment` the place. At the bottom of the screen a
 toast stands above the keyboard but still leaves upward, so keep it near the top.
 
+## Keep the bars in reach
+
+Toasts stand under the navigation bar of the page in sight, so its buttons work while a toast is up.
+They move along when a page with another bar comes in, or a sheet with one:
+
+- a navigation bar counts with its row: a large title is content, and a toast lies over it,
+- a `GlassSafeAreaBar` under the row counts too,
+- at the bottom it is the toolbar, the tab bar and a `GlassKeyboardBar`.
+
+A bar of your own counts when a `GlassPageScaffold`, a `GlassSafeAreaBar` or a `GlassFloatingTabBar`
+holds it. The toaster doesn't know of a bar you place another way, such as the `AppBar` of a Material
+page: put a `GlassToaster` of its own around the content under that bar, and toasts shown from there
+land on it.
+
 ## Change its colors and shape
 
 `GlassToastStyle` takes colors, text styles and sizes:

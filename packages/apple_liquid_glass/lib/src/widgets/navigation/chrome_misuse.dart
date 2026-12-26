@@ -33,18 +33,16 @@ void debugTellPaddedUnderBar(ScrollPosition position, double barEnd) {
   final scaffold = _scaffoldOf(context);
   final page = scaffold?.findRenderObject();
   final viewport = _viewportIn(context.findRenderObject());
-  final content = viewport?.firstChild;
   if (scaffold == null ||
       page is! RenderBox ||
       viewport == null ||
-      position.axisDirection != AxisDirection.down ||
-      content is! RenderSliverEdgeInsetsPadding) {
+      position.axisDirection != AxisDirection.down) {
     return;
   }
-  final padding = content.resolvedPadding;
-  if (padding == null || (padding.top == 0 && padding.horizontal == 0)) return;
+  final (padding, inner) = _paddingsOf(viewport);
+  if (padding.top == 0 && padding.horizontal == 0) return;
   final starts = _topIn(page, viewport) + padding.top;
-  if (starts >= barEnd - 0.5) return;
+  if (starts + inner >= barEnd - 0.5) return;
   _tell(
     scaffold,
     'padding',
@@ -54,6 +52,41 @@ void debugTellPaddedUnderBar(ScrollPosition position, double barEnd) {
         "MediaQuery.paddingOf(context) to it, with the context of a Builder "
         'right around the scroll view.',
   );
+}
+
+// The paddings around the first content of [viewport], one in another: what
+// its slivers add up to, as one may keep the sides clear and the next the bars,
+// and how much the first box adds at its top, as a [SafeArea] in a list does.
+(EdgeInsets, double) _paddingsOf(RenderViewportBase viewport) {
+  var padding = EdgeInsets.zero;
+  var inner = 0.0;
+  RenderObject? at = viewport.firstChild;
+  while (true) {
+    switch (at) {
+      case RenderSliverEdgeInsetsPadding(:final resolvedPadding, :final child):
+        padding += resolvedPadding ?? EdgeInsets.zero;
+        at = child;
+      case RenderProxySliver(:final child):
+        at = child;
+      case RenderSliverMainAxisGroup(:final firstChild):
+        at = firstChild;
+      case RenderSliverSingleBoxAdapter(:final child):
+        at = child;
+      case RenderSliverMultiBoxAdaptor(:final firstChild):
+        at = firstChild;
+      case RenderPadding(
+        padding: final own,
+        :final textDirection,
+        :final child,
+      ):
+        inner += own.resolve(textDirection).top;
+        at = child;
+      case RenderProxyBox(:final child):
+        at = child;
+      default:
+        return (padding, inner);
+    }
+  }
 }
 
 BuildContext? _scaffoldOf(BuildContext context) {

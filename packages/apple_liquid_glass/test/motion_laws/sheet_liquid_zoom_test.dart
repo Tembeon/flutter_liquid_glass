@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion_worker.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
@@ -239,6 +240,38 @@ void main() {
     expect(waiting.rect.width, lessThan(start.rect.width));
     motion.advance(3.05);
     expect(motion.liquid!.rect.center, isNot(start.rect.center));
+  });
+
+  test('a sheet closed as it opens, and opened again as it closes, moves as '
+      'it does where no fusion is computed ahead', () {
+    List<(Rect, Rect)> run(int opened, {required bool ahead}) {
+      MenuFusion.debugPrefetch = ahead;
+      final motion = _sheet();
+      final frames = <(Rect, Rect)>[];
+      for (var frame = 1; frame < opened + 60; frame++) {
+        final t = frame * _period;
+        motion.advance(t);
+        if (frame == opened) motion.dismiss(t);
+        if (frame == opened + 12) motion.present(t);
+        if (motion.liquid case final liquid?) {
+          if (frame == 1) liquid.outline(38, 38);
+          frames.add((liquid.rect, liquid.drop.outerRect));
+        }
+      }
+      return frames;
+    }
+
+    addTearDown(() {
+      MenuFusion.debugPrefetch = null;
+      FusionWorker.reset();
+    });
+    for (final opened in const [4, 10, 20, 30]) {
+      expect(
+        run(opened, ahead: true),
+        run(opened, ahead: false),
+        reason: 'closed after $opened frames',
+      );
+    }
   });
 
   test('a source that moves as the sheet closes carries the closing sheet '

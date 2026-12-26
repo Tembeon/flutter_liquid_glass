@@ -42,8 +42,11 @@ abstract final class _Regular() {
   static const double rowEnd = 16;
   static const double badgeGap = 8;
 
-  // The selected row beside a list column: (116, 116, 128, 0.08).
-  static const Color quietPill = Color(0x14747480);
+  // The selected row beside a list column: (116, 116, 128, 0.08) in light, the
+  // system fill that the selected row of UIKit's sidebar lists is measured in,
+  // which has values of its own in dark and under Increase Contrast. NEAR: the
+  // tab sidebar itself is measured in light alone.
+  static const Color quietPill = GlassColors.quaternarySystemFill;
 
   // Under a sidebar over the content: not measured, a sheet's dimming.
   static const Color dimming = Color(0x33000000);
@@ -639,14 +642,21 @@ class _RegularChromeState() extends State<_RegularChrome> {
                   inset: _Regular.accessoryInset,
                 ),
                 height: _Regular.accessoryHeight,
-                child: CustomSingleChildLayout(
-                  delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: _Regular.accessoryMargin,
+                child: ClearOfToasts(
+                  edge: AxisDirection.down,
+                  child: CustomSingleChildLayout(
+                    delegate: _InsetShift(
+                      _accessoryShift,
+                      settled: 0,
+                      rtl: rtl,
                     ),
-                    child: Center(
-                      child: _read(4, _RegularAccessory(child: accessory)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _Regular.accessoryMargin,
+                      ),
+                      child: Center(
+                        child: _read(4, _RegularAccessory(child: accessory)),
+                      ),
                     ),
                   ),
                 ),
