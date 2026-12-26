@@ -6,6 +6,7 @@ import 'package:glass_docs_demos/script.dart';
 final script = Script(
   seconds: 3.8,
   still: 1.5,
+  fade: 0.4,
   before: (tester) async {
     // A list goes past its start on an iPhone, not on the recorder's Android.
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

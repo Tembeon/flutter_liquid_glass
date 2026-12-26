@@ -5,6 +5,7 @@ import 'package:glass_docs_demos/script.dart';
 final script = Script(
   seconds: 4.4,
   still: 1.9,
+  fade: 0.4,
   steps: [
     Drag(
       0.5,

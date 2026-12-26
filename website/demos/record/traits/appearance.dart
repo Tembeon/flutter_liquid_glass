@@ -7,6 +7,7 @@ final _slider = find.byType(GlassSlider);
 final script = Script(
   seconds: 6,
   still: 1.7,
+  fade: 0.4,
   steps: [
     Drag(
       0.5,
