@@ -181,12 +181,19 @@ GlassNavigationBar(
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
 yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
-`backButtonDisplayMode` changes both:
+
+A page below one that a deep link opens is not laid out until it shows. If it builds its bar in a
+`LayoutBuilder`, there is no title to read yet and the button says "Back": give its route a `title`.
+
+`backButtonDisplayMode` changes the name and the words:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
 - `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron
   alone and read as "Back". Use one when the page below has a title that helps nobody, such as a
   file name. There is no difference between the two.
+
+`backButtonTooltip` is the hint a mouse gets when it rests on the button, as the
+[`tooltip` of an item](widgets/bar-items#say-its-name-and-its-keys) is. Without one there is no hint.
 
 ## Open a menu from the title
 
@@ -644,6 +651,7 @@ golden of two bars in between.
 - `leadingSupplementsBackButton`: `bool`, by default `false`. Whether `leading` stands after the back button, in capsules of its own, rather than in its place (UIKit `leftItemsSupplementBackButton`, false by default).
 - `previousPageTitle`: `String?`. The back button's name for the page below, shown beside its chevron in the `GlassBackButtonDisplayMode.title` mode, where it is at most 250 points wide; without it the chevron shows alone and assistive technology reads the page below's title.
 - `backButtonDisplayMode`: `GlassBackButtonDisplayMode`, by default `GlassBackButtonDisplayMode.title`. How the back button names the page below.
+- `backButtonTooltip`: `String?`. What the hint under the back button says while a mouse rests on it, as `GlassBarButton.tooltip` is an item's; null for no hint. Assistive technology reads it after the button's name.
 - `searchField`: `Widget?`. A `GlassSearchField` stacked under the titles, or null for none.
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
 - `itemBuilder`: `GlassBarItemBuilder?`. Builds each button's content in place of the glyph or label the bar draws; the bar keeps the capsule, the input, the menu and what screen readers hear. Null leaves it to the style's (`GlassBarItemStyle.builder`), then the bar draws its own.

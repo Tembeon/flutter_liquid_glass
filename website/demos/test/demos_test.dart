@@ -216,7 +216,9 @@ void main() {
       });
     }
     for (final brightness in Brightness.values) {
-      testWidgets('$id plays in ${brightness.name}', (tester) async {
+      testWidgets('$id plays in ${brightness.name}', tags: brightness.name, (
+        tester,
+      ) async {
         final script = scripts[id] ?? const Script(seconds: 0);
         final player = await stageDemo(
           tester,

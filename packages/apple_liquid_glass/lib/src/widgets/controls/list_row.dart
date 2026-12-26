@@ -101,7 +101,10 @@ part of 'list.dart';
 ///  * [GlassSwipeActions], which gives it swipe actions.
 ///  * `CupertinoListTile`, Flutter's iOS row.
 class const GlassListRow({
-  /// The primary text, usually a [Text].
+  /// The primary text, usually a [Text], or a text field where the row shows
+  /// a [detail], a [subtitle] or [accessories] with it.
+  ///
+  /// A field alone goes into a [GlassTextFieldRow].
   final Widget? title,
 
   /// The secondary line below [title].
