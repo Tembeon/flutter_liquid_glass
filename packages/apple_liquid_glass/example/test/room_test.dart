@@ -444,4 +444,73 @@ void main() {
       moreOrLessEquals(tester.getRect(find.text('Night')).left, epsilon: 0.5),
     );
   });
+
+  testWidgets("a bench's panel stands beside the stage only where both have "
+      'room', (tester) async {
+    for (final (size, beside) in const [
+      (Size(329, 497), false),
+      (Size(568, 320), true),
+    ]) {
+      await _open(
+        tester,
+        const ButtonPage(),
+        window: GlassTestWindow('$size', size: size),
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+      expect(
+        tester.getRect(find.byKey(BenchPage.panelKey)).left,
+        beside ? 568 - 340 : 0,
+        reason: '$size',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: _ios);
+
+  testWidgets('the two surfaces keep to a stage narrower than they are', (
+    tester,
+  ) async {
+    for (final size in const [Size(320, 568), Size(568, 320)]) {
+      await _open(
+        tester,
+        const SurfacePage(),
+        window: GlassTestWindow('$size', size: size),
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: _ios);
+
+  testWidgets("the greenhouse's controls keep to any window", (tester) async {
+    for (final size in const [
+      Size(672, 393),
+      Size(568, 320),
+      Size(480, 280),
+      Size(320, 300),
+      Size(320, 568),
+    ]) {
+      await _open(
+        tester,
+        const GreenhousePage(),
+        window: GlassTestWindow(
+          '$size',
+          size: size,
+          padding: const EdgeInsets.only(top: 24, bottom: 20),
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: '$size');
+      final water = tester.getRect(find.byType(PourButton));
+      expect(water.bottom, lessThanOrEqualTo(size.height), reason: '$size');
+      expect(water.right, lessThanOrEqualTo(size.width), reason: '$size');
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: _ios);
+
+  testWidgets("the greenhouse's card keeps to the column a wide sidebar "
+      'leaves', (tester) async {
+    await _open(
+      tester,
+      const Center(child: SizedBox(width: 84, child: GreenhouseCard())),
+    );
+    expect(tester.takeException(), isNull);
+  }, variant: _ios);
 }

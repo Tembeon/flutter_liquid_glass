@@ -477,6 +477,11 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
     ),
   );
 
+  // The panel beside the stage, and the least width the stage takes there: a
+  // window low and narrower than both has the sheet of a phone held upright.
+  static const double _panelWidth = 340;
+  static const double _leastStage = 200;
+
   // How far above the window's middle a sheet at the medium detent reaches.
   static const double _mediumRise = 24;
 
@@ -603,7 +608,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
           child: ColoredBox(color: _color(context, GlassColors.separator)),
         ),
         SizedBox(
-          width: 340,
+          width: _panelWidth,
           child: ColoredBox(
             color: _color(context, GlassColors.systemGroupedBackground),
             // The panel reaches the window's trailing side alone.
@@ -912,7 +917,9 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
       on: (widget.name, _ground),
       builder: (context) {
         final environment = GlassEnvironment.of(context);
-        final sheet = environment.isRegularHeight;
+        final sheet =
+            environment.isRegularHeight ||
+            MediaQuery.widthOf(context) < _panelWidth + _leastStage;
         return GlassPageScaffold(
           backgroundColor: GlassColors.systemGroupedBackground,
           hidesTabBar: sheet && !environment.isRegularWidth,

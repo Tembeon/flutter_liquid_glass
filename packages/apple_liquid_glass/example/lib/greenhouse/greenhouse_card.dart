@@ -25,10 +25,18 @@ class _GreenhouseCardState() extends State<GreenhouseCard> {
     ),
   );
 
+  // The least width the words and the button share.
+  static const _leastBeside = 220.0;
+
   @override
-  Widget build(BuildContext context) {
-    // Beside a large button the words would break.
-    final stacked = GlassTextScale.of(context).isAccessibilitySize;
+  Widget build(BuildContext context) => LayoutBuilder(builder: _card);
+
+  Widget _card(BuildContext context, BoxConstraints box) {
+    // Beside a large button the words would break, and so they would in a
+    // narrow column.
+    final stacked =
+        GlassTextScale.of(context).isAccessibilitySize ||
+        box.maxWidth < _leastBeside;
     const words = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

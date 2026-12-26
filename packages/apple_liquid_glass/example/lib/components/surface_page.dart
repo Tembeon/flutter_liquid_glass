@@ -98,51 +98,54 @@ class _SurfacePageState() extends State<SurfacePage> {
     () => _water.target = _water.target > 0.9 ? 0.1 : _water.target + 0.3,
   );
 
-  Widget _still() => GlassGroup(
-    merge: _fuses ? const GlassMerge.spacing(30) : const GlassMerge.none(),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GlassSurface(
-          shape: _outline.shape,
-          glass: _glass,
-          child: SizedBox(
-            width: 150,
-            height: 96,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: PhotoText(
-                    'Glass',
-                    size: 20,
-                    weight: FontWeight.w600,
-                    glass: _glass,
+  Widget _still() => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: GlassGroup(
+      merge: _fuses ? const GlassMerge.spacing(30) : const GlassMerge.none(),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassSurface(
+            shape: _outline.shape,
+            glass: _glass,
+            child: SizedBox(
+              width: 150,
+              height: 96,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PhotoText(
+                      'Glass',
+                      size: 20,
+                      weight: FontWeight.w600,
+                      glass: _glass,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
-          width: _gap,
-        ),
-        GlassSurface(
-          shape: const LiquidOval(),
-          glass: _glass,
-          child: SizedBox.square(
-            dimension: 64,
-            child: Icon(
-              CupertinoIcons.drop_fill,
-              color: inkOn(context, _glass),
-              size: 24,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+            width: _gap,
+          ),
+          GlassSurface(
+            shape: const LiquidOval(),
+            glass: _glass,
+            child: SizedBox.square(
+              dimension: 64,
+              child: Icon(
+                CupertinoIcons.drop_fill,
+                color: inkOn(context, _glass),
+                size: 24,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 
