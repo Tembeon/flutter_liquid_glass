@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -1718,6 +1719,74 @@ void main() {
       await probe.pump(4);
       expect(probe.takeJumps(), reduced ? isEmpty : isNotEmpty);
     }
+  });
+
+  testWidgets('leaves alone a popover that stands elsewhere and larger at once '
+      'under Reduce Motion, and names one that is scaled', (tester) async {
+    final state = ValueNotifier((top: 400.0, body: 1.0, scale: 1.0));
+    addTearDown(state.dispose);
+    final source = MotionSource();
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: ValueListenableBuilder(
+          valueListenable: state,
+          builder: (_, state, child) => Padding(
+            padding: EdgeInsets.only(top: state.top),
+            child: child,
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: GlassZoomSource(
+              source: source,
+              child: Builder(
+                builder: (context) {
+                  page = context;
+                  return const SizedBox(width: 90, height: 44);
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(
+      showGlassPopover<void>(
+        context: page,
+        anchor: GlassAnchor.source(source),
+        adaptation: GlassPopoverAdaptation.none,
+        builder: (_) => ValueListenableBuilder(
+          valueListenable: state,
+          builder: (_, state, _) => SizedBox(
+            width: 280 * state.body,
+            height: 240 * state.body,
+            child: Transform.scale(
+              scale: state.scale,
+              child: const ColoredBox(color: Color(0xFF204060)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    Future<Iterable<GlassJump>> after(
+      ({double top, double body, double scale}) next,
+    ) async {
+      await probe.pump(3);
+      state.value = next;
+      await probe.pump(4);
+      return probe.takeJumps().where(
+        (jump) => jump.widget.contains('RawGlassPopover'),
+      );
+    }
+
+    expect(await after((top: 550, body: 1.05, scale: 1)), isEmpty);
+    expect(await after((top: 550, body: 1.05, scale: 1.1)), isNotEmpty);
   });
 
   testWidgets('lets what comes back to the screen find its place in three '

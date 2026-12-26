@@ -95,12 +95,13 @@ final class GlassContinuityProbe(
   }) {
     final ratio = tester.view.devicePixelRatio;
     final keyboard = tester.view.viewInsets.bottom / ratio;
+    final window = tester.view.physicalSize / ratio;
     final root = tester.binding.renderViews.firstWhere(
       (view) => view.flutterView == tester.view,
     );
     final items = _draws.frame(
       root.child,
-      window: tester.view.physicalSize / ratio,
+      window: window,
       keyboard: keyboard,
     );
     final frame = _Frame(
@@ -110,6 +111,7 @@ final class GlassContinuityProbe(
       _draws.scrolled,
       cut: cut,
       driven: driven,
+      window: window,
       keyboard: keyboard,
     );
     // What was under way as Reduce Motion went off ends as it began.
@@ -217,7 +219,7 @@ final class GlassContinuityProbe(
         reduced: found.frame < _reducedUntil,
         ends: item.ends,
         fades: item.alpha < (item.was?.alpha ?? 0),
-        scaled: item.scaled,
+        scaled: item.scaledIn(frame.window),
         time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
@@ -490,6 +492,7 @@ class _Frame(
   final Map<Object, double> scrolled, {
   required final bool cut,
   required final double driven,
+  required final Size window,
 
   /// How much of the window's bottom the keyboard is over.
   required final double keyboard,
@@ -866,13 +869,20 @@ class _Item({
         );
 
   /// Whether it is drawn at another scale than in the frame before: as much
-  /// wider as it is taller.
-  bool get scaled {
+  /// wider as it is taller, about a point of the [window]. One of another size
+  /// in another place may be of the same shape.
+  bool scaledIn(Size window) {
     final before = was?.bounds;
     if (before == null || before.isEmpty) return false;
     final wider = bounds.width / before.width;
     final taller = bounds.height / before.height;
-    return (wider - 1).abs() > 0.02 && (wider / taller - 1).abs() < 0.02;
+    if ((wider - 1).abs() <= 0.02 || (wider / taller - 1).abs() >= 0.02) {
+      return false;
+    }
+    final about = (bounds.center - before.center * wider) / (1 - wider);
+    return (Offset.zero & window)
+        .inflate(window.longestSide / 4)
+        .contains(about);
   }
 
   /// How far the farthest edge of its clip went from the frame before.
