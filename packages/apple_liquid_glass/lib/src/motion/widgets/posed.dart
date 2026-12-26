@@ -137,7 +137,8 @@ class const MotionPosed({
           semanticsPolicy,
           defaultValue: MotionSemanticsPolicy.atRest,
         ),
-      );
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onEnd', onEnd));
   }
 }
 
