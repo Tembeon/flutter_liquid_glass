@@ -204,10 +204,10 @@ class const GlassNavigationBar({
   /// a change settles. As the bar narrows, the trailing buttons and then the
   /// leading ones go into the overflow menu before the capsule narrows below
   /// [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's: under
-  /// one key it morphs into the next page's title item, and into an island
-  /// of that key in [maybeNamespaceOf]. [title] still names the page for the
-  /// back button of a page above; [titleMenu] and [largeTitleInBar] do not go
-  /// with it.
+  /// one key it morphs into the next page's title item, what it shows
+  /// dissolving into what that shows, and into an island of that key in
+  /// [maybeNamespaceOf]. [title] still names the page for the back button of a
+  /// page above; [titleMenu] and [largeTitleInBar] do not go with it.
   ///
   /// Fidelity. This package's: UIKit's `titleView` sizes itself and draws no
   /// glass. The room it fills and the order it gives room up in are not
