@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -102,6 +103,12 @@ Widget _fill({
 );
 
 const _vibrancy = GlassVibrancy(light: -15.3, dark: 15.3);
+
+Color _black(double alpha) =>
+    Color.from(alpha: alpha, red: 0, green: 0, blue: 0);
+
+Color _white(double alpha) =>
+    Color.from(alpha: alpha, red: 1, green: 1, blue: 1);
 const _content = Key('content');
 
 double _colourOpacity(WidgetTester tester) => tester
@@ -350,7 +357,7 @@ void main() {
       find.byType(GlassBackdropFill),
     );
     expect(backdrop.matrix, _vibrancy.matrixOf(Brightness.light));
-    expect(backdrop.fallback, const Color(0xFFFF0000));
+    expect(backdrop.fallback, isSameColorAs(_black(0.06)));
     expect(backdrop.strength, isNull);
     expect(_colourOpacity(tester), 0.25);
     glass.value = 0.4;
@@ -366,6 +373,77 @@ void main() {
     await tester.pumpWidget(_on(glass, _fill(vibrancy: null)));
     expect(find.byType(GlassBackdropFill), findsNothing);
     expect(_colourOpacity(tester), 0);
+  });
+
+  testWidgets('on glass that nothing reads a vibrant fill lays black or white '
+      'over it at the share of its shift, and not its colour', (tester) async {
+    final glass = ValueNotifier<double>(1);
+    addTearDown(glass.dispose);
+    for (final (renderer, reduceTransparency) in [
+      (const FlatGlassRenderer(), false),
+      (const FlatGlassRenderer(), true),
+      (const LiquidGlassRenderer(), true),
+    ]) {
+      for (final (brightness, veil) in [
+        (Brightness.light, _black(0.06)),
+        (Brightness.dark, _white(0.06)),
+      ]) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              renderer: renderer,
+              traits: GlassTraitsOverrideData(
+                brightness: brightness,
+                reduceTransparency: reduceTransparency,
+              ),
+              child: GlassMaterialScope(glass: glass, child: _fill()),
+            ),
+          ),
+        );
+        final laid = tester.widget<ColoredBox>(
+          find.descendant(
+            of: find.byType(GlassBackdropFill),
+            matching: find.byType(ColoredBox),
+          ),
+        );
+        expect(laid.color, isSameColorAs(veil));
+        expect(_colourOpacity(tester), 0);
+      }
+    }
+  });
+
+  testWidgets('under Reduce Transparency a page on glass is its colour, and '
+      'what it holds sits on an opaque fill', (tester) async {
+    final glass = ValueNotifier<double>(1);
+    addTearDown(glass.dispose);
+    for (final (reduceTransparency, onGlass) in [
+      (true, false),
+      (false, true),
+    ]) {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassTestScope(
+            traits: GlassTraitsOverrideData(
+              reduceTransparency: reduceTransparency,
+            ),
+            child: GlassMaterialScope(
+              glass: glass,
+              child: const GlassVibrantFill(
+                color: Color(0xFFFF0000),
+                child: _Reader(),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(_seen.last, onGlass);
+      expect(
+        find.byType(GlassGround),
+        reduceTransparency ? findsOneWidget : findsNothing,
+      );
+    }
   });
 
   testWidgets('a vibrant fill at a strength is the shifted glass at that '
