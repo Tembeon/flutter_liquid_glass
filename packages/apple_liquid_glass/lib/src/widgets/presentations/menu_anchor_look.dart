@@ -3,6 +3,14 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+/// A picture of a menu's source whose own place fades apart from the menu, as
+/// a bar does while a search under it is presented.
+@internal
+abstract interface class MenuFadingLook() {
+  /// How present the source's place is, or null where it never fades.
+  ValueListenable<double>? get fade;
+}
+
 /// The menu's glass in [motion]'s frame.
 ///
 /// A tinted source's color, [sourceTint], stays on the glass, fused body
@@ -11,18 +19,23 @@ import 'package:flutter/widgets.dart';
 /// as the source fades and goes as it comes back. A menu that fades in
 /// place ([MenuMotion.fadesInPlace]) is its own untinted glass, its source
 /// on glass of its own ([menuSourceFrame]).
+///
+/// As the glass becomes its source's it is as present as the place of that
+/// source, [sourceFade], so that nothing goes at once where the menu ends.
 @internal
 GlassFrame menuFrame(
   MenuMotion motion, {
   Color? sourceTint,
   bool drawsSourceWhole = false,
+  double sourceFade = 1,
   double opacity = 1,
 }) {
   final morphs = motion.drawsSource && !motion.fadesInPlace;
   final tint = morphs ? sourceTint : null;
   final tintAmount = tint == null ? 1.0 : motion.buttonLookOpacity;
-  final present = morphs && drawsSourceWhole
-      ? opacity * (1 - motion.buttonLookOpacity.clamp(0.0, 1.0))
+  final stays = drawsSourceWhole ? 0.0 : sourceFade;
+  final present = morphs
+      ? opacity * (1 - motion.buttonLookOpacity.clamp(0.0, 1.0) * (1 - stays))
       : opacity;
   final MenuBody(:shape, :outline) = motion.rootBody;
   final glow = motion.rootGlow?.shift(
@@ -49,15 +62,20 @@ GlassFrame menuFrame(
 
 /// The source's own glass while [motion]'s menu fades in place
 /// ([MenuMotion.fadesInPlace]): at the source's frame, tinted
-/// [sourceTint], as present as the source's look.
+/// [sourceTint], as present as the source's look in a place that shows as
+/// [sourceFade].
 @internal
-GlassFrame menuSourceFrame(MenuMotion motion, {Color? sourceTint}) {
+GlassFrame menuSourceFrame(
+  MenuMotion motion, {
+  Color? sourceTint,
+  double sourceFade = 1,
+}) {
   final blob = motion.buttonBlob;
   return GlassFrame(
     shape: LiquidRoundedRectangle(radius: blob.radius),
     rect: blob.rect,
     tint: sourceTint,
-    opacity: motion.buttonLookOpacity,
+    opacity: motion.buttonLookOpacity * sourceFade,
   );
 }
 

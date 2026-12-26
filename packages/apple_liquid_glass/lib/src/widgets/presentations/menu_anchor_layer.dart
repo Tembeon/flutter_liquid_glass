@@ -334,7 +334,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
             alignment: Alignment.center,
             transform: _lookTransform(),
             child: Opacity(
-              opacity: motion.buttonLookOpacity.clamp(0.0, 1.0),
+              opacity:
+                  motion.buttonLookOpacity.clamp(0.0, 1.0) * _host._sourceFade,
             ),
           ),
         ),
@@ -403,6 +404,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 frameOf: () => menuSourceFrame(
                   motion,
                   sourceTint: _host._sourceTint,
+                  sourceFade: _host._sourceFade,
                 ),
               ),
             ),
@@ -415,6 +417,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 motion,
                 sourceTint: _host._sourceTint,
                 drawsSourceWhole: _host._drawsSourceWhole,
+                sourceFade: _host._sourceFade,
                 opacity: motion.glassOpacity,
               ),
             ),

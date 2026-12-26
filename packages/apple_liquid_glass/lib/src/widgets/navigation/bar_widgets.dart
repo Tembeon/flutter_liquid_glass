@@ -1454,7 +1454,10 @@ class const _CapsuleLook({
   required final Object item,
   required final Map<Object, Widget> glyphs,
   final Glass? glass,
-}) extends StatelessWidget {
+}) extends StatelessWidget implements MenuFadingLook {
+  @override
+  ValueListenable<double>? get fade => bar.fade;
+
   @override
   Widget build(BuildContext context) {
     final size = bar.capsuleSize(item);

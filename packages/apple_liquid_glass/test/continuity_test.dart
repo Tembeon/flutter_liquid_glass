@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -4597,4 +4598,64 @@ void main() {
       );
     }
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets('a bar menu that closes while a search fades the bar goes with '
+        'the bar${reduced ? ', under Reduce Motion' : ''}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      if (reduced) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      const icon = Key('icon');
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(
+              title: Text('Page'),
+              searchField: GlassSearchField(placeholder: 'Find'),
+              trailing: [
+                GlassBarItem(
+                  icon: SizedBox.square(
+                    key: icon,
+                    dimension: 22,
+                    child: ColoredBox(color: Color(0xFF204060)),
+                  ),
+                  semanticLabel: 'More',
+                  menuChildren: [GlassMenuItem(title: 'Sort')],
+                ),
+              ],
+            ),
+            child: ListView(children: const [SizedBox(height: 2000)]),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      final menu = tester.getCenter(find.byKey(icon));
+      await tester.tapAt(menu);
+      await _frames(tester, probe, 40);
+      expect(find.text('Sort'), findsOneWidget);
+      // The search is presented by its app, as a tap would close the menu.
+      await tester.showKeyboard(find.byType(EditableText));
+      await _frames(tester, probe, 4);
+      await tester.tapAt(const Offset(30, 700));
+      probe.takeJumps();
+      var glass = 1.0;
+      var seen = 0;
+      for (var frame = 0; frame < 120; frame++) {
+        await _frames(tester, probe, 1);
+        final live = find.byType(MenuLiveGlass);
+        if (live.evaluate().isEmpty) break;
+        seen++;
+        glass = tester.widget<MenuLiveGlass>(live.last).frameOf().opacity;
+      }
+      expect(seen, inInclusiveRange(5, 119));
+      expect(glass, lessThan(0.05), reason: 'the glass as the menu ends');
+      await _frames(tester, probe, 5);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
 }
