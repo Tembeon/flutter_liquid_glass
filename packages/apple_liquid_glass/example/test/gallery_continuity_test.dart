@@ -1,6 +1,7 @@
 // Jumps the walk of gallery_walk_test.dart found in the pages of the gallery,
 // each cut down to the touch that made it.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -389,6 +390,29 @@ void main() {
     expect(find.text('Cancel'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpMotionFrames(3);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a sheet goes on under a finger once its page is gone', (
+    tester,
+  ) async {
+    const under = Text('Under');
+    await _open(tester, under);
+    final navigator = Navigator.of(tester.element(find.byWidget(under)));
+    final route = GlassPageRoute<void>(builder: (_) => const SheetPage());
+    unawaited(navigator.push(route));
+    await tester.settleMotion();
+    await tester.tap(find.text('Open the sheet'));
+    await tester.settleMotion();
+    navigator.removeRoute(route);
+    await tester.pumpMotionFrames(3);
+    expect(find.byType(SheetPage), findsNothing);
+    await tester.fling(find.text('Plants'), const Offset(0, -300), 1500);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Plants'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Plants'))).pop();
+    await tester.settleMotion();
     expect(tester.takeException(), isNull);
   });
 

@@ -78,9 +78,15 @@ class _SheetPageState() extends State<SheetPage> {
 
   @override
   void dispose() {
+    if (!_open) _disposeControllers();
+    super.dispose();
+  }
+
+  // The page may go from under its sheet, which leaves it live: the sheet has
+  // its controllers until it goes too.
+  void _disposeControllers() {
     _sheet.dispose();
     _plantSearch.dispose();
-    super.dispose();
   }
 
   void _reset() => setState(() {
@@ -96,7 +102,8 @@ class _SheetPageState() extends State<SheetPage> {
     if (_open) return;
     setState(() => _open = true);
     await _present(level);
-    if (mounted) setState(() => _open = false);
+    if (!mounted) return _disposeControllers();
+    setState(() => _open = false);
   }
 
   Future<void> _present(_Level level) => showGlassSheet<void>(
