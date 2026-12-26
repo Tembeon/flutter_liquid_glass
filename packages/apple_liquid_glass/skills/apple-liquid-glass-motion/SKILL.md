@@ -53,7 +53,7 @@ their speed when it changes on the way, and build nothing per frame:
 
 | What happens | Widget |
 | --- | --- |
-| a state changes how something looks | `MotionPosed(pose: ...)`, with `from` to enter |
+| a state changes how something looks | `MotionPosed(pose: ...)`, with `from` to enter and `onEnd` to leave the tree once faded |
 | a number, color or size from a parent or stream moves | `MotionValueBuilder(value: ...)` |
 | something happened: a shake, a bounce, a haptic | `MotionReaction(trigger: ..., effect: ...)` |
 | something goes on: loading, playing | `MotionIdle(active: ..., keyframes: ...)` |

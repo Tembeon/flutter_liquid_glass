@@ -4980,6 +4980,11 @@ final Map<String, Map<String, _Change>> _written = {
           : MotionSemanticsPolicy.values.first,
       child: _child,
     ),
+    'onEnd': ({required on}) => MotionPosed(
+      pose: const MotionPose(opacity: 0.5),
+      onEnd: on ? () {} : null,
+      child: _child,
+    ),
   },
   'MotionReaction.keyframes, child': {
     'when': ({required on}) => MotionReaction.keyframes(

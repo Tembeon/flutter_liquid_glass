@@ -15,6 +15,7 @@ Widget _posed(
   double delay = 0,
   bool reduceMotion = false,
   bool tickers = true,
+  VoidCallback? onEnd,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
@@ -28,6 +29,7 @@ Widget _posed(
           from: from,
           animation: animation,
           delay: delay,
+          onEnd: onEnd,
           child: const SizedBox.square(key: _child, dimension: 40),
         ),
       ),
@@ -157,6 +159,165 @@ void main() {
     await tester.pumpWidget(_posed(_down));
     await untilRest(tester);
     expect(_centerY(tester), closeTo(120, 0.2));
+  });
+
+  group('onEnd', () {
+    const gone = MotionPose(opacity: 0);
+
+    testWidgets('takes what has faded out of the tree', (tester) async {
+      late StateSetter set;
+      var (shown, there) = (true, true);
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            if (!there) return const SizedBox();
+            return _posed(
+              shown ? MotionPose.identity : gone,
+              onEnd: () => setState(() => there = shown),
+            );
+          },
+        ),
+      );
+      set(() => shown = false);
+      await tester.pump();
+      var opacity = 1.0;
+      for (var i = 0; there && i < 120; i++) {
+        opacity = _opacity(tester);
+        await tester.pump(frame);
+      }
+      expect(there, isFalse);
+      expect(find.byKey(_child), findsNothing);
+      expect(opacity, lessThan(0.01));
+      expect(await framesDrawn(tester), lessThanOrEqualTo(1));
+    });
+
+    testWidgets('comes once a change, at its rest', (tester) async {
+      var ends = 0;
+      Widget at(MotionPose pose) => _posed(pose, onEnd: () => ends++);
+      await tester.pumpWidget(at(MotionPose.identity));
+      await untilRest(tester);
+      expect(ends, 0, reason: 'nothing moved');
+
+      await tester.pumpWidget(at(_down));
+      await pumpFrames(tester, 8);
+      expect(ends, 0);
+      await untilRest(tester);
+      expect(ends, 1);
+      await tester.pumpWidget(at(_down));
+      await untilRest(tester);
+      expect(ends, 1, reason: 'the same pose moves nothing');
+      await tester.pumpWidget(at(MotionPose.identity));
+      await untilRest(tester);
+      expect(ends, 2);
+    });
+
+    testWidgets('of a change that another one takes over is not heard', (
+      tester,
+    ) async {
+      final heard = <String>[];
+      await tester.pumpWidget(_posed(MotionPose.identity));
+      await tester.pumpWidget(_posed(gone, onEnd: () => heard.add('gone')));
+      await pumpFrames(tester, 5);
+      await tester.pumpWidget(
+        _posed(MotionPose.identity, onEnd: () => heard.add('back')),
+      );
+      await untilRest(tester);
+      expect(heard, ['back']);
+    });
+
+    testWidgets('is that of the latest build', (tester) async {
+      final heard = <String>[];
+      await tester.pumpWidget(_posed(MotionPose.identity));
+      await tester.pumpWidget(_posed(gone));
+      await pumpFrames(tester, 5);
+      await tester.pumpWidget(_posed(gone, onEnd: () => heard.add('first')));
+      await pumpFrames(tester, 1);
+      await tester.pumpWidget(_posed(gone, onEnd: () => heard.add('second')));
+      await untilRest(tester);
+      expect(heard, ['second']);
+    });
+
+    testWidgets('comes after an entrance and its delay', (tester) async {
+      var ends = 0;
+      await tester.pumpWidget(
+        _posed(
+          MotionPose.identity,
+          from: gone,
+          delay: 0.2,
+          onEnd: () => ends++,
+        ),
+      );
+      await pumpFrames(tester, 11);
+      expect(ends, 0);
+      await untilRest(tester);
+      expect(ends, 1);
+    });
+
+    testWidgets('comes at once where nothing moves on the way, and may set '
+        'the state', (tester) async {
+      late StateSetter set;
+      var pose = MotionPose.identity;
+      var ends = 0;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return _posed(pose, onEnd: () => setState(() => ends++));
+          },
+        ),
+      );
+      withoutAnimation(() => set(() => pose = _down));
+      await tester.pump();
+      expect(ends, 1);
+      await tester.pumpAndSettle();
+      expect(ends, 1);
+    });
+
+    testWidgets('under Reduce Motion comes once the fade is over', (
+      tester,
+    ) async {
+      var ends = 0;
+      Widget at(MotionPose pose) =>
+          _posed(pose, reduceMotion: true, onEnd: () => ends++);
+      await tester.pumpWidget(at(MotionPose.identity));
+      await tester.pumpWidget(at(gone));
+      await pumpFrames(tester, 3);
+      expect(ends, 0);
+      await untilRest(tester);
+      expect(ends, 1);
+      expect(_opacity(tester), 0);
+      await tester.pumpWidget(at(const MotionPose(scale: 2, opacity: 0)));
+      expect(ends, 2, reason: 'a pose that does not fade stands there at once');
+    });
+
+    testWidgets('waits for a muted TickerMode, and asks for no frames there', (
+      tester,
+    ) async {
+      var ends = 0;
+      Widget at(MotionPose pose, {required bool tickers}) =>
+          _posed(pose, tickers: tickers, onEnd: () => ends++);
+      await tester.pumpWidget(at(MotionPose.identity, tickers: false));
+      await tester.pumpWidget(at(gone, tickers: false));
+      expect(await framesDrawn(tester), 0);
+      await tester.pump(const Duration(seconds: 5));
+      expect(ends, 0);
+      await tester.pumpWidget(at(gone, tickers: true));
+      await untilRest(tester);
+      expect(ends, 1);
+    });
+
+    testWidgets('is not heard of one that left the tree on the way', (
+      tester,
+    ) async {
+      var ends = 0;
+      await tester.pumpWidget(_posed(MotionPose.identity));
+      await tester.pumpWidget(_posed(gone, onEnd: () => ends++));
+      await pumpFrames(tester, 5);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+      expect(ends, 0);
+    });
   });
 
   test('describes itself', () {

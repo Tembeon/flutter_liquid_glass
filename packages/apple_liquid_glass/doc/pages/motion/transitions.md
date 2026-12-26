@@ -97,6 +97,9 @@ where the child is, at the speed it has, which `AnimatedScale` and its kin don't
 - `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
 - `delay` holds a change back, for the second and third of a few that enter together. For the children of
   a list, let [the layout](motion/layout#bring-the-first-ones-in-one-after-another) do it.
+- `onEnd` says that the child has come to rest in its pose, the entrance included. Take what has faded
+  out of the tree there: `onEnd: () => setState(() => _there = _shown)`. A change turned around on the
+  way has no end of its own, so what comes back in the middle of its fade stays.
 - A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
 - Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
   chevron that turned still points down.
@@ -453,6 +456,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
+- `onEnd`: `VoidCallback?`. Called each time `child` has come to rest in `pose`, the entrance included.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
 ### MotionReaction

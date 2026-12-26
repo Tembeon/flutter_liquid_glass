@@ -7262,6 +7262,7 @@ class MotionPosed extends StatefulWidget
     AlignmentGeometry alignment = ...,
     MotionHitPolicy hitPolicy = ...,
     MotionSemanticsPolicy semanticsPolicy = ...,
+    void Function()? onEnd,
     Widget? child,
     Key? key,
   })
@@ -7271,6 +7272,7 @@ class MotionPosed extends StatefulWidget
   final double delay
   final MotionPose? from
   final MotionHitPolicy hitPolicy
+  final void Function()? onEnd
   final MotionPose pose
   final MotionSemanticsPolicy semanticsPolicy
   overrides: createState, debugFillProperties
