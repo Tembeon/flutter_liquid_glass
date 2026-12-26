@@ -372,7 +372,11 @@ class _TabTitleState() extends State<_TabTitle> {
             textDirection: label.textDirection,
             locale: label.locale,
             softWrap: label.softWrap,
-            overflow: label.overflow,
+            // The last tightening tried may be a hair too wide, which iOS
+            // draws whole: an ellipsis would take two letters for it.
+            overflow: tightening < _most
+                ? TextOverflow.visible
+                : label.overflow,
             maxLines: label.maxLines,
             semanticsLabel: label.semanticsLabel,
             textWidthBasis: label.textWidthBasis,

@@ -322,6 +322,45 @@ void main() {
     expect(paragraph('Settings and more').didExceedMaxLines, isTrue);
   });
 
+  testWidgets('a title that the tightening leaves a hair too wide keeps its '
+      'last letters', (tester) async {
+    for (var width = 274.0; width < 294; width += 0.25) {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: width,
+            child: GlassTabBar(
+              destinations: [
+                for (final title in const ['Fits', 'Searches', 'Mountain', 'A'])
+                  GlassTabDestination(
+                    icon: const SizedBox.square(dimension: 24),
+                    label: Text(title),
+                  ),
+              ],
+              selectedIndex: 3,
+              onDestinationSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      for (final title in ['Searches', 'Mountain']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(title),
+            matching: find.byType(RichText),
+          ),
+        );
+        final spacing = paragraph.text.style!.letterSpacing ?? 0;
+        if (spacing <= -1.19) continue;
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '$title in $width',
+        );
+      }
+    }
+  });
+
   testWidgets('a title a whole number of pixels wide is measured as wide as '
       'it is, whatever single precision leaves of it', (tester) async {
     await tester.pumpWidget(
