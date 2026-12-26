@@ -104,6 +104,12 @@ Windows and Linux, with fake glass on the web.
   `layout: GlassListLayout.plain`.
 - `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
   on an iPhone Duo: a `switch` over the stances needs a case for it.
+- An app with `GlassBarColumnBehavior.automatic` has the buttons and the tabs of
+  its bars in the column of an iPhone Duo: what it drew there itself goes, and a
+  `GlassTabLayout.bottom` from a policy of its own keeps the tabs at the bottom.
+  `GlassTabPlacement` has a `column`, which a `switch` over it needs a case for.
+- A `SelectorLayout` answers how tall a control is with `heightOf(count)`, where
+  it had a `height`: tabs one under another are as tall as they are many.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
@@ -300,6 +306,11 @@ Windows and Linux, with fake glass on the web.
   the field and the circle beside them the button.
 - `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
   its row in a sidebar, for the one thing an app is about.
+- **The column of an iPhone Duo:** with `GlassBarColumnBehavior.automatic` the
+  buttons of a page's bars stand down the side of the screen, under the clock,
+  and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
+  `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
+  one under another.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.

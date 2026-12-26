@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -70,6 +71,12 @@ final class const GlassToolbarStyle({
 /// changes them. It draws in its page's traits, light or dark among them, or in
 /// the [GlassToolbarStyle.brightness] of its own.
 ///
+/// Where the window has iPhone Duo's column of bars, which an app asks for with
+/// `GlassScope.barColumnBehavior`, the items with an icon stand down it, each a
+/// circle of its own, up from the tabs at its foot or from 24 points above the
+/// window's bottom. Items with text, an app's own and the search field stay at
+/// the bottom, beside the column.
+///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
 /// items, on a capsule of its own that a touch lifts as it lifts the bar's
@@ -98,11 +105,13 @@ final class const GlassToolbarStyle({
 /// for the first tenth of a second of a fast rise the field sits under it.
 ///
 /// Fidelity. Measured: the capsules' sizes and places (bars passport, "Metrics"
-/// and "Container spacing"; toolbar passport, "Which height when"). Fitted to
-/// iPhone 16 Pro frames: the change of the items (bars passport, "Per-segment
+/// and "Container spacing"; toolbar passport, "Which height when"); the items
+/// in the Duo's column (fold passport, "The vertical bar column"); the bottom
+/// search's spring (search passport, "Bottom search toolbar"). Fitted to iPhone
+/// 16 Pro frames: the change of the items (bars passport, "Per-segment
 /// transitions") and the delays of the bottom search (search passport, "Bottom
-/// search toolbar"). Measured: the bottom search's spring (search passport,
-/// "Bottom search toolbar").
+/// search toolbar"). Not ported: the column's overflow menu, into which UIKit
+/// puts these items before the navigation bar's.
 ///
 /// See also:
 ///
@@ -220,11 +229,26 @@ class const GlassToolbar({
   /// The height of the items at [context], their [style]'s metrics over the
   /// theme's ([heightOf] without a style), above their inset from the
   /// screen's bottom ([bottomInsetOf]), or above what the system takes there
-  /// where that is more.
+  /// where that is more. Beside iPhone Duo's column of bars, which has the
+  /// buttons with an icon, it is 0, or 58 points with any item left.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+  /// controllers"), the column's.
   @override
-  double extentOf(BuildContext context) =>
-      BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
-      _lookAt(context).metrics!.capsuleHeight;
+  double extentOf(BuildContext context) {
+    if (GlassPageBarLink.columnOf(context) case final column?) {
+      return items.every(
+            (entry) =>
+                entry is GlassBarSpacer || glassBarEntryGoesInColumn(entry),
+          )
+          ? 0
+          : BarRoom.navigationSizeOf(context).height +
+                column.foot -
+                glassColumnInset;
+    }
+    return BarRoom.bottomOf(context, inset: bottomInsetOf(context)) +
+        _lookAt(context).metrics!.capsuleHeight;
+  }
 
   @override
   GlassBarEdge get edge => GlassBarEdge.floating;
@@ -259,6 +283,21 @@ class const GlassToolbar({
         ),
       );
   }
+}
+
+/// What iPhone Duo's column of bars takes of a toolbar.
+@internal
+extension GlassToolbarInternal on GlassToolbar {
+  /// The geometry of the capsules and buttons in the column at [context], a
+  /// navigation bar's and a toolbar's alike: the theme's
+  /// [GlassToolbarStyle.metrics], else [GlassBarMetrics.toolbar] in either
+  /// height of the window.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
+  /// column" and "Rotation").
+  static GlassBarMetrics columnMetricsOf(BuildContext context) =>
+      GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
+      GlassBarMetrics.toolbar;
 }
 
 class _GlassToolbarState() extends State<GlassToolbar> {
@@ -326,6 +365,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
         link,
         items,
         look: look,
+        column: glassBarColumnPartAt(context, look),
         by: this,
         closeLabel: widget.closeSemanticLabel,
         searching: PageLift.searchingOf(context),

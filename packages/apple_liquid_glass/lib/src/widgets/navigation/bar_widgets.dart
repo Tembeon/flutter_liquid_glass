@@ -289,11 +289,60 @@ class _RenderPageSemantics(var EdgeInsets _insets) extends RenderProxyBox {
   }
 }
 
+// Where a bar's row stands across its box: the [sides] its outer items stand
+// at, [inset] in from what the row's glass and items lie in, and the [bottom]
+// under a toolbar's.
+typedef _BarRow = ({BarSides sides, double inset, double bottom});
+
+// The row of [bar] in the window of [context]. With the column beside it a
+// toolbar's stands at the navigation bar's inset, and as high above the
+// window's bottom as the column's groups end.
+//
+// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
+// controllers").
+_BarRow _rowOf(BuildContext context, _Bar bar) {
+  final beside = bar.host._beside;
+  final besideColumn = beside != null;
+  final inset = glassBarSideInsetOf(
+    context,
+    besideColumn && bar.kind == GlassBarKind.toolbar
+        ? GlassBarKind.navigation
+        : bar.kind,
+  );
+  return switch (bar.kind) {
+    GlassBarKind.navigation => (
+      sides: BarRoom.navigationRowOf(context, besideColumn: besideColumn).sides,
+      inset: inset,
+      bottom: 0,
+    ),
+    GlassBarKind.toolbar => (
+      sides: BarRoom.sidesOf(
+        context,
+        inset: inset,
+        besideColumn: besideColumn,
+      ),
+      inset: inset,
+      bottom:
+          beside?.foot ??
+          BarRoom.bottomOf(
+            context,
+            inset: GlassToolbar.bottomInsetOf(context),
+          ),
+    ),
+    GlassBarKind.column => (
+      sides: (left: 0, right: 0),
+      inset: 0,
+      bottom: 0,
+    ),
+  };
+}
+
 /// The bars of [host]: the navigation bar's row under the status bar and
 /// the toolbar's row 28 points above the screen's bottom (24 in a window
 /// compact in height), under a keyboard as a [GlassToolbar] stands, each
-/// with its capsules and their buttons; with [only], that bar alone,
-/// filling the box it is given.
+/// with its capsules and their buttons, and with the toolbar what the two
+/// give iPhone Duo's column; with [only], that bar alone, filling the box
+/// it is given.
 ///
 /// Each bar builds in a [LayoutBuilder], so a page that declares while it
 /// builds reaches it in the same frame.
@@ -309,7 +358,8 @@ class const GlassBarView({
   /// Where [only]'s items stand from the box's sides ([BarRoom.sidesOf]).
   final BarSides? sides,
 
-  /// The one bar to draw in its place on the screen, or null for both.
+  /// The one bar to draw in its place on the screen, the toolbar with the
+  /// column's, or null for all.
   final GlassBarKind? kind,
 
   /// The space between a toolbar drawn alone ([only]) and the bottom of its
@@ -322,52 +372,49 @@ class const GlassBarView({
 
   @override
   Widget build(BuildContext context) {
-    final only = this.only;
-    if (only != null) {
-      final bar = host._bars[only]!;
-      final sides = this.sides!;
-      final inset = glassBarSideInsetOf(context, bar.kind);
-      return Padding(
-        padding: EdgeInsets.only(
-          left: sides.left - inset,
-          right: sides.right - inset,
+    if (only case final only?) {
+      return _Band(
+        bar: host._bars[only]!,
+        row: (
+          sides: sides!,
+          inset: glassBarSideInsetOf(context, only),
+          bottom: bottom,
         ),
-        child: _Band(bar: bar, bottom: this.bottom),
       );
     }
-    final navigation = host._bars[GlassBarKind.navigation]!;
-    final toolbar = host._bars[GlassBarKind.toolbar]!;
-    final (:top, sides: row) = BarRoom.navigationRowOf(context);
-    final inset = glassBarSideInsetOf(context, toolbar.kind);
-    final bottom = BarRoom.sidesOf(context, inset: inset);
     final kind = this.kind;
+    final column = GlassEnvironment.of(context).barColumn;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         if (kind != GlassBarKind.toolbar)
           Positioned(
-            top: top,
-            left: row.left - BarRoom.navigationInsetOf(context),
-            right: row.right - BarRoom.navigationInsetOf(context),
+            top: BarRoom.rowTopOf(context),
+            left: 0,
+            right: 0,
             height: GlassNavigationBar.heightOf(context),
             child: _Aside(
               shift: host._stand.shift,
-              child: _Band(bar: navigation),
+              child: _Band(bar: host._bars[GlassBarKind.navigation]!),
             ),
           ),
-        if (kind != GlassBarKind.navigation)
+        if (kind != GlassBarKind.navigation) ...[
           Positioned(
             bottom: 0,
-            left: bottom.left - inset,
-            right: bottom.right - inset,
-            child: _Band(
-              bar: toolbar,
-              bottom: BarRoom.bottomOf(
-                context,
-                inset: GlassToolbar.bottomInsetOf(context),
-              ),
-            ),
+            left: 0,
+            right: 0,
+            child: _Band(bar: host._bars[GlassBarKind.toolbar]!),
           ),
+          if (column.reservedWidth > 0)
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: column.side == GlassBarColumnSide.left ? 0 : null,
+              right: column.side == GlassBarColumnSide.right ? 0 : null,
+              width: column.reservedWidth,
+              child: _Band(bar: host._bars[GlassBarKind.column]!),
+            ),
+        ],
       ],
     );
   }
@@ -387,10 +434,10 @@ class const BelowTop() extends CustomClipper<Rect> {
   bool shouldReclip(BelowTop oldClipper) => false;
 }
 
-// One bar's row: its glass and its buttons, rebuilt during its layout. It
-// owns the zones of the bar's items while it shows them. A toolbar's stands
-// [bottom] above the bottom of its box.
-class const _Band({required final _Bar bar, final double bottom = 0})
+// One bar's glass and its buttons, rebuilt during its layout. It owns the
+// zones of the bar's items while it shows them. The bar stands in [row], or
+// where the window has it ([_rowOf]) as its pages declared it by then.
+class const _Band({required final _Bar bar, final _BarRow? row})
     extends StatefulWidget {
   @override
   State<_Band> createState() => _BandState();
@@ -534,6 +581,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       bar.closeLabel = localizations.closeButtonLabel;
       final roster = bar.roster();
       bar.keepInputs(roster.keys);
+      final (:sides, :inset, :bottom) = widget.row ?? _rowOf(context, bar);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
         // which also keeps a hidden zone's stale semantics out of a bar
@@ -549,10 +597,14 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
         frames: bar.frames,
         controller: _zones,
         excludeChildSemantics: false,
+        arrows: bar.kind == GlassBarKind.column
+            ? InputZoneArrows.vertical
+            : InputZoneArrows.horizontal,
         child: _BarItems(
           bar: bar,
           zones: _zones,
-          bottomInset: widget.bottom,
+          sideInset: inset,
+          bottomInset: bottom,
           children: [
             for (final MapEntry(key: id, value: button) in roster.entries)
               _BarItem(
@@ -597,7 +649,13 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           ),
         ),
       );
-      if (bar.kind != GlassBarKind.toolbar) return view;
+      final across = EdgeInsets.only(
+        left: sides.left - inset,
+        right: sides.right - inset,
+      );
+      if (bar.kind != GlassBarKind.toolbar) {
+        return Padding(padding: across, child: view);
+      }
       final reach = MediaQuery.sizeOf(context).height;
       if (reach != bar.reach) {
         bar.reach = reach;
@@ -607,9 +665,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       // which a page's new look changes with no build of the view, and
       // reaches as far as its search stands away ([_Bar.raise]).
       return Padding(
-        padding: EdgeInsets.only(
-          bottom: math.max(0, widget.bottom - bar.sink),
-        ),
+        padding: across.copyWith(bottom: math.max(0, bottom - bar.sink)),
         child: SizedBox(
           height: bar.raise + bar.metrics.capsuleHeight + bar.sink,
           child: view,
@@ -916,7 +972,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     final placed = [
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
-          for (final (item, slice) in _slicesOf(capsule))
+          for (final (item, slice) in bar.slicesOf(capsule))
             if (!bar.inHeldCapsule(item))
               (
                 capsule,
@@ -986,30 +1042,6 @@ class const _CapsuleUnion(
 
   @override
   int get hashCode => Object.hash(epoch, id);
-}
-
-/// Each item's box in [capsule]: the capsule cut halfway between its items,
-/// so the boxes together are the capsule.
-List<(Object, Rect)> _slicesOf(GlassBarCapsuleLayout capsule) {
-  final items = [...capsule.items]
-    ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
-  final rect = capsule.rect;
-  return [
-    for (var k = 0; k < items.length; k++)
-      (
-        items[k].id,
-        Rect.fromLTRB(
-          k == 0
-              ? rect.left
-              : (items[k - 1].rect.right + items[k].rect.left) / 2,
-          rect.top,
-          k == items.length - 1
-              ? rect.right
-              : (items[k].rect.right + items[k + 1].rect.left) / 2,
-          rect.bottom,
-        ),
-      ),
-  ];
 }
 
 // Leans an island with its capsule while a finger drags its page
@@ -1201,7 +1233,8 @@ class const _BarItem({
       );
 
   Widget _glyphOf(BuildContext context, Object id, _Button button) {
-    final look = bar.look?.itemStyle;
+    final barLook = bar._lookIn(id);
+    final look = barLook?.itemStyle;
     final item = button.item;
     final enabled = _actionOf(button).enabled;
     final prominent = item is GlassBarButton && item.prominent;
@@ -1209,7 +1242,7 @@ class const _BarItem({
         ? look?.prominentForegroundColor ??
               (enabled
                   ? GlassTheme.contentColorOf(context)(
-                      bar.prominentTintOf(context, item) ??
+                      bar.prominentTintOf(context, id) ??
                           GlassTheme.tintOf(context),
                     )
                   : _disabledIconColor)
@@ -1293,7 +1326,7 @@ class const _BarItem({
             SizedBox(width: metrics.backChevronInset),
         ],
       );
-      final builder = bar.look?.itemBuilder;
+      final builder = barLook?.itemBuilder;
       if (builder == null) return drawn;
       final item = GlassBarButton(
         icon: const GlassBackChevron(),
@@ -1338,7 +1371,7 @@ class const _BarItem({
             tint: tint,
             selected: selected,
           );
-    final builder = bar.look?.itemBuilder;
+    final builder = barLook?.itemBuilder;
     if (builder == null || item is! GlassBarButton) return drawn;
     return _built(
       id,

@@ -482,7 +482,9 @@ final class MenuSource {
 /// where the item does.
 ///
 /// Measured on an iPhone 16 Pro (menu-button passport, "What morphs, and
-/// where it lands").
+/// where it lands"). In the column of an iPhone Duo the capsule stands, and
+/// the menu lands beside the tapped item: the item may lie far below the
+/// capsule's top, where the menu would not reach it.
 final class MenuCapsuleSource({
   required Rect capsule,
   required Rect item,
