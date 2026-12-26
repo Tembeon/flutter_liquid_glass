@@ -25,8 +25,9 @@ enum LiquidGlassPassKind {
   /// a copy, an image or the backdrop.
   glass,
 
-  /// Glass that draws the same frame after frame, shown from an image of what
-  /// its shader drew: no pass of its own, and one texel a pixel.
+  /// Glass, a scroll edge's band or a frost that draws the same frame after
+  /// frame, shown from an image of what its shader drew: no pass of its own,
+  /// and one texel a pixel.
   finished,
 
   /// A read of the backdrop: Impeller ends the pass the glass draws into and
