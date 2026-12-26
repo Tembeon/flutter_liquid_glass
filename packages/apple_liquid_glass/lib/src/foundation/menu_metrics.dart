@@ -78,10 +78,13 @@ final class const GlassMenuMetrics({
   /// accessibility text sizes.
   ///
   /// Measured on the iOS 27.2 simulator (context-menu passport, "Reduce
-  /// Motion and large Dynamic Type, button menu").
+  /// Motion and large Dynamic Type, button menu"). NEAR: the title of a
+  /// submenu wraps as the others do, in its row and in its card's header, which
+  /// was not measured.
   final int titleLines = 3,
 
-  /// The end of a row's title, before the trailing chevron.
+  /// The end of a row's title. One beside a chevron, a submenu's or a card
+  /// header's, ends before it.
   final double titleEnd = 222,
 
   /// The center of a submenu row's chevron and of a card header's.
@@ -160,7 +163,7 @@ final class const GlassMenuMetrics({
   /// The top of a medium cell's 12 pt label.
   final double mediumLabelTop = 44.67,
 
-  /// The height of a submenu card's header.
+  /// The height of a submenu card's header whose title takes one line.
   final double cardHeaderHeight = 62,
 
   /// The inset of a free-form row from the menu's sides; this package's
