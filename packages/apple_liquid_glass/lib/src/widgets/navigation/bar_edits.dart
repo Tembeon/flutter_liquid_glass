@@ -34,6 +34,7 @@ _Edit _editOf(
       previous.backButtonDisplayMode != declaration.backButtonDisplayMode ||
       previous.title != declaration.title ||
       previous.titled != declaration.titled ||
+      previous.titleItemWidth != declaration.titleItemWidth ||
       (previous.titleMenu == null) != (declaration.titleMenu == null) ||
       previous.back != declaration.back) {
     return _Edit.items;

@@ -1123,11 +1123,14 @@ class const _BarItem({
       case _:
     }
     final item = button.item;
-    // A filling capsule lays its item out as wide as it stands; the glyph
-    // stands in its middle, as the menu's copy of the capsule draws it.
+    // A filling capsule lays its item out as wide as it stands, or as its glyph
+    // where it is fitted; the glyph stands in its middle, as the menu's copy of
+    // the capsule draws it.
     final own = _glyphOf(context, id, button);
     final drawn = ExcludeSemantics(
-      child: button.fills ? Center(child: own) : own,
+      child: button.fills
+          ? Center(widthFactor: button.fitted ? 1 : null, child: own)
+          : own,
     );
     // Keyed as Flutter's back buttons are, so `find.backButton()` finds the
     // bar's own and one an app or a split view makes of the chevron.

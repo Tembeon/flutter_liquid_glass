@@ -576,6 +576,68 @@ final class GlassBarSpacer extends GlassBarEntry {
   final double width;
 }
 
+/// How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other
+/// capsules leave it.
+///
+/// The room comes first: it ends [GlassBarMetrics.groupGap] short of the
+/// leading and of the trailing capsules, and no title item is wider. A narrower
+/// one stands as near the middle of the bar as they let it, as the inline title
+/// does.
+///
+/// ```dart
+/// GlassNavigationBar(
+///   title: const Text('Chat'),
+///   titleItem: GlassBarItem.custom(
+///     key: const ValueKey('person'),
+///     child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+///   ),
+///   titleItemWidth: const GlassTitleItemWidth.fitted(max: 240),
+/// )
+/// ```
+///
+/// Fidelity. This package's: UIKit's `titleView` sizes itself, and its glass is
+/// the app's.
+@immutable
+final class GlassTitleItemWidth {
+  /// As wide as the room, up to [max] points.
+  const GlassTitleItemWidth.fill({this.max = double.infinity})
+    : isFitted = false,
+      assert(max > 0, 'A title item has a width');
+
+  /// As wide as its content, up to [max] points: the content is laid out in the
+  /// room and takes of it what it needs, so one that expands, as a field does,
+  /// stands [max] points wide or fills the room.
+  ///
+  /// The capsule follows its content at once, as the capsule of a button does
+  /// whose label changes; a content that animates its own size takes the
+  /// capsule along. The bar's buttons go into the overflow menu as they do
+  /// around one that fills its room, whatever the content's width.
+  const GlassTitleItemWidth.fitted({this.max = double.infinity})
+    : isFitted = true,
+      assert(max > 0, 'A title item has a width');
+
+  /// The widest the capsule stands, its [GlassBarMetrics.capsulePadding] at
+  /// both sides included; it is never narrower than it is tall.
+  final double max;
+
+  /// Whether it is as wide as its content, else as the room.
+  final bool isFitted;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassTitleItemWidth &&
+      other.max == max &&
+      other.isFitted == isFitted;
+
+  @override
+  int get hashCode => Object.hash(max, isFitted);
+
+  @override
+  String toString() =>
+      'GlassTitleItemWidth.${isFitted ? 'fitted' : 'fill'}'
+      '(${max.isFinite ? 'max: $max' : ''})';
+}
+
 /// How a back button names the page below.
 ///
 /// On an iPhone UIKit 27.2 draws a 44 point circle with the chevron alone in

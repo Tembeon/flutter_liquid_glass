@@ -186,7 +186,8 @@ class _RenderBarItems(
       final id = _idOf(child);
       final button = bar.buttons[id];
       if (button?.fills ?? false) {
-        // Its capsule takes the room the bar leaves it, whatever its content.
+        // Its capsule takes the room the bar leaves it, whatever its content,
+        // which a fitted one's is measured in.
         widths[id] = 0;
       } else {
         child.layout(BoxConstraints(maxHeight: row), parentUsesSize: true);
@@ -202,9 +203,12 @@ class _RenderBarItems(
       _laidOut = laidOut;
       _hearHighlights();
     }
+    // Once a frame: two pages may show one item, in rooms of their own.
+    final fitted = <Object, double>{};
     bar.measured(
       widths,
       size.width,
+      fit: (id, room) => fitted[id] ??= _fit(id, room),
       rtl: _rtl,
       sideInset: _sideInset,
       bottomInset: _bottomInset,
@@ -216,7 +220,7 @@ class _RenderBarItems(
       if (button?.field ?? false) {
         // It lays itself out as wide as it is drawn, frame by frame.
         child.layout(const BoxConstraints());
-      } else if (button?.fills ?? false) {
+      } else if ((button?.fills ?? false) && !fitted.containsKey(id)) {
         child.layout(
           BoxConstraints.tight(bar.fillSizeOf(id)),
           parentUsesSize: true,
@@ -224,6 +228,24 @@ class _RenderBarItems(
       }
       child = childAfter(child);
     }
+  }
+
+  // How wide the content of a fitted title item is in [room].
+  double _fit(Object id, double room) {
+    var child = firstChild;
+    while (child != null) {
+      if (_idOf(child) == id) {
+        child.layout(
+          BoxConstraints.tightFor(
+            height: bar.metrics.buttonHeight,
+          ).copyWith(maxWidth: room),
+          parentUsesSize: true,
+        );
+        return child.size.width;
+      }
+      child = childAfter(child);
+    }
+    return 0;
   }
 
   @override

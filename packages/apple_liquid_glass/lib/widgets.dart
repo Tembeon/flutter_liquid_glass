@@ -243,6 +243,7 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarSearchItem,
         GlassBarSpacer,
         GlassSearchController,
+        GlassTitleItemWidth,
         KeyShortcut;
 export 'src/widgets/navigation/chrome.dart'
     show
