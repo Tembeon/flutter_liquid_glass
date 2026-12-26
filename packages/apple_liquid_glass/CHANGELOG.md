@@ -171,6 +171,11 @@ Windows and Linux, with fake glass on the web.
   has no use for, such as Command-K. Give them `answersInText: false` to leave
   it every key. Of several in one page the nearest to the focus answers, not the
   one laid last.
+- A selection lens with no tint, such as a `GlassSelectorLens` with no `color`,
+  rests in dark as the translucent gray of UIKit's, where it was white: give it
+  white for the look it had. The quiet selected row of a `GlassTabSidebar` is
+  `GlassColors.quaternarySystemFill`, which shows in dark and under Increase
+  Contrast too.
 - A phone held sideways shows a `GlassNavigationBar.largeTitle` in the row, as
   iOS does, and no large one.
 - The bars of a desktop window stand 8 points under its edge. If your app draws
