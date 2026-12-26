@@ -463,7 +463,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 ### MotionReaction
 
 - `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
-- `effect`: `DiscreteSymbolEffect`. The ready movement played, or null for `keyframes`.
+- `effect`: `DiscreteSymbolEffect`. The ready movement played; null in a `MotionReaction.keyframes`.
 - `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
 - `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
