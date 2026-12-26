@@ -272,11 +272,12 @@ class _GlassToasterState() extends State<GlassToaster> {
   }
 
   // The bars move with their pages and sheets, and this hears nothing of it: a
-  // toaster that shows toasts looks after each frame that is drawn, and moves
-  // them in the next.
+  // toaster that shows toasts looks at them in each frame that is drawn.
   void _watchBars() {
     if (_watchesBars || _entries.isEmpty) return;
     _watchesBars = true;
+    // After the frame: the bars stand where it has drawn them, and nothing
+    // shows that late; it is the goal of the spring the toasts are on.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _watchesBars = false;
       if (!mounted) return;
