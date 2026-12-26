@@ -178,7 +178,10 @@ abstract base class PresentedProgress({
 
   /// Whether a finger holds the presentation ([hold]), which is up as long as
   /// it does.
-  bool get isHeld => _held;
+  bool get isHeld {
+    final _ = now;
+    return _held;
+  }
 
   @override
   bool get holds => _held;

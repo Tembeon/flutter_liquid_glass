@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/tab_bar_minimize_behavior.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.dart';
@@ -432,7 +433,7 @@ final class TabBarMinimizeMotion({
   static const _follow = #follow;
 
   /// The behavior; a bar that no longer minimizes expands.
-  GlassTabBarMinimizeBehavior get behavior => _behavior;
+  GlassTabBarMinimizeBehavior get behavior => followed(_behavior);
 
   /// Changes the behavior at time [t].
   void setBehavior(double t, GlassTabBarMinimizeBehavior value) {
@@ -461,7 +462,7 @@ final class TabBarMinimizeMotion({
 
   /// Whether a bottom accessory the app took away has gone.
   bool get accessoryGone =>
-      _accessoryShown.target == 0 && _accessoryShown.restsAt(now);
+      followed(_accessoryShown.target == 0 && _accessoryShown.restsAt(now));
 
   /// The app sets a bottom accessory, or takes it away, at time [t]: over
   /// 0.3 s when [animated].
@@ -485,16 +486,16 @@ final class TabBarMinimizeMotion({
   bool get crossFades => traits.prefersCrossFade;
 
   /// Whether the bar is minimized or heading there.
-  bool get minimized => _minimized;
+  bool get minimized => followed(_minimized);
   bool _minimized = false;
 
   /// Whether the bar is collapsed by an open search tab.
-  bool get searching => _searching;
+  bool get searching => followed(_searching);
   bool _searching = false;
 
   /// Whether the bar is collapsed into its leading circle, by scroll or by
   /// search.
-  bool get collapsed => _minimized || _searching;
+  bool get collapsed => followed(_minimized || _searching);
 
   /// Updates whether an open search tab holds the bar collapsed at time [t].
   void setSearching(
@@ -602,7 +603,7 @@ final class TabBarMinimizeMotion({
   double? _pressX;
 
   /// Whether a finger that went down on the minimized bar is still on it.
-  bool get pressed => _pressX != null;
+  bool get pressed => followed(_pressX != null);
 
   /// A finger went down at [x] along the collapsed bar at time [t]; the circle
   /// lifts under it.

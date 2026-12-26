@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/loupe_deformation.dart';
 import 'package:flutter/painting.dart';
 
@@ -151,7 +152,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   );
 
   /// Whether the gesture that raised the loupe still holds it.
-  bool get isOpen => _open;
+  bool get isOpen => followed(_open);
 
   /// Whether the loupe shows at [t]: open, or closing and not yet at rest
   /// in the caret.
@@ -159,7 +160,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
 
   /// The point the loupe magnifies about: the goal while it is open, the
   /// model point, the given point's x on the caret's line, while it closes.
-  Offset get zoomCenter => _open ? _goal : _model;
+  Offset get zoomCenter => followed(_open ? _goal : _model);
 
   /// Where [zoomCenter] shows at [t]: as far above it as the loupe has
   /// risen.

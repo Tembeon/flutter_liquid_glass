@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_values.dart';
@@ -269,7 +270,7 @@ final class LensMotion._({
   }
 
   /// The index of the selected slot, or -1 when there are no slots.
-  int get selected => _selected;
+  int get selected => followed(_selected);
 
   static int _index(int index, int count) =>
       count == 0 ? -1 : index.clamp(0, count - 1);
@@ -278,7 +279,7 @@ final class LensMotion._({
       _slots.isEmpty ? const LensSlot(center: 0, width: 0) : _slots[_selected];
 
   /// The slots the lens can rest in.
-  List<LensSlot> get slots => _slots;
+  List<LensSlot> get slots => followed(_slots);
 
   /// Replaces the slots, snapping the lens to the selected one.
   set slots(List<LensSlot> value) {
@@ -420,7 +421,7 @@ final class LensMotion._({
   FlexValues get chrome => _chrome.values;
 
   /// Whether the finger currently drags the lens.
-  bool get isDragging => _pointer?.dragging ?? false;
+  bool get isDragging => followed(_pointer?.dragging ?? false);
 
   /// The index of the slot under [x]: where slots overlap, as a tab bar's
   /// buttons do, the selected one if it is among them, else the first, as on
@@ -428,6 +429,7 @@ final class LensMotion._({
   ///
   /// Off every slot, the nearest.
   int slotAt(double x) {
+    final _ = now;
     bool under(LensSlot slot) => (slot.center - x).abs() <= slot.width / 2;
     if (_selected >= 0 &&
         _selected < _slots.length &&

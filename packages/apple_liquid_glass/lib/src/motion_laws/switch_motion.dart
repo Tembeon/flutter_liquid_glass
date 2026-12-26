@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/switch_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
@@ -93,7 +94,7 @@ final class SwitchMotion({
 
   /// The switch's geometry; a new one takes effect at once, the thumb at
   /// the end of its state.
-  GlassSwitchMetrics get metrics => _metrics;
+  GlassSwitchMetrics get metrics => followed(_metrics);
   set metrics(GlassSwitchMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
@@ -162,10 +163,10 @@ final class SwitchMotion({
   bool _everCommitted = false;
 
   /// Whether the switch is on.
-  bool get value => _value;
+  bool get value => followed(_value);
 
   /// Whether a finger is on the switch.
-  bool get isTouched => _downX != null;
+  bool get isTouched => followed(_downX != null);
 
   /// The thumb position from the off end, rubber band included.
   double get thumb => _thumb.valueAt(now);

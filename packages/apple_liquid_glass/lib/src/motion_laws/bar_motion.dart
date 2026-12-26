@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lost_lift.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
@@ -359,7 +360,7 @@ final class BarItemMotion({
 
   /// The items of the capsules the latest change left as they stood, where it
   /// was one that fades every other in place ([BarTransition.inPlace]).
-  Set<Object> get standing => _stood;
+  Set<Object> get standing => followed(_stood);
   Set<Object> _stood = const {};
 
   /// The box of [size] at [center] moved and cut to lie inside [into]:
@@ -481,11 +482,12 @@ final class BarItemMotion({
   }
 
   /// Whether capsules lean toward a [setDrift] layout.
-  bool get isDrifting => _drift != 0 && _driftTo.isNotEmpty;
+  bool get isDrifting => followed(_drift != 0 && _driftTo.isNotEmpty);
 
   /// The box [rest] of the capsule [item] stands in leans to under
   /// [setDrift]: [rest] itself while that capsule does not lean.
   Rect leaning(Object item, Rect rest) {
+    final _ = now;
     final c = _known[item]?.capsule;
     final toward = _driftTo[c];
     if (c == null || toward == null || _capsules.isLeaving(c) || _drift == 0) {
@@ -1119,6 +1121,7 @@ final class BarItemMotion({
   /// The capsule [item] stands in at the current time, or null when it stands
   /// in none.
   BarCapsuleFrame? capsuleOf(Object item) {
+    final _ = now;
     final capsule = _known[item]?.capsule;
     return capsule != null && _capsules.contains(capsule)
         ? _capsuleFrame(capsule)

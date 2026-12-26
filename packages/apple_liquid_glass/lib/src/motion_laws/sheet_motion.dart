@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/input.dart' show InteractionSession;
 import 'package:apple_liquid_glass/src/motion_laws/flex_integrator.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
@@ -221,7 +222,7 @@ final class SheetMotion extends Motion
   /// [floatingInset] while it floats.
   ///
   /// The host updates it with every layout.
-  double? get displayRadius => _displayRadius;
+  double? get displayRadius => followed(_displayRadius);
   set displayRadius(double? value) {
     if (value == _displayRadius) return;
     _displayRadius = value;
@@ -232,12 +233,12 @@ final class SheetMotion extends Motion
 
   /// The index of the detent that docks the sheet edge to edge, or null
   /// when no detent does.
-  int? get dockedIndex => _dockedIndex;
+  int? get dockedIndex => followed(_dockedIndex);
   int? _dockedIndex;
 
   /// The index of the largest detent that does not dim, or null when
   /// every detent dims.
-  int? get undimmedIndex => _undimmedIndex;
+  int? get undimmedIndex => followed(_undimmedIndex);
   int? _undimmedIndex;
 
   /// Whether a drag down may dismiss the sheet; otherwise the pull below the
@@ -384,7 +385,7 @@ final class SheetMotion extends Motion
 
   /// The zoom out of the source or back into it, while it draws the sheet;
   /// null while the sheet slides or rests as any sheet does.
-  SheetZoom? get zoom => _zoom.frame;
+  SheetZoom? get zoom => followed(_zoom.frame);
 
   @override
   void didAdvance(double t) => _zoom.advanced(t);
@@ -416,7 +417,7 @@ final class SheetMotion extends Motion
   }
 
   @override
-  bool get isPulled => _pull != null;
+  bool get isPulled => followed(_pull != null);
 
   /// The finger that pulls the sheet open has gone [travel] at [t]: from its
   /// first layout on the zoom heads for the frame it holds on
@@ -432,10 +433,10 @@ final class SheetMotion extends Motion
   }
 
   @override
-  bool pullOpens(double velocity) => switch (_pull) {
+  bool pullOpens(double velocity) => followed(switch (_pull) {
     null => false,
     final pull => _zoom.opens(pull, velocity),
-  };
+  });
 
   @override
   void pullEnded(double t) {
@@ -465,10 +466,10 @@ final class SheetMotion extends Motion
   ({double depth, double recede, double to})? _recedeFrom;
 
   /// The detent heights, ascending.
-  List<double> get heights => _heights;
+  List<double> get heights => followed(_heights);
 
   /// The detent the sheet rests at or heads to.
-  int get index => _index;
+  int get index => followed(_index);
 
   /// Called with each [SheetEvent], oldest first, as the command or the step
   /// that raises it runs: keep the event and act on it once the command has
@@ -486,10 +487,10 @@ final class SheetMotion extends Motion
   }
 
   /// Whether the sheet is being dismissed or has been.
-  bool get isDismissing => _dismissing;
+  bool get isDismissing => followed(_dismissing);
 
   /// Whether a drag holds the sheet.
-  bool get isDragging => _drag != null;
+  bool get isDragging => followed(_drag != null);
 
   /// How much of the sheet's content, in its own unscaled points, a
   /// keyboard [keyboard] high over the bottom of the screen covers where
@@ -497,6 +498,7 @@ final class SheetMotion extends Motion
   /// the sheet's gap to the bottom and its floating scale are taken out, as
   /// UIKit's keyboard layout guide reads in a transformed view.
   double keyboardOver(double keyboard) {
+    final _ = now;
     if (_heights.isEmpty) return keyboard;
     return _keyboardOverAt(_index, keyboard, capsule: _capsules[_index]);
   }
@@ -506,6 +508,7 @@ final class SheetMotion extends Motion
   /// keyboard in this frame does not yet, as when UIKit announces the
   /// keyboard before the view insets move.
   double keyboardOverAtRest(double rest) {
+    final _ = now;
     final layout = _layout;
     if (layout == null ||
         rest <= 0 ||
@@ -539,12 +542,13 @@ final class SheetMotion extends Motion
   /// Whether the sheet is dismissed and still: its offset swings less
   /// than half a point about the hidden offset, where the sheet's top sits
   /// at the container's bottom edge.
-  bool get isDismissed =>
-      _dismissing &&
-      (_zoom.phase == _ZoomPhase.closing
-          ? _zoom.isIn
-          : _offset.restsAt(now, 0.5)) &&
-      _drag == null;
+  bool get isDismissed => followed(
+    _dismissing &&
+        (_zoom.phase == _ZoomPhase.closing
+            ? _zoom.isIn
+            : _offset.restsAt(now, 0.5)) &&
+        _drag == null,
+  );
 
   @override
   bool get holds => _hold != null || _zoom.holds;
@@ -689,18 +693,19 @@ final class SheetMotion extends Motion
   ///
   /// Measured (sheets passport, "Corner radii: which corners the minimums apply
   /// to").
-  double get floatingRadius =>
-      preferredRadius ??
-      (_attached
-          ? math.max(
-              _minimumBottomRadius,
-              (displayRadius ?? fallbackDisplayRadius) - floatingInset,
-            )
-          : SheetLayout.detachedRadius);
+  double get floatingRadius => followed(
+    preferredRadius ??
+        (_attached
+            ? math.max(
+                _minimumBottomRadius,
+                (displayRadius ?? fallbackDisplayRadius) - floatingInset,
+              )
+            : SheetLayout.detachedRadius),
+  );
 
   /// The radius the app prefers for a floating sheet's corners, all four
   /// (UIKit `preferredCornerRadius`), or null for the display's law.
-  double? get preferredRadius => _preferredRadius;
+  double? get preferredRadius => followed(_preferredRadius);
   set preferredRadius(double? value) {
     if (value == _preferredRadius) return;
     _preferredRadius = value;
@@ -758,6 +763,7 @@ final class SheetMotion extends Motion
   /// sheet becomes a capsule ([_capsuleRadiusAt]); in full screen the
   /// display's.
   double topRadiusFor(double base) {
+    final _ = now;
     if (_fullScreen) return dockedRadius;
     final t = now;
     return base + (_capsuleRadiusAt(t) - base) * _capsuleAt(t);
@@ -850,7 +856,7 @@ final class SheetMotion extends Motion
   /// The opacity of the page's dim at full [dimming]: the appearance's
   /// (`GlassColors.dimmingOpacityOf`), which the sheet's view writes as the
   /// appearance changes, so the dim follows a switch to dark at once.
-  double get dimOpacity => _dimOpacity;
+  double get dimOpacity => followed(_dimOpacity);
   set dimOpacity(double value) {
     if (value == _dimOpacity) return;
     _dimOpacity = value;
@@ -868,18 +874,18 @@ final class SheetMotion extends Motion
   double? _backVelocity;
 
   /// Whether a [layout] or the constructor gave the sheet its heights.
-  bool get isLaidOut => _heights.isNotEmpty;
+  bool get isLaidOut => followed(_heights.isNotEmpty);
 
   /// The latest [layout], null before the first.
-  SheetLayout? get lastLayout => _layout;
+  SheetLayout? get lastLayout => followed(_layout);
 
   /// The position in the layout's detents of the detent at [index], the
   /// index of [heights] that [index] and [SheetDetentChanged] count in.
-  int detentAt(int index) => _order[index];
+  int detentAt(int index) => followed(_order[index]);
 
   /// The index of [heights] of the layout's detent at position [detent],
   /// -1 before the first [layout].
-  int indexOfDetent(int detent) => _order.indexOf(detent);
+  int indexOfDetent(int detent) => followed(_order.indexOf(detent));
 
   /// Tells the sheet its [layout] at [t].
   ///
@@ -1074,6 +1080,7 @@ final class SheetMotion extends Motion
 
   @override
   PresenceStatus get presence {
+    final _ = now;
     if (!isLaidOut) return _opened && !_left ? .opening : .hidden;
     return PresenceStatus.of(
       shown: !_dismissing,
@@ -1662,7 +1669,7 @@ final class SheetMotion extends Motion
   /// The sheet's visible rect in a container [containerHeight]
   /// pixels tall, transforms applied: the zoom's frame while it draws.
   Rect visibleRect(double containerHeight) =>
-      zoom?.rect ?? _slidRect(containerHeight);
+      followed(zoom?.rect ?? _slidRect(containerHeight));
 
   // [resting] leaves out what passes: a finger's lift and stretch, and what is
   // still held of the sheet's last look.
@@ -1718,7 +1725,7 @@ const keyboardSpring = Spring.response(0.2667);
 extension SheetMotionDrags on SheetMotion {
   /// What hears the motion's events beside [SheetMotion.onEvent]: the sheet
   /// that shows a motion the app made.
-  void Function(SheetEvent event)? get host => _host;
+  void Function(SheetEvent event)? get host => followed(_host);
   set host(void Function(SheetEvent event)? host) => _host = host;
 
   /// What the sheet was shown from stands otherwise under it, which what draws
@@ -1750,13 +1757,13 @@ extension SheetMotionLiquid on SheetMotion {
   /// source's frame ([zoom]) out of a flat source, as a card. Called as
   /// each zoom starts, outside a build. The glass of a sheet that docks turns
   /// to its opaque fill as it opens, and back as it closes ([fill]).
-  ValueGetter<ZoomGlass?>? get glassSource => _zoom.glassSource;
+  ValueGetter<ZoomGlass?>? get glassSource => followed(_zoom.glassSource);
   set glassSource(ValueGetter<ZoomGlass?>? value) => _zoom.glassSource = value;
 
   /// The liquid zoom out of a glass source ([glassSource]) while it draws
   /// the sheet, in the container's coordinates; null while the sheet
   /// slides, rests, or zooms out of a flat source ([SheetMotion.zoom]).
-  LiquidZoom? get liquid => _zoom.liquid;
+  LiquidZoom? get liquid => followed(_zoom.liquid);
 
   /// The height the sheet is laid out at in this frame: [SheetMotion.height],
   /// or, while a zoom draws the sheet, the one on its way there.

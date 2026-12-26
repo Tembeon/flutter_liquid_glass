@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lost_lift.dart';
 import 'package:flutter/painting.dart';
@@ -775,7 +776,7 @@ final class GlassIslandMotion({
   }
 
   /// The outline of the glass.
-  LiquidShape get shape => _shape;
+  LiquidShape get shape => followed(_shape);
   set shape(LiquidShape value) {
     if (value == _shape) return;
     _shape = value;
@@ -783,7 +784,7 @@ final class GlassIslandMotion({
   }
 
   /// The island's laid out size, which a materializing body grows from.
-  Size get size => _size;
+  Size get size => followed(_size);
   Size _size = Size.zero;
   set size(Size value) {
     _size = value;
@@ -851,8 +852,9 @@ final class GlassIslandMotion({
 
   /// The body as it draws now, pressed, or as it leaves once it turned to
   /// leave ([leave]).
-  GlassFrame get frame =>
-      _left ? _leaving.frame : press.pressing(_partner.reacting(_body));
+  GlassFrame get frame => followed(
+    _left ? _leaving.frame : press.pressing(_partner.reacting(_body)),
+  );
 
   // The content of a member of a union as it joins or leaves the union.
   late final GlassMemberContentMotion _content = own(
@@ -864,6 +866,7 @@ final class GlassIslandMotion({
   /// ([showContent], [leaveContent]), unseen once it left with nothing to
   /// draw.
   GlassFrame get contentFrame {
+    final _ = now;
     if (_left) return _leavingContent;
     final placed = _placed;
     if (_content.isIdle) return GlassFrame(shape: _shape, rect: placed);
@@ -968,6 +971,7 @@ final class GlassIslandMotion({
   /// place otherwise. Its opacity is the body's own, but in glass that goes
   /// on from another island's ([goOn]), where the content alone comes in.
   GlassFrame get bodyContent {
+    final _ = now;
     if (_left) return _leaving.contentIn(size);
     if (!_content.isIdle) {
       return _content.frameIn(Offset.zero & size, shape: _shape);
@@ -988,7 +992,7 @@ final class GlassIslandMotion({
   bool _contentStands = false;
 
   /// Whether the identity's flight draws the body now ([place]).
-  bool get flies => _flown != null;
+  bool get flies => followed(_flown != null);
 
   GlassFrame get _body {
     final t = now;
@@ -1164,7 +1168,7 @@ final class GlassIslandMotion({
 
   /// Where the body is drawn in the island's box before any swell, press or
   /// materializing scale, or null where it fills the box.
-  Rect? get placed => _placed;
+  Rect? get placed => followed(_placed);
 
   /// Turns the body to leave at [t] from [from], in the island's box, as
   /// [plan] says, on [animation] after [delay] seconds, looking as
@@ -1207,7 +1211,7 @@ final class GlassIslandMotion({
 
   /// Whether the body turned to leave and still draws, or the content of a
   /// member of a union still leaves ([leaveContent]).
-  bool get leaves => _left && (_leaving.isActive || _content.leaves);
+  bool get leaves => followed(_left && (_leaving.isActive || _content.leaves));
 
   /// Hides the leaving body once it rests, as of [t].
   void hideLeaveAtRest(double t) => _leaving.hideAtRest(t);
@@ -1452,8 +1456,9 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   }
 
   /// How fast the body carries what it draws as it grows or slides in its box.
-  RectVelocity get placedVelocity =>
-      _growing && _flown == null ? _grown.velocityAt(now) : RectVelocity.zero;
+  RectVelocity get placedVelocity => followed(
+    _growing && _flown == null ? _grown.velocityAt(now) : RectVelocity.zero,
+  );
 
   /// The content goes on at [t] as the island joins a union or leaves one from
   /// [content], how it was drawn, in the island's box as it is laid out now:
@@ -1518,7 +1523,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   /// Whether the content is drawn by itself ([standingContent]), over the glass
   /// of its own that grows around it since the island split off a union, until
   /// both rest or the island joins one again.
-  bool get contentStands => _contentStands;
+  bool get contentStands => followed(_contentStands);
   set contentStands(bool stands) => _contentStands = stands;
 
   /// Where an island draws content that stood in full before its glass did, as
@@ -1526,6 +1531,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   /// it was drawn, under a press but not in the body that grows around it; or
   /// on its way out, as that body leaves ([takeContentAway]).
   GlassFrame get standingContent {
+    final _ = now;
     if (_left) return _leavingContent;
     final flown = _flown;
     return press.pressing(
@@ -1642,7 +1648,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   double _full = 1;
 
   /// Whether a leaving body draws now.
-  bool get isActive => _active;
+  bool get isActive => followed(_active);
 
   /// Moves the body by [offset] at once, where it heads included, keeping
   /// its speed, as the space its rect is kept in moves under it: a glass
@@ -1655,6 +1661,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// The body as it draws now: unseen while nothing leaves, and apart from
   /// its neighbours while it materializes out.
   GlassFrame get frame {
+    final _ = now;
     if (!_active) return const GlassFrame(rect: Rect.zero, opacity: 0);
     final t = now;
     final rect = _rect.valueAt(t);
@@ -1690,6 +1697,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// in place otherwise, or as far as it had come on a body that was still
   /// growing out of a neighbour.
   GlassFrame contentIn(Size box) {
+    final _ = now;
     final appearance = _matching ?? _materializing;
     if (!_active || appearance == null) return GlassFrame(shape: _shape);
     return GlassIslandAppearance._matchedContent(
@@ -1706,6 +1714,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// turned to leave. It blurs as content the body carries does
   /// ([contentIn]).
   GlassFrame standingContentIn(Rect stood) {
+    final _ = now;
     final GlassFrame(:rect, :scaleX, :scaleY) = frame;
     if (!_active || rect == null) return GlassFrame(shape: _shape);
     final away = _from.topLeft + stood.center - rect.center;
@@ -1884,10 +1893,10 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
   Size _box = Size.zero;
 
   /// Whether the content leaves and still draws.
-  bool get leaves => _leaving && !_way.settledAt(now);
+  bool get leaves => followed(_leaving && !_way.settledAt(now));
 
   /// Whether the content stands in place: it neither comes nor goes.
-  bool get isIdle => _out == null;
+  bool get isIdle => followed(_out == null);
 
   static _ContentEnd _placeIn(Size box) =>
       (rect: Offset.zero & box, opacity: 1, blur: 0);
@@ -2242,7 +2251,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
   final _leaves = <(T, Rect, GlassMemberContentMotion, Object?)>[];
 
   /// Whether any content still leaves.
-  bool get isActive => _leaves.isNotEmpty;
+  bool get isActive => followed(_leaves.isNotEmpty);
 
   /// Moves each box by [offset], as the space they are kept in moves under
   /// them.
@@ -2257,7 +2266,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
 
   /// Each content leaving now, the box it was laid out in, and how it draws
   /// in that box.
-  List<(T, Rect, GlassFrame)> get drawn => [
+  List<(T, Rect, GlassFrame)> get drawn => followed([
     for (final (content, box, motion, _) in _leaves)
       (
         content,
@@ -2267,7 +2276,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
           shape: LiquidShape.capsule,
         ),
       ),
-  ];
+  ]);
 
   /// Takes [content], laid out at [box], away at [t] as
   /// [GlassMemberContentMotion.leave] does, into [to] in the box: from where it
@@ -2774,6 +2783,7 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
 
   /// [base] swollen and pushed as the partner stands now.
   GlassFrame reacting(GlassFrame base) {
+    final _ = now;
     if ((_pulses.isEmpty && _kicks.isEmpty) || base.outline != null) {
       return base;
     }
@@ -2978,7 +2988,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   }
 
   /// Whether the union left its container whole and its body still draws.
-  bool get leaves => _leaving && !isSettled;
+  bool get leaves => followed(_leaving && !isSettled);
 
   /// Moves the bounds to [bounds] at [t]: on [animation] when given, after
   /// [delay] seconds; without it at once, unless they still move on the
@@ -3218,7 +3228,7 @@ final class _BodyTint() extends Motion {
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
 
-  Color? get current => _tint;
+  Color? get current => followed(_tint);
 
   bool mixesAt(double t) => !_mix.settledAt(t);
 

@@ -315,6 +315,33 @@ void main() {
     expect(clock.isIdle, isTrue);
   });
 
+  group('a selection that asks a motion', () {
+    // The answers of [ask] that a selection of its own tells a renderer.
+    List<T> heardOf<T>(MotionClock clock, T Function() ask) {
+      final selection = MotionSelection(ask, clock: clock);
+      final heard = <T>[];
+      selection.addRenderListener(() => heard.add(selection.value));
+      return heard;
+    }
+
+    test('hears its preferences change while it rests', () {
+      final clock = ManualMotionClock();
+      final motion = _Wide(clock: clock)..traits = const MotionTraits();
+      final heard = heardOf(clock, () => motion.traits.reduceMotion);
+      motion.traits = const MotionTraits(reduceMotion: true);
+      clock.advanceTo(0);
+      expect(heard, [true]);
+    });
+
+    test('hears it settle that it asked while a reaction waited', () {
+      final clock = ManualMotionClock();
+      final motion = _Later(clock: clock)..later(0.5);
+      final heard = heardOf(clock, () => motion.isSettled);
+      clock.advanceTo(1);
+      expect(heard, [true]);
+    });
+  });
+
   test('a motion is endless while all of it that moves repeats forever', () {
     final motion = _Endless();
     expect(motion.isEndless, isFalse);
@@ -327,6 +354,10 @@ void main() {
     motion.run.pause(5);
     expect(motion.isEndless, isFalse);
   });
+}
+
+final class _Later({super.clock}) extends Motion {
+  void later(double t) => at(t, (_) {});
 }
 
 final class _Endless() extends Motion {

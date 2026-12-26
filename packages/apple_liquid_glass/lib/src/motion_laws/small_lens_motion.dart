@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/loupe_deformation.dart';
 import 'package:meta/meta.dart';
 
@@ -153,7 +154,7 @@ final class SmallLensMotion({
   double _scaleRest() => MotionRest.scale(liftedSize.width);
 
   /// Seconds the size trails the lift progress by: one frame.
-  double get sizeLag => _loop.framePeriod;
+  double get sizeLag => followed(_loop.framePeriod);
 
   /// The rest of the lift's size progress: a swing that grows the lens by
   /// less than [MotionRest.length].

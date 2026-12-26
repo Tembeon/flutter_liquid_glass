@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/steps_apart.dart';
 import 'package:flutter/animation.dart';
 import 'package:meta/meta.dart';
@@ -83,7 +84,7 @@ final class RefreshMotion({super.clock}) extends Motion {
   bool _ended = false;
 
   /// Whether the control refreshes: the ticks show the control's color.
-  bool get refreshing => _refreshing;
+  bool get refreshing => followed(_refreshing);
 
   /// The control's opacity.
   double get opacity => _opacity.value;
@@ -93,7 +94,8 @@ final class RefreshMotion({super.clock}) extends Motion {
   double tickOpacity(int i) => (_color.value + i * _offset.value).clamp(0, 1);
 
   /// How far the ticks have turned clockwise, in turns.
-  double get rotation => _windUp.value + (_ended ? _ending.value : _spin.turns);
+  double get rotation =>
+      followed(_windUp.value + (_ended ? _ending.value : _spin.turns));
 
   /// Follows a pull of [pull] points while the control does not refresh,
   /// whole at the [full] pull.

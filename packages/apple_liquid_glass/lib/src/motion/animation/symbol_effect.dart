@@ -1025,5 +1025,8 @@ final class _Held(
 extension SymbolEffectMotionInternal on SymbolEffectMotion {
   /// How many effects of [effect]'s type play or wait for their turn, of those
   /// that queue.
-  int queuedAs(SymbolEffect effect) => _queues[effect.runtimeType]?.length ?? 0;
+  int queuedAs(SymbolEffect effect) {
+    final _ = now;
+    return _queues[effect.runtimeType]?.length ?? 0;
+  }
 }

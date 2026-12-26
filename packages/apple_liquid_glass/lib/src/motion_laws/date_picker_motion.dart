@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -335,13 +336,14 @@ final class DatePickerMotion({
   bool _reduced = false;
 
   /// Whether the overlay is open or opening.
-  bool get isOpen => _open;
+  bool get isOpen => followed(_open);
 
   /// Whether the overlay has closed and nothing of it moves.
-  bool get isClosed =>
-      !_open &&
-      _pendingAt == null &&
-      (_reduced ? _fade.restsAt(now) : _progress.restsAt(now, _closedRest));
+  bool get isClosed => followed(
+    !_open &&
+        _pendingAt == null &&
+        (_reduced ? _fade.restsAt(now) : _progress.restsAt(now, _closedRest)),
+  );
 
   bool get _overlayRests {
     if (_pendingAt != null) return false;
@@ -351,9 +353,11 @@ final class DatePickerMotion({
   }
 
   @override
-  PresenceStatus get presence => PresenceStatus.of(
-    shown: _open,
-    settled: _open ? _overlayRests : isClosed,
+  PresenceStatus get presence => followed(
+    PresenceStatus.of(
+      shown: _open,
+      settled: _open ? _overlayRests : isClosed,
+    ),
   );
 
   /// Opens the overlay at time [t]: the spring starts [delay] seconds
@@ -439,20 +443,24 @@ final class DatePickerMotion({
   double get progress => _reduced ? _fade.valueAt(now) : _progress.valueAt(now);
 
   /// The overlay's scale about its anchor.
-  double get scale => _reduced
-      ? 1
-      : DatePickerTuning.hiddenScale +
-            (1 - DatePickerTuning.hiddenScale) * progress;
+  double get scale => followed(
+    _reduced
+        ? 1
+        : DatePickerTuning.hiddenScale +
+              (1 - DatePickerTuning.hiddenScale) * progress,
+  );
 
   /// The overlay's opacity.
   double get opacity => progress.clamp(0.0, 1.0);
 
   /// The height of the overlay's box before the scale, for an overlay
   /// [full] points tall.
-  double height(double full) => _reduced
-      ? full
-      : DatePickerTuning.hiddenHeight +
-            (full - DatePickerTuning.hiddenHeight) * progress;
+  double height(double full) => followed(
+    _reduced
+        ? full
+        : DatePickerTuning.hiddenHeight +
+              (full - DatePickerTuning.hiddenHeight) * progress,
+  );
 
   @override
   void didAdvance(double t) {
@@ -500,7 +508,7 @@ final class DatePickerMotion({
   double get swap => _swap.valueAt(now);
 
   /// Whether a switch between the pickers runs or waits to start.
-  bool get switching => _switching;
+  bool get switching => followed(_switching);
 }
 
 /// The motion of a date picker's calendar: its month page turns and its
@@ -686,14 +694,14 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   }
 
   /// Whether a finger drags the day grid.
-  bool get pageDragged => _dragged != 0;
+  bool get pageDragged => followed(_dragged != 0);
 
   /// How far the current page turn has gone, from 0 (the old
   /// month in place) to 1 (the new one); 1 when no turn runs.
   double get page => _page.valueAt(now);
 
   /// The direction of the latest page turn: 1 forward, -1 back, 0 none.
-  int get pageDirection => _pageDirection;
+  int get pageDirection => followed(_pageDirection);
 
   /// Whether the calendar shows, or turns to, its month and year wheels.
   bool get showsYearPicker => _years.target == 1;

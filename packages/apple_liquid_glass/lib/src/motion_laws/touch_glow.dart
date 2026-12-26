@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart'
     show FlexSpec;
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
     show GlassPressMotion;
 import 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.dart'
@@ -88,10 +89,10 @@ final class TouchGlowMotion._({
   );
 
   /// The opacity the wash rises to.
-  double get washPeak => _flex.bigGlowOpacity;
+  double get washPeak => followed(_flex.bigGlowOpacity);
 
   /// The opacity the spot rises to.
-  double get spotPeak => _flex.littleGlowOpacity;
+  double get spotPeak => followed(_flex.littleGlowOpacity);
 
   /// The tab bar's [riseLag].
   ///
@@ -180,7 +181,7 @@ final class TouchGlowMotion._({
   static const _fallSlot = #fall;
 
   /// Whether a finger is down.
-  bool get isDown => _down != null;
+  bool get isDown => followed(_down != null);
 
   /// A finger touched at [position] at time [t].
   void pointerDown(double t, Offset position) {
@@ -310,7 +311,7 @@ extension TouchGlowMotionInternal on TouchGlowMotion {
 
   /// The flex spec of the surface, which a surface that changes size sets
   /// again.
-  FlexSpec get flex => _flex;
+  FlexSpec get flex => followed(_flex);
 
   set flex(FlexSpec value) => _flex = value;
 }

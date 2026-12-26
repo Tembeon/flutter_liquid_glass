@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart'
     show ListRowPlannerInternal;
 import 'package:meta/meta.dart';
@@ -321,15 +322,17 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// NEAR: UIKit is known to keep an action that does not destroy that far past
   /// the strip; one that destroys keeps it here too, so that a narrow row does
   /// not delete where it opens.
-  double commitDistance({required GlassSwipeSide side}) => math.min(
-    rowWidth,
-    math.max(
-      switch (side) {
-        _ when !_destroysOf(side) => commitShare * rowWidth,
-        GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
-        GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
-      },
-      stripWidth(side: side) + _commitPastStrip,
+  double commitDistance({required GlassSwipeSide side}) => followed(
+    math.min(
+      rowWidth,
+      math.max(
+        switch (side) {
+          _ when !_destroysOf(side) => commitShare * rowWidth,
+          GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
+          GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
+        },
+        stripWidth(side: side) + _commitPastStrip,
+      ),
     ),
   );
 
@@ -338,12 +341,14 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// The width the strip of [side] opens to: its buttons, the gaps between
   /// them and a margin at each end.
   double stripWidth({required GlassSwipeSide side}) {
+    final _ = now;
     final count = _countOf(side);
     return count == 0 ? 0 : gap + _startOf(count, side: side);
   }
 
   /// The whole width of button [index] of [side].
   double wholeWidth(int index, {required GlassSwipeSide side}) {
+    final _ = now;
     final buttons = switch (side) {
       GlassSwipeSide.leading => leadingButtons,
       GlassSwipeSide.trailing => trailingButtons,
@@ -377,7 +382,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   /// Whether a finger holds the row.
-  bool get held => _phase is _Held;
+  bool get held => followed(_phase is _Held);
 
   // Past its limit the row resists, on each side apart: its commit, or its
   // strip without a full swipe.
@@ -402,10 +407,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// Whether the swipe has committed and the row stands past the commit, so
   /// that a release now performs a first action.
-  bool get isCommitted => switch (_phase) {
+  bool get isCommitted => followed(switch (_phase) {
     _Held(:final committed) => committed,
     _Free() => false,
-  };
+  });
 
   /// Whether a full swipe stretches the first action of the side the row is
   /// moved toward: from the commit on, also once no finger holds the row,

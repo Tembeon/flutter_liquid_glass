@@ -92,12 +92,20 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
 
   /// The motion preferences of the root: those of the `MotionScope` that
   /// holds it, [MotionTraits.platform] otherwise.
-  MotionTraits get traits => _root._traits ?? MotionTraits.platform();
+  MotionTraits get traits {
+    final _ = now;
+    return _root._traits ?? MotionTraits.platform();
+  }
 
   /// Sets the root's preferences: `MotionScope` writes those of its
   /// context; a host that holds a motion without one, as a render object
   /// does, writes `MotionTraitsOverride.of` itself.
-  set traits(MotionTraits traits) => _root._traits = traits;
+  set traits(MotionTraits traits) {
+    final root = _root;
+    if (traits == root._traits) return;
+    root._traits = traits;
+    root._stepper.invalidate();
+  }
 
   void _partChanged() {
     final root = _root;
@@ -344,7 +352,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
 
   /// Whether nothing moves from [now] on: no reaction waits, nothing
   /// [holds] and every part rests at [now].
-  bool get isSettled => _root._reactions.isEmpty && settledAt(now);
+  bool get isSettled {
+    final t = now;
+    return _root._reactions.isEmpty && settledAt(t);
+  }
 
   /// Whether all that still moves is parts that are endless
   /// ([MotionPart.isEndless]).
@@ -353,12 +364,13 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// [restsAt], overrides this as well.
   @override
   bool get isEndless {
+    final t = now;
     if (holds || _root._reactions.isNotEmpty) return false;
     var endless = false;
     for (final part in _parts) {
       if (part.isEndless) {
         endless = true;
-      } else if (!part.settledAt(now)) {
+      } else if (!part.settledAt(t)) {
         return false;
       }
     }

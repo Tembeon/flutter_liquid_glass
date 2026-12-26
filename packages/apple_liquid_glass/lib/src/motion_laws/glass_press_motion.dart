@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
 import 'package:meta/meta.dart';
 
@@ -211,7 +212,7 @@ final class GlassPressMotion({
   bool _active = false;
 
   /// The size of the surface at rest.
-  Size get size => _size;
+  Size get size => followed(_size);
 
   set size(Size value) {
     if (value == _size) return;
@@ -230,17 +231,17 @@ final class GlassPressMotion({
   }
 
   /// The scale of the fully lifted surface.
-  double get liftedScale => _spec.liftScaleFor(_size);
+  double get liftedScale => followed(_spec.liftScaleFor(_size));
 
   /// Whether a finger is down on the surface.
-  bool get isPressed => _pressed;
+  bool get isPressed => followed(_pressed);
 
   /// Whether the flex follows the finger: from [FlexLaw.activationDelay]
   /// after it takes up the touch until it takes up the release.
-  bool get isActive => _active;
+  bool get isActive => followed(_active);
 
   /// Whether the surface rests undeformed: settled with no finger on it.
-  bool get isAtRest => !_pressed && isSettled;
+  bool get isAtRest => followed(!_pressed && isSettled);
 
   /// The lift: the mean of [scaleX] and [scaleY], which the stretch leaves
   /// alone.
@@ -271,7 +272,7 @@ final class GlassPressMotion({
   /// How bright the spot gets is the glass's own, which the renderer reads from
   /// the surface ([GlassTouchGlow.gainOn]). The press itself is the same for
   /// every glass (UIKit gives the clear configurations no press of their own).
-  GlassTouchGlow? get touchGlow => law.glows ? _glow.glow : null;
+  GlassTouchGlow? get touchGlow => followed(law.glows ? _glow.glow : null);
 
   @override
   void down(PointerDownInput input) {
@@ -411,6 +412,7 @@ extension GlassPressInternal on GlassPressMotion {
   /// Under Reduce Motion, read as the touch begins, the channels hold still
   /// whatever it asks ([FlexChannels.holdsStill]).
   FlexValues get targets {
+    final _ = now;
     final down = _down;
     if (!_active || down == null) return FlexInteraction.rest;
     final at = _position;
@@ -492,9 +494,11 @@ extension GlassPressing on GlassPressMotion {
   /// The press as content worn whole by the surface follows it, an alert's
   /// platter: [GlassPressMotion.lean], [GlassPressMotion.scaleX] and
   /// [GlassPressMotion.scaleY], each a selection to bind once.
-  GlassPressContent selectContent() => GlassPressContent(
-    offset: select((press) => press.lean),
-    scaleX: select((press) => press.scaleX),
-    scaleY: select((press) => press.scaleY),
+  GlassPressContent selectContent() => followed(
+    GlassPressContent(
+      offset: select((press) => press.lean),
+      scaleX: select((press) => press.scaleX),
+      scaleY: select((press) => press.scaleY),
+    ),
   );
 }

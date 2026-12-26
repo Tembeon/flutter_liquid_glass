@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/painting.dart'
     show AxisDirection, axisDirectionIsReversed;
 import 'package:meta/meta.dart';
@@ -225,7 +226,8 @@ final class PageControlMotion({
 
   /// The scale an indicator draws at: 1, smaller in the window's slots
   /// next to pages beyond it, and 0 for a page outside it.
-  double scaleOf(int index) => _gliding((first) => _scaleIn(index, first));
+  double scaleOf(int index) =>
+      followed(_gliding((first) => _scaleIn(index, first)));
 
   double _scaleIn(int index, int first) {
     if (!_windowed) return 1;
@@ -279,7 +281,7 @@ final class PageControlMotion({
 
   /// The box of one page's indicator, which the text size sets
   /// ([indicatorSizeFor]).
-  double get indicatorSize => _indicatorSize;
+  double get indicatorSize => followed(_indicatorSize);
   double _indicatorSize = PageControlTuning.indicatorSize;
   set indicatorSize(double value) {
     if (value == _indicatorSize) return;
@@ -292,7 +294,7 @@ final class PageControlMotion({
   /// ([PageControlTuning.progressWidthFor]), its page changes on springs.
   ///
   /// A change puts every indicator at its width at once.
-  bool get showsProgress => _showsProgress;
+  bool get showsProgress => followed(_showsProgress);
   set showsProgress(bool value) {
     if (value == _showsProgress) return;
     _showsProgress = value;
@@ -313,7 +315,7 @@ final class PageControlMotion({
 
   /// Whether the control never shows its platter, and so drops the
   /// platter's padding and height: one page is a 9.67 point square.
-  bool get platterless => _platterless;
+  bool get platterless => followed(_platterless);
   set platterless(bool value) {
     if (value == _platterless) return;
     _platterless = value;
@@ -467,22 +469,22 @@ final class PageControlMotion({
   }
 
   /// The current page.
-  int get page => _page;
+  int get page => followed(_page);
 
   /// Whether a finger is on the control.
-  bool get isTouched => _touched;
+  bool get isTouched => followed(_touched);
 
   /// Whether a finger scrubs through the pages: it has rested 0.15 s on a
   /// control that [scrubs].
-  bool get isScrubbing => _scrubbing;
+  bool get isScrubbing => followed(_scrubbing);
 
   /// When the finger on the control starts to scrub, or null when it
   /// scrubs already or never will.
-  double? get scrubsAt => _scrubsAt;
+  double? get scrubsAt => followed(_scrubsAt);
 
   /// When a scrub whose finger jogs past the first or last dot next steps
   /// the page, or null when it does not walk.
-  double? get walksAt => _walksAt;
+  double? get walksAt => followed(_walksAt);
 
   /// A finger touched the control at [x], measured from the start of the
   /// dots; a [precise] pointer (a mouse or a trackpad) picks the indicator
@@ -748,11 +750,12 @@ final class PageControlMotion({
 
   /// The width of indicator [index].
   double width(int index) =>
-      index >= 0 && index < count ? _widths[index].valueAt(now) : 0;
+      followed(index >= 0 && index < count ? _widths[index].valueAt(now) : 0);
 
   /// The opacity of the fill of indicator [index]: 1 on the current page,
   /// fading on the page just left, 0 elsewhere.
   double fillOpacity(int index) {
+    final _ = now;
     if (index == _page) return 1;
     if (index == _fading) return _fade.valueAt(now).clamp(0.0, 1.0);
     return 0;
@@ -760,6 +763,7 @@ final class PageControlMotion({
 
   /// The width of all indicators and the gaps between them, as they rest.
   double get contentWidth {
+    final _ = now;
     if (count == 0) return 0;
     final (first, end) = _shown;
     var w = PageControlTuning.spacing * (end - first - 1);
@@ -791,11 +795,13 @@ final class PageControlMotion({
   /// points taller than an indicator, or the dots alone when [platterless].
   ///
   /// It is the size at rest while the widths of the dots are on their way.
-  Size get size => Size(
-    contentWidth + 2 * _padding,
-    _platterless
-        ? indicatorSize
-        : indicatorSize + PageControlTuning.platterRise,
+  Size get size => followed(
+    Size(
+      contentWidth + 2 * _padding,
+      _platterless
+          ? indicatorSize
+          : indicatorSize + PageControlTuning.platterRise,
+    ),
   );
 
   /// Each page's indicator box in the control's box, laid along its width:
@@ -825,12 +831,14 @@ final class PageControlMotion({
   /// The position along the dots, from their start, of a touch at [x] along
   /// the control's box; a [direction] that runs from the far end (left or
   /// up) counts from that end.
-  double contentX(double x, {required AxisDirection direction}) =>
-      (axisDirectionIsReversed(direction) ? size.width - x : x) - _padding;
+  double contentX(double x, {required AxisDirection direction}) => followed(
+    (axisDirectionIsReversed(direction) ? size.width - x : x) - _padding,
+  );
 
   /// The center of indicator [index] from the start of the dots; a page
   /// outside the window stands at the window's end nearest it.
   double center(int index) {
+    final _ = now;
     if (index < 0 || index >= count) return 0;
     return _gliding((first) => _centerIn(index, first));
   }

@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart'
     show InteractionSession, PanVelocityTracker;
 import 'package:apple_liquid_glass/src/foundation/slider_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
@@ -147,7 +148,7 @@ final class SliderMotion({
   }
 
   /// The slider's geometry; a new one takes effect at once.
-  GlassSliderMetrics get metrics => _metrics;
+  GlassSliderMetrics get metrics => followed(_metrics);
   set metrics(GlassSliderMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
@@ -236,7 +237,7 @@ final class SliderMotion({
   /// A value set between stops, or held when the stops change, shows at
   /// the nearest stop, a tie at the lower one, and raises no
   /// event: UIKit snaps at rest without writing back.
-  int get ticks => _ticks;
+  int get ticks => followed(_ticks);
   set ticks(int value) {
     if (_ticks == value) return;
     final wasStepped = _stepped;
@@ -246,7 +247,7 @@ final class SliderMotion({
 
   /// Whether the value snaps to the ticks; without, they only catch it
   /// within [tickZone].
-  bool get snapsToTicks => _snapsToTicks;
+  bool get snapsToTicks => followed(_snapsToTicks);
   set snapsToTicks(bool value) {
     if (_snapsToTicks == value) return;
     final wasStepped = _stepped;
@@ -285,7 +286,7 @@ final class SliderMotion({
   /// to 1.
   ///
   /// Bounds that come to leave out where a glide goes turn it back to them.
-  double get enabledMin => _enabledMin;
+  double get enabledMin => followed(_enabledMin);
   set enabledMin(double value) {
     if (value == _enabledMin) return;
     _enabledMin = value;
@@ -295,7 +296,7 @@ final class SliderMotion({
   double _enabledMin = 0;
 
   /// See [enabledMin].
-  double get enabledMax => _enabledMax;
+  double get enabledMax => followed(_enabledMax);
   set enabledMax(double value) {
     if (value == _enabledMax) return;
     _enabledMax = value;
@@ -326,7 +327,7 @@ final class SliderMotion({
   }
 
   /// The length of the track.
-  double get width => _width;
+  double get width => followed(_width);
 
   /// Changes the track width without feeding the relayout into flex.
   set width(double value) {
@@ -392,17 +393,17 @@ final class SliderMotion({
 
   /// The value last reported in a [SliderChanged], or set from
   /// outside.
-  double get reportedValue => _reported;
+  double get reportedValue => followed(_reported);
 
   /// Whether the finger is dragging the thumb.
-  bool get isDragging => _press?.dragging ?? false;
+  bool get isDragging => followed(_press?.dragging ?? false);
 
   /// Whether the value is still springing onto where a release sent it.
-  bool get isGliding => _releasing;
+  bool get isGliding => followed(_releasing);
 
   /// Whether an animated [setValue] is moving the thumb.
   bool get isAnimatingValueChange =>
-      _programmatic && !_settle.restsAt(now, _valueRest);
+      followed(_programmatic && !_settle.restsAt(now, _valueRest));
 
   /// How far the track stretches past an end: the finger's travel past it
   /// through a [RubberBand] of [stretchAmount], positive past the maximum
@@ -471,7 +472,7 @@ final class SliderMotion({
   ///
   /// Measured on the iOS 27.2 simulator (slider passport, "Thumbless and
   /// default drag mapping, overdrag stretch").
-  bool get showsThumb => _showsThumb;
+  bool get showsThumb => followed(_showsThumb);
   bool _showsThumb = true;
   set showsThumb(bool value) {
     if (value == _showsThumb) return;

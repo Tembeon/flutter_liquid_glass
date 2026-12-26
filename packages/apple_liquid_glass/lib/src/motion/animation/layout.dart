@@ -593,14 +593,20 @@ extension LayoutMotionHosting on LayoutMotion {
 
   /// How many items have gone since the motion was made: what tells a host
   /// that one did.
-  int get dropped => _dropped;
+  int get dropped {
+    final _ = now;
+    return _dropped;
+  }
 
   /// Whether a layout given [animation] moves what it changes.
   bool moves(MotionAnimation? animation) => _movingOn(animation) != null;
 
   /// How far from where layout puts it the end of the items is drawn: what a
   /// host whose length follows its items adds to it.
-  Offset get endLag => _end?.valueAt(now).center ?? Offset.zero;
+  Offset get endLag {
+    final _ = now;
+    return _end?.valueAt(now).center ?? Offset.zero;
+  }
 
   /// The end of the items stands [by] further from where it was drawn at
   /// [t], where it stays until the next [LayoutMotion.layout] sends it after

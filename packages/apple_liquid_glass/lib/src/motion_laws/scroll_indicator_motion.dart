@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/scroll_indicator_shade.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/painting.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
@@ -104,7 +105,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   double get cornerRadius => thickness * 0.5;
 
   /// Whether direct thumb manipulation is currently expanded.
-  bool get isExpanded => _expanded;
+  bool get isExpanded => followed(_expanded);
 
   /// Whether a press at time [t] can grab the indicator: it shows whole and
   /// no fade runs. A press on an indicator that is hidden or fading is an

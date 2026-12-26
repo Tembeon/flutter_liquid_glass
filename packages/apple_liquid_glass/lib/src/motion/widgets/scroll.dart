@@ -106,7 +106,10 @@ final class MotionScroll({
 
   /// The position of the scroll view the latest notification came from: to
   /// scroll it to its start when the status bar is tapped, say.
-  ScrollPosition? get position => _position;
+  ScrollPosition? get position {
+    final _ = now;
+    return _position;
+  }
 
   /// Where the content comes to rest while it glides on after a finger let
   /// go of it, or null in any other phase.
@@ -116,7 +119,10 @@ final class MotionScroll({
   /// position's physics run on from the glide's second frame at the speed of
   /// its first, timed by the frames: known a frame into the glide, and off
   /// by the friction of one frame.
-  double? get glideTarget => _glideTarget;
+  double? get glideTarget {
+    final _ = now;
+    return _glideTarget;
+  }
 
   /// Follows [notification] if it is a scroll or scroll metrics
   /// notification [predicate] accepts; lets every notification bubble on.

@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassListRowAnimation;
@@ -434,7 +435,8 @@ final class ListEditMotion({super.clock}) extends Motion {
   }
 
   /// Whether the row rests out of editing.
-  bool get restsOut => _progress.target == 0 && progress <= MotionRest.opacity;
+  bool get restsOut =>
+      followed(_progress.target == 0 && progress <= MotionRest.opacity);
 }
 
 /// The turn of an outline row's disclosure chevron: 0 pointing forward, 1

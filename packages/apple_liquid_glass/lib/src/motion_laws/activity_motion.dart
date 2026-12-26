@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/steps_apart.dart';
 
 /// UIKit's activity indicator turning: [images] images a [turn] of 0.8 s, each
@@ -42,7 +43,7 @@ final class ActivityMotion({super.clock}) extends Motion {
 
   /// The image shown now, from 0: where the brightest spoke stands, in
   /// half spokes.
-  int get image => _loop.image;
+  int get image => followed(_loop.image);
 
   /// Turns on from the image shown, from [t].
   void start(double t) {

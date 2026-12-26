@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_flex.dart';
@@ -240,16 +241,16 @@ final class MenuMotion._({
 
   /// The layout of the inside of the menu, which its content is laid out
   /// with.
-  GlassMenuMetrics get metrics => _metrics;
+  GlassMenuMetrics get metrics => followed(_metrics);
 
   /// The width of the open menu.
-  double get menuWidth => _metrics.width;
+  double get menuWidth => followed(_metrics.width);
 
   /// The height of one row.
-  double get rowHeight => _metrics.rowHeight;
+  double get rowHeight => followed(_metrics.rowHeight);
 
   /// The corner radius of the open menu.
-  double get cornerRadius => _metrics.cornerRadius;
+  double get cornerRadius => followed(_metrics.cornerRadius);
 
   late final MotionValue<double> _progress = own(
     MotionValue<double>(
@@ -383,7 +384,7 @@ final class MenuMotion._({
   ///
   /// Only content taller than the menu scrolls; the host keeps this in
   /// step with its scroll view so touches find the rows under them.
-  double get scrollOffset => _scrollOffset;
+  double get scrollOffset => followed(_scrollOffset);
   set scrollOffset(double value) {
     _scrollOffset = value;
     _frameMemo = null;
@@ -406,11 +407,11 @@ final class MenuMotion._({
 
   /// Where a context menu stands, or null for a menu that grows out of its
   /// button.
-  MenuAttachment? get attachment => _attachment;
+  MenuAttachment? get attachment => followed(_attachment);
 
   /// How far a context menu moved its preview to fit the menu inside the
   /// safe area; zero for a menu without an [attachment].
-  Offset get previewShift => _shift;
+  Offset get previewShift => followed(_shift);
 
   /// How far a finger pulls a context menu's preview off its place: the one
   /// that holds the menu open, or one that landed on the open preview.
@@ -422,14 +423,15 @@ final class MenuMotion._({
 
   /// Whether [position] is on the open preview of a context menu, where a
   /// finger pulls it ([previewPull]).
-  bool onPreview(Offset position) =>
-      _phase == _Phase.opening &&
-      _attachment != null &&
-      _holdArea.shift(previewPull).contains(position);
+  bool onPreview(Offset position) => followed(
+    _phase == _Phase.opening &&
+        _attachment != null &&
+        _holdArea.shift(previewPull).contains(position),
+  );
 
   /// Whether the menu draws a source shape it grows out of: the button
   /// shape, which a context menu has none of.
-  bool get drawsSource => _attachment == null;
+  bool get drawsSource => followed(_attachment == null);
 
   /// Whether the menu stands at its frame and fades there, as under
   /// Reduce Motion: [menuBlob] at the menu's frame and [buttonBlob] at the
@@ -438,22 +440,23 @@ final class MenuMotion._({
   /// than in [rootBody]. It holds until the next open, so a menu that has
   /// faded out stays so while its presentation waits for the rest of its
   /// parts to settle.
-  bool get fadesInPlace => _fading;
+  bool get fadesInPlace => followed(_fading);
 
   /// A menu hides its source while it shows, and draws it; a context menu
   /// under Reduce Motion leaves the held view in place under its preview,
   /// as iOS 27.2 does, and one at a point holds nothing.
   @override
-  bool get hidesSource =>
-      !(_reduced && _attachment != null) &&
-      !_source.shape.isEmpty &&
-      !_sourceTaken;
+  bool get hidesSource => followed(
+    !(_reduced && _attachment != null) &&
+        !_source.shape.isEmpty &&
+        !_sourceTaken,
+  );
 
   // Until the next open.
   bool _sourceTaken = false;
 
   /// The content of the root list, in the order it shows.
-  MenuLayout get layout => _root;
+  MenuLayout get layout => followed(_root);
 
   /// The height of the menu's visible root list.
   double get visibleRootHeight => _rootHeight.valueAt(now);
@@ -495,7 +498,7 @@ final class MenuMotion._({
   double _visibleRoot(MenuLayout layout) => math.min(layout.height, _cap);
 
   /// What the menu grows out of.
-  MenuSource get source => _source;
+  MenuSource get source => followed(_source);
 
   /// Updates the geometry, and the [metrics] when given; ignored while the
   /// menu is shown, where [sourceMoved] carries the source along.
@@ -658,13 +661,13 @@ final class MenuMotion._({
   double get progress => _progress.valueAt(now);
 
   /// Whether the menu is on screen, opening, open or closing.
-  bool get isPresented => _phase != _Phase.idle;
+  bool get isPresented => followed(_phase != _Phase.idle);
 
   /// Whether the menu is opening or open.
-  bool get isOpen => _phase == _Phase.opening;
+  bool get isOpen => followed(_phase == _Phase.opening);
 
   /// Whether the menu is closing.
-  bool get isClosing => _phase == _Phase.closing;
+  bool get isClosing => followed(_phase == _Phase.closing);
 
   /// Whether the menu is about to close: a row was chosen or a tap fell
   /// outside, and it still stands for the moment before its close starts.
@@ -673,11 +676,12 @@ final class MenuMotion._({
   /// Whether closing cards use the carrier's matched glass copy: from the
   /// close's kick on, the card's own glass leaves and its rows and the
   /// matched copy shrink with the carrier.
-  bool get cardGlassTransferred =>
-      !_fading &&
-      isClosing &&
-      _stack.isNotEmpty &&
-      now >= _closeStart + _tuning.closeKickDelay;
+  bool get cardGlassTransferred => followed(
+    !_fading &&
+        isClosing &&
+        _stack.isNotEmpty &&
+        now >= _closeStart + _tuning.closeKickDelay,
+  );
 
   /// Visibility of the matched card material during a whole-stack close: it
   /// follows the carrier spring, a context menu's as its [glassOpacity]
@@ -697,17 +701,17 @@ final class MenuMotion._({
   /// A touch that lands anywhere in this window belongs to the menu, as
   /// on iOS: the menu follows it from its opening, and a release that came
   /// before then counts at the opening ([releaseBeforeOpen]).
-  bool get isOpenPending => _openPending;
+  bool get isOpenPending => followed(_openPending);
 
   /// Whether the menu is not shown yet but a touch may open it: a finger
   /// held on the button, or a tap's opening pending.
-  bool get isArming =>
-      _phase == _Phase.idle &&
-      (_openPending || (_pointer?.fromButton ?? false));
+  bool get isArming => followed(
+    _phase == _Phase.idle && (_openPending || (_pointer?.fromButton ?? false)),
+  );
 
   /// The frame of the open menu at the time the motion was last advanced
   /// to; its height follows resizes and submenu cards.
-  Rect get menuRect => _frame.rect;
+  Rect get menuRect => followed(_frame.rect);
 
   _MenuFrame? _frameMemo;
 
@@ -794,20 +798,20 @@ final class MenuMotion._({
       : _progress.valueAt(_fading ? t : t + _tuning.fadeLead);
 
   /// The cards of the menu, the root list first.
-  List<MenuCard> get cards => _frame.cards;
+  List<MenuCard> get cards => followed(_frame.cards);
 
   /// The scale of the button's press growth.
   double get pressScale => _press.scaleAt(now);
 
   /// The highlighted target of [highlightedCard] - under the finger, or
   /// the chosen one while the menu closes.
-  int? get highlighted => _highlighted;
+  int? get highlighted => followed(_highlighted);
 
   /// Whether the held button's finger is sliding through the menu.
-  bool get isSliding => _pointer?.openedByHold ?? false;
+  bool get isSliding => followed(_pointer?.openedByHold ?? false);
 
   /// The card [highlighted] belongs to, 0 for the root list.
-  int get highlightedCard => _highlightCard;
+  int get highlightedCard => followed(_highlightCard);
 
   /// The glow under a finger on the menu, centered in the motion's
   /// coordinates, or null while it does not show.
@@ -815,7 +819,7 @@ final class MenuMotion._({
 
   /// [touchGlow] on the root list: while a card is on top, the finger lights
   /// the card.
-  GlassTouchGlow? get rootGlow => topCard == 0 ? touchGlow : null;
+  GlassTouchGlow? get rootGlow => followed(topCard == 0 ? touchGlow : null);
 
   /// [touchGlow] on card [index], in the card's own coordinates, while it is
   /// the top card.
@@ -866,6 +870,7 @@ final class MenuMotion._({
   /// [contentStretch] along each axis. Root rows clip to [menuBlob];
   /// each submenu clips its rows independently.
   double get contentScale {
+    final _ = now;
     if (!_cardContainerActive) return _contentScale(_frame.unflexedBlob);
     final end = (_tuning.cardContainerEndWidth / menuWidth).clamp(
       0.0,
@@ -886,6 +891,7 @@ final class MenuMotion._({
   /// While a finger flexes the open menu, the frame is stretched with the
   /// shape by [contentStretch].
   Rect get contentRect {
+    final _ = now;
     final rect = _contentRectUnflexed;
     final stretch = _stretch;
     if (stretch == null) return rect;
@@ -941,6 +947,7 @@ final class MenuMotion._({
   /// Below 1 pixel it is the exact plain union of the two; null only while
   /// idle. Its field is computed when a renderer first reads it.
   GlassOutline? get silhouette {
+    final _ = now;
     if (_phase == _Phase.idle) return null;
     if (!drawsSource) return unionOutline([rootBlob.rrect]);
     return _fusion.silhouette(rootBlob.rrect, buttonBlob.rrect, fusionRadius);
@@ -968,15 +975,15 @@ final class MenuMotion._({
 
   /// The vertical kick of the menu shape, positive toward the side the
   /// menu opens to.
-  double get menuKick => _kicks.menu.value;
+  double get menuKick => followed(_kicks.menu.value);
 
   /// The vertical kick of the button shape, positive toward the side the
   /// menu opens to.
-  double get buttonKick => _kicks.button.value;
+  double get buttonKick => followed(_kicks.button.value);
 
   /// The menu shape: grows out of the button into the menu; stands at the
   /// menu's frame while it [fadesInPlace].
-  MenuBlob get menuBlob => _frame.menuBlob;
+  MenuBlob get menuBlob => followed(_frame.menuBlob);
 
   /// The menu shape without the flex (`from`) and with it (`to`), or null
   /// while nothing flexes it. The content and the hit testing follow the
@@ -995,7 +1002,7 @@ final class MenuMotion._({
   /// The flex keeps the shape a rectangle, so the map is exact for its
   /// frame; the corners keep their radius while the content in them
   /// stretches by at most a few percent (NEAR).
-  Offset get contentStretch => stretchScale(_stretch);
+  Offset get contentStretch => followed(stretchScale(_stretch));
 
   /// The top submenu card without the flex (`from`) and with it (`to`), or
   /// null while no card is on top or nothing flexes it.
@@ -1004,11 +1011,11 @@ final class MenuMotion._({
   /// The root list's glass shape, scaled about its top center by
   /// [MenuTuning.parentScale] per open card, independently of the vessel
   /// that holds the whole stack; [menuBlob] while no card is open.
-  MenuBlob get rootBlob => _frame.rootBlob;
+  MenuBlob get rootBlob => followed(_frame.rootBlob);
 
   /// The button shape: shrinks into the menu; stands at the source's
   /// frame while the menu [fadesInPlace].
-  MenuBlob get buttonBlob => _buttonBlobOf(_frame);
+  MenuBlob get buttonBlob => followed(_buttonBlobOf(_frame));
 
   /// Whether something besides the parts keeps the motion awake: a close
   /// under way, or the fusion of the open menu still turning.
@@ -1036,7 +1043,7 @@ final class MenuMotion._({
   ///
   /// [position] is where the target shows: the hit testing follows the
   /// content through the flex ([contentStretch]).
-  int? rowAt(Offset position) => _hitAt(position).target;
+  int? rowAt(Offset position) => followed(_hitAt(position).target);
 
   /// Where target [index] of the top card shows, through the card's scroll
   /// and the flex: the box a finger at any point of it hits ([rowAt]), for the
@@ -1044,6 +1051,7 @@ final class MenuMotion._({
   ///
   /// Null while the menu is not open or the top card has no such target.
   Rect? targetRect(int index) {
+    final _ = now;
     if (_phase != _Phase.opening) return null;
     final top = topCard;
     final targets = _stack.layoutOf(top).targets;
@@ -1063,6 +1071,7 @@ final class MenuMotion._({
   /// Where [position], where it shows through the flex, lies on the open
   /// menu, or null while the menu is not open.
   MenuArea? areaAt(Offset position) {
+    final _ = now;
     if (_phase != _Phase.opening) return null;
     if (_onWidgetRow(position)) return MenuArea.widgetRow;
     if (_hitAt(position).beside) return MenuArea.beside;
@@ -1107,7 +1116,7 @@ final class MenuMotion._({
   /// ([MenuTuning.sourceReturnTolerance]), or, for a menu without a source
   /// shape, until nothing of it moves.
   @override
-  PresenceStatus get presence => switch (_phase) {
+  PresenceStatus get presence => followed(switch (_phase) {
     _Phase.opening => PresenceStatus.of(
       shown: true,
       settled: _progress.restsAt(now),
@@ -1117,7 +1126,7 @@ final class MenuMotion._({
       shown: false,
       settled: _returned || isSettled,
     ),
-  };
+  });
 
   /// Closes the menu at time [t], or drops an opening still pending
   /// ([isOpenPending]); a menu already on its way out keeps going.
@@ -1642,7 +1651,7 @@ extension MenuMotionInternal on MenuMotion {
   }
 
   /// Whether [sourceChanged] takes a source.
-  bool get takesSource => _phase == _Phase.closing && _closedInFull;
+  bool get takesSource => followed(_phase == _Phase.closing && _closedInFull);
 
   /// The menu went off the screen at [t] with the place it stood in, as with a
   /// page that another covers, however far it was on its way.
@@ -1662,6 +1671,7 @@ extension MenuMotionInternal on MenuMotion {
   ///
   /// The rows of a submenu card scroll under its header, which stands still.
   Rect targetClip(int index) {
+    final _ = now;
     final top = topCard;
     final frame = menuRect;
     final rect = top == 0 ? frame : cards[top].rect.shift(frame.topLeft);
@@ -1678,30 +1688,35 @@ extension MenuMotionInternal on MenuMotion {
 
   /// The identity of card [index] of [cards]: a card opened where another was
   /// has its own.
-  Object cardIdentity(int index) => index == 0 ? this : _stack.all[index - 1];
+  Object cardIdentity(int index) =>
+      followed(index == 0 ? this : _stack.all[index - 1]);
 
   /// How tall card [index] of [cards] shows once it stands open: its rows
   /// scroll where they are taller.
-  double cardHeight(int index) => index == 0
-      ? visibleRootHeight
-      : math.min(_stack.layoutOf(index).height, _cap);
+  double cardHeight(int index) => followed(
+    index == 0
+        ? visibleRootHeight
+        : math.min(_stack.layoutOf(index).height, _cap),
+  );
 
   /// Whether card [index] scrolls at the height it is going to: one still
   /// growing to take all of its rows is shorter than them on the way.
-  bool cardScrolls(int index) => _stack.layoutOf(index).height > _cap + 0.5;
+  bool cardScrolls(int index) =>
+      followed(_stack.layoutOf(index).height > _cap + 0.5);
 
   /// The bottom of card [index]'s header, which stands still over the rows
   /// that scroll; 0 for the root list.
-  double cardHeader(int index) => _stack.headerOf(index);
+  double cardHeader(int index) => followed(_stack.headerOf(index));
 
   /// How far the root list hangs past the menu's top while the menu takes the
   /// height of other entries.
-  double get rootShift => _rootShift;
+  double get rootShift => followed(_rootShift);
 
   /// Tells how far the card of [identity] is scrolled, as
   /// [MenuMotion.scrollOffset] does for the root list, and returns whether
   /// that moved its rows: a card that is gone hears nothing.
   bool scrollCard(Object identity, double offset) {
+    final _ = now;
     if (identical(identity, this)) {
       if (scrollOffset == offset) return false;
       scrollOffset = offset;
@@ -1745,7 +1760,7 @@ extension MenuMotionInternal on MenuMotion {
 
   /// Whether the menu opens below the button; otherwise it opens above it
   /// and its content is reversed.
-  bool get opensDown => _down;
+  bool get opensDown => followed(_down);
 
   /// What the flex's pulse channel ([MenuTuning.flexPulseSpring])
   /// last published: its value and its velocity per second of its own
@@ -1754,7 +1769,7 @@ extension MenuMotionInternal on MenuMotion {
 
   /// [MenuMotion.menuRect] flexed by the finger on the menu, without the
   /// morph from the button: the frame the native menu's list takes.
-  Rect get flexedMenuRect => flexedRect(menuRect, _frame.flex);
+  Rect get flexedMenuRect => followed(flexedRect(menuRect, _frame.flex));
 
   /// How far, in points, a finger that touched off the open menu travels
   /// before the menu closes under it, 18: the host recognizes it and calls
@@ -1769,6 +1784,7 @@ extension MenuMotionInternal on MenuMotion {
   /// or a context menu's preview, since: until it does, it chooses
   /// nothing.
   bool get holdsInPlace {
+    final _ = now;
     final pointer = _pointer;
     return pointer != null && pointer.openedByHold && !pointer.leftButton;
   }
@@ -1806,7 +1822,7 @@ extension MenuMotionInternal on MenuMotion {
 
   /// The index in [cards] of the card that takes the highlight and the
   /// choice: the newest one that is not on its way back.
-  int get topCard => _stack.top;
+  int get topCard => followed(_stack.top);
 
   /// Tells the motion which entries of its targets are the same row where a
   /// change of the layout gave them anew; equal ones unless told.
@@ -1820,7 +1836,8 @@ extension MenuMotionInternal on MenuMotion {
       _indexOf(layout, target, index);
 
   /// The target [MenuMotion.highlighted] names, or null for none.
-  MenuTarget? get highlightedTarget => _targetOf(_highlightCard, _highlighted);
+  MenuTarget? get highlightedTarget =>
+      followed(_targetOf(_highlightCard, _highlighted));
 
   /// The measured behavior this motion reproduces.
   MenuTuning get tuning => _tuning;

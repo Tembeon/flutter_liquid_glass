@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/alert_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/set_out_traits.dart';
 import 'package:flutter/foundation.dart';
 
@@ -134,6 +135,6 @@ extension AlertMotionInternal on AlertMotion {
   /// appearance's (`GlassColors.dimmingOpacityOf`), which the alert's view
   /// writes as the appearance changes, so the dim follows a switch to dark at
   /// once.
-  double get dimOpacity => _dimOpacity;
+  double get dimOpacity => followed(_dimOpacity);
   set dimOpacity(double value) => _dimTo(value);
 }

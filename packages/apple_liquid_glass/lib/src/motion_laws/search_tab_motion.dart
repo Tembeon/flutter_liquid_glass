@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 
 /// The motion of a tab bar with a search tab: the morph of the bar into
@@ -40,11 +41,11 @@ final class SearchTabMotion({required var bool _open, super.clock})
   static const _activation = #activation;
 
   /// Whether the search is open or heading there.
-  bool get isOpen => _open;
+  bool get isOpen => followed(_open);
 
   /// Whether the open search has activated: its field takes the focus
   /// then.
-  bool get activated => _activated;
+  bool get activated => followed(_activated);
 
   /// Runs [action] in the first frame after time [t], on the motion's
   /// timeline.
@@ -104,19 +105,21 @@ final class SearchTabMotion({required var bool _open, super.clock})
       focus.keyboardRose(t, lag: SearchTuning.tabKeyboardLag);
 
   /// The bar rests as a bar and the search circle takes taps.
-  bool get resting => !_open && morph.abs() < 0.001;
+  bool get resting => followed(!_open && morph.abs() < 0.001);
 
   /// The search is open and the morph into the field has settled: the
   /// field itself shows.
-  bool get settled => _open && (morph - 1).abs() < 0.001;
+  bool get settled => followed(_open && (morph - 1).abs() < 0.001);
 
   /// The close button shows: the search open and the field focused or on
   /// its way, the morph into the field still running or not, as the field
   /// takes the focus 0.16 s into it.
-  bool get closeShown =>
-      _open &&
-      (focus.progress > 0.001 || (focus.isFocused && !focus.waitsForKeyboard));
+  bool get closeShown => followed(
+    _open &&
+        (focus.progress > 0.001 ||
+            (focus.isFocused && !focus.waitsForKeyboard)),
+  );
 
   /// A tap on the tab circle closes the search.
-  bool get tabTakesTaps => _open && focus.progress < 0.5;
+  bool get tabTakesTaps => followed(_open && focus.progress < 0.5);
 }

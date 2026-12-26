@@ -143,7 +143,10 @@ final class NumericTextMotion(
   late final MotionChanges _changes = MotionChanges(onRetire: _retire);
 
   /// The text shown once the running changes finish.
-  String get text => _text;
+  String get text {
+    final _ = now;
+    return _text;
+  }
 
   /// What shows at [now].
   NumericTextFrame get frame => frameAt(now);

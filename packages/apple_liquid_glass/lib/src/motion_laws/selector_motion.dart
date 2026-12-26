@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/segmented_metrics.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_values.dart';
@@ -414,11 +415,11 @@ final class SelectorMotion._({
   bool get tabBar => kind == GlassSelectorMotion.tabBar;
 
   /// The selection lens, or null before the first layout.
-  LensMotion? get lens => _lens;
+  LensMotion? get lens => followed(_lens);
 
   /// The flex of the whole control: its lens's [LensMotion.chrome], or
   /// [LensMotion.chromeAtRest] without a lens.
-  FlexValues get chrome => _lens?.chrome ?? LensMotion.chromeAtRest;
+  FlexValues get chrome => followed(_lens?.chrome ?? LensMotion.chromeAtRest);
 
   /// How much a tab bar's lens shows: it fades out over 0.25 s, easing in
   /// and out, when the selection leaves the bar for its prominent tab, and
@@ -462,17 +463,17 @@ final class SelectorMotion._({
   }
 
   /// The item the selector shows selected.
-  int get selected => _pending ?? _lens!.selected;
+  int get selected => followed(_pending ?? _lens!.selected);
 
   /// Selects an item of those laid out next, without travel: where the
   /// selected item went in a change of the items.
   set selected(int index) => _pending = index;
 
   /// Whether a finger is carrying the lens.
-  bool get isDragging => _lens?.isDragging ?? false;
+  bool get isDragging => followed(_lens?.isDragging ?? false);
 
   /// The slot under [x] along the track, or -1 before the first layout.
-  int slotAt(double x) => _lens?.slotAt(x) ?? -1;
+  int slotAt(double x) => followed(_lens?.slotAt(x) ?? -1);
 
   /// Where [key] is drawn in the selector's box and its opacity, or null
   /// once it is gone.

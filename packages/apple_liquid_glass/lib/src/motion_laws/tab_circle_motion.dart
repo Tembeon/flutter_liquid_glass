@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 
 /// How a tab bar's circle, a prominent tab's or an action's, comes and goes
 /// beside the bar: it slides in from half its width toward the trailing side
@@ -41,7 +42,8 @@ final class TabCircleMotion({required bool shown, super.clock}) extends Motion {
   }
 
   /// Whether the circle has gone.
-  bool get isGone => _shown.target == 0 && shown <= MotionRest.opacity;
+  bool get isGone =>
+      followed(_shown.target == 0 && shown <= MotionRest.opacity);
 }
 
 const Spring _spring = Spring.response(0.3);

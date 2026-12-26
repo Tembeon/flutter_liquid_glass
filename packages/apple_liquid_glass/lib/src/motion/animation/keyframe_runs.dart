@@ -17,7 +17,10 @@ final class KeyframeRuns({super.clock}) extends Motion {
   final List<KeyframeValue<MotionPose>> _playing = [];
 
   /// How many runs play.
-  int get playing => _playing.length;
+  int get playing {
+    final _ = now;
+    return _playing.length;
+  }
 
   /// Plays [keyframes] once from [t].
   void play(double t, MotionKeyframes<MotionPose> keyframes) {
@@ -31,10 +34,13 @@ final class KeyframeRuns({super.clock}) extends Motion {
   }
 
   /// The runs under way at [now], one on top of the other.
-  MotionPose get pose => _playing.fold(
-    MotionPose.identity,
-    (pose, run) => pose.compose(run.valueAt(now)),
-  );
+  MotionPose get pose {
+    final _ = now;
+    return _playing.fold(
+      MotionPose.identity,
+      (pose, run) => pose.compose(run.valueAt(now)),
+    );
+  }
 
   @override
   void didAdvance(double t) {

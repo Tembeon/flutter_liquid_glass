@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart' show PanVelocityTracker;
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Offset;
 
@@ -504,6 +505,7 @@ final class PageSlideMotion({
   // page below composites as 1 - p of the page below over p of the page.
   @override
   PageFadeOpacity? get crossFade {
+    final _ = now;
     if (!_fades) return null;
     final p = _fade.valueAt(now).clamp(0.0, 1.0);
     return _fade.target >= 1
@@ -512,11 +514,11 @@ final class PageSlideMotion({
   }
 
   @override
-  bool get isShown => _shown;
+  bool get isShown => followed(_shown);
 
   /// Whether a finger may take the page for an interactive pop now.
   bool get takesSwipe =>
-      _shown && !_held && (_let || presence == PresenceStatus.shown);
+      followed(_shown && !_held && (_let || presence == PresenceStatus.shown));
 
   @override
   bool get holds => _held || _waits;
@@ -528,11 +530,11 @@ final class PageSlideMotion({
   bool get restsHeld => _held && !_waits;
 
   @override
-  bool get awaitsStart => !_started && (_shown || _leavesAfterPush);
+  bool get awaitsStart => followed(!_started && (_shown || _leavesAfterPush));
 
   @override
   PresenceStatus get presence =>
-      PresenceStatus.of(shown: _shown, settled: _arrived);
+      followed(PresenceStatus.of(shown: _shown, settled: _arrived));
 
   // A slide ends where it first reaches its end, as the interactive
   // spring's overshoot does, or where it rests.

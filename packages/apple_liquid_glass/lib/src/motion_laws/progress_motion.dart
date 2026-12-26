@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 
 /// UIKit's progress view as its progress changes: an animated change moves at
 /// one bar a second, [fraction] travelling linearly for as many seconds as the
@@ -31,7 +32,7 @@ final class ProgressMotion({
   /// pixels: how often a slow fill shows a step.
   ///
   /// Until the bar tells it, about a screen's length.
-  double get travel => _travel;
+  double get travel => followed(_travel);
   double _travel = 1000;
   set travel(double value) {
     if (value == _travel) return;

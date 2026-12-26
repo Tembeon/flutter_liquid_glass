@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/bar_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show GlassContainerTuning;
@@ -463,19 +464,19 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
   static const double appearScale = 1.2;
 
   /// Whether the field is focused or heading there.
-  bool get isFocused => _focused;
+  bool get isFocused => followed(_focused);
 
   /// Whether the transition has started toward the focus and not yet back:
   /// it turns after [isFocused] does, once the delay or the keyboard has
   /// been waited for.
-  bool get isTurnedToFocus => _turned;
+  bool get isTurnedToFocus => followed(_turned);
 
   /// When the transition last started, toward the focus or back; null
   /// before it first does.
-  double? get turnedAt => _turnedAt;
+  double? get turnedAt => followed(_turnedAt);
 
   /// Whether a focus waits for the keyboard to start rising.
-  bool get waitsForKeyboard => _waiting;
+  bool get waitsForKeyboard => followed(_waiting);
 
   /// The focus progress: 0 at rest, 1 focused.
   double get progress => _progress.valueAt(now);

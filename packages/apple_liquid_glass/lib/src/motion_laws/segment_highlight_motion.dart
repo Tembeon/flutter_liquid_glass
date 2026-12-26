@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/animation.dart';
 
 /// The dimming of a segmented control's labels under the finger (UIKit
@@ -52,7 +53,7 @@ final class SegmentHighlightMotion() extends Motion {
   double _dimmed = dimmedOpacity;
 
   /// The segment whose label is dimmed, or dims, if any.
-  int? get index => _index;
+  int? get index => followed(_index);
 
   /// A touch went down on segment [index] at [t]; its label dims to
   /// [dimmed].
@@ -113,11 +114,13 @@ final class SegmentHighlightMotion() extends Motion {
   }
 
   /// The opacity of segment [index]'s label.
-  double opacity(int index) => index == _index
-      ? _dim.valueAt(now)
-      : index == _restoring
-      ? _restore.valueAt(now)
-      : 1;
+  double opacity(int index) => followed(
+    index == _index
+        ? _dim.valueAt(now)
+        : index == _restoring
+        ? _restore.valueAt(now)
+        : 1,
+  );
 
   @override
   void didAdvance(double t) {
