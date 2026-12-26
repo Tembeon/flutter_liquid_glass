@@ -98,6 +98,10 @@ Windows and Linux, with fake glass on the web.
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
   them where you drained them.
+- `SheetMotion.topRadius` is the radius of a sheet's top corners, in place of
+  `topRadiusFor`, which had to be told iOS's own: a base you gave it is the
+  motion's `preferredRadius`, and `SheetLayout.attachedTopRadius` is the 38 of a
+  sheet at the window's bottom edge.
 - What `withSpring` and `withAnimation` call at the end is `onComplete`, as a
   symbol effect's is, and no longer `completion`. `dart fix` renames it.
 - iOS's own sizes are `ios` of every metrics: `GlassMenuMetrics.standard` is

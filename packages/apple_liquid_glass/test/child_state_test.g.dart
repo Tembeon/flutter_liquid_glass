@@ -694,6 +694,13 @@ final Map<String, Map<String, _Change>> _written = {
         carriesChild: on,
       ),
     ),
+    'controller': ({required on}) => GlassContainer(
+      child: GlassIsland.live(
+        frame: MotionSelection(() => const GlassFrame()),
+        child: _child,
+        controller: on ? heldIsland : null,
+      ),
+    ),
     'transition': ({required on}) => GlassContainer(
       child: GlassIsland.live(
         frame: MotionSelection(() => const GlassFrame()),

@@ -296,7 +296,7 @@ void main() {
       motion.height,
       motion.offset,
       motion.bottomRadius,
-      motion.topRadiusFor(32),
+      motion.topRadius,
       motion.scale,
       motion.stretch,
       motion.fill,

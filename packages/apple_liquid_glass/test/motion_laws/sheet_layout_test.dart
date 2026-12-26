@@ -497,7 +497,7 @@ void main() {
         ),
       );
       expect(motion.bottomRadius, 32);
-      expect(motion.topRadiusFor(32), 32);
+      expect(motion.topRadius, 32);
       motion.animateTo(3, 1);
       motion.advance(6);
       expect(
@@ -544,6 +544,43 @@ void main() {
         ),
       );
     });
+  });
+
+  test("the top corners are 38 on the window's bottom edge, where a capsule's "
+      'are half its height, 32 clear of it, the radius the app prefers where '
+      "it gives one and the display's in full screen", () {
+    const peek = GlassSheetDetent.height(80);
+    const detents = [peek, GlassSheetDetent.medium, GlassSheetDetent.large];
+    const card = Rect.fromLTWH(0, 76, 936, 738);
+    SheetLayout layoutOf(SheetStance stance) => SheetLayout(
+      size: const Size(936, 834),
+      padding: const EdgeInsets.only(top: 76, bottom: 20),
+      detents: detents,
+      selected: GlassSheetDetent.medium,
+      stance: stance,
+    );
+    for (final (stance, own, atPeek) in [
+      (const EdgeAttachedSheetStance(), 38.0, 40.0),
+      (const FloatingSheetStance(card), 32.0, 32.0),
+    ]) {
+      final motion = SheetMotion.presented(displayRadius: 62)
+        ..open(0)
+        ..layout(0, layoutOf(stance))
+        ..advance(3);
+      expect(motion.topRadius, own, reason: '$stance');
+      motion.preferredRadius = 24;
+      expect(motion.topRadius, 24, reason: '$stance');
+      motion.preferredRadius = null;
+      expect(motion.topRadius, own, reason: '$stance');
+      motion
+        ..animateTo(3, 0)
+        ..advance(6);
+      expect(motion.topRadius, moreOrLessEquals(atPeek), reason: '$stance');
+      motion
+        ..layout(6, layoutOf(const FullScreenSheetStance()))
+        ..advance(9);
+      expect(motion.topRadius, 62, reason: '$stance');
+    }
   });
 
   test('a floating sheet keeps its top below the safe area in a window of any '

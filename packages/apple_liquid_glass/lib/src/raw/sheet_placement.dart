@@ -75,11 +75,6 @@ extension on _SheetPlace {
     FloatingSheetStance(:final frame) || FormSheetStance(:final frame) => frame,
     EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
   };
-
-  // The top corners' radius: the sheet's own, else UIKit's 38.
-  double get topRadius =>
-      cornerRadius ??
-      (detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
 }
 
 /// The safe area of the window at [context], which a keyboard leaves as it is,
