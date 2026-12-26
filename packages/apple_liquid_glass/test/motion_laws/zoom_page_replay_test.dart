@@ -430,7 +430,8 @@ void main() {
       );
       expect(
         mid.rect.width,
-        closeTo(_card.width + (_page.width - _card.width) * size.x(0.07), 1e-6),
+        closeTo(_card.width + (_page.width - _card.width) * size.x(0.07), 1e-4),
+        reason: 'as far as the four decimals of the measured spring go',
       );
       motion.advance(0.175);
       expect(motion.seenAt(0.175).dimming, closeTo(0.5, 0.02));
