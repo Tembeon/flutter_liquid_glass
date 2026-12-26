@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -316,6 +317,54 @@ void main() {
       final (:r, :g, :b, a: _) = await screen.at(outside);
       expect((r - g).abs(), lessThan(8), reason: 'frame $i: $r $g $b');
     }
+  });
+
+  testWidgets('assistive technology reads the item of the page that stays in '
+      'the frame a page swiped off the screen ends, while what the item showed '
+      'there still leaves', (tester) async {
+    Widget page(String name) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: const Text('Thread'),
+        titleItem: GlassBarItem.custom(
+          key: _key,
+          child: MotionContentTransition(
+            child: GlassButton(
+              key: ValueKey(name),
+              onPressed: () {},
+              child: Text(name),
+            ),
+          ),
+        ),
+      ),
+      child: const ColoredBox(color: Color(0xFFFFFFFF)),
+    );
+    bool shows(String name) => find.text(name).evaluate().isNotEmpty;
+    bool reads(String name) =>
+        find.semantics.byLabel(name).evaluate().isNotEmpty;
+
+    final semantics = tester.ensureSemantics();
+    final screen = _Screen(tester);
+    await screen.pump(page('Alpha'));
+    screen.push(page('Omega'));
+    await tester.settleMotion();
+    expect((reads('Alpha'), reads('Omega')), (false, true));
+
+    final finger = await tester.startGesture(const Offset(0.5, 500));
+    for (final x in [60.0, 200.0, 330.0, 401.5]) {
+      await finger.moveTo(Offset(x, 500));
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up();
+    await tester.pump(glassPumpStep);
+    expect(screen.navigator.currentState!.canPop(), isFalse);
+    expect(shows('Omega'), isTrue);
+    while (shows('Omega')) {
+      expect(reads('Omega'), isFalse);
+      await tester.pump(glassPumpStep);
+    }
+    await tester.settleMotion();
+    expect(reads('Alpha'), isTrue);
+    semantics.dispose();
   });
 
   testWidgets('a bar whose item has dissolved rests', (tester) async {
