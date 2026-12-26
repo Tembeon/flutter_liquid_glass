@@ -626,6 +626,14 @@ class _Frame(
             (came ? item : image).given = true;
           }
         }
+        // One of content that drew nothing shows nothing.
+        if (identical(images, items) &&
+            image.name.contains('_Bodies') &&
+            !content.any(
+              (item) => item.next == null && item.kind != 'fill' && item.shows,
+            )) {
+          image.taken = true;
+        }
       }
     }
     // A text the same words of which stand elsewhere has jumped there.
