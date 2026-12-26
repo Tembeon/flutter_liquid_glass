@@ -23,6 +23,7 @@ Future<Player> stageDemo(
   required int fps,
   double density = 2,
   int room = 0,
+  GlassRenderer renderer = const LiquidGlassRenderer(),
 }) async {
   debugDisableShadows = false;
   final size = demo.size / demo.zoom;
@@ -44,7 +45,7 @@ Future<Player> stageDemo(
             children: [
               DemoHost(
                 demo: demo,
-                renderer: const LiquidGlassRenderer(),
+                renderer: renderer,
                 traits: GlassTraitsOverrideData(brightness: brightness),
                 isZoomed: true,
               ),
