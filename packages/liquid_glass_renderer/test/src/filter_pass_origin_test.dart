@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
@@ -56,6 +57,15 @@ final _passes = <String, Widget Function(Widget child)>{
     ),
 };
 
+/// The layers that filter nothing, which the engine draws what they hold
+/// straight through.
+final _through = <String, Widget Function(Widget child)>{
+  for (final MapEntry(key: name, value: filter) in droppedFilters.entries)
+    name: (child) => filteredBy(filter, child),
+  "an app's layer that blurs too little to draw": (child) =>
+      AppLayered(blur: 1e-5, child: child),
+};
+
 void main() {
   setUp(() => debugLiquidGlassReadsCopies = false);
 
@@ -97,7 +107,10 @@ void main() {
   // The engine begins a pass at what is drawn in it: glass alone in one has
   // nothing at the corner of what clips it.
   for (final (name, pass, grounded, clipped) in [
-    for (final MapEntry(key: name, value: pass) in _passes.entries)
+    for (final MapEntry(key: name, value: pass) in {
+      ..._passes,
+      ..._through,
+    }.entries)
       for (final grounded in [true, false])
         for (final clipped in [true, false]) (name, pass, grounded, clipped),
   ]) {
@@ -131,6 +144,47 @@ void main() {
       );
     }, skip: skipProperGlassTests);
   }
+
+  testWidgets('glass in a tint that comes and goes stays where it lies', (
+    tester,
+  ) async {
+    useView(tester, _view);
+    final glass = glassButton(60, 40);
+    Future<Uint8List> tinted(int alpha) async {
+      await tester.pumpWidget(
+        scene(
+          (_) => ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              Color.fromARGB(alpha, 255, 0, 0),
+              BlendMode.srcATop,
+            ),
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: Color(0xFFF0C040)),
+                ),
+                glass,
+              ],
+            ),
+          ),
+          const Offset(40, 60),
+          grounded: false,
+          clipped: true,
+        ),
+      );
+      return boundaryPixels(tester, find.byKey(_boundary));
+    }
+
+    final untinted = await tinted(0);
+    final paints = glassLayerOf(tester).debugPaintCount;
+    for (final alpha in [1, 0, 1]) {
+      expect(
+        largestDifference(await tinted(alpha), untinted),
+        lessThanOrEqualTo(3),
+      );
+    }
+    expect(glassLayerOf(tester).debugPaintCount, paints);
+  }, skip: skipProperGlassTests);
 
   testWidgets(
     'glass in a frost that stops reading a copy moves to its pass in '

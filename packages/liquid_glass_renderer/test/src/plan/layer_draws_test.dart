@@ -14,6 +14,8 @@ import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
 
+import '../shared.dart';
+
 const _rect = Rect.fromLTWH(10, 20, 100, 60);
 final _rounded = RRect.fromRectXY(_rect, 8, 8);
 final _path = Path()..addOval(_rect);
@@ -67,6 +69,12 @@ void main() {
     'a color filter': () => ColorFilterLayer(
       colorFilter: const ColorFilter.mode(Color(0x30FF0000), BlendMode.srcATop),
     ),
+    for (final MapEntry(key: name, value: filter)
+        in droppedFilters.entries) ...{
+      '$name, as an image filter': () => ImageFilterLayer(imageFilter: filter),
+      if (filter is ColorFilter)
+        '$name, as a color filter': () => ColorFilterLayer(colorFilter: filter),
+    },
     'a shader mask': () => ShaderMaskLayer(
       shader: _shader(),
       maskRect: _rect,
@@ -97,6 +105,7 @@ void main() {
     "an app's layer that clips": () => _AppLayer(clip: _rounded),
     "an app's layer that fades": () => _AppLayer(alpha: 128),
     "an app's layer that blurs": () => _AppLayer(blur: 2),
+    "an app's layer that blurs too little to draw": () => _AppLayer(blur: 1e-5),
     "an app's layer that clips, fades and blurs": () =>
         _AppLayer(clip: _rounded, alpha: 128, blur: 2),
   };

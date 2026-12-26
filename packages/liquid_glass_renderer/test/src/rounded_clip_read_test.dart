@@ -22,13 +22,13 @@ void main() => runRoundedClipReadTests(SubmittedSceneBinding());
 /// fills the corners.
 void runRoundedClipReadTests(SubmittedSceneCapture binding) {
   for (final copies in [false, true]) {
-    for (final (reader, registered) in [
+    for (final (reader, sheet) in [
       for (final reader in _Reader.values)
-        for (final registered in [false, true]) (reader, registered),
+        for (final sheet in _Sheet.values) (reader, sheet),
     ]) {
       testWidgets(
-        '${reader.description} in a rounded sheet '
-        "${registered ? "that an app's layer clips " : ''}over a scroll view "
+        '${reader.description} in a rounded sheet ${sheet.description}'
+        'over a scroll view '
         'keeps to its corners (copies=$copies)',
         (tester) async {
           registerAppLayer();
@@ -51,7 +51,7 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
           debugLiquidGlassReadsCopies = copies;
 
           Future<Uint8List> capture(_Reader? reader) async {
-            await tester.pumpWidget(_scene(reader, registered: registered));
+            await tester.pumpWidget(_scene(reader, sheet));
             await tester.pump();
             final pixels = await binding.nextFramePixels(tester);
             await tester.pumpWidget(const SizedBox());
@@ -138,8 +138,28 @@ const _corners = [
   Offset(44, 64),
 ];
 
-Widget _scene(_Reader? reader, {required bool registered}) {
-  final sheet = Stack(
+enum _Sheet {
+  plain(''),
+  registered("that an app's layer clips "),
+  unfiltered('that a dropped filter lies in ');
+
+  const _Sheet(this.description);
+
+  final String description;
+
+  Widget around(Widget child) => switch (this) {
+    registered => AppLayered(radius: 30, child: child),
+    plain || unfiltered => ClipRRect(
+      borderRadius: const BorderRadius.all(Radius.circular(30)),
+      child: this == plain
+          ? child
+          : filteredBy(droppedFilters.values.first, child),
+    ),
+  };
+}
+
+Widget _scene(_Reader? reader, _Sheet sheet) {
+  final content = Stack(
     fit: StackFit.expand,
     children: [
       const ClipRect(
@@ -169,12 +189,7 @@ Widget _scene(_Reader? reader, {required bool registered}) {
         ),
         Positioned.fromRect(
           rect: _sheet,
-          child: registered
-              ? AppLayered(radius: 30, child: sheet)
-              : ClipRRect(
-                  borderRadius: const BorderRadius.all(Radius.circular(30)),
-                  child: sheet,
-                ),
+          child: sheet.around(content),
         ),
       ],
     ),
