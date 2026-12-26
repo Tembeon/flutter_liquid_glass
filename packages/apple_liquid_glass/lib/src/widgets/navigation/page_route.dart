@@ -597,22 +597,30 @@ class _ShownSource() extends ChangeNotifier {
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
-  // The control that shows it.
+  // The first control that showed it so.
   Object? by;
 
   // The state of the GlassZoomSource that built it, null for a look a control
   // gave ([giveZoomLook]).
   _GlassZoomSourceState? state;
 
+  // What a presentation draws of it a second time, so without the key by which
+  // the control keeps the state of what it shows, as a context menu does.
+  Widget? get picture => switch (look?.child) {
+    KeyedSubtree(key: GlobalKey(), :final child) => child,
+    final child => child,
+  };
+
   // A build shows it, so those who draw it hear of it once the frame is over.
+  // A control that shows what the last one did takes over unseen.
   void show(GlassZoomSource look, Object by, [_GlassZoomSourceState? state]) {
-    final other = this.by != by;
+    final before = picture;
     this
       ..look = look
-      ..by = by
       ..state = state;
-    if (!other || !hasListeners) return;
-    tellApp(notifyListeners);
+    if (this.by == by || identical(picture, before)) return;
+    this.by = by;
+    if (hasListeners) tellApp(notifyListeners);
   }
 }
 
@@ -643,10 +651,10 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
     final shown = _shownAs(source);
     return ListenableBuilder(
       listenable: shown,
-      builder: (context, _) => switch (shown.look) {
-        final look? => MotionContentTransition(
+      builder: (context, _) => switch (shown.picture) {
+        final picture? => MotionContentTransition(
           transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.by), child: look.child),
+          child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
         ),
         null => const SizedBox.shrink(),
       },
