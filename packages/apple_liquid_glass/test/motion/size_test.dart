@@ -142,23 +142,23 @@ void main() {
       ),
     );
 
-    // From the third frame on the box is as high as its child, to the last.
-    Future<void> goesLevel(WidgetTester tester, double to) async {
-      final steps = <double>[];
+    // The box is never further than [within] behind its child on the way.
+    Future<void> trails(
+      WidgetTester tester,
+      double to, {
+      required double within,
+    }) async {
+      var behind = 0.0;
+      var moved = 0;
       for (var i = 0; i < 90; i++) {
-        final (child, below) = (heightOf(tester), _belowAt(tester));
+        final child = heightOf(tester);
         await tester.pump(frame);
-        final step = (heightOf(tester) - child).abs();
-        if (step > 0) steps.add(step);
-        if (steps.length > 2) {
-          expect(_belowAt(tester), closeTo(heightOf(tester), 0.01));
-        }
-        expect(
-          (_belowAt(tester) - below).abs(),
-          lessThanOrEqualTo(3 * steps.fold(0.1, math.max)),
-        );
+        if (heightOf(tester) != child) moved++;
+        behind = math.max(behind, (heightOf(tester) - _belowAt(tester)).abs());
       }
-      expect(steps, hasLength(greaterThan(10)));
+      expect(moved, greaterThan(10));
+      expect(behind, lessThan(within));
+      await untilRest(tester);
       expect(heightOf(tester), closeTo(to, 0.2));
       expect(_belowAt(tester), closeTo(to, 0.2));
       expect(await framesDrawn(tester), 0);
@@ -181,9 +181,9 @@ void main() {
           ),
         );
         withSpring(spring, () => height.target = 240);
-        await goesLevel(tester, 240);
+        await trails(tester, 240, within: 10);
         withSpring(spring, () => height.target = 40);
-        await goesLevel(tester, 40);
+        await trails(tester, 40, within: 10);
       });
     }
 
@@ -198,7 +198,7 @@ void main() {
       );
       await tester.pumpWidget(nested(40));
       await tester.pumpWidget(nested(240));
-      await goesLevel(tester, 240);
+      await trails(tester, 240, within: 10);
     });
 
     testWidgets('takes the box along where each frame builds it', (
@@ -214,7 +214,7 @@ void main() {
       );
       await tester.pumpWidget(built(40));
       await tester.pumpWidget(built(240));
-      await goesLevel(tester, 240);
+      await trails(tester, 240, within: 3);
     });
 
     // The most a frame moves the box by on the way to 300, round a row that
@@ -279,32 +279,28 @@ void main() {
     }
   });
 
-  testWidgets('two changes in two frames in a row make no jump', (
-    tester,
-  ) async {
-    for (final (first, second) in [
-      (140.0, 340.0),
-      (80.0, 120.0),
-      (140.0, 40.0),
-    ]) {
-      await tester.pumpWidget(_Card(key: UniqueKey()));
+  for (final changes in [2, 3, 4, 8]) {
+    testWidgets('$changes changes in as many frames make no jump', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const _Card());
       var last = 40.0;
-      Future<void> next() async {
-        await tester.pump(frame);
-        expect((_belowAt(tester) - last).abs(), lessThan(45));
-        last = _belowAt(tester);
-      }
-
-      _card(tester).open(first);
-      await next();
-      _card(tester).open(second);
+      var step = 0.0;
       for (var i = 0; i < 60; i++) {
-        await next();
+        if (i < changes) _card(tester).open(40 + 44.0 * (i + 1));
+        await tester.pump(frame);
+        final next = _belowAt(tester) - last;
+        // At most a millimeter at once, then twice the step before it, and
+        // what it slides beside that.
+        expect(next, lessThan(2.2 * math.max(step, 7)));
+        expect(next, greaterThanOrEqualTo(-0.01));
+        last = _belowAt(tester);
+        step = next;
       }
       await untilRest(tester);
-      expect(_belowAt(tester), closeTo(second, 0.2));
-    }
-  });
+      expect(_belowAt(tester), closeTo(40 + 44.0 * changes, 0.2));
+    });
+  }
 
   testWidgets('asked for its size it tells the one it shows, and under other '
       "constraints its child's", (tester) async {

@@ -8671,6 +8671,14 @@ final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, R
   void seek(double t, double elapsed)
   T valueAt(double t)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, value
+final class LayoutCarry
+  const LayoutCarry({double at = ..., double speed = ...})
+  double along(double step, double t)
+  final double at
+  LayoutCarry past(double t)
+  final double speed
+  LayoutCarry went(double distance, double t)
+  overrides: ==, hashCode, toString
 final class LayoutChange
   const LayoutChange({
     required double time,
@@ -10233,6 +10241,7 @@ class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/motion.dart)
+class LayoutCarry (see package:apple_liquid_glass/motion.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutEntering (see package:apple_liquid_glass/motion.dart)
 class LayoutEntry (see package:apple_liquid_glass/motion.dart)
