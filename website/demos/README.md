@@ -160,9 +160,9 @@ dart format lib/demos/switch record/switch
 flutter analyze
 ```
 
-`test/demos_test.dart` plays every demo and its script in both themes; run
-`dart run tool/registry.dart` first, which also writes the site's list of
-demos, `website/src/generated/demos.json`. Run it through the slots:
+`test/demos_test.dart` plays every demo and its script in both themes, CI in
+light alone; run `dart tool/registry.dart` first, which also writes the site's
+list of demos, `website/src/generated/demos.json`. Run it through the slots:
 
 ```sh
 GLASS_DOCS_SHORT=1 tool/slot.sh tester 3 flutter test --enable-impeller \

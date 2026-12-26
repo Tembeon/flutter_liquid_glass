@@ -5,21 +5,28 @@ name: Full CI
 # stable Flutter and on its beta, since a Flutter release can break them with
 # no commit of ours, and the beta says so while Flutter can still fix it; by
 # hand; and on a PR while it carries the `full-ci` label.
+#
+# A schedule runs on the default branch alone, so the branch beta has its
+# night at its first push after 01:00 UTC.
 
 # A label other than `full-ci` runs in a group of its own, so adding it
-# does not cancel a run in progress.
+# does not cancel a run in progress. A push to beta waits for the night it
+# would stop.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.ref }}-${{
     github.event.action == 'labeled' && github.event.label.name != 'full-ci' &&
     github.event.label.name || 'run' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   schedule:
     - cron: "0 1 * * *"
     - cron: "0 4 * * 1"
   workflow_dispatch:
+  push:
+    branches:
+      - beta
   pull_request:
     branches:
       - main
@@ -35,6 +42,9 @@ jobs:
       (github.event.action != 'labeled' || github.event.label.name == 'full-ci'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       versions: ${{ steps.plan.outputs.versions }}
       nightly: ${{ steps.plan.outputs.nightly }}
@@ -43,33 +53,51 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none
 
       - name: Plan
         id: plan
         env:
+          GH_TOKEN: ${{ github.token }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          case "$SCHEDULE" in
-            "0 4 * * 1")
-              echo 'versions=["latest stable", "beta"]'
-              echo "nightly=false" ;;
-            "0 1 * * *")
-              if [ -n "$(git log --since=25.hours --format=%h -1)" ]; then
-                echo 'versions=["3.47"]'
-                echo "nightly=true"
-              else
-                echo 'versions=[]'
-                echo "nightly=false"
-                echo "main has not changed since the last nightly run." >>"$GITHUB_STEP_SUMMARY"
-              fi ;;
-            *)
-              echo 'versions=["3.47", "latest stable"]'
-              echo "nightly=true" ;;
-          esac >>"$GITHUB_OUTPUT"
+          versions='["3.47", "latest stable"]'
+          nightly=true
+          if [ "$SCHEDULE" = "0 4 * * 1" ]; then
+            versions='["latest stable", "beta"]'
+            nightly=false
+          elif [ "$SCHEDULE" = "0 1 * * *" ]; then
+            versions='["3.47"]'
+            if [ -z "$(git log --since=25.hours --format=%h -1)" ]; then
+              nightly=false
+              echo "main has not changed since the last nightly run." >>"$GITHUB_STEP_SUMMARY"
+            fi
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            versions='["3.47"]'
+            night=$(date -u -d "$(date -u -d '1 hour ago' +%F) 01:00" +%FT%TZ)
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=night-of-$GITHUB_REF_NAME&per_page=100" \
+              --jq '[.artifacts[].created_at] | max // ""')
+            if [[ "$last" > "$night" ]]; then
+              nightly=false
+              echo "$GITHUB_REF_NAME had its night at $last." >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          if [ "$nightly" = false ] && [ "$SCHEDULE" != "0 4 * * 1" ]; then versions='[]'; fi
+          { echo "versions=$versions"; echo "nightly=$nightly"; } >>"$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" >night.txt
+
+      - name: Mark the night
+        if: github.event_name == 'push' && steps.plan.outputs.nightly == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: night-of-${{ github.ref_name }}
+          path: night.txt
+          retention-days: 2
 
   changes:
     name: Changes
     needs: plan
+    if: needs.plan.outputs.versions != '[]'
     uses: ./.github/workflows/changes.yaml
     permissions:
       actions: read
@@ -81,6 +109,8 @@ jobs:
     if: needs.plan.outputs.versions != '[]'
     strategy:
       fail-fast: false
+      # The night can wait; the pull requests of the hour cannot.
+      max-parallel: 6
       matrix:
         flutter: ${{ fromJSON(needs.plan.outputs.versions) }}
         job: ${{ fromJSON(needs.changes.outputs.test_jobs) }}
@@ -90,23 +120,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
         with:
-          channel: ${{ matrix.flutter == 'beta' && 'beta' || 'stable' }}
-          flutter-version: ${{ matrix.flutter == '3.47' && '3.47.x' || 'any' }}
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+          flutter: ${{ matrix.flutter == '3.47' && '3.47.x' || matrix.flutter }}
 
       - name: Run the tests without goldens
         env:
-          MELOS_PACKAGES: ${{ matrix.job.package }}
-          TEST_SHARD: ${{ matrix.job.shard }}
-        run: melos run test-without-goldens:select --no-select
+          TEST_JOB: ${{ toJSON(matrix.job) }}
+        run: tool/ci/test_job.sh
 
   coverage:
     name: Coverage
@@ -122,17 +144,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Run the tests with coverage
         run: melos run coverage
@@ -155,17 +170,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Run the renderer's tests without the composer
         run: melos run test-without-composer
@@ -186,17 +194,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Restore Arm's offline compiler
         id: malioc
@@ -233,17 +234,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Run the tests without Impeller
         run: melos run test-without-impeller
@@ -263,17 +257,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Install the Linux desktop toolchain
         run: |
@@ -313,17 +300,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Run the gallery on Windows
         working-directory: packages/apple_liquid_glass/example
@@ -376,7 +356,9 @@ jobs:
     name: Renderer device tests, macOS
     # The renderer's integration tests on the macOS engine (Metal), where
     # glass reads copies of what lies under it; flutter_tester never does.
-    # One target at a time, as CLAUDE.md's Device Tests run them.
+    # One target at a time, as CLAUDE.md's Device Tests run them. The
+    # benchmark runs there too, over a few of its scenes and held to nothing:
+    # that it still runs. Its figures are benchmark.yaml's.
     needs: plan
     if: needs.plan.outputs.nightly == 'true'
     runs-on: xcode-27
@@ -384,17 +366,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Run the device tests
         working-directory: packages/liquid_glass_renderer/example
@@ -409,3 +384,28 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
+
+      - name: Run a short benchmark
+        if: ${{ !cancelled() }}
+        working-directory: packages/liquid_glass_renderer/example
+        env:
+          LIQUID_GLASS_BENCHMARK_CAPTURE_NATIVE_TRACE: "false"
+          LIQUID_GLASS_BENCHMARK_ENFORCE: "false"
+          LIQUID_GLASS_BENCHMARK_MEASURE_SECONDS: "2"
+          LIQUID_GLASS_BENCHMARK_REPETITIONS: "1"
+          LIQUID_GLASS_BENCHMARK_SCENARIOS: >-
+            staticSingle grouped4Motion independent4Motion fakeStatic
+          LIQUID_GLASS_BENCHMARK_WARMUP_SECONDS: "1"
+        run: |
+          flutter config --no-enable-swift-package-manager
+          bash tool/benchmark.sh
+
+  goldens:
+    name: Goldens
+    # After the other job that takes a macOS 27 runner, not beside it.
+    needs: [plan, macos_device]
+    if: ${{ !cancelled() && needs.plan.outputs.nightly == 'true' }}
+    uses: ./.github/workflows/goldens.yaml
+    permissions:
+      actions: read
+      contents: read
