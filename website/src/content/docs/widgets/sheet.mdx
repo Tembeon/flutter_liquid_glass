@@ -356,7 +356,10 @@ showGlassSheet<void>(
   context: context,
   sizing: GlassSheetSizing.form,
   detents: const [GlassSheetDetent.fitted],
-  builder: (context) => const Watering(),
+  builder: (context) => const Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [Text('Water the fern?')],
+  ),
 );
 ```
 
