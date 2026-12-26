@@ -16,20 +16,28 @@ import 'package:flutter/widgets.dart';
 @internal
 typedef MenuHeaderValues = ({double bold, double turn, double separator});
 
+/// Where a card header's glyph is centered, null where it has none, and its
+/// title starts, from the leading edge.
+@internal
+typedef MenuHeaderColumns = ({double? image, double title});
+
 /// The header of a submenu card: the row it grew out of, its title
 /// turning bold and its chevron turning down as the card opens, each read
 /// again on every frame of [frames]. A style's header builder draws section
 /// headers only.
 @internal
 class const MenuCardHeader({
-  /// The frames on which the header reads [placed] and [values] again.
+  /// The frames on which the header reads [columns] and [values] again.
   required final MotionSelection<Object?> frames,
 
   /// The header as the card's layout places it.
   required final MenuPlaced header,
 
-  /// The header now: its columns move from the row's to its own.
-  required final MenuPlaced Function() placed,
+  /// The row it grew out of, whose title it draws until its own is bold.
+  required final MenuPlaced row,
+
+  /// The header's columns now, on their way from the row's to its own.
+  required final MenuHeaderColumns Function() columns,
 
   /// The header's moving values now.
   required final MenuHeaderValues Function() values,
@@ -52,8 +60,40 @@ class const MenuCardHeader({
     _ => style.textStyle!.color!,
   };
 
-  Widget _text(BuildContext context, GlassTextRole role, TextStyle base) =>
-      menuText(context, header.title ?? '', role, base, _title);
+  // The title as [placed] lays it out, in [role] and [base] and as opaque as
+  // [opacity] has it: it keeps its lines as it moves.
+  Widget _text(
+    BuildContext context,
+    MenuPlaced placed,
+    GlassTextRole role,
+    TextStyle base,
+    ValueGetter<double> opacity,
+  ) => menuDriven(
+    frames,
+    (_) => menuPlacement(
+      _span(
+        columns().title,
+        placed.titleEnd - placed.titleStart,
+        header.rect.height,
+        content.rtl,
+      ),
+    ),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: menuDriven(
+        frames,
+        (_) => Opacity(opacity: opacity()),
+        child: menuText(
+          context,
+          header.title ?? '',
+          role,
+          base,
+          _title,
+          maxLines: placed.maxLines,
+        ),
+      ),
+    ),
+  );
 
   Rect _span(double start, double extent, double height, bool rtl) =>
       Rect.fromLTWH(rtl ? width - start - extent : start, 0, extent, height);
@@ -78,7 +118,7 @@ class const MenuCardHeader({
                 frames,
                 (_) => menuPlacement(
                   _span(
-                    placed().imageCenter! - MenuLook.imageSlot / 2,
+                    columns().image! - MenuLook.imageSlot / 2,
                     MenuLook.imageSlot,
                     height,
                     rtl,
@@ -94,44 +134,19 @@ class const MenuCardHeader({
                   ),
                 ),
               ),
-            menuDriven(
-              frames,
-              (_) {
-                final now = placed();
-                return menuPlacement(
-                  _span(
-                    now.titleStart,
-                    now.titleEnd - now.titleStart,
-                    height,
-                    rtl,
-                  ),
-                );
-              },
-              child: Stack(
-                alignment: AlignmentDirectional.centerStart,
-                children: [
-                  menuDriven(
-                    frames,
-                    (_) => Opacity(opacity: 1 - values().bold),
-                    child: _text(
-                      context,
-                      MenuLook.titleRole,
-                      style.textStyle!,
-                    ),
-                  ),
-                  menuDriven(
-                    frames,
-                    (_) => Opacity(opacity: values().bold),
-                    child: _text(
-                      context,
-                      GlassTextRole.headline,
-                      style.textStyle!.copyWith(
-                        fontWeight: GlassTextRole.headline.weight,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            _text(
+              context,
+              row,
+              MenuLook.titleRole,
+              style.textStyle!,
+              () => 1 - values().bold,
+            ),
+            _text(
+              context,
+              header,
+              MenuLook.headerRole,
+              MenuLook.headerStyle(style.textStyle!),
+              () => values().bold,
             ),
             PositionedDirectional(
               start: metrics.chevronCenter - MenuLook.markSlot / 2,

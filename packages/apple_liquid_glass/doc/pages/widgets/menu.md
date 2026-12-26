@@ -180,8 +180,8 @@ GlassMenuSection(
 ),
 ```
 
-Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The title of a
-submenu row stays on one line.
+Titles wrap to three lines, and a section's `maxTitleLines` changes that for its rows. The header of an
+open submenu wraps as the row it came out of.
 `GlassMenuIconVisibility.hidden` drops an item's icon, and its column too when no other row of the
 group has one.
 
@@ -805,7 +805,7 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `selectionOnlyTitleStart`: `double`. The start of a row's title in a menu with a selection column and no glyphs, checked or not.
 - `plainTitleStart`: `double`. The start of a row's title in a menu without glyphs.
 - `titleLines`: `int`. The most lines a row's title, and separately its subtitle, wraps to where its section sets none: three, and as many as it takes at the accessibility text sizes.
-- `titleEnd`: `double`. The end of a row's title, before the trailing chevron.
+- `titleEnd`: `double`. The end of a row's title. One beside a chevron, a submenu's or a card header's, ends before it.
 - `width`: `double`. The width of the menu.
 - `headerHeight`: `double`. The height of a section header.
 - `headerLabelTop`: `double`. The top of a section header's 13 pt label.
@@ -828,7 +828,7 @@ of 42. Titles and icons stand at fixed places across the row, so a narrower menu
 - `mediumCellHeight`: `double`. The height of a medium cell.
 - `mediumPerRow`: `int`. Medium cells per line.
 - `mediumLabelTop`: `double`. The top of a medium cell's 12 pt label.
-- `cardHeaderHeight`: `double`. The height of a submenu card's header.
+- `cardHeaderHeight`: `double`. The height of a submenu card's header whose title takes one line.
 - `widgetInset`: `double`. The inset of a free-form row from the menu's sides; this package's own (no native element).
 - `maxHeight`: `double`. The tallest a menu gets; taller content scrolls inside it.
 - `palettePlatter`: `double`. The side of the platter under the selected palette cell, read from a screenshot.

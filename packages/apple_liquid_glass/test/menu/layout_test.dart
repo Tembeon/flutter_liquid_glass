@@ -530,6 +530,47 @@ void main() {
       );
     });
 
+    test('the title of a submenu wraps in its row and in the header of its '
+        'card, to the lines the row may take, and ends before the chevron', () {
+      const submenu = GlassSubmenu(title: 'More', children: []);
+      final widths = <double>[];
+      ({int lines, double height}) text(String _, double width, int maxLines) {
+        widths.add(width);
+        return (lines: 3, height: 60);
+      }
+
+      for (final (most, lines) in [(null, 3), (2, 2), (1, 1)]) {
+        final list = MenuLayout.build(
+          menuSpecs([
+            GlassMenuSection(maxTitleLines: most, children: const [submenu]),
+          ], loadingLabel: 'Loading...'),
+          titleLines: (_, _, _, {required subtitle}) => 3,
+        );
+        final row = list.elements.single;
+        final target = list.targets.single;
+        expect(row.rect.height, 42 + (lines - 1) * 20);
+        expect(row.maxLines, most ?? 3);
+        expect(target.maxLines, most ?? 3);
+        expect(row.titleEnd, lessThan(219 - 9.33 / 2));
+
+        final card = MenuLayout.build(
+          menuSpecs(const [
+            GlassMenuItem(title: 'One'),
+          ], loadingLabel: 'Loading...'),
+          header: menuRowSpec(submenu),
+          headerLines: target.maxLines,
+          headerText: text,
+        );
+        final header = card.elements.first;
+        expect(header.rect.height, 62 + (lines - 1) * 20);
+        expect(header.maxLines, most ?? 3);
+        expect(header.titleEnd, row.titleEnd);
+        expect(widths.last, header.titleEnd - header.titleStart);
+        expect(card.targets.first.rect, header.rect);
+        expect(card.elements.last.rect.top, header.rect.bottom + 10);
+      }
+    });
+
     test('a selection column without glyphs starts every title at 43', () {
       final layout = MenuLayout.build(
         menuSpecs(

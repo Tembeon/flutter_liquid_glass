@@ -314,7 +314,8 @@ class MenuLayerCards(
                                 MenuCardHeader(
                                   frames: _layer.frames,
                                   header: header,
-                                  placed: () =>
+                                  row: _menuCardRow(shown()) ?? header,
+                                  columns: () =>
                                       _menuCardHeaderAt(shown(), header!),
                                   values: () {
                                     final now = card();
@@ -397,18 +398,24 @@ Rect _menuCardShown(MenuCard card, double width) {
   );
 }
 
-/// The [header] of a card now: its columns move from those of the row it
-/// grew out of, scaled by the parent's scale, to its own.
-MenuPlaced _menuCardHeaderAt(
+/// The row the card [shown] grew out of, null once its list has none there.
+MenuPlaced? _menuCardRow(({MenuCard card, MenuCard parent}) shown) {
+  final MenuLayout(:targets, :elements) = shown.parent.layout;
+  final source = shown.card.source;
+  if (source == null || source >= targets.length) return null;
+  final element = targets[source].element;
+  return element < 0 ? null : elements[element];
+}
+
+/// The columns of the [header] of a card now: they move from those of the row
+/// it grew out of, scaled by the parent's scale, to its own.
+MenuHeaderColumns _menuCardHeaderAt(
   ({MenuCard card, MenuCard parent}) shown,
   MenuPlaced header,
 ) {
   final (:card, :parent) = shown;
-  final source = card.source;
-  if (source == null || source >= parent.layout.targets.length) return header;
-  final target = parent.layout.targets[source];
-  if (target.element < 0) return header;
-  final row = parent.layout.elements[target.element];
+  final row = _menuCardRow(shown);
+  if (row == null) return (image: header.imageCenter, title: header.titleStart);
   final ratio = parent.scale / card.scale;
   final center = card.layout.width / 2;
   final q = card.progress.clamp(0.0, 1.0);
@@ -418,16 +425,10 @@ MenuPlaced _menuCardHeaderAt(
   }
 
   final image = row.imageCenter;
-  return MenuPlaced(
-    kind: header.kind,
-    rect: header.rect,
-    entry: header.entry,
-    title: header.title,
-    imageCenter: image == null || header.imageCenter == null
+  return (
+    image: image == null || header.imageCenter == null
         ? header.imageCenter
         : column(image),
-    titleStart: column(row.titleStart),
-    titleEnd: column(row.titleEnd),
-    target: header.target,
+    title: column(row.titleStart),
   );
 }

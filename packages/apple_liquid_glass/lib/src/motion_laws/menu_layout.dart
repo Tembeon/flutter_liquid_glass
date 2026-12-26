@@ -73,9 +73,11 @@ final class const MenuLayout({
 
   /// Lays out [specs] as the iOS 27 menu does.
   ///
-  /// [header] makes it a submenu card under that submenu's header. The
-  /// entries outside sections are full-width rows; a section carries its
-  /// own size and selection. [widgetHeight] answers the
+  /// [header] makes it a submenu card under that submenu's header, whose title
+  /// wraps to [headerLines] lines, the metrics' where it is null, as
+  /// [headerText] answers how many it takes in the width given and how tall
+  /// they are. The entries outside sections are full-width rows; a section
+  /// carries its own size and selection. [widgetHeight] answers the
   /// height of a free-form row (keyed by its key or its place);
   /// [titleLines] answers how many lines a title takes when it may wrap to
   /// more than one. [textHeight] answers the height a row's title and
@@ -91,6 +93,13 @@ final class const MenuLayout({
     bool reversed = false,
     TextDirection textDirection = TextDirection.ltr,
     MenuRowSpec? header,
+    int? headerLines,
+    ({int lines, double height}) Function(
+      String title,
+      double width,
+      int maxLines,
+    )?
+    headerText,
     double? Function(Object key)? widgetHeight,
     int Function(
       String text,
@@ -199,6 +208,7 @@ final class const MenuLayout({
       MenuTargetKind? kind,
       bool keepsOpen = false,
       Object? entry,
+      int? maxLines,
     }) {
       final index = elements.length;
       var target = -1;
@@ -211,6 +221,7 @@ final class const MenuLayout({
             keepsOpen: keepsOpen,
             entry: entry,
             element: index,
+            maxLines: maxLines,
           ),
         );
       }
@@ -231,6 +242,7 @@ final class const MenuLayout({
     );
 
     var y = 0.0;
+    final besideChevron = math.min(m.titleEnd, m.chevronCenter - _chevronRoom);
 
     // A list row at y, its height returned.
     double placeRow(
@@ -243,10 +255,11 @@ final class const MenuLayout({
       final titleEnd = switch (item.trailing) {
         final trailing? when trailingWidth != null =>
           m.titleEnd - math.min(trailingWidth(trailing), room * 2 / 3),
+        _ when item.submenu => besideChevron,
         _ => m.titleEnd,
       };
       int linesOf(String text, {required bool subtitle}) =>
-          item.submenu || maxLines <= 1 || titleLines == null
+          maxLines <= 1 || titleLines == null
           ? 1
           : math.min(
               maxLines,
@@ -266,12 +279,7 @@ final class const MenuLayout({
         (subtitle == null ? m.rowHeight : m.subtitleRowHeight) +
             (lines - 1) * m.extraLineHeight +
             (subtitleLines - 1) * m.extraSubtitleLineHeight,
-        textHeight?.call(
-              item,
-              titleEnd - titleStart,
-              item.submenu ? 1 : maxLines,
-            ) ??
-            0,
+        textHeight?.call(item, titleEnd - titleStart, maxLines) ?? 0,
       );
       final rect = Rect.fromLTWH(0, y, width, height);
       place(
@@ -283,12 +291,13 @@ final class const MenuLayout({
           imageCenter: image,
           titleStart: titleStart,
           titleEnd: titleEnd,
-          maxLines: item.submenu ? 1 : maxLines,
+          maxLines: maxLines,
           target: target,
         ),
         kind: _targetKind(item),
         keepsOpen: item.keepsOpen,
         entry: item.entry,
+        maxLines: item.submenu ? maxLines : null,
         rect: rect,
       );
       return height;
@@ -357,7 +366,21 @@ final class const MenuLayout({
     }
 
     if (header != null) {
-      final rect = Rect.fromLTWH(0, 0, width, m.cardHeaderHeight);
+      final titleStart = header.hasIcon ? m.titleStart : m.plainTitleStart;
+      final maxLines = headerLines ?? m.titleLines;
+      final text = headerText?.call(
+        header.title,
+        besideChevron - titleStart,
+        maxLines,
+      );
+      final height = text == null
+          ? m.cardHeaderHeight
+          : math.max(
+              m.cardHeaderHeight +
+                  (math.min(text.lines, maxLines) - 1) * m.extraLineHeight,
+              text.height,
+            );
+      final rect = Rect.fromLTWH(0, 0, width, height);
       place(
         (int target) => MenuPlaced(
           kind: MenuPlacedKind.cardHeader,
@@ -365,15 +388,16 @@ final class const MenuLayout({
           entry: header.entry,
           title: header.title,
           imageCenter: header.hasIcon ? m.imageCenter : null,
-          titleStart: header.hasIcon ? m.titleStart : m.plainTitleStart,
-          titleEnd: m.titleEnd,
+          titleStart: titleStart,
+          titleEnd: besideChevron,
+          maxLines: maxLines,
           target: target,
         ),
         kind: MenuTargetKind.back,
         entry: header.entry,
         rect: rect,
       );
-      y = m.cardHeaderHeight;
+      y = height;
     }
     MenuSpecSize? previous;
     var endsWithCells = false;
@@ -561,6 +585,11 @@ final class const MenuLayout({
       'MenuLayout(height: $height, width: $width, targets: $targets, '
       'elements: $elements, loading: $loading)';
 }
+
+// How far before the center of a submenu's chevron its title ends.
+//
+// NEAR, ours: iOS's room between the two is not measured.
+const _chevronRoom = 13.0;
 
 MenuTargetKind? _targetKind(MenuRowSpec spec) => !spec.enabled
     ? null

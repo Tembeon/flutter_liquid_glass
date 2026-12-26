@@ -12,6 +12,11 @@ import 'package:flutter/widgets.dart';
 @internal
 typedef MenuText = ({TextStyle style, GlassTextScale scale});
 
+/// What a menu measures the titles and the subtitles of its rows in, and the
+/// titles of its cards' headers.
+@internal
+typedef MenuTexts = ({MenuText title, MenuText subtitle, MenuText header});
+
 /// The entries of an open menu and everything that is not in them: the
 /// answers of deferred groups, the measured heights of free-form rows;
 /// lays them out and runs their actions.
@@ -44,10 +49,10 @@ class MenuContent({
   /// The title of a loading row whose group gives none.
   String loadingLabel = '';
 
-  /// The styles and scales row titles and subtitles are measured in when
-  /// they may wrap, the ones they draw in; null measures every text as one
-  /// line.
-  ({MenuText title, MenuText subtitle})? texts;
+  /// The styles and scales the titles and subtitles of rows and the headers of
+  /// cards are measured in when they may wrap, the ones they draw in; null
+  /// measures every text as one line.
+  MenuTexts? texts;
 
   /// The body text size of the setting [texts] and [metrics] are measured at.
   /// The rows draw at that setting, not at a new one the menu is not laid out
@@ -60,6 +65,9 @@ class MenuContent({
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
   GlassMenuMetrics metrics = GlassMenuMetrics.ios;
+
+  /// The height of the room the menu is shown in.
+  double roomHeight = double.infinity;
 
   final Map<Object, List<GlassMenuEntry>> _cached = {};
   final Map<Object, List<GlassMenuEntry>> _session = {};
@@ -116,11 +124,31 @@ class MenuContent({
       metrics: metrics,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       header: menuRowSpec(entry, showsIcons: _showsIcons),
+      headerLines: _headerLines(target.maxLines ?? metrics.titleLines),
+      headerText: _headerText,
       widgetHeight: _heightOf,
       titleLines: _lines,
       textHeight: _textHeight,
       trailingWidth: _trailingWidth,
     );
+  }
+
+  // The most of [wanted] lines a card's header takes: it stays over the rows
+  // that scroll under it, so it leaves the tallest card room for one.
+  //
+  // NEAR, ours: how tall iOS lets a header grow is not measured.
+  int _headerLines(int wanted) {
+    final m = metrics;
+    final more =
+        (math.min(m.maxHeight, roomHeight) -
+            m.cardHeaderHeight -
+            m.topInset -
+            m.rowHeight -
+            m.bottomInset) /
+        m.extraLineHeight;
+    return more.isFinite
+        ? math.min(wanted, 1 + math.max(0, more.floor()))
+        : wanted;
   }
 
   /// Runs the action behind [target], or reports the value of the option
@@ -191,16 +219,37 @@ class MenuContent({
     required bool subtitle,
   }) => math.max(
     1,
-    _measured(text, width, maxLines, subtitle: subtitle)?.lines ?? 1,
+    _measured(text, width, maxLines, _textOf(subtitle: subtitle))?.lines ?? 1,
   );
+
+  ({int lines, double height}) _headerText(
+    String title,
+    double width,
+    int maxLines,
+  ) {
+    final text = _measured(title, width, maxLines, texts?.header);
+    return (
+      lines: math.max(1, text?.lines ?? 1),
+      height: text?.size.height ?? 0,
+    );
+  }
+
+  MenuText? _textOf({required bool subtitle}) =>
+      subtitle ? texts?.subtitle : texts?.title;
 
   double _trailingWidth(String text) =>
       MenuLook.shortcutGap +
-      (_measured(text, double.infinity, 1, subtitle: false)?.size.width ?? 0);
+      (_measured(text, double.infinity, 1, texts?.title)?.size.width ?? 0);
 
   double _textHeight(MenuRowSpec row, double width, int maxLines) {
     double of(String text, {required bool subtitle}) =>
-        _measured(text, width, maxLines, subtitle: subtitle)?.size.height ?? 0;
+        _measured(
+          text,
+          width,
+          maxLines,
+          _textOf(subtitle: subtitle),
+        )?.size.height ??
+        0;
     final title = of(row.title, subtitle: false);
     return switch (row.subtitle) {
       final subtitle? =>
@@ -212,20 +261,15 @@ class MenuContent({
   GlassTextMeasure? _measured(
     String text,
     double width,
-    int maxLines, {
-    required bool subtitle,
-  }) {
-    final texts = this.texts;
-    if (texts == null) return null;
-    final (:style, :scale) = subtitle ? texts.subtitle : texts.title;
-    return scale.measure(
-      text,
-      style,
-      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      maxLines: maxLines,
-      maxWidth: width,
-    );
-  }
+    int maxLines,
+    MenuText? drawn,
+  ) => drawn?.scale.measure(
+    text,
+    drawn.style,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+    maxLines: maxLines,
+    maxWidth: width,
+  );
 
   List<GlassMenuEntry>? _resolve(GlassMenuDeferred deferred) {
     final key = deferred.cacheKey;

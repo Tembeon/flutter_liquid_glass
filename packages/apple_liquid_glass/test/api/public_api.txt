@@ -11399,6 +11399,8 @@ final class MenuLayout
     bool reversed = ...,
     TextDirection textDirection = ...,
     MenuRowSpec? header,
+    int? headerLines,
+    ({double height, int lines}) Function(String, double, int)? headerText,
     double? Function(Object)? widgetHeight,
     int Function(String, double, int, {required bool subtitle})? titleLines,
     double Function(MenuRowSpec, double, int)? textHeight,
@@ -11619,11 +11621,13 @@ final class MenuTarget
     bool keepsOpen = ...,
     Object? entry,
     int element = ...,
+    int? maxLines,
   })
   final int element
   final Object? entry
   final bool keepsOpen
   final MenuTargetKind kind
+  final int? maxLines
   final Rect rect
   overrides: ==, hashCode, toString
 enum MenuTargetKind
