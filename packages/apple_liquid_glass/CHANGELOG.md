@@ -392,6 +392,13 @@ Windows and Linux, with fake glass on the web.
 - **Items that change with the scroll:** `MotionScrollPosed` gives a child the
   pose of its place in the scroll view, for a carousel with depth, a parallax
   or rows that fade as they leave.
+- **A painter that is never a frame late:** `super(repaint: value.inFrame)`
+  draws a value in the frame whose layout changed it, such as the lens of a
+  tab bar as the window turns. It works for the `reclip` of a `CustomClipper`
+  and the `relayout` of a layout delegate too.
+- **A render object that rides along:** one that animates its own way in a
+  layout that moves finds the `MotionCarrier` above it, and makes up only for
+  its way in that.
 - **A list that pulls what holds it:** `ScrollHandoffController.drag` hands the
   drags of a scroll view to a `DragInteraction`, once the content is at its
   start or while its container is on its way, as in a sheet.
