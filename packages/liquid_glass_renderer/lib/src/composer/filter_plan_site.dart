@@ -355,6 +355,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final region = shown.intersect(copy.rect);
     final effect = _layer.effect;
     final frost = _frost;
+    final shaderFrost = read.lead.ask.look.need.frostedByShader ? frost! : null;
     final band = _bandDrawnFrom(read);
     final dissolve = _dissolveAt(at);
     final color = _color;
@@ -411,12 +412,12 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
           dissolve: dissolve,
           cut: cut,
         ),
-      _ when read.lead.ask.look.need.frostedByShader =>
+      _ when shaderFrost != null =>
         (Rect region, Matrix4 toCanvas) => _images.record(
           copy,
           region,
           toCanvas,
-          frost: frost,
+          frost: shaderFrost,
           dissolve: dissolve,
           cut: cut,
         ),
