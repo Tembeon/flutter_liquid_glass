@@ -85,11 +85,14 @@ class _GridListSectionState() extends State<GridListSection> {
             Positioned.fill(
               child: Image(image: Wallpaper.coast.image, fit: BoxFit.cover),
             ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: LayoutBuilder(
-                builder: (context, constraints) => _arranged(
-                  constraints.maxWidth,
+            // The photo and the footer below go along with the tiles.
+            MotionSize(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _arranged(
+                    constraints.maxWidth,
+                  ),
                 ),
               ),
             ),
