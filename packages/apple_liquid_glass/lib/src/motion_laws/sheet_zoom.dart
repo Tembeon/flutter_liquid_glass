@@ -60,8 +60,8 @@ final class const ZoomGlass({
   final Color? tint,
 
   /// Where a press draws the body now, or at a time still to come, in parts of
-  /// the place it rests in: from 0, 0 to 1, 1 at rest. Null for a body that no
-  /// press moves.
+  /// the place it rests in ([ZoomFrame.pressed]). Null for a body that no press
+  /// moves.
   final Rect Function({double? at})? pressed,
 }) {
   /// Describes the glass body of a source.
@@ -71,19 +71,13 @@ final class const ZoomGlass({
   // a body that is lifted still, and one may press it as the sheet goes back.
   RRect _pressed(RRect glass, {double? at}) {
     final part = pressed?.call(at: at);
-    if (part == null || part == const Rect.fromLTWH(0, 0, 1, 1)) return glass;
-    final drawn = Rect.fromLTRB(
-      glass.left + part.left * glass.width,
-      glass.top + part.top * glass.height,
-      glass.left + part.right * glass.width,
-      glass.top + part.bottom * glass.height,
+    if (part == null) return glass;
+    final (:rect, :radius) = ZoomFrame.pressed(
+      glass.outerRect,
+      glass.tlRadiusX,
+      part,
     );
-    return RRect.fromRectAndRadius(
-      drawn,
-      Radius.circular(
-        glass.tlRadiusX * math.min(part.width, part.height),
-      ),
-    );
+    return RRect.fromRectAndRadius(rect, Radius.circular(radius));
   }
 }
 

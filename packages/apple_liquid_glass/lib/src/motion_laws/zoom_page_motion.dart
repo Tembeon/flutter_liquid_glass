@@ -1163,29 +1163,23 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
   set landing(ZoomPageMotion? value) => _landing = value;
 
   /// The container and what it shows, on a source that a press draws at
-  /// [press], in parts of the place it rests in: from 0, 0 to 1, 1 at rest.
+  /// [press], in parts of the place it rests in ([ZoomFrame.pressed]).
   ///
   /// A finger that opens the page lets go of a glass button that is lifted
   /// still, and one may press it as the page goes back: the container takes as
   /// much of the press as it has not come to the page.
   ({Rect rect, double radius, ZoomPlacement content, ZoomPlacement look})
   drawnOn(Rect press) {
-    const rest = Rect.fromLTWH(0, 0, 1, 1);
-    final at = rect;
-    final part = Rect.lerp(press, rest, reach.clamp(0.0, 1.0))!;
-    final drawn = part == rest
-        ? at
-        : Rect.fromLTRB(
-            at.left + part.left * at.width,
-            at.top + part.top * at.height,
-            at.left + part.right * at.width,
-            at.top + part.bottom * at.height,
-          );
+    final drawn = ZoomFrame.pressed(
+      rect,
+      radius,
+      Rect.lerp(press, ZoomFrame.unpressed, reach.clamp(0.0, 1.0))!,
+    );
     return (
-      rect: drawn,
-      radius: radius * math.min(part.width, part.height),
-      content: _placed(_size, drawn),
-      look: _placed(_source.size, drawn),
+      rect: drawn.rect,
+      radius: drawn.radius,
+      content: _placed(_size, drawn.rect),
+      look: _placed(_source.size, drawn.rect),
     );
   }
 
