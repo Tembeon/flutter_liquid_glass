@@ -30,6 +30,10 @@ class Stage() extends ChangeNotifier {
   /// Whether an action sheet shows.
   bool asks = false;
 
+  /// Whether a full screen stands over the page, whose controls nobody sees
+  /// then to open anything from.
+  bool covered = false;
+
   /// The rows deleted from a list.
   final Set<int> gone = {};
 
@@ -659,8 +663,7 @@ final List<Scene> continuityScenes = [
     ),
     {
       'open': (s) {
-        // Nobody sees the button under a full screen that came out of it.
-        if (s.source.isHidden) return;
+        if (s.covered) return;
         unawaited(
           showGlassPopover<void>(
             context: s.context,
@@ -684,7 +687,7 @@ final List<Scene> continuityScenes = [
       'alert': _alert,
       'action sheet': (s) {
         // The same one over itself is no motion to follow.
-        if (s.asks || s.source.isHidden) return;
+        if (s.asks || s.covered) return;
         s.asks = true;
         unawaited(
           showGlassActionSheet(
@@ -699,6 +702,7 @@ final List<Scene> continuityScenes = [
       },
       'full screen': (s) {
         if (s.navigator.currentState!.canPop()) return;
+        s.covered = true;
         unawaited(
           showGlassFullScreen<void>(
             context: s.context,
@@ -707,7 +711,7 @@ final List<Scene> continuityScenes = [
               navigationBar: GlassNavigationBar(title: Text('Full')),
               child: Center(child: Text('full body')),
             ),
-          ),
+          ).whenComplete(() => s.covered = false),
         );
       },
     },
