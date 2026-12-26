@@ -441,17 +441,18 @@ void main() {
     ) async {
       final haptics = await _open(tester, const AddRowPage());
       final button = tester.getCenter(_label('Add a row'));
-      final second = tester.getCenter(find.text('Order seed trays'));
+      final second = tester.getCenter(find.text('Order seed trays')).dy;
+      var third = tester.getCenter(find.text('Turn the compost')).dy;
       final finger = await tester.startGesture(button);
       await _move(
         tester,
         finger,
-        Offset(-120, second.dy + 20 - button.dy),
+        Offset(-120, third - button.dy),
         frames: 24,
       );
       await tester.pumpMotionFrames(20);
-      final third = tester.getCenter(find.text('Turn the compost')).dy;
-      expect(third - second.dy, greaterThan(120));
+      third = tester.getCenter(find.text('Turn the compost')).dy;
+      expect(third - second, greaterThan(120));
       expect(haptics.played, contains(MotionHaptic.selection));
 
       await finger.up();
@@ -470,6 +471,50 @@ void main() {
       await tester.tap(_label('Done: Repot the mint'));
       await tester.settleMotion();
       expect(rows(tester), hasLength(5));
+    });
+
+    // A row is 68 points tall, so none whose middle is nearer than half of that
+    // stands under the middle of the button.
+    testWidgets('the rows make room under the button, wherever it is led', (
+      tester,
+    ) async {
+      await _open(tester, const AddRowPage());
+      final names = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(MotionLayout),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data!)
+          .toList();
+      expect(names, hasLength(4));
+      double middleOf(String name) => tester.getCenter(find.text(name)).dy;
+      final button = _label('Add a row');
+      final top = middleOf(names.first);
+      final bottom = middleOf(names.last);
+      final finger = await tester.startGesture(tester.getCenter(button));
+      await _move(
+        tester,
+        finger,
+        Offset(-120, bottom - tester.getCenter(button).dy),
+      );
+      for (final by in [-9.0, 9.0]) {
+        for (var y = 0.0; y < bottom - top; y += by.abs()) {
+          await finger.moveBy(Offset(0, by));
+          await tester.settleMotion();
+          final at = tester.getCenter(button).dy;
+          for (final name in names) {
+            expect(
+              (middleOf(name) - at).abs(),
+              greaterThanOrEqualTo(33.5),
+              reason: '$name under the button at $at',
+            );
+          }
+        }
+      }
+      await finger.up();
+      await tester.settleMotion();
     });
 
     testWidgets('let go beside the list it flies home and adds nothing', (

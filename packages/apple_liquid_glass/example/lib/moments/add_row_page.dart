@@ -105,13 +105,10 @@ class _TaskListState() extends State<_TaskList> {
     final at = _buttonInList.center;
     final size = _list.geometry!.rect.size;
     if (at.dy < -40 || at.dy > size.height + 40) return _openGap(null);
-    // Where the rows belong, not where they are drawn: rows on their way
-    // would trade places with the gap back and forth.
-    _openGap(
-      _rows
-          .where((row) => _layout.laidOut(ValueKey(row.id))!.center.dy < at.dy)
-          .length,
-    );
+    // Every place is as tall as a row, the gap too: it is the one the middle
+    // of the button is over. The rows below the gap have moved by its height,
+    // so to go by where they are would keep it a row behind the button.
+    _openGap((at.dy / _Row.extentOf(context)).floor());
   }
 
   void _openGap(int? gap) {
