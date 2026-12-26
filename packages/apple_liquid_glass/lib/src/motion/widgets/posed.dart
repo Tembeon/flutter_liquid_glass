@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transition.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart'
@@ -92,7 +93,7 @@ class const MotionPosed({
   final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
 
   /// Called each time [child] has come to rest in [pose], the entrance
-  /// included.
+  /// included, at the end of that frame.
   ///
   /// A change that another one takes over on the way has no end of its own.
   /// One that nothing moves on, as inside `withoutAnimation`, ends at once.
@@ -166,6 +167,7 @@ class const _Pose({
 class _PoseState() extends State<_Pose> {
   // Hears the change under way for the look's onEnd, and nothing at rest.
   final MotionFollow _way = MotionFollow.widget(following: false)..attach();
+  bool _awaited = false;
 
   @override
   void initState() {
@@ -199,16 +201,24 @@ class _PoseState() extends State<_Pose> {
 
   void _awaitRest() {
     if (widget.look.onEnd == null) return;
+    _awaited = true;
     _way.hear([(widget.motion.value, _checkRest)]);
     _checkRest();
   }
 
   void _checkRest() {
     if (!_rests) return;
+    final scheduler = SchedulerBinding.instance;
+    // After the frame: its build may yet send the child on.
+    scheduler.addPostFrameCallback((_) => _tellRest());
+    scheduler.ensureVisualUpdate();
+  }
+
+  void _tellRest() {
+    if (!mounted || !_awaited || !_rests) return;
+    _awaited = false;
     _way.hear(const []);
-    tellApp(() {
-      if (mounted) widget.look.onEnd?.call();
-    });
+    tellApp(() => widget.look.onEnd?.call());
   }
 
   void _move() {

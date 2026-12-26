@@ -187,9 +187,10 @@ void main() {
         await tester.pump(frame);
       }
       expect(there, isFalse);
-      expect(find.byKey(_child), findsNothing);
       expect(opacity, lessThan(0.01));
-      expect(await framesDrawn(tester), lessThanOrEqualTo(1));
+      await tester.pump(frame);
+      expect(find.byKey(_child), findsNothing);
+      expect(await framesDrawn(tester), 0);
     });
 
     testWidgets('comes once a change, at its rest', (tester) async {
@@ -224,6 +225,46 @@ void main() {
       );
       await untilRest(tester);
       expect(heard, ['back']);
+    });
+
+    testWidgets('of a change turned around in the frame of its rest is not '
+        'heard', (tester) async {
+      late StateSetter set;
+      var shown = true;
+      final heard = <bool>[];
+      Future<void> fade() async {
+        await tester.pumpWidget(
+          StatefulBuilder(
+            key: UniqueKey(),
+            builder: (context, setState) {
+              set = setState;
+              return _posed(
+                shown ? MotionPose.identity : gone,
+                onEnd: () => heard.add(shown),
+              );
+            },
+          ),
+        );
+        set(() => shown = false);
+        await tester.pump();
+      }
+
+      await fade();
+      var frames = 0;
+      for (; heard.isEmpty; frames++) {
+        await tester.pump(frame);
+      }
+      heard.clear();
+      shown = true;
+
+      await fade();
+      await pumpFrames(tester, frames - 1);
+      set(() => shown = true);
+      await tester.pump(frame);
+      expect(_opacity(tester), 0);
+      expect(heard, isEmpty);
+      await untilRest(tester);
+      expect(heard, [true]);
     });
 
     testWidgets('is that of the latest build', (tester) async {
