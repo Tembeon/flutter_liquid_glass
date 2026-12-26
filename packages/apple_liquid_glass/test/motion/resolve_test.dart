@@ -221,6 +221,32 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('a box that lays out in every frame does so before anything '
+      'beside it, lays out nothing else and asks for no frame', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          children: [
+            RepaintBoundary(child: _EveryFrame()),
+            _Probe('a', child: SizedBox(height: 10)),
+          ],
+        ),
+      ),
+    );
+    expect(_log.where((entry) => entry.startsWith('layout')), [
+      'layout every frame',
+      'layout a',
+    ]);
+    for (var i = 0; i < 2; i++) {
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      _log.clear();
+      tester.binding.scheduleFrame();
+      await tester.pump(frame);
+      expect(_log, ['layout every frame']);
+    }
+  });
+
   testWidgets('a box placed by where it sits on screen is placed in its '
       'first frame and follows a move in the same frame', (tester) async {
     Widget at(double left) => Directionality(
@@ -595,6 +621,29 @@ class const _PaintMover(final double shift, {required super.child})
     mover.target = shift;
     mover.markNeedsLayout();
   }
+}
+
+class const _EveryFrame() extends LeafRenderObjectWidget {
+  @override
+  _RenderEveryFrame createRenderObject(BuildContext context) =>
+      _RenderEveryFrame();
+}
+
+class _RenderEveryFrame() extends RenderBox with MotionResolveHost {
+  @override
+  bool get laysOutEveryFrame => true;
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.smallest;
+
+  @override
+  void performLayout() => _log.add('layout every frame');
+
+  @override
+  void resolve() => _log.add('resolve every frame');
 }
 
 // Paints its child shifted right, and takes a new shift in its resolve

@@ -269,6 +269,12 @@ final class GlassPageBarLink._(
   // Whether the page is on its way out: it takes the bars no more.
   bool _leaves = false;
 
+  // Whether the frame's layout has reached the page's content, which the slot
+  // of its route tells: what builds in it from there on builds in a layout and
+  // may not mark the bar, elsewhere in the tree. A standalone page's bar stands
+  // below what declares it, which may mark it in either.
+  bool _laidOut = false;
+
   // Whether the page is there to stay, not leaving nor put away by another.
   bool get _stays => !_leaves && (route?.isActive ?? true);
   // How its navigation bar stands out of the way, as that bar has it.
@@ -326,7 +332,7 @@ final class GlassPageBarLink._(
 @internal
 final class GlassBarClient(
   /// The State that declares.
-  final State declarer,
+  final Object declarer,
 ) {
   /// A client that declares and withdraws as [declarer].
   this;
@@ -768,7 +774,7 @@ final class GlassBarHost {
   void declare(
     GlassPageBarLink link,
     GlassBarDeclaration declaration, {
-    State? by,
+    Object? by,
   }) {
     _keep(link, by);
     final previous = link._declaration;
@@ -793,7 +799,7 @@ final class GlassBarHost {
         }
       }
     }
-    if (by != null) bar.buildAfter(by.context);
+    if (!link._laidOut) bar.buildNow();
   }
 
   /// Records the items [link]'s page declares for its toolbar as it
@@ -806,7 +812,7 @@ final class GlassBarHost {
     GlassPageBarLink link,
     List<GlassBarEntry>? items, {
     required GlassBarLook look,
-    State? by,
+    Object? by,
     String? closeLabel,
     ValueNotifier<double>? searching,
   }) {
@@ -834,7 +840,7 @@ final class GlassBarHost {
       first: previous == null && !link._declaredToolbar,
     );
     link._declaredToolbar = true;
-    if (by != null) bar.buildAfter(by.context);
+    if (!link._laidOut) bar.buildNow();
   }
 
   /// Withdraws what [declarer] declared for [link]'s page, and [aside] as how

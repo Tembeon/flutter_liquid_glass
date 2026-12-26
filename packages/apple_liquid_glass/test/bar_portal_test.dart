@@ -65,12 +65,90 @@ Widget _inToolbar(List<GlassBarEntry> buttons) => GlassPageScaffold(
   child: const SizedBox.expand(),
 );
 
+/// Where an app may put a page: all but the route build it in a frame's
+/// layout, the first two only as it first shows.
+enum _Around(final String label) {
+  route('a route'),
+  pages('a PageView'),
+  list('a lazy list'),
+  layoutBuilder('a LayoutBuilder');
+
+  Widget put(Widget Function(int index) page, {PageController? controller}) =>
+      switch (this) {
+        route => page(0),
+        pages => PageView.builder(
+          controller: controller,
+          itemCount: 3,
+          itemBuilder: (context, index) => page(index),
+        ),
+        list => CustomScrollView(
+          slivers: [
+            SliverFillViewport(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => page(index),
+                childCount: 1,
+              ),
+            ),
+          ],
+        ),
+        layoutBuilder => LayoutBuilder(builder: (context, _) => page(0)),
+      };
+}
+
+Widget _app({
+  required Widget home,
+  GlobalKey<NavigatorState>? navigator,
+  TextDirection direction = TextDirection.ltr,
+  bool inLayoutBuilder = false,
+}) => WidgetsApp(
+  navigatorKey: navigator,
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, child) {
+    final app = Directionality(
+      textDirection: direction,
+      child: GlassTestScope(child: child!),
+    );
+    return inLayoutBuilder ? LayoutBuilder(builder: (_, _) => app) : app;
+  },
+  home: home,
+);
+
 void main() {
-  for (final direction in TextDirection.values) {
-    for (final (name, page) in [
-      ('a title item', _inTitle),
-      ('a toolbar item', _inToolbar),
+  void expectUnder(WidgetTester tester) {
+    expect(tester.takeException(), isNull);
+    final field = tester.getRect(find.byKey(_field));
+    final hints = tester.getRect(find.byKey(_hints));
+    expect(hints.left, moreOrLessEquals(field.left, epsilon: 0.01));
+    expect(hints.width, moreOrLessEquals(field.width, epsilon: 0.01));
+    expect(hints.top, moreOrLessEquals(field.bottom + 8, epsilon: 0.01));
+  }
+
+  Future<void> change(
+    WidgetTester tester,
+    ValueNotifier<List<String>> names,
+  ) async {
+    for (final next in [
+      ['a', 'b', 'c'],
+      <String>[],
+      ['a'],
     ]) {
+      names.value = next;
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expectUnder(tester);
+      }
+      await tester.settleMotion();
+      expectUnder(tester);
+    }
+  }
+
+  for (final (name, page) in [
+    ('a title item', _inTitle),
+    ('a toolbar item', _inToolbar),
+  ]) {
+    for (final direction in TextDirection.values) {
       testWidgets('what OverlayPortal.overlayChildLayoutBuilder shows under '
           '$name stays under it in every frame as the buttons beside it come '
           'and go (${direction.name})', (tester) async {
@@ -84,42 +162,11 @@ void main() {
               page([for (final name in names) barIcon(name)]),
         );
         await tester.pumpWidget(
-          WidgetsApp(
-            navigatorKey: navigator,
-            color: const Color(0xFF000000),
-            pageRouteBuilder: <T>(settings, builder) =>
-                GlassPageRoute<T>(builder: builder, settings: settings),
-            builder: (context, child) => Directionality(
-              textDirection: direction,
-              child: GlassTestScope(child: child!),
-            ),
-            home: shown(),
-          ),
+          _app(navigator: navigator, direction: direction, home: shown()),
         );
         await tester.settleMotion();
-        void expectUnder() {
-          expect(tester.takeException(), isNull);
-          final field = tester.getRect(find.byKey(_field));
-          final hints = tester.getRect(find.byKey(_hints));
-          expect(hints.left, moreOrLessEquals(field.left, epsilon: 0.01));
-          expect(hints.width, moreOrLessEquals(field.width, epsilon: 0.01));
-          expect(hints.top, moreOrLessEquals(field.bottom + 8, epsilon: 0.01));
-        }
-
-        expectUnder();
-        for (final next in [
-          ['a', 'b', 'c'],
-          <String>[],
-          ['a'],
-        ]) {
-          names.value = next;
-          for (var frame = 0; frame < 30; frame++) {
-            await tester.pump(const Duration(milliseconds: 16));
-            expectUnder();
-          }
-          await tester.settleMotion();
-          expectUnder();
-        }
+        expectUnder(tester);
+        await change(tester, names);
 
         unawaited(
           navigator.currentState!.push(
@@ -131,8 +178,139 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         await tester.settleMotion();
-        expectUnder();
+        expectUnder(tester);
       });
     }
+
+    for (final (where, around, inLayoutBuilder) in [
+      ('a PageView', _Around.pages, false),
+      ('a lazy list', _Around.list, false),
+      ('an app in a LayoutBuilder', _Around.route, true),
+    ]) {
+      testWidgets('what it shows under $name stays under it where the page '
+          'stands in $where', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final names = ValueNotifier(['a']);
+        addTearDown(names.dispose);
+        await tester.pumpWidget(
+          _app(
+            inLayoutBuilder: inLayoutBuilder,
+            home: ValueListenableBuilder(
+              valueListenable: names,
+              builder: (context, names, _) => around.put(
+                (_) => page([for (final name in names) barIcon(name)]),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        expectUnder(tester);
+        await change(tester, names);
+      });
+    }
+  }
+
+  for (final around in _Around.values) {
+    testWidgets('a page in ${around.label} has its bars from the frame that '
+        'builds it on, and changes them in the frame that changes it', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final names = ValueNotifier(['a']);
+      addTearDown(names.dispose);
+      final controller = PageController();
+      addTearDown(controller.dispose);
+      Widget shown(String on, {PageController? controller}) =>
+          ValueListenableBuilder(
+            valueListenable: names,
+            builder: (context, names, _) => around.put(
+              controller: controller,
+              (index) => GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: Text('Library $index'),
+                  trailing: [
+                    for (final name in names) barIcon('$on $name$index'),
+                  ],
+                ),
+                toolbar: GlassToolbar(
+                  items: [
+                    for (final name in names) barIcon('$on tool $name$index'),
+                  ],
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          );
+      Future<void> expectShown(String name) async {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.takeException(), isNull);
+        final [on, item] = name.split(' ');
+        expect(find.byKey(Key('$on $item')), findsOne);
+        expect(find.byKey(Key('$on tool $item')), findsOne);
+        for (var frame = 0; frame < 20; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.takeException(), isNull);
+        }
+        await tester.settleMotion();
+      }
+
+      await tester.pumpWidget(
+        _app(
+          navigator: navigator,
+          home: shown('home', controller: controller),
+        ),
+      );
+      await expectShown('home a0');
+      names.value = ['a', 'b'];
+      await expectShown('home b0');
+      if (around == _Around.pages) {
+        controller.jumpToPage(1);
+        await expectShown('home b1');
+      }
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => shown('next')),
+        ),
+      );
+      await tester.pump();
+      await expectShown('next b0');
+      names.value = ['a'];
+      await expectShown('next a0');
+      navigator.currentState!.pop();
+      await tester.pump();
+      await expectShown('home ${around == _Around.pages ? 'a1' : 'a0'}');
+    });
+  }
+
+  for (final around in _Around.values) {
+    testWidgets('a page outside a glass page route changes its own bars in the '
+        'frame that changes it, in ${around.label}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final names = ValueNotifier(['a']);
+      addTearDown(names.dispose);
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassTestScope(
+            child: Overlay.wrap(
+              child: ValueListenableBuilder(
+                valueListenable: names,
+                builder: (context, names, _) => around.put(
+                  (_) => _inTitle([for (final name in names) barIcon(name)]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      names.value = ['a', 'b'];
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byKey(const Key('b')), findsOne);
+      expect(tester.takeException(), isNull);
+      await change(tester, names);
+    });
   }
 }

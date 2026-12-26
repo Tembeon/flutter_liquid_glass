@@ -788,24 +788,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
-  /// The element of the band that shows the bar: [view] builds in its layout.
-  Element? band;
-
-  /// Builds the view in the layout that follows the build of [declaring],
-  /// which changed the bar, instead of a second time in the items' resolve
-  /// phase.
+  /// Builds the view where [rebuild] left it to the items' resolve phase: that
+  /// phase does, and so does a page that declares while the framework still
+  /// builds, before the frame lays out.
   ///
-  /// So the items' content is laid out once a frame, which
-  /// `OverlayPortal.overlayChildLayoutBuilder` asserts of its overlay child. A
-  /// page under a [LayoutBuilder] of the app's builds while the frame lays out,
-  /// maybe after the bar did, and is left to the resolve phase.
-  void buildAfter(BuildContext declaring) {
+  /// The view then builds in that layout, and the items' content is laid out
+  /// once a frame, which `OverlayPortal.overlayChildLayoutBuilder` asserts of
+  /// its overlay child. A page that builds in the frame's layout, as one in a
+  /// [LayoutBuilder], a [PageView] or a lazy list may, comes too late for it.
+  void buildNow() {
     if (!_rebuildInResolve) return;
-    final (view, band) = (this.view, this.band);
-    if (view == null || !view.mounted || band == null || !band.mounted) return;
-    if (!identical((declaring as Element).buildScope, band.buildScope)) return;
     _rebuildInResolve = false;
-    view.markNeedsBuild();
+    final view = this.view;
+    if (view != null && view.mounted) view.markNeedsBuild();
   }
 
   // What a page's bar put off to the coming resolve phase.
@@ -836,10 +831,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _islandsDirty = false;
       islandsView?.markNeedsBuild();
     }
-    if (!_rebuildInResolve) return;
-    _rebuildInResolve = false;
-    final view = this.view;
-    if (view != null && view.mounted) view.markNeedsBuild();
+    buildNow();
   }
 
   // A page's sides and runs, made once while what they are made of holds:
