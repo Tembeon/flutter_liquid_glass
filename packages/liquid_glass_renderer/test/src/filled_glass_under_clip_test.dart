@@ -80,6 +80,62 @@ Widget _scene(double gap, {required bool sheet}) => Directionality(
   ),
 );
 
+// A page of soft columns whose ground starts at [left], with a button at that
+// edge, over another page.
+Widget _sliding(double left) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      const Positioned.fill(
+        child: RepaintBoundary(child: ColoredBox(color: Color(0xFF20C060))),
+      ),
+      Positioned(
+        left: left,
+        top: 0,
+        width: 260,
+        height: 360,
+        child: const ClipRect(
+          child: OpaqueGround(
+            color: Color(0xFFF2F2F7),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: _Columns()),
+                  ),
+                ),
+                Positioned(
+                  left: 6,
+                  top: 100,
+                  width: 180,
+                  height: 44,
+                  child: RepaintBoundary(child: _Glass(radius: 22)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+class const _Columns() extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    Offset.zero & size,
+    Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFF101030), Color(0xFFF0E0A0)],
+        tileMode: TileMode.mirror,
+        end: Alignment(-0.4, 0),
+      ).createShader(Offset.zero & size),
+  );
+
+  @override
+  bool shouldRepaint(_Columns oldDelegate) => false;
+}
+
 class const _Glass({required final double radius}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LiquidGlassLayer(
@@ -179,6 +235,48 @@ void runFilledGlassUnderClipTests(SubmittedSceneCapture binding) {
       }, skip: skipProperGlassTests);
     }
   }
+
+  // The copy ends at the ground's edge, as the button reads nothing past it.
+  // One of 2 x 2 device pixels a pixel starts there half a pixel aside in its
+  // layer wherever the page slides to an odd device pixel, and the levels
+  // beside it lay between the layer's pixels too: each cell of the fill was
+  // read half with the next one, and the fill stepped by up to 13 levels from
+  // one pixel of the slide to the next.
+  testWidgets('glass at the edge of a sliding page keeps its fill in place', (
+    tester,
+  ) async {
+    const dpr = 3.0;
+    binding.captureView(
+      tester,
+      const Size(260, 360) * dpr,
+      devicePixelRatio: dpr,
+    );
+    GlassPlan? plan;
+    GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+    Future<Uint8List> drawn(double left, ReadForce force) async {
+      debugGlassPolicy = PlanPolicy(
+        maxPasses: 1 << 20,
+        forceSource: (_, _) => force,
+      );
+      await tester.pumpWidget(const SizedBox());
+      return binding.bytesOf(tester, () => tester.pumpWidget(_sliding(left)));
+    }
+
+    for (var pixel = 40; pixel < 44; pixel++) {
+      final image = await drawn(pixel / dpr, ReadForce.image);
+      final inFrame = await drawn(pixel / dpr, ReadForce.scene);
+      final read = plan!.reads.single;
+      expect(read.source, isA<SceneRead>());
+      expect(read.layout.share, 2);
+      expect(read.layout.copyBox.left, pixel);
+      expect(
+        _largestBlockDifference(image, inFrame, (260 * dpr).round()),
+        lessThanOrEqualTo(2),
+        reason: 'the page starts at device pixel $pixel',
+      );
+    }
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass whose clip leaves its levels no side reads an image '
       'while what lies under it changes', (tester) async {
