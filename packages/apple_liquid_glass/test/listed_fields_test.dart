@@ -73,7 +73,6 @@ String _between(String source, String from, String to) {
 /// values equal in the others are equal in them.
 const _workedOut = {
   'GlassMaterialContext.==: _opaqueShare',
-  'Spring.lerp: isImmediate',
   '_RoleTextScaler.==: factor',
 };
 
