@@ -76,7 +76,7 @@ extension GlassFinders on CommonFinders
   Finder glassBarItem(Object item, {bool skipOffstage = ...})
   Finder glassListRow(Object row, {bool skipOffstage = ...})
   Finder glassSidebarButton({bool skipOffstage = ...})
-  Finder glassTab(Object tab, {bool skipOffstage = ...})
+  Finder glassTab(String tab, {bool skipOffstage = ...})
 final class GlassFrameWork
   const GlassFrameWork({
     required int frames,
@@ -256,7 +256,7 @@ extension GlassTester on WidgetTester
   Future<void> selectGlassSegment(Finder control, Object? value)
   Future<void> selectGlassSelectorItem(Finder selector, int index)
   Future<void> selectGlassSheetDetent(Finder inSheet, GlassSheetDetent detent)
-  Future<void> selectGlassTab(Object tab)
+  Future<void> selectGlassTab(String tab)
   Future<void> selectGlassWheelRow(Finder wheel, int row)
   Future<void> setGlassSlider(Finder slider, double value)
   Future<int> settleMotion({
