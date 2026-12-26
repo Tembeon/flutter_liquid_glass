@@ -302,6 +302,8 @@ final class GlassContinuityProbe(
         }
         // Where nearly nothing shows on one side, its fade says it all.
         if (i < 4 && !(item.shows && was.shows)) continue;
+        // Nor is it seen to move under a page all but opaque.
+        if (i < 4 && !(item.comesThrough || was.comesThrough)) continue;
         final speed = step / math.max(frame.time, 1);
         var (around, known) = (0.0, false);
         final way = valueOf(item) - valueOf(was);
@@ -382,8 +384,16 @@ final class GlassContinuityProbe(
             }
           }
         }
-        // Of what has just come or goes only half of the course is known.
-        final faster = was.was == null || next == null ? 2 * _faster : _faster;
+        // Of what has just come or goes only half of the course is known, and
+        // of what sets off in a long frame only its end: a spring is at its
+        // fastest within that frame.
+        final before = was.was;
+        final half =
+            before == null ||
+            next == null ||
+            frame.time > 2 &&
+                (valueOf(was) - valueOf(before)).abs() < still / 6;
+        final faster = half ? 2 * _faster : _faster;
         if (known && speed > still && speed > around * faster) {
           final course = [was.was, was, item, next]
               .map((at) => at == null ? '-' : valueOf(at).toStringAsFixed(2))
@@ -754,6 +764,9 @@ class _Item({
 
   bool get shows => weight > 0.3;
 
+  /// Whether enough of it to see comes through what lies over it.
+  bool get comesThrough => weight * through > 0.1;
+
   /// Whether its side [i], of [channels], lies past its clip.
   bool past(int i) => switch (i) {
     0 => values[0] <= clip.left,
@@ -788,7 +801,7 @@ class _Item({
     _Item? Function(_Item) linked,
   ) =>
       shows &&
-      weight * through > 0.1 &&
+      comesThrough &&
       scrolls == 0 &&
       _in > 0.3 &&
       !handed &&
@@ -903,6 +916,16 @@ class _Item({
       (values[i] - other.values[i]).abs(),
   ].every((apart) => apart < 0.02);
 
+  // Whether its color goes on from that of [old] as that was mixing.
+  bool _mixesOn(_Item old) {
+    final last = old.was;
+    if (last == null) return false;
+    return [
+      for (var i = values.length - 3; i < values.length; i++)
+        values[i] - old.values[i] - (old.values[i] - last.values[i]) * ahead,
+    ].every((off) => off.abs() < 0.05);
+  }
+
   double _beside(_Item other) =>
       (bounds.topLeft - other.bounds.topLeft).distance +
       (bounds.bottomRight - other.bounds.bottomRight).distance;
@@ -936,7 +959,7 @@ class _Item({
       (alpha == 0) == (old.alpha == 0) &&
       _near(bounds.width, old.bounds.width) &&
       _near(bounds.height, old.bounds.height) &&
-      (kind != 'fill' || sameColor(old));
+      (kind != 'fill' || sameColor(old) || _mixesOn(old));
 
   /// Whether it is the highlight of a list row and [old] that of another: it
   /// shows on the row under a pointer at once, and goes with it from no row to

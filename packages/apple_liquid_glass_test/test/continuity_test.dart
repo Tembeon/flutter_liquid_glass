@@ -184,6 +184,51 @@ void main() {
     }
   });
 
+  testWidgets('leaves alone what moves under a page all but opaque, and names '
+      'it under one that is not', (tester) async {
+    Widget pages(double opacity, {required double left}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(left: left, top: 0, child: const Text('below')),
+          Opacity(
+            opacity: opacity,
+            child: const ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ],
+      ),
+    );
+    for (final (opacity, seen) in [(0.95, false), (0.5, true)]) {
+      expect(
+        (await run(tester, [
+          for (var i = 0; i < 8; i++) pages(opacity, left: i > 3 ? 40 : 0),
+        ])).map((jump) => jump.value),
+        [
+          if (seen) ...['left', 'right'],
+        ],
+      );
+    }
+  });
+
+  testWidgets('leaves alone a spring that sets off within a long frame, and '
+      'names what jumps in one', (tester) async {
+    Future<Iterable<String>> way(List<double> course) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final (i, left) in course.indexed) {
+        final step = i == 4 ? const Duration(milliseconds: 100) : glassPumpStep;
+        await tester.pumpWidget(_label(left), duration: step);
+        probe.sample(step: step);
+      }
+      return {for (final jump in probe.takeJumps()) jump.value};
+    }
+
+    // A page below as another comes over it, in 100 ms and as each 16 of them
+    // would have it.
+    expect(await way([120, 120, 120, 120, 25, 19, 14, 11]), isEmpty);
+    expect(await way([120, 120, 120, 120, 25, 24, 23, 22]), {'left', 'right'});
+  });
+
   testWidgets('leaves alone a fade that a long frame brings most of the way, '
       'and names what stands there at once after it', (tester) async {
     for (final (first, cut) in [(0.85, false), (1.0, true)]) {
@@ -734,6 +779,34 @@ void main() {
     ];
     expect(await way(9), isNot(contains('appears')));
     expect(await way(80), contains('appears'));
+  });
+
+  testWidgets('follows a body that another object draws on as its tint mixes, '
+      'and names one of another color', (tester) async {
+    Widget body(Object owner, double left, double red) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(owner),
+            left: left,
+            child: ColoredBox(
+              color: Color.from(alpha: 0.5, red: red, green: 0.5, blue: 0),
+              child: const SizedBox(width: 90, height: 40),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<Iterable<String>> way(double to) async => [
+      for (final jump in await run(tester, [
+        for (var i = 0; i < 4; i++) body('a', i * 3, 0.9 - 0.1 * i),
+        for (var i = 4; i < 8; i++) body('b', i * 3, to - 0.1 * (i - 4)),
+      ]))
+        jump.value,
+    ];
+    expect(await way(0.5), isEmpty);
+    expect(await way(0.3), containsAll(['appears', 'vanishes']));
   });
 
   testWidgets('follows a glyph of two strokes that another object draws on, '

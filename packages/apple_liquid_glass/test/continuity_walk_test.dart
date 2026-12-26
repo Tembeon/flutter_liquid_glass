@@ -46,7 +46,7 @@ const _walked = {
   'letters dragged between lists': [1, 4],
   'letters chosen by mouse and keys': [2, 3],
   'submenus under a mouse': [1, 2],
-  'an editor and its inspector': [1],
+  'an editor and its inspector': [1, 95013],
   'reactions in shapes of their own': [1],
   'a map under a sheet': [1, 300, 302],
   'a letter written in a bar': [1],
@@ -62,11 +62,11 @@ const _walked = {
   'a column of islands': [0, 3, 8, 11],
   'a layout of islands': [6, 8, 10, 11, 16, 107, 113, 123, 71001, 71008, 71047],
   'a split view': [13],
-  'a chat': [10],
+  'a chat': [10, 95014, 110005],
   'a form': [0],
   'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129],
-  'a resized split view': [6],
+  'a resized split view': [6, 120037],
   'a page list': [1, 3, 7, 12],
 };
 
@@ -386,6 +386,15 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
     ].join(' ');
   }
 
+  bool get _onForeign {
+    var on = false;
+    stage.nested.currentState?.popUntil((route) {
+      on = route is PageRouteBuilder;
+      return true;
+    });
+    return on;
+  }
+
   // What gives a bar other buttons.
   static final _changesBar = RegExp(
     '^(push|pop|pages .*|no pages|extra item|swapped item|!?toolbar|count|'
@@ -524,6 +533,12 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
         ).hasMatch(name)) {
           if (probe.frame - turnedAt < 3) uncut = probe.frame + 4;
           turnedAt = probe.frame;
+        }
+        // What a glass page that goes back moves of a page of another kind
+        // under it is Flutter's to place once one more comes over that: it
+        // stands there at once (`ModalRoute.receivedTransition`).
+        if (name == 'foreign' && probe.frame < _pagesMoving && _onForeign) {
+          cut = true;
         }
         if (name == '!hour') wheeled = probe.frame + 120;
         if (name == 'anchor moves') anchored = probe.frame + 36;
