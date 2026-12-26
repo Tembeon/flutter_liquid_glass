@@ -863,7 +863,8 @@ final List<Entry> registry = [
     kind: Kind.pressable,
     part: find.byWidgetPredicate(
       (widget) =>
-          widget is InputRegion && widget.semantics?.label == 'More info',
+          widget is InputRegion &&
+          widget.semantics?.label == 'More info, Network',
     ),
     width: 402,
     bounded: _rowWidth,
