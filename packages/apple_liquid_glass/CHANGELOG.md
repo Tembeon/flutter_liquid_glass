@@ -41,6 +41,9 @@ Windows and Linux, with fake glass on the web.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffController` hands the finger back.
+- `TapInteraction.onTap` hears where the tap was beside its time, as
+  `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
+  `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
 - The actions of a swiped row come in whole, scaled about their middles, as on

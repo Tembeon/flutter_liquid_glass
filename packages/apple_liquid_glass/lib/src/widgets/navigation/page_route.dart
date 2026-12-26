@@ -1012,7 +1012,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   final _kept = GlobalKey(debugLabel: 'GlassZoomSource.child');
   WidgetStatesController? _states;
   late final List<Interaction> _interactions = [
-    TapInteraction(onTap: (_) => _open()),
+    TapInteraction(onTap: (_, _) => _open()),
     _ZoomPull(this),
   ];
 
