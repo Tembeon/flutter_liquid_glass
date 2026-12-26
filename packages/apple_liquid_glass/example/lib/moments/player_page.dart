@@ -57,6 +57,8 @@ final class PlayerMotion({
   late final _open = own(Presence(openAnimation: _spring));
   late final _words = own(MotionValue<double>(0));
   Rect _home = Rect.zero;
+  // The rest of a fade that a finger cut short.
+  late final _lit = own(MotionValue<double>(1));
   double _from = 0;
   bool _pulled = false;
 
@@ -67,7 +69,7 @@ final class PlayerMotion({
   bool get _fades => traits.reduceMotion && !_pulled;
   double get _p => _fades ? 1 : progress;
 
-  double get opacity => _fades ? _open.opacity : 1;
+  double get opacity => _fades ? _open.opacity : _lit.valueAt(now);
   bool get isOut => progress != 1;
 
   /// Whether it is open or on its way there, which holds the page below.
@@ -102,8 +104,14 @@ final class PlayerMotion({
 
   void grab(double t) {
     advance(t);
+    // What fades stands where it is to be already.
+    _from = _fades ? 1 : progress;
+    if (_fades) {
+      _lit
+        ..snap(t, opacity)
+        ..retarget(t, 1, spring: _spring);
+    }
     _pulled = true;
-    _from = progress;
     _open.hold(t, _from);
   }
 

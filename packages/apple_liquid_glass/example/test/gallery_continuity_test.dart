@@ -4,6 +4,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
+import 'package:apple_liquid_glass_example/moments/player_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -43,6 +44,28 @@ void main() {
     final probe = await _open(tester, const AddRowPage());
     await probe.tap(_label('Add a row'));
     await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('a player that a finger takes as it fades in under Reduce Motion '
+      'goes on from where it stands', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(
+          disableAnimations: true,
+          reduceMotion: true,
+        );
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final probe = await _open(tester, const PlayerPage());
+    await probe.tap(_label('Harbors, Mira Lund'));
+    await probe.pump(12);
+    final finger = await tester.startGesture(const Offset(200, 480));
+    for (var i = 0; i < 12; i++) {
+      await finger.moveBy(const Offset(0, 6));
+      await tester.pump(glassPumpStep);
+      probe.sample(driven: 6);
+    }
+    await finger.up();
+    await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });
 }
