@@ -3,7 +3,7 @@ part of 'continuity.dart';
 // Whether [jump] is one the package makes on purpose, each where its law or its
 // documentation says so, under Reduce Motion where [reduced]; [ends] is the
 // side its words end at, [fades] whether less of it shows than before,
-// [switches] whether Reduce Motion has just been switched, and [seen] in how
+// [scaled] whether it is drawn at another scale than before, and [seen] in how
 // many frames it has been drawn; [time] is how long its frame took, in frames,
 // and [menu] whether a menu's glass is drawn in that frame or the one before.
 bool _packageCuts(
@@ -11,7 +11,7 @@ bool _packageCuts(
   required bool reduced,
   required String ends,
   required bool fades,
-  required bool switches,
+  required bool scaled,
   required double time,
   required int seen,
   required bool menu,
@@ -194,8 +194,8 @@ bool _packageCuts(
           what == 'opacity' &&
           jump.to > jump.from ||
       // "Under Reduce Motion it stands there at once" (`RawGlassPopover`): on
-      // another side or as large as other content. The switch itself moves
-      // nothing: one on its way goes on as it set out.
-      reduced && of('RawGlassPopover') && !switches ||
+      // another side or as large as other content. It has no scale there, which
+      // one on its way as the setting is switched keeps from where it set out.
+      reduced && of('RawGlassPopover') && !scaled ||
       reduced && of('_AlertButton');
 }

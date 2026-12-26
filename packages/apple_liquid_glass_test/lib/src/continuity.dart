@@ -58,9 +58,6 @@ final class GlassContinuityProbe(
   final List<_Frame> _frames = [];
   final List<GlassJump> _jumps = [];
   int _reducedUntil = -1;
-  bool? _wasReduced;
-  // The frame that Reduce Motion was last switched in.
-  int _switched = -3;
 
   /// How far a draw moves in one frame before the step is looked at, in
   /// points.
@@ -116,10 +113,7 @@ final class GlassContinuityProbe(
       keyboard: keyboard,
     );
     // What was under way as Reduce Motion went off ends as it began.
-    final reduced = _reduced;
-    if (reduced) _reducedUntil = frame.index + 60;
-    if (_wasReduced != null && _wasReduced != reduced) _switched = frame.index;
-    _wasReduced = reduced;
+    if (_reduced) _reducedUntil = frame.index + 60;
     if (_frames.isNotEmpty) frame.follow(_frames.last);
     _frames.add(frame);
     if (_frames.length >= 4) _judge(_frames.length - 3);
@@ -223,11 +217,7 @@ final class GlassContinuityProbe(
         reduced: found.frame < _reducedUntil,
         ends: item.ends,
         fades: item.alpha < (item.was?.alpha ?? 0),
-        // It may be switched again before the frame is judged.
-        switches: switch (found.frame - _switched) {
-          >= 0 && < 3 => true,
-          _ => false,
-        },
+        scaled: item.scaled,
         time: frame.time,
         seen: item.seen,
         menu: frame.menu || last.menu,
@@ -871,6 +861,16 @@ class _Item({
           (bounds.width - was!.bounds.width).abs(),
           (bounds.height - was!.bounds.height).abs(),
         );
+
+  /// Whether it is drawn at another scale than in the frame before: as much
+  /// wider as it is taller.
+  bool get scaled {
+    final before = was?.bounds;
+    if (before == null || before.isEmpty) return false;
+    final wider = bounds.width / before.width;
+    final taller = bounds.height / before.height;
+    return (wider - 1).abs() > 0.02 && (wider / taller - 1).abs() < 0.02;
+  }
 
   /// How far the farthest edge of its clip went from the frame before.
   double get clipped {
