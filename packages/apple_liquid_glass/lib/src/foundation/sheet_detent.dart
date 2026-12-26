@@ -99,6 +99,10 @@ final class GlassSheetDetent {
   /// on its spring with the content at its top. What the content centers in
   /// that height moves at once too, as anywhere: animate the height, with an
   /// `AnimatedSize` or `MotionSize`, and the sheet follows it.
+  ///
+  /// Content that changes its height with the keyboard, as one that folds a
+  /// panel under it does, takes the sheet with it in the same frame: a sheet
+  /// whose content gives the keyboard its room stands still.
   static const fitted = GlassSheetDetent._(_DetentKind.fitted, 0);
 
   /// UIKit's medium detent: 0.56 of the maximum in a container taller than

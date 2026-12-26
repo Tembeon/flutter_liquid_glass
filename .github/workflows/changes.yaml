@@ -1,7 +1,8 @@
 name: Changes
 
-# Picks the packages a run checks (tool/ci/changed_packages.sh): the ones
-# changed since the base, with every package that depends on them. A PR's
+# Picks the packages a run checks (tool/ci/bin/plan.dart): the ones changed
+# since the base, with every package that depends on them, and deals their
+# tests to jobs. A PR's
 # base is its target; a push's base is the head of the calling workflow's
 # last green push run on the branch, so a run that was cancelled or failed
 # leaves its changes to the next one; a branch with none yet, such as a new
@@ -24,8 +25,8 @@ on:
         value: ${{ jobs.pick.outputs.tests }}
       test_jobs:
         description: >-
-          The jobs that run those tests, as a JSON list of name, package and
-          shard (tool/ci/test.sh; empty where one job runs them all).
+          The jobs that run those tests, as a JSON list of their names and
+          the files each tests of each package (tool/ci/test_job.sh).
         value: ${{ jobs.pick.outputs.test_jobs }}
       pixels:
         description: The picked packages that have goldens or macOS pixel tests, as a JSON list.
@@ -39,6 +40,9 @@ on:
       web:
         description: The picked examples, as a JSON list of their folders.
         value: ${{ jobs.pick.outputs.web }}
+      workflows:
+        description: Whether the workflows or their scripts changed.
+        value: ${{ jobs.pick.outputs.workflows }}
 
 jobs:
   pick:
@@ -56,23 +60,27 @@ jobs:
       fix_data: ${{ steps.pick.outputs.fix_data }}
       codegen: ${{ steps.pick.outputs.codegen }}
       web: ${{ steps.pick.outputs.web }}
+      workflows: ${{ steps.pick.outputs.workflows }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
+          # Every commit to compare with, and the files of this one alone.
           fetch-depth: 0
+          filter: blob:none
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
         with:
-          flutter-version-file: .fvmrc
-          cache: true
+          sdk: "3.14"
 
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
+      - name: Take what each test file took
+        uses: actions/cache/restore@v5
         with:
-          melos-version: 6.3.3
-          run-bootstrap: false
+          path: build/known_times.json
+          key: test-times-${{ github.run_id }}
+          restore-keys: test-times-
 
       - name: Pick the packages
         id: pick
@@ -80,6 +88,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW: ${{ inputs.workflow }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          TEST_TIMES: build/known_times.json
         run: |
           base=""
           if [ -n "$WORKFLOW" ] && [ -n "$PR_BASE" ]; then
@@ -92,4 +101,5 @@ jobs:
               [ -z "$base" ] || break
             done
           fi
-          tool/ci/changed_packages.sh "$base"
+          (cd tool/ci && dart pub get)
+          dart tool/ci/bin/plan.dart "$base"
