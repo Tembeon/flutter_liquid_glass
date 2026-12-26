@@ -16,7 +16,7 @@ extension _BarRuns on _Bar {
   }
 
   _Made _made(GlassPageBarLink page) {
-    final below = page._below;
+    final below = page._backTo;
     final from = [
       page._declaration,
       page._toolbar,
@@ -150,7 +150,6 @@ extension _BarRuns on _Bar {
   ) {
     final back = page.back;
     if (back == null) return const [];
-    final below = page._below;
     return [
       [
         (
@@ -158,7 +157,7 @@ extension _BarRuns on _Bar {
           _Button.back(
             _Back(
               title: declaration.previousPageTitle,
-              below: below?._declaration?.title ?? below?._title,
+              below: page._backTo?._name,
               mode: declaration.backButtonDisplayMode,
               tooltip: declaration.backButtonTooltip,
               onPressed: back,

@@ -93,6 +93,9 @@ Windows and Linux, with fake glass on the web.
   `Navigator` in the secondary one is that page's back button, with its name and
   its hint, and `automaticallyImplyLeading: false` hides it. It still stands
   beside the page's own `leading`.
+- The back button a split view, an arrangement or a tab scaffold gives a page is
+  read as the title of the page it goes back to, as every other one is, and no
+  longer as "Back". `previousPageTitle` still names it otherwise.
 - `WiggleSymbolEffect` takes a `direction`, a `WiggleDirection`, in place of
   `horizontal`, which `dart fix` turns into one where it is `true` or `false`.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where

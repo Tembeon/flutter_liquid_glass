@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/foundation.dart';
@@ -20,10 +21,10 @@ class const GlassBarSupplement({
   /// The item at the trailing end, or null for none.
   final GlassBarItem? trailing,
 
-  /// Goes back from the first page of [child], which gets a back button
+  /// The way back of the first page of [child], which gets a back button
   /// for it, such as a tab scaffold pushed as a page gives the first pages
   /// of its tabs; null for none.
-  final VoidCallback? back,
+  final GlassWayBack? back,
 
   /// Whether the back button of [back] stands beside the page's own leading
   /// items, where one a page below gives goes for them: a page written for a

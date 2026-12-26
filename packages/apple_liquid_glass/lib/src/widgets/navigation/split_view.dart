@@ -903,6 +903,18 @@ class const _SplitColumn({
       column != oldWidget.column || beside != oldWidget.beside;
 }
 
+/// Gives the first page of a navigator in [child], the secondary column of a
+/// collapsed view, the way back of the page the column is.
+class const _BackToPrimary({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => GlassBarSupplement(
+    back: GlassWayBack.of(GlassPageBarLink.maybeOf(context)!),
+    backStays: true,
+    child: child,
+  );
+}
+
 class _GlassSplitViewState() extends State<GlassSplitView> {
   GlassSplitViewController? _own;
   late final SplitViewMotion _motion;
@@ -1266,8 +1278,6 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     return mode;
   }
 
-  void _leaveSecondary() => _controller.hide(GlassSplitViewColumn.secondary);
-
   Widget _collapsedStack() {
     final controller = _controller;
     final secondaryOnTop = controller._secondaryOnTop;
@@ -1293,9 +1303,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
         if (secondaryOnTop)
           GlassPage<void>(
             key: const GlassTurningPageKey(GlassSplitViewColumn.secondary),
-            child: GlassBarSupplement(
-              back: _leaveSecondary,
-              backStays: true,
+            child: _BackToPrimary(
               child: _SplitColumn(
                 column: GlassSplitViewColumn.secondary,
                 beside: false,
@@ -1416,7 +1424,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     ModalRoute.canPopOf(context);
     final page = GlassPageBarLink.maybeOf(context);
     final pops = page != null && page.hasPageBelow;
-    final back = pops ? page.goBack : around?.back;
+    final back = pops ? GlassWayBack.of(page) : around?.back;
     final backStays = !pops && (around?.backStays ?? false);
     final look = GlassTheme.resolveStyle(
       context,

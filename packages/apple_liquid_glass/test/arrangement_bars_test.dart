@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -311,7 +312,7 @@ void main() {
     );
     var left = 0;
     Widget around({Widget? primary}) => GlassBarSupplement(
-      back: () => left++,
+      back: GlassWayBack(() => left++, from: null),
       trailing: item('out'),
       child: GlassArrangement(
         primary: primary ?? _page('Boxes'),
