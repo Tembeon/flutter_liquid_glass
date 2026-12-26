@@ -1,11 +1,12 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
+import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
-import 'package:meta/meta.dart';
 
 /// A clip of a layer above a backdrop read, added again around the read:
 /// its shape in the clip's coordinates, and the transforms between those
@@ -15,7 +16,8 @@ import 'package:meta/meta.dart';
 /// the clips it still holds; once a clip that cut nothing (a scroll view's
 /// rect the size of a rounded sheet) is restored inside a rounded clip, the
 /// rounded one is no longer among them, and the read fills its corners
-/// (Flutter 3.50). Added again around the read, it is among them.
+/// (up to Flutter 3.51). Added again around the read, it is among them, and
+/// so it is around what follows the read in the pass ([HeldClipsLayer]).
 @internal
 typedef HeldClip = ({
   ClipShape shape,
@@ -38,13 +40,12 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   for (var above = from; above != null; below = above, above = above.parent) {
     final draws = layerDraws(above);
     if (draws.opensPass) break;
-    final shape = draws.shape;
-    if (shape == null || shape is RectClip) continue;
+    if (!_isHeld(draws)) continue;
     final toClip = layerToAncestorNow(layer, below);
     final toLayer = invertPlane(toClip);
     if (toLayer == null) continue;
     (held ??= []).add((
-      shape: shape,
+      shape: draws.shape!,
       behavior: draws.behavior,
       toClip: toClip,
       toLayer: toLayer,
@@ -52,6 +53,9 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
   }
   return held?.reversed.toList() ?? const [];
 }
+
+bool _isHeld(LayerDraws draws) =>
+    draws.shape != null && draws.shape is! RectClip;
 
 /// Pushes [held] onto [builder], outermost first: how many layers to pop
 /// after the read, and the outermost layer pushed, which a retained add of
@@ -72,4 +76,74 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
     pushed += moved ? 3 : 1;
   }
   return (pushed: pushed, outermost: outermost);
+}
+
+/// What the layers above a backdrop read add after it, under the shaped clips
+/// above, added again around it: the read restarted the pass, which may have
+/// lost them ([HeldClip]). A picture painted after glass in a rounded card, or
+/// a decoration over the whole card, filled the card's corners otherwise.
+///
+/// It goes as the layer it is in paints again. Until then it stays where the
+/// glass has turned to a copy, and adds clips that cut what they cut already.
+@internal
+final class HeldClipsLayer extends ContainerLayer {
+  List<HeldClip> _held = const [];
+
+  /// Has all that follows [read] inside the clips [held] around it lie in such
+  /// layers: one in each layer from [read]'s parent up to the outermost clip.
+  ///
+  /// Runs in the update pass, as it comes to [read] and has yet to come to what
+  /// follows.
+  static void standAfter(Layer read, List<HeldClip> held) {
+    if (!FullGlass.shaderFilters) return;
+    var at = read;
+    for (var clips = held.length; clips > 0;) {
+      final parent = at.parent!;
+      _gatherAfter(at, parent);
+      if (_isHeld(layerDraws(parent))) clips--;
+      at = parent;
+    }
+  }
+
+  // Moves the siblings after [layer] into one layer of this type.
+  static void _gatherAfter(Layer layer, ContainerLayer parent) {
+    final next = layer.nextSibling;
+    final standing = next is HeldClipsLayer ? next : null;
+    // A layer no handle holds is disposed as it is removed.
+    final moved = [
+      for (
+        var at = standing == null ? next : standing.nextSibling;
+        at != null;
+        at = at.nextSibling
+      )
+        LayerHandle<Layer>(at),
+    ];
+    if (moved.isEmpty) return;
+    final around = standing ?? HeldClipsLayer();
+    for (final handle in moved) {
+      around.append(handle.layer!..remove());
+      handle.layer = null;
+    }
+    if (standing == null) parent.append(around);
+  }
+
+  @override
+  void updateSubtreeNeedsAddToScene() {
+    final held = heldClipsAround(this, parent);
+    if (!listEquals(held, _held)) {
+      _held = held;
+      markNeedsAddToScene();
+    }
+    super.updateSubtreeNeedsAddToScene();
+  }
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    final (:pushed, :outermost) = pushHeldClips(builder, _held);
+    addChildrenToScene(builder);
+    for (var i = 0; i < pushed; i++) {
+      builder.pop();
+    }
+    engineLayer = outermost;
+  }
 }
