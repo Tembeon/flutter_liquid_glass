@@ -334,7 +334,7 @@ FormNode _nodeOf(Layer layer) {
     case BackdropFilterLayer():
       return BackdropFilterNode(layer);
     // Its type argument leaves no one type to compare it with.
-    case AnnotatedRegionLayer() || SeededOpacityLayer():
+    case AnnotatedRegionLayer() || SeededOpacityLayer() || HeldClipsLayer():
       return PlainNode(layer as ContainerLayer);
   }
   if (_flutterNodeOf(layer) case final node?) return node;

@@ -334,6 +334,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   @override
   void updateSubtreeNeedsAddToScene() {
     planUnlessPlanned(this);
+    if (drawsInOwnPass) HeldClipsLayer.standAfter(this, _heldClips);
     super.updateSubtreeNeedsAddToScene();
   }
 

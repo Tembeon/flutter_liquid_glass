@@ -111,6 +111,7 @@ const _rules = LayerRules(
         'lib/src/composer/read.dart',
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
+        'lib/src/rendering/held_clips.dart',
         'lib/src/rendering/layer_draws.dart',
         'lib/src/rendering/liquid_glass.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
