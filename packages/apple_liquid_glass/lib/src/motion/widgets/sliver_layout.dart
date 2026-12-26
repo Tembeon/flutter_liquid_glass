@@ -1107,10 +1107,14 @@ class _RenderSemanticIndex(var int? _index) extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) =>
       hitTestChildren(result, position: position);
 
+  // A leaving row is configured too, with no index: it has a node of its own
+  // still, which its height of zero keeps out of the tree. Before 3.49 Flutter
+  // asserts on a row that has none in the very frame its content is left out,
+  // where that content was a node with nothing to show (flutter/flutter#191620).
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
-    if (_index case final index?) config.indexInParent = index;
+    config.indexInParent = index;
   }
 
   @override
