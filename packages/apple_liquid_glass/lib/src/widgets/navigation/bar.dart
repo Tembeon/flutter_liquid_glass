@@ -213,11 +213,6 @@ final class const GlassBarDeclaration({
   /// button or [leading]; null for none.
   final GlassBarItem? beforeBack,
 
-  /// An item a container puts before [leading], in a capsule of its own,
-  /// which replaces the back button as [leading] does and stays where
-  /// [leading] overflows; null for none.
-  final GlassBarItem? leadingSupplement,
-
   /// Whether the page shows a title in the bar's row.
   final bool titled = false,
 
