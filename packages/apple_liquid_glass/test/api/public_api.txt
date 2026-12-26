@@ -276,7 +276,7 @@ final class AdjustRange
   final bool canIncrease
   static const AdjustRange open
   overrides: ==, hashCode, toString
-final class BounceSymbolEffect extends SymbolEffect
+final class BounceSymbolEffect extends DiscreteSymbolEffect
   const BounceSymbolEffect({SymbolEffectDirection direction = ...})
   final SymbolEffectDirection direction
   overrides: ==, cycleDuration, hashCode, toString
@@ -300,6 +300,8 @@ base class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
   overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, cancelButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, copiedToLabel, copyToLabel, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveToLabel, moveUpLabel, movedToLabel, nextMonthLabel, openLabel, pageValue, percentValue, pickedUpLabel, popoverDismissLabel, positionLabel, postMeridiemAbbreviation, previousMonthLabel, putBackLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
+sealed class DiscreteSymbolEffect extends SymbolEffect
+  const DiscreteSymbolEffect()
 final class EdgeAttachedSheetStance extends SheetStance
   const EdgeAttachedSheetStance()
   overrides: ==, hashCode, toString
@@ -7484,7 +7486,7 @@ class MotionReaction<T> extends StatefulWidget
   })
   const MotionReaction({
     required T trigger,
-    required SymbolEffect effect,
+    required DiscreteSymbolEffect effect,
     bool Function(T, T)? when,
     MotionHaptic? haptic,
     AlignmentGeometry alignment = ...,
@@ -7493,7 +7495,7 @@ class MotionReaction<T> extends StatefulWidget
   })
   final AlignmentGeometry alignment
   final Widget? child
-  final SymbolEffect? effect
+  final DiscreteSymbolEffect? effect
   final MotionHaptic? haptic
   final MotionKeyframes<MotionPose>? keyframes
   final T trigger
@@ -7874,7 +7876,7 @@ extension RenderListening on Listenable
   void addRenderListener(void Function() listener)
   Listenable get inFrame
   void removeRenderListener(void Function() listener)
-final class RotateSymbolEffect extends SymbolEffect
+final class RotateSymbolEffect extends DiscreteSymbolEffect
   const RotateSymbolEffect({bool clockwise = ...})
   final bool clockwise
   static const Curve turn
@@ -8037,7 +8039,7 @@ mixin WheelScrollPhysics on ScrollPhysics
 enum WiggleDirection
   horizontal,
   vertical,
-final class WiggleSymbolEffect extends SymbolEffect
+final class WiggleSymbolEffect extends DiscreteSymbolEffect
   const WiggleSymbolEffect({WiggleDirection direction = ...})
   final WiggleDirection direction
   overrides: ==, cycleDuration, hashCode, toString
@@ -8612,6 +8614,7 @@ mixin ControlledValue<T extends StatefulWidget> on State<T>
 final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
+class DiscreteSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class DismissInput extends InteractionInput
   const DismissInput({required double time, InputSource source = ...})
   overrides: source
@@ -10353,6 +10356,7 @@ class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart
 class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class CaretBlinkMotion (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class DiscreteSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/motion.dart)
@@ -10547,6 +10551,7 @@ class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class DiscreteSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DragInteraction (see package:apple_liquid_glass/motion.dart)
 class FlutterHapticPlayer (see package:apple_liquid_glass/motion.dart)
 class FrameCadenceScope (see package:apple_liquid_glass/motion.dart)

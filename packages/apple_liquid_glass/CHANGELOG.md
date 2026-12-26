@@ -43,10 +43,6 @@ Windows and Linux, with fake glass on the web.
   what a renderer of your own takes (`surfaces.dart`, `liquid.dart`) and the
   values under a body of glass (`foundation.dart`). `dart fix` adds the import
   a name moved to.
-- The main import holds what an app's pages name, and no longer the `Raw*` cores
-  and their builders' types (`raw.dart`), what a renderer of your own takes
-  (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
-  keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
 - Four names have their family's first word: `RawGlassSwipeGroup`,
   `RawGlassTooltipScope`, `RawGlassTooltipClaim` and `FlatGlassMagnifier`.
   `dart fix` renames them.
@@ -55,6 +51,9 @@ Windows and Linux, with fake glass on the web.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
+- `MotionReaction.effect` takes a `DiscreteSymbolEffect`: a bounce, a wiggle or
+  a turn. The effects that last, which threw as the widget was built, belong to
+  a `MotionSymbol`.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.

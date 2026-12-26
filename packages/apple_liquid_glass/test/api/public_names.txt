@@ -26,6 +26,7 @@ DatePickerMotion
 DatePickerPlacement
 DefaultGlassLocalizations
 DisappearSymbolEffect
+DiscreteSymbolEffect
 DismissInput
 DismissPolicy
 DismissTrigger
