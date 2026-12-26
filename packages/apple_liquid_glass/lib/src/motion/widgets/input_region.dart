@@ -645,20 +645,17 @@ class _RenderRegion(
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (!_described.hit) return false;
-    if (size.contains(position)) {
-      return super.hitTest(result, position: position);
-    }
-    final at = _described.reach.hitPoint(Offset.zero & size, position);
+    final at = size.contains(position)
+        ? position
+        : _described.reach.hitPoint(Offset.zero & size, position);
     if (at == null) return false;
+    final from = result.path.length;
+    hitTestChildren(result, position: at);
     // The events keep their real position, since the transform to this box
     // is unchanged.
-    hitTestChildren(result, position: at);
-    result.add(BoxHitTestEntry(this, position));
+    result.add(LineHitTestEntry(this, position, result, from: from));
     return true;
   }
-
-  @override
-  bool hitTestSelf(Offset position) => true;
 
   @override
   InputTarget? get mouseTarget => state.mounted ? state._target : null;
@@ -667,7 +664,7 @@ class _RenderRegion(
   MouseCursor get currentCursor => state._cursor;
 
   @override
-  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+  void handleEvent(PointerEvent event, LineHitTestEntry entry) {
     if (event is PointerHoverEvent) {
       state._target.hover(
         event.localPosition,
@@ -676,7 +673,7 @@ class _RenderRegion(
       );
       return;
     }
-    state._line.pointer(event);
+    state._line.pointer(event, entry);
   }
 
   @override
