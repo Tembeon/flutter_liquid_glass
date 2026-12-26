@@ -92,8 +92,8 @@ final class const _NoSystemEditMenu() implements SystemEditMenu {
 /// The edit menu of a text input drawn by the platform itself: UIKit's,
 /// which Flutter shows on iOS for an input that takes text
 /// (`SystemContextMenu`), and [SystemEditMenu]'s for the rest: UIKit's over
-/// a read-only one, Android's floating text toolbar and the desktops' context
-/// menus. Where none can show it shows nothing.
+/// a read-only one or one without the focus, Android's floating text toolbar
+/// and the desktops' context menus. Where none can show it shows nothing.
 class const PlatformEditMenu.editableText({
   /// The input whose selection the menu points at.
   required final EditableTextState editableTextState,
@@ -113,8 +113,13 @@ class const PlatformEditMenu.editableText({
 
   /// Whether the platform's edit menu can show for [editableTextState].
   static bool isShownFor(EditableTextState editableTextState) =>
-      SystemContextMenu.isSupportedByField(editableTextState) ||
-      SystemEditMenu.instance.canShow;
+      _isOfInput(editableTextState) || SystemEditMenu.instance.canShow;
+
+  // Flutter shows UIKit's menu over the input the platform types into, which a
+  // text has while it has the focus, and asserts without one.
+  static bool _isOfInput(EditableTextState text) =>
+      SystemContextMenu.isSupportedByField(text) &&
+      text.widget.focusNode.hasFocus;
 
   @override
   State<PlatformEditMenu> createState() => _PlatformEditMenuState();
@@ -155,7 +160,7 @@ class _PlatformEditMenuState() extends State<PlatformEditMenu> {
   Widget build(BuildContext context) {
     final editable = widget.editableTextState;
     final buttons = widget.buttonItems;
-    if (SystemContextMenu.isSupportedByField(editable)) {
+    if (PlatformEditMenu._isOfInput(editable)) {
       if (_waitsForUIKit()) return const SizedBox.shrink();
       return SystemContextMenu.editableText(
         editableTextState: editable,
