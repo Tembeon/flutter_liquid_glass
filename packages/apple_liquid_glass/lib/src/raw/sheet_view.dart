@@ -1033,7 +1033,12 @@ class _SheetViewState()
       compactWidth: _stance is FormSheetStance,
       // Most frames move the sheet and leave its content as it is: only the
       // chrome around it paints in them.
-      child: RepaintBoundary(child: content),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        sortKey: const OrdinalSortKey(1),
+        child: RepaintBoundary(child: content),
+      ),
     );
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's
@@ -1090,7 +1095,14 @@ class _SheetViewState()
                         if (!_fullScreen &&
                             _stance is! FormSheetStance &&
                             (_spec.showDragHandle || detents.length > 1))
-                          _mayFade(_dragHandle(context, _dragHandleFor())),
+                          Semantics(
+                            container: true,
+                            explicitChildNodes: true,
+                            sortKey: const OrdinalSortKey(0),
+                            child: _mayFade(
+                              _dragHandle(context, _dragHandleFor()),
+                            ),
+                          ),
                         if (_spec.sourceLook case final look?)
                           ExcludeSemantics(
                             child: _ZoomLook(look: _look, child: look),
