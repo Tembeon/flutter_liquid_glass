@@ -1983,6 +1983,53 @@ void main() {
     expect(find.text('second'), findsNothing);
   });
 
+  for (final held in [false, true]) {
+    testWidgets('under Reduce Motion a page that a finger '
+        '${held ? 'has on its way out' : 'let go of'} slides on from there as '
+        'the app pops it', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: const GlassPageScaffold(child: Center(child: Text('first'))),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) =>
+                const GlassPageScaffold(child: Center(child: Text('second'))),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final probe = await _atRest(tester);
+      final finger = await tester.startGesture(const Offset(4, 400));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(10, 0));
+        await _frames(tester, probe, 1);
+      }
+      // Held still first, so that it goes back.
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(Offset.zero);
+        await _frames(tester, probe, 1);
+      }
+      if (!held) await finger.up();
+      await _frames(tester, probe, 2);
+      navigator.currentState!.pop();
+      await _frames(tester, probe, 3);
+      if (held) await finger.up();
+      await _frames(tester, probe, 90);
+      expect(find.text('second'), findsNothing);
+      expect(probe.takeJumps(), isEmpty);
+    });
+  }
+
   testWidgets("a bar's buttons go on from how they show as another change "
       'comes in the middle of a cross-fade, another look too', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

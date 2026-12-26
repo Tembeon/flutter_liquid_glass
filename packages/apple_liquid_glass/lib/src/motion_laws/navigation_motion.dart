@@ -468,10 +468,14 @@ final class PageSlideMotion({
 
   /// Whether a push or pop without a finger cross-fades: under Prefer
   /// Cross-Fade Transitions ([MotionTraits.prefersCrossFade] of its traits),
-  /// and under Reduce Motion with [fadesUnderReduceMotion].
+  /// and under Reduce Motion with [fadesUnderReduceMotion]. One that a finger
+  /// has or let go of slides on from where it is. Not measured.
   bool get crossFades =>
-      traits.prefersCrossFade ||
-      (fadesUnderReduceMotion && traits.reduceMotion);
+      !_slides &&
+      (traits.prefersCrossFade ||
+          (fadesUnderReduceMotion && traits.reduceMotion));
+
+  bool get _slides => !_fades && (_held || !_slide.restsAt(now));
 
   late final _slide = own(
     MotionValue<double>(
