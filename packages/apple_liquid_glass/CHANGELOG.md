@@ -124,6 +124,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
+  longer moves the page's bars, and none of them lies over it: a list in a
+  `GlassContentScroll` there dissolves at the rim instead, and a
+  `GlassSafeAreaBar` there stands at the edge of its glass.
+  `GlassScrollEdgeEffect.hidden` leaves the rows whole up to the rim.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
   of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
   you rename the type where you wrote it out, and `style:` to `shade:` on
@@ -253,6 +258,8 @@ Windows and Linux, with fake glass on the web.
 - **A page that knows what scrolls:** the bars of a `GlassPageScaffold` follow
   its scroll view by themselves. A `GlassContentScroll` around it sets the edge
   effects, the keyboard's dismissal and which of nested scroll views to follow.
+  Around a list in floating glass of your own it dissolves the rows toward the
+  rim, as `ScrollEdgeMasked.above` and `below` do for parts of your own.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a
@@ -454,6 +461,8 @@ Windows and Linux, with fake glass on the web.
   band of every picker (`GlassPickerStyle.bandBuilder`), a section index's titles
   and ground, and the divider of a split view or a sidebar
   (`GlassColumnDividerStyle.builder`).
+- `RenderScrollEdge.fadeAt` is how much of the content a scroll edge band of your
+  own takes, on glass as well.
 - `GlassScrollIndicatorStyle` colors the scroll indicators of an app and sets how
   thick they are, at rest and under a finger.
 - A `styleFrom` takes the whole of its style, so a `builder` goes beside plain

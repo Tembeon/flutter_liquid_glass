@@ -93,6 +93,44 @@ Future<RgbaPixels> _scrolled(
   ),
 );
 
+// A band of an app's own that leaves nothing of the content at its edge.
+final class const _WholeFade() extends GlassRenderer {
+  @override
+  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
+      FlatGlassSurface(details: details);
+
+  @override
+  Widget buildScrollEdge(
+    BuildContext context,
+    GlassScrollEdgeDetails details,
+  ) => ScrollEdgeBand(details: details, paint: _WholeFadePaint(details));
+}
+
+class const _WholeFadePaint(final GlassScrollEdgeDetails details)
+    extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderWholeFade(
+    details: details,
+    brightness: Brightness.light,
+    devicePixelRatio: 1,
+  );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderWholeFade renderObject,
+  ) => renderObject.details = details;
+}
+
+class _RenderWholeFade({
+  required super.details,
+  required super.brightness,
+  required super.devicePixelRatio,
+}) extends RenderScrollEdge {
+  @override
+  double fadeAt(double presence) => presence;
+}
+
 void main() {
   testWidgets('the hard band fades the content toward the background and '
       'blurs it on liquid glass', (tester) async {
@@ -203,6 +241,20 @@ void main() {
     expect(await composites(mask), isTrue);
     expect(await composites(null), isFalse);
   });
+
+  for (final glass in [false, true]) {
+    testWidgets("a band of an app's own takes as much of the content as it "
+        'says${glass ? ', on glass too' : ''}', (tester) async {
+      final own = await _scrolled(
+        tester,
+        const _WholeFade(),
+        edge: GlassScrollEdgeEffect.soft,
+        glass: glass,
+      );
+      expect(_pixel(own, 40, 1)[1], greaterThan(250));
+      expect(_pixel(own, 40, 200), [255, 0, 0]);
+    });
+  }
 
   testWidgets('flat glass dissolves the band without a blur', (tester) async {
     final flat = await _scrolled(tester, const FlatGlassRenderer());

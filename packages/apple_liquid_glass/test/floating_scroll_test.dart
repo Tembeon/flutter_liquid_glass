@@ -1,0 +1,297 @@
+import 'dart:async';
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'support/tab_bar.dart';
+
+// What scrolls in glass that floats over a page, such as an app's panel or a
+// popover, is not the page's content: the page's bars neither follow it nor
+// cover it.
+
+const _panel = Rect.fromLTWH(20, 300, 300, 300);
+
+Widget _rows(String name, [ScrollController? controller]) => ListView(
+  controller: controller,
+  children: [
+    for (var i = 0; i < 40; i++) SizedBox(height: 50, child: Text('$name $i')),
+  ],
+);
+
+Widget _surface(Widget child) => GlassSurface(
+  shape: const LiquidRoundedSuperellipse(radius: 24),
+  child: child,
+);
+
+Widget _island(Widget child) => GlassContainer(
+  child: GlassIsland(
+    id: #panel,
+    shape: const LiquidRoundedSuperellipse(radius: 24),
+    child: child,
+  ),
+);
+
+class _Page(final WidgetTester _tester) {
+  final page = ScrollController();
+  final inner = ScrollController();
+  final _content = GlobalKey();
+
+  /// Opens the page, then a panel over it with the list in [holding].
+  Future<void> open(
+    Widget Function(Widget list) holding, {
+    Widget Function(Widget child) glass = _surface,
+  }) async {
+    GlassTestWindows.iPhone.apply(_tester);
+    addTearDown(page.dispose);
+    addTearDown(inner.dispose);
+    await _show(null);
+    await _show(
+      glass(
+        Builder(
+          builder: (context) => MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            removeBottom: true,
+            child: holding(_rows('In', inner)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _show(Widget? panel) async {
+    await _tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(largeTitle: Text('Trips')),
+          child: Stack(
+            key: _content,
+            children: [
+              _rows('Row', page),
+              if (panel != null)
+                Positioned.fromRect(rect: _panel, child: panel),
+            ],
+          ),
+        ),
+      ),
+    );
+    await _tester.settleMotion();
+  }
+
+  ScrollPosition? get followed => GlassContentScroll.maybeFollowedOf(
+    _content.currentContext!,
+  )!.value?.position;
+}
+
+Widget _bar() => const SizedBox(height: 40, child: Text('Bar'));
+
+void main() {
+  testWidgets("a content scroll on an island leaves the page's bars to the "
+      'page', (tester) async {
+    final rig = _Page(tester);
+    await rig.open((list) => GlassContentScroll(child: list), glass: _island);
+    rig.inner.jumpTo(200);
+    await tester.settleMotion();
+    expect(rig.followed, same(rig.page.position));
+  });
+
+  for (final (name, holding) in <(String, Widget Function(Widget))>[
+    ('a content scroll', (list) => GlassContentScroll(child: list)),
+    (
+      'a bar over content',
+      (list) => GlassSafeAreaBar(
+        edge: AxisDirection.up,
+        bar: _bar(),
+        child: list,
+      ),
+    ),
+    (
+      'a keyboard bar',
+      (list) => GlassKeyboardBar(bar: _bar(), child: list),
+    ),
+    (
+      'a page',
+      (list) => GlassPageScaffold(
+        navigationBar: const GlassNavigationBar(title: Text('Inner')),
+        child: list,
+      ),
+    ),
+  ]) {
+    testWidgets(
+      "$name in a floating panel leaves the page's bars to the page",
+      (
+        tester,
+      ) async {
+        final rig = _Page(tester);
+        await rig.open(holding);
+        expect(rig.followed, same(rig.page.position));
+        rig.inner.jumpTo(200);
+        await tester.settleMotion();
+        expect(rig.followed, same(rig.page.position));
+
+        rig.page.jumpTo(300);
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.statusBar.name,
+          SystemChannels.statusBar.codec.encodeMethodCall(
+            const MethodCall('handleScrollToTop'),
+          ),
+          (_) {},
+        );
+        await tester.settleMotion();
+        expect(rig.page.offset, 0);
+        expect(rig.inner.offset, 200);
+      },
+    );
+  }
+
+  testWidgets('a list scrolled in a popover of a page leaves the tab bar as '
+      'the page has it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final inner = ScrollController();
+    addTearDown(inner.dispose);
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          tabs: [
+            for (final name in ['One', 'Two'])
+              GlassTab(
+                id: name,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(name),
+                builder: (_) => Navigator(
+                  onGenerateRoute: (_) => GlassPageRoute<void>(
+                    builder: (context) {
+                      if (name == 'One') page = context;
+                      return GlassPageScaffold(child: _rows(name));
+                    },
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final whole = tabBarBody(tester);
+    unawaited(
+      showGlassPopover<void>(
+        context: page,
+        level: PresentationLevel.page,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(180, 200, 40, 40)),
+        adaptation: GlassPopoverAdaptation.none,
+        builder: (_) => SizedBox(
+          width: 250,
+          height: 300,
+          child: GlassContentScroll(child: _rows('In', inner)),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await dragContentUp(
+      tester,
+      150,
+      from: tester.getCenter(find.text('In 4')),
+    );
+    expect(inner.offset, greaterThan(100));
+    expect(tabBarBody(tester), whole);
+  });
+
+  testWidgets('a bar in a floating panel stands at its edge while the page '
+      'scrolls, with its own content clear of it', (tester) async {
+    final rig = _Page(tester);
+    await rig.open(
+      (list) => GlassSafeAreaBar(
+        edge: AxisDirection.up,
+        bar: _bar(),
+        child: GlassSafeAreaBar(
+          edge: AxisDirection.down,
+          bar: const SizedBox(height: 30, child: Text('Foot')),
+          child: list,
+        ),
+      ),
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Bar'), _panel.top);
+    expect(top('Foot'), _panel.bottom - 30);
+    expect(top('In 0'), _panel.top + 40);
+    rig.page.jumpTo(100);
+    await tester.settleMotion();
+    expect(top('Bar'), _panel.top);
+
+    rig.inner.jumpTo(rig.inner.position.maxScrollExtent);
+    await tester.settleMotion();
+    expect(tester.getBottomLeft(find.text('In 39')).dy, _panel.bottom - 30);
+    final bands = [
+      for (final band in tester.widgetList<ScrollEdgeBand>(
+        find.descendant(
+          of: find.byType(GlassSurface),
+          matching: find.byType(ScrollEdgeBand),
+        ),
+      ))
+        (band.details.edge, band.details.extent, band.details.hard),
+    ];
+    expect(bands, [
+      (AxisDirection.up, 40, false),
+      (AxisDirection.down, 30, false),
+    ]);
+  });
+
+  testWidgets('the keys bring a row clear of the rim, where it shows whole', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Stack(
+          children: [
+            Positioned.fromRect(
+              rect: _panel,
+              child: GlassSurface(
+                child: GlassContentScroll(
+                  child: ListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemCount: 30,
+                    itemBuilder: (context, i) => GlassListRow(
+                      title: Text('In $i'),
+                      onPressed: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    for (final (key, times) in [
+      (LogicalKeyboardKey.tab, 1),
+      (LogicalKeyboardKey.arrowDown, 20),
+      (LogicalKeyboardKey.arrowUp, 12),
+    ]) {
+      for (var i = 0; i < times; i++) {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+        final row = FocusManager.instance.primaryFocus!.rect;
+        final position = list.position;
+        expect(
+          row.top - _panel.top,
+          greaterThanOrEqualTo(position.extentBefore.clamp(0, 40)),
+          reason: '$key $i',
+        );
+        expect(
+          _panel.bottom - row.bottom,
+          greaterThanOrEqualTo(position.extentAfter.clamp(0, 40)),
+          reason: '$key $i',
+        );
+      }
+    }
+  });
+}

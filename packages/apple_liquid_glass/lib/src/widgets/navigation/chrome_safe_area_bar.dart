@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
@@ -36,7 +37,9 @@ import 'package:flutter/widgets.dart';
 /// rides the navigation bar's far edge up as a large title folds away.
 /// Bars stack: each wraps the next, the outer one nearer the edge. The bar
 /// gets no media query padding at the top or bottom; it reads before the
-/// content at the top and after it at the bottom.
+/// content at the top and after it at the bottom. In glass that floats over a
+/// page, such as a `GlassSurface`, it is that glass's bar, and stands at its
+/// edge while the page scrolls.
 ///
 /// Fidelity. The automatic edge effect stays hard under a navigation bar
 /// with a bar below it and reaches the bar's far edge; elsewhere the bar
@@ -90,7 +93,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final chrome = GlassChrome.maybeOf(context);
+    final chrome = GlassChrome.maybeOverContentOf(context);
     _collapse = chrome?.edges.scrolledUnderAfter ?? 0;
     final active = chrome?.active;
     if (!identical(active, _active)) {
@@ -188,7 +191,8 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
 /// content, past the page's bars: its media query padding at that edge
 /// grows by it, from [media] (the media query at [context] when null), and
 /// so do the page's chrome edges, which pinned headers and the scroll
-/// view's edge effect read.
+/// view's edge effect read. In glass that floats over a page they are edges of
+/// its own ([GlassChrome.floatsAt]).
 @internal
 Widget clearOfBar(
   BuildContext context, {
@@ -208,6 +212,20 @@ Widget clearOfBar(
     child: child,
   );
   final chrome = GlassChrome.maybeOf(context);
+  if (GlassChrome.floatsAt(context)) {
+    final edges = ChromeEdges(
+      top: null,
+      topExtent: data.padding.top,
+      topSystemExtent: data.padding.top,
+      scrolledUnderAfter: 0,
+      bottom: null,
+      bottomExtent: data.padding.bottom,
+      background:
+          chrome?.edges.background ?? GlassTheme.colorsOf(context).background,
+      rim: true,
+    );
+    return ChromeHost(edges: edges.adding(edge, height), child: content);
+  }
   if (chrome == null) return content;
   return chrome.withEdges(chrome.edges.adding(edge, height), child: content);
 }

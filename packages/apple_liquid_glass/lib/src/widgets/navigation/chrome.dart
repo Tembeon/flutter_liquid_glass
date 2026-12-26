@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/popover.dart' show RawGlassPopover;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
@@ -17,11 +18,14 @@ import 'package:flutter/widgets.dart';
 enum GlassScrollEdgeEffect() {
   /// What UIKit picks for the bar at the edge: hard under a navigation
   /// bar, none under a floating toolbar or tab bar, soft under any other
-  /// bar or the status bar.
+  /// bar or the status bar. At the rim of glass that floats over a page, as
+  /// [soft].
   automatic,
 
   /// A light blur over a band reaching [ScrollEdgeBand.softReach] past the
-  /// bar, fading into the background along it.
+  /// bar, fading into the background along it. Where the rim of floating glass
+  /// cuts the content, with no bar at it, the content dissolves whole instead
+  /// (`ScrollEdgeMasked.above`).
   soft,
 
   /// The thin film of a navigation bar: a blur with raised saturation over
@@ -137,6 +141,11 @@ final class const ChromeEdges({
   /// How much of [topExtent] the system's own bar takes (the status bar
   /// above a navigation bar), or null when all of it is the system's.
   final double? topSystemExtent,
+
+  /// Whether they are the edges of glass that floats over a page rather than a
+  /// page's own: where no bar stands, its rim cuts the content
+  /// ([GlassChrome.floatsAt]).
+  final bool rim = false,
 }) {
   /// Describes the edges of a page.
   this;
@@ -158,6 +167,7 @@ final class const ChromeEdges({
       bottom: top ? bottom : withBar(bottom),
       bottomExtent: top ? bottomExtent : bottomExtent + height,
       background: background,
+      rim: rim,
     );
   }
 
@@ -170,7 +180,8 @@ final class const ChromeEdges({
       other.scrolledUnderAfter == scrolledUnderAfter &&
       other.bottom == bottom &&
       other.bottomExtent == bottomExtent &&
-      other.background == background;
+      other.background == background &&
+      other.rim == rim;
 
   @override
   int get hashCode => Object.hash(
@@ -181,6 +192,7 @@ final class const ChromeEdges({
     bottom,
     bottomExtent,
     background,
+    rim,
   );
 }
 
@@ -402,6 +414,7 @@ class const ChromeHost({
 class _ChromeHostState() extends State<ChromeHost> {
   final _followed = FollowedScroll();
   GlassChrome? _outer;
+  bool _floats = false;
   ChromeTaps? _own;
   ChromeTaps? _taps;
   GlobalKey? _band;
@@ -410,6 +423,7 @@ class _ChromeHostState() extends State<ChromeHost> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _outer = GlassChrome.maybeOf(context);
+    _floats = GlassChrome.floatsAt(context);
     _place();
   }
 
@@ -462,6 +476,7 @@ class _ChromeHostState() extends State<ChromeHost> {
     taps: _taps!,
     band: widget.band,
     outer: _outer,
+    floats: _floats,
     tabBar: widget.tabBar,
     tabBarClearance: widget.tabBarClearance,
     child: widget.child,
@@ -485,8 +500,12 @@ class const GlassChrome({
   required final GlobalKey? band,
 
   /// The chrome around this one, such as a tab scaffold's around a page:
-  /// its bars follow the same scroll view.
+  /// its bars follow the same scroll view, unless this one [floats].
   required final GlassChrome? outer,
+
+  /// Whether this chrome lies in glass that floats over the page of [outer]
+  /// ([floatsAt]).
+  required final bool floats,
   required super.child,
 
   /// The floating tab bar this chrome is under, or null for none.
@@ -499,6 +518,14 @@ class const GlassChrome({
 }) extends InheritedWidget {
   /// Creates the chrome scope.
   this;
+
+  /// The chromes whose bars follow what scrolls in this one: itself and those
+  /// around it, up to glass that floats over the page of the next.
+  Iterable<GlassChrome> get followers sync* {
+    for (GlassChrome? at = this; at != null; at = at.floats ? null : at.outer) {
+      yield at;
+    }
+  }
 
   GlassChrome? get _tabBarChrome {
     for (GlassChrome? at = this; at != null; at = at.outer) {
@@ -528,6 +555,7 @@ class const GlassChrome({
         taps: taps,
         band: band,
         outer: outer,
+        floats: floats,
         tabBar: tabBar,
         tabBarClearance: tabBarClearance,
         child: child,
@@ -537,12 +565,37 @@ class const GlassChrome({
   static GlassChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GlassChrome>();
 
+  /// The chrome whose bars cover and follow what scrolls at [context]: the
+  /// nearest, or null where the content [floatsAt] over its page.
+  static GlassChrome? maybeOverContentOf(BuildContext context) =>
+      floatsAt(context) ? null : maybeOf(context);
+
+  /// Whether [context] lies in glass that floats over the page of the nearest
+  /// chrome, such as the list of an app's panel or a popover: the page's bars
+  /// lie beside that glass, and its rim is where the content ends.
+  ///
+  /// It makes no dependency: a widget comes into other glass or leaves it only
+  /// as it moves in the tree, which has it read its dependencies again.
+  static bool floatsAt(BuildContext context) {
+    var floats = false;
+    context.visitAncestorElements((element) {
+      final widget = element.widget;
+      floats =
+          widget is GlassSurface ||
+          widget is GlassIsland ||
+          widget is RawGlassPopover;
+      return !floats && widget is! GlassChrome;
+    });
+    return floats;
+  }
+
   @override
   bool updateShouldNotify(GlassChrome oldWidget) =>
       edges != oldWidget.edges ||
       active != oldWidget.active ||
       taps != oldWidget.taps ||
       outer != oldWidget.outer ||
+      floats != oldWidget.floats ||
       tabBar != oldWidget.tabBar ||
       tabBarClearance != oldWidget.tabBarClearance;
 }
