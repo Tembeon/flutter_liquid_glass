@@ -814,11 +814,18 @@ class const _SectionsScope({
 /// The strip's touch: a press picks at once and a slide picks on, held
 /// against the list's scroll; each new title reaches the region as a
 /// [ScrubChangeEvent], for its haptic.
+///
+/// A finger that slides along the strip keeps the touch from a pan around it
+/// that takes one from a control, such as a sheet's. NEAR: read off UIKit's
+/// slider, stepper and page control, which refuse such a pan along their own
+/// way; what an index on a sheet does is not measured.
 final class _IndexInput(final _RawGlassSectionIndexState state)
     extends Interaction {
   this : super(role: InteractionRole.control);
 
   bool _touching = false;
+  bool _slides = false;
+  double _from = 0;
   int? _picked;
 
   @override
@@ -857,6 +864,8 @@ final class _IndexInput(final _RawGlassSectionIndexState state)
         state._command(command);
       case PointerDownInput() when accepts(input):
         _touching = true;
+        _slides = false;
+        _from = input.position.dy;
         _picked = null;
         return _pick(
           input.time,
@@ -865,11 +874,17 @@ final class _IndexInput(final _RawGlassSectionIndexState state)
           const InteractionUpdate(verdict: .claimed),
         );
       case PointerMoveInput(:final position, :final regionBox) when _touching:
+        final began =
+            !_slides &&
+            (position.dy - _from).abs() >= InteractionSession.panHysteresis;
+        if (began) _slides = true;
         return _pick(
           input.time,
           position.dy - regionBox.top,
           regionBox.height,
-          InteractionUpdate.none,
+          began
+              ? const InteractionUpdate(verdict: .recognized)
+              : InteractionUpdate.none,
         );
       case PointerUpInput() when _touching:
         _touching = false;
