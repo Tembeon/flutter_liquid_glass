@@ -42,8 +42,7 @@ GlassFrame(
 brings the drop home. The value keeps its speed from one to the other, so a hard throw comes back
 harder.
 
-Fusing needs real liquid glass. With `GlassMerge.none`, and on fake or flat glass, the drops stay two
-bodies that overlap.
+With `GlassMerge.none`, and on flat glass, the drops stay two bodies that overlap.
 
 `PhotoText` in this file is white text with a soft shadow, from the example's `widgets.dart`. Any `Text`
 does.

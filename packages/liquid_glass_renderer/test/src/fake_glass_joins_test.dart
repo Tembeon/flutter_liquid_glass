@@ -2,6 +2,7 @@
 // run together, one body: what real glass draws there, by its outline.
 
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -179,6 +180,11 @@ void main() {
       expect(_neck(apart, 4), 0);
     });
   }
+
+  testWidgets('Skia draws the neck too, as the web does', (tester) async {
+    final image = await _draw(tester, _pair(4), fake: true);
+    expect(_neck(image, 4), closeTo(39, 1));
+  }, skip: ui.ImageFilter.isShaderFilterSupported);
 
   const circle = LiquidOval();
   for (final (name, blend, bodies) in <(String, double, List<_Body>)>[

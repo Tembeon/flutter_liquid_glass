@@ -112,7 +112,7 @@ islands never fuse, and a new one fades in instead of growing out of its neighbo
 Lay islands out farther apart than the spacing if they should rest as separate pieces. Regular
 islands fuse with regular ones and clear with clear.
 
-**Fusing takes liquid glass** Fake and flat glass draw each island by itself. The islands still slide, grow and reshape, so lay
+**Flat glass fuses nothing** The flat renderer draws each island by itself. The islands still slide, grow and reshape, so lay
   them out to look right without a neck between them.
 
 ## Bring one in, take one out
