@@ -26,6 +26,19 @@ class const _Bodies({required final Widget child}) extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+// Named as what lights a row of a list up.
+class const GlassListRowBody({required final Widget child, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+class const GlassHighlightPaint({required final Widget child, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 class _Filled(final Path path) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) =>
@@ -1029,6 +1042,109 @@ void main() {
 
     expect(await way([0, 0, 0, 17, 95, 168]), isEmpty);
     expect(await way([0, 0, 0, 17, 17, 17]), {'top', 'bottom'});
+  });
+
+  testWidgets(
+    'leaves alone a line that a scroll takes past the edge as it sets '
+    'off, and names one that is gone where it stood',
+    (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      Widget list({bool line = true}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: ListView(
+          controller: scroll,
+          children: [
+            SizedBox(
+              height: 4,
+              child: line ? const ColoredBox(color: Color(0xFF008800)) : null,
+            ),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      );
+      await tester.pumpWidget(list());
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      scroll.jumpTo(6);
+      await probe.pump(1);
+      scroll.jumpTo(12);
+      await probe.pump(3);
+      expect(probe.takeJumps(), isEmpty);
+      scroll.jumpTo(0);
+      await probe.pump(1, cut: true);
+      await probe.pump(3);
+      await tester.pumpWidget(list(line: false));
+      probe.sample();
+      await probe.pump(3);
+      expect(probe.takeJumps().single.value, 'vanishes');
+    },
+  );
+
+  testWidgets(
+    'leaves alone what rides on a scroll that stands for a frame as a '
+    'finger lets go, and names it where nothing scrolls',
+    (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      Widget page(double top) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            ListView(
+              controller: scroll,
+              children: const [SizedBox(height: 2000)],
+            ),
+            Positioned(top: top, child: const Text('rides')),
+          ],
+        ),
+      );
+      await tester.pumpWidget(page(0));
+      Future<List<GlassJump>> way(List<double> offsets) async {
+        final probe = GlassContinuityProbe(tester);
+        for (final (i, top) in [0.0, 3.6, 7.2, 5.7, 14.9, 16.9].indexed) {
+          scroll.jumpTo(offsets[i]);
+          await tester.pumpWidget(page(top), duration: glassPumpStep);
+          probe.sample();
+        }
+        return probe.takeJumps();
+      }
+
+      expect(await way([0, 6, 12, 12, 22, 24]), isEmpty);
+      expect(await way([0, 0, 0, 0, 0, 0]), isNotEmpty);
+    },
+  );
+
+  testWidgets('leaves alone the highlight that goes from a row to the one that '
+      'comes under the pointer, and names one that jumps with its row', (
+    tester,
+  ) async {
+    Widget lit(String row, double top) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            key: ValueKey(row),
+            top: top,
+            left: 0,
+            right: 0,
+            height: 63,
+            child: const GlassListRowBody(
+              child: GlassHighlightPaint(
+                child: ColoredBox(color: Color(0x80D1D1D6)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    Future<List<GlassJump>> way(String next) => run(tester, [
+      for (final top in [34.0, 40.2, 46.4, 52.6]) lit('row', top),
+      for (final top in [15.0, 17.8, 24.2]) lit(next, top),
+    ]);
+    expect(await way('another'), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    expect((await way('row')).map((jump) => jump.value), {'top', 'bottom'});
   });
 
   testWidgets('leaves alone a row that sets off past an edge with the others, '

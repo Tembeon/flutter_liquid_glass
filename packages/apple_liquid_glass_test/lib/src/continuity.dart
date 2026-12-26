@@ -331,6 +331,21 @@ final class GlassContinuityProbe(
           around = was.alpha / (last.time / 2);
           known = true;
         }
+        // What rides on content that scrolls, as a page on its way back into a
+        // photo there does, goes as the scroll does, which stands still for a
+        // frame as a finger lets go of it. The content itself is held.
+        for (final MapEntry(key: view, value: by) in frame.scrolled.entries) {
+          if (i > 3 || (step - by).abs() > 1) continue;
+          around = [
+            around,
+            for (final beside in [
+              last,
+              if (at >= 2) _frames[at - 2],
+              if (at + 1 < _frames.length) _frames[at + 1],
+            ])
+              (beside.scrolled[view] ?? 0) / math.max(beside.time, 1),
+          ].reduce(math.max);
+        }
         if (at >= 2) near(was.was, was, last.time);
         if (at >= 3) near(was.was?.was, was.was, _frames[at - 2].time);
         final next = item.next;
@@ -383,6 +398,7 @@ final class GlassContinuityProbe(
           item.cutIn(last.items, frame.items, (item) => item.next) &&
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster) &&
+          !item.scrolledOut(frame.scrolled[item.scroller] ?? 0) &&
           // A long frame, or a far step of a finger, ends any fade that had set
           // off before it.
           !((frame.time > 2 || frame.driven > _still) &&
@@ -612,7 +628,8 @@ class _Frame(
       for (final item in made)
         for (final old in had)
           if (old.kind == item.kind && old.text == item.text)
-            if (old.owner == item.owner || item.likeIn(old))
+            if (old.owner == item.owner ||
+                item.likeIn(old) && !item.lightsRow(old))
               if (item.apart(old) case final apart
                   when apart <
                       within +
@@ -744,6 +761,16 @@ class _Item({
     2 => values[2] >= clip.right,
     _ => values[3] >= clip.bottom,
   };
+
+  /// Whether a scroll by [by] points takes it past an edge of its clip.
+  bool scrolledOut(double by) =>
+      by > 0 &&
+      [
+        bounds.right - clip.left,
+        bounds.bottom - clip.top,
+        clip.right - bounds.left,
+        clip.bottom - bounds.top,
+      ].any((room) => room <= by);
 
   /// The side the words it draws end at.
   String get ends => switch (owner) {
@@ -910,6 +937,14 @@ class _Item({
       _near(bounds.width, old.bounds.width) &&
       _near(bounds.height, old.bounds.height) &&
       (kind != 'fill' || sameColor(old));
+
+  /// Whether it is the highlight of a list row and [old] that of another: it
+  /// shows on the row under a pointer at once, and goes with it from no row to
+  /// the next.
+  bool lightsRow(_Item old) =>
+      name.contains(_rowHighlight) && old.name.contains(_rowHighlight);
+
+  static const _rowHighlight = 'GlassHighlightPaint < GlassListRowBody';
 
   /// Whether it is as large as [other].
   bool sameSize(_Item other) =>
