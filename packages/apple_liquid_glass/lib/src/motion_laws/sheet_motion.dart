@@ -401,6 +401,9 @@ final class SheetMotion extends Motion
     if (geometry == null || geometry == _zoom._source) return;
     advance(t);
     _zoom.sourceMoved(t, geometry);
+    // No spring says so where only the place is new: a sheet on its way back is
+    // moved along with it.
+    changed();
   }
 
   @override

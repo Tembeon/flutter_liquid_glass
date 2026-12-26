@@ -404,17 +404,20 @@ final class ZoomPageMotion({
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == null) return;
     advance(t);
-    _source = geometry.rect.shift(-_origin);
+    final source = geometry.rect.shift(-_origin);
     final radius = geometry.borderRadius.topLeft.x;
-    if (radius != _sourceRadius) {
+    if (source != _source || radius != _sourceRadius) {
+      _source = source;
       _sourceRadius = radius;
+      // No spring says so where only the place is new: the frame is moved along
+      // with it.
       changed();
     }
     if (_dragFrom != null || _inPlace) return;
     if (_pull != null && _started) {
       _followPull(t);
     } else if (!_started) {
-      _goesOn ? _retarget(t, _source) : changed();
+      if (_goesOn) _retarget(t, _source);
     } else if (!_shown && !_leavesAfterPush) {
       _retarget(
         t,

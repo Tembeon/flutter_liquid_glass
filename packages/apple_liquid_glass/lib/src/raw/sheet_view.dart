@@ -297,7 +297,10 @@ class _SheetViewState()
       0,
       detents.indexOf(_spec.initialDetent ?? detents[0]),
     );
-    _frames.addListener(_stepped);
+    _frames
+      // What a layout or a source it moves changes shows in its own frame.
+      ..addRenderListener(_publish)
+      ..addListener(_stepped);
     widget.sheet.motion.host = _raised.add;
     _controller?._attach(this);
     _stack.addListener(_publish);
@@ -406,7 +409,9 @@ class _SheetViewState()
     _dimming.dispose();
     _controller?._detach(this);
     _fingers.dispose();
-    _frames.removeListener(_stepped);
+    _frames
+      ..removeRenderListener(_publish)
+      ..removeListener(_stepped);
     final motion = widget.sheet.motion;
     if (motion.host == _raised.add) motion.host = null;
     _laidOut.dispose();
@@ -419,7 +424,6 @@ class _SheetViewState()
 
   void _stepped() {
     _deliver();
-    _publish();
     // A sheet that comes over a keyboard builds its content before its first
     // layout says where it rests.
     if (_coverOf(widget.sheet.motion) != _keyboardCover) setState(() {});

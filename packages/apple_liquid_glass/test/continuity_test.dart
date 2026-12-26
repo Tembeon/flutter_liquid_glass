@@ -2595,6 +2595,81 @@ void main() {
     });
   }
 
+  for (final (what, open) in [
+    (
+      'page',
+      (BuildContext context, MotionSource source) => Navigator.push(
+        context,
+        GlassPageRoute<void>(
+          source: source,
+          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      ),
+    ),
+    (
+      'sheet',
+      (BuildContext context, MotionSource source) => showGlassSheet<void>(
+        context: context,
+        source: source,
+        builder: (_) => const SizedBox.expand(),
+      ),
+    ),
+  ]) {
+    testWidgets('a $what on its way back into a photo stays on it as the app '
+        'scrolls the photo away', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final photo = MotionSource();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: ListView(
+            controller: scroll,
+            padding: const EdgeInsets.symmetric(vertical: 400),
+            children: [
+              Center(
+                child: GlassZoomSource(
+                  source: photo,
+                  child: const SizedBox.square(
+                    dimension: 128,
+                    child: Center(child: Text('photo')),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1000),
+            ],
+          ),
+        ),
+      );
+      unawaited(open(navigator.currentContext!, photo));
+      await tester.settleMotion();
+      navigator.currentState!.pop();
+      final probe = GlassContinuityProbe(tester);
+      await _frames(tester, probe, 18);
+      unawaited(
+        scroll.animateTo(
+          240,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.linear,
+        ),
+      );
+      await _frames(tester, probe, 2);
+      var frames = 0;
+      for (; find.text('photo').evaluate().length == 2; frames++) {
+        final photos = find.text('photo');
+        expect(
+          tester.getCenter(photos.at(1)).dy,
+          moreOrLessEquals(tester.getCenter(photos.at(0)).dy, epsilon: 3),
+          reason: 'frame $frames',
+        );
+        await tester.pump(glassPumpStep);
+      }
+      expect(frames, greaterThan(3));
+      await tester.settleMotion();
+    });
+  }
+
   testWidgets('the content of an island that leaves the union it has just '
       'joined goes on from where it is drawn', (tester) async {
     final row = ValueNotifier((ids: const ['c', 'd'], united: false));
