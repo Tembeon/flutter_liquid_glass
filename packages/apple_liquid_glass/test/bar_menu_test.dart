@@ -1356,12 +1356,13 @@ void main() {
     for (final direction in TextDirection.values) {
       for (final reduced in [false, true]) {
         testWidgets(
-          'a word beside it that turns into a symbol as the menu '
+          'a word beside it that turns into a symbol, or back, as the menu '
           'opens, ${direction.name}${reduced ? ', under Reduce Motion' : ''}',
           (tester) async {
             GlassTestWindows.iPhone.apply(tester);
             // The word goes as its symbol joins the capsule of the menu's
-            // button, which the menu has taken as it stood alone.
+            // button, which the menu has taken as it stood alone, and with it
+            // the button beside the word; or the two leave that capsule.
             final turned = ValueNotifier(false);
             addTearDown(turned.dispose);
             await tester.pumpWidget(
@@ -1394,14 +1395,24 @@ void main() {
                 ),
               ),
             );
-            await tester.settleMotion();
-            await tester.tap(find.byKey(const Key('menu icon')));
-            final probe = GlassContinuityProbe(tester);
-            await probe.pump(8);
-            turned.value = true;
-            await probe.pump(90);
-            expect(probe.takeJumps(), isEmpty);
-            expect(find.text('First'), findsOneWidget);
+            for (final (symbol, frames) in [
+              (false, 8),
+              (false, 12),
+              (true, 8),
+              (true, 12),
+            ]) {
+              turned.value = symbol;
+              await tester.settleMotion();
+              await tester.tap(find.byKey(const Key('menu icon')));
+              final probe = GlassContinuityProbe(tester);
+              await probe.pump(frames);
+              turned.value = !symbol;
+              await probe.pump(90);
+              expect(probe.takeJumps(), isEmpty, reason: '$symbol, $frames');
+              expect(find.text('First'), findsOneWidget);
+              await tester.tapAt(const Offset(20, 600));
+              await tester.settleMotion();
+            }
           },
         );
       }

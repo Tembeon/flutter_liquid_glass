@@ -282,6 +282,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final held = _heldItemsNow();
     if (setEquals(held, _heldItems)) return;
     _heldItems = held;
+    motion.endHandOver();
     _leaveAtOnce();
     if (items != null) publish();
     _islandsCut();
@@ -352,6 +353,40 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final capsule = _capsuleOf(item)?.id;
     return capsule != null &&
         _heldItems.any((held) => _capsuleOf(held)?.id == capsule);
+  }
+
+  /// How much of [item] the bar draws itself: none while a presentation holds
+  /// its capsule, and a part of it while it goes over to a menu whose capsule it
+  /// came into, or comes back from one.
+  double shareOf(Object item) =>
+      motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1);
+
+  // A change at [time] took items into the capsule a menu holds, or out of it.
+  void _handOver(double time) {
+    if (!_heldItems.any(menuShows)) return;
+    for (final item in itemFrames.keys) {
+      final held = inHeldCapsule(item);
+      if (held != _heldAlong.contains(item)) {
+        motion.handOver(time, item, toBar: !held);
+      }
+    }
+  }
+
+  /// The items the look of [item]'s capsule draws, with their centers in it:
+  /// those of the capsule ([capsuleItems]), and in a menu's those that go over
+  /// to the bar.
+  List<(Object, Offset)> lookItems(Object item) {
+    final items = capsuleItems(item);
+    final capsule = _capsuleOf(item);
+    if (capsule == null || !menuShows(item)) return items;
+    final origin = capsule.rect.topLeft + Offset(0, rowTop);
+    return [
+      ...items,
+      for (final id in motion.handed)
+        if (itemFrames[id] case final frame?
+            when !items.any((each) => each.$1 == id))
+          (id, frame.center - origin),
+    ];
   }
 
   // Whether a presentation draws [capsule] in the bar's place: one that holds
@@ -1259,6 +1294,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       leans: _navigation && host._swiped != null,
     );
     final spec = change.spec;
+    if (spec != null) _handOver(time);
     if (fromEmpty && spec != null) {
       // What the bar shows comes in anew: the glass of a page that one which
       // is not a glass page covers stood under that.
@@ -1758,6 +1794,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final held = _heldItemsNow();
     // What a menu held is gone with its capsule, and what stays shows again.
     final letGo = !held.containsAll(_heldItems);
+    if (letGo) motion.endHandOver();
     _heldItems = held;
     _leftOf.removeWhere((item, _) => !held.contains(item));
     // An item that left for good under its menu keeps its last frame there.

@@ -1459,7 +1459,7 @@ class const _CapsuleLook({
     final size = bar.capsuleSize(item);
     if (size == null) return const SizedBox.shrink();
     final items = [
-      for (final (id, _) in bar.capsuleItems(item))
+      for (final (id, _) in bar.lookItems(item))
         if (glyphs.containsKey(id)) id,
     ];
     return SizedBox.fromSize(
@@ -1519,7 +1519,7 @@ class _CapsuleItems(
             ? capsule.rect.size.center(Offset.zero)
             : bar.menuLookMiddle(item, capsule));
     final leaves = bar.itemFrames[item]?.leaving ?? false;
-    for (final (id, center) in bar.capsuleItems(item)) {
+    for (final (id, center) in bar.lookItems(item)) {
       final child = ids.indexOf(id);
       final frame = bar.itemFrames[id]!;
       if (child < 0) continue;
@@ -1527,16 +1527,18 @@ class _CapsuleItems(
       final half = context.getChildSize(child)!.center(Offset.zero);
       // The next page's, which its own bar draws.
       if (zooms && leaves && !frame.leaving && !capsule.leaving) continue;
+      final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
       if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
         final corner = at - half;
         context.paintChild(
           child,
+          opacity: share,
           transform: Matrix4.translationValues(corner.dx, corner.dy, 0),
         );
       } else if (frame.presence > 0) {
         context.paintChild(
           child,
-          opacity: frame.presence,
+          opacity: frame.presence * share,
           transform: Matrix4.translationValues(at.dx, at.dy, 0)
             ..rotateZ(frame.rotation)
             ..scaleByDouble(frame.scale, frame.scale, 1, 1)

@@ -313,10 +313,11 @@ class _RenderBarItems(
       final id = _idOf(child);
       final frame = bar.itemFrames[id];
       final handle = _layers.putIfAbsent(child, LayerHandle.new);
+      final share = bar.shareOf(id);
       if (frame == null ||
           frame.presence <= 0 ||
           frame.scale <= 0 ||
-          bar.inHeldCapsule(id) ||
+          share <= 0 ||
           bar.identityElsewhere(id)) {
         handle.layer = null;
         child = childAfter(child);
@@ -369,7 +370,7 @@ class _RenderBarItems(
             ),
             _ => null,
           },
-          opacity: frame.presence,
+          opacity: frame.presence * share,
           blur: GlassFrame.visibleBlur(frame.blur / 2),
           body: body,
           highlight: _shown[id],

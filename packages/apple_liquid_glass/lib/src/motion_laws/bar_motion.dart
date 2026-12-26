@@ -191,6 +191,10 @@ final class BarItemMotion({
   /// it lifts.
   late final LostLift lostLift = own(LostLift());
 
+  // How much of an item that changes hands the bar still draws, or draws by now
+  // ([handOver]).
+  final Map<Object, MotionValue<double>> _handed = {};
+
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -219,6 +223,7 @@ final class BarItemMotion({
         _dropRest(item);
       }
     }
+    _dropHanded((id, share) => !_items.contains(id) || share.settledAt(t));
     final gone = [
       for (final c in _pulses.keys)
         if (!_capsules.contains(c)) c,
@@ -748,6 +753,44 @@ final class BarItemMotion({
       );
     }
   }
+
+  /// Has [item] go over to what draws its new capsule after the change at [t]:
+  /// to the bar, or to a menu that holds the capsule and fades its look of it.
+  /// It fades out of the one and into the other as glass goes in place, so that
+  /// no part of it goes at once, however far the menu's look has faded.
+  void handOver(double t, Object item, {required bool toBar}) {
+    final share = _handed[item] ??= own(
+      MotionValue<double>(
+        toBar ? 0 : 1,
+        converter: MotionConverter.opacity,
+      ),
+    );
+    share.animate(
+      t,
+      toBar ? 1 : 0,
+      animation: _spec.frameAnimation,
+      delay: _spec.segmentDelay,
+    );
+  }
+
+  /// How much of [item] the bar draws while it changes hands ([handOver]), a
+  /// menu's look the rest, or null where one of the two draws all of it.
+  double? handedOf(Object item) => _handed[item]?.valueAt(now).clamp(0.0, 1.0);
+
+  /// The items that change hands now ([handOver]).
+  Iterable<Object> get handed => _handed.keys;
+
+  /// The menu let go of what it held, or took hold of it: nothing changes hands
+  /// any longer.
+  void endHandOver() => _dropHanded((_, _) => true);
+
+  void _dropHanded(
+    bool Function(Object item, MotionValue<double> share) drops,
+  ) => _handed.removeWhere((item, share) {
+    if (!drops(item, share)) return false;
+    disown(share);
+    return true;
+  });
 
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
       (a.center - b.center).distance < MotionRest.length &&
