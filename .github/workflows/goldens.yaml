@@ -22,6 +22,7 @@ on:
   pull_request:
     branches:
       - main
+      - beta
     types: [labeled, synchronize, reopened]
 
 jobs:

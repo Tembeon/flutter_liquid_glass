@@ -4,8 +4,9 @@ name: Changes
 # changed since the base, with every package that depends on them. A PR's
 # base is its target; a push's base is the head of the calling workflow's
 # last green push run on the branch, so a run that was cancelled or failed
-# leaves its changes to the next one. With no workflow given, or no green
-# run yet, every package is picked.
+# leaves its changes to the next one; a branch with none yet, such as a new
+# beta, takes main's. With no workflow given, or no green run, every package is
+# picked.
 
 on:
   workflow_call:
@@ -84,8 +85,11 @@ jobs:
           if [ -n "$WORKFLOW" ] && [ -n "$PR_BASE" ]; then
             base=$PR_BASE
           elif [ -n "$WORKFLOW" ]; then
-            base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" \
-              --branch "$GITHUB_REF_NAME" --event push --status success --limit 1 \
-              --json headSha --jq '.[0].headSha // ""')
+            for branch in "$GITHUB_REF_NAME" main; do
+              base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" \
+                --branch "$branch" --event push --status success --limit 1 \
+                --json headSha --jq '.[0].headSha // ""')
+              [ -z "$base" ] || break
+            done
           fi
           tool/ci/changed_packages.sh "$base"

@@ -6,25 +6,33 @@ name: CI
 #
 # | tier | workflow     | runs                                        | proves                                                                                             |
 # |------|--------------|---------------------------------------------|----------------------------------------------------------------------------------------------------|
-# | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the agent skills, the tests, generated code, web builds |
+# | 2    | main.yaml    | every push to main or beta and every PR     | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the agent skills, the tests, generated code, web builds |
 # | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47, latest stable and (weekly) beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES tour, the renderer's macOS device tests |
 # | 4    | goldens.yaml | every push to main, `goldens` label         | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there             |
+#
+# beta holds the work on the next release until it goes to main.
 #
 # What waits: a runtime difference on 3.47 or latest stable waits for tier 3
 # (at most a night), pixels for tier 4. Pixel and iPhone behaviour is never
 # CI's.
 
+# A push to a PR stops the run before it. A push to a branch waits for that
+# run and takes the place of one that waits already: where merges come faster
+# than a run takes, stopping each would leave the branch without a green run,
+# which is the next one's base (changes.yaml).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   push:
     branches:
       - main
+      - beta
   pull_request:
     branches:
       - main
+      - beta
     types: [opened, synchronize, reopened]
 
 jobs:
