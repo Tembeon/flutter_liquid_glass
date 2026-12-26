@@ -1,4 +1,4 @@
-// Jumps the walk of continuity_walk_test.dart found, each cut down to the
+// Jumps the walks of continuity_walks found, each cut down to the
 // widget and the moment that made it.
 
 import 'dart:async';

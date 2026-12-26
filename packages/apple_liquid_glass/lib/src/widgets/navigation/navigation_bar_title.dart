@@ -294,10 +294,14 @@ class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
       transform.translateByDouble(_overhang, 0, 0, 1);
 
   @override
+  bool paintsChild(RenderBox child) =>
+      !_dropped || (_link?.inlineTitle.isGoing ?? false);
+
+  @override
   void paint(PaintingContext context, Offset offset) {
-    if (child == null) return;
-    if (_dropped && !(_link?.inlineTitle.isGoing ?? false)) return;
-    super.paint(context, offset + Offset(_overhang, 0));
+    if (child case final child? when paintsChild(child)) {
+      super.paint(context, offset + Offset(_overhang, 0));
+    }
   }
 
   @override

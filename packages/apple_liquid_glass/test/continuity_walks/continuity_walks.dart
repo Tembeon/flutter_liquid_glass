@@ -1,5 +1,5 @@
 // Holds the whole library to motion: whatever happens to a screen, at any
-// moment of any animation, nothing it draws jumps (support/continuity.dart).
+// moment of any animation, nothing it draws jumps (`GlassContinuityProbe`).
 //
 // A failure names its scene, its seed, the frame and what was done before it.
 // The suite walks the seeds that found a jump since fixed. To walk others, when
@@ -9,7 +9,8 @@
 // walk names is one to fix: a jump small beside what moves, or two changes in
 // the frames of one another, takes a look at what was drawn:
 // CONTINUITY_TRACE=240-250 prints that of those frames, and all that was done.
-// The environment takes the same names, where nothing is compiled again.
+// The environment takes the same names, where nothing is compiled again. The
+// tests of this folder share the walks among them: run them all.
 //
 // From seed 1000000 on, each step of a walk draws its own numbers, so that a
 // failure can be cut down: with CONTINUITY_CUT set, a walk that found a jump
@@ -32,10 +33,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'conformance/harness.dart' show globalRect;
-import 'support/continuity_scenes.dart';
-import 'support/device_time.dart';
-import 'support/screen_at_rest.dart';
+import '../conformance/harness.dart' show globalRect;
+import '../support/continuity_scenes.dart';
+import '../support/device_time.dart';
+import '../support/screen_at_rest.dart';
 
 String _set(String name, String defined) =>
     Platform.environment[name] ?? defined;
@@ -123,8 +124,15 @@ const _walked = {
   'a form': [0, 99002, 130018],
   'swipe rows': [1, 92126],
   'rows changed at once': [0, 92129, 130006],
-  'a resized split view': [6, 120037],
+  'a resized split view': [6, 120037, 1000023],
   'a page list': [1, 3, 7, 12],
+  'cards and their menus': [1000013],
+  'bars and their menus': [1000021, 1000044],
+  'a form in a sheet': [1000002],
+  'a form in a resized window': [1000057],
+  'zooms out of zooms': [1000044],
+  'tabs with a player': [1000027],
+  'tabs in a resized window': [1000000],
 };
 
 /// The scenes of what ends its way as it set out where Reduce Motion is
@@ -271,6 +279,14 @@ class _Walk(
             jump.value == 'vanishes' &&
             jump.widget.startsWith('fill (_RenderColoredBox') &&
             jump.widget.contains('GlassZoomSource < _Unclaimed') ||
+        // A card has the look of its page land on it, wherever it stands: one
+        // that opens again meanwhile gives it another card to land on.
+        jump.frame < _reopened && jump.widget.contains('_ZoomBox') ||
+        // "At once where no change does" (`GlassInlineTitle.shown`): a title
+        // that a hand on the edge of its column leaves no room.
+        scene.name == 'a resized split view' &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains('_CrampedTitleDrops') ||
         // What a button shows fades into its menu in less than 100 ms, and so
         // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`)
         // and the look of a page that comes out of a capsule.
@@ -278,7 +294,8 @@ class _Walk(
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains(
               RegExp(
-                'GlassSourceContent|GlassMenuRow < _MenuElement|_CapsuleLook',
+                'GlassSourceContent|_ItemSource|_CapsuleLook|'
+                'GlassMenuRow < _MenuElement',
               ),
             ) ||
         // What a tab's badge says stands there with it.
@@ -333,6 +350,8 @@ class _Walk(
   (String?, bool)? front;
   int _previews = 0;
   int overtaken = -1;
+  int _depth = 0;
+  int _reopened = -1;
   int _liftedUntil = -1;
   double _lifted = 0;
   late (bool?, bool) _room = (stage.tabs.sidebarShown, stage.on('pinned'));
@@ -434,6 +453,10 @@ class _Walk(
       _previews = stage.previews;
       uncut = probe.frame + 3;
     }
+    if (stage.depth > _depth && probe.frame < poppedUntil + 40) {
+      _reopened = probe.frame + 60;
+    }
+    _depth = stage.depth;
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
     if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
@@ -1094,21 +1117,23 @@ class _Walk(
 
   // Closes what the walk opened, and brings the app's scroll views to their
   // start, as those of an app built there are.
+  // The menu of a row, of a bar or of a pop-up button, which no controller of
+  // the app closes, after a card open on it, while it has the focus. With none
+  // open, Escape goes back a page on iOS.
+  Future<void> _dismissMenus() async {
+    for (var i = 0; i < 2; i++) {
+      if (scene.platform != TargetPlatform.macOS &&
+          find.semantics.byLabel('Dismiss menu').evaluate().isEmpty) {
+        break;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+    }
+  }
+
   Future<void> _close({bool again = false}) async {
     final pages = stage.pages;
-    // The menu of a row, of a bar or of a pop-up button, which no controller of
-    // the app closes, after a card open on it, while it has the focus. With
-    // none open, Escape goes back a page on iOS.
-    if (!again) {
-      for (var i = 0; i < 2; i++) {
-        if (scene.platform != TargetPlatform.macOS &&
-            find.semantics.byLabel('Dismiss menu').evaluate().isEmpty) {
-          break;
-        }
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.settleMotion();
-      }
-    }
+    if (!again) await _dismissMenus();
     FocusManager.instance.primaryFocus?.unfocus();
     if (stage.menu.isOpen) stage.menu.close();
     if (scene.window != null) stage.split.showsPrimary = null;
@@ -1128,6 +1153,8 @@ class _Walk(
     }
     stage.change(() => stage.pages = pages);
     await tester.settleMotion();
+    // One that a sheet covered.
+    if (!again) await _dismissMenus();
     // A page that goes gives the focus back.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.settleMotion();
@@ -1291,38 +1318,42 @@ Future<String> _cutDown(WidgetTester tester, Scene scene, _Walk whole) async {
   ].join('\n');
 }
 
-void main() {
-  for (final scene in continuityScenes) {
-    if (_only.isNotEmpty && scene.name != _only) continue;
-    for (final seed
-        in _list.isNotEmpty
-            ? [for (final seed in _list.split(',')) int.parse(seed)]
-            : _seeds > 0
-            ? [for (var i = 0; i < _seeds; i++) _from + i]
-            : _walked[scene.name] ?? const <int>[]) {
-      testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
-        final walk = _Walk(
-          tester,
-          scene,
-          seed,
-          only: _alone.isEmpty
-              ? null
-              : _alone.split(',').map(int.parse).toSet(),
+/// Walks every scene, each on the seeds that the settings above name or else on
+/// those of [_walked]: of all of them, the walks whose turn is [part] of [of].
+void testContinuityWalks(int part, {required int of}) {
+  final walks = [
+    for (final scene in continuityScenes)
+      if (_only.isEmpty || scene.name == _only)
+        for (final seed
+            in _list.isNotEmpty
+                ? [for (final seed in _list.split(',')) int.parse(seed)]
+                : _seeds > 0
+                ? [for (var i = 0; i < _seeds; i++) _from + i]
+                : _walked[scene.name] ?? const <int>[])
+          (scene, seed),
+  ];
+  for (var i = part; i < walks.length; i += of) {
+    final (scene, seed) = walks[i];
+    testWidgets('nothing jumps in ${scene.name} ($seed)', (tester) async {
+      final walk = _Walk(
+        tester,
+        scene,
+        seed,
+        only: _alone.isEmpty ? null : _alone.split(',').map(int.parse).toSet(),
+      );
+      await walk.run();
+      if (_out.isNotEmpty) {
+        File(_out).writeAsStringSync(
+          '==== ${scene.name} $seed\n${walk.found.join('\n')}\n',
+          mode: FileMode.append,
         );
-        await walk.run();
-        if (_out.isNotEmpty) {
-          File(_out).writeAsStringSync(
-            '==== ${scene.name} $seed\n${walk.found.join('\n')}\n',
-            mode: FileMode.append,
-          );
+      }
+      if (walk.found.isNotEmpty) {
+        if (_cut.isNotEmpty && seed >= _stepped) {
+          debugPrint(await _cutDown(tester, scene, walk));
         }
-        if (walk.found.isNotEmpty) {
-          if (_cut.isNotEmpty && seed >= _stepped) {
-            debugPrint(await _cutDown(tester, scene, walk));
-          }
-          fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
-        }
-      }, variant: TargetPlatformVariant.only(scene.platform));
-    }
+        fail('${walk.found.length} jumps:\n${walk.found.join('\n')}');
+      }
+    }, variant: TargetPlatformVariant.only(scene.platform));
   }
 }
