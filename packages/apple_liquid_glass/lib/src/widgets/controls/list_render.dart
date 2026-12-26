@@ -1336,7 +1336,7 @@ class _RenderSliverCardFill(
   // The whole card where the sliver paints, the part scrolled away included.
   Rect get _card {
     final shown = geometry!.paintExtent;
-    final length = _rows!.geometry!.scrollExtent;
+    final length = _rows!.geometry!.maxPaintExtent;
     final scrolled = constraints.scrollOffset;
     final direction = applyGrowthDirectionToAxisDirection(
       constraints.axisDirection,
