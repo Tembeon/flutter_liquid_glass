@@ -553,6 +553,38 @@ void main() {
     expect(motion.floatingRadius, 62 - 8);
   });
 
+  testWidgets('a sheet draws the top corners its motion tells of: 38 on the '
+      "window's bottom edge, 32 where a tablet's window has room for it clear "
+      'of its edges, or the radius it is given', (tester) async {
+    for (final (window, given, drawn) in [
+      (GlassTestWindows.iPhone, null, 38.0),
+      (GlassTestWindows.iPhone, 24.0, 24.0),
+      (GlassTestWindows.iPadPro11, null, 38.0),
+      (GlassTestWindows.iPadFull, null, 32.0),
+      (GlassTestWindows.iPadFull, 24.0, 24.0),
+    ]) {
+      window.apply(tester);
+      await tester.pumpWidget(const SizedBox());
+      late GlassSheetBackgroundDetails background;
+      await _present(
+        tester,
+        sheetContent,
+        detents: const [GlassSheetDetent.medium],
+        style: GlassSheetStyle(
+          cornerRadius: given,
+          backgroundBuilder: (context, details) {
+            background = details;
+            return const SizedBox.expand();
+          },
+        ),
+      );
+      final reason = '$window, given $given';
+      final shape = background.frame.value.shape as LiquidRoundedSuperellipse;
+      expect(shape.topRadius, drawn, reason: reason);
+      expect(sheetMotion(tester).topRadius, drawn, reason: reason);
+    }
+  });
+
   testWidgets('a sheet presents with a corner radius of its own', (
     tester,
   ) async {

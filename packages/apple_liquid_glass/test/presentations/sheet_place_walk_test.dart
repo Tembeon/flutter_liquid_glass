@@ -92,7 +92,7 @@ final class _Sheet(
       'heights ${motion.heights.map(n)}, ${n(motion.height)} high',
       'dock ${n(motion.dock)}, fill ${n(motion.fill)}',
       'dimming ${n(motion.dimming)}',
-      'corners ${n(motion.topRadiusFor(38))}, ${n(motion.bottomRadius)}',
+      'corners ${n(motion.topRadius)}, ${n(motion.bottomRadius)}',
       'media ${media.size}, ${media.padding}, ${media.viewPadding}',
       'keyboard ${n(media.viewInsets.bottom)}',
       '${GlassEnvironment.of(element).horizontalSizeClass}',
