@@ -81,8 +81,8 @@ class _ZoomState() extends State<_Zoom> {
       motion.takesDrag && route.canDismiss(DismissTrigger.interaction);
 
   void _dragStarted(double t, Offset from) {
-    route.beginInteraction();
     motion.dragStart(t, from);
+    route.beginInteraction();
   }
 
   void _edgePanStarted(
@@ -91,13 +91,13 @@ class _ZoomState() extends State<_Zoom> {
     required Offset from,
     required TextDirection textDirection,
   }) {
-    route.beginInteraction();
     motion.edgePanStart(t, position, from: from, textDirection: textDirection);
+    route.beginInteraction();
   }
 
   void _pinchStarted(double t, Offset focal) {
-    route.beginInteraction();
     motion.pinchStart(t, focal);
+    route.beginInteraction();
   }
 
   // The finger lifted moving at [velocity], or a pinch ended with none.

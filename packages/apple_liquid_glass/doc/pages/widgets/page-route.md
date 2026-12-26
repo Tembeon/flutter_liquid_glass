@@ -586,7 +586,9 @@ Navigator.of(context, rootNavigator: true).push(
 - **Keys.** Escape pops. `traversalEdgeBehavior` says what Tab does past the page's last widget,
   `directionalTraversalEdgeBehavior` the same for the arrow keys, and `requestFocus` whether the page
   takes the focus as it opens. Null follows the navigator.
-- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is.
+- **Reduce Motion.** A zoomed page fades in and out in place and its source stays where it is. A push and
+  a pop each go by the setting as it is then, so a page that zoomed in fades out if the reader has turned
+  it on meanwhile.
 - **Prefer Cross-Fade Transitions.** iOS offers this setting under Reduce Motion. Pages then
   cross-fade over half a second in place of sliding. A swipe back still slides the page, since a
   finger is moving it. No other platform reports the setting, so there every sliding page cross-fades
