@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart' hide Image;
 import 'package:flutter_test/flutter_test.dart';
@@ -1682,6 +1683,56 @@ void main() {
     }
   });
 
+  testWidgets('leaves alone a selection that Reduce Motion cuts in a look of '
+      "an app's own, and names the control that jumps under it", (
+    tester,
+  ) async {
+    final state = ValueNotifier((segment: 0, top: 0.0));
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: state,
+            builder: (_, state, _) => Transform.translate(
+              offset: Offset(0, state.top),
+              child: GlassSegmentedControl<int>(
+                style: GlassSegmentedControlStyle(
+                  builder: (context, details) => CustomPaint(
+                    painter: _Mark(details.lens),
+                    child: details.items(),
+                  ),
+                ),
+                segments: const [
+                  GlassSegment(value: 0, label: Text('One')),
+                  GlassSegment(value: 1, label: Text('Two')),
+                ],
+                value: state.segment,
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    state.value = (segment: 1, top: 0);
+    await probe.pump(6);
+    expect(probe.takeJumps(), isEmpty);
+    state.value = (segment: 1, top: 90);
+    await probe.pump(6);
+    expect(
+      {for (final jump in probe.takeJumps()) jump.value},
+      {'top', 'bottom'},
+    );
+  });
+
   testWidgets('leaves alone a source that a sheet gives back under Reduce '
       'Motion, and names one that comes otherwise', (tester) async {
     final hidden = ValueNotifier(true);
@@ -2477,6 +2528,19 @@ Widget _row(List<double> lefts) => Directionality(
     ],
   ),
 );
+
+/// Draws the selection of a look of an app's own where the lens is.
+class _Mark(final ValueListenable<GlassFrame> lens) extends CustomPainter {
+  this : super(repaint: lens);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (lens.value.rect case final rect?) canvas.drawRect(rect, Paint());
+  }
+
+  @override
+  bool shouldRepaint(_Mark oldDelegate) => oldDelegate.lens != lens;
+}
 
 /// Shows on, once its child is gone, the layer it was drawn in.
 class const _Kept({super.child}) extends SingleChildRenderObjectWidget {
