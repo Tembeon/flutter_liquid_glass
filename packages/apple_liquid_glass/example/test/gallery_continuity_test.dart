@@ -261,6 +261,7 @@ void main() {
     await _open(tester, const SheetPage());
     final button = find.text('Open the sheet');
     final at = tester.getCenter(button);
+    expect(find.text('Raise it from here'), findsNothing);
     await tester.tap(button);
     await tester.settleMotion();
     expect(find.text('Raise it from here').hitTestable(), findsOneWidget);
