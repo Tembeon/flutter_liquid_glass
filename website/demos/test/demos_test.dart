@@ -88,6 +88,43 @@ void _expectTextInside(WidgetTester tester, String id) {
   }
 }
 
+/// The sliders the fingers of a script take. Only the thumb is a handle, and it
+/// trails the finger, so a drag that starts where the last one let go moves
+/// nothing.
+class _Sliders(final WidgetTester tester, final String id) {
+  final _held = <Drag, (Element, double)>{};
+  final _moved = <Drag>{};
+
+  double _value(Element slider) => (slider.widget as GlassSlider).value;
+
+  /// [drag] landed at [at].
+  void down(Drag drag, Offset at) {
+    for (final slider in find.byType(GlassSlider).evaluate()) {
+      final box = slider.renderObject! as RenderBox;
+      if (box.size.contains(box.globalToLocal(at))) {
+        _held[drag] = (slider, _value(slider));
+      }
+    }
+  }
+
+  /// A frame was drawn.
+  void look() {
+    for (final MapEntry(key: drag, value: (slider, before)) in _held.entries) {
+      if (!slider.mounted || _value(slider) != before) _moved.add(drag);
+    }
+  }
+
+  /// [drag] is over: the slider it took, if any, has moved.
+  void up(Drag drag) {
+    if (_held.remove(drag) == null) return;
+    expect(
+      _moved,
+      contains(drag),
+      reason: '$id: the drag at ${drag.start} s misses its slider',
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -189,11 +226,26 @@ void main() {
           fps: _fps,
           density: 1,
         );
+        final sliders = _Sliders(tester, id);
+        final drags = [
+          for (final step in script.steps)
+            if (step is Drag && (step.by != Offset.zero || step.to != null))
+              step,
+        ];
         // Put back whatever a script throws, or every test after it fails.
         try {
           for (var frame = 0; frame <= script.seconds * _fps; frame++) {
             await player.play(frame);
+            for (final drag in drags) {
+              if (frame == player.frameAt(drag.start)) {
+                sliders.down(drag, player.touches.marks.last.at);
+              }
+            }
             await tester.pump(const Duration(microseconds: 1000000 ~/ _fps));
+            sliders.look();
+            for (final drag in drags) {
+              if (frame == player.frameAt(drag.end)) sliders.up(drag);
+            }
           }
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pump(const Duration(seconds: 6));
