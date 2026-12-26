@@ -163,6 +163,7 @@ extension _BarRuns on _Bar {
               title: declaration.previousPageTitle,
               below: below?._declaration?.title ?? below?._title,
               mode: declaration.backButtonDisplayMode,
+              tooltip: declaration.backButtonTooltip,
               onPressed: back,
             ),
           ),

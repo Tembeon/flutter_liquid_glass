@@ -198,6 +198,9 @@ final class const GlassBarDeclaration({
   final GlassBackButtonDisplayMode backButtonDisplayMode =
       GlassBackButtonDisplayMode.title,
 
+  /// What the back button's hint says, or null for no hint.
+  final String? backButtonTooltip,
+
   /// The page's title as text, which the back button of a page above
   /// shows; null when the title is not plain text.
   final String? title,

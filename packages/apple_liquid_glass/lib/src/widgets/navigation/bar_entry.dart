@@ -282,8 +282,11 @@ typedef GlassBarItemBuilder = Widget Function(
 
 /// What a bar's item builder builds a button's content from.
 ///
-/// The bar keeps the capsule, the input, the menu and what screen readers
-/// hear; the builder draws what stands in the capsule.
+/// The bar keeps the capsule, the input, the menu, the hint and what screen
+/// readers hear; the builder draws what stands in the capsule. A `GlassTooltip`
+/// in there would hang from the content, over the capsule's edge: the hint is
+/// the item's [GlassBarButton.tooltip], and for the back button
+/// `GlassNavigationBar.backButtonTooltip`.
 ///
 /// See also:
 ///

@@ -3167,6 +3167,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     bool leadingSupplementsBackButton = ...,
     String? previousPageTitle,
     GlassBackButtonDisplayMode backButtonDisplayMode = ...,
+    String? backButtonTooltip,
     Widget? searchField,
     GlassNavigationBarStyle? style,
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
@@ -3174,6 +3175,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   })
   final bool automaticallyImplyLeading
   final GlassBackButtonDisplayMode backButtonDisplayMode
+  final String? backButtonTooltip
   static double heightOf(BuildContext context)
   final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)

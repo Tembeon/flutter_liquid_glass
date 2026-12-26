@@ -236,7 +236,8 @@ Windows and Linux, with fake glass on the web.
   answers them.
 - A `GlassBarItem` takes a `tooltip` and a `shortcut`: a resting mouse shows both
   under the button, and the keys press it. `GlassTooltipConfiguration.shortcut`
-  does so for a region of a tooltip of yours.
+  does so for a region of a tooltip of yours. A navigation bar's back button has
+  its hint from `GlassNavigationBar.backButtonTooltip`.
 - Space or Enter held down presses a control once, and Escape closes one thing:
   `WidgetsApp` asks again with every repeat of a key, so that a button acted
   thirty times a second and a sheet took the pages under it along.
