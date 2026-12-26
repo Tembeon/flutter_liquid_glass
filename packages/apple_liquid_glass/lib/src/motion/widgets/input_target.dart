@@ -169,10 +169,20 @@ abstract class InputTarget(
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
-  /// Whether the target is a control that a drag moves, as a slider's thumb or
-  /// a switch's knob: a touch on it is its own.
-  bool get followsDrag =>
-      acts && _interactions.any((i) => i.dragAxes.isNotEmpty);
+  /// Whether the target is a control that a drag moves, as a slider's thumb, a
+  /// switch's knob, the lens of a segmented control or the page of a page
+  /// control: a touch on it is its own.
+  ///
+  /// Such a control need not act itself ([acts]): what a finger moves over a
+  /// segmented control is the control's, and what activates are its segments.
+  bool get followsDrag => _interactions.any(
+    (i) => switch (i.role) {
+      .control => i.dragAxes.isNotEmpty || i.takes.containsAll(_scrubs),
+      _ => acts && i.dragAxes.isNotEmpty,
+    },
+  );
+
+  static const _scrubs = {InputKind.pointer, InputKind.adjustment};
 
   /// Whether focus traversal passes the target by: it is no control of its
   /// own ([acts]).
