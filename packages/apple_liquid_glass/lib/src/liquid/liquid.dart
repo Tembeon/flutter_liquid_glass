@@ -166,7 +166,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
 
   // The renderer's backdrop filter, so where the frame's composer is
   // installed it filters a copy of what lies under it; under Reduce
-  // Transparency the fallback, as iOS draws cells opaque there.
+  // Transparency the fallback, which reads nothing.
   @override
   Widget buildBackdropFill(
     BuildContext context,
