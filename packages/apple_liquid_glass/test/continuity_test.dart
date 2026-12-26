@@ -3009,6 +3009,38 @@ void main() {
     });
   }
 
+  testWidgets('the last row, deleted as it comes up over another deleted one, '
+      'goes on from where it shows', (tester) async {
+    final rows = ValueNotifier(const [0, 1, 2, 3]);
+    addTearDown(rows.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ListView(
+          padding: const EdgeInsets.only(top: 200),
+          children: [
+            ValueListenableBuilder(
+              valueListenable: rows,
+              builder: (_, rows, _) => GlassListSection(
+                ids: rows,
+                children: [
+                  for (final i in rows) GlassListRow(title: Text('row $i')),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    withSpring(Spring.smooth, () => rows.value = const [0, 2, 3]);
+    await probe.pump(1);
+    withSpring(Spring.smooth, () => rows.value = const [0, 2]);
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets(
     'a taller row on its way out ends with its list as another change '
     'leaves a lower one last over it',

@@ -213,21 +213,26 @@ final class const ListRowPlanner({
   static _UnderTheLast? _underTheLast(LayoutChange change) {
     Rect? staying;
     Rect? leaving;
+    Rect? leavingShown;
     for (final entry in change.entries.values) {
       switch (entry) {
         case LayoutStaying(:final to) || LayoutEntering(:final to):
           staying = staying?.expandToInclude(to) ?? to;
-        case LayoutLeaving(:final from):
+        case LayoutLeaving(:final from, :final shown):
           leaving = leaving?.expandToInclude(from) ?? from;
+          leavingShown = leavingShown?.expandToInclude(shown) ?? shown;
       }
     }
-    if (leaving == null) return null;
+    if (leaving == null || leavingShown == null) return null;
     final end = staying?.bottom ?? leaving.top;
     if (end >= leaving.bottom - 0.5) return null;
     return (
       end: end,
       by: end - leaving.bottom,
-      shown: staying?.expandToInclude(leaving) ?? leaving,
+      // A row still on its way from an earlier change shows past its slot.
+      shown: (staying?.expandToInclude(leaving) ?? leaving).expandToInclude(
+        leavingShown,
+      ),
     );
   }
 
