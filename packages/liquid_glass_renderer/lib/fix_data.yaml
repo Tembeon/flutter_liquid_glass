@@ -140,6 +140,28 @@ transforms:
         oldName: 'borderRadius'
         newName: 'radius'
 
+  - title: 'Set both radii'
+    date: 2026-12-26
+    element:
+      uris: ['liquid_glass_renderer.dart']
+      method: 'copyWith'
+      inClass: 'LiquidRoundedSuperellipse'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'borderRadius'
+        newName: 'topRadius'
+      - kind: 'addParameter'
+        index: 2
+        name: 'bottomRadius'
+        style: 'optional_named'
+        argumentValue:
+          expression: '{% radius %}'
+          requiredIf: "radius != ''"
+          variables:
+            radius:
+              kind: 'fragment'
+              value: 'arguments[borderRadius]'
+
   - title: 'Use precacheLiquidGlass'
     date: 2026-11-17
     element:

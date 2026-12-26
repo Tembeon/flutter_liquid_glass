@@ -38,10 +38,14 @@ List<LiquidGlassSettings> presets() => [
 LiquidGlassColorModel face() =>
     LiquidGlassColorModel.ios27Regular();
 
-List<LiquidShape> shapes(LiquidRoundedRectangle box) => [
+List<LiquidShape> shapes(
+  LiquidRoundedRectangle box,
+  LiquidRoundedSuperellipse round,
+) => [
   LiquidRoundedSuperellipse(radius: 20),
   LiquidRoundedRectangle(radius: 8),
   box.copyWith(radius: 4),
+  round.copyWith(topRadius: 4, bottomRadius: 4),
 ];
 
 Future<void> warm() async {
