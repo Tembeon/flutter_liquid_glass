@@ -22,7 +22,8 @@ import 'package:flutter/foundation.dart';
 /// if (from + gone != to) _place.retarget(t, to);
 /// ```
 ///
-/// `MotionSize` goes along with its child by it.
+/// `MotionSize` goes along with its child by it, and the glass of a container
+/// with the islands that layout moves.
 ///
 /// See also:
 ///
