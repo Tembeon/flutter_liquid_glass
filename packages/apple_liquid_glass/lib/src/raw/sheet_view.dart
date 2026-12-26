@@ -983,6 +983,7 @@ class _SheetViewState()
         interactions: _detentInput,
         semantics: SemanticsProperties(
           label: GlassLocalizations.of(context).sheetDragHandleLabel,
+          sortKey: const OrdinalSortKey(0),
         ),
         adjustRange: _range,
         child: _DetentValue(
@@ -1033,7 +1034,12 @@ class _SheetViewState()
       compactWidth: _stance is FormSheetStance,
       // Most frames move the sheet and leave its content as it is: only the
       // chrome around it paints in them.
-      child: RepaintBoundary(child: content),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        sortKey: const OrdinalSortKey(1),
+        child: RepaintBoundary(child: content),
+      ),
     );
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's
