@@ -204,6 +204,7 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
   int rebarred = 0;
   int barred = -99;
   int anchored = 0;
+  int movedAt = -9;
   int wheeled = 0;
   int turnedAt = -9;
   int uncut = -1;
@@ -541,7 +542,13 @@ class _Walk(final WidgetTester tester, final Scene scene, int seed) {
           cut = true;
         }
         if (name == '!hour') wheeled = probe.frame + 120;
-        if (name == 'anchor moves') anchored = probe.frame + 36;
+        if (name == 'anchor moves') {
+          // Turned back before it was drawn on its way, the app's own animation
+          // starts over from where its first frame would have it.
+          if (probe.frame - movedAt < 2) cut = true;
+          movedAt = probe.frame;
+          anchored = probe.frame + 36;
+        }
         action!();
         islands.turned(probe.frame + 1);
     }
