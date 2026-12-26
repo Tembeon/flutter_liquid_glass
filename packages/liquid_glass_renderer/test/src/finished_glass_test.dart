@@ -18,6 +18,7 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
+import 'test_part.dart';
 
 const _view = Size(780, 1040);
 
@@ -112,10 +113,17 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
   ),
 );
 
-void main() => runFinishedGlassTests(SubmittedSceneBinding());
+/// How many files the host splits them into (finished_glass_1_test.dart).
+const finishedGlassParts = 2;
+
+void main() => runFinishedGlassTests(
+  SubmittedSceneBinding(),
+  part: TestPart(0, of: finishedGlassParts),
+);
 
 /// Shared host/device workload: Metal keeps images in a format of its own.
-void runFinishedGlassTests(SubmittedSceneCapture binding) {
+void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
+  final testWidgets = (part ?? TestPart.all()).testWidgets;
   final reports = <LiquidGlassFrameReport>[];
   setUp(() {
     debugLiquidGlassReadsCopies = true;
