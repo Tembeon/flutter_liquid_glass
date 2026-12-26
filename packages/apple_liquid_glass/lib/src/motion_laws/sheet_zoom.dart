@@ -303,6 +303,7 @@ final class _SheetZoom(
       rect,
       source.size,
       Size(_far.width, _far.height * laid),
+      course: shade,
     );
     return SheetZoom(
       rect: rect,
@@ -361,6 +362,7 @@ final class _SheetZoom(
         zoom.sheet(_restingTop, _restingBottom),
         zoom.glass._pressed(zoom.drop, at: ahead),
         radius,
+        at: ahead,
       );
     }
   }

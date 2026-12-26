@@ -332,6 +332,9 @@ late Widget placeholder;
 # lib/src/motion/widgets/posed.dart
 late bool selected;
 late Widget card;
+late bool _there;
+late bool _shown;
+late Widget hint;
 
 # lib/src/motion/widgets/reaction.dart
 late int wrongAttempts;
@@ -542,6 +545,10 @@ class Photo {}
 late int tab;
 late List<Photo> favorites;
 void setState(VoidCallback fn) {}
+
+# lib/src/widgets/navigation/tab_bar_action.dart
+late List<GlassTab> tabs;
+void send() {}
 
 # lib/src/widgets/navigation/tab_scaffold.dart
 class HomePage extends _AppPage {
