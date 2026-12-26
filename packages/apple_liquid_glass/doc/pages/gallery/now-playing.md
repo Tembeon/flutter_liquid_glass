@@ -312,6 +312,8 @@ class const Scrubber(final Player player, {super.key}) extends StatelessWidget {
         GlassSlider(
           value: at,
           max: player.track.seconds.toDouble(),
+          // Another track starts over.
+          animated: true,
           showsThumb: false,
           semanticLabel: 'Position',
           semanticFormatterCallback: _clock,
@@ -557,6 +559,8 @@ class const Scrubber(final Player player, {super.key}) extends StatelessWidget {
         GlassSlider(
           value: at,
           max: player.track.seconds.toDouble(),
+          // Another track starts over.
+          animated: true,
           showsThumb: false,
           semanticLabel: 'Position',
           semanticFormatterCallback: _clock,
