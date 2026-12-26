@@ -788,6 +788,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
+  /// The element of the band that shows the bar: [view] builds in its layout.
+  Element? band;
+
+  /// Builds the view in the layout that follows the build of [declaring],
+  /// which changed the bar, instead of a second time in the items' resolve
+  /// phase.
+  ///
+  /// So the items' content is laid out once a frame, which
+  /// `OverlayPortal.overlayChildLayoutBuilder` asserts of its overlay child. A
+  /// page under a [LayoutBuilder] of the app's builds while the frame lays out,
+  /// maybe after the bar did, and is left to the resolve phase.
+  void buildAfter(BuildContext declaring) {
+    if (!_rebuildInResolve) return;
+    final (view, band) = (this.view, this.band);
+    if (view == null || !view.mounted || band == null || !band.mounted) return;
+    if (!identical((declaring as Element).buildScope, band.buildScope)) return;
+    _rebuildInResolve = false;
+    view.markNeedsBuild();
+  }
+
   // What a page's bar put off to the coming resolve phase.
   List<VoidCallback> _inResolve = const [];
 

@@ -404,15 +404,19 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   @override
   void initState() {
     super.initState();
-    bar.zones = _zones;
+    _take();
   }
+
+  void _take() => bar
+    ..zones = _zones
+    ..band = context as Element;
 
   @override
   void didUpdateWidget(_Band oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.bar, bar)) return;
     oldWidget.bar.letGo(_zones, leaves: false);
-    bar.zones = _zones;
+    _take();
     _islands = _islandsOf(bar);
   }
 

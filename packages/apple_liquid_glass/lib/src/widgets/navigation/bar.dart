@@ -326,7 +326,7 @@ final class GlassPageBarLink._(
 @internal
 final class GlassBarClient(
   /// The State that declares.
-  final Object declarer,
+  final State declarer,
 ) {
   /// A client that declares and withdraws as [declarer].
   this;
@@ -768,7 +768,7 @@ final class GlassBarHost {
   void declare(
     GlassPageBarLink link,
     GlassBarDeclaration declaration, {
-    Object? by,
+    State? by,
   }) {
     _keep(link, by);
     final previous = link._declaration;
@@ -782,16 +782,18 @@ final class GlassBarHost {
     );
     _declared(bar, link, edit, first: previous == null);
     if (previous == null) _stand.follow();
-    if (edit != _Edit.items) return;
-    // A title the page above names its back button after, once it has one: a
-    // page that has yet to declare its bar stands as it does.
-    for (final page in _pages) {
-      if (identical(page._below, link) &&
-          identical(page, _shown) &&
-          page._declaration != null) {
-        bar.enqueue(_Change(page, _now, BarTransition.standard));
+    if (edit == _Edit.items) {
+      // A title the page above names its back button after, once it has one: a
+      // page that has yet to declare its bar stands as it does.
+      for (final page in _pages) {
+        if (identical(page._below, link) &&
+            identical(page, _shown) &&
+            page._declaration != null) {
+          bar.enqueue(_Change(page, _now, BarTransition.standard));
+        }
       }
     }
+    if (by != null) bar.buildAfter(by.context);
   }
 
   /// Records the items [link]'s page declares for its toolbar as it
@@ -804,11 +806,12 @@ final class GlassBarHost {
     GlassPageBarLink link,
     List<GlassBarEntry>? items, {
     required GlassBarLook look,
-    Object? by,
+    State? by,
     String? closeLabel,
     ValueNotifier<double>? searching,
   }) {
     _keep(link, by);
+    final bar = _bars[GlassBarKind.toolbar]!;
     final previous = link._toolbar;
     final before = link._toolbarLook;
     link._toolbar = items;
@@ -820,17 +823,18 @@ final class GlassBarHost {
         ..searching = searching
         ..controller = item.controller;
       // The bar may lay the page out before its view builds again.
-      _bars[GlassBarKind.toolbar]!.standAsControlled(link);
+      bar.standAsControlled(link);
     } else {
       _dropSearch(link);
     }
     _declared(
-      _bars[GlassBarKind.toolbar]!,
+      bar,
       link,
       _editOfItems([(previous, items)], before, look),
       first: previous == null && !link._declaredToolbar,
     );
     link._declaredToolbar = true;
+    if (by != null) bar.buildAfter(by.context);
   }
 
   /// Withdraws what [declarer] declared for [link]'s page, and [aside] as how
