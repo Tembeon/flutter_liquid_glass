@@ -23,6 +23,13 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- A `Spring.settling` moves as UIKit's spring for that duration and damping
+  ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
+  at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
+  you tuned by eye, write the `Spring.response` it had. `Spring.keyboard` stands
+  after half a second, where it crept on for three. `settlingDuration`, and a
+  `MotionAnimator` with it, is up to 5 % longer for a spring that swings past,
+  and as long as the motion takes for one with a bounce below 0.
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
