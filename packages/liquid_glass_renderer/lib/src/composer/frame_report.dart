@@ -9,6 +9,11 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
+export 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart'
+    show LiquidGlassBackdropCause;
+export 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart'
+    show LiquidGlassPassKind, LiquidGlassPassWork;
+
 /// Where a read's backdrop came from in a [LiquidGlassFrameReport].
 enum LiquidGlassReadSource {
   /// Layers under the glass, added again to the scene this frame.

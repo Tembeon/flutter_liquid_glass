@@ -21,8 +21,20 @@
 library;
 
 export 'src/rendering/backdrop_filter_layer.dart'
-    show LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer;
-export 'src/rendering/bent_content.dart' show LiquidGlassBentContent;
+    show
+        LiquidGlassBackdropEffect,
+        LiquidGlassBackdropFilterHost,
+        LiquidGlassBackdropFilterLayer,
+        LiquidGlassFrostBand,
+        LiquidGlassFrostFill,
+        LiquidGlassFrostTaper,
+        LiquidGlassHardFrostBand,
+        LiquidGlassSoftFrostBand;
+export 'src/rendering/bent_content.dart'
+    show
+        LiquidGlassBentContent,
+        LiquidGlassContentBend,
+        LiquidGlassOutlineRings;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
 export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
 export 'src/rendering/ground_layer.dart' show LiquidGlassGroundLayer;

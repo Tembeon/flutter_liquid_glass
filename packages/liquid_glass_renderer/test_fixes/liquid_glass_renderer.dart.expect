@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 
@@ -95,3 +96,20 @@ List<LiquidGlassSettings> lenses(double lift) => [
 ];
 
 const pill = LiquidShape.capsule;
+
+List<Object> ofOtherLibraries(
+  LiquidGlassBackdropEffect effect,
+  LiquidGlassBackdropCause cause,
+  LiquidGlassPassKind kind,
+  LiquidGlassPassWork work,
+) => [
+  effect is LiquidGlassFrostBand,
+  cause == LiquidGlassBackdropCause.fades,
+  kind == LiquidGlassPassKind.glass,
+  work + const LiquidGlassPassWork(passes: 1),
+  const LiquidGlassContentBend(amount: 4, depth: 8),
+  LiquidGlassContentBend.shownDepthThrough,
+  LiquidGlassOutlineRings(const Size(40, 40), 8),
+  LiquidGlassFrostFill.none,
+  LiquidGlassFrostTaper.followsMask,
+];

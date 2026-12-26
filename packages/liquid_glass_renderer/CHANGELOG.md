@@ -35,9 +35,11 @@ lists the changes that need a hand.
   `LiquidGlass.precache()` to `precacheLiquidGlass()` (which returns a
   `LiquidGlassSupport`), `borderRadius:` to `radius:` on the rounded shapes,
   `ios27RegularLight()` and `ios27RegularDark()` to `ios27Regular()`.
-- **Libraries.** The main import holds `painting.dart` and `widgets.dart`;
-  `rendering.dart` (with `debugPaintLiquidGlassGeometry`) and `composer.dart`
-  import by name.
+- **Libraries.** The main import holds the widgets and the values they take.
+  What a layer or a frame's report alone takes comes with its library:
+  `rendering.dart` (with `debugPaintLiquidGlassGeometry`, the bands of a scroll
+  edge and content bent at a rim) and `composer.dart` (with the passes of a
+  report) import by name.
 - **Removed:** `LgrLogs` and the `logging` dependency, `Equatable` on the
   values, `toJson` and `fromJson`, `LiquidGlassColorModel(parameters)`,
   `Offset.withResistance`, `LiquidGlassLayer.existsIn` and
