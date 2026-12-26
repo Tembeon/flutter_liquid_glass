@@ -181,7 +181,11 @@ GlassNavigationBar(
 The automatic button is a chevron, and a screen reader hears the title of the page below: its bar's
 title if that is a plain `Text`, or the `title` of its route. Pass `previousPageTitle` to name it
 yourself and show the words beside the chevron; a title wider than 250 points leaves the chevron alone.
-`backButtonDisplayMode` changes both:
+
+A page below one that a deep link opens is not laid out until it shows. If it builds its bar in a
+`LayoutBuilder`, there is no title to read yet and the button says "Back": give its route a `title`.
+
+`backButtonDisplayMode` changes the name and the words:
 
 - `GlassBackButtonDisplayMode.title`, the default, works as above.
 - `GlassBackButtonDisplayMode.generic` and `GlassBackButtonDisplayMode.minimal` show the chevron

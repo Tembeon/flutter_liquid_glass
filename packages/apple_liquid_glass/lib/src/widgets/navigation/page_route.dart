@@ -149,6 +149,10 @@ class GlassPageRoute<T>({
   /// The page's name: what screen readers announce as it opens, and what they
   /// read for the back button of a page above when this page's navigation bar
   /// has no text title (Flutter: `CupertinoPageRoute.title`).
+  ///
+  /// A page that others cover from the start, as below one a deep link opens,
+  /// is built and not laid out until it shows: a bar it builds in a
+  /// `LayoutBuilder` has no title to give until then, and this names the page.
   final String? title,
 
   /// The source the page zooms out of and back into, shown by a
