@@ -1940,7 +1940,7 @@ const Map<String, String> nonInteractive = {
       'starts the scopes of a presented subtree afresh; it takes no input',
   'GlassVibrantFill':
       'draws the glass under it shifted, or its colour; it takes no input',
-  'FlatMagnifier': 'draws what lies under it, magnified',
+  'FlatGlassMagnifier': 'draws what lies under it, magnified',
   'GlassSource': "describes a control's body to the presentation around it",
   'GlassSourceContent':
       'marks what a glass control draws on its glass, for the presentation '
@@ -1971,12 +1971,13 @@ const Map<String, String> nonInteractive = {
   'RawGlassReorderHandle':
       'drags its row of a reordering RawGlassList, itself nothing outside '
       'one; list_reorder_test drives it',
-  'RawTooltipScope': "gives a tooltip's message to the raw controls under it",
+  'RawGlassTooltipScope':
+      "gives a tooltip's message to the raw controls under it",
   'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
   'ScrollEdgeMasked': 'masks content under the scroll edge bands',
   'SheetMotion': 'the sheet law; a sheet runs it',
   'SliderMotion': 'the slider law; a control runs it',
-  'SwipeGroup':
+  'RawGlassSwipeGroup':
       'keeps one swiped row of its subtree open; the rows are entries',
   'SwitchMotion': 'the switch law; a control runs it',
   'GlassFloatingTabBar':

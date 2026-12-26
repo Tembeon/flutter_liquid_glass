@@ -6,15 +6,15 @@ import 'package:flutter/widgets.dart';
 ///
 /// `GlassTooltip` puts one around its child; a tooltip of an app's own does
 /// the same for the raw controls under it. A control that mixes in
-/// [RawTooltipClaim], such as `RawGlassButton` or `RawGlassSelector`, takes
-/// the message and counts itself in [claims] while it stands under the
+/// [RawGlassTooltipClaim], such as `RawGlassButton` or `RawGlassSelector`,
+/// takes the message and counts itself in [claims] while it stands under the
 /// scope; the tooltip names nothing itself while any does.
 ///
 /// See also:
 ///
 ///  * `GlassTooltip`, which puts one around its child.
-///  * [RawTooltipClaim], what a control mixes in to take the message.
-final class const RawTooltipScope({
+///  * [RawGlassTooltipClaim], what a control mixes in to take the message.
+final class const RawGlassTooltipScope({
   /// The tooltip's message.
   required final String message,
 
@@ -27,15 +27,15 @@ final class const RawTooltipScope({
   this;
 
   /// The scope around [context], or null.
-  static RawTooltipScope? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<RawTooltipScope>();
+  static RawGlassTooltipScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RawGlassTooltipScope>();
 
   @override
-  bool updateShouldNotify(RawTooltipScope oldWidget) =>
+  bool updateShouldNotify(RawGlassTooltipScope oldWidget) =>
       message != oldWidget.message || !identical(claims, oldWidget.claims);
 }
 
-/// Takes the message of the [RawTooltipScope] around a control as its own,
+/// Takes the message of the [RawGlassTooltipScope] around a control as its own,
 /// counted while it stands there.
 ///
 /// A control with a semantics node of its own mixes it in and puts
@@ -45,10 +45,10 @@ final class const RawTooltipScope({
 ///
 /// See also:
 ///
-///  * [RawTooltipScope], whose message it takes.
+///  * [RawGlassTooltipScope], whose message it takes.
 ///  * `RawGlassButton`, `RawGlassListRow`, `RawGlassSelector`,
 ///    `RawGlassSwitch`, `RawGlassSlider` and `GlassMenuAnchor`, which claim it.
-mixin RawTooltipClaim<T extends StatefulWidget> on State<T> {
+mixin RawGlassTooltipClaim<T extends StatefulWidget> on State<T> {
   ValueNotifier<int>? _claims;
   String? _tooltip;
 
@@ -58,7 +58,7 @@ mixin RawTooltipClaim<T extends StatefulWidget> on State<T> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scope = RawTooltipScope.maybeOf(context);
+    final scope = RawGlassTooltipScope.maybeOf(context);
     _tooltip = scope?.message;
     final claims = scope?.claims;
     if (identical(claims, _claims)) return;

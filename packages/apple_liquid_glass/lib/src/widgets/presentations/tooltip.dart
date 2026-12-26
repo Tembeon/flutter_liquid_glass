@@ -381,7 +381,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
   Widget build(BuildContext context) => _TooltipSemantics(
     message: widget.message,
     claims: _claims,
-    child: RawTooltipScope(
+    child: RawGlassTooltipScope(
       message: widget.message,
       claims: _claims,
       child: GlassTooltipArea(

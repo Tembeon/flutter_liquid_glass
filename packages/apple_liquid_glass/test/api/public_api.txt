@@ -13563,6 +13563,10 @@ class RawGlassSwipeActions extends StatefulWidget
   final List<GlassSwipeAction> trailing
   final bool trailingFullSwipe
   overrides: createState, debugFillProperties
+class RawGlassSwipeGroup extends StatefulWidget
+  const RawGlassSwipeGroup({required Widget child, Key? key})
+  final Widget child
+  overrides: createState
 class RawGlassSwitch extends StatefulWidget
   const RawGlassSwitch({
     required bool value,
@@ -13687,6 +13691,20 @@ class RawGlassTextField extends StatefulWidget
   final TextInputAction? textInputAction
   final UndoHistoryController? undoController
   overrides: createState, debugFillProperties
+mixin RawGlassTooltipClaim<T extends StatefulWidget> on State<T>
+  String? get tooltip
+  overrides: deactivate, didChangeDependencies
+final class RawGlassTooltipScope extends InheritedWidget
+  const RawGlassTooltipScope({
+    required String message,
+    required ValueNotifier<int> claims,
+    required Widget child,
+    Key? key,
+  })
+  final ValueNotifier<int> claims
+  static RawGlassTooltipScope? maybeOf(BuildContext context)
+  final String message
+  overrides: updateShouldNotify
 class RawGlassWheel extends StatefulWidget
   const RawGlassWheel({
     required int itemCount,
@@ -13730,30 +13748,12 @@ class RawGlassWheel extends StatefulWidget
   final WidgetStatesController? statesController
   final int value
   overrides: createState, debugFillProperties
-mixin RawTooltipClaim<T extends StatefulWidget> on State<T>
-  String? get tooltip
-  overrides: deactivate, didChangeDependencies
-final class RawTooltipScope extends InheritedWidget
-  const RawTooltipScope({
-    required String message,
-    required ValueNotifier<int> claims,
-    required Widget child,
-    Key? key,
-  })
-  final ValueNotifier<int> claims
-  static RawTooltipScope? maybeOf(BuildContext context)
-  final String message
-  overrides: updateShouldNotify
 extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SegmentedSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 class SelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 class SheetMotion (see package:apple_liquid_glass/motion_laws.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
-class SwipeGroup extends StatefulWidget
-  const SwipeGroup({required Widget child, Key? key})
-  final Widget child
-  overrides: createState
 class TabBarSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 function revealGlassText (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
@@ -13764,15 +13764,15 @@ re-exported from package:liquid_glass_renderer:
   LiquidShape
 
 # package:apple_liquid_glass/surfaces.dart
+class FlatGlassMagnifier extends StatelessWidget
+  const FlatGlassMagnifier({required GlassMagnifierDetails details, Key? key})
+  final GlassMagnifierDetails details
+  overrides: build
 class FlatGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FlatGlassSurface extends StatelessWidget
   const FlatGlassSurface({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
   overrides: build, debugFillProperties
-class FlatMagnifier extends StatelessWidget
-  const FlatMagnifier({required GlassMagnifierDetails details, Key? key})
-  final GlassMagnifierDetails details
-  overrides: build
 class Glass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBackdropFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class GlassBackdropFillDetails

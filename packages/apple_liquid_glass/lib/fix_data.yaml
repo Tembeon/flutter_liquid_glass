@@ -3106,3 +3106,39 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'of'
+
+  - title: 'Rename to RawGlassSwipeGroup'
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart']
+      class: 'SwipeGroup'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassSwipeGroup'
+
+  - title: 'Rename to RawGlassTooltipScope'
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart']
+      class: 'RawTooltipScope'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassTooltipScope'
+
+  - title: 'Rename to RawGlassTooltipClaim'
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart']
+      mixin: 'RawTooltipClaim'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassTooltipClaim'
+
+  - title: 'Rename to FlatGlassMagnifier'
+    date: 2026-12-26
+    element:
+      uris: ['surfaces.dart']
+      class: 'FlatMagnifier'
+    changes:
+      - kind: 'rename'
+        newName: 'FlatGlassMagnifier'

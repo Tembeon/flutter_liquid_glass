@@ -1286,7 +1286,7 @@ Widget _section(
       slivers: slivers,
     ),
   );
-  return SwipeGroup(
+  return RawGlassSwipeGroup(
     child: GlassTheme(
       data: GlassThemeData(
         styles: [

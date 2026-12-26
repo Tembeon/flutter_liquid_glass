@@ -590,7 +590,7 @@ const Map<String, String> _steady = {
   'MotionItemSize': 'always one box around the child',
   'RawGlassListRow': 'its builder makes the content',
   'RawGlassPopover': 'shown once',
-  'SwipeGroup': 'always one scope around the child',
+  'RawGlassSwipeGroup': 'always one scope around the child',
   'VisibleTickerMode': 'always one ticker mode around the child',
 };
 

@@ -200,7 +200,7 @@ class _RawGlassSwitchState()
         ControlStates<RawGlassSwitch>,
         ControlledValue<RawGlassSwitch>,
         RowActionsClaim<RawGlassSwitch>,
-        RawTooltipClaim<RawGlassSwitch> {
+        RawGlassTooltipClaim<RawGlassSwitch> {
   late final SwitchMotion _motion = SwitchMotion(
     value: widget.value,
     metrics: widget.metrics,

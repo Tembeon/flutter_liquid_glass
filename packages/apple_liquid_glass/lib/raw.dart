@@ -174,8 +174,8 @@ export 'src/raw/swipe_actions.dart'
         GlassSwipeActionsController,
         GlassSwipeSide,
         RawGlassSwipeActions,
-        Spring,
-        SwipeGroup;
+        RawGlassSwipeGroup,
+        Spring;
 export 'src/raw/switch.dart'
     show
         GlassSwitchBuilder,
@@ -187,7 +187,8 @@ export 'src/raw/text_field.dart'
 export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/text_place.dart' show revealGlassText;
-export 'src/raw/tooltip_scope.dart' show RawTooltipClaim, RawTooltipScope;
+export 'src/raw/tooltip_scope.dart'
+    show RawGlassTooltipClaim, RawGlassTooltipScope;
 export 'src/raw/wheel.dart'
     show
         GlassPickerCylinder,
