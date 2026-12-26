@@ -235,6 +235,12 @@ final class TouchGlowMotion._({
     }, slot: _fallSlot);
   }
 
+  void _rest(double t) {
+    unscheduleAll();
+    _down = null;
+    _progress.snap(t, 0);
+  }
+
   /// The wash's opacity at time [t], from [now] on.
   double washOpacity(double t) {
     advance(t);
@@ -282,6 +288,10 @@ final class TouchGlowMotion._({
 /// Package-internal members of [TouchGlowMotion].
 @internal
 extension TouchGlowMotionInternal on TouchGlowMotion {
+  /// What it lights is off the screen at [t]: it is out, whatever finger was
+  /// on it.
+  void rest(double t) => _rest(t);
+
   /// Creates a resting glow with the peaks of a surface's [flex] spec.
   static TouchGlowMotion create({
     required FlexSpec flex,
