@@ -50,6 +50,12 @@ class _RowsState() extends State<_Rows> {
   );
 }
 
+class const _Alignment({required super.notifier, required super.child})
+    extends InheritedNotifier<ValueNotifier<Alignment>> {
+  static Alignment of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Alignment>()!.notifier!.value;
+}
+
 // What the next resolve phase runs once.
 VoidCallback? _inResolve;
 
@@ -229,6 +235,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(_top(tester, 'c'), 20);
     expect(find.byKey(const ValueKey('b')), findsNothing);
+  });
+
+  testWidgets('children moved by what the layout wraps them in slide, though '
+      'none of them is laid out again', (tester) async {
+    final alignment = ValueNotifier<Alignment>(Alignment.topLeft);
+    addTearDown(alignment.dispose);
+    Widget layout(EdgeInsets padding) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: _Alignment(
+        notifier: alignment,
+        child: MotionLayout(
+          layoutBuilder: (context, children) => Padding(
+            padding: padding,
+            child: Align(
+              alignment: _Alignment.of(context),
+              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            ),
+          ),
+          children: [_row('a'), _row('b')],
+        ),
+      ),
+    );
+    await tester.pumpWidget(layout(EdgeInsets.zero));
+    final last = _top(tester, 'b');
+
+    // The layout is built again, and what it gives is another wrapping.
+    withSpring(_spring, () {});
+    await tester.pumpWidget(layout(const EdgeInsets.only(top: 100)));
+    expect(_top(tester, 'b'), moreOrLessEquals(last, epsilon: 1));
+    await tester.pump(frame * 3);
+    expect(_top(tester, 'b'), inExclusiveRange(last + 5, last + 95));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), last + 100);
+
+    // What the wrapping reads changes, and only the wrapping is built again.
+    withSpring(_spring, () => alignment.value = Alignment.bottomLeft);
+    await tester.pump();
+    expect(_top(tester, 'b'), moreOrLessEquals(last + 100, epsilon: 1));
+    await tester.pump(frame * 3);
+    expect(_top(tester, 'b'), inExclusiveRange(last + 105, 575));
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), 580);
   });
 
   testWidgets('withoutAnimation stops a slide in flight', (tester) async {
