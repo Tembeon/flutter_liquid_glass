@@ -71,7 +71,10 @@ bool _packageCuts(
       // "UISegmentedControl disables its sliding selection: each segment shows
       // its own, so the selection appears on the new segment" under Reduce
       // Motion (`LensTuning.travelSpring`).
-      reduced && of('GlassSelectorLens') && of('GlassSegmentedControl') ||
+      reduced &&
+          (of('GlassSelectorLens') || of('RawGlassSelector')) &&
+          of('GlassSegmentedControl') ||
+      reduced && of('_SegmentLabel') && what == 'opacity' ||
       // "It goes within two frames of the start and comes back as late", as a
       // tab bar minimizes (`TabBarMinimizeMotion.lensGoneAt`).
       of('GlassSelectorLens') && of('_TabBarNode') && what == 'opacity' ||
