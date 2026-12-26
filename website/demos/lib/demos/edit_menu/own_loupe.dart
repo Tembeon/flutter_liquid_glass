@@ -58,8 +58,7 @@ class _StampNumberState() extends State<StampNumber> {
 }
 
 // #docregion rim
-class BrassRim(final ValueListenable<GlassFrame> frame)
-    extends CustomPainter {
+class BrassRim(final ValueListenable<GlassFrame> frame) extends CustomPainter {
   this : super(repaint: frame.inFrame);
 
   static const brass = Color(0xFFE8B84A);
