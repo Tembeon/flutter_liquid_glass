@@ -64,6 +64,23 @@ class _Glyphs(final List<(double, double)> draws) extends CustomPainter {
   bool shouldRepaint(_Glyphs old) => true;
 }
 
+// Draws a square [from] where its place is, and hears [heard].
+class const _Drawn(
+  final ValueGetter<double> from, {
+  required final Listenable heard,
+}) extends CustomPainter {
+  this : super(repaint: heard);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    Rect.fromLTWH(from(), 0, 20, 20),
+    Paint()..color = const Color(0xFF102030),
+  );
+
+  @override
+  bool shouldRepaint(_Drawn old) => false;
+}
+
 void main() {
   Future<List<GlassJump>> run(
     WidgetTester tester,
@@ -77,6 +94,48 @@ void main() {
     }
     return probe.takeJumps();
   }
+
+  testWidgets('names a painter that hears a frame late that it was put '
+      'elsewhere, whose picture stood there, and not one that hears it at '
+      'once', (tester) async {
+    for (final late in [true, false]) {
+      var place = 0.0;
+      final heard = ChangeNotifier();
+      addTearDown(heard.dispose);
+      Widget at() => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: place,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _Drawn(() => 20 - place, heard: heard),
+                  size: const Size.square(20),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      final probe = GlassContinuityProbe(tester);
+      await tester.pumpWidget(at());
+      probe.sample();
+      await probe.pump(3);
+      place = 40;
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      if (!late) heard.notifyListeners();
+      await tester.pumpWidget(at(), duration: glassPumpStep);
+      probe.sample();
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      heard.notifyListeners();
+      await probe.pump(4);
+      final jumps = probe.takeJumps();
+      expect(jumps.map((jump) => jump.value).toSet(), {
+        if (late) ...{'left', 'right'},
+      });
+    }
+  });
 
   testWidgets('a number that rolls is no jump, and one put elsewhere is', (
     tester,
@@ -1085,6 +1144,24 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  testWidgets('leaves alone what slides out over an edge or in over it, and '
+      'names what goes on its way or beside the edge', (tester) async {
+    Future<Set<String>> course(List<double?> lefts) async => {
+      for (final jump in await run(tester, [
+        for (final left in lefts)
+          if (left == null) const SizedBox() else _label(left),
+      ]))
+        jump.value,
+    };
+
+    expect(await course([540, 580, 620, 660, 700, 740, null, null]), isEmpty);
+    expect(await course([null, null, 740, 700, 660, 620, 580, 540]), isEmpty);
+    expect(await course([100, 140, 180, 220, 260, 300, null, null]), {
+      'vanishes',
+    });
+    expect(await course([700, 700, 700, 700, null, null]), {'vanishes'});
+  });
 
   testWidgets('leaves alone the row a scroll takes out of view, '
       'and names it where the scroll view jumps', (tester) async {

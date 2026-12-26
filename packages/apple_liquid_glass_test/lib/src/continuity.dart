@@ -34,9 +34,11 @@ part 'continuity_draws.dart';
 /// cuts, such as a price that is replaced, goes in [cuts].
 ///
 /// It paints the render tree once more a frame, into a canvas that writes down
-/// each draw with the transforms, clips, opacities and blurs over it. It sees
-/// what Flutter's widgets and the package's draw, not the pixels of a shader or
-/// a platform view. A keyboard hides what lies under it, as on a device:
+/// each draw with the transforms, clips, opacities and blurs over it. What a
+/// frame moves without painting it again, as a `CustomPainter` that hears of
+/// its place too late, it reads as it was painted last. It sees what Flutter's
+/// widgets and the package's draw, not the pixels of a shader or a platform
+/// view. A keyboard hides what lies under it, as on a device:
 /// `raiseGlassKeyboard` raises one, or the bottom of the view's insets.
 ///
 /// UIKit has none: one films the screen and steps through it.
@@ -52,6 +54,7 @@ final class GlassContinuityProbe(
   /// Creates a probe that has read no frame yet.
   this;
 
+  final _draws = _Draws();
   final List<_Frame> _frames = [];
   final List<GlassJump> _jumps = [];
   int _reducedUntil = -1;
@@ -95,16 +98,19 @@ final class GlassContinuityProbe(
   }) {
     final ratio = tester.view.devicePixelRatio;
     final keyboard = tester.view.viewInsets.bottom / ratio;
-    final draws = _Draws(tester.view.physicalSize / ratio, keyboard);
     final root = tester.binding.renderViews.firstWhere(
       (view) => view.flutterView == tester.view,
     );
-    if (root.child case final child?) draws.paintChild(child, Offset.zero);
+    final items = _draws.frame(
+      root.child,
+      window: tester.view.physicalSize / ratio,
+      keyboard: keyboard,
+    );
     final frame = _Frame(
       _frames.isEmpty ? 0 : _frames.last.index + 1,
       step.inMicroseconds / 16000,
-      draws.close(),
-      draws.scrolled,
+      items,
+      _draws.scrolled,
       cut: cut,
       driven: driven,
       keyboard: keyboard,
@@ -233,6 +239,10 @@ final class GlassContinuityProbe(
         // long frame's.
         final next = item.next;
         if (item.cutIn(frame.items, last.items, (item) => item.was) &&
+            !item.passes(
+              (next?.went ?? Offset.zero) * -_faster,
+              frame.driven,
+            ) &&
             (next == null ||
                 item.weight / math.max(frame.time / 2, 1) >
                         (next.weight - item.weight).abs() * _faster &&
@@ -413,6 +423,7 @@ final class GlassContinuityProbe(
       final before = item.was;
       if (item.next == null &&
           item.cutIn(last.items, frame.items, (item) => item.next) &&
+          !item.passes(item.went * _faster, frame.driven) &&
           (before == null ||
               item.weight > (before.weight - item.weight).abs() * _faster) &&
           !item.scrolledOut(frame.scrolled[item.scroller] ?? 0) &&
@@ -791,6 +802,19 @@ class _Item({
         clip.right - bounds.left,
         clip.bottom - bounds.top,
       ].any((room) => room <= by);
+
+  /// Which way its middle went from the frame before.
+  Offset get went =>
+      was == null ? Offset.zero : bounds.center - was!.bounds.center;
+
+  /// Whether a step of [by], or one of [any] points whichever way, takes all of
+  /// it over an edge of its clip, or of the window: what is carried or slides
+  /// out of view, or into it.
+  bool passes(Offset by, double any) =>
+      clip.right - shown.left < math.max(by.dx, any) ||
+      shown.right - clip.left < math.max(-by.dx, any) ||
+      clip.bottom - shown.top < math.max(by.dy, any) ||
+      shown.bottom - clip.top < math.max(-by.dy, any);
 
   /// The side the words it draws end at.
   String get ends => switch (owner) {

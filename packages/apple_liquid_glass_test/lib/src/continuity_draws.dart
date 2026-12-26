@@ -7,27 +7,113 @@ class _State(
   final double blur,
 );
 
-/// Paints a tree into a list of what it draws in a [window], the bottom of
-/// which lies under a [keyboard] of that height.
-class _Draws(final Size window, final double keyboard)
-    extends ClipContext
-    implements PaintingContext {
-  final List<_Item> _items = [];
+/// What a repaint boundary drew as it was last painted, to draw again while its
+/// layer still holds that: the frame shows it, whatever the boundary would draw
+/// by now.
+class _Kept() {
+  final List<VoidCallback> draws = [];
+
+  /// The boundaries under it, which are painted by themselves.
+  final List<RenderObject> parts = [];
+  List<Layer> _held = const [];
+
+  static bool _isBoundary(Layer layer) {
+    if (layer.debugCreator case DebugCreator(:final element)
+        when element.mounted) {
+      final box = element.renderObject;
+      return box != null &&
+          box.isRepaintBoundary &&
+          identical(box.debugLayer, layer);
+    }
+    return false;
+  }
+
+  // The pictures [layer] holds, which each paint makes anew, and the layers of
+  // the boundaries under it.
+  static List<Layer> _heldBy(ContainerLayer layer) {
+    final found = <Layer>[];
+    void visit(ContainerLayer layer) {
+      for (var at = layer.firstChild; at != null; at = at.nextSibling) {
+        if (at is PictureLayer || _isBoundary(at)) {
+          found.add(at);
+        } else if (at is ContainerLayer) {
+          visit(at);
+        }
+      }
+    }
+
+    visit(layer);
+    return found;
+  }
+
+  /// Keeps it for as long as [boundary]'s layer holds what it does. One that
+  /// drew another part than the frame did, by what has changed since, is not
+  /// what the layer shows.
+  void keep(RenderObject boundary) {
+    final held = _heldBy(boundary.debugLayer!);
+    if (held.any((layer) => layer is PictureLayer) &&
+        setEquals(
+          {
+            for (final layer in held)
+              if (layer is! PictureLayer) layer,
+          },
+          {for (final part in parts) part.debugLayer},
+        )) {
+      _held = held;
+    }
+  }
+
+  /// Whether the layer of [boundary] still shows it. One that waits to be
+  /// painted after the frame lies under something no frame draws.
+  bool isIn(RenderObject boundary) =>
+      _held.isNotEmpty &&
+      !boundary.debugNeedsPaint &&
+      listEquals(_heldBy(boundary.debugLayer!), _held);
+}
+
+/// Paints a tree, frame by frame, into a list of what it draws.
+class _Draws() extends ClipContext implements PaintingContext {
+  Size window = Size.zero;
+  List<_Item> _items = [];
   final List<RenderObject> _owners = [];
   final List<double> _scrolls = [0];
   final List<Object?> _scrollers = [null];
-  final Map<Object, double> scrolled = {};
+
+  /// How far each viewport scrolled in the last frame, in points.
+  Map<Object, double> scrolled = {};
   late final _canvas = _DrawCanvas(this);
-  late _State _now = _State(
-    Matrix4.identity(),
-    Offset.zero & Size(window.width, math.max(0, window.height - keyboard)),
-    1,
-    0,
-  );
+  late _State _now;
 
   static final _seen = Expando<(double, Size)>();
 
-  List<_Item> close() {
+  final _kept = Expando<_Kept>();
+
+  // The boundary that is being painted, or null while what one drew is drawn
+  // again.
+  _Kept? _keeping;
+
+  void _do(VoidCallback draw) {
+    _keeping?.draws.add(draw);
+    draw();
+  }
+
+  /// What [root] draws in a [window], the bottom of which lies under a
+  /// [keyboard] of that height.
+  List<_Item> frame(
+    RenderObject? root, {
+    required Size window,
+    required double keyboard,
+  }) {
+    this.window = window;
+    _items = [];
+    scrolled = {};
+    _now = _State(
+      Matrix4.identity(),
+      Offset.zero & Size(window.width, math.max(0, window.height - keyboard)),
+      1,
+      0,
+    );
+    if (root != null) paintChild(root, Offset.zero);
     // What a solid draw lies over does not show.
     for (var i = 0; i < _items.length; i++) {
       final over = _items[i]..order = i;
@@ -48,12 +134,19 @@ class _Draws(final Size window, final double keyboard)
     return _items;
   }
 
-  void _within(_State state, VoidCallback paint) {
-    final (now, stack) = (_now, _canvas._stack.length);
-    _now = state;
+  final List<(_State, int)> _outside = [];
+
+  void _within(_State Function() state, VoidCallback paint) {
+    _do(() {
+      _outside.add((_now, _canvas._stack.length));
+      _now = state();
+    });
     paint();
-    _canvas._stack.length = stack;
-    _now = now;
+    _do(() {
+      final (now, stack) = _outside.removeLast();
+      _canvas._stack.length = stack;
+      _now = now;
+    });
   }
 
   Matrix4 _moved(Matrix4 by) => _now.transform.multiplied(by);
@@ -93,40 +186,69 @@ class _Draws(final Size window, final double keyboard)
     return _State(_moved(by), clip, alpha, blur);
   }
 
-  @override
-  void paintChild(RenderObject child, Offset offset) {
+  // Paints [boundary] in the layer it has, or draws again what that holds.
+  void _paintBoundary(RenderObject boundary) {
+    final layer = boundary.debugLayer!;
+    final keeping = _keeping;
+    _keeping = null;
+    _enter(boundary);
+    _within(() => _under(layer), () {
+      if (_kept[boundary] case final kept? when kept.isIn(boundary)) {
+        // What a layer hides altogether need not be painted either.
+        if (_now.alpha == 0) return;
+        for (final draw in kept.draws) {
+          draw();
+        }
+        return;
+      }
+      final kept = _keeping = _kept[boundary] = _Kept();
+      // ignore: invalid_use_of_protected_member, as a repaint boundary paints
+      boundary.paint(this, Offset.zero);
+      _keeping = null;
+      kept.keep(boundary);
+    });
+    _leave(boundary);
+    _keeping = keeping;
+  }
+
+  void _enter(RenderObject child) {
     _owners.add(child);
-    if (child is RenderViewportBase) {
-      final (pixels, room) = (child.offset.pixels, child.size);
-      final (lastPixels, lastRoom) = _seen[child] ?? (pixels, room);
-      _scrolls.add(
-        (pixels - lastPixels).abs() +
-            (room.height - lastRoom.height).abs() +
-            (room.width - lastRoom.width).abs(),
-      );
-      _seen[child] = (pixels, room);
-      _scrollers.add(child);
-      scrolled[child] = (pixels - lastPixels).abs();
-    }
-    // ignore: invalid_use_of_protected_member, as a repaint boundary paints
-    if (child.isRepaintBoundary && child.debugLayer != null) {
-      _within(
-        _under(child.debugLayer!),
-        () => child.paint(this, Offset.zero),
-      );
-    } else {
-      final (now, stack) = (_now, _canvas._stack.length);
-      child.paint(this, offset);
-      assert(
-        identical(_now, now) && _canvas._stack.length == stack,
-        '$child restores the canvas it saved.',
-      );
-    }
+    if (child is! RenderViewportBase) return;
+    final (pixels, room) = (child.offset.pixels, child.size);
+    final (lastPixels, lastRoom) = _seen[child] ?? (pixels, room);
+    _scrolls.add(
+      (pixels - lastPixels).abs() +
+          (room.height - lastRoom.height).abs() +
+          (room.width - lastRoom.width).abs(),
+    );
+    _seen[child] = (pixels, room);
+    _scrollers.add(child);
+    scrolled[child] = (pixels - lastPixels).abs();
+  }
+
+  void _leave(RenderObject child) {
     if (child is RenderViewportBase) {
       _scrolls.removeLast();
       _scrollers.removeLast();
     }
     _owners.removeLast();
+  }
+
+  @override
+  void paintChild(RenderObject child, Offset offset) {
+    if (child.isRepaintBoundary && child.debugLayer != null) {
+      _keeping?.parts.add(child);
+      _do(() => _paintBoundary(child));
+      return;
+    }
+    _do(() => _enter(child));
+    final (now, stack) = (_now, _canvas._stack.length);
+    child.paint(this, offset);
+    assert(
+      identical(_now, now) && _canvas._stack.length == stack,
+      '$child restores the canvas it saved.',
+    );
+    _do(() => _leave(child));
   }
 
   void add(
@@ -138,6 +260,32 @@ class _Draws(final Size window, final double keyboard)
     bool solid = false,
     Rect? held,
     Object? picture,
+  }) {
+    // A painter may go on with the paint it hands in.
+    final look = paint == null ? null : Paint.from(paint);
+    _do(
+      () => _add(
+        kind,
+        bounds,
+        paint: look,
+        radius: radius,
+        text: text,
+        solid: solid,
+        held: held,
+        picture: picture,
+      ),
+    );
+  }
+
+  void _add(
+    String kind,
+    Rect bounds, {
+    required Paint? paint,
+    required double radius,
+    required String? text,
+    required bool solid,
+    required Rect? held,
+    required Object? picture,
   }) {
     final transform = _now.transform;
     final at = MatrixUtils.transformRect(transform, bounds);
@@ -231,18 +379,22 @@ class _Draws(final Size window, final double keyboard)
     PaintingContextCallback painter,
     Offset offset, {
     Rect? childPaintBounds,
-  }) => _within(_under(childLayer), () => painter(this, offset));
+  }) => _within(() => _under(childLayer), () => painter(this, offset));
 
   @override
   PaintingContext createChildContext(ContainerLayer childLayer, Rect bounds) =>
       this;
 
   T? _clipped<T>(Rect rect, VoidCallback paint, T? layer) {
-    final at = MatrixUtils.transformRect(_now.transform, rect);
-    _within(
-      _State(_now.transform, _now.clip.intersect(at), _now.alpha, _now.blur),
-      paint,
-    );
+    _within(() {
+      final at = MatrixUtils.transformRect(_now.transform, rect);
+      return _State(
+        _now.transform,
+        _now.clip.intersect(at),
+        _now.alpha,
+        _now.blur,
+      );
+    }, paint);
     return layer;
   }
 
@@ -335,7 +487,7 @@ class _Draws(final Size window, final double keyboard)
       ..multiply(transform)
       ..translateByDouble(-offset.dx, -offset.dy, 0, 1);
     _within(
-      _State(_moved(by), _now.clip, _now.alpha, _now.blur),
+      () => _State(_moved(by), _now.clip, _now.alpha, _now.blur),
       () => painter(this, offset),
     );
     return oldLayer;
@@ -350,7 +502,7 @@ class _Draws(final Size window, final double keyboard)
   }) {
     // The layer's own offset carries the painter, as in the real context.
     _within(
-      _State(
+      () => _State(
         _moved(Matrix4.translationValues(offset.dx, offset.dy, 0)),
         _now.clip,
         _now.alpha * alpha / 255,
@@ -372,21 +524,24 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   int getSaveCount() => _stack.length + 1;
 
   @override
-  void save() => _stack.add(_now);
+  void save() => _draws._do(() => _stack.add(_now));
 
   @override
   void saveLayer(Rect? bounds, Paint paint) {
-    _stack.add(_now);
-    _now = _State(
-      _now.transform,
-      _now.clip,
-      _now.alpha * paint.color.a,
-      _now.blur + _Draws._blurOf(paint.imageFilter),
-    );
+    final (alpha, blur) = (paint.color.a, _Draws._blurOf(paint.imageFilter));
+    _draws._do(() {
+      _stack.add(_now);
+      _now = _State(
+        _now.transform,
+        _now.clip,
+        _now.alpha * alpha,
+        _now.blur + blur,
+      );
+    });
   }
 
   @override
-  void restore() => _now = _stack.removeLast();
+  void restore() => _draws._do(() => _now = _stack.removeLast());
 
   @override
   void restoreToCount(int count) {
@@ -395,8 +550,9 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     }
   }
 
-  void _by(Matrix4 by) =>
-      _now = _State(_draws._moved(by), _now.clip, _now.alpha, _now.blur);
+  void _by(Matrix4 by) => _draws._do(
+    () => _now = _State(_draws._moved(by), _now.clip, _now.alpha, _now.blur),
+  );
 
   @override
   void translate(double dx, double dy) =>
@@ -417,16 +573,18 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   );
 
   @override
-  void transform(Float64List matrix4) => _by(Matrix4.fromFloat64List(matrix4));
+  void transform(Float64List matrix4) => _by(Matrix4.fromList(matrix4));
 
   @override
   Float64List getTransform() => _now.transform.storage;
 
-  void _clip(Rect rect) => _now = _State(
-    _now.transform,
-    _now.clip.intersect(MatrixUtils.transformRect(_now.transform, rect)),
-    _now.alpha,
-    _now.blur,
+  void _clip(Rect rect) => _draws._do(
+    () => _now = _State(
+      _now.transform,
+      _now.clip.intersect(MatrixUtils.transformRect(_now.transform, rect)),
+      _now.alpha,
+      _now.blur,
+    ),
   );
 
   @override
