@@ -2152,6 +2152,7 @@ class GlassIsland extends StatefulWidget
     Glass glass = ...,
     ValueListenable<Set<WidgetState>>? statesListenable,
     bool carriesChild = ...,
+    GlassIslandController? controller,
     GlassIslandTransition transition = ...,
     Key? key,
   })
@@ -12041,6 +12042,7 @@ final class SheetLayout
     GlassSizeClass horizontalSizeClass = ...,
     GlassSizeClass verticalSizeClass = ...,
   })
+  static const double attachedTopRadius
   static const double capsuleHeight
   SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
   static const double deepStackCover
@@ -12186,7 +12188,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   bool scalesOnTouch
   double get stretch
   void tapDragHandle(double t)
-  double topRadiusFor(double base)
+  double get topRadius
   int? get undimmedIndex
   void unpress(double t)
   Rect visibleRect(double containerHeight)
