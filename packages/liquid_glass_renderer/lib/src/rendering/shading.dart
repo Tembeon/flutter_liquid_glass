@@ -913,7 +913,33 @@ final class FinalLayout {
   }
 }
 
+/// The final programs, one per [FinalShaderVariant.all], and where the
+/// uniforms of each lie, which all its shaders share.
+@internal
+final class FinalPrograms {
+  /// Holds [_programs], in the order of [FinalShaderVariant.all].
+  FinalPrograms(this._programs)
+    : assert(
+        _programs.length == FinalShaderVariant.all.length,
+        'a program for every variant',
+      ),
+      _layouts = List.filled(_programs.length, null);
+
+  final List<ui.FragmentProgram> _programs;
+
+  final List<FinalLayout?> _layouts;
+
+  FinalLayout _layoutOf(int variant, ui.FragmentShader shader) =>
+      _layouts[variant] ??= FinalLayout(
+        shader,
+        FinalShaderVariant.all[variant],
+      );
+}
+
 /// The glass's final shaders and the code that writes their draws.
+///
+/// A shader is made as the first draw takes its variant: a layer draws with one
+/// or two of them, and each is the engine's to allocate.
 ///
 /// A shader filter takes its uniforms when it is first converted, which a
 /// scene may do frames after it was made, and a paint when it records. So
@@ -921,14 +947,28 @@ final class FinalLayout {
 /// draw written to the same shader cannot reach it.
 @internal
 final class GlassShading {
-  /// Shades with [shaders], one per [FinalShaderVariant.all].
-  GlassShading(this.shaders)
-    : _layouts = List<FinalLayout?>.filled(shaders.length, null);
+  /// Shades with shaders of [_programs], which [dispose] lets go of.
+  GlassShading(this._programs);
 
-  /// The shaders, by variant.
-  final List<ui.FragmentShader> shaders;
+  final FinalPrograms _programs;
 
-  final List<FinalLayout?> _layouts;
+  final _shaders = <int, ui.FragmentShader>{};
+
+  /// The variants, places in [FinalShaderVariant.all], it holds a shader of.
+  @visibleForTesting
+  Iterable<int> get debugVariants => _shaders.keys;
+
+  /// The shader of [variant], a place in [FinalShaderVariant.all].
+  ui.FragmentShader shaderOf(int variant) =>
+      _shaders[variant] ??= _programs._programs[variant].fragmentShader();
+
+  /// Disposes of its shaders.
+  void dispose() {
+    for (final shader in _shaders.values) {
+      shader.dispose();
+    }
+    _shaders.clear();
+  }
 
   /// A filter that draws [draw] over its input.
   ui.ImageFilter filter(GlassDraw draw) => shaderFilterNow(_write(draw));
@@ -943,11 +983,8 @@ final class GlassShading {
   }
 
   ui.FragmentShader _write(GlassDraw draw) {
-    final shader = shaders[draw.variant];
-    final layout = _layouts[draw.variant] ??= FinalLayout(
-      shader,
-      FinalShaderVariant.all[draw.variant],
-    );
+    final shader = shaderOf(draw.variant);
+    final layout = _programs._layoutOf(draw.variant, shader);
     assert(
       (layout.shape != null) == (draw.geometry.source is ComputedGeometry),
       'A draw takes the variant of its geometry.',

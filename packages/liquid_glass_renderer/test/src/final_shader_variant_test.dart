@@ -194,10 +194,9 @@ void main() {
       expect(
         identical(
           layer.debugBackdropShader,
-          layer.finalShaders[FinalShaderVariant.indexOf(
-            kind,
-            FinalShaderModels.all,
-          )],
+          layer.shading.shaderOf(
+            FinalShaderVariant.indexOf(kind, FinalShaderModels.all),
+          ),
         ),
         isTrue,
       );

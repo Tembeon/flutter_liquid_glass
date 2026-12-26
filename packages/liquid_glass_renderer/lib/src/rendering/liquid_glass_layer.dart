@@ -49,7 +49,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     required super.link,
     super.defaultShadows,
   }) : _glass = glass,
-       finalShaders = glass.finalShaders(),
+       _shading = glass.shading(),
        _gpuGeometryRenderer = glass.geometryRenderer();
 
   @override
@@ -57,11 +57,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final FullGlassReady _glass;
 
-  /// The final shaders, one per [FinalShaderVariant.all]; each draw takes
-  /// the cheapest that shades it ([debugBackdropShader]).
-  final List<FragmentShader> finalShaders;
-
-  late final GlassShading _shading = GlassShading(finalShaders);
+  /// The final shaders; each draw takes the cheapest that shades it
+  /// ([debugBackdropShader]).
+  final GlassShading _shading;
 
   final Set<String> _debugWarnings = {};
 
@@ -146,7 +144,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   /// The shader the backdrop filter draws with.
   @visibleForTesting
   FragmentShader get debugBackdropShader =>
-      finalShaders[debugBackdropDraw.variant];
+      _shading.shaderOf(debugBackdropDraw.variant);
 
   // Whether the glass blurs what it shows anywhere.
   bool get _blurs => settings.blurBy.blursWearing(_blurModel);
@@ -1168,9 +1166,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     _rig.clear();
     _clearGeometry();
     _gpuGeometryRenderer.dispose();
-    for (final shader in finalShaders) {
-      shader.dispose();
-    }
+    _shading.dispose();
     super.dispose();
   }
 

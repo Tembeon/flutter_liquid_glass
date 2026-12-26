@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
+import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
 /// Whether every read takes a backdrop of its own, whatever `BackdropKey` it
@@ -226,24 +227,22 @@ final class FullGlassPending extends FullGlass {
 /// Full glass draws: every final program and the geometry bundle loaded.
 @internal
 final class FullGlassReady extends FullGlass {
-  FullGlassReady._(this._programs, this._bundle)
+  FullGlassReady._(List<ui.FragmentProgram> programs, this._bundle)
     : support = LiquidGlassSupport.available(
         deviceClass: _bundle.deviceClass,
       ),
+      _programs = FinalPrograms(programs),
       super._();
 
-  final List<ui.FragmentProgram> _programs;
+  final FinalPrograms _programs;
 
   final GeometryBundle _bundle;
 
   @override
   final LiquidGlassSupport support;
 
-  /// New final shaders, one per `FinalShaderVariant.all`, which the caller
-  /// disposes.
-  List<ui.FragmentShader> finalShaders() => [
-    for (final program in _programs) program.fragmentShader(),
-  ];
+  /// A new shading with the final shaders, which the caller disposes.
+  GlassShading shading() => GlassShading(_programs);
 
   /// A new geometry renderer, which the caller disposes.
   FlutterGpuGeometryRenderer geometryRenderer() =>
