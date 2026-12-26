@@ -792,9 +792,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final body = GlassTextRole.body.sizeFor(scale.scaler);
     final glyphs = _Metrics.marksAt(body);
     final titleRole = widget.header ? _Metrics.header : _Metrics.body;
-    final titleScale = GlassTextScale.of(context, role: titleRole);
-    final bodyScale = GlassTextScale.of(context, role: _Metrics.body);
-    final subtitleScale = GlassTextScale.of(context, role: _Metrics.subtitle);
+    final titleScale = scale.forRole(titleRole);
     final titleStyle = titleScale.resolve(
       GlassTheme.textStyleOf(context, titleRole)
           .merge(look.titleTextStyle)
@@ -804,18 +802,19 @@ class _GlassListRowState() extends State<GlassListRow> {
                 (widget.header ? secondary : color(look.foregroundColor)),
           ),
     );
-    final detailStyle = bodyScale.resolve(
-      GlassTheme.textStyleOf(
-        context,
-        _Metrics.body,
-      ).merge(look.detailTextStyle).copyWith(color: secondary),
-    );
-    final subtitleStyle = subtitleScale.resolve(
-      GlassTheme.textStyleOf(
-        context,
-        _Metrics.subtitle,
-      ).merge(look.subtitleTextStyle).copyWith(color: secondary),
-    );
+    Widget label(Widget child, GlassTextRole role, TextStyle? own) {
+      final scaled = scale.forRole(role);
+      return DefaultTextStyle(
+        style: scaled.resolve(
+          GlassTheme.textStyleOf(
+            context,
+            role,
+          ).merge(own).copyWith(color: secondary),
+        ),
+        child: scaled.apply(_LabelHeight(child: child)),
+      );
+    }
+
     final inset = place?.layout.contentInset ?? GlassListSection._contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
     final level = _levelIn(context);
@@ -839,7 +838,10 @@ class _GlassListRowState() extends State<GlassListRow> {
     };
     final leading = widget.leading;
     final subtitle = widget.subtitle;
-    final detail = widget.detail;
+    final detail = switch (widget.detail) {
+      null => null,
+      final detail => label(detail, _Metrics.body, look.detailTextStyle),
+    };
     final restEnd = shown.isEmpty
         ? end
         : _trailingInset(
@@ -873,10 +875,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               if (widget.title case final title?)
                 titleScale.apply(_LabelHeight(child: title)),
               if (subtitle != null)
-                DefaultTextStyle(
-                  style: subtitleStyle,
-                  child: subtitleScale.apply(_LabelHeight(child: subtitle)),
-                ),
+                label(subtitle, _Metrics.subtitle, look.subtitleTextStyle),
             ],
           ),
     );
@@ -911,10 +910,7 @@ class _GlassListRowState() extends State<GlassListRow> {
                 final detail => _ValueRow(
                   stacked: scale.isAccessibilitySize,
                   text: titles,
-                  detail: DefaultTextStyle(
-                    style: detailStyle,
-                    child: bodyScale.apply(_LabelHeight(child: detail)),
-                  ),
+                  detail: detail,
                 ),
               },
               child: titles,
