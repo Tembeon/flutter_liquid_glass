@@ -4008,6 +4008,65 @@ void main() {
     await tester.settleMotion();
   });
 
+  for (final (host, move) in [
+    ('a container', withGlassContainerAnimation),
+    ('a layout', (VoidCallback change) => withSpring(Spring.smooth, change)),
+  ]) {
+    for (final size in const [Size(240, 60), Size(200, 80)]) {
+      testWidgets('a segmented control goes along with what $host moves and '
+          'makes $size', (tester) async {
+        final moved = ValueNotifier(false);
+        addTearDown(moved.dispose);
+        final control = Center(
+          child: GlassSegmentedControl<int>(
+            segments: const [
+              GlassSegment(value: 0, label: Text('One')),
+              GlassSegment(value: 1, label: Text('Two')),
+            ],
+            value: 0,
+            onChanged: (_) {},
+          ),
+        );
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: Padding(
+              padding: const EdgeInsets.all(200),
+              child: ValueListenableBuilder(
+                valueListenable: moved,
+                builder: (context, moved, _) {
+                  Widget place(Widget child) => Positioned.fromRect(
+                    key: const ValueKey('place'),
+                    rect: moved
+                        ? const Offset(150, 80) & size
+                        : Offset.zero & const Size(200, 60),
+                    child: child,
+                  );
+                  return host == 'a layout'
+                      ? MotionLayout(
+                          layoutBuilder: (context, children) =>
+                              Stack(children: children),
+                          children: [place(control)],
+                        )
+                      : GlassContainer(
+                          child: Stack(
+                            children: [
+                              place(GlassIsland(id: 'a', child: control)),
+                            ],
+                          ),
+                        );
+                },
+              ),
+            ),
+          ),
+        );
+        final probe = await _atRest(tester);
+        move(() => moved.value = true);
+        await _frames(tester, probe, 60);
+        expect(probe.takeJumps(), isEmpty);
+      });
+    }
+  }
+
   testWidgets('the back button of a page going back goes on as another page '
       'is pushed', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

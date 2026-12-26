@@ -252,11 +252,15 @@ class _RenderSelectorRow({
       _direction == TextDirection.rtl ? mirroredIn(slot, size.width) : slot;
 
   // The box's offset in its box ancestors, up to the first that is not a
-  // box (a sliver under a scroll, which moves without a layout).
+  // box (a sliver under a scroll, which moves without a layout), or from the
+  // middle of the first that takes what it holds to its new place itself.
   Offset _origin() {
     var offset = Offset.zero;
     RenderObject node = this;
     while (node.parent is RenderBox) {
+      if (node case MotionCarrier(:final carriedCenter?)) {
+        return offset - carriedCenter;
+      }
       if (node.parentData case final BoxParentData data) offset += data.offset;
       node = node.parent!;
     }

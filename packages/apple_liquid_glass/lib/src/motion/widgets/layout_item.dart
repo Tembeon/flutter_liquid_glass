@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/src/motion/animation/layout.dart'
     show LayoutMotionHosting;
 import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
     show restOf;
+import 'package:apple_liquid_glass/src/motion/widgets/carrier.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
@@ -390,7 +391,7 @@ abstract class LayoutProbeBox(
 
   /// Whether the item left and is drawn leaving.
   required var bool ghost,
-}) extends RenderProxyBox with RenderMotionDrawnMixin {
+}) extends RenderProxyBox with RenderMotionDrawnMixin implements MotionCarrier {
   /// Draws the item [entry] of [motion].
   this;
 
@@ -493,6 +494,10 @@ abstract class LayoutProbeBox(
 
   @override
   bool get moving => !motion.itemRests(id);
+
+  // [drawnTransform] puts it where the item is.
+  @override
+  Offset get carriedCenter => laidOutSize.center(Offset.zero);
 
   /// The move, scale and turn the item's motion gives the child, or null
   /// at identity or while a descendant draws the item.

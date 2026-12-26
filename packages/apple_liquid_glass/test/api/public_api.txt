@@ -8969,6 +8969,9 @@ final class MotionCarried
   final int count
   final ValueListenable<double> lift
   final MotionDragOperation operation
+abstract interface class MotionCarrier
+  MotionCarrier()
+  abstract Offset? get carriedCenter
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition extends StatefulWidget
@@ -10455,6 +10458,7 @@ class MatchedZoomScope (see package:apple_liquid_glass/motion.dart)
 class Motion (see package:apple_liquid_glass/motion.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionCarried (see package:apple_liquid_glass/motion.dart)
+class MotionCarrier (see package:apple_liquid_glass/motion.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/motion.dart)

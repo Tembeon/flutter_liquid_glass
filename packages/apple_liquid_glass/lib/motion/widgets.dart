@@ -43,8 +43,9 @@
 /// `ControlledValue`, the state of a control whose parent owns its value;
 /// `AdjustRange` and the intents a control's keys send; `MotionFollow` and
 /// `RenderMotionFollowMixin`, how a render object follows motion,
-/// `MotionResolveHost`, where it places what was just laid out, and
-/// `RenderLastPresented`, where it was drawn at its last paint;
+/// `MotionResolveHost`, where it places what was just laid out,
+/// `RenderLastPresented`, where it was drawn at its last paint, and
+/// `MotionCarrier`, what takes it to a new place;
 /// `MotionPlatformTraits`, the motion preferences of the platform that
 /// Flutter does not report; and `InheritedThemeChain`, which carries every
 /// nested scope of a kind into a presentation.
@@ -59,6 +60,7 @@
 /// It never knows a look or a control.
 library;
 
+export '../src/motion/widgets/carrier.dart' show MotionCarrier;
 export '../src/motion/widgets/content_transition.dart'
     show
         ContentTransition,

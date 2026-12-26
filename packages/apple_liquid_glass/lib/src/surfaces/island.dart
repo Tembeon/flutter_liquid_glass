@@ -5840,6 +5840,10 @@ class _GlassIslandState() extends State<GlassIsland> {
     return _PaintMark(
       container: container,
       motion: _motion,
+      // One with a frame of its own goes where that puts it.
+      carries:
+          container != null &&
+          (_isMember || widget.carriesChild && widget.frame == null),
       child: Matched(
         id: _identity.$2,
         namespace: _identity.$1,
@@ -5862,27 +5866,39 @@ class _GlassIslandState() extends State<GlassIsland> {
 class const _PaintMark({
   required final _GlassContainerState? container,
   required final GlassIslandMotion motion,
+
+  /// Whether the island takes its content along from place to place.
+  required final bool carries,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderPaintMark createRenderObject(BuildContext context) =>
-      _RenderPaintMark(container, motion);
+      _RenderPaintMark(container, motion, carries: carries);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderPaintMark renderObject,
-  ) => renderObject.container = container;
+  ) => renderObject
+    ..container = container
+    ..carries = carries;
 }
 
 class _RenderPaintMark(
   var _GlassContainerState? container,
-  final GlassIslandMotion _motion,
-) extends RenderProxyBox {
+  final GlassIslandMotion _motion, {
+  required var bool carries,
+}) extends RenderProxyBox implements MotionCarrier {
+  Offset _center = Offset.zero;
+
+  @override
+  Offset? get carriedCenter => carries ? _center : null;
+
   @override
   void performLayout() {
     super.performLayout();
     _motion.size = size;
+    _center = size.center(Offset.zero);
   }
 
   @override

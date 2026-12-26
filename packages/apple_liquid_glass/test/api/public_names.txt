@@ -625,6 +625,7 @@ MotionAnimator
 MotionAnimatorPosition
 MotionAnimatorState
 MotionCarried
+MotionCarrier
 MotionClock
 MotionClockScope
 MotionContentTransition
