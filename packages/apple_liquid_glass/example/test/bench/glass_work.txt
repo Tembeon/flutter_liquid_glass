@@ -40,4 +40,4 @@ spinners_still            frames  11  passes  0  finished 1389k/1389k
 lava_still                frames  30  passes  7  copy 1849k  levels 220k/358k  glass 2107k
 rows_scroll               frames 259  passes  9  copy 502k  levels 1245k/1907k  glass 1959k  finished 278k/278k
 video_still               frames  30  passes  6  copy 156k  levels 467k/1697k  glass 624k  finished 782k/782k
-feed_scroll               frames 287  passes  8  copy 140k  levels 518k/1465k  halving 4k/4k  glass 662k  finished 268k/268k
+feed_scroll               frames 287  passes  8  copy 146k  levels 550k/1563k  halving 4k/4k  glass 687k  finished 268k/268k
