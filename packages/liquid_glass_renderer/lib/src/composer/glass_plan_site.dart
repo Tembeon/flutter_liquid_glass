@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
+import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
 import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
@@ -35,7 +36,6 @@ import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 
 /// A [RenderLiquidGlassLayer] as the frame's composer draws it: the site the
@@ -934,24 +934,11 @@ final class GlassPainter implements ReadPainter {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder)..transform(toCanvas.storage);
         image(canvas);
-        if (filtered) _holdOpen(canvas, drawn.$2);
+        if (filtered) FinishedGlass.holdOpen(canvas, drawn.$2);
         return _overShadows(under, recorder.endRecording());
       },
     );
     rig.show(finished ?? shaded, under: owner._shadowsUnder);
-  }
-
-  // Has a filter above take all of [device], as it does where the shader paints
-  // that: a blur halves what it takes from where that begins, and what is
-  // drawn over less of it comes out blurred otherwise. A pixel that shows
-  // nothing at two corners does, as in [passCornerPicture].
-  static void _holdOpen(Canvas canvas, Rect device) {
-    for (final corner in [
-      device.topLeft,
-      device.bottomRight - const Offset(1, 1),
-    ]) {
-      canvas.drawImage(transparentPixel, corner, Paint());
-    }
   }
 
   /// Adds [read] to [out], inside a copy of what lies under glass over it.
