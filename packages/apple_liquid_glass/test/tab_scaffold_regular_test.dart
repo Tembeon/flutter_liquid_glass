@@ -846,7 +846,7 @@ void main() {
       return (box.decoration as ShapeDecoration).color;
     }
 
-    expect(pill('One'), const Color(0x14747480));
+    expect(pill('One')?.toARGB32(), 0x14747480);
     expect(pill('Two'), isNull);
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
     await tester.settleMotion();
