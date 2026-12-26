@@ -257,6 +257,9 @@ class _SheetViewState()
   // What the sheet dims what lies under it with, alpha included.
   final _dimming = ValueNotifier(const Color(0x00000000));
   double? _fitted;
+  // What measures it, anew each time [_fitted] is forgotten: one that stays
+  // tells no height it has told.
+  Key _fit = UniqueKey();
   final _dragHandleRegion = GlobalKey();
   final _body = GlobalKey();
 
@@ -485,6 +488,7 @@ class _SheetViewState()
     if (refit) {
       _content = null;
       _fitted = null;
+      _fit = UniqueKey();
     }
     _detent.point(
       keep,
@@ -836,7 +840,11 @@ class _SheetViewState()
               alignment: Alignment.topCenter,
               child: SizedBox(
                 width: double.infinity,
-                child: MotionMeasure(onSize: _fittedHeight, child: app),
+                child: MotionMeasure(
+                  key: _fit,
+                  onSize: _fittedHeight,
+                  child: app,
+                ),
               ),
             )
           : app;

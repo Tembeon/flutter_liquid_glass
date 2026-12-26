@@ -36,6 +36,29 @@ Widget _list(String name) => ListView.builder(
 );
 
 void main() {
+  testWidgets(
+    'a sheet given other detents than fitted and then fitted again in '
+    'one frame stands as tall as its content',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSheetController();
+      addTearDown(controller.dispose);
+      await _present(
+        tester,
+        detents: const [GlassSheetDetent.fitted],
+        controller: controller,
+        builder: (_) => const SizedBox(height: 260),
+      );
+      final fitted = sheetRect(tester);
+      expect(fitted.height, lessThan(400));
+      controller
+        ..setDetents(const [GlassSheetDetent.medium])
+        ..setDetents(const [GlassSheetDetent.fitted]);
+      await tester.settleMotion();
+      expect(sheetRect(tester), fitted);
+    },
+  );
+
   testWidgets('setDetents keeps the detent the sheet rests at by equality, '
       "else moves to the one asked for on the sheet's spring, else to the "
       'nearest by height, and largestUndimmedDetent reads back', (
