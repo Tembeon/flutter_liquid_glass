@@ -2576,6 +2576,47 @@ void main() {
     });
   }
 
+  testWidgets(
+    'a taller row on its way out ends with its list as another change '
+    'leaves a lower one last over it',
+    (tester) async {
+      final rows = ValueNotifier(const [0, 1, 2, 3, 4]);
+      addTearDown(rows.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ListView(
+            padding: const EdgeInsets.only(top: 200),
+            children: [
+              ValueListenableBuilder(
+                valueListenable: rows,
+                builder: (_, rows, _) => GlassListSection(
+                  ids: rows,
+                  children: [
+                    for (final i in rows)
+                      GlassListRow(
+                        key: ValueKey(i),
+                        title: Text('row $i'),
+                        subtitle: i == 2 ? const Text('and more') : null,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      withSpring(Spring.smooth, () => rows.value = const [0, 1, 3, 4]);
+      await tester.pumpMotionFrames(5);
+      withSpring(Spring.smooth, () => rows.value = const [0, 1, 3]);
+      await tester.pumpMotionFrames(20);
+      double endOf(int row) => tester.getRect(find.byKey(ValueKey(row))).bottom;
+      expect(endOf(2), lessThan(endOf(3) + 0.5));
+      await tester.settleMotion();
+      expect(find.byKey(const ValueKey(2)), findsNothing);
+    },
+  );
+
   for (final next in const [0, 3, 4]) {
     testWidgets('a deleted row stays under the row that comes over it as row '
         '$next goes too', (tester) async {

@@ -233,13 +233,26 @@ final class const ListRowPlanner({
 
   // The rows still on their way out from an earlier change, each sent as far
   // as [change] sends the row that slides over it, or the end of the list where
-  // none does: left where they were they would come out from under it.
+  // none does, and no further down than that end, as a row lower than it may be
+  // the last over it: left where they were they would come out from under it.
   Map<Object, LayoutPlan> _goAlong(
     LayoutChange change,
     Spring spring, {
     required _UnderTheLast? under,
   }) {
     if (change.leaving.isEmpty || !_slidesUnder) return const {};
+    final end = change.entries.values
+        .map(
+          (entry) => switch (entry) {
+            LayoutStaying(:final to) || LayoutEntering(:final to) => to.bottom,
+            LayoutLeaving() => null,
+          },
+        )
+        .nonNulls
+        .fold<double?>(
+          null,
+          (end, bottom) => math.max(end ?? bottom, bottom),
+        );
     double? by(Rect leaving) {
       double? nearest;
       double? by;
@@ -258,11 +271,13 @@ final class const ListRowPlanner({
 
     return {
       for (final MapEntry(:key, value: rect) in change.leaving.entries)
-        if (by(rect) ?? under?.by case final by? when by != 0)
-          key: LayoutPlan(
-            animation: spring,
-            destination: rect.translate(0, by),
-          ),
+        if (by(rect) ?? under?.by ?? 0 case final by)
+          if (math.min(by, (end ?? double.infinity) - rect.bottom) case final by
+              when by != 0)
+            key: LayoutPlan(
+              animation: spring,
+              destination: rect.translate(0, by),
+            ),
     };
   }
 
