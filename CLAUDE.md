@@ -253,7 +253,7 @@ regenerates and fails on a diff.
 
 ### Golden Tests
 Golden tests verify visual output and are tagged with `golden` in `dart_test.yaml`. They only run:
-- On main branch
+- On main branch, and on beta with its night (full.yaml)
 - On PRs labeled with "goldens"
 - On macOS 27 only, against references rendered by `flutter test --update-goldens` on macOS 27.2.1 (26B131, arm64); the golden job's `xcode-27` image is macOS 27.0.1 (26A434), which draws the same pixels (see `.github/workflows/goldens.yaml`)
 
@@ -295,6 +295,8 @@ screen.
 - Every package's host tests, the accessibility matrix and the motion libraries' tests (with their own
   `flutter_test_config.dart`) run in tier 2 when their package changed; goldens and
   `macos_pixels` tests in tier 4; the renderer without the composer in tiers 3 and 4.
+- An `xcode-27` job that found no runner in 15 minutes is cancelled by GitHub: its pixels
+  are unchecked, not wrong.
 - `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio): tier 3 downloads
   it and counts the Mali registers each night; run it here after a shader change, not to wait for that.
 - The renderer's device tests above (Metal) run nightly in tier 3 on the `xcode-27`
@@ -309,13 +311,13 @@ screen.
 
 ## CI/CD Workflows
 
-- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**), the largest packages in shards of their files (`TEST_SHARD`, `tool/ci/test.sh`). Its header holds the table of tiers
-- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES gallery tour, the renderer's macOS device tests
-- **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests on the `xcode-27` runner
-- **docs.yaml**: `npm run check` of the documentation site, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")
+- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, generated code, the tests and web builds, for the packages a change touches and their dependents (`tool/ci/bin/plan.dart`, through **changes.yaml**), and an example's app alone where only it changed. The plan deals the test files to jobs that take about as long, by the seconds each took in the last push run (`tool/ci/lib/src/jobs.dart`): one file holds up a job for as long as it runs, so split a file that takes minutes (`TestPart` in the renderer's tests, `testRegistryFaults`). `test_job.sh` runs a job and its summary names the failures and the slowest files. `CI passed` is the one check that tells of all. Its header holds the table of tiers
+- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label; for beta at the first push of its day): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES gallery tour, the renderer's macOS device tests, tier 4
+- **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests in one job on the `xcode-27` runner
+- **docs.yaml**: `npm run check` of the documentation site and the demos played, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")
 - **version.yaml**: Automated versioning with melos
 - **tag-release.yaml**: Creates GitHub releases from tags
-- **benchmark.yaml**: Performance benchmarking
+- **benchmark.yaml** (`performance` label, by hand): Performance benchmarking on Metal
 
 ## Debugging
 
@@ -327,6 +329,6 @@ Shader source files are in `packages/liquid_glass_renderer/lib/assets/shaders/`:
 - Main shader files: `*.frag`
 - Shared utilities: `*.glsl` (`render.glsl`, `liquid_glass_final_render_core.glsl`, `shape_sdf.glsl`, the shapes' distances for real glass and fake glass alike; Flutter GPU includes in `gpu/`: `sdf.glsl`, `geometry_encoding.glsl`)
 - `shader_constants.glsl`, the `*_lanes.glsl` files, the `liquid_glass_final_render*.frag` stubs, the `gpu/tile_*_fragment.glsl` stubs and `liquid_glass_renderer.shaderbundle.json` are generated from `lib/src/painting/shader_constants.dart`, `FinalShaderVariant` and `AtlasShader`, where the numbers, uniform layouts and variants Dart and the shaders share live. Don't edit them: change the table and run `flutter test --enable-impeller --enable-flutter-gpu --dart-define=UPDATE_SHADER_CONSTANTS=true test/shader_constants_test.dart test/src/final_shader_variant_test.dart test/src/atlas_shaders_test.dart`
-- Flutter GPU shaders are built by `hook/build.dart` from the shaderbundle json
+- Flutter GPU shaders are built by `hook/build.dart` from the shaderbundle json. The hook compiles again only where the shaders, itself or `impellerc` changed since `build/shaderbundles.json` was written, which CI keeps from one run to the next
 
 The shaders `pubspec.yaml` lists (`fake_glass_surface.frag`, `fake_glass_field_surface.frag`, `bent_content.frag`) are compiled by the Flutter tool (they support SkSL for Skia/web). The `liquid_glass_final_render*` shaders are compiled by `hook/build.dart` into `build/shaderbundles/*.iplr` for all Impeller runtime stages and loaded via `FragmentProgram.fromAsset`. Edit `.frag` files and run `flutter run` to hot reload changes (though shaders typically require full restart).

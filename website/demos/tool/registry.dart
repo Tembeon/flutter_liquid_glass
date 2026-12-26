@@ -3,7 +3,7 @@
 // website/src/generated/demos.json, how each demo is staged, for the site to
 // know its box before it is recorded.
 //
-//   dart run tool/registry.dart
+//   dart tool/registry.dart
 
 import 'dart:convert';
 import 'dart:io';

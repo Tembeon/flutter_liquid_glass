@@ -22,6 +22,7 @@ on:
       - main
       - beta
     paths: &paths
+      - .github/actions/setup/**
       - .github/workflows/docs.yaml
       - .fvmrc
       - packages/**
@@ -47,20 +48,17 @@ on:
 
 jobs:
   check:
-    name: Check
+    name: Check the site
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     env:
       DOCS_MEDIA: skip
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -68,11 +66,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
 
       - name: Install the site
         working-directory: website
@@ -91,20 +84,49 @@ jobs:
         run: npm run check:lab
 
       - name: Test the tools
+        working-directory: tool/docs_api
+        run: dart test -r expanded
+
+      - name: Analyze the demos
+        working-directory: website/demos
         run: |
-          # Every test but the demos played in dark, which draw what they do
-          # in light. `expanded` names the failed tests in the last lines.
-          (cd tool/docs_api && dart test -r expanded)
-          (cd website/demos && dart run tool/registry.dart && flutter analyze &&
-            flutter test -r expanded test/apps test/blocks test/held_still_test.dart &&
-            flutter test -r expanded test/demos_test.dart \
-              --name "every script has its demo|has its room on a phone|plays in light" &&
-            flutter test -r expanded test/continuity_test.dart)
+          dart tool/registry.dart
+          flutter analyze
+
+  demos:
+    name: Play the demos (${{ matrix.shard }}/2)
+    # Every test of the demos but those in dark, which draw what they do in
+    # light. A few long files hold most of them, so each job takes half the
+    # tests of every file.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
+
+      - name: Play them
+        working-directory: website/demos
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          flutter pub get
+          dart tool/registry.dart
+          # `expanded` names the failed tests in the last lines.
+          flutter test -r expanded --concurrency=3 --exclude-tags=dark \
+            --total-shards=2 --shard-index=$((SHARD - 1))
 
   build:
     name: Build
     if: github.event_name == 'workflow_dispatch' && inputs.deploy
-    needs: check
+    needs: [check, demos]
     # Real glass is recorded where the goldens are drawn: the recorder's Mac
     # app draws on Metal, as the renderer's device tests do in full.yaml.
     runs-on: ${{ inputs.record && 'xcode-27' || 'ubuntu-latest' }}
@@ -116,11 +138,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
+      - name: Set up Flutter and the workspace
+        uses: ./.github/actions/setup
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -128,11 +147,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: website/package-lock.json
-
-      - name: Set up Melos
-        uses: bluefireteam/melos-action@v3
-        with:
-          melos-version: 6.3.3
 
       - name: Install the site
         working-directory: website

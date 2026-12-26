@@ -1,0 +1,55 @@
+name: Set up the workspace
+description: >-
+  Flutter, melos with the workspace bootstrapped, and the shaders of the
+  renderer that an earlier job compiled. Runs after a checkout.
+
+inputs:
+  flutter:
+    description: >-
+      A version such as 3.47.x, "latest stable" or "beta"; empty takes the
+      one .fvmrc pins.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up the pinned Flutter
+      if: inputs.flutter == ''
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version-file: .fvmrc
+        cache: true
+
+    - name: Set up Flutter ${{ inputs.flutter }}
+      if: inputs.flutter != ''
+      uses: subosito/flutter-action@v2
+      with:
+        channel: ${{ inputs.flutter == 'beta' && 'beta' || 'stable' }}
+        flutter-version: ${{ contains(inputs.flutter, '.') && inputs.flutter || 'any' }}
+        cache: true
+
+    - name: Set up melos
+      uses: bluefireteam/melos-action@v3
+      with:
+        melos-version: 6.3.3
+
+    - name: Name the compiler of the shaders
+      id: flutter
+      shell: bash
+      run: echo "engine=$(cat "$FLUTTER_ROOT/bin/cache/engine.stamp")" >>"$GITHUB_OUTPUT"
+
+    # Compiling them takes most of a minute of every job that builds or tests.
+    # The renderer's hook/build.dart takes these where nothing they were
+    # compiled from changed, and checks that itself.
+    - name: Take the compiled shaders
+      uses: actions/cache@v5
+      with:
+        path: |
+          packages/liquid_glass_renderer/build/shaderbundles
+          packages/liquid_glass_renderer/build/shaderbundles.json
+        key: >-
+          shaders-${{ runner.os }}-${{ runner.arch }}-${{
+          steps.flutter.outputs.engine }}-${{
+          hashFiles('packages/liquid_glass_renderer/hook/**',
+          'packages/liquid_glass_renderer/lib/assets/shaders/**',
+          'packages/liquid_glass_renderer/*.shaderbundle.json') }}
