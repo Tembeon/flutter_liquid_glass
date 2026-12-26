@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/alert_page.dart';
+import 'package:apple_liquid_glass_example/components/page_control_page.dart';
 import 'package:apple_liquid_glass_example/components/sheet_page.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
@@ -203,6 +204,16 @@ void main() {
       last = light();
     }
     expect(last, 1);
+  });
+
+  testWidgets('the dots over the photos of the page control bench stand on a '
+      'dark platter', (tester) async {
+    await _open(tester, const PageControlPage());
+    final control = find.byType(GlassPageControl).first;
+    expect(
+      GlassTraits.of(tester.element(control)).brightness,
+      Brightness.dark,
+    );
   });
 
   testWidgets('a drop of the lamp grows and shrinks away', (tester) async {

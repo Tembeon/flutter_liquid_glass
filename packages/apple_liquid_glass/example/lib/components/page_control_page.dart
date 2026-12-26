@@ -165,7 +165,12 @@ class _PageControlPageState() extends State<PageControlPage> {
 
   Widget _photo(Widget child, {double height = 220}) => ClipRSuperellipse(
     borderRadius: const BorderRadius.all(Radius.circular(28)),
-    child: SizedBox(height: height, child: child),
+    // The photos are dark in light mode too, and the current page's dot is
+    // white: on a light platter it would not show.
+    child: GlassTraitsOverride(
+      data: const GlassTraitsOverrideData(brightness: Brightness.dark),
+      child: SizedBox(height: height, child: child),
+    ),
   );
 
   Widget _onStage(BuildContext context, _Level level) => SizedBox(
