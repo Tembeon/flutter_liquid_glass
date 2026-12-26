@@ -10,15 +10,17 @@ name: Docs
 # own, for hours. What it recorded is kept even when it stops halfway, so the
 # next one goes on from there.
 
-# A push stops the check of the push before it, and never a deploy.
+# A push to a PR stops the check of the push before it. A push to a branch
+# waits for it, as in main.yaml, and a deploy is never stopped.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
   push:
     branches:
       - main
+      - beta
     paths: &paths
       - .github/workflows/docs.yaml
       - .fvmrc
@@ -30,6 +32,7 @@ on:
   pull_request:
     branches:
       - main
+      - beta
     paths: *paths
   workflow_dispatch:
     inputs:
