@@ -480,6 +480,53 @@ void main() {
       expect(find.text('October 2026'), findsNothing);
     });
 
+    testWidgets('each label of a list row takes a finger in 44 points', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        _App(
+          home: ListView(
+            children: [
+              GlassListSection(
+                children: [
+                  GlassListRow(
+                    title: const Text('Dinner'),
+                    accessories: [
+                      GlassListAccessory.custom(
+                        GlassCompactDatePicker(
+                          value: DateTime(2026, 10, 3, 9, 41),
+                          today: DateTime(2026, 10, 3),
+                          mode: GlassDatePickerMode.dateAndTime,
+                          onChanged: (_) {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final (label, opened) in [
+        ('Oct 3, 2026', find.text('October 2026')),
+        ('9:41 AM', find.byType(RawGlassWheel)),
+      ]) {
+        final node = find.semantics.byLabel(label);
+        final target = tester.getRect(find.bySemanticsLabel(label));
+        expect(node.evaluate().single.rect.height, greaterThanOrEqualTo(44));
+        await tester.tapAt(target.topCenter - const Offset(0, 3));
+        await settlePicker(tester);
+        expect(opened, findsWidgets, reason: label);
+        await tester.tapAt(const Offset(200, 860));
+        await settlePicker(tester);
+        expect(opened, findsNothing);
+      }
+      semantics.dispose();
+    });
+
     testWidgets('a frame of the open lays nothing out', (tester) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.text('Oct 3, 2026'));
