@@ -517,6 +517,30 @@ void main() {
     expect(endOf(0.99), closeTo(spring.settlingDuration * 0.99, 0.01));
   });
 
+  test('a run on a spring ends where the spring stands, with no jump', () {
+    for (final spring in [
+      const Spring(bounce: -0.5),
+      Spring.bouncy,
+      Spring.keyboard,
+      Spring.settling(duration: 0.5, dampingRatio: 0.7),
+      Spring.settling(duration: 0.5, dampingRatio: 3),
+    ]) {
+      final clock = ManualMotionClock();
+      final x = MotionValue<double>(0, clock: clock);
+      final animator = MotionAnimator(animation: spring, clock: clock)
+        ..addAnimation<double>(x, 100);
+      final duration = animator.duration;
+      animator.start();
+      clock.advanceTo(duration - 1e-6);
+      expect(animator.state, MotionAnimatorState.active, reason: '$spring');
+      expect(x.value, closeTo(100, 0.2), reason: '$spring');
+      clock.advanceTo(duration);
+      expect(animator.state, MotionAnimatorState.inactive, reason: '$spring');
+      expect(x.value, 100, reason: '$spring');
+      animator.dispose();
+    }
+  });
+
   test("continueWith runs UIKit's case: a 1 s linear run paused at 0.315 "
       'and continued on a 0.8 spring with factor 0.5 lasts 0.5 s, its '
       'progress linear over 0.7298 s, the spring settling as the run '

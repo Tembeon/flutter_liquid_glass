@@ -267,6 +267,14 @@ abstract final class MenuLook() {
   /// 13 points at the default text size.
   static const subtitleRole = GlassTextRole.footnote;
 
+  /// The text role of the title in the header of a submenu's card: headline,
+  /// 17 points at the default text size.
+  static const headerRole = GlassTextRole.headline;
+
+  /// The style of that title where rows draw theirs in [row].
+  static TextStyle headerStyle(TextStyle row) =>
+      row.copyWith(fontWeight: headerRole.weight);
+
   /// The color of row titles: the label at 96 percent.
   static const titleColor = GlassDynamicColor.withBrightness(
     color: Color(0xF5000000),

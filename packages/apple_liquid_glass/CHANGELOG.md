@@ -23,6 +23,13 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- A `Spring.settling` moves as UIKit's spring for that duration and damping
+  ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
+  at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
+  you tuned by eye, write the `Spring.response` it had. `Spring.keyboard` stands
+  after half a second, where it crept on for three. `settlingDuration`, and a
+  `MotionAnimator` with it, is up to 5 % longer for a spring that swings past,
+  and as long as the motion takes for one with a bounce below 0.
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
@@ -31,10 +38,11 @@ Windows and Linux, with fake glass on the web.
   controllers, renderers, transitions and interactions are `base`. A class of
   yours that extends one is `final` or `base` too, and a motion takes a finger
   `with PointerFollower`.
-- The main import holds what an app's pages name, and no longer the `Raw*` cores
-  and their builders' types (`raw.dart`), what a renderer of your own takes
-  (`surfaces.dart`, `liquid.dart`) and the values under a body of glass and the
-  keyboard (`foundation.dart`). `dart fix` adds the import a name moved to.
+- The main import holds what an app's pages name with the types those names
+  take, and no longer the `Raw*` cores and their builders' types (`raw.dart`),
+  what a renderer of your own takes (`surfaces.dart`, `liquid.dart`) and the
+  values under a body of glass (`foundation.dart`). `dart fix` adds the import
+  a name moved to.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
@@ -292,6 +300,8 @@ Windows and Linux, with fake glass on the web.
   tab bar can turn its glass into a line of the page's own, such as a chat's
   message field and send button (`GlassTabBar.maybeSlotOf`): the tabs become
   the field and the circle beside them the button.
+- `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
+  its row in a sidebar, for the one thing an app is about.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
@@ -311,6 +321,10 @@ Windows and Linux, with fake glass on the web.
   (`GlassIsland.live`), and uncovers content that stays in its place
   (`carriesChild: false`), the `Raw*` cores in `raw.dart` and the motion laws
   in `motion_laws.dart`.
+- **Which renderer draws here:** `GlassRendererScope.pickOf` names the one an
+  `AdaptiveGlassRenderer` draws with now, and what asks in its build builds again
+  as that changes. A renderer of your own that hands its glass to others says so
+  with `GlassRenderer.pickAt` and `picks`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
 - **A presentation a finger can catch:** with `Presentation.catchable` the
@@ -359,6 +373,11 @@ Windows and Linux, with fake glass on the web.
   presentations. `VisibleTickerMode` stops an endless animation while it is
   off the screen, and a value that creeps along a line, such as a timer's
   progress, asks for a frame only once it has moved far enough to show.
+- **Motion in the main import:** next to `MotionPosed` and `MotionLayout` it
+  has the other widgets that move what a page shows (`MotionNumericText`,
+  `MotionContentTransition`, `MotionText`, `SliverMotionList`, `Matched`,
+  `MotionDriven`, `MotionVisibility`) and `TimingCurve`. `motion.dart` is for
+  gestures, overlays and motions of your own.
 - **A page a finger pulls open:** `GlassZoomSource.onOpen` makes the source a
   button that opens a page, on a tap, a key or for a screen reader, and
   `pullToOpen` lets a finger pull the page out of it, turn back and let go, as

@@ -44,26 +44,32 @@ abstract final class FusionWorker() {
   static final List<_Worker> _workers = [];
   static ReceivePort? _port;
   static bool _failed = false;
-  static final List<(Float64List, Object?)> _waiting = [];
-  static final List<(Float64List, OutlineParts, Object?)> _ready = [];
+  static final List<_Request> _waiting = [];
+  static final List<(_Request, OutlineParts)> _ready = [];
 
-  /// Asks a worker for the fusion of [inputs] on behalf of [owner], the
-  /// requester a later [reset] can drop alone.
+  /// Asks a worker for the fusion of [inputs], which the frame at time [at] is
+  /// expected to draw, on behalf of [owner], the requester a later [reset] can
+  /// drop alone.
   ///
   /// A request whose inputs are within [_sameRequest] of one waiting,
   /// being computed or arrived is dropped: a motion predicts each frame
   /// from several frames before it, and the predictions agree.
-  static void request(Float64List inputs, {Object? owner}) {
+  static void request(
+    Float64List inputs, {
+    required double at,
+    Object? owner,
+  }) {
     if (_failed) return;
     if (_known(inputs)) return;
+    final request = (inputs: inputs, at: at, owner: owner);
     final port = _port ??= _listen();
     for (final worker in _workers) {
       if (!worker.busy && worker.send != null) {
-        worker.dispatch(inputs, owner);
+        worker.dispatch(request);
         return;
       }
     }
-    _waiting.add((inputs, owner));
+    _waiting.add(request);
     if (_waiting.length > waitingLimit) _waiting.removeAt(0);
     if (_workers.length < poolSize &&
         _workers.every((_Worker worker) => worker.send != null)) {
@@ -74,15 +80,20 @@ abstract final class FusionWorker() {
   /// An arrived fusion whose every geometric input is within [tolerance] of
   /// [inputs], whose fusion radius samples the same grid with the same kernel
   /// (`MenuFusion.sameGrid`) and that carries the field when [inputs] ask for
-  /// it, the newest such; it is handed out once, and the fusions that arrived
-  /// before it are dropped.
+  /// it, the newest such; it is handed out once, and the fusions of the frames
+  /// before its own are dropped.
+  ///
+  /// The workers run side by side, so the fusion of a later frame may arrive
+  /// first: it stays for its frame.
   ///
   /// A fusion with its field serves a request for the edge alone too.
   static OutlineParts? take(Float64List inputs, double tolerance) {
     for (var k = _ready.length - 1; k >= 0; k--) {
-      final (ready, parts, _) = _ready[k];
-      if (_matches(ready, inputs, tolerance)) {
-        _ready.removeRange(0, k + 1);
+      final (request, parts) = _ready[k];
+      if (_matches(request.inputs, inputs, tolerance)) {
+        _ready
+          ..removeAt(k)
+          ..removeWhere((earlier) => earlier.$1.at < request.at);
         return parts;
       }
     }
@@ -103,14 +114,16 @@ abstract final class FusionWorker() {
       return true;
     }
 
-    for (final (waiting, _) in _waiting) {
-      if (same(waiting)) return true;
+    for (final waiting in _waiting) {
+      if (same(waiting.inputs)) return true;
     }
     for (final worker in _workers) {
-      if (worker.busy && !worker.stale && same(worker.inputs!)) return true;
+      if (worker.busy && !worker.stale && same(worker.request!.inputs)) {
+        return true;
+      }
     }
-    for (final (ready, _, _) in _ready) {
-      if (same(ready)) return true;
+    for (final (ready, _) in _ready) {
+      if (same(ready.inputs)) return true;
     }
     return false;
   }
@@ -127,17 +140,21 @@ abstract final class FusionWorker() {
   @visibleForTesting
   static bool get debugHasReady => _ready.isNotEmpty;
 
+  /// Whether every fusion asked for has arrived.
+  @visibleForTesting
+  static bool get debugIsIdle =>
+      _waiting.isEmpty && _workers.every((worker) => !worker.busy);
+
   /// Drops the fusions and the requests not yet handed out, those of
   /// [owner] alone when it is given; the fusions the workers are computing
   /// for them now are dropped when they arrive.
   static void reset({Object? owner}) {
-    bool mine(Object? of) => owner == null || identical(of, owner);
-    _ready.removeWhere(
-      ((Float64List, OutlineParts, Object?) ready) => mine(ready.$3),
-    );
-    _waiting.removeWhere(((Float64List, Object?) waiting) => mine(waiting.$2));
+    bool mine(_Request request) =>
+        owner == null || identical(request.owner, owner);
+    _ready.removeWhere((ready) => mine(ready.$1));
+    _waiting.removeWhere(mine);
     for (final worker in _workers) {
-      if (worker.busy && mine(worker.owner)) worker.stale = true;
+      if (worker.busy && mine(worker.request!)) worker.stale = true;
     }
   }
 
@@ -183,7 +200,6 @@ abstract final class FusionWorker() {
         _next(worker);
       case [
         final int index,
-        final Float64List inputs,
         final Float64List points,
         final Int32List loops,
         final _SentGrid? grid,
@@ -191,7 +207,7 @@ abstract final class FusionWorker() {
         final worker = _workers[index];
         if (!worker.stale) {
           _ready.add((
-            inputs,
+            worker.request!,
             OutlineParts(
               points: points,
               loops: loops,
@@ -206,7 +222,6 @@ abstract final class FusionWorker() {
                 null => null,
               },
             ),
-            worker.owner,
           ));
           if (_ready.length > keep) _ready.removeAt(0);
         }
@@ -220,8 +235,7 @@ abstract final class FusionWorker() {
 
   static void _next(_Worker worker) {
     if (_waiting.isEmpty) return;
-    final (inputs, owner) = _waiting.removeAt(0);
-    worker.dispatch(inputs, owner);
+    worker.dispatch(_waiting.removeAt(0));
   }
 
   static void _main((SendPort, int) start) {
@@ -239,7 +253,6 @@ abstract final class FusionWorker() {
       final grid = parts.grid;
       reply.send([
         index,
-        v,
         Float64List.fromList(parts.points),
         parts.loops,
         if (grid == null)
@@ -264,17 +277,19 @@ class _Worker(final int index) {
   Isolate? isolate;
   bool busy = false;
   bool stale = false;
-  Object? owner;
-  Float64List? inputs;
+  _Request? request;
 
-  void dispatch(Float64List inputs, Object? owner) {
+  void dispatch(_Request request) {
     busy = true;
     stale = false;
-    this.owner = owner;
-    this.inputs = inputs;
-    send!.send(inputs);
+    this.request = request;
+    send!.send(request.inputs);
   }
 }
+
+/// What a fusion is made of, when the frame that draws it is due and who asked
+/// for it.
+typedef _Request = ({Float64List inputs, double at, Object? owner});
 
 typedef _SentGrid = ({
   TransferableTypedData samples,

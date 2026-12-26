@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart'
     show LayoutProbeBox, LayoutProbeHost;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -620,6 +621,196 @@ void main() {
     }
   }
 
+  for (final physics in const <ScrollPhysics>[
+    ClampingScrollPhysics(),
+    BouncingScrollPhysics(),
+  ]) {
+    for (final (where, left) in const [
+      ('its middle', [0, 1, 5]),
+      ('its end', [0, 1]),
+      ('all of it but its last', [5]),
+    ]) {
+      for (final (at, offset) in const [('to', 40.0), ('close to', 30.0)]) {
+        testWidgets(
+          'a list scrolled $at its end that rows in $where leave, and '
+          'that is shorter than the view without them, goes back to its start '
+          'on their spring, ${physics.runtimeType}',
+          (tester) async {
+            final scroll = ScrollController();
+            addTearDown(scroll.dispose);
+            final host = GlobalKey<_EndedState>();
+            await tester.pumpWidget(
+              _Ended(
+                key: host,
+                controller: scroll,
+                physics: physics,
+                count: 6,
+                header: 10,
+              ),
+            );
+            expect(scroll.position.maxScrollExtent, 40);
+            scroll.jumpTo(offset);
+            await tester.pump();
+            Map<Object, double> tops() => {
+              for (final id in ['header', ...left, 'footer'])
+                id: tester
+                    .getTopLeft(
+                      find.byKey(ValueKey<Object>(id), skipOffstage: false),
+                    )
+                    .dy,
+            };
+            final before = tops();
+
+            withSpring(_spring, () => host.currentState!.change(left));
+            await tester.pump(frame);
+            // A row that leaves before the view takes the scroll up with it.
+            final way = offset - (left.contains(0) ? 0 : 20);
+            expect(scroll.offset, way);
+            final from = tops();
+            for (final MapEntry(:key, :value) in from.entries) {
+              if (value >= 0) expect(value, before[key], reason: '$key');
+            }
+            final to = {
+              'header': 0.0,
+              for (final (i, id) in left.indexed) id: 10 + 20.0 * i,
+              'footer': 10 + 20.0 * left.length,
+            };
+
+            // The scroll, each row and what follows them have as much of
+            // their way left in every frame, and none goes faster than the
+            // spring does.
+            final most =
+                _spring.omega / 2.7 * frame.inMicroseconds / 1e6 + 0.005;
+            var last = 1.0;
+            for (var i = 0; i < 80; i++) {
+              await tester.pump(frame);
+              final rest = scroll.offset / way;
+              expect(
+                last - rest,
+                inInclusiveRange(0, most),
+                reason: 'frame $i',
+              );
+              last = rest;
+              for (final MapEntry(:key, :value) in tops().entries) {
+                expect(
+                  value,
+                  closeTo(to[key]! + (from[key]! - to[key]!) * rest, 0.2),
+                  reason: '$key in frame $i',
+                );
+              }
+            }
+            expect(scroll.offset, 0);
+            expect(scroll.position.maxScrollExtent, 0);
+            expect(tops(), to);
+            expect(tester.binding.hasScheduledFrame, isFalse);
+          },
+        );
+      }
+    }
+
+    testWidgets('rows that leave both lists of a scroll view at once take its '
+        'scroll back on one spring, ${physics.runtimeType}', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_TwoState>();
+      await tester.pumpWidget(
+        _Two(key: host, controller: scroll, physics: physics),
+      );
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      expect(scroll.offset, 100);
+      withSpring(
+        _spring,
+        () => host.currentState!.change([0, 1, 2, 3], [10, 13]),
+      );
+      await tester.pump(frame);
+      expect(scroll.offset, 100);
+      double middle() => tester
+          .getTopLeft(
+            find.byKey(const ValueKey<Object>('middle'), skipOffstage: false),
+          )
+          .dy;
+      final from = middle();
+      final most = _spring.omega / 2.7 * frame.inMicroseconds / 1e6 + 0.005;
+      var last = 1.0;
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(frame);
+        final rest = (scroll.offset - 20) / 80;
+        expect(last - rest, inInclusiveRange(0, most), reason: 'frame $i');
+        last = rest;
+        expect(middle(), closeTo(70 + (from - 70) * rest, 0.2));
+      }
+      expect(scroll.offset, 20);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    for (final (way, first, second) in const [
+      ('down', [0, 1, 2, 3], [10, 11, 4, 12, 13, 14]),
+      ('up', [0, 1, 2, 3, 4, 12], [10, 11, 13, 14]),
+    ]) {
+      testWidgets('a row that goes $way to another list of a scroll view at '
+          'its end leaves the scroll where it is, ${physics.runtimeType}', (
+        tester,
+      ) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_TwoState>();
+        await tester.pumpWidget(
+          _Two(key: host, controller: scroll, physics: physics),
+        );
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pump();
+        withSpring(_spring, () => host.currentState!.change(first, second));
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(frame);
+          expect(scroll.offset, closeTo(100, 1e-6), reason: 'frame $i');
+        }
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    testWidgets('a finger takes over a scroll on its way back, and it goes on '
+        'from where the finger leaves it, ${physics.runtimeType}', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_TwoState>();
+      await tester.pumpWidget(
+        _Two(key: host, controller: scroll, physics: physics),
+      );
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      withSpring(
+        _spring,
+        () => host.currentState!.change([0, 1, 2, 3, 4], [10]),
+      );
+      await pumpFrames(tester, 4);
+      final touch = await tester.startGesture(const Offset(50, 50));
+      await touch.moveBy(const Offset(0, kTouchSlop));
+      await tester.pump(frame);
+      await touch.moveBy(const Offset(0, 1));
+      await tester.pump(frame);
+      final held = scroll.offset;
+      expect(held, inExclusiveRange(30, 100));
+      await pumpFrames(tester, 30);
+      expect(scroll.offset, held);
+      await touch.moveBy(const Offset(0, 10));
+      await tester.pump(frame);
+      expect(scroll.offset, closeTo(held - 10, 1e-6));
+      await pumpFrames(tester, 30);
+      await touch.up();
+      var last = scroll.offset;
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(frame);
+        expect(last - scroll.offset, inInclusiveRange(0, 12));
+        last = scroll.offset;
+      }
+      expect(scroll.offset, 20);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  }
+
   testWidgets('what follows a list keeps to its last row as rows come and go', (
     tester,
   ) async {
@@ -1207,6 +1398,7 @@ class const _Ended({
   required final ScrollPhysics physics,
   final int count = 30,
   final double footer = 10,
+  final double header = 0,
   final double Function(int id)? heightOf,
   final LayoutMotion? motion,
   super.key,
@@ -1232,6 +1424,13 @@ class _EndedState() extends State<_Ended> {
           controller: widget.controller,
           physics: widget.physics,
           slivers: [
+            if (widget.header > 0)
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  key: const ValueKey<Object>('header'),
+                  height: widget.header,
+                ),
+              ),
             SliverMotionList(
               motion: widget.motion,
               ids: ids,
@@ -1250,6 +1449,60 @@ class _EndedState() extends State<_Ended> {
         ),
       ),
     ),
+  );
+}
+
+/// Two lists of 20 pt rows in one scroll view, 5 rows in each, with 10 pt
+/// before, between and after them, in a view 130 pt tall.
+class const _Two({
+  required final ScrollController controller,
+  required final ScrollPhysics physics,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<_Two> createState() => _TwoState();
+}
+
+class _TwoState() extends State<_Two> {
+  List<int> first = const [0, 1, 2, 3, 4];
+  List<int> second = const [10, 11, 12, 13, 14];
+
+  void change(List<int> first, List<int> second) => setState(() {
+    this.first = first;
+    this.second = second;
+  });
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 100,
+        height: 130,
+        child: CustomScrollView(
+          controller: widget.controller,
+          physics: widget.physics,
+          slivers: [
+            _gap('header'),
+            _list(first),
+            _gap('middle'),
+            _list(second),
+            _gap('footer'),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _gap(String name) => SliverToBoxAdapter(
+    child: SizedBox(key: ValueKey<Object>(name), height: 10),
+  );
+
+  Widget _list(List<int> ids) => SliverMotionList(
+    ids: ids,
+    itemBuilder: (context, id) =>
+        SizedBox(key: ValueKey<Object>(id), height: 20),
   );
 }
 
