@@ -159,7 +159,8 @@ void main() {
 
   testWidgets('a scroll inside the container carries its islands, and a '
       'layout that moves an island every frame with no transaction carries '
-      'it along: neither slides', (tester) async {
+      'it along from the third frame on, when its moves are no two changes: '
+      'neither slides', (tester) async {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
     final left = ValueNotifier<double>(0);
@@ -212,19 +213,96 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 1; i <= 10; i++) {
-      scroll.jumpTo(i * 12.0);
+    var behind = 0.0;
+    for (var i = 1; i <= 30; i++) {
+      scroll.jumpTo(i * 4.0);
       left.value = i * 6.0;
       await tester.pump(glassPumpStep);
       expect(_frameOf(tester, 'b').rect, isNull, reason: 'frame $i');
       final moving = _drawnOf(tester, 'moving');
-      expect(
-        (moving.left - _boxOf(tester, 'moving').left).abs(),
-        lessThanOrEqualTo(6),
-        reason: 'frame $i',
-      );
+      behind = (moving.left - _boxOf(tester, 'moving').left).abs();
+      expect(behind, lessThanOrEqualTo(i == 1 ? 6 : 12), reason: 'frame $i');
     }
+    expect(behind, lessThan(0.5));
   });
+
+  for (final (first, change) in <(String, void Function(VoidCallback))>[
+    ('a bare one', (change) => change()),
+    ('one inside withSpring', (change) => withSpring(Spring.smooth, change)),
+    ("one of the container's", withGlassContainerAnimation),
+  ]) {
+    testWidgets('a bare change of layout in the frame after $first is a change '
+        'too: an island it resizes, one it moves and a union it resizes are '
+        'drawn in that frame where the first change has them, and go on from '
+        'there', (tester) async {
+      final lines = ValueNotifier((44.0, 0.0));
+      addTearDown(lines.dispose);
+      List<double> bottoms() => [
+        for (final body in tester.probeGlassContainer().bodies)
+          if (body.isShown) body.rect.bottom,
+      ]..sort();
+      Future<List<double>> secondFrame({required bool again}) async {
+        MotionClock.debugReset();
+        lines.value = (44, 0);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _app(
+            GlassContainer(
+              child: ValueListenableBuilder(
+                valueListenable: lines,
+                builder: (context, lines, _) => Column(
+                  children: [
+                    for (final (id, union) in [('alone', null), ('one', 'u')])
+                      GlassIsland(
+                        id: id,
+                        union: union,
+                        child: SizedBox(
+                          width: 300,
+                          height: lines.$1 + lines.$2,
+                        ),
+                      ),
+                    const GlassIsland(
+                      id: 'below',
+                      child: SizedBox(width: 300, height: 44),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        change(() => lines.value = (164, 0));
+        await tester.pump(glassPumpStep);
+        if (again) lines.value = (164, 44);
+        await tester.pump(glassPumpStep);
+        return bottoms();
+      }
+
+      final once = await secondFrame(again: false);
+      var last = await secondFrame(again: true);
+      const from = [44, 88, 132];
+      const to = [208, 416, 460];
+      for (var i = 0; i < 3; i++) {
+        expect(last[i], moreOrLessEquals(once[i], epsilon: 0.01));
+      }
+      for (var frame = 0; frame < 90; frame++) {
+        await tester.pump(glassPumpStep);
+        final now = bottoms();
+        for (var i = 0; i < 3; i++) {
+          expect(
+            (now[i] - last[i]).abs(),
+            lessThan((to[i] - from[i]) / 8),
+            reason: 'island $i, frame $frame',
+          );
+        }
+        last = now;
+      }
+      for (var i = 0; i < 3; i++) {
+        expect(last[i], moreOrLessEquals(to[i].toDouble()));
+      }
+    });
+  }
 
   testWidgets('a layout move its controller carries moves islands in flight, '
       'and their union, on their courses: none slides again', (tester) async {

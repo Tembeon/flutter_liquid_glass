@@ -70,9 +70,10 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// materializes by its opacity alone.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
-/// implicit animation does, carries it along after the first frame rather than
-/// sliding it again, until an island comes or goes, and a scroll view inside
-/// the container moves no island by its scroll. A container moved whole carries
+/// implicit animation does, carries it along from the third frame on rather
+/// than sliding it again, until an island comes or goes: two frames in a row
+/// may be two changes, each of which slides it. A scroll view inside the
+/// container moves no island by its scroll. A container moved whole carries
 /// its islands, and slides none of them: by a scroll view it is in, a parent's
 /// layout or a keyboard inset. One that grows or shrinks around its islands, as
 /// a container wrapping a column bottom-aligned in it grows upward as the
@@ -953,11 +954,18 @@ final class const _Ledger({
   // and the size it was laid out at.
   final ({Rect rect, Size size})? host,
 
-  // The islands layout moved: one that moves frame after frame with no
-  // transaction, as under a layout that animates by itself, is carried along
-  // rather than slid again.
-  final Set<_GlassIslandState> moving = const {},
+  // The islands layout moved, each with the frames in a row it did so with no
+  // change to account for it.
+  final Map<_GlassIslandState, int> moving = const {},
 }) {
+  // Whether the layout [island] is in animates by itself: it moved it in each
+  // of the last two frames, and nothing else did. One such frame may be a change
+  // of its own, as may the next, where what an app shows brings about another
+  // change once it is laid out. Taken for an animation, the second would put the
+  // glass in its new box at once; an animation taken for two changes has the
+  // glass one more of its steps behind for as long as a slide lasts.
+  bool carries(_GlassIslandState island) => (moving[island] ?? 0) >= 2;
+
   Rect? boxOf(_GlassIslandState? island) => places[island]?.box;
 
   bool had(_GlassIslandState island) => boxOf(island) != null;
@@ -1066,6 +1074,10 @@ final class _Frame(var _Ledger last) {
   // union of theirs follows.
   final moved = <_GlassIslandState>{};
   final slid = <_GlassIslandState>{};
+
+  // Whether a change moved them: one in a transaction, or an island that came
+  // or went.
+  bool changed = false;
 
   // The islands that came back while their glass shrank into a neighbour, whose
   // glass grows again or goes into the union they came back to.
@@ -1909,7 +1921,7 @@ class _GlassContainerState()
               box != null &&
                   frame.places[island]?.laidOut != null &&
                   !_samePlace(frame.places[island]!.laidOut, laidOut))
-            island,
+            island: (frame.last.moving[island] ?? 0) + (frame.changed ? 0 : 1),
       },
     );
     assert(
@@ -3599,11 +3611,11 @@ class _GlassContainerState()
   // In the frame's resolve phase: each island present before and after the
   // change whose place layout moved slides from where it was drawn to its
   // new place, on the frame's move animation, with no swell (islands
-  // passport: a reused island just moves). One that moved in the frame
-  // before too, with no transaction, follows the layout as it goes, unless
-  // an island came or went in this frame: that is a change, whatever else
-  // animates. One whose identity flies is moved by its flight. A carry is no
-  // move.
+  // passport: a reused island just moves). One in a layout that animates by
+  // itself ([_Ledger.carries]) follows it as it goes, unless the frame has a
+  // transaction or an island came or went in it: that is a change, whatever
+  // else animates. One whose identity flies is moved by its flight. A carry is
+  // no move.
   void _resolveMoves(_RenderIslandHost host) {
     if (!_settled) return;
     final frame = _frame;
@@ -3616,10 +3628,9 @@ class _GlassContainerState()
     };
     _FrameChange? change;
     final now = _clock.now;
-    final transaction =
+    late final changed =
         MotionTransaction.layoutAnimation != null ||
-        widget.controller?._asked != null;
-    late final others =
+        widget.controller?._asked != null ||
         frame.last.islands.any((island) => !_islands.contains(island)) ||
         _islands.any(
           (island) =>
@@ -3641,9 +3652,10 @@ class _GlassContainerState()
       final was = places[island]?.laidOut;
       if (was == null || _samePlace(was, laidOut)) continue;
       frame.moved.add(island);
+      if (changed) frame.changed = true;
       _recordAfterFrame();
       if (island._motion.flies) continue;
-      if (!transaction && frame.last.moving.contains(island) && !others) {
+      if (!changed && frame.last.carries(island)) {
         island._motion.resized(now, from: was.size, to: laidOut.size);
         continue;
       }
