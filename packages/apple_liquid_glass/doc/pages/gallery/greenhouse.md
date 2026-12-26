@@ -630,13 +630,22 @@ class _GreenhousePageState() extends State<GreenhousePage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    ValueListenableBuilder(
-                      valueListenable: _percent,
-                      builder: (context, percent, _) => PhotoText(
-                        '$percent%',
-                        size: 54,
-                        weight: FontWeight.w700,
-                      ),
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        ValueListenableBuilder(
+                          valueListenable: _percent,
+                          builder: (context, percent, _) => _Reading(percent),
+                        ),
+                        // As wide for every reading: the box is fitted.
+                        const Visibility(
+                          visible: false,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: _Reading(100),
+                        ),
+                      ],
                     ),
                     PhotoText(_bed, size: 17, weight: FontWeight.w600),
                   ],
@@ -1006,6 +1015,12 @@ class _Dusk(final MotionValue<double> dusk) extends CustomPainter {
 
   @override
   bool shouldRepaint(_Dusk oldDelegate) => dusk != oldDelegate.dusk;
+}
+
+class const _Reading(final int percent) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      PhotoText('$percent%', size: 54, weight: FontWeight.w700);
 }
 ```
 

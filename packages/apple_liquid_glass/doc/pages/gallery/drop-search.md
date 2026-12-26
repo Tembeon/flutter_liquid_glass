@@ -118,6 +118,8 @@ class _DropLookState() extends State<_DropLook> {
         spacing: 10,
         child: Row(
           children: [
+            // The drop goes to the field, which keeps its size and its text.
+            SizedBox(width: _focused ? 14 : 0),
             GlassIsland(
               id: 'magnifier',
               glass: Glass.regular(

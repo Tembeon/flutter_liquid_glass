@@ -1,6 +1,6 @@
 ---
 title: The clock
-names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, VisibleTickerMode, debugWarnWastedFrames
+names: CaretBlinkMotion, FrameCadenceScope, ManualMotionClock, MotionCarrier, MotionClock, MotionClockScope, MotionPlatformTraits, MotionResolveHost, MotionScope, MotionTraitsOverride, VisibleTickerMode, debugWarnWastedFrames
 ---
 
 # The clock
@@ -209,6 +209,11 @@ paint. There you may read where anything is, set targets and mark yourself for p
 once more. Answer `resolvesEveryFrame` with true while you follow something that moves without
 laying you out, such as a box under a scroll view.
 
+Some parents take what they hold along by themselves: a child of a `MotionLayout`, an island of a
+`GlassContainer`. A render object that makes up for its own way under one of those would go it twice.
+Such a parent is a `MotionCarrier`, so look for the nearest one among your ancestors and measure your
+place from its `carriedCenter`.
+
 ## Reference
 
 ### CaretBlinkMotion
@@ -219,6 +224,7 @@ laying you out, such as a box under a scroll view.
 - CaretBlinkMotion: The blink of the iOS text cursor.
 - FrameCadenceScope: Runs the app's frame cadence while it is in the tree and tells it the scrolls below.
 - ManualMotionClock: A clock that moves only when told to: for tests.
+- MotionCarrier: A render object that goes from its last place to the one it is laid out in by itself, and takes what it holds along, middle on middle.
 - MotionClock: Owns motion time and the frame: the one ordered step in which every value of the app advances.
 - MotionClockScope: Gives the widgets under it the clock their motions run on.
 - MotionPlatformTraits: Reports to `MotionTraitsOverride.of` below it the motion preferences of the platform, with what Flutter does not report: Reduce Motion where the embedder does not send it, and Prefer Cross-Fade Transitions (`MotionTraits.prefersCrossFade`).
