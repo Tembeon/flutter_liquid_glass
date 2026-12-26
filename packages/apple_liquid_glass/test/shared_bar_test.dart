@@ -191,6 +191,34 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the title of a route names a page whose bar is yet to be laid '
+      'out', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, child) => GlassTestScope(
+          child: Navigator(
+            onGenerateInitialRoutes: (navigator, name) => [
+              GlassPageRoute<void>(builder: (_) => _page('Home')),
+              GlassPageRoute<void>(
+                title: 'Inbox',
+                builder: (_) =>
+                    LayoutBuilder(builder: (_, _) => _page('Not built')),
+              ),
+              GlassPageRoute<void>(builder: (_) => _page('Next')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.text('Not built', skipOffstage: false), findsNothing);
+    expect(find.bySemanticsLabel('Inbox'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('a large title in the bar of a page with a back button '
       'starts past the button', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
