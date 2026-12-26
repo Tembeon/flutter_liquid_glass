@@ -560,6 +560,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     final glyphs = _Metrics.marksAt(
       GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
     );
+    final strings = GlassLocalizations.of(context);
     final turn = outline ? _outlineTurn : null;
     _syncEdit(edit: edit, grip: grip);
     final menus = id == null ? null : _MenuScope.maybeOf(context)?.menu;
@@ -624,11 +625,13 @@ class _GlassListRowState() extends State<GlassListRow> {
       infoFocusNode: button?.focusNode,
       infoSemanticLabel:
           button?.semanticLabel ??
-          (outline
-              ? (widget.expanded
-                    ? GlassLocalizations.of(context).collapseLabel
-                    : GlassLocalizations.of(context).expandLabel)
-              : null),
+          _named(
+            !outline
+                ? strings.moreInfoLabel
+                : widget.expanded
+                ? strings.collapseLabel
+                : strings.expandLabel,
+          ),
       infoCenterInset: button == null
           ? 0
           : _trailingInset(
@@ -680,9 +683,10 @@ class _GlassListRowState() extends State<GlassListRow> {
         ? row
         : _withMenu(context, menus, row, editing: editing, id: id, pick: pick);
     if (selection != null && selection.opens && widget.enabled) {
-      final open = GlassLocalizations.of(context).openLabel;
       held = RowActions(
-        actions: {CustomSemanticsAction(label: open): _openFromReader},
+        actions: {
+          CustomSemanticsAction(label: strings.openLabel): _openFromReader,
+        },
         child: held,
       );
     }
@@ -693,7 +697,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       trailing: [
         if (edit == _EditKind.delete)
           GlassSwipeAction(
-            title: GlassLocalizations.of(context).deleteLabel,
+            title: strings.deleteLabel,
             destructive: true,
             onPressed: delete.onPressed!,
             confirm: delete.confirm,
@@ -702,6 +706,11 @@ class _GlassListRowState() extends State<GlassListRow> {
       child: held,
     );
   }
+
+  // A reader who moves from control to control does not hear which row each
+  // one stands in.
+  String _named(String control) => GlassLocalizations.of(context)
+      .rowControlLabel(control, glassLabelTextOf(widget.title ?? widget.child));
 
   void _openFromReader() {
     if (_pickedId case final id?) _selection?.opened(id);
@@ -774,6 +783,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     required bool acts,
   }) {
     final states = details.states;
+    final strings = GlassLocalizations.of(context);
     final edits = switch (edit) {
       _EditKind.delete => _listed(_AccessoryKind.delete),
       _EditKind.insert => _listed(_AccessoryKind.insert),
@@ -1012,6 +1022,11 @@ class _GlassListRowState() extends State<GlassListRow> {
                 child: _EditMark(
                   kind: shownEdit,
                   picked: picked,
+                  label: switch (shownEdit) {
+                    _EditKind.delete => _named(strings.deleteLabel),
+                    _EditKind.insert => _named(strings.insertLabel),
+                    _EditKind.select => null,
+                  },
                   onPressed: switch (edit) {
                     _EditKind.delete => _swipe.open,
                     _EditKind.insert => edits?.onPressed,
@@ -1033,6 +1048,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               opacity: _editProgress,
               child: RawGlassReorderHandle(
                 enabled: grip,
+                semanticLabel: _named(strings.reorderLabel),
                 child: _Grip(
                   color: GlassTheme.colorsOf(context).tertiaryLabel,
                 ),

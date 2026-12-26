@@ -83,7 +83,8 @@ final class GlassListAccessory {
        focusNode = null;
 
   /// An info button; a tap on it calls [onPressed] instead of the row's
-  /// [GlassListRow.onPressed], and a screen reader reads [semanticLabel].
+  /// [GlassListRow.onPressed], and a screen reader reads [semanticLabel], or
+  /// more info and the row's title.
   ///
   /// Before a [GlassListAccessory.disclosureIndicator] it is UIKit's
   /// `detailDisclosureButton`.
@@ -104,7 +105,7 @@ final class GlassListAccessory {
   ///
   /// A tap on it calls [onPressed], which usually turns
   /// [GlassListRow.expanded] and adds or removes the child rows; a screen
-  /// reader reads [semanticLabel], or expand and collapse.
+  /// reader reads [semanticLabel], or expand and collapse and the row's title.
   ///
   /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
   /// .firstItemInSection and outline rows").

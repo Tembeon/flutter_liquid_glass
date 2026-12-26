@@ -972,7 +972,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.bySemanticsLabel('More info'));
+    await tester.tap(find.bySemanticsLabel('More info, Info'));
     await tester.settleMotion();
     expect(info, 1);
     expect(row, 0);
@@ -1055,9 +1055,9 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('More info')),
+      tester.getSemantics(find.bySemanticsLabel('More info, Network')),
       matchesSemantics(
-        label: 'More info',
+        label: 'More info, Network',
         rect: const Rect.fromLTWH(_infoOut, _infoOut, 44, 44),
         textDirection: TextDirection.ltr,
         isButton: true,
@@ -1133,9 +1133,9 @@ void main() {
       ),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('More info')),
+      tester.getSemantics(find.bySemanticsLabel('More info, Network')),
       matchesSemantics(
-        label: 'More info',
+        label: 'More info, Network',
         rect: const Rect.fromLTWH(_infoOut, _infoOut, 44, 44),
         textDirection: TextDirection.ltr,
         isButton: true,
@@ -1145,7 +1145,10 @@ void main() {
     await _tab(tester);
     expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.tap(find.bySemanticsLabel('More info'), warnIfMissed: false);
+    await tester.tap(
+      find.bySemanticsLabel('More info, Network'),
+      warnIfMissed: false,
+    );
     await tester.settleMotion();
     expect(info, 0);
     semantics.dispose();

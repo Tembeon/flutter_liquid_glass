@@ -2677,6 +2677,7 @@ abstract base class GlassLocalizations
   abstract String get previousMonthLabel
   abstract String get putBackLabel
   abstract String get reorderLabel
+  String rowControlLabel(String control, String? row)
   abstract String get searchLabel
   abstract String get sectionIndexLabel
   abstract String sheetDetentValue(int position, int count)
@@ -13189,6 +13190,7 @@ class RawGlassSearchField extends StatefulWidget
     Radius? cursorRadius,
     MouseCursor? mouseCursor,
     String? semanticLabel,
+    String? semanticHint,
     String? restorationId,
     WidgetStatesController? statesController,
     Widget Function(BuildContext, EditableTextState)? contextMenuBuilder,
@@ -13224,6 +13226,7 @@ class RawGlassSearchField extends StatefulWidget
   final ScrollController? scrollController
   final EdgeInsets scrollPadding
   final TextSelectionControls? selectionControls
+  final String? semanticHint
   final String? semanticLabel
   final bool? showCursor
   final SmartDashesType? smartDashesType

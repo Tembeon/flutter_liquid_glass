@@ -187,6 +187,14 @@ abstract base class const GlassLocalizations() {
   /// A list row's reorder control in editing.
   String get reorderLabel;
 
+  /// What a control in a list row reads: the [control]'s own name, such as
+  /// [deleteLabel] or [moreInfoLabel], then the [row] it acts on, null where
+  /// the row's title is no text.
+  ///
+  /// It joins them with a comma unless a subclass overrides it.
+  String rowControlLabel(String control, String? row) =>
+      row == null ? control : '$control, $row';
+
   /// The action that opens a list row, with the rest of the selection it is
   /// in: a screen reader's way to double click.
   String get openLabel;

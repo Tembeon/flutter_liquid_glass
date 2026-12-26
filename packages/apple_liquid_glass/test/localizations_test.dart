@@ -146,6 +146,8 @@ void main() {
     expect(strings.searchLabel, 'Search');
     expect(strings.clearTextLabel, 'Clear text');
     expect(strings.moreInfoLabel, 'More info');
+    expect(strings.rowControlLabel('Delete', 'Fern'), 'Delete, Fern');
+    expect(strings.rowControlLabel('Delete', null), 'Delete');
     expect(strings.pageValue(2, 5), 'page 2 of 5');
     expect(strings.incrementLabel, 'Increment');
     expect(strings.decrementLabel, 'Decrement');
