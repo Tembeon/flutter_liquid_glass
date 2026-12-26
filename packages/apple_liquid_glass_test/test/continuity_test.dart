@@ -1643,6 +1643,24 @@ void main() {
     );
   });
 
+  testWidgets('names what leaps out of its clip, and not what slides out of '
+      'it', (tester) async {
+    Future<Set<String>> way(List<double> course) async => {
+      for (final jump in await run(tester, [
+        for (final left in course)
+          Align(
+            alignment: Alignment.topLeft,
+            child: ClipRect(
+              child: SizedBox(width: 200, height: 40, child: _label(left)),
+            ),
+          ),
+      ]))
+        jump.value,
+    };
+    expect(await way([80, 80, 80, -200, -196, -186]), {'left', 'right'});
+    expect(await way([80, 78, 60, 10, -60, -130, -196]), isEmpty);
+  });
+
   testWidgets(
     'leaves alone what sets off before a frame of 100 ms, and names a '
     'jump before one',

@@ -317,8 +317,13 @@ final class GlassContinuityProbe(
             ).every((part) => item.filledIn(last.items, part))) {
           continue;
         }
-        // Where nearly nothing shows on one side, its fade says it all.
-        if (i < 4 && !(item.shows && was.shows)) continue;
+        // Where nearly nothing shows on one side, its fade says it all, unless
+        // it is only out of sight there.
+        if (i < 4 &&
+            !(item.shows && was.shows) &&
+            math.min(item.alpha, was.alpha) < 0.3) {
+          continue;
+        }
         // Nor is it seen to move under a page all but opaque.
         if (i < 4 && !(item.comesThrough || was.comesThrough)) continue;
         final speed = step / math.max(frame.time, 1);
