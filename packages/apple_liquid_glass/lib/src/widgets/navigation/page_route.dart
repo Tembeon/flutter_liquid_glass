@@ -608,8 +608,11 @@ class _ShownSource() implements Listenable {
   // What it shows, its corners and whether it is a preview.
   GlassZoomSource? look;
 
-  // The first control that showed it so.
-  Object? by;
+  // The control that shows it.
+  Object? _by;
+
+  // How many looks of another control have come in place of the one before.
+  int turn = 0;
 
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
@@ -652,11 +655,13 @@ class _ShownSource() implements Listenable {
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
     final before = picture;
+    final another = _by != by;
     this
       ..look = look
-      ..state = state;
-    if (this.by == by || identical(picture, before)) return;
-    this.by = by;
+      ..state = state
+      .._by = by;
+    if (identical(picture, before)) return;
+    if (another) turn++;
     if (_listeners.isEmpty) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
@@ -689,8 +694,9 @@ GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
 /// The look of [source] as a presentation that zooms out of it draws it, and as
-/// it lands: where another control shows the source by then, that one's look
-/// fades in over the one the presentation grew out of.
+/// it lands: one that changes shows as it is now, and where another control
+/// shows the source by then, that one's look fades in over the one the
+/// presentation grew out of.
 @internal
 class const ZoomSourceLook(final MotionSource source, {super.key})
     extends StatelessWidget {
@@ -702,7 +708,7 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
       builder: (context, _) => switch (shown.picture) {
         final picture? => MotionContentTransition(
           transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.by), child: picture),
+          child: KeyedSubtree(key: ValueKey(shown.turn), child: picture),
         ),
         null => const SizedBox.shrink(),
       },

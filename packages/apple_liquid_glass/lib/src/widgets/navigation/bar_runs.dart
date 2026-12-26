@@ -380,7 +380,8 @@ extension _BarRuns on _Bar {
           for (final (id, _) in capsule) id,
       if (_mayOverflow(page)) _moreIdOf(page),
     ];
-    measuredIds = {for (final page in pages) ...idsOf(page)};
+    _pageIds = [for (final page in pages) idsOf(page).toSet()];
+    measuredIds = {for (final ids in _pageIds) ...ids};
     // The page whose bar slides without being the one shown is on its way
     // out, or still under a finger: its bar takes no input.
     final slides = _navigation ? host._stand.rule?.shows : null;

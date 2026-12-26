@@ -175,6 +175,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   Set<Object> built = const {};
   Set<Object> measuredIds = const {};
 
+  // Those of each page the bar measures, the one it shows first.
+  List<Set<Object>> _pageIds = const [];
+
+  /// The items of the page that has [item], the one the bar shows before the
+  /// others; null for an item on its way out, which no page it measures has.
+  Set<Object>? pageItemsOf(Object item) =>
+      _pageIds.where((ids) => ids.contains(item)).firstOrNull;
+
   // The items that take input: those of the pages it measures but one whose
   // bar only slides out of the way.
   Set<Object> reachableIds = const {};

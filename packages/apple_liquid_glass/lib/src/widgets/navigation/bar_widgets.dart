@@ -1136,7 +1136,12 @@ class const _BarItem({
     final glyph = isBack
         ? KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn)
         : drawn;
-    if (item case GlassBarButton(zoomSource: final zoom?)) {
+    // With what its own page puts beside it: the page over that one has its
+    // items in the bar meanwhile, and there the button only goes out.
+    if ((item, bar.pageItemsOf(id)) case (
+      GlassBarButton(zoomSource: final zoom?),
+      final beside?,
+    )) {
       giveZoomLook(
         zoom,
         GlassTraitsPlace(
@@ -1144,6 +1149,7 @@ class const _BarItem({
           child: _capsuleLook(
             context,
             id,
+            of: beside,
             glass: bar.capsuleGlassOf(context, id),
           ),
         ),
@@ -1185,19 +1191,24 @@ class const _BarItem({
   }
 
   // The capsule [id] stands in, as a presentation that holds it draws it in
-  // the bar's place: its items' glyphs, over its [glass] where the
-  // presentation draws no glass of its own.
-  Widget _capsuleLook(BuildContext context, Object id, {Glass? glass}) =>
-      _CapsuleLook(
-        bar: bar,
-        item: id,
-        glass: glass,
-        glyphs: {
-          for (final MapEntry(key: id, value: button) in bar.buttons.entries)
-            if (button.item case GlassBarButton() || null)
-              id: _glyphOf(context, id, button),
-        },
-      );
+  // the bar's place: the glyphs of its items, those [of] the ones given where
+  // any are, over its [glass] where the presentation draws no glass of its own.
+  Widget _capsuleLook(
+    BuildContext context,
+    Object id, {
+    Set<Object>? of,
+    Glass? glass,
+  }) => _CapsuleLook(
+    bar: bar,
+    item: id,
+    glass: glass,
+    glyphs: {
+      for (final MapEntry(key: id, value: button) in bar.buttons.entries)
+        if (of?.contains(id) ?? true)
+          if (button.item case GlassBarButton() || null)
+            id: _glyphOf(context, id, button),
+    },
+  );
 
   Widget _glyphOf(BuildContext context, Object id, _Button button) {
     final look = bar.look?.itemStyle;
