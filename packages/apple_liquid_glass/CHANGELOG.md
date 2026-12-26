@@ -23,6 +23,10 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
+  `contact`. A control of yours that feeds one gives it
+  `PointerDownInput.contactTime`, so that in a scroll view the motion counts
+  the finger's rest from the touch.
 - A `Spring.settling` moves as UIKit's spring for that duration and damping
   ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
   at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
