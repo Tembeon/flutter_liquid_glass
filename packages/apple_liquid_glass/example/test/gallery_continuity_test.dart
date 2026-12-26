@@ -4,10 +4,12 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
+import 'package:apple_liquid_glass_example/looks/leaf_dots.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
 import 'package:apple_liquid_glass_example/moments/player_page.dart';
@@ -190,6 +192,38 @@ void main() {
     );
     await probe.pump(20);
     withSpring(Spring.smooth, () => level.target = level.value);
+    await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('a leaf of a page control closes as the next one opens', (
+    tester,
+  ) async {
+    final page = ValueNotifier(0);
+    addTearDown(page.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: page,
+            builder: (_, page, _) => RawGlassPageControl(
+              count: 5,
+              page: page,
+              semanticLabel: 'Page',
+              builder: (context, details) =>
+                  LeafDots(details: details, color: GlassColors.systemGreen),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    for (final to in [1, 2, 0]) {
+      page.value = to;
+      await probe.pump(8);
+    }
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });
