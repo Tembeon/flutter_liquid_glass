@@ -2224,6 +2224,44 @@ void main() {
     expect(await fades(wash, 1, 0.3), isEmpty);
     expect(await fades(wash, 0.3, 1), {'opacity'});
   });
+
+  testWidgets('leaves alone a text that comes in among others that slow down, '
+      'and names one that jumps by itself', (tester) async {
+    // The others go 40, 30, 20 and 2 points; the last comes before the third
+    // of these steps.
+    const tops = [300.0, 260.0, 230.0, 210.0, 208.0, 207.0, 206.0];
+    Widget page(int frame, {required bool along}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          for (final (i, name) in const ['a', 'b', 'c'].indexed)
+            if (i < 2 || frame > 1)
+              Positioned(
+                left: 0,
+                top:
+                    (i < 2 || along || frame > 2 ? tops[frame] : 245.0) +
+                    40 * i,
+                child: Text(name),
+              ),
+        ],
+      ),
+    );
+    bool moves(GlassJump jump) => jump.value == 'top';
+    expect(
+      (await run(tester, [
+        for (var i = 0; i < tops.length; i++) page(i, along: true),
+      ])).where(moves),
+      isEmpty,
+    );
+    await tester.pumpWidget(const SizedBox());
+    final jumps = await run(tester, [
+      for (var i = 0; i < tops.length; i++) page(i, along: false),
+    ]);
+    expect(
+      jumps.where(moves).map((jump) => (jump.frame, jump.widget[1])),
+      [(3, 'c')],
+    );
+  });
 }
 
 /// A row of boxes, each at its own of [lefts].

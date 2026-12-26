@@ -358,6 +358,16 @@ final class GlassContinuityProbe(
         if (last.scrolled[item.scroller] case final by? when i < 4) {
           around = by / math.max(last.time, 1);
         }
+        // One that has just come in went there as what goes along with it.
+        if (i < 4 && was.was == null) {
+          for (final other in frame.items) {
+            if (other.was case final start? when start.was != null) {
+              if (other.goesAlong(item, i, to - from)) {
+                near(start.was, start, last.time);
+              }
+            }
+          }
+        }
         // What came in a long frame came as fast as that took it.
         if (name == 'opacity' && was.was == null && last.time > 2) {
           around = was.alpha / (last.time / 2);
@@ -402,11 +412,8 @@ final class GlassContinuityProbe(
           // with it.
           if (i < 4 && next == null) {
             for (final other in frame.items) {
-              if (other.was case final start? when other.next != null) {
-                final along = other.values[i] - start.values[i];
-                if ((along - (to - from)).abs() < 0.1 * step) {
-                  near(other, other.next, after.time);
-                }
+              if (other.next != null && other.goesAlong(item, i, to - from)) {
+                near(other, other.next, after.time);
               }
             }
           }
@@ -839,6 +846,15 @@ class _Item({
       : [for (var i = 0; i < 4; i++) (values[i] - was!.values[i]).abs()].reduce(
           math.max,
         );
+
+  /// Whether its side [i], of [channels], went as that of [item], which went
+  /// [by].
+  bool goesAlong(_Item item, int i, double by) {
+    if (was case final start? when !identical(item, this)) {
+      return (values[i] - start.values[i] - by).abs() < 0.1 * by.abs();
+    }
+    return false;
+  }
 
   /// How much it lit up or faded from the frame before.
   double get faded => was == null ? 0 : (alpha - was!.alpha).abs();
