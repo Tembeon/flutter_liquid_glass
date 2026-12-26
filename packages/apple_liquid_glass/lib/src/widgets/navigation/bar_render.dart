@@ -617,7 +617,7 @@ class const _ItemBox({
         id,
         bar,
         bar.pageOf[id],
-        pixelRatio: MediaQuery.devicePixelRatioOf(context),
+        pixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
       );
 
   @override
@@ -627,7 +627,7 @@ class const _ItemBox({
   ) {
     renderObject
       ..id = id
-      ..pixelRatio = MediaQuery.devicePixelRatioOf(context)
+      ..pixelRatio = GlassTraitsInternal.viewPixelRatioAt(context)
       ..page = bar.pageOf[id];
   }
 }
@@ -696,7 +696,9 @@ class _RenderContentBox(
     final drawn = layer;
     final size = _painted;
     if (drawn is! OffsetLayer || size == null || size.isEmpty) return;
-    // A dissolve under way is in it.
+    // Reads past the renderer: an item keeps an image of its own content's
+    // layer, not the backdrop, once as another page gives the content. A
+    // dissolve under way is in it.
     final image = drawn.toImageSync(
       (Offset.zero & size).inflate(_overhang),
       pixelRatio: pixelRatio,
