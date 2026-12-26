@@ -51,19 +51,20 @@ void main() {
     }
   });
 
-  test('one file longer than a job keeps short ones to itself', () {
-    final files = _files(40);
+  test('a file as long as a job starts it and has others run beside it', () {
+    final files = _files(100);
     final jobs = dealJobs(
       {_glass: files},
       {
         for (final file in files) 'packages/glass/$file': 30.0,
-        'packages/glass/test/f7_test.dart': 700.0,
+        'packages/glass/test/f7_test.dart': 500.0,
       },
     );
     final long = jobs.singleWhere(
       (it) => it.runs.single.files.contains('test/f7_test.dart'),
     );
     expect(long.runs.single.files.first, 'test/f7_test.dart');
+    expect(long.runs.single.files, hasLength(greaterThan(10)));
   });
 
   test('short packages share a job, and a package without tests has none', () {

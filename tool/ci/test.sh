@@ -19,9 +19,10 @@ set -euo pipefail
 options=()
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   options+=(--reporter=expanded)
-  cores=$(getconf _NPROCESSORS_ONLN)
-  if [ "$(uname)" = Linux ] && ((cores > 2)) && [[ " $* " != *" --coverage "* ]]; then
-    options+=(--concurrency=$((cores - 1)))
+  if [ "$(uname)" = Linux ] && [[ " $* " != *" --coverage "* ]]; then
+    # `nproc` counts the cores the job may use, not those of its machine.
+    cores=$(nproc)
+    if ((cores > 2)); then options+=(--concurrency=$((cores - 1))); fi
   fi
 fi
 
