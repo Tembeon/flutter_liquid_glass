@@ -168,7 +168,9 @@ class const Bubble(
     alignment: message.mine
         ? AlignmentDirectional.centerEnd
         : AlignmentDirectional.centerStart,
-    child: Padding(
+    child: AnimatedPadding(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
       padding: EdgeInsets.only(top: message.reaction == null ? 7 : 20),
       child: GlassContextMenu(
         semanticLabel: 'Message',

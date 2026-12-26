@@ -28,7 +28,8 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ),
     );
-    if (name != null && mounted) setState(() => _watered[name] = false);
+    if (name == null || !mounted) return;
+    withSpring(Spring.smooth, () => setState(() => _watered[name] = false));
   }
 
   Future<bool> _confirmRemoval(String bed) => showGlassConfirmation(
@@ -71,7 +72,10 @@ class _BedsPageState() extends State<BedsPage> {
         title: 'Remove',
         destructive: true,
         confirm: () => _confirmRemoval(bed),
-        onPressed: () => setState(() => _watered.remove(bed)),
+        onPressed: () => withSpring(
+          Spring.smooth,
+          () => setState(() => _watered.remove(bed)),
+        ),
       ),
     ],
     child: GlassListRow(

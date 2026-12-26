@@ -426,17 +426,23 @@ class _ComposerState() extends State<Composer> {
 }
 // #enddocregion
 
+const _tips =
+    'Brown tips mostly come from dry air or too much salt in the soil.\n\n'
+    'Start with the water. Let the top two centimeters dry out, then water '
+    'until it runs through, and pour away what stands in the saucer. '
+    'Every second month, rinse the pot with plenty of rain water.\n\n'
+    'Then look at the place. Over a heater the air is dry all winter. Move '
+    'the fern a meter away, or stand it on a tray of wet pebbles.\n\n'
+    'Cut the brown tips off with sharp scissors and leave a thin brown '
+    'edge, or the leaf dries on. New leaves tell you in three weeks whether '
+    'it worked.';
+const _winter =
+    'In winter water it half as often, with water as warm as the room, and '
+    'keep it off the cold glass at night.\n\n'
+    'It needs no plant food before March.';
+
 Stream<String> _answer(String question) async* {
-  const text =
-      'Brown tips mostly come from dry air or too much salt in the soil.\n\n'
-      'Start with the water. Let the top two centimeters dry out, then water '
-      'until it runs through, and pour away what stands in the saucer. '
-      'Every second month, rinse the pot with plenty of rain water.\n\n'
-      'Then look at the place. Over a heater the air is dry all winter. Move '
-      'the fern a meter away, or stand it on a tray of wet pebbles.\n\n'
-      'Cut the brown tips off with sharp scissors and leave a thin brown '
-      'edge, or the leaf dries on. New leaves tell you in three weeks whether '
-      'it worked.';
+  final text = question == 'And in winter?' ? _winter : _tips;
   await Future<void>.delayed(const Duration(milliseconds: 900));
   final words = text.split(' ');
   for (var i = 0; i < words.length; i += 6) {

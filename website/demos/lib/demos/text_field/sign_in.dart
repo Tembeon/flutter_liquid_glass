@@ -42,20 +42,24 @@ class _SignInState() extends State<SignIn> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              // #docregion look
-              GlassTextField(
-                validator: (email) =>
-                    email.contains('@') ? null : 'Enter your full email.',
-                autovalidateMode: AutovalidateMode.onUnfocus,
-                placeholder: 'Email',
-                keyboardType: TextInputType.emailAddress,
-                textCapitalization: TextCapitalization.none,
-                autocorrect: false,
-                autofillHints: const [AutofillHints.username],
-                textInputAction: TextInputAction.next,
-                style: _style,
+              // What stands below makes room for the error.
+              MotionSize(
+                child:
+                    // #docregion look
+                    GlassTextField(
+                      validator: (email) =>
+                          email.contains('@') ? null : 'Enter your full email.',
+                      autovalidateMode: AutovalidateMode.onUnfocus,
+                      placeholder: 'Email',
+                      keyboardType: TextInputType.emailAddress,
+                      textCapitalization: TextCapitalization.none,
+                      autocorrect: false,
+                      autofillHints: const [AutofillHints.username],
+                      textInputAction: TextInputAction.next,
+                      style: _style,
+                    ),
+                // #enddocregion look
               ),
-              // #enddocregion look
               // #docregion password
               GlassTextField(
                 validator: (password) =>

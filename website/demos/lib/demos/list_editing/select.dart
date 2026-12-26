@@ -69,26 +69,29 @@ class _RecordingsPageState() extends State<RecordingsPage> {
           ),
         ],
       ),
-      toolbar: _editing ? _actions(chosen) : null,
+      toolbar: _actions(chosen),
       child: list!,
     ),
     child: _list(),
   );
 
   GlassToolbar _actions(Set<String> chosen) => GlassToolbar(
-    items: [
-      GlassBarItem(
-        icon: const Icon(CupertinoIcons.share),
-        semanticLabel: 'Share',
-        onPressed: chosen.isEmpty ? null : () {},
-      ),
-      const GlassBarSpacer.flexible(),
-      GlassBarItem(
-        icon: const Icon(CupertinoIcons.trash),
-        semanticLabel: 'Delete',
-        onPressed: chosen.isEmpty ? null : () {},
-      ),
-    ],
+    // The bar stays, so that its buttons materialize in it.
+    items: !_editing
+        ? const []
+        : [
+            GlassBarItem(
+              icon: const Icon(CupertinoIcons.share),
+              semanticLabel: 'Share',
+              onPressed: chosen.isEmpty ? null : () {},
+            ),
+            const GlassBarSpacer.flexible(),
+            GlassBarItem(
+              icon: const Icon(CupertinoIcons.trash),
+              semanticLabel: 'Delete',
+              onPressed: chosen.isEmpty ? null : () {},
+            ),
+          ],
   );
 }
 // #enddocregion
