@@ -93,7 +93,9 @@ reports every frame in debug and profile builds:
 Install the composer:
 
 ```dart
+import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,6 +108,7 @@ Future<void> main() async {
 Log the reads that took the backdrop, and why:
 
 ```dart
+import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
 void logBackdropReads() {

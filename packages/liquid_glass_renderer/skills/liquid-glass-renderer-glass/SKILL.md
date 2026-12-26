@@ -178,6 +178,7 @@ Widget clearToolbar() => LiquidGlassTheme.merge(
     child: LiquidGlassBlendGroup(
       blend: 24,
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           LiquidGlass(
             shape: LiquidOval(),

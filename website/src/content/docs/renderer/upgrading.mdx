@@ -10,10 +10,19 @@ below cover what it can't decide for you.
 
 ## In four steps
 
-1. Raise the constraint in `pubspec.yaml` and run `flutter pub get`.
+1. Point `pubspec.yaml` at the beta and run `flutter pub get`. Until `1.0.0-beta.1` is on pub.dev, that means
+   [the Git lines](/renderer/overview/#draw-your-first-glass).
 2. Run `dart fix --apply`. It makes the renames.
 3. Work through the errors that are left. Each one is below.
-4. Look at the app on a device. Two defaults changed, and no error tells you.
+4. Look at the app on a device, in light and dark. Some of what changed shows no error.
+
+If you had the renderer through `apple_liquid_glass`, which was nothing but an export of it in `1.0.0-dev.3`,
+add `liquid_glass_renderer` to `pubspec.yaml` and import `package:liquid_glass_renderer/liquid_glass_renderer.dart`
+before the second step.
+
+`dart fix` makes Flutter's own fixes too. One of them turns the import of `package:flutter/material.dart`
+into `package:material_ui/material_ui.dart`, and `package:flutter/cupertino.dart` into `cupertino_ui`. Add
+the package with `flutter pub add material_ui`, or put your imports back: glass works with either.
 
 If a coding agent does the work, the package ships a skill for it. Run
 `dart run skills@ get --agent claude --all` in the root of your app, with the name of
@@ -23,6 +32,8 @@ If a coding agent does the work, the package ships a skill for it. Run
 
 Regular glass casts the shadow iOS 27 gives it. It used to cast none unless you passed one, and
 `LiquidGlassSettings.ios27Regular(castsShadow: false)` still draws it that way.
+
+If you gave regular glass a shadow of your own, you can delete it now.
 
 <Demo
   id="upgrading/shadow"
@@ -38,6 +49,9 @@ LiquidGlassTheme.merge(
   child: app,
 )
 ```
+
+The iOS 27 faces were fitted again. Dark regular glass is lighter than it was, most of all with the slider
+up, and small clear glass bends less. Glass of the direct color model looks as it did.
 
 ## What changed in the model
 
@@ -64,6 +78,9 @@ Most glass gets shorter. The dark look and the slider's 0.3 are no longer writte
    ),
  )
 ```
+
+An app with a light and dark mode of its own hands its brightness over once, in a
+`LiquidGlassTheme.merge(brightness: ...)` above all its glass.
 
 Glass with numbers of its own is `LiquidGlassSettings.custom`, with a face in `colorModel`. Here it is under a
 theme that sets the slider for one part of the app:
@@ -94,29 +111,62 @@ final upgraded = LiquidGlassTheme.merge(
 | `LiquidGlassSettings.of(context)` | `LiquidGlassLayer.settingsOf(context)` |
 | `LiquidGlassSettings.ios27RegularLight(...)`, `ios27RegularDark` | `LiquidGlassSettings.ios27Regular()` |
 | `LiquidGlassColorModel.ios27(brightness: ...)` | `LiquidGlassColorModel.ios27Regular()` |
-| `brightness:` of `LiquidGlassSettings.ios27Regular` | gone. If you forced one, [set it in the theme](#settings-and-color) |
+| `brightness:` of `LiquidGlassSettings.ios27Regular` | gone. If yours was not the platform's, [set it in the theme](#settings-and-color) |
 | `borderRadius:` on the rounded shapes | `radius:` |
+| `LiquidRoundedSuperellipse.copyWith(borderRadius: r)` | `copyWith(topRadius: r, bottomRadius: r)` |
 | `LiquidGlass.precache(...)` | `precacheLiquidGlass()` |
 | `useBackdropGroup:` and `backdropKey:` on glass | gone. The renderer shares reads by itself. Delete a `BackdropKey` you made for it |
 | `debugPaintLiquidGlassGeometry` | the same name, imported from `rendering.dart` |
 
 ## What you do by hand
 
+### The face it wore
+
+`LiquidGlassSettings.custom` asks for the face that used to come from the appearance. Pick the one your glass
+had, or it changes its look without an error:
+
+| Before | `colorModel:` |
+| --- | --- |
+| no `defaultAppearance:` and no `appearance:` | `LiquidGlassColorModel.ios27Regular()` |
+| `LiquidGlassAppearance.ios27Regular(...)`, `ios27RegularLight`, `ios27RegularDark` | `LiquidGlassColorModel.ios27Regular()` |
+| `LiquidGlassAppearance.ios27Clear(...)` | `LiquidGlassColorModel.ios27Clear()` |
+| `LiquidGlassAppearance(...)` | the `colorModel` it had, else `LiquidGlassColorModel.direct()` |
+| `FakeGlass(...)` with no `appearance:` | `LiquidGlassColorModel.direct()` |
+
+So the panel below keeps its milky face. Its `contourStrength` is gone, because an iOS 27 face brings the rim
+iOS draws. Only the direct model takes strengths of its own:
+
+```diff lang="dart"
+ LiquidGlassLayer(
+-  settings: LiquidGlassSettings(
++  settings: LiquidGlassSettings.custom(
++    colorModel: LiquidGlassColorModel.ios27Regular(),
+     refractionHeight: 12,
+-    frost: 2,
+-    contourStrength: 0.2,
++    blur: 2,
+   ),
+   child: panel,
+ )
+```
+
+Settings that changed none of these numbers need no custom glass. Leave `settings:` out.
+
 ### Settings and color
 
 | Before | After |
 | --- | --- |
 | `LiquidGlassSettings(...)` | `LiquidGlassSettings.custom(colorModel: ...)`. `refractionHeight`, `refractionAmount` and `refractionFitsShape` keep their names |
-| `frost:`, `ios27RegularFrost()`, `ios27ClearFrost()` | `blur:` of custom glass. The iOS 27 kinds blur by themselves and take no number |
+| `frost:`, `ios27RegularFrost()`, `ios27ClearFrost()` | `blur:` of custom glass, the same number. The iOS 27 kinds blur by themselves and take none |
 | `backdropShrink:`, `dispersion:` | `LiquidGlassLens(shrink: ..., dispersion: ...)` in `lens:` |
 | `highlight:` | `glintStrength:` of `LiquidGlassColorModel.direct` |
 | `contourStrength:`, `contourDirectionality:`, `bevelShadowStrength:` | the same names on `LiquidGlassColorModel.direct` |
 | `tintAmount:` | `LiquidGlassThemeData.sliderPosition` |
 | `brightness:` | `LiquidGlassThemeData.brightness`, or nothing: glass follows the platform |
-| `LiquidGlassAppearance(...)`, `appearance:`, `defaultAppearance:` | the tint goes to `LiquidGlass.tint`, the color model to the layer's settings, the visibility to a `LiquidGlassVisibility`. Without a color model it wore `LiquidGlassColorModel.direct()` |
+| `LiquidGlassAppearance(...)`, `appearance:`, `defaultAppearance:` | the tint goes to `LiquidGlass.tint`, the brightness to the theme, [the color model](#the-face-it-wore) to the layer's settings, the visibility to a `LiquidGlassVisibility` |
 | `LiquidGlassColorModel(parameters)` | one of its named constructors. The parameter types are gone |
 | `LiquidGlass(shadows: ...)` | `LiquidGlassShadow` values in the `shadows` of custom glass, with the fields your `BoxShadow` had |
-| `settings.copyWith(...)`, `settings.blur` | only `LiquidGlassCustomSettings` has fields and a `copyWith` |
+| `settings.copyWith(...)`, `settings.frost` | only `LiquidGlassCustomSettings` has fields and a `copyWith`. `ios27Regular().copyWith(frost: 0)` becomes `custom(colorModel: LiquidGlassColorModel.ios27Regular(), blur: 0)` |
 
 Shapes that wore different color models go on layers of their own.
 
@@ -124,7 +174,8 @@ Shapes that wore different color models go on layers of their own.
 
 | Before | After |
 | --- | --- |
-| `LiquidGlassLayer(fake: true)`, `FakeGlass(...)` | a `LiquidGlassTheme.merge` with `LiquidGlassFallback.always` above the layer |
+| `LiquidGlassLayer(fake: true)` | a `LiquidGlassTheme.merge` with `LiquidGlassFallback.always` above the layer |
+| `FakeGlass(...)` | a `LiquidGlass` in a `LiquidGlassLayer` under that theme, with [the face it wore](#the-face-it-wore) |
 | `LiquidGlass.withOwnLayer(settings: s, ...)` | `LiquidGlassLayer(settings: s, child: LiquidGlass(...))` |
 | `LiquidGlass.auto(...)` | `LiquidGlass(...)` under a layer. `LiquidGlassLayer.maybeSettingsOf` is null where there is none |
 | `maxShapesPerLayer` of a blend group | gone. [A group takes any number of shapes](/renderer/blending/#the-limit-of-16) |
@@ -138,7 +189,7 @@ Three changes are easy to miss because the code may still compile:
 - Every `LiquidGlass` inside a `LiquidGlassBlendGroup` blends. Move one that should not out of the group.
 - `LiquidGlass.shape` is nullable, and null on live glass.
 - `borderRadius` still exists on the rounded shapes, and is a `BorderRadius` you read. The number
-  goes to the constructor as `radius`.
+  goes to the constructor as `radius`, and you read it from `radius` or `topRadius`. `cornerRadius` is gone.
 
 The values no longer have `props`, `toJson` or `fromJson`. They still compare by value. `LgrLogs` is gone,
 and the `logging` dependency with it.

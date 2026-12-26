@@ -17,7 +17,7 @@ description: >-
 
 Its actions and finders are extensions on `WidgetTester` and `find`. Don't guess
 their names. Print them once from the installed docs, in the app's root (the
-first run takes up to half a minute, later ones a second):
+first run takes up to a minute, later ones a second):
 
 ```sh
 dart run apple_liquid_glass:docs api GlassTester GlassFinders
