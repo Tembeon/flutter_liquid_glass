@@ -94,9 +94,10 @@ enum GlassRole() {
 /// What a lens body ([GlassRole.lens]) is, which decides how its glass shows
 /// what lies under it.
 ///
-/// At rest ([GlassFrame.lift] 0) every kind draws as an opaque platter, white
-/// unless its glass has a tint, and its glass comes in over the platter as it
-/// lifts.
+/// At rest ([GlassFrame.lift] 0) every kind draws as a platter of its glass's
+/// tint, and its glass comes in over the platter as it lifts. Without a tint
+/// the platter is white, and that of a [selection] in the dark a translucent
+/// gray, as UIKit's is.
 ///
 /// See also:
 ///
