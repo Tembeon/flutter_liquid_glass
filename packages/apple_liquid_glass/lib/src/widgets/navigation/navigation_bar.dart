@@ -265,6 +265,11 @@ class const GlassNavigationBar({
   final GlassBackButtonDisplayMode backButtonDisplayMode =
       GlassBackButtonDisplayMode.title,
 
+  /// What the hint under the back button says while a mouse rests on it, as
+  /// [GlassBarButton.tooltip] is an item's; null for no hint. Assistive
+  /// technology reads it after the button's name.
+  final String? backButtonTooltip,
+
   /// A [GlassSearchField] stacked under the titles, or null for none.
   ///
   /// UIKit: `UINavigationItem.searchController` with the stacked placement.
@@ -565,6 +570,13 @@ class const GlassNavigationBar({
           'backButtonDisplayMode',
           backButtonDisplayMode,
           defaultValue: GlassBackButtonDisplayMode.title,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'backButtonTooltip',
+          backButtonTooltip,
+          defaultValue: null,
         ),
       )
       ..add(
@@ -1026,6 +1038,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           leadingSupplementsBack: widget.leadingSupplementsBackButton,
           previousPageTitle: widget.previousPageTitle,
           backButtonDisplayMode: widget.backButtonDisplayMode,
+          backButtonTooltip: widget.backButtonTooltip,
           back: supplement?.back,
           title: switch (title) {
             Text(:final data?) => data,

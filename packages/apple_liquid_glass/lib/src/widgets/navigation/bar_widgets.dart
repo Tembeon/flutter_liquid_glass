@@ -462,10 +462,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           final back? => back.labelIn(context),
           null => _labelOf(item!),
         },
-        tooltip: switch (item) {
-          GlassBarButton(:final tooltip) => tooltip,
-          _ => null,
-        },
+        tooltip: button.tooltip,
         value: switch (item) {
           GlassBarButton(:final badge) => badgeValueOf(badge, context),
           _ => null,
@@ -498,6 +495,15 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     GlassBarCustomItem() || GlassBarSearchItem() => null,
   };
 
+  // What the hint of [button] says, or null for no hint.
+  static String? _hintOf(_Button button) => switch (button) {
+    _Button(:final tooltip?) => tooltip,
+    _Button(:final GlassBarButton item) when item.shortcut != null => _labelOf(
+      item,
+    ),
+    _ => null,
+  };
+
   // The hint of the button at [position]; none over one whose menu is open.
   GlassTooltipConfiguration? _hintAt(
     Offset position,
@@ -505,16 +511,17 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   ) {
     final id = _zones.zoneAt(position);
     if (id == null || bar.menuShows(id)) return null;
-    final item = roster[id]?.item;
-    if (item is! GlassBarButton) return null;
-    final GlassBarButton(:tooltip, :shortcut) = item;
-    final message = tooltip ?? (shortcut == null ? null : _labelOf(item));
+    final button = roster[id];
+    final message = button == null ? null : _hintOf(button);
     return message == null
         ? null
         : GlassTooltipConfiguration(
             message,
             rect: bar.zoneFrameOf(id)?.rect,
-            shortcut: shortcut == null ? null : Text(shortcut.label),
+            shortcut: switch (button?.item) {
+              GlassBarButton(:final shortcut?) => Text(shortcut.label),
+              _ => null,
+            },
           );
   }
 
@@ -564,13 +571,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
         children: [
           _islands,
           items,
-          if (roster.values.any(
-            (button) => switch (button.item) {
-              GlassBarButton(:final tooltip, :final shortcut) =>
-                tooltip != null || shortcut != null,
-              _ => false,
-            },
-          ))
+          if (roster.values.any((button) => _hintOf(button) != null))
             _HintPlace(
               shows: (position) => _hintAt(position, roster) != null,
               child: GlassTooltipArea(
@@ -1298,6 +1299,7 @@ class const _BarItem({
         icon: const GlassBackChevron(),
         label: shown == null ? null : Text(shown),
         semanticLabel: back.labelIn(context),
+        tooltip: back.tooltip,
         onPressed: back.onPressed,
       );
       return _built(
