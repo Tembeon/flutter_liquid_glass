@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -16,6 +16,9 @@ class _Stepped({var int frames = 1 << 30}) implements MotionStepped {
     frames--;
     return frames > 0;
   }
+
+  @override
+  bool get isEndless => false;
 
   @override
   double? get wakeTime {
@@ -40,6 +43,9 @@ class _Failing({final bool whenWaking = false}) implements MotionStepped {
     if (!whenWaking && steps == 1) throw StateError('a broken law');
     return true;
   }
+
+  @override
+  bool get isEndless => false;
 
   @override
   double? get wakeTime =>
@@ -365,10 +371,17 @@ void main() {
     clock.stopStepping(second);
   });
 
-  testWidgets('under a fake frame clock, time asleep does not count', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const SizedBox());
+  testWidgets('under a fake frame clock, time asleep counts too, and what '
+      'starts then starts in the first frame after', (tester) async {
+    // A widget of the library gives the clock the time the test fakes.
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          MotionClockScope.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
     const frame = Duration(microseconds: 16667);
     final clock = MotionClock.instance;
     final first = _Stepped(frames: 3);
@@ -378,14 +391,61 @@ void main() {
     }
     final slept = clock.now;
     await tester.pump(const Duration(seconds: 3));
-    expect(clock.now, slept);
+    expect(clock.now, closeTo(slept + 3, 0.02));
+    final started = clock.now;
     final second = _Stepped(frames: 2);
     clock.startStepping(second);
+    expect(clock.now, started);
     await tester.pump(frame);
-    expect(second.steps.single, closeTo(slept, 0.02));
+    expect(second.steps.single, closeTo(started, 1e-4));
     clock.stopStepping(first);
     clock.stopStepping(second);
   });
+
+  for (final stamped in [true, false]) {
+    testWidgets(
+      'a finger that moves a value by hand keeps its speed in a test, '
+      '${stamped ? 'with' : 'without'} time stamps on its events',
+      (
+        tester,
+      ) async {
+        final x = MotionValue<double>(0);
+        late DragInteractionDetails end;
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: InputRegion(
+              interactions: [
+                DragInteraction(
+                  onUpdate: (drag) => x.snap(drag.time, drag.translation.dx),
+                  onEnd: (drag) => end = drag,
+                ),
+              ],
+              child: MotionTransition(
+                translateX: x,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        const step = Duration(milliseconds: 16);
+        var at = Duration.zero;
+        final finger = await tester.startGesture(const Offset(100, 100));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(step);
+          at += step;
+          await finger.moveBy(
+            const Offset(10, 0),
+            timeStamp: stamped ? at : Duration.zero,
+          );
+        }
+        await tester.pump(step);
+        expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it rests');
+        await finger.up(timeStamp: stamped ? at + step : Duration.zero);
+        expect(end.velocity.dx, closeTo(625, 1));
+      },
+    );
+  }
 
   testWidgets('where frame stamps follow the engine clock, time asleep '
       'counts, a touch held still included', (tester) async {
@@ -460,5 +520,104 @@ void main() {
     }
     expect(ran, [due]);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  group('after an epoch that began while the clock slept', () {
+    const frame = Duration(microseconds: 16667);
+
+    // A clock that slept for a minute, on a device's time stamps.
+    Future<MotionClock> slept(WidgetTester tester) async {
+      MotionClock.debugEngineNow = () => Duration(
+        microseconds: tester.binding.clock.now().microsecondsSinceEpoch,
+      );
+      MotionClock.debugPointerClockOffset = () => Duration.zero;
+      addTearDown(() {
+        MotionClock.debugEngineNow = null;
+        MotionClock.debugPointerClockOffset = null;
+      });
+      await tester.pumpWidget(const SizedBox());
+      final clock = MotionClock.instance..startStepping(_Stepped(frames: 3));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(frame);
+      }
+      expect(clock.isIdle, isTrue);
+      await tester.binding.delayed(const Duration(minutes: 1));
+      return clock;
+    }
+
+    testWidgets('a change made since moves from its own time on', (
+      tester,
+    ) async {
+      final clock = await slept(tester);
+      // As a hot reload's frame does, and a timeDilation set.
+      tester.binding.resetEpoch();
+      await tester.binding.delayed(const Duration(seconds: 1));
+      final value = MotionValue<double>(0)..addListener(() {});
+      final at = clock.now;
+      withSpring(const Spring.response(0.2), () => value.target = 1);
+      await tester.pump(frame);
+      expect(clock.now, closeTo(at + 1 / 60, 0.002));
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(frame);
+      }
+      expect(value.value, 1);
+      expect(clock.isIdle, isTrue);
+    });
+
+    testWidgets("a change made in a hot reload's frame starts with the next", (
+      tester,
+    ) async {
+      final clock = await slept(tester);
+      final value = MotionValue<double>(0)..addListener(() {});
+      late double at;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            at = clock.now;
+            return const SizedBox();
+          },
+        ),
+      );
+      // The reload comes after another minute.
+      await tester.binding.delayed(const Duration(minutes: 1));
+      tester.element(find.byType(StatefulBuilder)).markNeedsBuild();
+      final started = at;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        at = clock.now;
+        withSpring(const Spring.response(0.2), () => value.target = 1);
+      });
+      tester.binding
+        ..handleBeginFrame(null)
+        ..handleDrawFrame()
+        ..resetEpoch();
+      expect(at, closeTo(started, 0.02));
+      await tester.pump(frame);
+      expect(clock.now, closeTo(at, 0.02));
+      await tester.pumpAndSettle();
+      expect(value.value, 1);
+    });
+
+    testWidgets("a change made in a hot reload's frame starts with the next "
+        'where the time was read in the wait before it', (tester) async {
+      final clock = await slept(tester);
+      final value = MotionValue<double>(0)..addListener(() {});
+      // As a widget reads it as it is reassembled, before the frame.
+      final read = clock.now;
+      late double at;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        at = clock.now;
+        withSpring(const Spring.response(0.2), () => value.target = 1);
+      });
+      tester.binding
+        ..handleBeginFrame(null)
+        ..handleDrawFrame()
+        ..resetEpoch();
+      expect(at, greaterThanOrEqualTo(read));
+      await tester.pump(frame);
+      expect(clock.now, closeTo(at, 0.02));
+      expect(value.value, lessThan(0.5));
+      await tester.pumpAndSettle();
+      expect(value.value, 1);
+    });
   });
 }

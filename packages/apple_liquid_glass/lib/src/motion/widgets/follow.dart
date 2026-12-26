@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/src/motion/animation/listen.dart';
 import 'package:apple_liquid_glass/src/motion/animation/part.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -169,6 +171,18 @@ mixin RenderMotionFollowMixin on RenderObject {
   bool get following => motionFollow.following;
   set following(bool value) => motionFollow.following = value;
 
+  /// Marks the semantics once a move by paint alone rests, where
+  /// `markNeedsSemanticsUpdate` in each frame would have them gathered again
+  /// for places a screen reader's focus does not chase
+  /// ([MotionSemanticsPolicy.atRest]).
+  ///
+  /// Call it in each frame that moves the child by `applyPaintTransform`. A
+  /// move that goes on is read twice a second. What comes into sight or goes
+  /// calls `markNeedsSemanticsUpdate` at once.
+  @protected
+  void markNeedsSemanticsAtRest() =>
+      markSemanticsAtRest(this, markNeedsSemanticsUpdate);
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -182,6 +196,7 @@ mixin RenderMotionFollowMixin on RenderObject {
   @override
   void detach() {
     motionFollow.detach();
+    releaseSemanticsAtRest(this);
     super.detach();
   }
 }
@@ -197,7 +212,7 @@ void _debugRefuseChangeInPaint(MotionPart part) {
     ErrorHint(
       'Paint reads motion and never moves it, or what painted before the '
       'change and what paints after it disagree within one frame. Move it '
-      'in build or layout, or defer it with MotionClock.runOutsideBuild.',
+      'in build or layout, or defer it with MotionClock.schedulePublish.',
     ),
   ]);
 }

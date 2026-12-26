@@ -157,12 +157,12 @@ Rect _row(WidgetTester tester) {
 }
 
 Future<List<int>> _rgb(WidgetTester tester, Offset at) async {
-  final pixels = await boundaryPixels(
+  final (:r, :g, :b, a: _) = await boundaryPixelAt(
     tester,
     find.byKey(_screen),
+    at,
     pixelRatio: tester.view.devicePixelRatio,
   );
-  final (:r, :g, :b, a: _) = pixels.at(at);
   return [r, g, b];
 }
 

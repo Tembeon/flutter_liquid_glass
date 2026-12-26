@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
@@ -24,7 +23,6 @@ class _DeveloperState() extends State<Developer> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => GestureDetector(
       behavior: HitTestBehavior.opaque,
-      dragStartBehavior: DragStartBehavior.down,
       onHorizontalDragUpdate: (drag) => setState(() {
         final moved = _developed + drag.delta.dx / box.maxWidth;
         _developed = moved.clamp(0.1, 0.9);

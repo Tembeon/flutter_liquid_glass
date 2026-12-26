@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Follows the touch on the host whole, claiming it at the down, as a
 /// menu's stretch does.
-class _Host() extends Interaction {
+final class _Host() extends Interaction {
   final List<String> heard = [];
 
   @override
@@ -23,7 +23,7 @@ class _Host() extends Interaction {
 
 /// Writes the downs a row hears: their stamp, their contact and the scroll
 /// views around them.
-class _Downs() extends Interaction {
+final class _Downs() extends Interaction {
   this : super(role: InteractionRole.observer);
 
   final List<PointerDownInput> downs = [];
@@ -36,7 +36,7 @@ class _Downs() extends Interaction {
 }
 
 /// A [_Downs] of another kind.
-class _OtherDowns() extends _Downs {}
+final class _OtherDowns() extends _Downs {}
 
 /// Three sliding rows of 100 x 40, [gap] apart at the top of each 40
 /// point band, in a menu at (50, 50), whose host follows the touch.
@@ -139,6 +139,29 @@ void main() {
     expect(pressed(1), isTrue);
     await on.up();
     expect(taps, [1]);
+  });
+
+  testWidgets('a finger sliding over rows that no longer show picks none, on '
+      'a row or between two as they go', (tester) async {
+    for (final at in [_row(1), const Offset(100, 94)]) {
+      Widget rows({required bool shown}) => _app(
+        TickerMode(
+          enabled: shown,
+          child: _Rows(zones: zones, taps: taps, gap: 8),
+        ),
+      );
+      await tester.pumpWidget(rows(shown: true));
+      final finger = await tester.startGesture(_row(0));
+      await finger.moveTo(at);
+      await tester.pumpWidget(rows(shown: false));
+      await tester.pump();
+      expect(pressed(1), isFalse);
+      await finger.moveTo(_row(2));
+      await tester.pump();
+      expect(pressed(2), isFalse);
+      await finger.up();
+      expect(taps, isEmpty);
+    }
   });
 
   testWidgets('a touch that lands between the rows where the control says '

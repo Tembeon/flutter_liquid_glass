@@ -15,8 +15,24 @@ enum InputKind() {
   /// of its touch.
   pointer,
 
-  /// The scroll wheel and the trackpad's scrolls, as [PointerScrollInput]s.
+  /// Two-finger pans of a trackpad, as the inputs of a touch whose down is
+  /// one ([PointerDownInput.isTrackpadPan]): a drag follows them, a press
+  /// does not.
+  trackpadPan,
+
+  /// The scroll wheel, as [PointerScrollInput]s.
   wheel,
+
+  /// Every finger on the region at once, as the inputs of several touches:
+  /// any other interaction hears one touch at a time. With it come the pinch
+  /// and the turn of a trackpad ([PointerMoveInput.scale]) and the wheel
+  /// that zooms ([PointerScaleInput]).
+  ///
+  /// Once such an interaction recognizes its gesture, the region holds every
+  /// finger it hears, and a finger that lands later too.
+  ///
+  /// The fingers come only to an interaction that takes [pointer] beside it.
+  pinch,
 
   /// Space, Enter and the accessibility tap, as [ActivateInput]s.
   activation,
@@ -54,17 +70,22 @@ enum InputKind() {
 ///    hears.
 ///  * [InteractionUpdate], what an interaction answers an input with.
 ///  * `InputRegion`, the widget that runs interactions over its box.
-abstract class Interaction({
+abstract base class Interaction({
   /// How the interaction takes part in a touch that may also scroll.
   final InteractionRole role = InteractionRole.gesture,
 }) {
   /// Creates an interaction with [role].
   this;
 
-  /// Whether the interaction takes a touch that starts with [down]; none
-  /// when it does not take [InputKind.pointer].
-  bool accepts(PointerDownInput down) =>
-      takes.contains(InputKind.pointer) && down.buttons == kPrimaryButton;
+  /// Whether the interaction takes a touch that starts with [down]: by
+  /// default one of the primary button when it takes [InputKind.pointer],
+  /// and a trackpad's pan ([PointerDownInput.isTrackpadPan]) when it takes
+  /// [InputKind.trackpadPan].
+  ///
+  /// One that does not take trackpad pans is not asked about them.
+  bool accepts(PointerDownInput down) => down.isTrackpadPan
+      ? takes.contains(InputKind.trackpadPan)
+      : takes.contains(InputKind.pointer) && down.buttons == kPrimaryButton;
 
   /// The kinds of input that reach this interaction, the same for its
   /// life, as `ScrollBehavior.dragDevices` names the devices that drag.
@@ -77,6 +98,9 @@ abstract class Interaction({
   /// touch between its zones through. An interaction that declines every
   /// touch while what its region covers stays hit (a wheel's scroll view)
   /// takes pointers and answers [accepts] with false instead.
+  ///
+  /// An interaction that takes [InputKind.trackpadPan] takes
+  /// [InputKind.pointer] too, and names the axes it follows in [dragAxes].
   ///
   /// While an interaction of a region takes [InputKind.wheel], the region
   /// keeps the scroll wheel from the scroll views around it.
@@ -96,6 +120,18 @@ abstract class Interaction({
   /// finger travels, as a sheet's pan does from a button, unless the control
   /// recognizes its gesture first.
   bool get contendsWithControls => false;
+
+  /// Whether this interaction, before it has recognized its gesture, goes
+  /// before the drags inside its region in the touch it follows now: a
+  /// `DragInteraction` that may go sideways and a `PinchInteraction` below it
+  /// hold a finger back while it does
+  /// ([PointerDownInput.waitsForGestureAround]), and take it the moment this
+  /// turns false.
+  ///
+  /// A page's swipe back does for a finger on the page's edge, which would
+  /// lose it to a map under it otherwise: the swipe begins farther along than
+  /// a drag does. A control ([InteractionRole.control]) waits for nothing.
+  bool get goesBeforeDrags => false;
 
   /// The axes along which the interaction follows a dragging finger from its
   /// first move, as a slider's thumb, a switch's knob or a segmented
@@ -119,10 +155,21 @@ abstract class Interaction({
   /// control passport, "morph"). That the drag must go farther along than
   /// across is not measured.
   ///
+  /// A trackpad's pan ([InputKind.trackpadPan]) keeps to the axis it begins
+  /// along: an interaction that does not name that axis here gives the pan
+  /// up, and one whose axes the scroll views under the pointer scroll never
+  /// hears it.
+  ///
   /// A `DragInteraction` follows its axis, or both axes when it is free.
   Set<Axis> get dragAxes => const {};
 
   /// Answers [input].
+  ///
+  /// No input comes while the tree is built. A touch whose region is disabled,
+  /// given other interactions or removed under the finger ends with a
+  /// [PointerCancelInput] as that frame ends, stamped with the time it ended:
+  /// what an interaction calls may set a state then, once it knows that the
+  /// state's widget is still mounted.
   InteractionUpdate handle(InteractionInput input);
 
   /// The time of its next timed reaction, or null.

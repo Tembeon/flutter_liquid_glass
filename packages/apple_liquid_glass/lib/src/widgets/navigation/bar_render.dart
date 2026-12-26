@@ -78,7 +78,7 @@ class _RenderBarItems(
     if (identical(value, _zones)) return;
     _zones = value;
     for (final MapEntry(key: id, value: highlight) in _shown.entries) {
-      highlight.states = value.states(id);
+      highlight.statesListenable = value.states(id);
     }
   }
 
@@ -108,7 +108,7 @@ class _RenderBarItems(
     if (_shown[id] case final highlight?) return highlight;
     final highlight = GlassHighlight(
       look: _look,
-      states: _zones.states(id),
+      statesListenable: _zones.states(id),
       clock: bar.motion.clock,
     );
     _shown[id] = highlight;
@@ -244,6 +244,7 @@ class _RenderBarItems(
     if (bar.liftOf(id) case final lift?) transform.multiply(lift);
     final c = frame.center;
     transform.translateByDouble(c.dx, c.dy, 0, 1);
+    if (frame.rotation != 0) transform.rotateZ(frame.rotation);
     transform.scaleByDouble(frame.scale, frame.scale, 1, 1);
     final half = child.size.center(Offset.zero);
     transform.translateByDouble(-half.dx, -half.dy, 0, 1);
@@ -312,10 +313,11 @@ class _RenderBarItems(
       final id = _idOf(child);
       final frame = bar.itemFrames[id];
       final handle = _layers.putIfAbsent(child, LayerHandle.new);
+      final share = bar.shareOf(id);
       if (frame == null ||
           frame.presence <= 0 ||
           frame.scale <= 0 ||
-          bar.inHeldCapsule(id) ||
+          share <= 0 ||
           bar.identityElsewhere(id)) {
         handle.layer = null;
         child = childAfter(child);
@@ -339,10 +341,11 @@ class _RenderBarItems(
           1,
         );
       }
-      if (frame.scale != 1) {
+      if (frame.scale != 1 || frame.rotation != 0) {
         final c = box.size.center(Offset.zero);
         transform ??= Matrix4.identity();
         transform.translateByDouble(c.dx, c.dy, 0, 1);
+        if (frame.rotation != 0) transform.rotateZ(frame.rotation);
         transform.scaleByDouble(frame.scale, frame.scale, 1, 1);
         transform.translateByDouble(-c.dx, -c.dy, 0, 1);
       }
@@ -367,7 +370,7 @@ class _RenderBarItems(
             ),
             _ => null,
           },
-          opacity: frame.presence,
+          opacity: frame.presence * share,
           blur: GlassFrame.visibleBlur(frame.blur / 2),
           body: body,
           highlight: _shown[id],
@@ -498,7 +501,7 @@ class _RenderBarItems(
       context.paintChild(item.box, Offset.zero);
       item.highlight?.paint(
         context.canvas,
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         body: item.body,
       );
     }, Offset.zero);
@@ -511,7 +514,6 @@ class _RenderBarItems(
 /// An item's source under its menu anchor: its own tap.
 class const _ItemSource({
   required final VoidCallback onPressed,
-  required final String? semanticLabel,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -528,7 +530,6 @@ class _ItemSourceState() extends State<_ItemSource> {
   @override
   Widget build(BuildContext context) => InputRegion(
     interactions: _tap,
-    semantics: SemanticsProperties(label: widget.semanticLabel),
     reach: glassButtonReach,
     child: GlassSource(
       description: const GlassSourceDescription(),
@@ -537,8 +538,8 @@ class _ItemSourceState() extends State<_ItemSource> {
   );
 }
 
-/// Reads its child, a menu and its source, to assistive technology only
-/// while the menu shows: the item's zone speaks for the source otherwise.
+/// Reads its child, the menu of an item, to assistive technology only while
+/// the menu shows; the item's zone reads the item throughout.
 class const _OpenMenuSemantics({
   required final _Bar bar,
   required final Object id,

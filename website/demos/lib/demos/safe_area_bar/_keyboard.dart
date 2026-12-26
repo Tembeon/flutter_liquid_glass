@@ -4,7 +4,8 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 
 /// Draws a keyboard over the bottom of [child] while a text field in it has
-/// the focus, and puts its height into the view insets, as a phone does.
+/// the focus, and puts its height into the view insets, as a phone does. A
+/// [GlassKeyboardBar] with a panel hides it, as it hides the system's.
 class const DrawnKeyboard({
   required final Widget child,
   final double height = 250,
@@ -31,7 +32,42 @@ class _DrawnKeyboardState()
   void initState() {
     super.initState();
     FocusManager.instance.addListener(_focusMoved);
+    _watchPanel();
   }
+
+  // In each frame that is drawn: the system hears of a panel from the text
+  // input, and a drawing hears nothing.
+  void _watchPanel() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final panel = _hasPanel(context as Element);
+    if (panel != _panel) {
+      _panel = panel;
+      _focusMoved();
+    }
+    _watchPanel();
+  });
+
+  bool _hasPanel(Element element) {
+    if (_bar case final bar? when bar.mounted) return _panelOf(bar);
+    void visit(Element element) {
+      if (_bar?.mounted ?? false) return;
+      if (element.widget is GlassKeyboardBar) {
+        _bar = element;
+      } else {
+        element.visitChildElements(visit);
+      }
+    }
+
+    element.visitChildElements(visit);
+    final bar = _bar;
+    return bar != null && bar.mounted && _panelOf(bar);
+  }
+
+  static bool _panelOf(Element bar) =>
+      (bar.widget as GlassKeyboardBar).panel != null;
+
+  Element? _bar;
+  bool _panel = false;
 
   @override
   void dispose() {
@@ -44,6 +80,7 @@ class _DrawnKeyboardState()
   void _focusMoved() {
     final focused = FocusManager.instance.primaryFocus?.context;
     final typing =
+        !_panel &&
         focused != null &&
         focused.mounted &&
         focused.findAncestorStateOfType<EditableTextState>() != null &&

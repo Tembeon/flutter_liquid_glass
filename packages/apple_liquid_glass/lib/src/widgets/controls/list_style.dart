@@ -8,11 +8,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_style.style.g.dart';
 
 /// The look of an inset grouped list, like Flutter's `ButtonStyle`.
 ///
-/// Each color property but [focusColor] and [hoverColor] resolves against the
-/// row's states (pressed, focused, hovered, disabled) and falls through, state
-/// by state, from the row's style to its section's to the theme's to the
-/// defaults: a null for a state leaves that state to the next one. The defaults
-/// are the iOS 27 system colors the table resolves.
+/// Each color property but [destructiveColor], [focusColor] and [hoverColor]
+/// resolves against the row's states (pressed, focused, hovered, disabled) and
+/// falls through, state by state, from the row's style to its section's to the
+/// theme's to the defaults: a null for a state leaves that state to the next
+/// one. The defaults are the iOS 27 system colors the table resolves.
 ///
 /// Each text style merges over the one below it the same way, and the
 /// result over the default text of its part; its color is not used, the
@@ -27,9 +27,10 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_style.style.g.dart';
 ///  * `GlassListRow` and `GlassListSection`, which it styles.
 ///  * `GlassSliverListSection`, its lazy form.
 @immutable
-class const GlassListStyle({
+final class const GlassListStyle({
   /// The fill of a section's card;
-  /// [GlassColors.secondarySystemGroupedBackground] by default.
+  /// [GlassColors.secondarySystemGroupedBackground] by default, and a shade
+  /// of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
   final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The fill of a pressed row; [GlassColors.systemGray4], the
@@ -56,6 +57,11 @@ class const GlassListStyle({
   /// color.
   final WidgetStateProperty<Color?>? iconColor,
 
+  /// The title and the symbol of a destructive row; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default. A disabled one takes the
+  /// colors of any disabled row.
+  final Color? destructiveColor,
+
   /// The disclosure chevron; the tertiary label of [GlassTheme.colorsOf] by
   /// default.
   final WidgetStateProperty<Color?>? disclosureColor,
@@ -71,22 +77,32 @@ class const GlassListStyle({
   final Color? hoverColor,
 
   /// A row's title, over the theme's body style, 17 point regular text.
+  ///
+  /// Its color does nothing: [foregroundColor] colors the title.
   final TextStyle? titleTextStyle,
 
   /// The line under a row's title, over the theme's subheadline style, 15
   /// point regular text.
+  ///
+  /// Its color does nothing: [secondaryColor] colors the subtitle.
   final TextStyle? subtitleTextStyle,
 
   /// A row's detail value, over the theme's body style, 17 point regular
   /// text.
+  ///
+  /// Its color does nothing: [secondaryColor] colors the detail.
   final TextStyle? detailTextStyle,
 
   /// A section's header label, over the theme's headline style, 17 point
   /// semibold text.
+  ///
+  /// Its color does nothing: [secondaryColor] colors the header.
   final TextStyle? headerTextStyle,
 
   /// A section's footer label, over the theme's footnote style, 13 point
   /// regular text.
+  ///
+  /// Its color does nothing: [secondaryColor] colors the footer.
   final TextStyle? footerTextStyle,
 
   /// The least height of a row, in points; 53 by default, the least height

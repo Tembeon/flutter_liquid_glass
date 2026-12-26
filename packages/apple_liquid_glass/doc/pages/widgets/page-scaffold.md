@@ -1,6 +1,6 @@
 ---
 title: Page scaffold
-words: Scaffold, CupertinoPageScaffold
+words: Scaffold, CupertinoPageScaffold, sticky header, SliverPersistentHeader, resizeToAvoidBottomInset
 names: GlassContentScroll, GlassPageScaffold, GlassPinnedSection
 ---
 
@@ -30,7 +30,7 @@ class const TripsPage({super.key}) extends StatelessWidget {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Trips'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New trip',
           onPressed: () {},
@@ -39,21 +39,23 @@ class const TripsPage({super.key}) extends StatelessWidget {
     ),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.map),
           semanticLabel: 'Map',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Favorites',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(label: const Text('Plan a trip'), onPressed: () {}),
+        GlassBarItem(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         children: [
           for (final (name, note, photo) in _trips)
@@ -84,21 +86,24 @@ class const TripCard({
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Color(0xFFFFFFFF)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: Color(0xFFFFFFFF)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(note),
-              ],
+                  Text(note),
+                ],
+              ),
             ),
           ),
         ),
@@ -116,7 +121,7 @@ class const TripCard({
 
 - `navigationBar`, usually a `GlassNavigationBar`.
 - `toolbar`, usually a `GlassToolbar`.
-- `child`, the content. Wrap the page's main scroll view in a `GlassContentScroll`.
+- `child`, the content. The bars follow its scroll view by themselves.
 
 The content fills the whole page and scrolls under both bars. The scaffold adds the bars' heights to
 `MediaQuery` padding, so the first row starts below the navigation bar and the last one stops above
@@ -129,39 +134,38 @@ margins on the children instead. A `CustomScrollView` takes no padding, so wrap 
 ```dart
 GlassPageScaffold(
   navigationBar: const GlassNavigationBar(largeTitle: Text('Plants')),
-  child: GlassContentScroll(
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverList.builder(
-            itemCount: 40,
-            itemBuilder: (context, index) => GlassListRow(title: Text('Plant $index')),
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverList.builder(
+          itemCount: 40,
+          itemBuilder: (context, index) => GlassListRow(title: Text('Plant $index')),
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 )
 ```
 
-The scaffold itself draws no glass. It fills the page with `backgroundColor`, which is
-`GlassColors.systemBackground` unless the page stands in something with a fill of its own, such as a
-sidebar. The glass is the bars' own, and they need a [`GlassScope`](guide/scope) above the navigator
-for it. Without one they are flat.
+The scaffold itself draws no glass. It fills the page with `backgroundColor`, which is the theme's
+background, `GlassColors.systemBackground` if it sets none, unless the page stands in something with
+a fill of its own, such as a sidebar. The glass is the bars' own, and they need a
+[`GlassScope`](guide/scope) above the navigator for it. Without one they are flat.
 
 Push the page as a [`GlassPageRoute`](widgets/page-route), and its bars turn into the bars of the
 next page. On any other route they slide with the page.
 
-**One scaffold to a page** The scaffolds on one `GlassPageRoute` share a single navigation bar and a single toolbar. With two of
-  them, side by side or in an `IndexedStack`, the one that builds last fills the bars and the items of
-  the other vanish. Nothing reports it. For tabs use a [`GlassTabScaffold`](widgets/tab-scaffold),
-  for columns a [`GlassSplitView`](widgets/split-view): both give each part bars of its own. In a
-  layout of yours, give each part a `Navigator` whose pages are `GlassPageRoute`s.
+**One scaffold to a page** The scaffolds on one `GlassPageRoute` share a single navigation bar and a single toolbar. With two
+  of them, side by side or in an `IndexedStack`, the one that builds last fills the bars and the
+  items of the other vanish, and no message names the cause. For tabs use a
+  [`GlassTabScaffold`](widgets/tab-scaffold), for columns a
+  [`GlassSplitView`](widgets/split-view): both give each part bars of its own. In a layout of
+  yours, give each part a `Navigator` whose pages are `GlassPageRoute`s.
 
-## Tell the bars what scrolls
+## How the page scrolls
 
-`GlassContentScroll` connects a scroll view to the page's bars. It needs no `ScrollController`. With
-it in place:
+The bars follow the page's scroll view: the outermost vertical one that passes under them. It needs no
+`ScrollController` and no wrapper:
 
 - A large title folds into the bar and comes back. Let go halfway and it springs to the nearer end.
 - Content blurs and fades where it runs under a bar, so titles and icons stay readable. This is the
@@ -169,8 +173,13 @@ it in place:
 - On iOS, a tap on the status bar scrolls to the top and expands a minimized tab bar.
 - An iOS scroll indicator replaces the platform's scrollbar. Hold it to scrub through the page.
 
-It follows the first scroll view below it. If yours sits inside another one, say which to follow with
-`notificationPredicate`.
+A text view, a wheel or a list that stands clear of the bars is left alone, and a page whose list makes
+way for something else gets its large title back.
+
+Put the scroll view in a `GlassContentScroll` to change any of this. It also says which scroll view to
+follow where yours sits inside another one: each page of a `PageView` takes one of its own, and
+`notificationPredicate` picks among nested ones. Outside a `GlassPageScaffold`, as on a page under a
+`GlassFloatingTabBar`, it is what connects a scroll view to the bar.
 
 Pass `onScrollToTop` to replace the scroll to the top. A chat might load older messages instead:
 
@@ -194,6 +203,45 @@ drawn. A list with physics of its own, such as `BouncingScrollPhysics`, needs
 
 Set `showsIndicators` to false to hide the indicators. Change `indicatorsFlashTrigger` to flash
 them, for example when new rows arrive below the last visible one.
+
+## Let a photo stretch as the page is pulled
+
+*Recording: A trip page with a photo from edge to edge under its bar. A finger pulls the page down and the photo grows with it, then springs back as the finger lifts.*
+
+```dart
+class const StretchingPhoto() extends SliverPersistentHeaderDelegate {
+  @override
+  double get maxExtent => 340;
+
+  @override
+  double get minExtent => 340;
+
+  @override
+  OverScrollHeaderStretchConfiguration get stretchConfiguration =>
+      OverScrollHeaderStretchConfiguration();
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
+      SizedBox.expand(
+        child: Image(image: Photo.dunes.image, fit: BoxFit.cover),
+      );
+
+  @override
+  bool shouldRebuild(StretchingPhoto oldDelegate) => false;
+}
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
+A `CustomScrollView` starts at the top of the screen, under the bar, so a photo as its first sliver runs
+from edge to edge. To have it grow with a pull, give Flutter's `SliverPersistentHeader` a delegate with a
+`stretchConfiguration`: past the start of the list it lays the header out taller, its top on the screen,
+and an image with `BoxFit.cover` zooms. Fill the header with a `SizedBox.expand`, as here, since a
+header only says how much room there is. Only the header is laid out again, and only while the list is past
+its start.
+
+The room above the list is there on iOS and macOS, where a list goes past its ends. Android stretches the
+whole list by itself.
 
 ## Pin section headers
 
@@ -247,7 +295,7 @@ Two things keep a pinned header readable, and the demo does both:
 - Set a soft top edge in `edgeEffects`. The effect grows by the header's height while a header is
   pinned and lies over the header too, and the hard one washes its text out.
 
-Outside a `GlassContentScroll` the header pins at the top of the scroll view, with no edge effect.
+Outside a page the header pins at the top of the scroll view, with no edge effect.
 
 ## Hide the tab bar
 
@@ -262,13 +310,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
   ),
   toolbar: GlassToolbar(
     items: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.share),
         semanticLabel: 'Share',
         onPressed: () {},
       ),
       const GlassBarSpacer.flexible(),
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.trash),
         semanticLabel: 'Delete',
         onPressed: () {},
@@ -302,13 +350,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Lemon cake')),
   toolbar: GlassToolbar(
     items: [
-      GlassBarButton(
+      GlassBarItem(
         icon: const Icon(CupertinoIcons.timer),
         semanticLabel: 'Start a timer',
         onPressed: () {},
       ),
       const GlassBarSpacer.flexible(),
-      GlassBarButton.prominent(label: const Text('Cook'), onPressed: () {}),
+      GlassBarItem.prominent(label: const Text('Cook'), onPressed: () {}),
     ],
   ),
   child: GlassContentScroll(
@@ -316,10 +364,19 @@ Widget build(BuildContext context) => GlassPageScaffold(
     child: ListView(
       children: [
         Image(image: Photo.bloom.image, height: 210, fit: BoxFit.cover),
-        for (final step in _steps) GlassListRow(title: Text(step)),
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: GlassTextField(placeholder: 'Add a note'),
+        for (final step in _steps)
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: GlassListRow(title: Text(step)),
+          ),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: GlassTextField(placeholder: 'Add a note'),
+          ),
         ),
       ],
     ),
@@ -357,27 +414,34 @@ class const ReadingBar({super.key}) extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
-    child: GlassSurface(
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Center(
-          child: ValueListenableBuilder(
-            valueListenable: GlassContentScroll.maybeFollowedOf(context)!,
-            builder: (context, scroll, _) => scroll == null
-                ? const SizedBox()
-                : ValueListenableBuilder(
-                    valueListenable: scroll.select(_read),
-                    builder: (context, read, _) => Row(
-                      spacing: 14,
-                      children: [
-                        Expanded(child: GlassProgressView(value: read)),
-                        Text('${(4 - 4 * read).ceil()} min left'),
-                      ],
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(28, 0, 28, 14),
+      child: GlassSurface(
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Center(
+            child: ValueListenableBuilder(
+              valueListenable: GlassContentScroll.maybeFollowedOf(context)!,
+              builder: (context, scroll, _) => scroll == null
+                  ? const SizedBox()
+                  : ValueListenableBuilder(
+                      valueListenable: scroll.select(_read),
+                      builder: (context, read, _) => Row(
+                        spacing: 14,
+                        children: [
+                          Expanded(child: GlassProgressView(value: read)),
+                          MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.6,
+                            child: Text('${(4 - 4 * read).ceil()} min left'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),
@@ -392,9 +456,8 @@ one ends above the system's inset, so neither needs a `SafeArea`.
 
 A bar can read the page. `GlassContentScroll.maybeFollowedOf` gives the scroll the bars follow, and
 `GlassContentScroll.maybeStatusBarTapsOf` tells when the status bar was tapped, before the content
-moves. Both work in a bar you place in a slot, and give null outside a page. An item of a
-`GlassNavigationBar` or a `GlassToolbar` can't use them: on a `GlassPageRoute` the bars, and the items
-in them, are built above the page.
+moves. Both work in a bar you place in a slot. An item of a `GlassNavigationBar` or a `GlassToolbar`
+can't use them: on a `GlassPageRoute` the bars, and the items in them, are built above the page.
 
 Implement `GlassScaffoldBar` when a preferred size is not enough: a height that depends on the
 context, another edge effect, or a height that changes with the scroll.
@@ -424,7 +487,7 @@ testWidgets('the last trip stops above the toolbar', (tester) async {
 - `child`: `Widget`. The page's content.
 - `navigationBar`: `PreferredSizeWidget?`. The bar at the top, below the status bar, such as a `GlassNavigationBar`; the page asks a `GlassScaffoldBar` how far it reaches and reads any other bar's preferred size.
 - `toolbar`: `PreferredSizeWidget?`. The bar at the bottom, such as a `GlassToolbar`; a floating `GlassScaffoldBar` stands at the page's bottom edge and keeps its own inset from it, any other bar stands above the system's bottom inset.
-- `backgroundColor`: `Color?`. The page's background; by default the one the page's container gives, such as the tinted sidebar of a `GlassSplitView`'s primary column, and `GlassColors.systemBackground` elsewhere.
+- `backgroundColor`: `Color?`. The page's background; by default the one the page's container gives, such as the tinted sidebar of a `GlassSplitView`'s primary column or a sheet's own `GlassSheetStyle.backgroundColor`, and `GlassColorScheme.background` of the theme elsewhere, systemBackground where the app sets none.
 - `resizeToAvoidBottomInset`: `bool`, by default `true`. Whether the content ends at the top of the on-screen keyboard, as under `CupertinoPageScaffold`, so a focused text field scrolls clear of it; true by default.
 - `hidesTabBar`: `bool`, by default `false`. Whether the floating tab bar over the page fades away while the page shows, as UIKit's `hidesBottomBarWhenPushed` and `setTabBarHidden(_:animated:)` hide it; false by default.
 

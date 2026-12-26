@@ -1,5 +1,10 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart' show MotionClock;
+import 'package:apple_liquid_glass/motion/widgets.dart' show MotionClockScope;
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/motion_laws/arrangement_layout.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -23,7 +28,7 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 ///     primary: GlassSplitProperties(
 ///       width: GlassDimensionRange(
 ///         preferred: GlassDimension.fractional(0.4),
-///         minimum: GlassDimension.absolute(320),
+///         min: GlassDimension.absolute(320),
 ///       ),
 ///     ),
 ///   ),
@@ -37,12 +42,20 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 ///
 /// A split follows the window's horizontal size class
 /// ([GlassEnvironment.horizontalSizeClass]), not the arrangement's width,
-/// as UIKit's does ([resolveGlassArrangement]): a compact window shows one
-/// child over the whole arrangement and hides the other. A hidden child
+/// as UIKit's does ([resolveGlassArrangement]): by default a compact window
+/// shows one child over the whole arrangement and hides the other, and with
+/// [Axis.vertical] among the split's axes it stacks the two. A hidden child
 /// keeps its state, paints nothing, takes no touch and is not read by
 /// screen readers. The arrangement draws nothing of its own: no divider,
 /// no background, no glass. A new [layout] takes effect at once, as
 /// UIKit's does: it does not animate a switch between split and overlay.
+///
+/// Side by side on a hinge, or a fold half open, that splits the arrangement
+/// from top to bottom, the children stand on either side of the band, as
+/// UIKit's do on the iPhone Duo half open, whatever widths the layout gives
+/// them. The display features of `MediaQuery` are taken in the arrangement's
+/// own coordinates, as `GlassSplitView` takes them, so an arrangement placed
+/// elsewhere gets them from a `MediaQuery` of its own.
 ///
 /// Each child is a [GlassPane] of the arrangement: it reaches the sides of
 /// the arrangement it stands at, so a child that stands away from a side
@@ -50,9 +63,19 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// child reads which it is, whether it shows and whether it is on top with
 /// [maybeStateOf].
 ///
+/// Children beside each other, or stacked, have bars of their own, each over
+/// its child alone: a title and its buttons stay together. The bar that leads
+/// has the page's back button. A child over the whole arrangement, alone or in
+/// an overlay, has the bars of its page, whose buttons turn into the next
+/// page's in a push; give one child of an overlay a bar, as the two share the
+/// row. The bars go over in the frame the window changes, as they stand.
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
-/// "Overlay"). UIKit animates no switch between split and overlay there, so
+/// "Overlay"), and the halves of a default split on the Duo half open, 455.67
+/// and 455.33 points beside a band of 40. NEAR, not measured: a split with
+/// widths of its own there, and a band across the arrangement, which moves
+/// nothing here. UIKit animates no switch between split and overlay there, so
 /// there is none to port (arrangement passport, "Split and overlay animation").
 /// Not measured: the Duo's cover, where a default split stacked its children.
 ///
@@ -72,7 +95,7 @@ class const GlassArrangement({
   /// How the children are placed.
   final GlassArrangementLayout layout = const GlassArrangementLayout.split(),
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Arranges [primary] and [secondary] by [layout].
   this;
 
@@ -87,7 +110,92 @@ class const GlassArrangement({
       context.dependOnInheritedWidgetOfExactType<_ArrangementScope>()?.state;
 
   @override
+  State<GlassArrangement> createState() => _GlassArrangementState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      DiagnosticsProperty<GlassArrangementLayout>(
+        'layout',
+        layout,
+        defaultValue: const GlassArrangementLayout.split(),
+      ),
+    );
+  }
+}
+
+class _GlassArrangementState() extends State<GlassArrangement> {
+  // A bar that comes or goes tells of it as the children build: the other's
+  // hears in the next frame.
+  late final _row = GlassBarRow(() {
+    _clock.schedulePublish(() {
+      if (mounted) setState(() => _turn++);
+    });
+  });
+  late final MotionClock _clock;
+  int _turn = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = MotionClockScope.of(context);
+  }
+
+  // Gives [child] its bars: the page's where it has the page to itself, else
+  // its own, of which the first in the row has the page's leading end. The
+  // trailing end is the last child's side by side, and that first bar's where
+  // the children stand one over the other.
+  Widget _barsOf(
+    GlassArrangementState state,
+    Widget child, {
+    required Axis? axis,
+  }) {
+    final around = GlassBarSupplement.maybeOf(context);
+    final page = GlassPageBarLink.maybeOf(context);
+    final pops = page != null && page.hasPageBelow;
+    final own = !state.shown || axis != null;
+    final stacked = axis == Axis.vertical;
+    final ends =
+        state.shown &&
+        (stacked || state.placement == GlassArrangementPlacement.secondary);
+    return GlassOwnBars(
+      own: own,
+      child: GlassBarSupplement(
+        leading: own && pops ? null : around?.leading,
+        trailing: own && (pops || !ends) ? null : around?.trailing,
+        beforeBack: around?.beforeBack,
+        back: own && pops ? page.goBack : around?.back,
+        child: GlassBarPlace(
+          row: _row,
+          at: state.placement.index,
+          alone: !own,
+          stacked: stacked,
+          turn: _turn,
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  // The band the children stand beside, on whole device pixels.
+  static Rect? _bandOf(BuildContext context) {
+    final band = GlassInsets.verticalBandOf(context);
+    if (band == null) return null;
+    final ratio = GlassTraits.of(context).viewPixelRatio;
+    return Rect.fromLTRB(
+      onDevicePixels(band.left, ratio),
+      band.top,
+      onDevicePixels(band.right, ratio),
+      band.bottom,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // A page put under this one gives it a back button.
+    ModalRoute.canPopOf(context);
+    final layout = widget.layout;
     final regularWidth = GlassEnvironment.of(context).isRegularWidth;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final states = glassArrangementStates(
@@ -106,17 +214,34 @@ class const GlassArrangement({
         top: top,
         right: right,
         bottom: bottom,
-        child: _ArrangementScope(state: state, child: child),
+        // A hidden child has no focus, no key of its bar or its menus answers
+        // and nothing carried goes there. Its motions run: its bar shows as it
+        // rests once the window has it again.
+        child: ExcludeFocus(
+          excluding: !state.shown,
+          child: Visibility.maintain(
+            visible: state.shown,
+            child: _ArrangementScope(
+              state: state,
+              child: _barsOf(
+                state,
+                child,
+                axis: states.splitAxis,
+              ),
+            ),
+          ),
+        ),
       );
     }
 
     return _Arrangement(
       layout: layout,
+      band: states.splitAxis == Axis.horizontal ? _bandOf(context) : null,
       regularWidth: regularWidth,
       rtl: rtl,
       children: [
-        pane(states.primary, primary),
-        pane(states.secondary, secondary),
+        pane(states.primary, widget.primary),
+        pane(states.secondary, widget.secondary),
       ],
     );
   }
@@ -133,6 +258,7 @@ class const _ArrangementScope({
 
 class const _Arrangement({
   required final GlassArrangementLayout layout,
+  required final Rect? band,
   required final bool regularWidth,
   required final bool rtl,
   required super.children,
@@ -141,6 +267,7 @@ class const _Arrangement({
   _RenderArrangement createRenderObject(BuildContext context) =>
       _RenderArrangement(
         arrangement: layout,
+        band: band,
         regularWidth: regularWidth,
         rtl: rtl,
       );
@@ -152,6 +279,7 @@ class const _Arrangement({
   ) {
     renderObject
       ..arrangement = layout
+      ..band = band
       ..regularWidth = regularWidth
       ..rtl = rtl;
   }
@@ -164,6 +292,7 @@ class _ArrangementParentData() extends ContainerBoxParentData<RenderBox> {
 
 class _RenderArrangement({
   required var GlassArrangementLayout _arrangement,
+  required var Rect? _band,
   required var bool _regularWidth,
   required var bool _rtl,
 }) extends RenderBox
@@ -174,6 +303,13 @@ class _RenderArrangement({
   set arrangement(GlassArrangementLayout value) {
     if (value == _arrangement) return;
     _arrangement = value;
+    markNeedsLayout();
+  }
+
+  Rect? get band => _band;
+  set band(Rect? value) {
+    if (value == _band) return;
+    _band = value;
     markNeedsLayout();
   }
 
@@ -209,22 +345,32 @@ class _RenderArrangement({
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
 
+  double _intrinsic(GlassArrangementPlacement placement, Axis axis) {
+    final child = placement == GlassArrangementPlacement.primary
+        ? _primary
+        : _secondary;
+    return axis == Axis.horizontal
+        ? child.getMaxIntrinsicWidth(size.height)
+        : child.getMaxIntrinsicHeight(size.width);
+  }
+
   @override
   void performLayout() {
-    final frames = resolveGlassArrangement(
-      _arrangement,
-      size: size,
-      regularWidth: _regularWidth,
-      textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
-      intrinsic: (placement, axis) {
-        final child = placement == GlassArrangementPlacement.primary
-            ? _primary
-            : _secondary;
-        return axis == Axis.horizontal
-            ? child.getMaxIntrinsicWidth(size.height)
-            : child.getMaxIntrinsicHeight(size.width);
-      },
-    );
+    final direction = _rtl ? TextDirection.rtl : TextDirection.ltr;
+    final frames = switch (_band) {
+      final band? when band.right < size.width => glassArrangementBeside(
+        band,
+        size: size,
+        textDirection: direction,
+      ),
+      _ => resolveGlassArrangement(
+        _arrangement,
+        size: size,
+        regularWidth: _regularWidth,
+        textDirection: direction,
+        intrinsic: _intrinsic,
+      ),
+    };
     _primaryOnTop = frames.primaryOnTop;
     for (final (child, frame) in [
       (_primary, frames.primary),

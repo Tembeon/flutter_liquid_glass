@@ -18,6 +18,11 @@ A `LiquidGlassField` describes one body of glass of any outline: for every point
 edge is and which way it faces. Give it to `LiquidGlassLayer.field`, and the layer draws that body in
 place of the outlines of its shapes.
 
+If all you need is glass in the shape of a path, give a `LiquidGlass` a
+[`LiquidPathShape`](/renderer/path-shapes/): it computes the field, clips the child and shares its
+layer with other shapes. Use a field for a thickness of your own, for an outline you know as a
+formula, or for one body made of several shapes' tints.
+
 ## Draw a path
 
 `LiquidGlassField.fromPath` computes the field of any `Path`:
@@ -52,7 +57,8 @@ const LiquidGlass(
 The child is clipped to this rectangle and not to the path. Clip content that reaches the edge with
 a `ClipPath` of your own.
 
-Several shapes under one field color their parts of the body, at most 16 of them. The first that
+Several shapes under one field color their parts of the body, at most 16 of them. Fake glass gives the
+whole body the tint of the first. The first that
 casts a shadow casts the shadow of the whole body. A layer draws one field, so a second body takes a
 second layer.
 
@@ -72,7 +78,7 @@ Lower it for a body that is thick in one place and thin in most, such as a speec
 
 ## Compute it once
 
-`fromPath` takes about 6 ms in a debug build for a rounded body of 300 by 200, and the first field of
+`fromPath` takes about 2 ms in a debug build for a rounded body of 300 by 200, and the first field of
 an app about 20. Keep the result in a `static final` or in your `State`, and compute it again only
 when the path changes.
 
@@ -111,34 +117,8 @@ Keep to these rules:
 
 Hand the field over in a `LiquidGlassLayerFrame`, as the demo does, and no widget rebuilds.
 
-## Cast a shadow from an outline
-
-The layer casts the shadows of its glass. If you paint a body on your own, for example a flat stand-in
-for the glass, `LiquidGlassSilhouette` paints the same shadows for it. Make one from a shape in a rect
-or from a path:
-
-```dart
-class BubblePainter(final Path bubble) extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    LiquidGlassSilhouette.path(bubble)
-      ..paintShadows(canvas, const [
-        LiquidGlassShadow(
-          color: Color(0x33000000),
-          offset: Offset(0, 8),
-          blurRadius: 24,
-        ),
-      ])
-      ..fill(canvas, Paint()..color = const Color(0xCCFFFFFF));
-  }
-
-  @override
-  bool shouldRepaint(BubblePainter oldDelegate) => bubble != oldDelegate.bubble;
-}
-```
-
-`paintShadows` leaves the inside of the body clear, so a translucent fill does not show its own shadow.
-A path casts without the shadow's spread. `visibility` fades the shadow along with the body.
+The layer casts the shadows of its glass. A body you paint yourself casts the same ones through a
+[`LiquidGlassSilhouette`](/renderer/light/#cast-the-same-shadow-without-glass).
 
 ## Follow a body that moves
 

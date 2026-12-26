@@ -1,7 +1,7 @@
 ---
 title: Transitions
-words: AnimatedSwitcher, AnimatedOpacity, FadeTransition
-names: MotionHitPolicy, MotionPose, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
+names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -52,6 +52,214 @@ from a listenable you give it. While they move, it updates the layer the child i
 nothing else. The child isn't built, laid out or painted again, so a card full of text moves as
 cheaply as an icon. Use it where Flutter has `FadeTransition`, `ScaleTransition` and
 `SlideTransition`, and wherever a spring moves more than one of those at a time.
+
+## Let the build say how it looks
+
+A picked cover stands out, a chevron points down, a badge is there or not: the look follows from the state,
+and nothing drags it. Give `MotionPosed` the look as a `MotionPose`, and it moves there whenever a build
+says another one:
+
+*Recording: Five photo covers in a row. The tapped one rises, tilts and grows while the others step back; tapping another in the middle of it turns both around.*
+
+```dart
+Widget _cover(Photo photo) => GestureDetector(
+  onTap: () => _pick(photo),
+  child: MotionPosed(
+    pose: switch (_picked) {
+      null => MotionPose.identity,
+      final picked when picked == photo => const MotionPose(
+        offset: Offset(0, -16),
+        scale: 1.18,
+        rotation: -0.07,
+      ),
+      _ => const MotionPose(scale: 0.88, opacity: 0.5),
+    },
+    animation: Spring.bouncy,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image(
+        image: photo.image,
+        width: 72,
+        height: 96,
+        fit: BoxFit.cover,
+      ),
+    ),
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
+There is no value to keep and nothing to start. The state changes in a plain `setState`, or in a parent
+that hands down something new, a stream's latest reading for one. A change in the middle goes on from
+where the child is, at the speed it has, which `AnimatedScale` and its kin don't do.
+
+- `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
+- `delay` holds a change back, for the second and third of a few that enter together. For the children of
+  a list, let [the layout](motion/layout#bring-the-first-ones-in-one-after-another) do it.
+- A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
+- Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
+  chevron that turned still points down.
+
+When a finger moves it, or one value drives several things, keep the value yourself and draw it with
+`MotionTransition`.
+
+## Answer a change with a movement
+
+Sometimes nothing about the look has changed, but something has happened: a password was wrong, a thing went
+into the bag. `MotionReaction` plays a movement when its `trigger` is another one than in the build before,
+and a haptic with it:
+
+*Recording: A tapped heart fills and bounces. Each tap on Add to bag makes the bag beside it crouch, hop and land.*
+
+```dart
+static const _hop = MotionKeyframes(
+  duration: 0.6,
+  mode: KeyframeMode.cubic,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(0.15, MotionPose(scale: 0.88)),
+    KeyframeStop(
+      0.45,
+      MotionPose(offset: Offset(0, -22), rotation: 0.12, scale: 1.08),
+    ),
+    KeyframeStop(0.75, MotionPose(scale: 0.94)),
+    KeyframeStop(1, MotionPose.identity),
+  ],
+);
+
+Widget _heart() => MotionReaction(
+  trigger: _liked,
+  when: (before, liked) => liked,
+  effect: const BounceSymbolEffect(),
+  haptic: MotionHaptic.lightImpact,
+  child: _Icon(
+    _liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+    color: _liked ? GlassColors.systemPink : GlassColors.secondaryLabel,
+  ),
+);
+
+Widget _shoppingBag() => MotionReaction.keyframes(
+  trigger: _bag,
+  keyframes: _hop,
+  haptic: MotionHaptic.success,
+  alignment: Alignment.bottomCenter,
+  child: const _Icon(CupertinoIcons.bag_fill, color: GlassColors.systemBlue),
+);
+```
+
+- `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
+  `RotateSymbolEffect`, on any widget, not only an icon.
+- `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
+  `MotionPose.identity`, and a debug build tells you when it doesn't.
+- `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
+  back.
+- A second change doesn't cut the first off. Keyframes add to those still going, and an `effect` waits for the
+  one before it. With three under way, a further change plays only its haptic.
+
+The first build plays nothing. For something that can happen twice in a row, such as a wrong password, count:
+`trigger: attempts` changes each time, where a flag that is already set doesn't.
+
+Under Reduce Motion only the opacity of the movement is left. Most have none, so the haptic is what remains;
+say what happened in words as well.
+
+## Keep something moving
+
+A placeholder that pulses, a balloon that drifts, a record that turns: `MotionIdle` plays one cycle of
+keyframes over and over. Here it holds the place of a card that is still loading, and a
+[`MotionContentTransition`](motion/text-and-symbols#swap-one-thing-for-another) puts the card there:
+
+*Recording: A gray placeholder of a photo and two lines pulses until a tap blurs it into the card of a walk along the cliffs.*
+
+```dart
+static const _pulse = MotionKeyframes(
+  duration: 0.8,
+  autoreverses: true,
+  curve: Curves.easeInOut,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(1, MotionPose(opacity: 0.4)),
+  ],
+);
+
+Widget _card() => MotionContentTransition(
+  child: _loaded
+      ? const _Details(key: ValueKey('details'))
+      : const MotionIdle(
+          key: ValueKey('placeholder'),
+          keyframes: _pulse,
+          child: _Placeholder(),
+        ),
+);
+```
+
+The cycle has to lead back to its start. Give the first and the last stop the same pose, or set
+`autoreverses`, or end in a rotation of `2 * pi`; a debug build tells you when the child would jump.
+
+With `active` you stop and start it. It eases to rest from where it is, back to the nearest whole turn if it
+turned, and eases in from rest again.
+
+An endless animation costs a frame of the whole screen for each of its own. `MotionIdle` stands still while
+nobody can see it, in a row that has scrolled away or under another page, and an inactive one asks for
+nothing. Under Reduce Motion only the opacity of the cycle plays: the placeholder still pulses, the balloon
+stands.
+
+### A title that runs
+
+A marquee, for the name of a song that is longer than its line, is the title twice in a row that nobody can
+scroll. The row moves by half its own width and starts over where the second copy stands on the place of the
+first, so you never measure the text. `MotionIdle` would refuse the jump back, so play the keyframes yourself:
+
+```dart
+class RunningTitle extends StatefulWidget {
+  const RunningTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  State<RunningTitle> createState() => _RunningTitleState();
+}
+
+class _RunningTitleState extends State<RunningTitle> {
+  late final _run = KeyframeValue<MotionPose>(
+    clock: MotionClockScope.of(context),
+    startTime: MotionClockScope.of(context).now,
+    keyframes: const MotionKeyframes(
+      duration: 9,
+      repeatCount: double.infinity,
+      stops: [
+        KeyframeStop(0, MotionPose.identity),
+        KeyframeStop(0.2, MotionPose.identity),
+        KeyframeStop(1, MotionPose(offsetFraction: Offset(-0.5, 0))),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (GlassTraits.of(context).reduceMotion) {
+      return Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis);
+    }
+    final once = Padding(
+      padding: const EdgeInsetsDirectional.only(end: 40),
+      child: Text(widget.title, maxLines: 1, softWrap: false),
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      child: VisibleTickerMode(
+        child: MotionTransition(
+          pose: _run,
+          child: Row(children: [once, ExcludeSemantics(child: once)]),
+        ),
+      ),
+    );
+  }
+}
+```
+
+It always moves: show it for a title you know to be long, and a plain `Text` for the others. In a
+right-to-left language the row runs the other way, to an `offsetFraction` of 0.5.
 
 ## Move a widget
 
@@ -188,7 +396,8 @@ What shrinks is laid out small from the start, while the clip is still large. Th
 its full height in an `OverflowBox` and lets the clip cut it.
 
 Width and height are the one part of a transition that costs a layout per frame. For a change of a
-whole layout, or a child whose size you don't know, use a [MotionLayout](motion/layout).
+whole layout use a [MotionLayout](motion/layout), and for a child whose size you don't know a
+[`MotionSize`](motion/layout#let-a-box-grow-with-its-content).
 
 ## Touches and screen readers
 
@@ -235,6 +444,33 @@ transform, for a flight that starts in one coordinate space and ends in another.
 
 ## Reference
 
+### MotionPosed
+
+- `pose`: `MotionPose`. How `child` looks once it has come to rest.
+- `from`: `MotionPose?`. The look the child enters from, or null for one that is there from the start.
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the entrance included.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
+### MotionReaction
+
+- `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
+- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+- `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
+- `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
+### MotionIdle
+
+- `keyframes`: `MotionKeyframes<MotionPose>`. One cycle of the movement.
+- `active`: `bool`, by default `true`. Whether the child moves, or rests.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionTransition
 
 - `offset`: `ValueListenable<Offset>?`. The translation of the child.
@@ -250,7 +486,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `pose`: `ValueListenable<MotionPose>?`. A whole look, worn on top of the single values; its pivot is `alignment` and its `offsetFraction` is of this widget's size.
 - `width`: `ValueListenable<double>?`. The width this widget takes in its parent's layout.
 - `height`: `ValueListenable<double>?`. The height this widget takes in its parent's layout.
-- `borderRadius`: `BorderRadius?`. The corners of the clip, which applies when this is set or when `width` or `height` size the widget.
+- `borderRadius`: `BorderRadiusGeometry?`. The corners of the clip, which applies when this is set or when `width` or `height` size the widget.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while its values move: by default where it is drawn, as `RenderTransform` hits its child. Under `MotionHitPolicy.model` a `MotionValue` counts at its target; any other listenable, a selection of one included, counts where it is drawn.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while its values move: by default once they rest.
 - `child`: `Widget?`. The widget below this widget in the tree.
@@ -266,7 +502,10 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `isIdentity`: `bool`. Whether this pose changes nothing.
 
 - MotionHitPolicy: Where content that moves takes touches while it moves.
+- MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.
+- MotionPosed: Draws `child` in the `pose` the build gives it, and moves it there whenever a build gives it another one.
+- MotionReaction: Plays a movement on `child`, and a `haptic` with it, each time a build gives it another `trigger`: a field that shakes at a wrong password, a heart that bounces when it is liked, a price that hops when it drops.
 - MotionSemanticsPolicy: When accessibility reads content that moves.
 - MotionTransition: Moves, scales, rotates, fades, blurs, clips and sizes its child from listenable values without building, laying out or repainting the child.
 - MotionTransitionLayer: The composited layer of a box that draws its child where a motion puts it: one layer that adds a transform, a clip, an opacity and a blur to the scene, each only while it is not identity, and keeps each engine layer for retained rendering.

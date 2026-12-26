@@ -33,17 +33,15 @@ class _LyricSheetState() extends State<LyricSheet> {
       height: 150,
       child: GlassTextView(
         controller: _lyrics,
-        style: const GlassTextViewStyle(
-          textStyle: WidgetStatePropertyAll(
-            TextStyle(
-              color: Color(0xFFFFC7E3),
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              height: 1.5,
-            ),
+        style: GlassTextView.styleFrom(
+          textStyle: const TextStyle(
+            color: Color(0xFFFFC7E3),
+            fontSize: 22,
+            fontWeight: FontWeight.w600,
+            height: 1.5,
           ),
-          cursorColor: WidgetStatePropertyAll(Color(0xFFFF5CA8)),
-          padding: EdgeInsets.fromLTRB(22, 20, 22, 20),
+          cursorColor: const Color(0xFFFF5CA8),
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
         ),
       ),
     ),

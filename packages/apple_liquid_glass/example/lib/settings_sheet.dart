@@ -9,6 +9,9 @@ Future<void> showGallerySettings(BuildContext context) => showGlassSheet<void>(
   detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
   showDragHandle: true,
   semanticLabel: 'Settings',
+  style: const GlassSheetStyle(
+    backgroundColor: GlassColors.systemGroupedBackground,
+  ),
   builder: (context) => const _SettingsSheet(),
 );
 
@@ -24,16 +27,25 @@ class const _SettingsSheet() extends StatelessWidget {
     final settings = GallerySettingsScope.of(context).value;
     void update(GallerySettings Function(GallerySettings s) change) =>
         GallerySettingsScope.update(context, change);
+    final glass = GlassSlider(
+      value: GlassTraits.of(context).glassSliderPosition,
+      semanticLabel: 'Glass',
+      onChanged: (value) => update((s) => s.copyWith(glassTint: () => value)),
+    );
     return ListView(
       controller: GlassSheet.scrollControllerOf(context),
       padding: const EdgeInsets.only(top: 24, bottom: 40),
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
-          child: GlassDefaultTextStyle(
-            role: GlassTextRole.title2,
-            style: TextStyle(fontWeight: FontWeight.w700),
-            child: Text('Settings'),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: GlassDefaultTextStyle(
+              role: GlassTextRole.title2,
+              style: TextStyle(fontWeight: FontWeight.w700),
+              child: Text('Settings'),
+            ),
           ),
         ),
         GlassListSection(
@@ -50,7 +62,7 @@ class const _SettingsSheet() extends StatelessWidget {
                   for (final renderer in GalleryRenderer.values)
                     GlassSegment(value: renderer, label: Text(renderer.title)),
                 ],
-                groupValue: settings.renderer,
+                value: settings.renderer,
                 onChanged: (renderer) =>
                     update((s) => s.copyWith(renderer: renderer)),
               ),
@@ -70,7 +82,7 @@ class const _SettingsSheet() extends StatelessWidget {
                       label: Text(appearance.title),
                     ),
                 ],
-                groupValue: _Appearance.values.firstWhere(
+                value: _Appearance.values.firstWhere(
                   (a) => a.brightness == settings.brightness,
                 ),
                 onChanged: (appearance) => update(
@@ -82,17 +94,20 @@ class const _SettingsSheet() extends StatelessWidget {
               title: const Text('Accent'),
               accessories: [
                 GlassListAccessory.custom(
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final accent in GalleryAccent.values)
-                        _Swatch(
-                          accent: accent,
-                          selected: accent == settings.accent,
-                          onTap: () =>
-                              update((s) => s.copyWith(accent: accent)),
-                        ),
-                    ],
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final accent in GalleryAccent.values)
+                          _Swatch(
+                            accent: accent,
+                            selected: accent == settings.accent,
+                            onTap: () =>
+                                update((s) => s.copyWith(accent: accent)),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -108,21 +123,33 @@ class const _SettingsSheet() extends StatelessWidget {
           ),
           children: [
             GlassListRow(
-              child: Row(
-                children: [
-                  const Text('Clear'),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GlassSlider(
-                      value: GlassTraits.of(context).glassSliderPosition,
-                      semanticLabel: 'Glass',
-                      onChanged: (value) =>
-                          update((s) => s.copyWith(glassTint: () => value)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Text('Tinted'),
-                ],
+              // Between large words, or on half of a folded phone, the slider
+              // would have no length.
+              child: LayoutBuilder(
+                builder: (context, room) =>
+                    GlassTextScale.of(context).isAccessibilitySize ||
+                        room.maxWidth < 220
+                    ? Column(
+                        children: [
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            spacing: 12,
+                            children: [
+                              Flexible(child: FittedBox(child: Text('Clear'))),
+                              Flexible(child: FittedBox(child: Text('Tinted'))),
+                            ],
+                          ),
+                          glass,
+                        ],
+                      )
+                    : Row(
+                        spacing: 12,
+                        children: [
+                          const Text('Clear'),
+                          Expanded(child: glass),
+                          const Text('Tinted'),
+                        ],
+                      ),
               ),
             ),
             if (settings.glassTint != null)
@@ -149,7 +176,7 @@ class const _SettingsSheet() extends StatelessWidget {
                   for (final layout in GalleryTabLayout.values)
                     GlassSegment(value: layout, label: Text(layout.title)),
                 ],
-                groupValue: settings.tabLayout,
+                value: settings.tabLayout,
                 onChanged: (layout) =>
                     update((s) => s.copyWith(tabLayout: layout)),
               ),

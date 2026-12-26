@@ -42,6 +42,7 @@ export '../src/motion/animation/layout.dart'
         LayoutEntering,
         LayoutEntry,
         LayoutItem,
+        LayoutLeave,
         LayoutLeaving,
         LayoutMotion,
         LayoutPlan,
@@ -57,7 +58,7 @@ export '../src/motion/animation/part.dart' show MotionPart;
 export '../src/motion/animation/pose.dart' show MotionPose;
 export '../src/motion/animation/presence.dart' show Presence, PresenceStatus;
 export '../src/motion/animation/presented.dart'
-    show PredictiveBack, Presented, PresentedProgress;
+    show PredictiveBack, Presented, PresentedProgress, PulledOpen;
 export '../src/motion/animation/projection.dart'
     show Projection, ProjectionDirection, ProjectionExit;
 export '../src/motion/animation/ramp.dart' show Ramp;
@@ -66,7 +67,12 @@ export '../src/motion/animation/rect.dart'
 export '../src/motion/animation/rest.dart' show MotionRest;
 export '../src/motion/animation/rubber_band.dart' show RubberBand;
 export '../src/motion/animation/scroll_physics.dart'
-    show PagingPhysics, ScrollDeceleration, ScrollStep, ScrollToTopCurve;
+    show
+        PagingPhysics,
+        ScrollDeceleration,
+        ScrollGlide,
+        ScrollStep,
+        ScrollToTopCurve;
 export '../src/motion/animation/selection.dart' show MotionSelection;
 export '../src/motion/animation/signal.dart' show MotionSignal;
 export '../src/motion/animation/source_geometry.dart'
@@ -85,6 +91,7 @@ export '../src/motion/animation/symbol_effect.dart'
         SymbolEffectMotion,
         SymbolEffectOptions,
         SymbolEffectRepeat,
+        WiggleDirection,
         WiggleSymbolEffect;
 export '../src/motion/animation/traits.dart' show MotionTraits;
 export '../src/motion/animation/transaction.dart'

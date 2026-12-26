@@ -1,0 +1,62 @@
+---
+title: A first minute
+description: Welcome pages that a finger scrubs through, under one body of glass that stays. It goes from a heart to a drop to a card, and turns back with the finger at any point.
+---
+
+import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
+
+<Demo
+  id="blocks/first_minute"
+  alt="A heart of red glass over northern lights. A finger pulls the page aside, and the heart gives, loses its notch and is a teal drop by the time the next words stand still. Another pull widens the drop into a violet card with a moon on it. Two pulls back bring the drop and then the heart."
+/>
+
+The words are pages, and the glass is not on any of them. It lies over all three and asks how far they are turned.
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
+## How it is built
+
+### Say what it is on each page
+
+<Source path="website/demos/lib/demos/blocks/first_minute.dart" region="stations" title="The stations" />
+
+Each page has a place, a size, an outline and a color for the glass. `Station.lerp` finds what lies between two.
+`ShapeBorder.lerp` turns [any outline into any other](/renderer/path-shapes/#turn-one-outline-into-another): a path into a
+path, and a path into a rounded card.
+
+Keep the functions of the paths at the top level. A closure made in `build` is a new outline each time, and the glass
+measures it again.
+
+### Let the pages drive it
+
+<Source path="website/demos/lib/demos/blocks/first_minute.dart" region="scrub" title="The frame" />
+
+A [`MotionScroll`](/motion/scroll/) hears the `GlassPageView`, and `_page` is where it stands, 1.4 on the way from the
+second page to the third. The frame is worked out from that number and from nothing else. So the glass is under the
+finger, not behind it: it stops when the finger rests, turns back with it, and lands as the page does.
+
+`give` is one line that makes it soft. It widens and flattens between two pages and is itself again on each.
+
+Nothing is built while a finger scrubs. The icon is swapped once, as the page passes the middle.
+
+## What it costs
+
+An outline that changes is measured anew in every frame, which a shape with round corners is not. One body of this size
+is fine. For several, keep to `LiquidRoundedSuperellipse`s, whose radii change for nothing.
+
+## Accessibility
+
+- The glass is a picture and takes no touches. The words say it all, so there is nothing to read out for it.
+- The words scroll where the text is too large for the page.
+- Under Reduce Motion the glass still follows a finger, since that is the finger's own movement. Leave `give` out there if
+  you like: `GlassTraits.of(context).reduceMotion` tells.
+
+## Take it further
+
+- Let the last page end in [a button that is held](/gallery/hold-button/).
+- Put a [dial](/motion/gestures/#turn) on a page, for a goal. A finger that rests on it a moment turns it, and a quick
+  swipe across it still turns the page.
+- Give each station a `Glass` of its own, and cross from regular to clear with `Glass.lerp`.
+
+The parts of this page: [page view](/widgets/page-view/), [GlassSurface](/glass/surface/),
+[outlines](/glass/outlines/) and [moving with a scroll](/motion/scroll/).

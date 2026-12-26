@@ -13,6 +13,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -76,30 +77,33 @@ class _WeatherPageState() extends State<WeatherPage> {
         fit: StackFit.expand,
         children: [
           Sky(hour: _hour),
-          CustomScrollView(
-            slivers: [
-              SliverPersistentHeader(pinned: true, delegate: Summary(_hour)),
-              Panel(
-                icon: CupertinoIcons.clock,
-                title: 'Hourly forecast',
-                child: DayStrip(hour: _hour),
-              ),
-              const Panel(
-                icon: CupertinoIcons.calendar,
-                title: '7-day forecast',
-                child: Week(),
-              ),
-              const Panel(
-                icon: CupertinoIcons.wind,
-                title: 'Wind',
-                child: Readings([
-                  ('Wind', '11 km/h'),
-                  ('Gusts', '24 km/h'),
-                  ('From', 'NW'),
-                ]),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 420)),
-            ],
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.2,
+            child: CustomScrollView(
+              slivers: [
+                SliverPersistentHeader(pinned: true, delegate: Summary(_hour)),
+                Panel(
+                  icon: CupertinoIcons.clock,
+                  title: 'Hourly forecast',
+                  child: DayStrip(hour: _hour),
+                ),
+                const Panel(
+                  icon: CupertinoIcons.calendar,
+                  title: '7-day forecast',
+                  child: Week(),
+                ),
+                const Panel(
+                  icon: CupertinoIcons.wind,
+                  title: 'Wind',
+                  child: Readings([
+                    ('Wind', '11 km/h'),
+                    ('Gusts', '24 km/h'),
+                    ('From', 'NW'),
+                  ]),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 420)),
+              ],
+            ),
           ),
         ],
       ),
@@ -427,43 +431,47 @@ class _PanelState() extends State<Panel> {
   Widget build(BuildContext context) => FoldingSliver(
     folded: _title + _gap,
     presence: _presence,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, _gap),
-      child: GlassSurface.live(
-        role: GlassRole.panel,
-        frame: _frame,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: _title),
-                child: ClipRect(
-                  child: OverflowBox(
-                    fit: OverflowBoxFit.deferToChild,
-                    alignment: Alignment.bottomCenter,
-                    maxHeight: double.infinity,
-                    child: DefaultTextStyle.merge(
-                      style: const TextStyle(color: white, fontSize: 17),
-                      child: widget.child,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, _gap),
+        child: GlassSurface.live(
+          role: GlassRole.panel,
+          frame: _frame,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: _title),
+                  child: ClipRect(
+                    child: OverflowBox(
+                      fit: OverflowBoxFit.deferToChild,
+                      alignment: Alignment.bottomCenter,
+                      maxHeight: double.infinity,
+                      child: DefaultTextStyle.merge(
+                        style: const TextStyle(color: white, fontSize: 17),
+                        child: widget.child,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(
-                height: _title,
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    Icon(widget.icon, color: dim, size: 15),
-                    Text(
-                      widget.title,
-                      style: const TextStyle(color: dim, fontSize: 13),
-                    ),
-                  ],
+                SizedBox(
+                  height: _title,
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      Icon(widget.icon, color: dim, size: 15),
+                      Text(
+                        widget.title,
+                        style: const TextStyle(color: dim, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -718,43 +726,47 @@ class _PanelState() extends State<Panel> {
   Widget build(BuildContext context) => FoldingSliver(
     folded: _title + _gap,
     presence: _presence,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, _gap),
-      child: GlassSurface.live(
-        role: GlassRole.panel,
-        frame: _frame,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: _title),
-                child: ClipRect(
-                  child: OverflowBox(
-                    fit: OverflowBoxFit.deferToChild,
-                    alignment: Alignment.bottomCenter,
-                    maxHeight: double.infinity,
-                    child: DefaultTextStyle.merge(
-                      style: const TextStyle(color: white, fontSize: 17),
-                      child: widget.child,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, _gap),
+        child: GlassSurface.live(
+          role: GlassRole.panel,
+          frame: _frame,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: _title),
+                  child: ClipRect(
+                    child: OverflowBox(
+                      fit: OverflowBoxFit.deferToChild,
+                      alignment: Alignment.bottomCenter,
+                      maxHeight: double.infinity,
+                      child: DefaultTextStyle.merge(
+                        style: const TextStyle(color: white, fontSize: 17),
+                        child: widget.child,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(
-                height: _title,
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    Icon(widget.icon, color: dim, size: 15),
-                    Text(
-                      widget.title,
-                      style: const TextStyle(color: dim, fontSize: 13),
-                    ),
-                  ],
+                SizedBox(
+                  height: _title,
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      Icon(widget.icon, color: dim, size: 15),
+                      Text(
+                        widget.title,
+                        style: const TextStyle(color: dim, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

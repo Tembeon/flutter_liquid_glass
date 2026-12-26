@@ -30,4 +30,33 @@ void main() {
     await tester.tapAt(Offset.zero);
     expect(heard.last, isFalse);
   });
+
+  testWidgets('a listener another one takes out as changes tells is not told, '
+      'and one that throws does not stop the next', (tester) async {
+    final heard = <String>[];
+    void last() => heard.add('last');
+    void taken() => heard.add('taken');
+    void first() {
+      heard.add('first');
+      KeyboardUse.changes.removeListener(taken);
+      throw StateError('a listener fails');
+    }
+
+    for (final listener in [first, taken, last]) {
+      KeyboardUse.changes.addListener(listener);
+    }
+    addTearDown(() {
+      KeyboardUse.changes
+        ..removeListener(first)
+        ..removeListener(last);
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic;
+    });
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    expect(tester.takeException(), isStateError);
+    expect(heard, ['first', 'last']);
+  });
 }

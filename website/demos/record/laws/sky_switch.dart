@@ -4,6 +4,7 @@ import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 4.4,
+  fade: 0.4,
   still: 0.86,
   steps: [
     Tap(0.5, find.byType(SkySwitch)),

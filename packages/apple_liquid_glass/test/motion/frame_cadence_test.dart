@@ -16,6 +16,9 @@ class _Stepped() implements MotionStepped {
   }
 
   @override
+  bool get isEndless => false;
+
+  @override
   double? get wakeTime => null;
 
   @override
@@ -162,6 +165,13 @@ void main() {
     final drawn = _run(policy, count: 12, start: 4 * _vsync120);
     expect(drawn.take(8), everyElement(isTrue));
     expect(drawn.skip(8), contains(false));
+  });
+
+  test('a vsync stamped before the last drawn one draws, and the lower rate '
+      'goes on from it', () {
+    final policy = CadencePolicy();
+    _run(policy, count: 5, start: 2000000);
+    expect(_run(policy, count: 5), [true, false, true, false, true]);
   });
 
   test('a slow scroll drawn twice at one timestamp stays slow', () {
@@ -338,7 +348,13 @@ void main() {
         dispatcher.onDrawFrame!();
       }
 
-      FrameCadence.instance.start();
+      // What moved with no start, on a screen without a scope, holds none of
+      // the frames after one.
+      FrameCadence.instance
+        ..hold()
+        ..moved(2 * FrameCadence.fullSpeed)
+        ..touched()
+        ..start();
       var started = true;
       addTearDown(() {
         if (started) FrameCadence.instance.stop();

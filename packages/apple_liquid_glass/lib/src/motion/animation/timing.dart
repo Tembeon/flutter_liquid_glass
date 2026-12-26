@@ -33,7 +33,12 @@ final class const TimingCurve({
   @override final MotionAnimation? reduced,
 }) extends MotionAnimation {
   /// Creates a timed curve of [duration] seconds using [curve].
-  this : assert(duration >= 0, 'duration must be non-negative'), super._();
+  this
+    : assert(
+        duration >= 0,
+        'TimingCurve.duration is in seconds, 0 or more, not $duration.',
+      ),
+      super._();
 
   /// UIKit's default ease-in-out curve (`UIView.AnimationCurve.easeInOut`),
   /// the SDK's [Curves.easeInOut].
@@ -116,17 +121,12 @@ final class const TimingCurve({
          reduced: reduced,
        );
 
-  /// SwiftUI's duration of a timed animation, in seconds, which the named
-  /// curves default to.
+  /// SwiftUI's duration of a timed animation, in seconds: what every curve
+  /// here but [TimingCurve.sineInOut] defaults to.
   ///
   /// Fitted to the iOS 27.2 simulator's frames (animation API passport,
   /// "SwiftUI `Animation` through `UIView.animate`").
   static const double defaultDuration = 0.35;
-
-  /// UIKit animation curve 4 (`(0.66, 0) -> (0.33, 1)`).
-  ///
-  /// Measured on the iOS 27.2 simulator (animation API passport, "Curves").
-  static const Curve uikitSharpEaseInOut = Cubic(0.66, 0, 0.33, 1);
 
   /// Half-cosine ease-in-out: `(1 - cos(pi * t)) / 2`.
   ///

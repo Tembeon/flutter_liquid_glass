@@ -34,15 +34,15 @@ ones Flutter leaves out. A dash means that the system has no such setting or tel
 
 Four details behind the table:
 
-- Prefer Cross-Fade Transitions belongs to Reduce Motion: iOS turns the two on together. Where a
-  system has no such setting, it counts as on whenever Reduce Motion is. Every other dash leaves the setting at its default.
+- Prefer Cross-Fade Transitions belongs to Reduce Motion: iOS offers it there and counts it
+  only with it. Where a system has no such setting, it counts as on whenever Reduce Motion is. Every other dash leaves the setting at its default.
 - Before iOS 26.1, Show Borders is the setting called Button Shapes.
 - Windows sends no word when Animation effects or Transparency effects change. The scope reads them
   again when the app comes back to the front.
 - Flutter reports no text size on macOS, so text there keeps its default size unless your app scales
   it.
 
-In code each of these is a field of `GlassTraits`, except the text size, which stays in Flutter's
+In code each of these is a field of `GlassTraits`, such as `GlassTraits.highContrast` for Increase Contrast, except the text size, which stays in Flutter's
 `MediaQuery`. [Traits](/guide/traits/) covers reading and overriding them.
 
 ## Reduce Transparency
@@ -78,6 +78,10 @@ to 80 percent of its color in light and to 70 in dark. System colors step to dar
 lighter ones in dark. Text on a tinted surface turns black at a lower brightness of the tint, and the
 ring of keyboard focus is drawn solid.
 
+Where a tint or a gray would lie on glass, the label color takes its place: an alert's message and a
+toast's button are written in it. Clear glass turns dark, whatever is under it, so the text of a
+`GlassButton.clear` turns white in light mode too, as it does under Reduce Transparency.
+
 ## Larger text
 
 <Demo
@@ -92,13 +96,13 @@ sizes a list row stacks its value under its title, and the calendar shortens its
 letter.
 
 Some places hold back, as iOS does, because their box can't grow. The labels of a tab bar and of a
-segmented control, the large title of a navigation bar, badges, picker wheels and the letters of a
+segmented control, badges, picker wheels and the letters of a
 section index never get larger. Others stop part of the way:
 
 | | Largest text, times its default size |
 | --- | --- |
 | Items and inline titles of a bar, the actions behind a row | 1.24 |
-| Search field | 1.5 |
+| The search field of a bar | 1.5 |
 | Calendar | 1.2, and 1.65 at the accessibility sizes |
 | Alert | 2.4 |
 
@@ -125,11 +129,11 @@ What a finger does still answers it. What goes is everything that zooms, stretch
 | A pushed page | slides in | cross-fades in place |
 | Bar items and islands | morph into each other | fade where they stand |
 
-The last two rows belong to Prefer Cross-Fade Transitions. Someone who turns that off again on iOS, and
-keeps Reduce Motion, sees pages slide, and a new bar item slide out of its neighbor. A swipe from the
+The last two rows belong to Prefer Cross-Fade Transitions. With that one off and Reduce Motion
+on, pages slide on iOS, and a new bar item slides out of its neighbor. A swipe from the
 edge slides the page under either setting, since a finger is moving it.
 
-A context menu still grows out of the view that is held, but the view itself keeps its size.
+A context menu still grows out of the view that is held, and still lifts a copy of it.
 
 ## Borders, labels and highlights
 

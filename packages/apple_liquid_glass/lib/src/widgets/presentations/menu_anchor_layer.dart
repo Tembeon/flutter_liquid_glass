@@ -16,7 +16,7 @@ part of 'menu_anchor.dart';
 /// source or the early capture hands on through the host's port once the
 /// menu shows under it. Off the rows, where that finger lands and lifts
 /// closes the menu or sends a submenu card back ([_OffRows]). A drag on a
-/// root list taller than the menu scrolls it instead, and chooses nothing.
+/// card taller than the menu scrolls it instead, and chooses nothing.
 class const _MenuLayer({required final _MenuHost<StatefulWidget> host})
     extends StatefulWidget {
   @override
@@ -52,6 +52,9 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   @override
   late final MotionSelection<MenuMotion> frames = _host._steps!;
 
+  // Where the rows are: the scroll moves them while the motion rests.
+  late final _zoneFrames = Listenable.merge([frames, _scroll.scrolls]);
+
   late final _follow = FollowInteraction(
     _FollowedTouch(
       onDown: _host._layerDown,
@@ -64,11 +67,9 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 
   late final _offRows = _OffRows(_host);
 
-  late final _hoverInput = _HoverInput(onHover: _hovered);
+  late final _offClick = _OffClick(_host);
 
-  // The scale of the rows' titles, Bold Text included, as it stands where
-  // the source is: what the host measured them at.
-  GlassTextScale? _text;
+  late final _hoverInput = _HoverInput(onHover: _hovered);
 
   @override
   MenuMotion get motion => _host._motion!;
@@ -92,19 +93,22 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _zones.addListener(_keys.focusMoved);
     _zones.addListener(_focusChanged);
     _built = _structure();
-    _scroll.lock(locked: _built.layouts.length > 1);
     _highlight.refresh();
   }
 
+  // A host that builds again may have taken rows, or the row of an open card,
+  // from the motion in this build, before the motion tells it.
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final text = GlassTextScale.of(context, role: MenuLook.titleRole);
-    if (_text != null && _text != text) {
-      _host._onEnvironmentChanged(_MenuChange.text);
-    }
-    _text = text;
+  void didUpdateWidget(_MenuLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _restructure();
   }
+
+  static const _choosing = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+  };
 
   @override
   void dispose() {
@@ -112,6 +116,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _zones.removeListener(_keys.focusMoved);
     _zones.removeListener(_focusChanged);
     _cancelRefresh?.call();
+    _hover.dispose();
     _items.dispose();
     _zones.dispose();
     _scroll.dispose();
@@ -120,13 +125,29 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 
   MenuLayerStructure _structure() {
     final cards = motion.cards;
-    final root = cards[0].layout;
     return MenuLayerStructure(
       layouts: [for (final card in cards) card.layout],
-      hidden: [for (final card in cards.skip(1)) card.source, null],
+      hidden: [
+        for (var i = 0; i < cards.length; i++)
+          motion.coveredTargets(motion.cardIdentity(i)),
+      ],
+      leaving: [
+        for (final identity in motion.leavingCards)
+          if (motion.leavingCard(identity) case (:final card, parent: _))
+            (
+              identity: identity,
+              layout: card.layout,
+              hidden: motion.coveredTargets(identity),
+            ),
+      ],
       open: motion.isOpen,
-      scrolls: root.height > motion.visibleRootHeight + 0.5,
+      scrolls: [
+        for (final (i, card) in cards.indexed)
+          card.layout.height > motion.cardHeight(i) + 0.5 || _scroll.returns(i),
+      ],
       top: motion.topCard,
+      bodySize: content.bodySize,
+      rtl: content.rtl,
     );
   }
 
@@ -144,16 +165,26 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   }
 
   void _tick() {
-    final structure = _structure();
-    if (structure != _built) {
-      if (structure.top != _built.top) {
-        _keys.cardChanged(structure.top);
-        _hover.cardChanged();
-      }
-      _scroll.lock(locked: structure.layouts.length > 1);
-      setState(() => _built = structure);
-    }
+    if (_restructure()) setState(() {});
     _highlight.refresh();
+  }
+
+  /// Takes what the motion shows now for the next build; answers whether it
+  /// is not what the last one showed.
+  bool _restructure() {
+    final structure = _structure();
+    if (structure == _built) return false;
+    if (structure.top != _built.top) {
+      _keys.cardChanged(structure.top);
+      _hover.cardChanged();
+    } else {
+      final was = _built.layouts[_built.top];
+      final now = structure.layouts[structure.top];
+      if (!identical(was, now)) _keys.cardRelaid(was, now);
+    }
+    _scroll.cover(structure.scrolls);
+    _built = structure;
+    return true;
   }
 
   @override
@@ -242,6 +273,11 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     clock: frames.clock,
   );
 
+  late final _sourceStands = MotionSelection<Rect>(
+    () => frames.value.source.shape,
+    clock: frames.clock,
+  );
+
   Matrix4 _contentTransform() {
     final scale = motion.contentScale;
     final stretch = motion.contentStretch;
@@ -259,7 +295,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   @override
   Widget build(BuildContext context) {
     final structure = _built;
-    final style = _host._style;
+    final style = _host._said.style;
     final layouts = structure.layouts;
     final top = layouts.length - 1;
     final under = top == 0 ? layouts.length : top;
@@ -267,12 +303,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       clipBehavior: Clip.none,
       children: [
         // A fade in a chain drops what it hides from screen readers, as
-        // a transition's would not.
+        // a transition's would not; the rows of an open menu are read from
+        // its first frame, where they are clear yet.
         _driven(
           (motion) => Opacity(
-            opacity: motion.cardGlassTransferred
-                ? 0
-                : motion.contentOpacity.clamp(0.0, 1.0),
+            opacity: motion.contentOpacity.clamp(0.0, 1.0),
+            alwaysIncludeSemantics: motion.isOpen,
           ),
           child: MotionTransition(
             blur: _contentBlur,
@@ -281,6 +317,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
               children: [
                 for (var i = 0; i < under; i++)
                   _cards.card(i, layouts[i], style),
+                for (final card in structure.leaving)
+                  _cards.leaving(card, style),
               ],
             ),
           ),
@@ -296,7 +334,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
             alignment: Alignment.center,
             transform: _lookTransform(),
             child: Opacity(
-              opacity: motion.buttonLookOpacity.clamp(0.0, 1.0),
+              opacity:
+                  motion.buttonLookOpacity.clamp(0.0, 1.0) * _host._sourceFade,
             ),
           ),
         ),
@@ -306,7 +345,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
             blur: _lookBlur,
             child: switch (_host._sourceLook) {
               final look? => Center(child: look),
-              null => _SourceMirror(host: _host),
+              null => _SourceMirror(host: _host, stands: _sourceStands),
             },
           ),
         ),
@@ -336,7 +375,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           ? _keys.zonesOf(layouts[structure.top], _inputsOf)
           : const [],
       frameOf: _keys.frameOf,
-      frames: frames,
+      frames: _zoneFrames,
       controller: _zones,
       port: _host._port,
       slides: true,
@@ -348,9 +387,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       arrows: InputZoneArrows.grid,
       stops: InputZoneStops.one,
       onEdge: _keys.edge,
+      onReveal: _keys.reveal,
       onType: _keys.typeSelect,
+      takesSpace: _keys.typesSpace,
       excludeChildSemantics: false,
-      interactions: [_follow, _offRows, _hoverInput],
+      semanticsPolicy: MotionSemanticsPolicy.atRest,
+      interactions: [_follow, _offRows, _offClick, _hoverInput],
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -362,6 +404,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 frameOf: () => menuSourceFrame(
                   motion,
                   sourceTint: _host._sourceTint,
+                  sourceFade: _host._sourceFade,
                 ),
               ),
             ),
@@ -369,10 +412,12 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           IgnorePointer(
             child: MenuLiveGlass(
               live: frames,
+              tint: style.backgroundColor,
               frameOf: () => menuFrame(
                 motion,
                 sourceTint: _host._sourceTint,
                 drawsSourceWhole: _host._drawsSourceWhole,
+                sourceFade: _host._sourceFade,
                 opacity: motion.glassOpacity,
               ),
             ),
@@ -381,7 +426,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           _driven(
             (motion) => ClipRRect(
               clipper: MenuClip(
-                motion.cards.length < 2
+                motion.cards.length < 2 && motion.leavingCards.isEmpty
                     ? motion.menuBlob.rrect
                     : RRect.fromRectAndRadius(Rect.largest, Radius.zero),
               ),
@@ -393,18 +438,59 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 ),
               ),
             ),
-            child: IgnorePointer(ignoring: !structure.open, child: content),
+            child: IgnorePointer(
+              ignoring: !structure.open,
+              child: _KeptReading(
+                bodySize: structure.bodySize,
+                rtl: structure.rtl,
+                child: content,
+              ),
+            ),
           ),
         ],
       ),
     );
-    return Actions(
-      actions: {DismissIntent: _MenuEscape(this)},
-      child: Focus(
+    return InputCommands(
+      shortcuts: menuShortcuts(_host._entries),
+      actions: {
+        DismissIntent: _MenuEscape(this),
+        DirectionalFocusIntent: _MenuArrow(this),
+        MenuItemIntent: _MenuKey(_host),
+      },
+      child: TypeSelectFocus(
         focusNode: _host._menuFocus,
-        includeSemantics: false,
-        child: _RoomWatcher(host: _host, child: layer),
+        onType: (character, time) => _keys.typeSelect(-1, character, time),
+        takesSpace: _keys.typesSpace,
+        // A row that has the focus is chosen, though the keys that do it are
+        // those of another item, or of the page.
+        child: InputCommands(
+          shortcuts: _choosing,
+          child: _RoomWatcher(host: _host, child: layer),
+        ),
       ),
+    );
+  }
+}
+
+/// [child] at the text size setting whose body text is [bodySize] tall and in
+/// the reading direction it was laid out in, where those are no longer the ones
+/// around it.
+class const _KeptReading({
+  required final double bodySize,
+  required final bool rtl,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final size = GlassTextRole.body.size;
+    final kept = bodySize / size;
+    final around = GlassTextScale.of(context);
+    final scale = around.scaler.scale(size) == bodySize
+        ? around
+        : GlassTextScale.of(context, min: kept, max: kept);
+    return Directionality(
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      child: scale.apply(child),
     );
   }
 }
@@ -439,21 +525,41 @@ class _RenderRoomWatcher(var _MenuHost<StatefulWidget> host)
 /// The source's content as it is now, drawn where it stands in the source,
 /// in a box of the source's size: its own layer, which leaves the hidden
 /// source for the menu's while the menu holds the source.
-class const _SourceMirror({required final _MenuHost<StatefulWidget> host})
-    extends LeafRenderObjectWidget {
+class const _SourceMirror({
+  required final _MenuHost<StatefulWidget> host,
+  // Where the source stands, which moves its content under the menu.
+  required final ValueListenable<Rect> stands,
+}) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSourceMirror(host);
+      _RenderSourceMirror(host, stands)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderSourceMirror renderObject,
-  ) => renderObject.host = host;
+  ) => renderObject
+    ..host = host
+    ..stands = stands
+    ..following = followsMotion(context);
 }
 
-class _RenderSourceMirror(var _MenuHost<StatefulWidget> host)
-    extends RenderBox {
+class _RenderSourceMirror(
+  var _MenuHost<StatefulWidget> host,
+  var ValueListenable<Rect> _stands,
+) extends RenderBox with RenderMotionFollowMixin {
+  this {
+    motionFollow.hear([(_stands, markNeedsPaint)]);
+  }
+
+  ValueListenable<Rect> get stands => _stands;
+  set stands(ValueListenable<Rect> value) {
+    if (identical(value, _stands)) return;
+    _stands = value;
+    motionFollow.hear([(_stands, markNeedsPaint)]);
+    markNeedsPaint();
+  }
+
   final _transform = LayerHandle<TransformLayer>();
 
   @override
@@ -467,7 +573,7 @@ class _RenderSourceMirror(var _MenuHost<StatefulWidget> host)
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final content = host._sourceContent();
+    final content = host.mounted ? host._sourceContent() : null;
     final overlay = host._overlayBox;
     final motion = host._motion;
     if (content == null ||

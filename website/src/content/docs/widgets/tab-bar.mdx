@@ -92,6 +92,10 @@ A title stays on one line. One that is too wide first draws its letters closer, 
 and after that ends in an ellipsis. The text size setting and Bold Text change neither the titles nor
 the bar.
 
+At the accessibility text sizes a long press on a tab in iOS shows a card with its glyph and title, the
+large content viewer. This bar has none. With more than five tabs iOS shows four and More, and this bar
+shows them all, so keep it to five.
+
 Where the window is wide, the bar is too. Titles stand beside their glyphs, the bar is 44 points
 tall, and it hugs its tabs in the middle of the window:
 
@@ -120,19 +124,12 @@ Give a destination a `badge`, usually a [`GlassBadge`](/widgets/badge/). A count
 nothing, so you can pass the number as it is. When the bar minimizes, the selected tab's badge goes
 with it onto the circle.
 
-A screen reader doesn't hear a badge in the bar, so say the count in the tab's `semanticLabel`:
+A screen reader hears the count or the text of a `GlassBadge` after the tab's label, so leave it out of
+`semanticLabel`. Any other widget says nothing, but for a `GlassBadge` in a `MotionReaction`, which
+[jumps as the count changes](/widgets/badge/#put-it-on-a-tab-or-a-bar-button).
 
-```dart
-GlassTabDestination(
-  icon: const Icon(CupertinoIcons.tray_fill),
-  label: const Text('Inbox'),
-  semanticLabel: unread == 0 ? null : 'Inbox, $unread unread',
-  badge: GlassBadge.count(unread),
-)
-```
-
-A [sidebar's](/widgets/tab-scaffold/) row and the circle of a [prominent tab](#set-one-tab-apart) do
-read a `GlassBadge`, after the label. There this count is heard twice.
+To send something into a tab, such as a photo into the bag, put a `MotionSourceBox` around the tab's `icon` and let
+[`showMotionFlight`](/motion/matched/#send-one-more-thing-across) go there.
 
 ## Shrink it while the reader scrolls
 
@@ -146,8 +143,8 @@ read a `GlassBadge`, after the label. There this count is heard twice.
 
 <Values of="GlassTabBarMinimizeBehavior" />
 
-The bar follows the page's `GlassContentScroll`, so wrap the scroll view in one. After 64 points of a
-finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
+The bar follows the scroll view of the `GlassPageScaffold` over it, and on any other page the one in a
+`GlassContentScroll`. After 64 points of a finger's scroll the bar morphs into a 48 point circle that keeps the selected glyph. It needs
 content that scrolls at least 96 points, and a scroll from code never minimizes it. `automatic` is the
 default and leaves the bar as it is. `GlassTabBarMinimizeBehavior.minimizes` tells whether a value
 ever shrinks the bar.
@@ -173,8 +170,11 @@ points the bar opens under it and carries the lens along, so one movement reache
 />
 
 `bottomAccessory` is a widget on a glass strip of its own, 48 points tall and 8 above the bar: a
-player, a timer, an order on its way. When the bar minimizes, the strip slides down beside the circle
-and gets narrower.
+player, a timer, an order on its way. The strip pads it by 8 points above and below and 16 at the sides,
+so your widget has 32 points of height: a cover of 32, or two lines of small text such as
+`GlassTextRole.footnote` over `GlassTextRole.caption2`. The height is the same at every text size, so keep
+that text from growing with `MediaQuery.withNoTextScaling`. When the bar minimizes, the strip slides down
+beside the circle and gets narrower.
 
 `GlassTabBar.accessoryPlacementOf` tells the accessory which `GlassTabAccessoryPlacement` it stands
 in, or is on its way to. It flips as the move starts, so you can drop what no longer fits:
@@ -371,6 +371,21 @@ GlassTabBarStyle(
 
 <Fields of="GlassTabBarStyle" />
 
+### Over a dark page
+
+The bar takes the appearance of the app. A page that is dark in a light app, such as one collection of a shop, has to
+say so to the scaffold, and `brightness` then turns the glass, the tabs, the accessory and the search dark together:
+
+```dart
+GlassTabScaffold(
+  tabs: tabs,
+  style: GlassTabBar.styleFrom(brightness: night ? Brightness.dark : null),
+)
+```
+
+Around the page itself put a [`GlassTraitsOverride`](/guide/traits/#set-them-for-a-part): its own bars, menus and
+sheets follow that.
+
 ## Make it yours
 
 Each level keeps the drag, the keys and the semantics of the one before it.
@@ -448,7 +463,7 @@ With an accessory above it, the bar takes `GlassTabBar.groupHeight` of its metri
 - **Pointer.** A mouse over a tab washes its slot in `hoverColor`. The focus ring is `focusColor`.
 - **Screen reader.** Every tab is a tab with its label and its selected state.
   `GlassTabDestination.semanticLabel` replaces the label, `GlassTabBar.semanticLabel` names the bar.
-  A badge isn't read: [say its count in the label](#show-a-badge).
+  A `GlassBadge` is read after the label.
 - **Right to left.** Tabs run from the right, the circles change sides, and the arrows are mirrored.
 - **Reduce Motion.** The lens slides from tab to tab as a flat plate and never lifts into glass.
   Neither the bar nor the minimized circle grows under a finger.

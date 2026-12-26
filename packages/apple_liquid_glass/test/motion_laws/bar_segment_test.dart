@@ -376,4 +376,93 @@ void main() {
       expect(motion.isSettled, isTrue);
     });
   });
+
+  test('an item that joins a capsule still coming in by its own presence '
+      'fades in with it, and the one that came with it goes on', () {
+    List<GlassBarCapsuleLayout> bar(List<String>? items) => [
+      capsule(('leading', 0), leading, 52, 48, 822, ['menu'], h: 48),
+      if (items != null)
+        capsule(('leading', 1), leading, 200, 160, 822, items, h: 48),
+    ];
+    for (final late in [0.1, 0.3, 0.6]) {
+      final motion = BarItemMotion()
+        ..setLayout(0, bar(null))
+        ..setLayout(1, bar(['field']), transition: BarTransition.search);
+      motion.advance(1 + late);
+      final field = motion.itemFrame('field')!.presence;
+      motion.setLayout(1 + late, bar(['field', 'more']));
+      expect(motion.itemFrame('field')!.presence, closeTo(field, 1e-3));
+      var last = 0.0;
+      for (var t = 1 + late; t < 3; t += 1 / 60) {
+        motion.advance(t);
+        final more = motion.itemFrame('more')!.presence;
+        expect(more - last, inInclusiveRange(-0.02, 0.2), reason: '$late $t');
+        last = more;
+      }
+      expect(last, closeTo(1, 1e-3));
+    }
+  });
+
+  test(
+    'an item swells with a capsule that takes it over as it takes another',
+    () {
+      List<GlassBarCapsuleLayout> bar(
+        String id,
+        List<String> items,
+        double w,
+      ) => [
+        capsule((id, 0), leading, 40 + w / 2, w, 402, items),
+      ];
+      final motion = BarItemMotion()
+        ..setLayout(0, bar('a', ['done'], 115))
+        ..setLayout(1, bar('b', ['done'], 115))
+        ..advance(1.02)
+        ..setLayout(1.02, bar('b', ['done', 'more'], 163));
+      var last = motion.itemFrame('done')!.scale;
+      var most = 1.0;
+      for (var t = 1.02; t < 3; t += 1 / 60) {
+        motion.advance(t);
+        final scale = motion.itemFrame('done')!.scale;
+        expect(scale - last, inInclusiveRange(-0.06, 0.06), reason: '$t');
+        most = math.max(most, scale);
+        last = scale;
+      }
+      expect(most, greaterThan(1.05));
+      expect(last, closeTo(1, 1e-3));
+    },
+  );
+
+  test('an item goes along with its capsule that leaves on its way elsewhere, '
+      'as a back button of a window that turned does in a pop', () {
+    const cy = 22.0;
+    List<GlassBarCapsuleLayout> back(double cx) => [
+      capsule(('leading', 0), leading, cx, 44, cy, ['back']),
+    ];
+    for (final own in [false, true]) {
+      final motion = BarItemMotion()..inOwnLook = own;
+      motion
+        ..setLayout(0, back(364), animated: false)
+        ..setLayout(1, back(38))
+        ..advance(1.1);
+      final under = motion.capsules.single.rect.center.dx;
+      expect(under, inExclusiveRange(60, 340));
+      motion.setLayout(1.1, [
+        capsule(('trailing', 0), trailing, 364, 44, cy, ['share']),
+      ]);
+      var frames = 0;
+      for (var t = 1.1; motion.itemFrame('back') != null; t += 1 / 120) {
+        motion.advance(t);
+        final item = motion.itemFrame('back');
+        final glass = motion.capsules.where((c) => c.segment == leading);
+        if (item == null || glass.isEmpty || item.presence < 0.02) continue;
+        expect(
+          item.center.dx,
+          closeTo(glass.single.rect.center.dx, 0.5),
+          reason: 'at $t, in a look of its own: $own',
+        );
+        frames++;
+      }
+      expect(frames, greaterThan(10));
+    }
+  });
 }

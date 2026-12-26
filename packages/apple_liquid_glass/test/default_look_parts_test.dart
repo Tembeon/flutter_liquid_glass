@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,8 +73,8 @@ void main() {
       (
         GlassClearButton.searchField(
           onPressed: () => cleared++,
-          fill: const Color(0xFF000000),
-          cross: const Color(0xFFFFFFFF),
+          backgroundColor: const Color(0xFF000000),
+          foregroundColor: const Color(0xFFFFFFFF),
         ),
         20.0,
       ),
@@ -214,5 +215,22 @@ void main() {
     await tester.tap(title);
     await tester.pump();
     expect(tester.widget<Text>(title).style!.color, accent);
+  });
+
+  testWidgets("a calendar's arrow past the range draws in tertiaryLabel, the "
+      'other in the label color', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassDatePicker(
+          value: DateTime(2026, 10, 3),
+          today: DateTime(2026, 10, 3),
+          maximumDate: DateTime(2026, 10, 20),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    final arrows = find.byType(GlassDatePickerArrowChevron);
+    expect(arrows.first, paints..path(color: const Color(0xFF000000)));
+    expect(arrows.last, paints..path(color: const Color(0x4C3C3C43)));
   });
 }

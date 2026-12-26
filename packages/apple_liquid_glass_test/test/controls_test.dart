@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/glass_failure.dart';
 
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     GlassTestApp(
@@ -24,7 +26,7 @@ void main() {
       _app(
         StatefulBuilder(
           builder: (context, set) => GlassSegmentedControl<String>(
-            groupValue: unit,
+            value: unit,
             segments: const [
               GlassSegment(value: 'km', label: Text('km')),
               GlassSegment(value: 'mi', label: Text('mi')),
@@ -65,7 +67,7 @@ void main() {
               mainAxisSize: MainAxisSize.min,
               children: [
                 GlassSegmentedControl<String>(
-                  groupValue: 'day',
+                  value: 'day',
                   segments: const [
                     GlassSegment(value: 'day', label: Text('Day')),
                     GlassSegment(value: 'week', label: Text('Week')),
@@ -75,7 +77,7 @@ void main() {
                 const SizedBox(height: 16),
                 GlassSegmentedControl<String>(
                   key: const Key('view'),
-                  groupValue: view,
+                  value: view,
                   segments: const [
                     GlassSegment(value: 'list', label: _glyph),
                     GlassSegment(value: 'grid', label: _glyph),
@@ -307,6 +309,28 @@ void main() {
     expect(opened, ['bt']);
   });
 
+  testWidgets('stepGlassStepper fails on a half the stepper disables, though '
+      "the app's own numbers would step it", (tester) async {
+    for (final stepper in [
+      GlassStepper(value: 5, min: 5, max: 5, wraps: true, onChanged: (_) {}),
+      GlassStepper(value: -5, max: 0, onChanged: (_) {}),
+    ]) {
+      await tester.pumpWidget(
+        GlassTestApp(home: Center(child: stepper)),
+      );
+      await expectLater(
+        tester.stepGlassStepper(find.byType(GlassStepper)),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            contains('is disabled'),
+          ),
+        ),
+      );
+    }
+  });
+
   testWidgets('toggleGlassSwitch and stepGlassStepper act as a finger does', (
     tester,
   ) async {
@@ -396,7 +420,8 @@ void main() {
           builder: (context, set) => SizedBox(
             height: 216,
             child: RawGlassWheel(
-              count: 30,
+              itemCount: 30,
+              looping: true,
               value: row,
               onChanged: (value) => set(() => row = value),
               cylinder: const GlassPickerCylinder(height: 216, row: 34),
@@ -410,5 +435,109 @@ void main() {
     expect(row, 9);
     await tester.selectGlassWheelRow(find.byType(RawGlassWheel), 1);
     expect(row, 1);
+  });
+
+  for (final (place, within) in <(String, Widget Function(Widget))>[
+    ('a list', (picker) => ListView(children: [picker])),
+    ('a sheet', (picker) => Center(child: picker)),
+  ]) {
+    testWidgets('selectGlassWheelRow turns the wheel of a picker in $place, '
+        'which listens for the drag too', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      var size = 0;
+      final shown = within(
+        StatefulBuilder(
+          builder: (context, set) => GlassPicker(
+            columns: [
+              GlassPickerColumn(
+                titles: const ['XS', 'S', 'M', 'L', 'XL'],
+                value: size,
+                onChanged: (value) => set(() => size = value),
+              ),
+            ],
+          ),
+        ),
+      );
+      final inSheet = place == 'a sheet';
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: inSheet ? const SizedBox.expand() : shown,
+        ),
+      );
+      if (inSheet) {
+        unawaited(
+          showGlassSheet<void>(
+            context: navigator.currentContext!,
+            builder: (context) => shown,
+          ),
+        );
+        await tester.settleMotion();
+      }
+      final wheel = find.byType(RawGlassWheel);
+      for (final row in [4, 1, 2, 0]) {
+        await tester.selectGlassWheelRow(wheel, row);
+        expect(size, row);
+      }
+      expect(wheel, findsOneWidget);
+    });
+  }
+
+  testWidgets('pullGlassRefresh says why no refresh starts', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var refreshes = 0;
+    Widget list({
+      ScrollPhysics? physics,
+      bool refresh = true,
+      int rows = 100,
+    }) => _app(
+      SizedBox.expand(
+        child: CustomScrollView(
+          physics: physics,
+          slivers: [
+            if (refresh)
+              GlassSliverRefreshControl(onRefresh: () async => refreshes++),
+            SliverList.builder(
+              itemCount: rows,
+              itemBuilder: (context, i) =>
+                  SizedBox(height: 44, child: Text('Row $i')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final view = find.byType(CustomScrollView);
+    await tester.pumpWidget(list());
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure(
+        'No refresh started: the content does not follow a pull past its top',
+      ),
+    );
+    await tester.pumpWidget(
+      list(physics: const GlassPageScrollPhysics(), rows: 3),
+    );
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure('No refresh started: the content fits its window'),
+    );
+    await tester.pumpWidget(list(refresh: false));
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure(
+        'CustomScrollView holds no GlassSliverRefreshControl',
+      ),
+    );
+    await tester.pumpWidget(list(physics: const GlassPageScrollPhysics()));
+    await tester.scrollGlassContent(view, 1500);
+    await expectLater(
+      () => tester.pullGlassRefresh(view),
+      throwsGlassFailure('No refresh started: the content is scrolled '),
+    );
+    expect(refreshes, 0);
+    await tester.scrollGlassContent(view, -2000);
+    await tester.pullGlassRefresh(view);
+    expect(refreshes, 1);
   });
 }

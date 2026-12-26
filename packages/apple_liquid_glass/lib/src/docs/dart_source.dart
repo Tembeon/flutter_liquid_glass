@@ -593,7 +593,17 @@ class _Reader(final String source, final List<_Token> tokens) {
       return null;
     }
     if (name == null) return null;
-    final head = _flat(source.substring(start.start, headEnd));
+    var head = _flat(source.substring(start.start, headEnd));
+    // `new`, `new name`, `factory` and `factory name` leave the type out.
+    if (_shortConstructor.firstMatch(head) case final short?
+        when owner != null && parameters != null && short.group(3) != owner) {
+      head = [
+        ?short.group(1),
+        if (short.group(2) == 'factory') 'factory ',
+        owner,
+        if (short.group(3) case final name?) '.$name',
+      ].join();
+    }
     final isConstructor =
         owner != null &&
         parameters != null &&
@@ -602,7 +612,7 @@ class _Reader(final String source, final List<_Token> tokens) {
         ).hasMatch(head);
     final called = switch (name.text) {
       'operator' => head.substring(head.indexOf('operator')),
-      final text when isConstructor && text == owner => 'new',
+      _ when isConstructor && !head.contains('.') => 'new',
       final text => text,
     };
     if (isAlias) {
@@ -793,6 +803,10 @@ class _Reader(final String source, final List<_Token> tokens) {
 
 String _docOf(List<String> lines) =>
     lines.map((line) => line.replaceFirst(' ', '')).join('\n').trim();
+
+final _shortConstructor = RegExp(
+  r'^((?:const |external )+)?(new|factory)(?: (\w+))?$',
+);
 
 String _flat(String text) => text
     .replaceAll(RegExp(r'^\s*//.*$', multiLine: true), '')

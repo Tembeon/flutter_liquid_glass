@@ -74,7 +74,7 @@ GoldenCell _rowCell(
     },
     onPressed: toggle ? null : () {},
     enabled: state != _State.disabled,
-    selected: state == _State.selected,
+    isSelected: state == _State.selected,
     autofocus: !toggle && state == _State.focused,
     statesController: rowStates,
   );
@@ -248,7 +248,7 @@ GoldenCell _selectingCell(
         expect(
           tester
               .widgetList<GlassListRowMark>(_marksOf(title))
-              .where((mark) => mark.selected),
+              .where((mark) => mark.isSelected),
           title == 'Notes' ? hasLength(1) : isEmpty,
         );
       }

@@ -83,6 +83,10 @@ final class LoupeDeformation({
   /// Primes the filter at rest on [position], the channels as they are.
   void prime(double position) => _filter.reset(position);
 
+  /// Has the filter count positions from a place [by] further back, the
+  /// channels as they are.
+  void shift(double by) => _filter.shift(by);
+
   /// Snaps the channels undeformed at [t] and primes the filter at rest on
   /// [position].
   void reset(double t, double position) {

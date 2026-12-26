@@ -44,7 +44,12 @@ final class const KeyframeStop<T>(
   ///
   /// When [MotionKeyframes.mode] is [KeyframeMode.linear], [curve] eases the
   /// segment from this stop to the next stop (linear when null).
-  this : assert(time >= 0 && time <= 1, 'stop time must be in 0..1');
+  this
+    : assert(
+        time >= 0 && time <= 1,
+        'KeyframeStop.time is a part of the sequence, from 0 to 1, not $time: '
+        'for seconds divide by the duration.',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -99,8 +104,15 @@ final class const MotionKeyframes<T>({
 }) {
   /// Creates a keyframe sequence over [duration] seconds per cycle.
   this
-    : assert(duration > 0, 'duration must be positive'),
-      assert(repeatCount > 0, 'repeatCount must be positive');
+    : assert(
+        duration > 0,
+        'MotionKeyframes.duration is in seconds, above 0, not $duration.',
+      ),
+      assert(
+        repeatCount > 0,
+        'MotionKeyframes.repeatCount is how often the sequence plays, '
+        'above 0, not $repeatCount: for ever is double.infinity.',
+      );
 
   /// Total duration across all cycles, or [double.infinity] when repeating
   /// indefinitely.
@@ -155,7 +167,10 @@ final class const MotionKeyframes<T>({
   /// Evaluates the sequence at [elapsed] seconds since start.
   T valueAt(double elapsed) {
     if (stops.isEmpty) {
-      throw StateError('MotionKeyframes requires at least one stop.');
+      throw StateError(
+        'MotionKeyframes.stops is empty: give it a KeyframeStop for each '
+        'value it passes.',
+      );
     }
     if (stops.length == 1) return stops.first.value;
     final u = _progressAt(elapsed);
@@ -285,8 +300,9 @@ final class KeyframeValue<T>({
   @override
   MotionClock get clock => _givenClock ?? ownerClock;
 
-  /// Whether the sequence is currently playing.
-  bool get isPlaying => _playing;
+  /// Whether the sequence is on its way at the clock's time, or waits for its
+  /// start: not while paused, and not from its end on.
+  bool get isPlaying => _playing && clock.now < _endTime;
 
   /// Starts or restarts playback at [t] (plus optional [delay] seconds),
   /// optionally replacing [keyframes].
@@ -303,7 +319,10 @@ final class KeyframeValue<T>({
   }
 
   /// Pauses playback at [t], freezing the elapsed progress.
+  ///
+  /// A sequence past its end at [t] stays there.
   void pause(double t) {
+    _endBy(t);
     if (!_playing) return;
     _pausedElapsed = math.max(0, t - _startTime);
     _playing = false;
@@ -312,29 +331,46 @@ final class KeyframeValue<T>({
 
   /// Resumes playback from the paused position at [t].
   void resume(double t) {
+    _endBy(t);
     if (_playing) return;
     _playing = true;
     _startTime = t - _pausedElapsed;
     _afterCommand();
   }
 
-  /// Resets the sequence to `elapsed = 0` at [t] (staying playing or paused).
+  /// Resets the sequence to `elapsed = 0` at [t] (staying playing or paused;
+  /// one past its end is paused).
   void reset(double t) {
+    _endBy(t);
     _startTime = t;
     _pausedElapsed = 0;
     _afterCommand();
   }
 
-  /// Seeks the sequence to [elapsed] seconds at time [t].
+  /// Seeks the sequence to [elapsed] seconds at time [t], staying playing or
+  /// paused; one past its end is paused.
   void seek(double t, double elapsed) {
+    _endBy(t);
     final clamped = elapsed < 0 ? 0.0 : elapsed;
     _pausedElapsed = clamped;
     _startTime = t - clamped;
     _afterCommand();
   }
 
-  double _elapsedAt(double t) =>
-      _playing ? math.max(0, t - _startTime) : _pausedElapsed;
+  // The end of a run is a reading of time, whoever watches it: a command
+  // after it finds the sequence paused there, and one stamped before it but
+  // heard after finds the run as it was.
+  void _endBy(double t) {
+    if (!_playing || t < _endTime) return;
+    _playing = false;
+    _pausedElapsed = _keyframes.totalDuration;
+  }
+
+  double _elapsedAt(double t) {
+    if (!_playing) return _pausedElapsed;
+    if (t >= _endTime) return _keyframes.totalDuration;
+    return math.max(0, t - _startTime);
+  }
 
   /// The value at time [t].
   T valueAt(double t) => _keyframes.valueAt(_elapsedAt(t));
@@ -348,9 +384,9 @@ final class KeyframeValue<T>({
 
   @override
   void addListener(VoidCallback listener) {
-    final publisher = _publisher ??= _KeyframePublisher<T>(this);
+    final publisher = _publish();
     publisher.addListener(listener);
-    if (_playing) publisher.stepOn(clock);
+    if (isPlaying) publisher.stepOn(clock);
   }
 
   @override
@@ -359,20 +395,37 @@ final class KeyframeValue<T>({
 
   @override
   void addRenderListener(VoidCallback listener) {
-    final publisher = _publisher ??= _KeyframePublisher<T>(this);
+    final publisher = _publish();
     publisher.addRenderListener(listener);
-    if (_playing) publisher.stepOn(clock);
+    if (isPlaying) publisher.stepOn(clock);
   }
 
   @override
   void removeRenderListener(VoidCallback listener) =>
       _publisher?.removeRenderListener(listener);
 
-  void _afterCommand() {
-    changed();
+  _KeyframePublisher<T> _publish() {
+    final publisher = _publisher;
+    if (publisher != null) return publisher;
+    onUnmuted = _show;
+    return _publisher = _KeyframePublisher<T>(this);
+  }
+
+  void _show() {
+    if (_publisher case final publisher? when publisher.hasListeners) {
+      publisher.showOn(clock);
+    }
+  }
+
+  void _publishAgain() {
     if (_publisher case final publisher? when publisher.hasListeners) {
       publisher.stepOn(clock);
     }
+  }
+
+  void _afterCommand() {
+    changed();
+    _publishAgain();
   }
 
   @override
@@ -395,12 +448,7 @@ final class KeyframeValue<T>({
   }
 
   @override
-  void restFrom(double t) {
-    final end = _endTime;
-    if (!_playing || end.isInfinite || t < end) return;
-    _pausedElapsed = _keyframes.totalDuration;
-    _playing = false;
-  }
+  void restFrom(double t) {}
 
   @override
   double? dueAfter(double t) {
@@ -422,18 +470,16 @@ final class _KeyframePublisher<T>(final KeyframeValue<T> _host)
   double? get wakeTime => _wakeTime;
 
   @override
+  bool get isEndless => _host.isEndless;
+
+  @override
   bool stepTo(double time) {
     if (!_host._playing) {
       _wakeTime = null;
       return false;
     }
-    final end = _host._endTime;
-    if (time < end) {
-      _wakeTime = _host.wakeAt(time);
-      return true;
-    }
-    _wakeTime = null;
-    _host.restFrom(end);
-    return false;
+    final plays = time < _host._endTime;
+    _wakeTime = plays ? _host.wakeAt(time) : null;
+    return plays && !_host.muted;
   }
 }

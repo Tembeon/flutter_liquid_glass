@@ -30,7 +30,9 @@ class const TripsPage({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         children: [
           for (final (photo, name) in _trips)

@@ -9,18 +9,15 @@ class const Upload({super.key}) extends StatelessWidget {
   void _fail(BuildContext context) => showGlassToast(
     context: context,
     duration: null,
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       icon: Icon(
         CupertinoIcons.exclamationmark_triangle_fill,
         color: GlassColors.systemOrange.resolveFrom(context),
       ),
       title: const Text('Upload stopped'),
       subtitle: const Text('3 of 12 photos are still on this phone'),
-      action: GlassButton.plain(
-        onPressed: () {
-          toast.dismiss();
-          _finish(context);
-        },
+      action: GlassToastAction(
+        onPressed: () => _finish(context),
         child: const Text('Try again'),
       ),
     ),
@@ -30,7 +27,7 @@ class const Upload({super.key}) extends StatelessWidget {
   void _finish(BuildContext context) => showGlassToast(
     context: context,
     duration: const Duration(seconds: 1),
-    builder: (context, toast) => GlassToast(
+    toast: GlassToast(
       icon: Icon(
         CupertinoIcons.checkmark_circle_fill,
         color: GlassColors.systemGreen.resolveFrom(context),

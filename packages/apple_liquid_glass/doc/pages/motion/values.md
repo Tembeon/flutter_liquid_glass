@@ -1,7 +1,7 @@
 ---
 title: MotionValue
-words: AnimationController, AnimatedBuilder, Tween
-names: ControlledValue, MotionConverter, MotionDriven, MotionSelection, MotionTransaction, MotionTransactionKey, MotionValue, MotionValueAnimation, RenderListenable, RenderListening, TextStyleMotionConverter, withAnimation, withSpring, withTransaction, withoutAnimation
+words: AnimationController, AnimatedBuilder, Tween, TweenAnimationBuilder, StreamBuilder
+names: ControlledValue, MotionConverter, MotionDriven, MotionSelection, MotionTransaction, MotionTransactionKey, MotionValue, MotionValueAnimation, MotionValueBuilder, MotionValueWidgetBuilder, RenderListenable, RenderListening, TextStyleMotionConverter, withAnimation, withSpring, withTransaction, withoutAnimation
 ---
 
 # MotionValue
@@ -84,7 +84,8 @@ away and to its end, so do the waiting first: what it changes after an `await` j
 calls the inner one decides, unless one of them is `withoutAnimation`.
 
 `delay` starts the change later. The target reads new at once, and a change that comes before the
-delay is over replaces it, so fast taps don't pile up:
+delay is over replaces it, so fast taps don't pile up. Only delayed plain curves follow each other: one
+that is due first runs until the next one starts.
 
 *Recording: Seven bars of a chart spring to new heights one after another when another week is picked.*
 
@@ -105,23 +106,24 @@ void _show(String week) {
 }
 ```
 
-`completion` runs when everything changed in the call has come to rest, and gets `true`. If a later
+`onComplete` runs when everything changed in the call has come to rest, and gets `true`. If a later
 change takes one of the values over, it runs right then with `false`:
 
 ```dart
 withSpring(
   Spring.smooth,
   () => height.target = 0,
-  completion: (finished) {
+  onComplete: (finished) {
     if (finished) onClosed();
   },
 );
 ```
 
-If the call changed no value, `completion` runs at once.
+If the call changed no value, `onComplete` runs at once.
 
 The change can also be a `setState`, and then it's the layout that moves. See
-[Layouts that animate](motion/layout). `completion` doesn't wait for a layout.
+[Layouts that animate](motion/layout). A second `withSpring` in the same handler that only sets
+targets leaves the layout on the first. `onComplete` doesn't wait for a layout.
 
 ## Draw it
 
@@ -134,6 +136,8 @@ build per frame:
 - A `CustomPainter` with `repaint: value` paints it. Put a `RepaintBoundary` around the
   `CustomPaint`, so that only it paints again. A painter reads values and never sets them. A debug
   build throws when one does, as soon as something like a `MotionTransition` has been on the screen.
+  Where a layout moves the value, as it does a lens or a thumb, pass `value.inFrame`
+  ([why](#paint-what-the-layout-made-of-a-value)).
 - `asAnimation` makes an `Animation<double>` of a value of doubles, for `FadeTransition` and the
   like. Its status is `forward` while the value moves, in either direction, and `completed` at rest.
 
@@ -197,6 +201,55 @@ values move, the chain keeps its shape: a template that adds a `Padding` halfway
 A spring that overshoots goes past zero as well, and `Padding` takes no negative inset. Clamp what
 can't be negative where you read it, as the print does with its margin.
 
+## Let a build set the target
+
+Often the number isn't yours to set. It comes from a parent, a stream or a model, and all you know is what
+this build says. `MotionValueBuilder` keeps the value for you and sends it to the `value` of each build:
+
+*Recording: Four tanks fill and empty to new levels at each tap. Taps in quick succession turn the water around on its way.*
+
+```dart
+Widget _water(double level) => MotionValueBuilder<double>(
+  value: level,
+  from: 0,
+  animation: const Spring(duration: 0.7, bounce: 0.25),
+  builder: (context, level, water) => MotionDriven(
+    template: () => FractionallySizedBox(
+      alignment: Alignment.bottomCenter,
+      heightFactor: level.value.clamp(0, 1),
+    ),
+    child: water,
+  ),
+  child: const ColoredBox(color: Color(0xFF32ADE6)),
+);
+```
+
+`builder` gets the moving value itself, not a number as a `TweenAnimationBuilder` gives it, and runs only
+when the widget is built. Hand the value to something that listens: a `MotionTransition`, a `MotionDriven`, a
+`MotionText`, a painter. A widget that wants a plain number gets `level.value`. The builder then runs in every
+frame of the move, so keep what it builds small.
+
+New data in the middle of a move is no trouble; the value goes on from where it is. Around a `StreamBuilder`
+that means every reading becomes a new target, however fast they come:
+
+```dart
+StreamBuilder(
+  stream: levels,
+  builder: (context, reading) => MotionValueBuilder<double>(
+    value: reading.data ?? 0,
+    builder: (context, level, _) =>
+        MotionTransition(scaleX: level, child: bar),
+  ),
+)
+```
+
+`from` makes it start somewhere else, for a chart that grows from zero as its page opens. For a child that
+only moves, scales, turns or fades there is [`MotionPosed`](motion/transitions#let-the-build-say-how-it-looks),
+which needs no builder.
+
+It also moves by the Reduce Motion of its place in the tree, which a value in a `State`
+[does not hear](motion/reduce-motion#where-it-comes-from).
+
 ## Derive one value from others
 
 `MotionSelection` computes something from any number of values. It notes which ones the function
@@ -212,7 +265,8 @@ final isFar = MotionSelection(() => offset.value.distance > 200);
 
 It follows what the function reads from a `MotionValue`, a `KeyframeValue`, a `MotionSignal` or
 another selection. A function that reads `MotionValue.target` follows where things go instead of where
-they are. A plain field or a `ValueNotifier` isn't followed: when only that changes, no listener is
+they are. A getter of a [`Motion`](motion/motions) counts too, since it reads its parts at `Motion.now`.
+A plain field or a `ValueNotifier` isn't followed: when only that changes, no listener is
 told.
 
 `isSettled` tells whether the values under it are at rest. Ask it while something listens to the
@@ -228,6 +282,7 @@ These types work as they are:
 | `Offset`, `Size`, `Rect`, `Radius` | their lengths |
 | `EdgeInsets`, `BorderRadius` | their sides and corners |
 | `Alignment` | x and y |
+| `MotionPose` | its move, scale, turn, opacity and blur |
 | `Color` | sRGB channels, kept from 0 to 1 when a spring overshoots |
 | `TextStyle` | size, weight, spacing, height and color; see [Text](motion/text-and-symbols) |
 
@@ -294,7 +349,7 @@ use:
 | `setVelocity(t, velocity)` | changes the speed; a curve under way goes on as a spring |
 | `setPresentation(t, value)` | puts the drawn value somewhere, with the target as it was |
 | `shift(from, to)` | moves the ground under it, when the coordinates change |
-| `settle(t)` | is at rest on its target from `t` on, even if it was still moving |
+| `settle(t)` | is at rest on its target from `t` on, even if a spring was still moving it; a curve or a simulation under way runs on |
 
 `valueAt` and `velocityAt` read the course at any time after the last command. That makes a value
 its own chart: the pictures on [Springs and curves](motion/springs) are drawn from one. `reach(t)`
@@ -333,22 +388,59 @@ void previousMonth() => withSpring(
 bool get isGoingBack => MotionTransaction.layoutValue(backwards);
 ```
 
-`MotionTransaction.layoutAnimation` is the animation of the same change, and
+`MotionTransaction.layoutAnimation` is the animation of the same change, whatever else a `withSpring`
+moves in that frame, and
 `MotionTransaction.layoutWait` how long it still waits on the clock you pass, for a render object that
 places its children itself. All three are kept for that one frame, and only while a `MotionLayout` or
 another `MotionResolveHost` is on the screen; without one `layoutValue` answers the default.
 
-A render object that paints a value should listen with `addRenderListener` in place of
-`addListener`. It then also hears a change made after layout, in time for the same frame's paint.
-`RenderListening` adds the method to every `Listenable`; `RenderListenable` is what a value is.
+## Paint what the layout made of a value
+
+Some values change after layout: the lens of a tab bar whose window has turned, the frame of a child
+that a `MotionLayout` moved. A painter given such a value as its `repaint` hears of it in the next frame
+and shows the old one until then. Give it the value's `inFrame`:
+
+```dart
+class LensRing(final ValueListenable<GlassFrame> lens) extends CustomPainter {
+  this : super(repaint: lens.inFrame);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    lens.value.rect ?? Rect.zero,
+    Paint()
+      ..color = const Color(0xFFFF9500)
+      ..style = PaintingStyle.stroke,
+  );
+
+  @override
+  bool shouldRepaint(LensRing oldDelegate) => lens != oldDelegate.lens;
+}
+```
+
+The `reclip` of a clipper and the `relayout` of a layout delegate take it too. For several values, merge
+the `inFrame` of each: `Listenable.merge([thumb.inFrame, progress.inFrame])`. A render object of your own
+listens with `addRenderListener` in place of `addListener`. `RenderListening` adds both to every
+`Listenable`, and one that is no motion stays as it is.
 
 ## Reference
+
+### MotionValue
 
 - `value`: `T`. What is on screen at the clock's time: the presentation.
 - `converter`: `MotionConverter<T>?`. Maps the value to the components the animation moves.
 - `restDistance`: `ValueGetter<double>?`. How far a component may still swing before it counts as at rest: the rest given at construction, asked now, else the converter's for the largest swing since the value last rested (`MotionConverter.restFor`).
 - `clock`: `MotionClock?`. The clock of the ambient `target`, `value` and `velocity`, which also steps the value and publishes it to its listeners: the clock given at construction, else the owning motion's clock, else `MotionClock.instance`.
 - `spring`: `Spring`, by default `Spring.smooth`. The spring the value moves on, resolved for Reduce Motion; a delayed change switches to its spring when it starts.
+
+### MotionValueBuilder
+
+- `value`: `T`. Where the value heads.
+- `builder`: `MotionValueWidgetBuilder<T>`. Builds what shows the moving value.
+- `from`: `T?`. Where the value starts, or null for one that starts at `value`.
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the first one included.
+- `converter`: `MotionConverter<T>?`. Maps `T` to what the animation moves, `MotionConverter.of` when null.
+- `child`: `Widget?`. A widget `builder` gets back, for a part that does not depend on it.
 
 - ControlledValue: State mixin for a controlled widget whose parent owns the authoritative value (such as a switch or slider).
 - MotionConverter: Maps a value of type `T` to the doubles an animation moves and back.
@@ -358,6 +450,8 @@ A render object that paints a value should listen with `addRenderListener` in pl
 - MotionTransactionKey: A typed value that a change carries to the layout it causes, as it carries its spring: `withTransaction` sets it around the change, and a layout host reads it with `MotionTransaction.layoutValue` in the frame the change lands in.
 - MotionValue: A value that moves to its target on a `Spring`, a `TimingCurve` or an app's `MotionSimulation`: what is on screen, where it is heading and how fast it goes.
 - MotionValueAnimation: A `MotionValue` of a double read as a Flutter [`Animation`](https://api.flutter.dev/flutter/animation/Animation-class.html), for what the SDK animates from one: a `FadeTransition`'s opacity, a `RotationTransition`'s turns, an `AnimatedBuilder`.
+- MotionValueBuilder: Keeps a `MotionValue` that heads for the `value` of each build, and hands it to `builder` to draw.
+- MotionValueWidgetBuilder: Builds what a `MotionValueBuilder` shows around its moving `value`, with the builder's `child`.
 - RenderListenable: A listenable that a render object also hears in the frame's resolve phase, after layout and before paint, so what draws it shows this frame's presentation.
 - RenderListening: Listening to any [`Listenable`](https://pub.dev/documentation/listen/latest/listen/Listenable-class.html) as a render object does.
 - TextStyleMotionConverter: A `MotionConverter` for [`TextStyle`](https://api.flutter.dev/flutter/painting/TextStyle-class.html) that interpolates `fontSize`, `fontWeight`, `letterSpacing`, `wordSpacing`, `height`, `decorationThickness`, `color` and the OpenType `variationAxes` (such as `wght`, `opsz` or `GRAD`) while keeping the non-numeric fields of `base` (`fontFamily`, `decoration`, `fontFeatures` and the like).

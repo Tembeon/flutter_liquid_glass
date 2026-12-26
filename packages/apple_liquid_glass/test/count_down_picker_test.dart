@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,32 @@ void main() {
     expect(shown(0, 1), const Duration(minutes: 1));
   });
 
+  testWidgets('the band stands 9 points in from either side', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassCountDownPicker(
+          value: const Duration(hours: 1, minutes: 30),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    Rect? band;
+    expect(
+      find.byType(GlassWheelFrame),
+      paints..something((method, arguments) {
+        band = switch (arguments.firstOrNull) {
+          final Path path => path.getBounds(),
+          final RSuperellipse shape => shape.outerRect,
+          final RRect shape => shape.outerRect,
+          _ => null,
+        };
+        return band != null;
+      }),
+    );
+    expect(band!.left, moreOrLessEquals(9, epsilon: 0.01));
+    expect(band!.width, moreOrLessEquals(302, epsilon: 0.01));
+  });
+
   testWidgets('the units keep their size at every text size', (tester) async {
     await tester.pumpWidget(
       _app(
@@ -60,16 +87,44 @@ void main() {
     expect(unit.textScaler.scale(17), 17);
   });
 
+  testWidgets('a screen reader stops at the two wheels and at no unit', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        GlassCountDownPicker(
+          value: const Duration(hours: 1, minutes: 30),
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          (node.label, node.value),
+      ],
+      [('Hour', '1'), ('Minute', '30')],
+    );
+    semantics.dispose();
+  });
+
   testWidgets('the units stand beside the numbers, "hour" for one and '
       '"hours" for more, and a wheel at rest reports the duration', (
     tester,
   ) async {
     final picked = <Duration>[];
+    var value = const Duration(hours: 1, minutes: 30);
     await tester.pumpWidget(
       _app(
-        GlassCountDownPicker(
-          value: const Duration(hours: 1, minutes: 30),
-          onChanged: picked.add,
+        StatefulBuilder(
+          builder: (context, setState) => GlassCountDownPicker(
+            value: value,
+            onChanged: (next) {
+              picked.add(next);
+              setState(() => value = next);
+            },
+          ),
         ),
       ),
     );
@@ -107,21 +162,89 @@ void main() {
     expect(picked, [const Duration(minutes: 5)]);
   });
 
+  testWidgets('a count of another interval stands on the value floored to it', (
+    tester,
+  ) async {
+    Future<int> shownAt(int interval) async {
+      await tester.pumpWidget(
+        _app(
+          GlassCountDownPicker(
+            value: const Duration(hours: 1, minutes: 50),
+            minuteInterval: interval,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+      final wheel = tester.widget<ListWheelScrollView>(
+        find.byType(ListWheelScrollView).last,
+      );
+      final row =
+          (wheel.controller! as FixedExtentScrollController).selectedItem;
+      return row % (60 ~/ interval) * interval;
+    }
+
+    expect(await shownAt(5), 50);
+    expect(await shownAt(15), 45);
+    expect(await shownAt(10), 50);
+  });
+
   testWidgets('a drag on a unit turns the wheel of its column', (
     tester,
   ) async {
-    final picked = <Duration>[];
+    var value = const Duration(hours: 1, minutes: 30);
     await tester.pumpWidget(
       _app(
-        GlassCountDownPicker(
-          value: const Duration(hours: 1, minutes: 30),
-          onChanged: picked.add,
+        StatefulBuilder(
+          builder: (context, setState) => GlassCountDownPicker(
+            value: value,
+            onChanged: (next) => setState(() => value = next),
+          ),
         ),
       ),
     );
     await _turnTwo(tester, find.text('hour'));
-    expect(picked, [const Duration(hours: 3, minutes: 30)]);
+    expect(value, const Duration(hours: 3, minutes: 30));
     await _turnTwo(tester, find.text('min'));
-    expect(picked.last, const Duration(hours: 3, minutes: 32));
+    expect(value, const Duration(hours: 3, minutes: 32));
   });
+
+  final month = DateTime(2026, 3);
+  for (final (name, picker) in <(String, Widget Function(VoidCallback))>[
+    (
+      'count-down',
+      (told) => GlassCountDownPicker(
+        value: const Duration(hours: 1, minutes: 30),
+        onChanged: (_) => told(),
+      ),
+    ),
+    (
+      'time',
+      (told) => GlassTimePicker(value: month, onChanged: (_) => told()),
+    ),
+    (
+      'month',
+      (told) => GlassMonthYearPicker(value: month, onChanged: (_) => told()),
+    ),
+  ]) {
+    testWidgets('the $name wheels turn back to the value of an app that takes '
+        'none, with no build of its own', (tester) async {
+      var told = 0;
+      await tester.pumpWidget(_app(picker(() => told++)));
+      final wheel = find.byType(RawGlassWheel).first;
+      int row() => tester.widget<RawGlassWheel>(wheel).value;
+      final stood = row();
+      await _turnTwo(tester, wheel);
+      expect(told, 1);
+      expect(row(), stood);
+      final wheels = find.byType(ListWheelScrollView).first;
+      final controller =
+          tester.widget<ListWheelScrollView>(wheels).controller!
+              as FixedExtentScrollController;
+      expect(
+        controller.selectedItem % tester.widget<RawGlassWheel>(wheel).itemCount,
+        stood,
+      );
+    });
+  }
 }

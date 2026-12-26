@@ -2,8 +2,9 @@ name: Full CI
 
 # Tier 3 (the table is in main.yaml): every package, whatever changed.
 # Nightly when main changed in the last day; weekly, the tests on the latest
-# stable Flutter, since a Flutter release can break them with no commit of
-# ours; by hand; and on a PR while it carries the `full-ci` label.
+# stable Flutter and on its beta, since a Flutter release can break them with
+# no commit of ours, and the beta says so while Flutter can still fix it; by
+# hand; and on a PR while it carries the `full-ci` label.
 
 # A label other than `full-ci` runs in a group of its own, so adding it
 # does not cancel a run in progress.
@@ -49,7 +50,7 @@ jobs:
         run: |
           case "$SCHEDULE" in
             "0 4 * * 1")
-              echo 'versions=["latest stable"]'
+              echo 'versions=["latest stable", "beta"]'
               echo "nightly=false" ;;
             "0 1 * * *")
               if [ -n "$(git log --since=25.hours --format=%h -1)" ]; then
@@ -74,14 +75,14 @@ jobs:
       contents: read
 
   test:
-    name: Tests on Flutter ${{ matrix.flutter }} (${{ matrix.package }})
+    name: Tests on Flutter ${{ matrix.flutter }} (${{ matrix.job.name }})
     needs: [plan, changes]
     if: needs.plan.outputs.versions != '[]'
     strategy:
       fail-fast: false
       matrix:
         flutter: ${{ fromJSON(needs.plan.outputs.versions) }}
-        package: ${{ fromJSON(needs.changes.outputs.tests) }}
+        job: ${{ fromJSON(needs.changes.outputs.test_jobs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -91,16 +92,19 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: ${{ matrix.flutter == 'beta' && 'beta' || 'stable' }}
           flutter-version: ${{ matrix.flutter == '3.47' && '3.47.x' || 'any' }}
           cache: true
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the tests without goldens
         env:
-          MELOS_PACKAGES: ${{ matrix.package }}
+          MELOS_PACKAGES: ${{ matrix.job.package }}
+          TEST_SHARD: ${{ matrix.job.shard }}
         run: melos run test-without-goldens:select --no-select
 
   coverage:
@@ -108,7 +112,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.nightly == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Every package on one runner, whose numbers the badges and the report
+    # join: 45 to 81 minutes with two thirds of the tests there are now.
+    timeout-minutes: 150
     permissions:
       pull-requests: write
       contents: write
@@ -124,6 +130,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the tests with coverage
         run: melos run coverage
@@ -155,9 +163,89 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the renderer's tests without the composer
         run: melos run test-without-composer
+
+  shader_registers:
+    name: Shader registers on Mali
+    # What no picture shows: the work registers and the spills of every shader
+    # on two Mali GPUs, against test/shader_registers.txt. The test skips where
+    # there is no malioc, so the step before it fails there instead.
+    needs: plan
+    if: needs.plan.outputs.nightly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The version that counted the file, and its archive's one program.
+      ARM_STUDIO: "2026.7"
+      MALIOC_SHA256: 33d6a3dff7e0bfe90285827100e4e2ce866ecfbf0155f8cbf87dcba73ca65f61
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Set up Melos
+        uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
+
+      - name: Restore Arm's offline compiler
+        id: malioc
+        uses: actions/cache@v4
+        with:
+          path: ~/mali_offline_compiler
+          key: malioc-${{ env.ARM_STUDIO }}
+
+      - name: Take the offline compiler out of Arm Performance Studio
+        if: steps.malioc.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 "https://artifacts.tools.arm.com/arm-performance-studio/$ARM_STUDIO/Arm_Performance_Studio_${ARM_STUDIO}_linux_x86-64.tgz" |
+            tar -xz -C ~ --strip-components=1 "Arm_Performance_Studio_$ARM_STUDIO/mali_offline_compiler"
+
+      - name: Check the offline compiler
+        run: |
+          echo "$MALIOC_SHA256  $HOME/mali_offline_compiler/malioc" | sha256sum --check
+          ~/mali_offline_compiler/malioc --version
+          echo "$HOME/mali_offline_compiler" >> "$GITHUB_PATH"
+
+      - name: Count the registers
+        working-directory: packages/liquid_glass_renderer
+        run: flutter test --enable-impeller --enable-flutter-gpu test/src/shader_registers_test.dart
+
+  without_impeller:
+    name: Without Impeller
+    # What every other run skips: the renderer where Impeller or Flutter GPU
+    # is off, the pixels Skia draws on the web, and the test kit under a
+    # plain `flutter test`, as apps run it.
+    needs: plan
+    if: needs.plan.outputs.nightly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Set up Melos
+        uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
+
+      - name: Run the tests without Impeller
+        run: melos run test-without-impeller
 
   gles_device:
     name: OpenGL ES Device Tour
@@ -183,6 +271,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Install the Linux desktop toolchain
         run: |
@@ -231,6 +321,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the gallery on Windows
         working-directory: packages/apple_liquid_glass/example
@@ -300,6 +392,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the device tests
         working-directory: packages/liquid_glass_renderer/example

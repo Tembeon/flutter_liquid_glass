@@ -1,6 +1,6 @@
 ---
 title: Slider
-words: CupertinoSlider, seek bar, volume
+words: CupertinoSlider, seek bar, scrubber, volume, divisions, RangeSlider
 names: GlassSlider, GlassSliderBuilder, GlassSliderDetails, GlassSliderMetrics, GlassSliderStyle, GlassSliderThumb, GlassSliderTrack, RawGlassSlider
 ---
 
@@ -70,8 +70,8 @@ Widget slider() => ValueListenableBuilder(
 ## What a finger can do
 
 Only the thumb is a handle. A tap on the track does nothing, so scrolling a page past a slider doesn't
-change it by accident. The slider is 34 points tall, and a finger takes the thumb in an area 48 wide
-and 44 tall around it, as far as the parent leaves that room.
+change it by accident. The slider is 34 points tall, and a finger takes the thumb in an area 48 by 48
+points around it, as far as the parent leaves that room.
 
 While a finger holds it, the thumb grows from 37 x 24 to 57.35 x 37.2 points and turns from an
 opaque platter into a clear lens over the track. It moves once the finger has gone 10 points along
@@ -129,6 +129,35 @@ GlassSlider(
 `onChanged` only ever gets one of the stops. Between them the thumb resists: it stays near a
 stop and crosses fast around the middle, with a selection click at each new one. A value you set
 between two stops shows at the nearest, and `onChanged` does not run for it.
+
+### Stops at values of your own
+
+A camera stops at 0.5, 1, 2 and 5 times, which lie at no even distance. Leave the slider its even stops, let it
+hold which one it is at, and work the value out between the two around it:
+
+```dart
+const stops = [0.5, 1.0, 2.0, 5.0];
+
+double zoomAt(double position) {
+  final before = position.floor().clamp(0, stops.length - 2);
+  return lerpDouble(stops[before], stops[before + 1], position - before)!;
+}
+
+Widget dial(ValueNotifier<double> position) => ValueListenableBuilder(
+  valueListenable: position,
+  builder: (context, at, _) => GlassSlider(
+    value: at,
+    max: stops.length - 1,
+    ticks: stops.length,
+    snapsToTicks: false,
+    semanticLabel: 'Zoom',
+    semanticFormatterCallback: (at) => '${zoomAt(at).toStringAsFixed(1)} times',
+    onChanged: (at) => position.value = at,
+  ),
+);
+```
+
+Every stop is as far from the next for the finger, as on a camera's dial.
 
 ## Start the fill in the middle
 
@@ -188,6 +217,11 @@ focus yourself where people use a keyboard.
 track runs between them, 11 points from each. Icons take the color of the fill, and both dim with a
 disabled slider. Screen readers skip them, so say what they mean in `semanticLabel`.
 
+## Set two ends
+
+The slider has one thumb. For the lowest and the highest price copy the [price range](gallery/price-range): two
+thumbs that never pass each other, with the keys and the words of this one.
+
 ## Limit what can be reached
 
 `enabledMin` and `enabledMax` stop the thumb short of an end of the track. The scale stays whole, and
@@ -205,8 +239,7 @@ GlassSlider(
 The limits hold for a drag, its glide, the keys and a screen reader. A `value` you set yourself may
 stand outside them.
 
-With `ticks`, put each limit on a stop, and clamp the value in `onChanged` as well: a fast release
-can throw the thumb to a stop past the limit. It comes back when you pass it the clamped value.
+With `ticks` the thumb goes as far as the last stop inside the limits.
 
 ## Move it from code
 
@@ -393,7 +426,7 @@ GlassSliderStyle(
           role: GlassRole.lens,
           lens: const GlassLens.sliderThumb(),
           glass: const Glass.regular(tint: Color(0xFFFFF4E0)),
-          states: details.statesListenable,
+          statesListenable: details.statesListenable,
           child: const SizedBox.expand(),
         ),
       ),
@@ -448,7 +481,7 @@ A painter that has to line up with the thumb can ask the metrics where things st
 
 ## Accessibility
 
-- **Screen reader.** The slider is one adjustable node over its 44 point target. It reads its value
+- **Screen reader.** The slider is one adjustable node over its 48 point target. It reads its value
   as a percentage of the range. Give `semanticFormatterCallback` wherever the number means
   something: "18 points" says more than "50 percent".
 - **Keys.** The arrow keys step the value, Home and End take it to the ends, or as far as
@@ -500,8 +533,8 @@ nearest the value.
 - `ticks`: `int`, by default `0`. The number of stops the value snaps to; below two it is continuous.
 - `neutralValue`: `double?`. The value the fill starts from, or null for `min`.
 - `snapsToTicks`: `bool`, by default `true`. Whether the value snaps to `ticks`.
-- `enabledMin`: `double?`. The least a drag can take the value to.
-- `enabledMax`: `double?`. The most a drag can take the value to.
+- `enabledMin`: `double?`. The least the user can take the value to.
+- `enabledMax`: `double?`. The most the user can take the value to.
 - `adjustmentStep`: `double?`. How much a key or a screen reader's step changes the value.
 - `animated`: `bool`, by default `false`. Whether a new `value` from outside moves the thumb on a spring instead of jumping.
 - `style`: `GlassSliderStyle?`. The look, over the theme's and the slider's defaults.

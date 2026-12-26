@@ -7,7 +7,7 @@ name: CI
 # | tier | workflow     | runs                                        | proves                                                                                             |
 # |------|--------------|---------------------------------------------|----------------------------------------------------------------------------------------------------|
 # | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the agent skills, the tests, generated code, web builds |
-# | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES tour, the renderer's macOS device tests |
+# | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47, latest stable and (weekly) beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES tour, the renderer's macOS device tests |
 # | 4    | goldens.yaml | every push to main, `goldens` label         | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there             |
 #
 # What waits: a runtime difference on 3.47 or latest stable waits for tier 3
@@ -62,6 +62,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Analyze
         env:
@@ -106,6 +108,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Analyze
         env:
@@ -113,15 +117,16 @@ jobs:
         run: melos run analyze
 
   test:
-    name: Tests (${{ matrix.package }})
+    name: Tests (${{ matrix.job.name }})
     # One job per package, side by side: each runner builds its own shader
-    # bundle, which packages on one runner would race on.
+    # bundle, which packages on one runner would race on. The packages with
+    # the most tests are cut into shards of their files.
     needs: changes
     if: needs.changes.outputs.tests != '[]'
     strategy:
       fail-fast: false
       matrix:
-        package: ${{ fromJSON(needs.changes.outputs.tests) }}
+        job: ${{ fromJSON(needs.changes.outputs.test_jobs) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -136,10 +141,13 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the tests without goldens
         env:
-          MELOS_PACKAGES: ${{ matrix.package }}
+          MELOS_PACKAGES: ${{ matrix.job.package }}
+          TEST_SHARD: ${{ matrix.job.shard }}
         run: melos run test-without-goldens:select --no-select
 
   check_generation:
@@ -162,6 +170,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Generate
         run: melos run generate
@@ -199,6 +209,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Build for web
         working-directory: ${{ matrix.example }}

@@ -19,7 +19,7 @@ class const TripsPage({super.key}) extends StatelessWidget {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Trips'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New trip',
           onPressed: () {},
@@ -28,21 +28,23 @@ class const TripsPage({super.key}) extends StatelessWidget {
     ),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.map),
           semanticLabel: 'Map',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Favorites',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(label: const Text('Plan a trip'), onPressed: () {}),
+        GlassBarItem(label: const Text('Plan a trip'), onPressed: () {}),
       ],
     ),
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         children: [
           for (final (name, note, photo) in _trips)
@@ -73,21 +75,24 @@ class const TripCard({
         ),
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Color(0xFFFFFFFF)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: Color(0xFFFFFFFF)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(note),
-              ],
+                  Text(note),
+                ],
+              ),
             ),
           ),
         ),

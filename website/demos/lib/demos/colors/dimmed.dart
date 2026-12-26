@@ -20,14 +20,15 @@ class const PackingList({super.key}) extends StatelessWidget {
       title: const Text('Clear the list?'),
       message: const Text('Four things go.'),
       actions: const [
-        GlassAlertAction.cancel(child: Text('Keep')),
-        GlassAlertAction.destructive(child: Text('Clear')),
+        GlassAlertCancel(child: Text('Keep')),
+        GlassAlertAction.destructive(value: true, child: Text('Clear')),
       ],
     ),
   );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Packing'),
       trailing: [
@@ -37,29 +38,27 @@ class const PackingList({super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final (icon, title, detail) in _things)
-                GlassListRow(
-                  leading: Icon(icon),
-                  title: Text(title),
-                  detail: Text(detail),
-                ),
-            ],
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final (icon, title, detail) in _things)
+              GlassListRow(
+                leading: Icon(icon),
+                title: Text(title),
+                detail: Text(detail),
+              ),
+          ],
+        ),
+        const SizedBox(height: 300),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GlassButton.prominent(
+            onPressed: () {},
+            child: const Text('Add something'),
           ),
-          const SizedBox(height: 300),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GlassButton.prominent(
-              onPressed: () {},
-              child: const Text('Add something'),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

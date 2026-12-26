@@ -29,14 +29,11 @@ const stays = Duration(seconds: 4);
 showGlassToast(
   context: context,
   duration: stays,
-  builder: (context, toast) => DrainingToast(
+  toast: DrainingToast(
     message: 'Moved to Archive',
     action: 'Undo',
     duration: stays,
-    onAction: () {
-      toast.dismiss();
-      undo();
-    },
+    onAction: undo,
   ),
 );
 ```

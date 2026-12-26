@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/tab_bar_minimize_behavior.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.dart';
@@ -168,7 +169,7 @@ abstract final class TabBarMinimizeTuning() {
 ///
 ///  * [TabBarMinimizeMotion], which turns its progress into motion.
 ///  * [GlassTabBarMinimizeBehavior], which picks its direction.
-class ScrollAway({
+final class ScrollAway({
   /// Whether scrolling toward the content's start minimizes the bar.
   var bool minimizesOnScrollUp = false,
 }) {
@@ -399,6 +400,15 @@ final class TabBarMinimizeMotion({
       restDistance: _rest,
     ),
   );
+  // The search circle beside the bar shrinks as the bar minimizes, on the
+  // same spring, and not as a search collapses the bar.
+  late final _searchCircle = own(
+    MotionValue<double>(
+      0,
+      spring: TabBarMinimizeTuning.morphSpring,
+      restDistance: _rest,
+    ),
+  );
   late final _accessoryX = own(
     MotionValue<double>(
       0,
@@ -423,7 +433,7 @@ final class TabBarMinimizeMotion({
   static const _follow = #follow;
 
   /// The behavior; a bar that no longer minimizes expands.
-  GlassTabBarMinimizeBehavior get behavior => _behavior;
+  GlassTabBarMinimizeBehavior get behavior => followed(_behavior);
 
   /// Changes the behavior at time [t].
   void setBehavior(double t, GlassTabBarMinimizeBehavior value) {
@@ -432,7 +442,7 @@ final class TabBarMinimizeMotion({
     _behavior = value;
     scrollAway.minimizesOnScrollUp =
         value == GlassTabBarMinimizeBehavior.onScrollUp;
-    scrollAway.reset(0);
+    scrollAway.reset(_minimized ? 1 : 0);
     _hint.retarget(t, 1, spring: TabBarMinimizeTuning.hintResetSpring);
     if (!value.minimizes) _setMinimized(t, minimized: false);
   }
@@ -452,7 +462,7 @@ final class TabBarMinimizeMotion({
 
   /// Whether a bottom accessory the app took away has gone.
   bool get accessoryGone =>
-      _accessoryShown.target == 0 && _accessoryShown.restsAt(now);
+      followed(_accessoryShown.target == 0 && _accessoryShown.restsAt(now));
 
   /// The app sets a bottom accessory, or takes it away, at time [t]: over
   /// 0.3 s when [animated].
@@ -476,18 +486,16 @@ final class TabBarMinimizeMotion({
   bool get crossFades => traits.prefersCrossFade;
 
   /// Whether the bar is minimized or heading there.
-  bool get minimized => _minimized;
+  bool get minimized => followed(_minimized);
   bool _minimized = false;
 
   /// Whether the bar is collapsed by an open search tab.
-  bool get searching => _searching;
+  bool get searching => followed(_searching);
   bool _searching = false;
-
-  bool _searchCircleTracksMorph = false;
 
   /// Whether the bar is collapsed into its leading circle, by scroll or by
   /// search.
-  bool get collapsed => _minimized || _searching;
+  bool get collapsed => followed(_minimized || _searching);
 
   /// Updates whether an open search tab holds the bar collapsed at time [t].
   void setSearching(
@@ -500,7 +508,6 @@ final class TabBarMinimizeMotion({
     final wasCollapsed = collapsed;
     _searching = searching;
     if (searching) {
-      if (!_minimized) _searchCircleTracksMorph = false;
       scrollAway.reset(_minimized ? 1 : 0);
       if (_hint.target != 1) {
         _hint.retarget(t, 1, spring: TabBarMinimizeTuning.hintResetSpring);
@@ -560,9 +567,9 @@ final class TabBarMinimizeMotion({
     if (minimized == _minimized) return;
     final wasCollapsed = collapsed;
     _minimized = minimized;
-    _searchCircleTracksMorph = true;
     _updateMorph(t, wasCollapsed: wasCollapsed);
     final target = minimized ? 1.0 : 0.0;
+    _searchCircle.retarget(t, target);
     if (crossFades) {
       unschedule(_follow);
       _accessoryX.snap(t, target);
@@ -596,7 +603,7 @@ final class TabBarMinimizeMotion({
   double? _pressX;
 
   /// Whether a finger that went down on the minimized bar is still on it.
-  bool get pressed => _pressX != null;
+  bool get pressed => followed(_pressX != null);
 
   /// A finger went down at [x] along the collapsed bar at time [t]; the circle
   /// lifts under it.
@@ -661,7 +668,7 @@ final class TabBarMinimizeMotion({
 
   /// How far a companion search circle has shrunk from its resting size (0)
   /// to its minimized circle (1) under scroll-away.
-  double get searchCircleMorph => _searchCircleTracksMorph ? morph : 0;
+  double get searchCircleMorph => _searchCircle.valueAt(now);
 
   /// The bottom accessory's way from above the bar (0) to beside the
   /// circle (1) along the bar: its horizontal position and width.

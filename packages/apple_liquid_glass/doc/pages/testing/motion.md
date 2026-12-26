@@ -5,7 +5,7 @@ names: MotionHapticCall, MotionHapticEvent, MotionHapticRecorder
 
 # Motion under test
 
-Wait for springs, stop them half way, run them on a clock of your own, and hold what a frame costs.
+Wait for springs, stop them half way, find what jumps, run them on a clock of your own, and hold what a frame costs.
 
 Under `flutter test` time stands still until the test pumps a frame. A pump with a duration moves the
 clock on by that much and draws once. So a test decides which moments of a motion exist, and this page
@@ -58,18 +58,38 @@ at the end let a tap tell itself from a double tap. A toast's stay is longer tha
 waited out, so a toast is still on screen when `settleMotion` returns.
 
 It returns how many frames the motion took, the quiet stretch aside. It fails after 10 s of test time,
-because a motion that never rests is a bug. An activity indicator turns for as long as it shows, so
-step a screen with one by frames:
+because a motion that never rests is a bug, and names what the last frames built and painted.
 
-```dart
-testWidgets('the beds are loading', (tester) async {
+Motion that has no end on purpose is left out: an activity indicator, an active
+[`MotionIdle`](motion/transitions#keep-something-moving), keyframes or a symbol effect that repeats
+forever. Nobody waits for it on a device either. So the actions of `GlassTester` drive a screen with a
+spinner or typing dots like any other:
+
+```dart {13}
+testWidgets('a switch answers while the beds load', (tester) async {
+  var warm = false;
   await tester.pumpWidget(
-    const GlassTestApp(home: Center(child: GlassActivityIndicator())),
+    GlassTestApp(
+      home: Column(
+        children: [
+          const GlassActivityIndicator(),
+          GlassSwitch(value: warm, onChanged: (on) => warm = on),
+        ],
+      ),
+    ),
   );
-  await tester.pumpMotionFrames(10);
-  expect(find.byType(GlassActivityIndicator), findsOneWidget);
+  await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+  expect(warm, isTrue);
 });
 ```
+
+While `settleMotion` waits, such a motion moves only in the frames something else draws. It goes on
+after. What the spinner stands for is not waited out: when a fake source takes a second to answer, pump
+that second, then settle.
+
+A motion of your own that never ends says so with `MotionPart.isEndless`. An `AnimationController` that
+repeats has no way to, so `settleMotion` still fails on one. Use a `MotionIdle` in its place, or step the
+screen with `pumpMotionFrames`.
 
 ## Look at the middle
 
@@ -146,7 +166,7 @@ class const PlantPage(final String name, final String care, {super.key})
     navigationBar: GlassNavigationBar(
       title: Text(name),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Favorite',
           onPressed: () {},
@@ -189,6 +209,61 @@ the page of the plant stands at 201 of the window's 402 points.
 Two more actions hand their gesture back: `GlassTester.raiseGlassLoupe` the finger that holds the
 loupe over a text field, and `GlassTester.showGlassTooltip` the mouse that rests on a child. Move the
 gesture and pump to go on. Lift a finger before the test ends. The mouse leaves by itself.
+
+## Find what jumps
+
+A motion that starts over from the wrong place shows for one frame, and no look at the middle finds that frame.
+`GlassContinuityProbe` reads what every frame draws and names what moved, faded or changed its size far more
+than the frames around it. Two changes at once are where such a frame hides, so make the second in the middle of
+the first:
+
+```dart {8-9,11-12}
+testWidgets('nothing jumps as the page is left half way in', (tester) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(const GlassTestApp(home: PlantsPage()));
+  await tester.settleMotion();
+
+  final probe = GlassContinuityProbe(tester);
+  await probe.pump(2);
+  await tester.tap(find.glassListRow('Basil'));
+  await probe.pump(10);
+  Navigator.of(tester.element(find.byType(PlantPage))).pop();
+  await probe.pump(60);
+  expect(probe.takeJumps(), isEmpty);
+});
+```
+
+`GlassContinuityProbe.pump` pumps frames and reads each. A test that pumps its own frames, as one with a finger
+does, reads each with `GlassContinuityProbe.sample` and says in `driven` how far the finger went. A jump says
+which frame drew it, what jumped with the widgets it is in, which value, and from where to where.
+
+What the package changes in one frame on purpose, such as the dots of a page control, is left out. What your app
+cuts on purpose you say: pump the frame that swaps the content with `cut: true`, or name what always cuts in
+`GlassContinuityProbe.cuts`:
+
+```dart
+final probe = GlassContinuityProbe(tester)
+  ..cuts = (jump) => jump.widget.startsWith('"Total');
+```
+
+It reads what widgets draw. The inside of a shader or a platform view it does not see.
+
+- `frame`: `int`. The number of the frame that drew it first, from 0 for the first sampled.
+- `widget`: `String`. What jumped: the text it draws or the kind of draw, such as a fill, and in brackets the render object and the widgets it is in, the nearest first.
+- `value`: `String`. What of it jumped: a side (`left`, `top`, `right`, `bottom`), its `opacity`, its `blur`, the `radius` of its corners, a channel of its color (`red`, `green`, `blue`), how much of it its clips let through (`reveal`), or all of it, where it `appears` or `vanishes`.
+- `from`: `double`. The `value` in the frame before, in points, or from 0 to 1 for an opacity or a color.
+- `to`: `double`. The `value` in the frame that jumps.
+- `size`: `double`. How far it jumped, in the unit of `from` and `to`.
+
+## Move a finger by hand
+
+The actions of `GlassTester` and Flutter's `fling` are enough for most drags. With a `TestGesture` of your own,
+keep two things in mind:
+
+- Pump a frame after each move. The time you pump is the time between two moves.
+- A sheet, a menu or a page under a finger does not rest while the finger is down (`Motion.holds`), and
+  `settleMotion` and `expectGlassGolden` wait for it. Lift the finger first. To look at the middle of the
+  drag, pump frames and read what you need.
 
 ## Run a clock of your own
 
@@ -267,12 +342,13 @@ testWidgets('the beds page rests', (tester) async {
 });
 ```
 
-An animation that runs on where no one sees it fails here, and the failure names what the last frames
+An animation that runs on where no one sees it fails here, a `MotionIdle` too, and the failure names what the last frames
 built and painted. Give `framesPerSecond` to a screen that moves on purpose: 20 for an activity
-indicator, 2 for a focused text field, whose caret blinks.
+indicator, 9 for a focused text field, whose caret fades out and in by steps.
 
 **A drag builds what it changes.** `GlassFrameWorkTester.watchFrameWork` runs an action and counts what
-each frame built again:
+each frame built again. The action has to pump its frames: those of `GlassTester` do, and after a plain `tap`
+add a `settleMotion`. Without a frame there is nothing to count, and the check fails and says so:
 
 ```dart
 testWidgets('the litres build their own section', (tester) async {
@@ -291,19 +367,48 @@ The first version of the beds page kept the litres in the state of the page. On 
 fails, and the `reason` begins like this:
 
 ```text
-76 frames
-Built again, at most 338 widgets a frame, from:
+75 frames
+Built again, at most 371 widgets a frame, from:
   22 x BedsPage
 ```
 
 The slider called `setState` on the page, so each step of the thumb built the bar and every row again.
-With the litres in a section of their own, a frame builds 42 widgets at most. A drag on a control
+With the litres in a section of their own, a frame builds 48 widgets at most. A drag on a control
 builds some tens of widgets a frame. Hundreds mean that a page builds with it.
 
 - `frames`: `int`. The frames drawn.
 - `mostRebuilt`: `int`. The most widgets one frame built again: a widget built for the first time, such as a row that scrolls in, does not count.
 - `rebuiltFrom`: `Map<String, int>`. The widgets a frame began to build again at, most often first, with how many times each did: where a `setState` ran, or what an inherited widget or a listenable reached. Everything else that was built again was built under one of them.
 - `repainted`: `Map<String, int>`. The layers painted again, most often first, with how many times each was: a repaint boundary, then the widgets around it. Glass over a layer reads its backdrop again when the layer paints.
+
+## Hold what the glass costs
+
+Glass that turns, or a row that got a button of glass, looks right on your phone and drops frames on a slower
+one. `GlassCostTester.watchGlassCost` runs an action and counts what the glass of its frames asks of the GPU:
+
+```dart
+testWidgets('the beds scroll under one read a bar', (tester) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(const MyApp());
+  await tester.settleMotion();
+
+  final cost = await tester.watchGlassCost(
+    () => tester.drag(find.byType(ListView), const Offset(0, -200)),
+  );
+  expect(cost.backdropReads, 0, reason: '$cost');
+  expect(cost.passes, lessThanOrEqualTo(7), reason: '$cost');
+});
+```
+
+Run it with `flutter test --enable-impeller`, because the passes are Impeller's. Pump your own app: the glass
+of a `GlassTestApp` is flat and costs nothing. In both cases the test fails and says so. When a count is too
+high, the `reason` shows the frame that took the most, and [Keeping it fast](guide/performance) says what
+its lines mean.
+
+- `passes`: `int`. The most passes a frame took for its glass: textures the GPU drew into before it could go on. An image that glass reads for many frames is drawn aside once, and `worstFrame` tells of it, not this.
+- `reads`: `int`. The most areas of the page a frame's glass read, one for each cluster of glass where neighbors share.
+- `backdropReads`: `int`. The most reads of a frame that took the whole screen, which is 0 on a page whose glass can be drawn from copies.
+- `worstFrame`: `String`. The report of the frame that took the most passes, as `debugPrintLiquidGlassFrameReports` prints it.
 
 ## Reference
 

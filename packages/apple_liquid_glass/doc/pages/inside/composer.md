@@ -140,8 +140,8 @@ passes that way, and 24 with a copy for each row. Where an answer can't be trust
 the renderer takes the safe side and [the row gets its own copy](renderer/composer#let-list-rows-share-a-read).
 
 **Where copies end** Some content can't be drawn twice, such as a platform view or another `BackdropFilter`. Glass over it, or
-inside such a filter, reads the backdrop, as it would without copies. So does glass that is rotated or
-skewed. After 60 such frames in a row, a debug build names the glass once in the log, with the reason. A
+inside such a filter, reads the backdrop, as it would without copies. So does glass whose layer is rotated,
+skewed or mirrored. After 60 such frames in a row, a debug build names the glass once in the log, with the reason. A
 video can be drawn twice, but its copy is new in every frame and never kept.
 
 ## One pixel off

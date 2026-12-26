@@ -90,7 +90,7 @@ extension GlassFrameWorkTester on WidgetTester {
   ///
   /// Give [framesPerSecond] for a screen that moves on purpose: a
   /// `GlassActivityIndicator` changes 20 times a second, and the caret of a
-  /// focused text field blinks about twice.
+  /// focused text field, which fades out and in by steps, 9 times.
   Future<void> expectFramesRest({
     int framesPerSecond = 0,
     Duration watch = const Duration(seconds: 2),
@@ -107,15 +107,16 @@ extension GlassFrameWorkTester on WidgetTester {
     final recorder = _FrameRecorder(this)..start();
     try {
       final drawn = Queue<Duration>();
-      for (var at = Duration.zero; at < within; at += step) {
+      for (var at = Duration.zero; ; at += step) {
         while (drawn.isNotEmpty && drawn.first <= at - watch) {
           drawn.removeFirst();
         }
         if (at >= watch && drawn.length <= allowed) return;
+        if (at >= within) break;
         await binding.delayed(step);
         if (!binding.hasScheduledFrame) continue;
         await pump();
-        drawn.add(at);
+        drawn.add(at + step);
       }
       final work = recorder.last(drawn.length);
       final seconds = watch.inMilliseconds / Duration.millisecondsPerSecond;
@@ -133,20 +134,42 @@ extension GlassFrameWorkTester on WidgetTester {
 
   /// Runs [action] and returns what the frames it pumped did.
   ///
+  /// The actions of `GlassTester` pump until the motion rests. A plain `tap`
+  /// or `drag` pumps none: settle in the [action] after it. It fails where no
+  /// frame was drawn, so that a test never holds a count of nothing.
+  ///
   /// A test holds [GlassFrameWork.mostRebuilt] under a number of its own: a
   /// control that moves under a finger builds some tens of widgets a frame,
   /// and a page that builds itself again with every move builds hundreds.
   Future<GlassFrameWork> watchFrameWork(
     Future<void> Function() action,
   ) async {
-    final recorder = _FrameRecorder(this)..start();
-    try {
-      await action();
-    } finally {
-      recorder.stop();
+    final work = await countFrameWork(this, action);
+    if (work.frames == 0) {
+      throw TestFailure(
+        'No frame was drawn, so there is nothing to count. Either the action '
+        'changed nothing on the screen, or it pumped no frame, as a plain tap '
+        'does not: watchFrameWork(() async { await tester.tap(finder); '
+        'await tester.settleMotion(); }).',
+      );
     }
-    return recorder.last(recorder.frames);
+    return work;
   }
+}
+
+/// What [GlassFrameWorkTester.watchFrameWork] returns, also where no frame was
+/// drawn: a wait that ran out says so of the frames that were asked for.
+Future<GlassFrameWork> countFrameWork(
+  WidgetTester tester,
+  Future<void> Function() action,
+) async {
+  final recorder = _FrameRecorder(tester)..start();
+  try {
+    await action();
+  } finally {
+    recorder.stop();
+  }
+  return recorder.last(recorder.frames);
 }
 
 const _nothing =

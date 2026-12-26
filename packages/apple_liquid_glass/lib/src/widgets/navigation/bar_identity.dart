@@ -105,17 +105,20 @@ final class const _PageId(
   int get hashCode => Object.hash(identityHashCode(page), identity);
 }
 
-/// Whether [widget] is what a bar draws the item of [key] ([GlassBarItem.key])
-/// with, the first item of that key on its bar: how a test finds a bar
+/// Whether [widget] is what a bar draws [item] with, the key of an item
+/// ([GlassBarItem.key]), the first of that key on its bar, or the title a
+/// screen reader reads for one, its label as a rule: how a test finds a bar
 /// item, as `find.glassBarItem` of `apple_liquid_glass_test` does.
 ///
 /// False in release builds, as Flutter's members for tests answer nothing
 /// there.
-bool debugIsGlassBarItem(Widget widget, LocalKey key) {
+bool debugIsGlassBarItem(Widget widget, Object item) {
   if (kReleaseMode || widget is! _BarItem) return false;
-  final id = widget.id;
-  final identity = id is _PageId ? id.identity : id;
-  return identity is _Explicit && identity.key == key;
+  if (item is LocalKey) return _explicitKeyOf(widget.id) == item;
+  return switch (widget.button.item) {
+    final GlassBarItem shown => _BandState._labelOf(shown) == item,
+    _ => false,
+  };
 }
 
 // The key an item carries, when the app gave it one.

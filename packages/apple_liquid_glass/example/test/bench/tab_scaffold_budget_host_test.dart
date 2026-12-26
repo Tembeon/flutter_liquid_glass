@@ -10,11 +10,11 @@ import 'package:liquid_glass_test/liquid_glass_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 
-class const _Page(final String name) extends StatelessWidget {
+class const _Page(final String name, {required final bool edgeEffects})
+    extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    navigationBar: GlassNavigationBar(title: Text(name)),
-    child: ListView(
+  Widget build(BuildContext context) {
+    final rows = ListView(
       children: [
         for (var i = 0; i < 40; i++)
           Container(
@@ -22,15 +22,28 @@ class const _Page(final String name) extends StatelessWidget {
             color: Color(0xFF000000 | (i * 0x3B5D97 & 0xFFFFFF)),
           ),
       ],
-    ),
-  );
+    );
+    return GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(name)),
+      child: edgeEffects
+          ? rows
+          : GlassContentScroll(
+              edgeEffects: const GlassScrollEdgeEffects(
+                top: GlassScrollEdgeEffect.hidden,
+                bottom: GlassScrollEdgeEffect.hidden,
+              ),
+              child: rows,
+            ),
+    );
+  }
 }
 
 Future<void> _pumpScaffold(
   WidgetTester tester,
   GlassTabController controller,
-  Size size,
-) async {
+  Size size, {
+  bool edgeEffects = true,
+}) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
@@ -59,7 +72,7 @@ Future<void> _pumpScaffold(
                 id: name,
                 icon: const SizedBox.square(dimension: 24),
                 label: Text(name),
-                builder: (context) => _Page(name),
+                builder: (context) => _Page(name, edgeEffects: edgeEffects),
               ),
           ],
         ),
@@ -111,12 +124,18 @@ void main() {
 
   // A hand on the sidebar's edge moves the side alone: the bar at the top
   // does not mount, and the sidebar reads what it reads at rest, its
-  // content following. The rail reads as the sidebar does.
+  // content following. The rail reads as the sidebar does. The page draws no
+  // scroll edge effect, whose read is not the side's.
   testWidgets('a drag of the edge of the sidebar and the rail take what the '
       'sidebar at rest takes', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pumpScaffold(tester, controller, const Size(1210, 834));
+    await _pumpScaffold(
+      tester,
+      controller,
+      const Size(1210, 834),
+      edgeEffects: false,
+    );
     await expectGlassBudget(
       tester,
       reads: lessThanOrEqualTo(2),
@@ -151,6 +170,22 @@ void main() {
       tester,
       reads: lessThanOrEqualTo(2),
       passes: lessThanOrEqualTo(13),
+    );
+    tester.takeException();
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
+  // The page's list passes under the bottom of the screen, and the page draws
+  // the effect that keeps that edge readable: one read past the sidebar's.
+  testWidgets('a page beside the sidebar takes one read for its scroll edge', (
+    tester,
+  ) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pumpScaffold(tester, controller, const Size(1210, 834));
+    await expectGlassBudget(
+      tester,
+      reads: lessThanOrEqualTo(3),
+      passes: lessThanOrEqualTo(7),
     );
     tester.takeException();
   }, skip: !ui.ImageFilter.isShaderFilterSupported);

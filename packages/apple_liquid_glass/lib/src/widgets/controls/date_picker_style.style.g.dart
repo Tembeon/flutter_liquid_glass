@@ -2,7 +2,7 @@
 
 part of 'date_picker_style.dart';
 
-mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
+base mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   GlassDatePickerStyle get _self => this as GlassDatePickerStyle;
 
   @override
@@ -11,6 +11,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     if (other == null) return self;
     return GlassDatePickerStyle(
       accentColor: self.accentColor ?? other.accentColor,
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
       labelColor: self.labelColor ?? other.labelColor,
       labelFillColor: self.labelFillColor ?? other.labelFillColor,
       weekdayColor: self.weekdayColor ?? other.weekdayColor,
@@ -36,6 +37,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
           other.labelTextStyle?.merge(self.labelTextStyle) ??
           self.labelTextStyle,
       wheels: self.wheels?.merge(other.wheels) ?? other.wheels,
+      labelBuilder: self.labelBuilder ?? other.labelBuilder,
       dayBuilder: self.dayBuilder ?? other.dayBuilder,
       titleBuilder: self.titleBuilder ?? other.titleBuilder,
       arrowBuilder: self.arrowBuilder ?? other.arrowBuilder,
@@ -47,6 +49,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   /// A copy of this style with the given fields replaced.
   GlassDatePickerStyle copyWith({
     Color? accentColor,
+    Color? backgroundColor,
     Color? labelColor,
     Color? labelFillColor,
     Color? weekdayColor,
@@ -61,6 +64,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    GlassDatePickerLabelBuilder? labelBuilder,
     GlassDatePickerDayBuilder? dayBuilder,
     GlassDatePickerTitleBuilder? titleBuilder,
     GlassDatePickerArrowBuilder? arrowBuilder,
@@ -70,6 +74,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     final self = _self;
     return GlassDatePickerStyle(
       accentColor: accentColor ?? self.accentColor,
+      backgroundColor: backgroundColor ?? self.backgroundColor,
       labelColor: labelColor ?? self.labelColor,
       labelFillColor: labelFillColor ?? self.labelFillColor,
       weekdayColor: weekdayColor ?? self.weekdayColor,
@@ -85,6 +90,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       selectedDayTextStyle: selectedDayTextStyle ?? self.selectedDayTextStyle,
       labelTextStyle: labelTextStyle ?? self.labelTextStyle,
       wheels: wheels ?? self.wheels,
+      labelBuilder: labelBuilder ?? self.labelBuilder,
       dayBuilder: dayBuilder ?? self.dayBuilder,
       titleBuilder: titleBuilder ?? self.titleBuilder,
       arrowBuilder: arrowBuilder ?? self.arrowBuilder,
@@ -101,6 +107,11 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       accentColor: GlassDynamicColor.lerp(
         self.accentColor,
         other.accentColor,
+        t,
+      ),
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
         t,
       ),
       labelColor: GlassDynamicColor.lerp(self.labelColor, other.labelColor, t),
@@ -131,32 +142,33 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
-      titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
         t,
       ),
-      weekdayTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      weekdayTextStyle: GlassStyle.lerpTextStyle(
         self.weekdayTextStyle,
         other.weekdayTextStyle,
         t,
       ),
-      dayTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      dayTextStyle: GlassStyle.lerpTextStyle(
         self.dayTextStyle,
         other.dayTextStyle,
         t,
       ),
-      selectedDayTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      selectedDayTextStyle: GlassStyle.lerpTextStyle(
         self.selectedDayTextStyle,
         other.selectedDayTextStyle,
         t,
       ),
-      labelTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
+      labelTextStyle: GlassStyle.lerpTextStyle(
         self.labelTextStyle,
         other.labelTextStyle,
         t,
       ),
       wheels: GlassStyle.lerpStyle(self.wheels, other.wheels, t),
+      labelBuilder: t < 0.5 ? self.labelBuilder : other.labelBuilder,
       dayBuilder: t < 0.5 ? self.dayBuilder : other.dayBuilder,
       titleBuilder: t < 0.5 ? self.titleBuilder : other.titleBuilder,
       arrowBuilder: t < 0.5 ? self.arrowBuilder : other.arrowBuilder,
@@ -173,6 +185,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     final self = _self;
     return other is GlassDatePickerStyle &&
         other.accentColor == self.accentColor &&
+        other.backgroundColor == self.backgroundColor &&
         other.labelColor == self.labelColor &&
         other.labelFillColor == self.labelFillColor &&
         other.weekdayColor == self.weekdayColor &&
@@ -187,6 +200,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.selectedDayTextStyle == self.selectedDayTextStyle &&
         other.labelTextStyle == self.labelTextStyle &&
         other.wheels == self.wheels &&
+        other.labelBuilder == self.labelBuilder &&
         other.dayBuilder == self.dayBuilder &&
         other.titleBuilder == self.titleBuilder &&
         other.arrowBuilder == self.arrowBuilder &&
@@ -197,8 +211,9 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(
+    return Object.hashAll([
       self.accentColor,
+      self.backgroundColor,
       self.labelColor,
       self.labelFillColor,
       self.weekdayColor,
@@ -213,12 +228,13 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       self.selectedDayTextStyle,
       self.labelTextStyle,
       self.wheels,
+      self.labelBuilder,
       self.dayBuilder,
       self.titleBuilder,
       self.arrowBuilder,
       self.weekdayBuilder,
       self.monthYearBuilder,
-    );
+    ]);
   }
 
   @override
@@ -229,6 +245,13 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       DiagnosticsProperty<Color>(
         'accentColor',
         self.accentColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
         defaultValue: null,
       ),
     );
@@ -328,6 +351,12 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         'wheels',
         self.wheels,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerLabelBuilder>.has(
+        'labelBuilder',
+        self.labelBuilder,
       ),
     );
     properties.add(

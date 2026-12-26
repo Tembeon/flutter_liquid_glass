@@ -22,7 +22,7 @@ enum MenuTargetKind() {
 ///
 ///  * [MenuPlaced], an element the menu draws.
 @immutable
-class const MenuTarget({
+final class const MenuTarget({
   /// The frame, in the coordinates of its card's content.
   required final Rect rect,
 
@@ -96,7 +96,7 @@ enum MenuPlacedKind() {
 ///
 ///  * [MenuTarget], where the element reacts to a touch.
 @immutable
-class const MenuPlaced({
+final class const MenuPlaced({
   /// The kind of the element.
   required final MenuPlacedKind kind,
 

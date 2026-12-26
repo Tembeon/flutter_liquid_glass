@@ -2,7 +2,7 @@
 
 part of 'button_style.dart';
 
-mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
+base mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
   GlassButtonStyle get _self => this as GlassButtonStyle;
 
   @override
@@ -94,7 +94,7 @@ mixin _$GlassButtonStyle on GlassStyle<GlassButtonStyle> {
         self.textStyle,
         other.textStyle,
         t,
-        GlassStyle.lerpNullable(TextStyle.lerp),
+        GlassStyle.lerpTextStyle,
       ),
       controlSize: t < 0.5 ? self.controlSize : other.controlSize,
       padding: WidgetStateProperty.lerp<EdgeInsetsGeometry?>(

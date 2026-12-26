@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
 
 /// The search magnifier of iOS 27, scaled to its [size].
 ///
@@ -41,6 +41,14 @@ class const GlassSearchIcon({
       painter: _MagnifierPainter(glyphColorOf(context, color)),
     ),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Size>('size', size, defaultValue: defaultSize))
+      ..add(ColorProperty('color', color, defaultValue: null));
+  }
 }
 
 /// The cross of a search's close button, [size] points across.
@@ -76,6 +84,14 @@ class const GlassCloseIcon({
     size: size,
     child: CustomPaint(painter: _CrossPainter(glyphColorOf(context, color))),
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Size>('size', size, defaultValue: _defaultSize))
+      ..add(ColorProperty('color', color, defaultValue: null));
+  }
 }
 
 /// Package-internal members of [GlassCloseIcon].

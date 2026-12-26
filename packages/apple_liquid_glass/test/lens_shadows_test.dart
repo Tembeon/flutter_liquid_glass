@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/liquid.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +18,7 @@ const _lens = Rect.fromLTWH(40, 30, 114, 70);
 Future<int Function(double x, double y)> _levels(
   WidgetTester tester, {
   Rect rect = _lens,
-  LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  LiquidShape shape = LiquidShape.capsule,
   double lift = 1,
   GlassLens lens = const GlassLens.selection(),
   Brightness brightness = Brightness.light,

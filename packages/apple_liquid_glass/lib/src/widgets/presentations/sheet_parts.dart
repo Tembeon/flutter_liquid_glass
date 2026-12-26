@@ -199,10 +199,10 @@ class const GlassSheetDragHandle({
 
 // Whether a sheet's fill is in one of three ranges, heard through the fill
 // itself: what shows it acts only when the answer flips.
-final class const _FillGate(
+final class _FillGate(
   final ValueListenable<double> _fill,
   final bool Function(double fill) _test,
-) implements ValueListenable<bool> {
+) extends HeardThrough implements ValueListenable<bool> {
   static bool glass(double fill) => fill < 1;
 
   static bool opaque(double fill) => fill >= 1;
@@ -213,8 +213,5 @@ final class const _FillGate(
   bool get value => _test(_fill.value);
 
   @override
-  void addListener(VoidCallback listener) => _fill.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) => _fill.removeListener(listener);
+  Iterable<Listenable> get sources => [_fill];
 }

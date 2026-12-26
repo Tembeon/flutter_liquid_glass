@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_failure.dart';
+
 Widget _app(Widget child) => GlassTestApp(
   home: Center(child: SizedBox(width: 300, child: child)),
 );
@@ -51,6 +53,14 @@ void main() {
       }),
     );
   }
+
+  testWidgets('raiseGlassLoupe fails where no loupe rises', (tester) async {
+    await tester.pumpWidget(_app(const GlassTextField()));
+    await expectLater(
+      () => tester.raiseGlassLoupe(find.byType(GlassTextField)),
+      throwsGlassFailure('No loupe rises on macOS'),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('enterGlassText types into a text field', (tester) async {
     final controller = TextEditingController();

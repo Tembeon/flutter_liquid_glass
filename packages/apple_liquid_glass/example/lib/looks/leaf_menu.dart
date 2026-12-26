@@ -93,7 +93,7 @@ class const _LeafRow(
 }
 
 class _LeafPainter(final ValueListenable<RRect?> rrect) extends CustomPainter {
-  this : super(repaint: rrect);
+  this : super(repaint: rrect.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

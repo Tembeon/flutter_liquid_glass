@@ -117,7 +117,60 @@ void _expectBars(
   expect(_glass(tester, .toolbar), {toolbar});
 }
 
+class const _Kept() extends StatefulWidget {
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState() extends State<_Kept> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}
+
 void main() {
+  testWidgets('a tab bar draws in the brightness of its style, its tabs, glass '
+      'and accessory with it, and keeps their state', (tester) async {
+    Future<(Color?, Brightness, State)> look(Brightness? brightness) async {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassFloatingTabBar(
+            tabBar: GlassTabBar(
+              selectedIndex: 1,
+              onDestinationSelected: (_) {},
+              style: GlassTabBar.styleFrom(brightness: brightness),
+              bottomAccessory: const _Kept(),
+              destinations: [
+                for (final name in ['A', 'B'])
+                  GlassTabDestination(
+                    icon: const SizedBox.square(dimension: 24),
+                    label: Text(name),
+                  ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final kept = tester.state(find.byType(_Kept).first);
+      return (
+        DefaultTextStyle.of(tester.element(find.text('A').first)).style.color,
+        GlassTraits.of(kept.context).brightness,
+        kept,
+      );
+    }
+
+    final (lightLabel, lightAccessory, state) = await look(null);
+    final (darkLabel, darkAccessory, after) = await look(Brightness.dark);
+    expect(lightLabel!.computeLuminance(), lessThan(0.1));
+    expect(darkLabel!.computeLuminance(), greaterThan(0.8));
+    expect(
+      (lightAccessory, darkAccessory),
+      (Brightness.light, Brightness.dark),
+    );
+    expect(after, same(state));
+  });
+
   testWidgets("a navigator's bars draw in their page's appearance, whichever "
       'door set it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

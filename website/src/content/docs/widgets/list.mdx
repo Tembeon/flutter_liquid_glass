@@ -25,23 +25,21 @@ A list is made of three things: a page in the grouped background color, a scroll
 GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(title: Text('Tent')),
-  child: GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          header: const Text('Tonight'),
-          footer: const Text('Quiet hours start at 22:00.'),
-          children: [
-            GlassListRow(
-              title: const Text('Pitch 14'),
-              detail: const Text('By the river'),
-              accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => debugPrint('open the pitch'),
-            ),
-          ],
-        ),
-      ],
-    ),
+  child: ListView(
+    children: [
+      GlassListSection(
+        header: const Text('Tonight'),
+        footer: const Text('Quiet hours start at 22:00.'),
+        children: [
+          GlassListRow(
+            title: const Text('Pitch 14'),
+            detail: const Text('By the river'),
+            accessories: const [GlassListAccessory.disclosureIndicator()],
+            onPressed: () => debugPrint('open the pitch'),
+          ),
+        ],
+      ),
+    ],
   ),
 )
 ```
@@ -78,7 +76,7 @@ Set `showsSeparator` to false to take it from another row, or `showsSeparators` 
 it from all of them.
 
 A section takes any widget as a row: the photo at the top of the cabin page is an `Image`, cut by
-the card's corners. Only a `GlassListRow` or a `GlassTextFieldRow` draws a separator.
+the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFieldRow` draws a separator.
 
 ## Show what a row does
 
@@ -119,7 +117,10 @@ half a second.
 - `onLongPress` runs after half a second with the finger still, and the tap then does not. A row with
   no `onPressed` beside it does not fill. For a menu, use [a context menu](#give-every-row-a-menu)
   instead.
-- `selected` keeps the fill, for the row whose content the page shows beside the list.
+- `isSelected` keeps the fill, for the row whose content the page shows beside the list. For several rows, the
+  arrow keys and Shift, let a [selection](/widgets/list-editing/#select-with-a-mouse-and-keys) keep it.
+- `destructive` turns the title and the icon red, for a row that signs out or deletes. It asks nobody: show
+  [an alert](/widgets/alert/) from its `onPressed`.
 - `enabled: false` dims the texts and the icon and stops the row. Accessories keep their look, so
   disable a switch in the row yourself.
 
@@ -135,8 +136,8 @@ A row with no callback is plain content. It takes no touch and does not dim.
 
 `GlassTextFieldRow` lines a [text field](/widgets/text-field/) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. Switches, sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom
-accessory.
+the field's. `GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
+Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then
 a target, as "Charge the car" is on the cabin page.
@@ -156,8 +157,8 @@ Its headers stand closer to their rows, and sections without a header or footer 
 
 ## Let rows pass under the bars
 
-`GlassContentScroll` tells the bars of a page which scroll view they stand over. The rows then start
-below the bars, scroll under their glass, and the large title collapses with the offset.
+In a `GlassPageScaffold` the rows start below the bars and scroll under their glass, and the large
+title collapses with the offset.
 
 A `ListView` takes the room of the bars by itself. A `CustomScrollView` does not, so wrap its slivers
 in a `SliverSafeArea`, as the songs below do.
@@ -176,6 +177,16 @@ sliver, so it goes into a `CustomScrollView`.
   region="look"
   alt="A library of 5,200 songs flies past under a navigation bar and a toolbar of glass, and back to the top."
 />
+
+Rows may have any height. A jump far away, by the End key, the scroll indicator or your own `jumpTo`, builds
+the rows it lands on and none on the way. Where they stand is an estimate from the rows seen so far, which
+the list puts right on its way back to the first one. Rows of yours without a section scroll the same way in a
+[`SliverJumpList`](/motion/scroll/#jump-across-thousands-of-rows).
+
+A section out of view holds no row, only how long it is, where every sliver list of Flutter's keeps one built. A
+mail box of 5,000 letters in sections by day costs the rows you see, however many days it has, as you flag a
+letter with a `setState` around the list. A row out of view that has the keyboard's focus stays, as does one
+that asks for it with an `AutomaticKeepAlive`. Look for no other by its `GlobalKey`: scroll to its section first.
 
 In the plain layout the header of a sliver section pins: it stays right under the bar while its rows
 scroll past, and the last row pushes it out. The header of a `GlassListSection` scrolls away with its
@@ -205,19 +216,37 @@ which rows came, went and moved, and animates them. The card and the sections be
 An id is any object that stays equal for the same row and that no other row has: a database key, or
 the string itself. A change outside `withSpring` jumps to the new rows.
 
-<Aside type="caution" title="Pass a new list each time">
-  The section keeps the list of `ids` you gave it and compares the next one with it. If you add to or
-  remove from that list and pass it again, there is nothing to compare: a row that left vanishes at
-  once, and a new one appears in place. Removing a row that way while a finger drags one throws. Write
-  `ids: [...songs]`, which copies the list on each build.
-</Aside>
-
 `rowAnimation` picks how a row comes and goes:
 
 <Values of="GlassListRowAnimation" />
 
+For a way of your own, give two poses. `GlassListRowAnimation.pose` brings a row in from `insert` and sends
+it into `remove`, and the rows around it make room as ever:
+
+<Demo
+  id="list/poses"
+  region="look"
+  alt="The departures of a harbour come in from the side one after another. A tap on Next day sends them out and brings in others the same way."
+/>
+
+`stagger` is the time between two rows that come in together, and `appears` has the rows a list starts with
+come in too. An offset across goes with the reading direction, and under Reduce Motion a row fades in its
+place.
+
 Rows move on their own critically damped spring with a response of 0.3 seconds, whichever spring you
-hand to `withSpring`. That is measured on iOS, where a table has one speed. Rows of an
+hand to `withSpring`. That is measured on iOS, where a table has one speed. To have your own, give the
+poses an `animation`: the rows, the card and the sections below all move on it. The change still needs
+its `withSpring`, or it jumps:
+
+```dart
+const GlassListRowAnimation.pose(
+  insert: MotionPose(offset: Offset(-90, 0), rotation: -0.1, opacity: 0),
+  remove: MotionPose(offset: Offset(0, 60), rotation: 0.2, opacity: 0),
+  animation: Spring(duration: 0.5, bounce: 0.3),
+)
+```
+
+Rows of an
 [outline](#open-and-close-rows) open and close a little quicker, at 0.25.
 
 Leave `ids` out where rows never change. With them each row is a layer of its own, which the glass
@@ -259,8 +288,9 @@ The held row lifts off the page as a copy. Today that copy leaves the card behin
 over a dimmed list, unless the row draws the card's color itself. The `_style` above does that for its
 section: its `builder` puts the color under the stock row.
 
-The builder of the menu gets a set, because in editing the menu acts on every selected row when the
-held one is among them. It runs for each row as the row builds, so keep it light. Return no entries and
+The builder of the menu gets a set, because in editing, and in a
+[selection](/widgets/list-editing/#select-with-a-mouse-and-keys), the menu acts on every selected row when
+the held one is among them. It runs for each row as the row builds, so keep it light. Return no entries and
 nothing opens. `onPrimaryAction` runs when a row that has no `onPressed` of its own is tapped. [Context
 menu](/widgets/context-menu/) has the entries.
 
@@ -336,16 +366,18 @@ Its `GlassListRowBuilder` gets a `GlassListRowDetails`:
 `highlight` changes every frame of a fade and does not run the builder, so listen to it, as the
 departures do. `infoBuilder` adds a second target inside the row, for an info button of your own.
 
-`RawGlassList` is the list below the sections: rows by id that come, go and move, without a card. It
+`RawGlassList` is the list below the sections: rows by id that come, go and move, without a card. Its
+`planner` says how, and takes any [`LayoutPlanner`](/motion/layout/#choose-how-children-come-and-go). It
 is a sliver too, and [the editing page](/widgets/list-editing/) builds one.
 
 ## Accessibility
 
-- **Screen reader.** A row reads as one button with its texts. A `selected` row and one with a
+- **Screen reader.** A row reads as one button with its texts. A row that `isSelected` and one with a
   checkmark read as selected. Section headers read as headings.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
-  row shows a ring inside its edges and a light fill of the tint.
-- **Mouse.** A row under the pointer fills with half of its pressed color.
+  row shows a ring inside its edges and a light fill of the tint. A list to
+  [select in](/widgets/list-editing/#select-with-a-mouse-and-keys) is one stop, with the arrows inside.
+- **Mouse.** A row that takes a tap fills with half of its pressed color under the pointer.
 - **Text size.** Rows grow with the text. At the accessibility sizes a detail stands under its title.
 - **Right to left.** Leading icons, accessories, chevrons and indents all change sides.
 
@@ -379,6 +411,10 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 ### GlassListRow
 
 <Params of="GlassListRow" />
+
+### GlassSwitchRow
+
+<Params of="GlassSwitchRow" />
 
 ### GlassTextFieldRow
 

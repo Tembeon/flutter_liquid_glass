@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
+import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart'
+    show ListRowPlannerInternal;
 import 'package:meta/meta.dart';
 
 /// A side of a swiped row: the edge its actions stand at.
@@ -57,51 +60,116 @@ final class const SwipeReleaseResult({
   String toString() => 'SwipeReleaseResult(${release.name}, ${side.name})';
 }
 
+/// Where a button of a swiped row stands, and how much of it shows.
+///
+/// See also:
+///
+///  * [SwipeActionsMotion.buttons], which places them in every frame.
+@immutable
+final class const SwipeButtonPlacement({
+  /// How far the button's middle stands in from the edge of its side.
+  required final double center,
+
+  /// How wide the button is laid out, before its [scale].
+  required final double width,
+
+  /// How far the button is scaled about its middle: 1 whole, 0 gone, past
+  /// either on a spring's overshoot, and up to 1.1 on a row pulled past its
+  /// buttons without a full swipe.
+  required final double scale,
+
+  /// How opaque the button is, from 0 to 1.
+  required final double opacity,
+}) {
+  /// Creates a placement.
+  this;
+
+  /// Whether anything of the button shows.
+  bool get shows => scale > 0 && opacity > 0;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwipeButtonPlacement &&
+      other.center == center &&
+      other.width == width &&
+      other.scale == scale &&
+      other.opacity == opacity;
+
+  @override
+  int get hashCode => Object.hash(center, width, scale, opacity);
+
+  @override
+  String toString() =>
+      'SwipeButtonPlacement(center: $center, width: $width, scale: $scale, '
+      'opacity: $opacity)';
+}
+
 /// How far a swiped row is moved (negative toward its trailing edge, which
 /// shows its trailing actions; positive toward its leading edge), where it
-/// goes when the finger lets go, and where its action buttons stand.
+/// goes when the finger lets go, and how its action buttons come and go.
 ///
-/// UIKit 27.2's swipe actions:
-/// - The row moves once the finger has gone [slop] points, then 1:1.
-/// - With a full swipe on a side the row follows the finger past that
-///   side's actions with no resistance, and the swipe commits only where
-///   the row has moved its commit distance ([commitDistance]), whatever
-///   the speed. A destructive trailing action then moves [commitStep]
-///   further and keeps that step for the rest of the touch; past a leading
-///   commit the row resists the finger, moving the excess to the power 0.7.
-///   The commit is decided as the finger moves, never at the
-///   release and never by speed.
-/// - A release past the commit performs the first action. Otherwise a
-///   finger faster than [releaseSpeed] at the release (the pan's velocity,
-///   which keeps the speed of its last moves while the finger holds still)
-///   opens the row when it moves the row open and closes it when it moves
-///   it back; a slower one opens it when it stands more than half its strip
-///   open, its stretch past the strip left out, and closes it short of
-///   that. A full swipe brought back under its commit goes by the same
-///   rule.
+/// UIKit 27.3's swipe actions:
+/// - The row moves once the finger has gone [slop] points, then as far as the
+///   finger, a moment behind it on a spring of response 0.18.
+/// - A button always stands at its whole width in its own place, its label
+///   never cut, and scales about its middle ([buttons]). Under a finger the
+///   row asks each for a scale: 0 until the row has moved the button's place
+///   and 30 points into it, 1 once the place and the margin after it are open.
+///   The button follows on a spring of its own that overshoots a little, and
+///   fades in with it from a scale of 0.3 on.
+/// - With a full swipe on a side the row follows the finger past that side's
+///   actions with no resistance, its first button stretching with it while the
+///   others fade, to 0.3 at the commit. The swipe commits where the row has
+///   moved its commit distance ([commitDistance]), whatever the speed. Past it
+///   the row resists the finger, moving the excess to the power 0.7.
+/// - A commit of an action that does not destroy has the first button cover
+///   the others, which scale away under it.
+/// - A first action that destroys commits sooner under a finger that comes
+///   near the far edge of the list, so a swipe that starts in the middle of a
+///   row commits too: within 50 points of that edge (75 in a list 375
+///   points wide, 90 in one of 414 or wider), once the row stands past its
+///   strip and has moved two thirds of the commit distance, half in a list of
+///   414 or wider, and more under a faster finger ([drag]). The row then goes
+///   to its commit distance, once a touch, and keeps what that added: a finger
+///   that moves back takes the swipe back at once.
+/// - The commit is decided as the finger moves, never at the release.
+/// - A release past the commit performs the first action; a row it sends home
+///   waits about two frames before it slides. Otherwise a finger faster than 50
+///   points a second at the release (the pan's velocity, which keeps the speed
+///   of its last moves while the finger holds still) opens the row when it
+///   moves the row open and closes it when it moves it back; a slower one opens
+///   it when it stands more than half its strip open, its stretch past the
+///   strip left out, and closes it short of that. A full swipe brought back
+///   under its commit goes by the same rule.
 /// - The row settles on a critically damped spring of response 0.49,
-///   carrying the release's velocity.
-/// - The buttons ([buttonWidth]): while a finger pulls, a button stays 0
-///   wide until the strip has opened 32 points past the buttons before it,
-///   then grows to be whole as its slot opens; after a release they stand
-///   whole and scale in from where they were on the row's spring at damping
-///   0.71 ([appear]), and scale out on it when the row closes.
+///   carrying the release's velocity. The buttons fade on the same spring and
+///   scale on one of damping 0.71, each from where it stands.
 /// - Past the strip of a side without a full swipe the content resists,
-///   standing past the strip by the excess to the power 0.7.
-/// - A full swipe commits as [commitDistance] says, by whether the side's
-///   first action destroys.
+///   standing past the strip by the excess to the power 0.7, and the buttons
+///   scale up with it, to 1.1 at most.
+/// - A row that leaves its list off its place goes on that way on the spring
+///   the list's rows move on, and the first button stretches over the row
+///   behind it while the rows below close up.
+///
+/// An app's own [spring], [actionSpring] and [stagger] take the place of the
+/// measured settle and of the springs the buttons scale on, unless Reduce
+/// Motion is on; what a finger, a commit and a deletion do stays measured.
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
-/// Measured: the commit distances, the release rule and the resistance past the
-/// strip (swipe-actions passport, "The swipe handler's rules" and "Release
-/// velocity and the far-edge commit"). Fitted to the iOS 27.2 simulator: the
-/// settle and button springs and the buttons' growth (the same passport,
-/// "Springs and the presentation layer" and "The drag").
+/// Measured: the release rule and the resistance past the strip (swipe-actions
+/// passport, "The swipe handler's rules" and "Release velocity and the far-edge
+/// commit"). Measured on the iOS 27.3 simulator, on table rows 370 points wide:
+/// where the buttons stand, their scales and opacities, and the commit
+/// distances. Fitted to the same frames: the springs.
 ///
-/// NEAR: UIKit's strip trails the row by a few points under the finger and
-/// at a commit, and the buttons' fade runs on the critical spring; here
-/// the strip is where the row is and the fade follows the scale.
+/// NEAR: that the commit near the far edge waits for the strip to open is ours,
+/// so that a row with wide actions is not deleted before they all show. UIKit
+/// holds every release for about two frames, here only an action does. A
+/// stretched button goes home at its edge, where UIKit's shrinks about its
+/// middle, under the row. UIKit takes the content of a deleted row away at once
+/// and stretches the button into the empty row; here the content goes ahead of
+/// the button.
 ///
 /// See also:
 ///
@@ -114,45 +182,43 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   static const _spring = Spring.response(0.49, dampingRatio: 1.02);
   static const _appearSpring = Spring.response(0.49, dampingRatio: 0.71);
 
+  // Under a finger: what keeps up with it (the row, how opaque the buttons
+  // are, the first covering the others), and the scale of the buttons.
+  static const _trackSpring = Spring.response(0.18, dampingRatio: 1);
+  static const _growSpring = Spring.response(0.57, dampingRatio: 0.7);
+
   /// How far the finger goes before the row moves: the content offset is
   /// the travel less this.
   static const double slop = 25;
 
   /// How far short of the row's width a destructive first trailing action
-  /// commits, past the row's insets ([commitDistance]).
-  static const double destructiveTrailingReserve = 64;
+  /// commits.
+  static const double _destructiveTrailingReserve = 29;
 
   /// How far short of the row's width a destructive first leading action
-  /// commits, past the row's insets ([commitDistance]).
-  static const double destructiveLeadingReserve = 29;
-
-  /// The row's insets a destructive commit also keeps clear of.
-  ///
-  /// Fitted to the iOS 27.2 simulator's commit on a 370 point row; the
-  /// insets themselves are not read (swipe-actions passport, "The swipe
-  /// handler's rules").
-  static const double _commitInsets = 21.67;
+  /// commits.
+  static const double _destructiveLeadingReserve = 64;
 
   /// The share of the row's width a first action that does not destroy
   /// commits at.
   static const double commitShare = 0.525;
 
-  /// How far past the open strip such an action commits at the least.
-  static const double commitPastStrip = 20;
+  /// How far past the open strip an action commits at the least.
+  static const double _commitPastStrip = 20;
 
-  /// The power the row resists by past a strip without full swipe or past a
-  /// leading full-swipe commit (`powf(|excess|, 0.7f)`).
+  /// The power the row resists by past the strip of a side without a full
+  /// swipe, and past the commit of one with it.
   ///
   /// Measured (swipe-actions passport, "Symmetric power-law resistance,
   /// far-edge fast commit & button layout").
   static const double _bandPower = 0.7;
 
-  /// The divisor converting drag speed (pt/s) into the far-edge fast-commit
-  /// fraction.
+  /// The speed, in points a second, at which a finger near the far edge
+  /// would commit only at the whole [commitDistance].
   ///
   /// Measured (swipe-actions passport, "Symmetric power-law resistance,
   /// far-edge fast commit & button layout").
-  static const double _farEdgeVelocityDivisor = 2500;
+  static const double _edgeVelocityDivisor = 2500;
 
   /// The most speed, in widths of the remaining distance a second, a row
   /// that opens on release starts with.
@@ -160,33 +226,44 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
   /// The speed, in points a second, above which a release goes by its
   /// direction rather than by how far the row is open.
-  static const double releaseSpeed = 50;
+  static const double _releaseSpeed = 50;
 
-  /// How much further the row moves at a trailing commit.
+  /// How long a row that an action sends home stands, on its own ground
+  /// already, before it slides.
   ///
-  /// Measured on the iOS 27.2 simulator (swipe-actions passport, "Port
-  /// status").
-  static const double commitStep = 50.33;
+  /// Measured for a full swipe: 0.030 to 0.035 s. NEAR: a pressed action
+  /// waits the same.
+  static const double _performWait = 0.033;
 
   /// The strip's margin at each end and the gap between two buttons.
   ///
   /// Measured (swipe-actions passport, "Geometry").
   static const double gap = 10;
 
-  /// How far past the buttons before it the strip opens before a button
-  /// starts to grow.
-  static const double _growLead = 32;
+  /// The scale a finger has to ask of a button for it to show, and how opaque
+  /// a full swipe leaves the buttons beside the first.
+  static const double _leastOpacity = 0.3;
 
-  /// How much wider than whole the buttons stretch past their strip
-  /// without a full swipe.
+  /// How far the buttons scale up at most past their strip without a full
+  /// swipe.
   static const double _stretch = 1.1;
 
   /// How far the row is moved.
-  late final offset = own(MotionValue<double>(0));
+  double get offset => _offset.valueAt(now);
+  late final _offset = own(MotionValue<double>(0));
 
-  /// How whole the buttons stand after a release: 1 whole, 0 gone, past
-  /// either on the spring's overshoot.
-  late final appear = own(MotionValue<double>(0));
+  // How each button of a side shows, the outermost first: none until the row
+  // first shows them.
+  final _trailingLooks = <_Look>[];
+  final _leadingLooks = <_Look>[];
+
+  // How much further than its strip a row still stands open whose actions
+  // changed under it, on its way to the strip they make now.
+  late final _lag = own(MotionValue<double>(0));
+
+  // How far the first button covers the others: past a commit that does not
+  // destroy, and over a row that leaves its list.
+  late final _cover = own(MotionValue<double>(0));
 
   /// The width of the row at the last layout.
   double rowWidth = 0;
@@ -217,46 +294,61 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Whether the first leading action destroys.
   bool leadingDestructive = false;
 
-  /// How far the row moves toward the edge of [side], for a full swipe of
-  /// its first action to commit, as UIKit's
-  /// swipe handler sets it: a destructive action short of the row's width
-  /// by its insets and [destructiveTrailingReserve] or
-  /// [destructiveLeadingReserve]; another at [commitShare] of the row, at
-  /// least [commitPastStrip] past the open strip, at most the row.
-  double commitDistance({required GlassSwipeSide side}) {
-    final (destructive, reserve) = switch (side) {
-      GlassSwipeSide.leading => (leadingDestructive, destructiveLeadingReserve),
-      GlassSwipeSide.trailing => (
-        trailingDestructive,
-        destructiveTrailingReserve,
-      ),
-    };
-    if (destructive) return rowWidth - _commitInsets - reserve;
-    return math.min(
+  /// The spring the row settles on, open or closed, in place of the measured
+  /// one; null for that.
+  Spring? spring;
+
+  /// The spring the buttons scale on, under a finger and as the row opens and
+  /// closes, in place of the measured ones; null for those.
+  Spring? actionSpring;
+
+  /// The seconds between two buttons that come in as the row opens, the
+  /// outermost first; 0 for all at once, as measured.
+  double stagger = 0;
+
+  Spring get _settling => traits.reduceMotion ? _spring : spring ?? _spring;
+
+  Spring get _appearing =>
+      traits.reduceMotion ? _appearSpring : actionSpring ?? _appearSpring;
+
+  Spring get _growing =>
+      traits.reduceMotion ? _growSpring : actionSpring ?? _growSpring;
+
+  /// How far the row moves toward the edge of [side], for a full swipe of its
+  /// first action to commit: a destructive action 29 points short of the row's
+  /// width, 64 at the leading side; another at [commitShare] of the row. Either
+  /// at least 20 points past the open strip, at most the row.
+  ///
+  /// NEAR: UIKit is known to keep an action that does not destroy that far past
+  /// the strip; one that destroys keeps it here too, so that a narrow row does
+  /// not delete where it opens.
+  double commitDistance({required GlassSwipeSide side}) => followed(
+    math.min(
       rowWidth,
       math.max(
-        commitShare * rowWidth,
-        stripWidth(side: side) + commitPastStrip,
+        switch (side) {
+          _ when !_destroysOf(side) => commitShare * rowWidth,
+          GlassSwipeSide.leading => rowWidth - _destructiveLeadingReserve,
+          GlassSwipeSide.trailing => rowWidth - _destructiveTrailingReserve,
+        },
+        stripWidth(side: side) + _commitPastStrip,
       ),
-    );
-  }
+    ),
+  );
 
-  double _grab = 0;
-  bool _stepped = false;
-  bool _leadingCommitted = false;
-  bool _performing = false;
-  bool _held = false;
+  _Phase _phase = const _Free();
 
   /// The width the strip of [side] opens to: its buttons, the gaps between
   /// them and a margin at each end.
   double stripWidth({required GlassSwipeSide side}) {
+    final _ = now;
     final count = _countOf(side);
-    if (count == 0) return 0;
-    return gap + _wholeBefore(count, side: side) + count * gap;
+    return count == 0 ? 0 : gap + _startOf(count, side: side);
   }
 
   /// The whole width of button [index] of [side].
   double wholeWidth(int index, {required GlassSwipeSide side}) {
+    final _ = now;
     final buttons = switch (side) {
       GlassSwipeSide.leading => leadingButtons,
       GlassSwipeSide.trailing => trailingButtons,
@@ -269,14 +361,20 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     GlassSwipeSide.trailing => trailingCount,
   };
 
+  bool _destroysOf(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => leadingDestructive,
+    GlassSwipeSide.trailing => trailingDestructive,
+  };
+
   bool _fullSwipeOf(GlassSwipeSide side) => switch (side) {
     GlassSwipeSide.leading => leadingFullSwipe,
     GlassSwipeSide.trailing => trailingFullSwipe,
   };
 
-  /// The whole widths of the buttons of [side] before button [index].
-  double _wholeBefore(int index, {required GlassSwipeSide side}) {
-    var sum = 0.0;
+  // How far from its side's edge the place of button [index] begins, the gap
+  // before it included: the buttons before it, each with its gap.
+  double _startOf(int index, {required GlassSwipeSide side}) {
+    var sum = index * gap;
     for (var i = 0; i < index; i++) {
       sum += wholeWidth(i, side: side);
     }
@@ -284,134 +382,232 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   /// Whether a finger holds the row.
-  bool get held => _held;
+  bool get held => followed(_phase is _Held);
 
-  // Past its limit the row resists, on each side apart: with a full swipe
-  // on the scroll view's band past the row's width, without one on UIKit's
-  // swipe law past the strip.
-  double _bandApply(double raw) => raw < 0
-      ? -_sideApply(-raw, GlassSwipeSide.trailing)
-      : _sideApply(raw, GlassSwipeSide.leading);
-
-  double _bandInvert(double value) => value < 0
-      ? -_sideInvert(-value, GlassSwipeSide.trailing)
-      : _sideInvert(value, GlassSwipeSide.leading);
-
-  RubberBand get _rowBand =>
-      RubberBand(-rowWidth, rowWidth, dimension: math.max(rowWidth, 1));
-
-  double _sideApply(double reach, GlassSwipeSide side) {
-    if (_fullSwipeOf(side)) return _rowBand.apply(reach);
-    final strip = stripWidth(side: side);
-    return reach <= strip
-        ? reach
-        : strip + math.pow(reach - strip, _bandPower).toDouble();
+  // Past its limit the row resists, on each side apart: its commit, or its
+  // strip without a full swipe.
+  double _bandApply(double raw) {
+    final limit = _limitOf(_sideAt(raw));
+    final reach = raw.abs();
+    return reach <= limit
+        ? raw
+        : raw.sign * (limit + math.pow(reach - limit, _bandPower));
   }
 
-  double _sideInvert(double shown, GlassSwipeSide side) {
-    if (_fullSwipeOf(side)) return _rowBand.invert(shown);
-    final strip = stripWidth(side: side);
-    return shown <= strip
-        ? shown
-        : strip + math.pow(shown - strip, 1 / _bandPower).toDouble();
+  double _bandInvert(double value) {
+    final limit = _limitOf(_sideAt(value));
+    final shown = value.abs();
+    return shown <= limit
+        ? value
+        : value.sign * (limit + math.pow(shown - limit, 1 / _bandPower));
   }
 
-  double get _commitAt => -commitDistance(side: GlassSwipeSide.trailing);
-  double get _leadingCommitAt => commitDistance(side: GlassSwipeSide.leading);
+  double _limitOf(GlassSwipeSide side) =>
+      _fullSwipeOf(side) ? commitDistance(side: side) : stripWidth(side: side);
 
   /// Whether the swipe has committed and the row stands past the commit, so
   /// that a release now performs a first action.
-  bool get isCommitted {
-    final value = offset.valueAt(now);
-    return (_stepped && value <= _commitAt) ||
-        (_leadingCommitted && value >= _leadingCommitAt);
-  }
+  bool get isCommitted => followed(switch (_phase) {
+    _Held(:final committed) => committed,
+    _Free() => false,
+  });
 
   /// Whether a full swipe stretches the first action of the side the row is
-  /// moved toward: past the commit, or since a release that performs it, while
-  /// the row stands past that side's strip.
+  /// moved toward: from the commit on, also once no finger holds the row,
+  /// while the row stands past that side's strip.
   ///
   /// UIKit then stands a destructive first action's content at its edge toward
   /// the row.
   bool get fullSwipeStretches {
-    final value = offset.valueAt(now);
-    return (isCommitted || _performing) &&
-        value.abs() > stripWidth(side: _sideAt(value));
+    final value = _offset.valueAt(now);
+    return _phase.stretched && value.abs() > stripWidth(side: _sideAt(value));
   }
 
   /// A finger takes the row where it is shown at time [t].
+  ///
+  /// A row on a side without actions, where a bouncy spring took it past its
+  /// place, goes on home under the finger, which pulls it from there.
   void grab(double t) {
     advance(t);
-    _grab = _bandInvert(offset.valueAt(t));
-    _stepped = false;
-    _leadingCommitted = false;
-    _performing = false;
-    _held = true;
-    appear.snap(t, 1);
+    final value = _offset.valueAt(t);
+    final from = _countOf(_sideAt(value)) > 0 ? value : 0.0;
+    final held = _Held(_bandInvert(from), stretches: fullSwipeStretches);
+    _phase = held;
+    _follow(t, held, from);
   }
 
-  /// Far-edge zone width for fast destructive commits.
-  double _farEdgeWidth() {
-    if (rowWidth >= 414) return 90;
-    if (rowWidth == 375) return 75;
-    return 50;
+  // From time [t] the row and its buttons keep up with the finger that [held]
+  // the row, which has it at [value].
+  void _follow(double t, _Held held, double value) {
+    void to(MotionValue<double> channel, double target, Spring spring) {
+      // One that is on its way there already goes on.
+      if (channel.target == target) return;
+      channel.retarget(t, target, spring: spring);
+    }
+
+    to(_offset, value, _trackSpring);
+    final pulled = _sideAt(value);
+    for (final side in GlassSwipeSide.values) {
+      // The buttons of the other side have not left where the row has only now
+      // been pulled through its place.
+      final looks = side == pulled && value != 0 ? _showOf(side) : _looks(side);
+      for (final (i, look) in looks.indexed) {
+        final (:scale, :opacity) = side == pulled
+            ? _askedOf(
+                i,
+                side: side,
+                pull: value.abs(),
+                committed: held.committed,
+              )
+            : _gone;
+        to(look.scale, scale, _growing);
+        to(look.opacity, opacity, _trackSpring);
+      }
+    }
+    to(_cover, held.committed && !_destroysOf(pulled) ? 1 : 0, _trackSpring);
   }
 
-  /// Fraction of [commitDistance] required to commit inside the far-edge zone
-  /// at drag speed [velocity].
-  double _farEdgeFraction(double velocity) {
-    final wide = rowWidth >= 414;
-    final minFrac = wide ? 0.5 : 0.66;
-    final maxFrac = wide ? 0.75 : 0.8;
-    return (velocity.abs() / _farEdgeVelocityDivisor).clamp(minFrac, maxFrac);
+  // How a finger that has the row [pull] points off its place asks button
+  // [index] of [side] to show.
+  ({double scale, double opacity}) _askedOf(
+    int index, {
+    required GlassSwipeSide side,
+    required double pull,
+    required bool committed,
+  }) {
+    final strip = stripWidth(side: side);
+    if (pull <= strip) {
+      final place = _startOf(index, side: side);
+      final from = place + 4 * gap;
+      final whole = place + wholeWidth(index, side: side) + 2 * gap;
+      final scale = whole <= from
+          ? (pull >= whole ? 1.0 : 0.0)
+          : ((pull - from) / (whole - from)).clamp(0.0, 1.0);
+      return (scale: scale, opacity: scale < _leastOpacity ? 0 : scale);
+    }
+    if (!_fullSwipeOf(side)) {
+      return (scale: math.min(pull / strip, _stretch), opacity: 1);
+    }
+    if (index == 0) return (scale: 1, opacity: 1);
+    if (committed && !_destroysOf(side)) return _gone;
+    final share = math.min(pull / commitDistance(side: side), 1);
+    return (scale: 1, opacity: 1 - (1 - _leastOpacity) * share);
+  }
+
+  static const _gone = (scale: 0.0, opacity: 0.0);
+
+  List<_Look> _looks(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => _leadingLooks,
+    GlassSwipeSide.trailing => _trailingLooks,
+  };
+
+  // The buttons of [side] as they show, a new one from nothing.
+  List<_Look> _showOf(GlassSwipeSide side) {
+    final looks = _looks(side);
+    while (looks.length < _countOf(side)) {
+      looks.add((
+        scale: own(MotionValue<double>(0)),
+        opacity: own(MotionValue<double>(0)),
+      ));
+    }
+    return looks;
+  }
+
+  // Lets go of the buttons whose actions went.
+  void _dropLooks() {
+    for (final side in GlassSwipeSide.values) {
+      final looks = _looks(side);
+      while (looks.length > _countOf(side)) {
+        final (:scale, :opacity) = looks.removeLast();
+        disown(scale);
+        disown(opacity);
+      }
+    }
+  }
+
+  // How near the far edge of a list [width] wide the finger commits sooner.
+  static double _edgeWidthIn(double width) => switch (width) {
+    >= 414 => 90,
+    375 => 75,
+    _ => 50,
+  };
+
+  // The share of [commitDistance] at which it does, at [velocity].
+  static double _edgeShareIn(double width, double velocity) {
+    final (least, most) = width >= 414 ? (0.5, 0.75) : (0.66, 0.8);
+    return (velocity.abs() / _edgeVelocityDivisor).clamp(least, most);
   }
 
   /// The finger that took the row has moved [translation] along it by time
   /// [t], counted from past [slop].
   ///
-  /// Passing [touchX] (in row coordinates) and [velocity] (pt/s) enables
-  /// UIKit's far-edge fast-commit rule.
+  /// With [touchX], how far the finger is from the leading edge of the list
+  /// the row stands in, a destructive swipe commits sooner near the list's far
+  /// edge, by the finger's [velocity] in points a second. [listWidth] is how
+  /// wide that list is, or null for the row's width.
+  ///
+  /// The row's whole way from its place counts toward a commit, the strip it
+  /// was taken open on with it, so an open row commits on a shorter pull
+  /// (swipe-actions passport, "The swipe handler's rules").
   void drag(
     double t,
     double translation, {
     double? touchX,
+    double? listWidth,
     double velocity = 0,
   }) {
+    final held = _phase;
+    assert(
+      held is _Held,
+      'SwipeActionsMotion.drag before grab: take the row as the finger '
+      'lands, then drag it.',
+    );
+    if (held is! _Held) return;
     advance(t);
-    final raw = _grab + translation;
-    var value = _bandApply(raw - (_stepped ? commitStep : 0));
-    final edge = touchX == null ? null : _farEdgeWidth();
-    if (trailingFullSwipe && trailingCount > 0 && !_stepped) {
-      final threshold = edge != null && touchX! < edge
-          ? _commitAt * _farEdgeFraction(velocity)
-          : _commitAt;
-      if (value <= threshold) {
-        _stepped = true;
-        value = _bandApply(raw - commitStep);
+    final raw = held.grab + translation;
+    var position = raw + held.added;
+    final side = _sideAt(position);
+    final fullSwipe = _countOf(side) > 0 && _fullSwipeOf(side);
+    final commit = commitDistance(side: side);
+    if (held.added == 0 &&
+        fullSwipe &&
+        _destroysOf(side) &&
+        position.abs() < commit) {
+      final list = listWidth ?? rowWidth;
+      final nearEdge =
+          touchX != null &&
+          switch (side) {
+            GlassSwipeSide.trailing => touchX < _edgeWidthIn(list),
+            GlassSwipeSide.leading => touchX > list - _edgeWidthIn(list),
+          };
+      final sooner = math.max(
+        commit * _edgeShareIn(list, velocity),
+        stripWidth(side: side),
+      );
+      if (nearEdge && position.abs() >= sooner) {
+        position = commit * position.sign;
       }
     }
-    if (leadingFullSwipe && leadingCount > 0) {
-      final at = _leadingCommitAt;
-      final threshold = edge != null && touchX! > rowWidth - edge
-          ? at * _farEdgeFraction(velocity)
-          : at;
-      _leadingCommitted = value >= threshold;
-      if (_leadingCommitted && value > at) {
-        value = at + math.pow(value - at, _bandPower).toDouble();
-      }
-    }
+    final committed = fullSwipe && position.abs() >= commit;
+    final next = _Held(
+      held.grab,
+      added: position - raw,
+      committed: committed,
+      stretches:
+          held.stretches &&
+          !committed &&
+          position.abs() > stripWidth(side: side),
+    );
+    _phase = next;
     // A side without actions does not move, as UIKit's pan does not start
     // toward it.
-    if ((leadingCount == 0 && value > 0) || (trailingCount == 0 && value < 0)) {
-      value = 0;
-    }
-    offset.snap(t, value);
+    _follow(t, next, _countOf(side) == 0 ? 0 : _bandApply(position));
   }
 
   /// The finger lets go at time [t] with [velocity], and the row goes where the
   /// swipe left it: past a commit it performs when [canPerform]; otherwise
-  /// faster than [releaseSpeed] it follows the direction of [velocity], slower
-  /// it opens past half its strip.
+  /// faster than 50 points a second it follows the direction of [velocity],
+  /// slower it opens past half its strip.
   ///
   /// The answer says which side the row stood on.
   SwipeReleaseResult release(
@@ -420,32 +616,34 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     required bool canPerform,
   }) {
     advance(t);
-    _held = false;
-    final value = offset.valueAt(t);
-    final leading = value > 0;
-    final strip = stripWidth(side: _sideAt(value));
-    final opens = velocity.abs() > releaseSpeed
+    // Where the finger has the row, which may still be on its way there.
+    final position = _offset.target;
+    final leading = position > 0;
+    final strip = stripWidth(side: _sideAt(position));
+    final opens = velocity.abs() > _releaseSpeed
         ? (leading ? velocity > 0 : velocity < 0)
-        : _bandInvert(value).abs() > strip / 2;
+        : position.abs() > strip / 2;
     final release = isCommitted
         ? (canPerform ? SwipeRelease.performs : SwipeRelease.closes)
-        : value != 0 && opens
+        : position != 0 && opens
         ? SwipeRelease.opens
         : SwipeRelease.closes;
-    _stepped = false;
-    _leadingCommitted = false;
     switch (release) {
       case SwipeRelease.performs:
         if (!leading && trailingDestructive) {
-          moveTo(t, -rowWidth, velocity: velocity);
+          _goTo(t, -rowWidth, velocity: velocity);
+          _phase = const _Free(off: _Off.swept, stretched: true);
         } else {
-          moveTo(t, 0);
+          performed(t);
+          _phase = const _Free(stretched: true);
         }
-        _performing = true;
       case SwipeRelease.opens:
-        _show(t, (value.abs() / math.max(strip, 1)).clamp(0.0, 1.0));
         final target = leading ? strip : -strip;
-        moveTo(t, target, velocity: _openingVelocity(velocity, value, target));
+        moveTo(
+          t,
+          target,
+          velocity: _openingVelocity(velocity, _offset.valueAt(t), target),
+        );
       case SwipeRelease.closes:
         moveTo(t, 0, velocity: velocity);
     }
@@ -468,70 +666,350 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Opens the row from time [t] on the actions of [side], as the edit
   /// control's tap does.
   void open(double t, {GlassSwipeSide side = GlassSwipeSide.trailing}) {
-    advance(t);
-    _show(t, 0);
     final strip = stripWidth(side: side);
     moveTo(t, side == GlassSwipeSide.leading ? strip : -strip);
   }
 
-  void _show(double t, double from) {
-    appear.snap(t, from);
-    appear.retarget(t, 1, spring: _appearSpring);
-  }
-
-  /// The row settles at [value] from time [t], carrying [velocity]; at 0
-  /// the buttons scale out.
+  /// The row settles at [value] from time [t], carrying [velocity]: off its
+  /// place its buttons on that side come in whole, at 0 they go.
   void moveTo(double t, double value, {double velocity = 0}) {
-    advance(t);
-    _performing = false;
-    if (velocity != 0) offset.setVelocity(t, velocity);
-    offset.retarget(t, value, spring: _spring);
-    if (value == 0) appear.retarget(t, 0, spring: _appearSpring);
+    _goTo(t, value, velocity: velocity);
+    value == 0 ? _leaveButtons(t) : _show(t, _sideAt(value));
   }
 
-  /// How wide button [index] of [side] stands (0 the first, outermost),
-  /// before [appear] scales it, with the row moved [pull] points toward the
-  /// other side.
-  double buttonWidth(
+  /// An action of the row ran at time [t]: the row closes, but stands a moment
+  /// first, so that one its app takes out of its list in answer [leave]s from
+  /// where it stood.
+  void performed(double t) {
+    _goTo(t, 0, delay: _performWait);
+    _leaveButtons(t, delay: _performWait);
+  }
+
+  // The row goes to [value] from time [t] with no finger on it.
+  void _goTo(double t, double value, {double velocity = 0, double delay = 0}) {
+    advance(t);
+    if (value != 0) {
+      // A row that opens as it comes home from a full swipe keeps its first
+      // action's stretch until it stands on its strip.
+      _phase = _Free(stretched: fullSwipeStretches);
+    } else if (_phase case _Held(:final stretched)) {
+      _phase = _Free(stretched: stretched);
+    }
+    if (velocity != 0) _offset.setVelocity(t, velocity);
+    _offset.retarget(t, value, spring: _settling, delay: delay);
+  }
+
+  void _leaveButtons(double t, {double delay = 0}) {
+    for (final side in GlassSwipeSide.values) {
+      _hide(t, _looks(side), delay: delay);
+    }
+  }
+
+  // The buttons that look [looks] go from time [t].
+  void _hide(double t, Iterable<_Look> looks, {double delay = 0}) {
+    for (final (:scale, :opacity) in looks) {
+      scale.retarget(t, 0, spring: _appearing, delay: delay);
+      opacity.retarget(t, 0, spring: _settling, delay: delay);
+    }
+  }
+
+  // The buttons of [side] go whole from time [t], each from how it shows. Of
+  // those that do not show yet each comes a [stagger] after the one before it.
+  void _show(double t, GlassSwipeSide side) {
+    final apart = traits.reduceMotion ? 0.0 : stagger;
+    final looks = _showOf(side);
+    final shown = looks
+        .takeWhile(
+          (look) => look.scale.valueAt(t) > 0 && look.opacity.valueAt(t) > 0,
+        )
+        .length;
+    for (final (i, (:scale, :opacity)) in looks.indexed) {
+      final delay = i < shown ? 0.0 : apart * (i - math.max(0, shown - 1));
+      scale.retarget(t, 1, spring: _appearing, delay: delay);
+      opacity.retarget(t, 1, spring: _settling, delay: delay);
+    }
+    _hide(t, _looks(_acrossFrom(side)));
+    _cover.retarget(t, 0, spring: _trackSpring);
+  }
+
+  static GlassSwipeSide _acrossFrom(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => GlassSwipeSide.trailing,
+    GlassSwipeSide.trailing => GlassSwipeSide.leading,
+  };
+
+  // How far open the actions of [side] stand in their own places, neither
+  // short of their room nor past it.
+  double _openAt(GlassSwipeSide side) =>
+      stripWidth(side: side) + _lag.valueAt(now);
+
+  // Whether the first button of [side] takes all the room past the strip.
+  bool _stretchesOf(GlassSwipeSide side) =>
+      _phase.off == _Off.left || _fullSwipeOf(side);
+
+  // Where button [index] of [side] stands with the row moved [pull] points off
+  // its place: past the strip the first stretches over the room the row leaves,
+  // before the others or over them, or all spread over it without a full swipe.
+  ({double center, double width}) _placeOf(
     int index, {
     required GlassSwipeSide side,
     required double pull,
   }) {
-    if (index >= _countOf(side)) return 0;
     final whole = wholeWidth(index, side: side);
-    final strip = stripWidth(side: side);
-    if (pull > strip) {
-      if (_fullSwipeOf(side)) {
-        if (side == GlassSwipeSide.leading && _leadingCommitted) {
-          return index == 0 ? math.max(0, pull - 2 * gap) : 0;
-        }
-        return index == 0 ? pull - (strip - whole) : whole;
-      }
-      final share = (pull / strip).clamp(1.0, _stretch);
-      return whole * share;
+    final middle = _startOf(index, side: side) + gap + whole / 2;
+    final past = pull - _openAt(side);
+    if (!_stretchesOf(side) && past > 0) {
+      final spread = pull / _openAt(side);
+      final gaps = (index + 1) * gap;
+      return (
+        center: (middle - gaps) * spread + gaps * math.min(spread, _stretch),
+        width: whole,
+      );
     }
-    if (!_held) return whole;
-    final before = _wholeBefore(index, side: side) + index * gap;
-    final start = before + _growLead;
-    final end = before + gap + whole;
-    if (end <= start) return pull >= end ? whole : 0;
-    return (whole * (pull - start) / (end - start)).clamp(0.0, whole);
+    if (index > 0) return (center: middle + math.max(0, past), width: whole);
+    final beside = whole + math.max(0, past);
+    final over = math.max(beside, pull - 2 * gap);
+    final width = beside + (over - beside) * _cover.valueAt(now);
+    return (center: gap + width / 2, width: width);
   }
 
-  /// Where the gaps stand with the row moved [pull] points: the margin at
-  /// each end and between the buttons, wider when the row stretches past
-  /// its strip without a full swipe.
-  double gapAt({required GlassSwipeSide side, required double pull}) {
-    final count = _countOf(side);
-    final strip = stripWidth(side: side);
-    if (count == 0 || _fullSwipeOf(side) || pull <= strip) return gap;
-    var buttons = 0.0;
-    for (var i = 0; i < count; i++) {
-      buttons += buttonWidth(i, side: side, pull: pull);
-    }
-    return (pull - buttons) / (count + 1);
+  /// The buttons of the side the row is moved toward, the outermost first: none
+  /// while the row is in its place.
+  List<SwipeButtonPlacement> get buttons {
+    final looks = this.looks;
+    return [
+      for (final (i, (:center, :width, shows: _)) in strip.buttons.indexed)
+        SwipeButtonPlacement(
+          center: center,
+          width: width,
+          scale: looks[i].scale,
+          opacity: looks[i].opacity,
+        ),
+    ];
   }
 }
+
+/// How a button of a swiped row shows.
+typedef _Look = ({MotionValue<double> scale, MotionValue<double> opacity});
+
+/// Who moves the row, and what of a full swipe its buttons still show.
+@immutable
+sealed class const _Phase() {
+  /// Whether the first action stretches past the others, as long as the row
+  /// stands past its strip.
+  bool get stretched;
+
+  /// How the row last went off its place without a finger.
+  _Off get off;
+}
+
+/// A finger that took the row [grab] points off its place, its band taken out.
+final class const _Held(
+  final double grab, {
+
+  /// What a commit near the far edge added to the finger's pull.
+  final double added = 0,
+
+  /// Whether a release now performs the first action.
+  final bool committed = false,
+
+  /// Whether the finger took the row with its first action stretched, and has
+  /// neither committed since nor brought the row back to its strip.
+  final bool stretches = false,
+}) extends _Phase {
+  @override
+  bool get stretched => committed || stretches;
+
+  @override
+  _Off get off => _Off.open;
+}
+
+/// No finger holds the row: it stands, or goes where its last call sent it.
+///
+/// On its way home it keeps what it went off with, and closes under the button
+/// that stretched.
+final class const _Free({
+  @override final _Off off = _Off.open,
+  @override final bool stretched = false,
+}) extends _Phase {}
+
+/// How a row goes off its place.
+enum _Off() {
+  /// Open on its strip.
+  open,
+
+  /// Swept off by its full swipe.
+  swept,
+
+  /// Out of its list, its first button over it.
+  left,
+}
+
+/// Package-internal members of [SwipeActionsMotion].
+@internal
+extension SwipeActionsMotionInternal on SwipeActionsMotion {
+  /// What [SwipeActionsMotion.offset] is read from.
+  MotionValue<double> get offsetValue => _offset;
+
+  /// How each button of [strip] shows.
+  List<SwipeLook> get looks {
+    final side = _sideAt(_offset.valueAt(now));
+    final looks = _looks(side);
+    return [
+      for (var i = 0; i < _countOf(side); i++)
+        if (looks.elementAtOrNull(i) case (:final scale, :final opacity)?)
+          (
+            scale: scale.valueAt(now),
+            opacity: opacity.valueAt(now).clamp(0.0, 1.0),
+          )
+        else
+          SwipeActionsMotion._gone,
+    ];
+  }
+
+  /// How much of button [index] of [side] shows: how far it is scaled in.
+  double shownOf(int index, {required GlassSwipeSide side}) {
+    final value = _offset.valueAt(now);
+    if (value == 0 || side != _sideAt(value)) return 0;
+    final look = _looks(side).elementAtOrNull(index);
+    return math.max(0, look?.scale.valueAt(now) ?? 0);
+  }
+
+  /// Whether the row stands off its place under a finger, or on its way to a
+  /// stop off it: a row on its way home is swiped no more.
+  bool get swiped => _offset.valueAt(now) != 0 && (held || _offset.target != 0);
+
+  /// The row stands [width] wide from time [t], and its buttons are whole at
+  /// the widths in [trailing] and [leading]. A row open on its buttons settles
+  /// on the strip they make now, and one swept off its place stays off it.
+  void layOut(
+    double t, {
+    required double width,
+    required List<double> trailing,
+    required List<double> leading,
+  }) {
+    rowWidth = width;
+    trailingButtons = trailing;
+    leadingButtons = leading;
+    _dropLooks();
+    final target = _offset.target;
+    if (target == 0) return;
+    final side = _sideAt(target);
+    if (_phase case final _Held held) {
+      _follow(t, held, target);
+      return;
+    }
+    advance(t);
+    final open = _phase.off == _Off.open;
+    for (final look in _showOf(side).take(open ? _countOf(side) : 1)) {
+      if (look.scale.target != 1) {
+        look.scale.retarget(t, 1, spring: _appearing);
+        look.opacity.retarget(t, 1, spring: _settling);
+      }
+    }
+    final to = (open ? stripWidth(side: side) : width) * target.sign;
+    if (to == target) return;
+    if (!open) {
+      _offset.shift(target, to);
+    } else {
+      _offset.retarget(t, to, spring: _settling);
+      _lag
+        ..shift(to.abs(), target.abs())
+        ..retarget(t, 0, spring: _settling);
+    }
+  }
+
+  /// The row, moved off its place, leaves its list from time [t]: it goes on
+  /// that way until it is gone, and the first button of that side covers it.
+  void leave(double t) {
+    advance(t);
+    final value = _offset.valueAt(t);
+    final side = _sideAt(value);
+    _phase = _Free(off: _Off.left, stretched: _phase.stretched);
+    _show(t, side);
+    _hide(t, _looks(side).skip(1));
+    _cover.retarget(t, 1, spring: SwipeActionsMotion._trackSpring);
+    _offset.retarget(
+      t,
+      rowWidth * value.sign,
+      spring: ListRowPlannerInternal.tableSpring,
+    );
+  }
+
+  /// The row that [leave]s goes on [animation] from time [t], after [delay]
+  /// seconds: that of what closes up behind it, which the list plans once the
+  /// row has set out.
+  void leaveOn(double t, MotionAnimation animation, {double delay = 0}) {
+    if (_phase.off != _Off.left || _offset.target == 0) return;
+    advance(t);
+    _offset.animate(t, _offset.target, animation: animation, delay: delay);
+  }
+
+  /// Where the buttons of the side the row is moved toward stand now: none
+  /// while the row is in its place.
+  SwipeStrip get strip {
+    final value = _offset.valueAt(now);
+    final side = _sideAt(value);
+    // A row that goes on past its own width uncovers no more.
+    final pull = math.min(value.abs(), rowWidth);
+    final looks = this.looks;
+    return (
+      side: side,
+      buttons: [
+        if (pull > 0)
+          for (final (i, (:scale, :opacity)) in looks.indexed)
+            if (_placeOf(i, side: side, pull: pull) case (
+              :final center,
+              :final width,
+            ))
+              (
+                center: center,
+                width: width,
+                shows: scale > 0 && opacity > 0,
+              ),
+      ],
+    );
+  }
+}
+
+/// How far a destructive first action's content has gone to its edge toward the
+/// row, as a full swipe stretches the action ([turn]).
+///
+/// UIKit moves it inside the commit's animation. Not measured: the curve. NEAR:
+/// it goes there and back on the spring that has a first action that does not
+/// destroy cover the others at its commit.
+@internal
+final class SwipeContentMotion({super.clock}) extends Motion {
+  late final _edge = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
+
+  /// How far it has gone, from 0 at the middle to 1 at the edge.
+  double get atEdge => _edge.valueAt(now).clamp(0.0, 1.0);
+
+  /// The content stands at its edge, or not, at time [t].
+  void stand(double t, {required bool atEdge}) => _edge.snap(t, atEdge ? 1 : 0);
+
+  /// The content goes to its edge, or back to the middle, from time [t].
+  void turn(double t, {required bool atEdge}) {
+    final to = atEdge ? 1.0 : 0.0;
+    if (_edge.target == to) return;
+    advance(t);
+    _edge.retarget(t, to, spring: SwipeActionsMotion._trackSpring);
+  }
+}
+
+/// Where a button of a swiped row stands: how far its middle stands in from the
+/// edge of its side, how wide it is laid out, and whether anything of it shows.
+@internal
+typedef SwipeButton = ({double center, double width, bool shows});
+
+/// How far a button of a swiped row is scaled in, and how opaque it is.
+@internal
+typedef SwipeLook = ({double scale, double opacity});
+
+/// The buttons of a side of a swiped row.
+@internal
+typedef SwipeStrip = ({GlassSwipeSide side, List<SwipeButton> buttons});
 
 GlassSwipeSide _sideAt(double offset) =>
     offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;

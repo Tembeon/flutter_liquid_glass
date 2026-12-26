@@ -40,7 +40,7 @@ Glass takes its edge from one of two places: a `shape` for everything round-corn
 *Recording: Five pieces of glass over a rocky coast: a capsule, a rounded box, one with wide top corners and tight bottom ones, one with circular corners and an oval.*
 
 ```dart
-_sample('Capsule', LiquidRoundedSuperellipse.capsule),
+_sample('Capsule', LiquidShape.capsule),
 _sample('Radius 24', const LiquidRoundedSuperellipse(radius: 24)),
 _sample(
   '36 over 12',
@@ -50,7 +50,7 @@ _sample('Circular 24', const LiquidRoundedRectangle(radius: 24)),
 _sample('Oval', const LiquidOval()),
 ```
 
-`LiquidRoundedSuperellipse.capsule` is the default and what buttons and bars wear. The corners of a
+`LiquidShape.capsule` is the default and what buttons and bars wear. The corners of a
 superellipse run into the sides without a visible start, which is the iOS corner.
 `LiquidRoundedRectangle` has plain circular ones. A radius larger than the box allows is cut down to
 half its short side.
@@ -110,9 +110,40 @@ const GlassSurface(
 
 The child is cut to the outline. Where the border has a `side`, glass ignores it.
 
-`outline` belongs to a surface that holds still. `GlassSurface.interactive` and `GlassPressMotion`
-stretch a `shape` and have no way to stretch an outline, so an outlined button shows its press in
-another way: it dims, or a `MotionTransition` scales it whole.
+`outline` belongs to a surface that holds still and stands alone. For a body that a touch lifts, or
+one in a group, make the path a shape.
+
+## Press it, or put it in a group
+
+`LiquidPathShape` turns a path into a `shape`, so it goes wherever a capsule does: a surface, a
+button, an island. The press lifts and stretches it, and the glow, the shadow and the focus ring
+follow its edge:
+
+```dart
+class const Favorite({required final VoidCallback onPressed, super.key})
+    extends StatelessWidget {
+  static Path _star(Size size) => const StarBorder(
+    points: 5,
+    pointRounding: 0.4,
+  ).getOuterPath(Offset.zero & size);
+
+  @override
+  Widget build(BuildContext context) => GlassButton(
+    onPressed: onPressed,
+    semanticLabel: 'Favorite',
+    style: const GlassButtonStyle(
+      shape: LiquidPathShape(_star),
+      padding: WidgetStatePropertyAll(EdgeInsets.zero),
+    ),
+    child: const SizedBox.square(dimension: 96),
+  );
+}
+```
+
+An island that changes from a capsule to a path turns through every outline between. In a container
+a path fuses with its neighbors as every other shape does: [Brand blossom](gallery/brand-blossom) is
+made of seven.
+[A shape from a path](renderer/path-shapes) says how to draw one and what it costs.
 
 ## Draw your own path
 
@@ -190,13 +221,15 @@ late final frame = MotionSelection(
 faster and rounds sharp corners more. A path that encloses nothing throws an `ArgumentError`, so keep
 a body that shrinks away above zero. Without a `field` the body is drawn as flat glass. [Outlines of any form](renderer/outlines) covers fields in depth.
 
-**An outline stands alone** Inside a `GlassContainer` or a `GlassGroup` an outlined surface is drawn flat, because the glass of
-  a group is built out of shapes. Give it a place outside the group.
+**An outline stands alone** Inside a `GlassContainer` or a `GlassGroup` a surface with an `outline` is drawn flat, because the
+  glass of a group is built out of shapes. Give it a place outside the group, or give it a
+  `LiquidPathShape`.
 
 ## Accessibility
 
-An outline changes what is drawn and leaves the target alone. A finger can land anywhere in the box,
-notches and corners included, so a small star is as easy to hit as the square around it.
+An `outline` changes what is drawn and leaves the target alone. A finger can land anywhere in the box,
+notches and corners included, and a `GlassButton` of any shape takes its whole box too. A bare surface
+with a `LiquidPathShape` passes touches to its child inside the path alone, on liquid and fake glass.
 
 ## Reference
 

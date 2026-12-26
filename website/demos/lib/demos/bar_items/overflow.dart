@@ -14,11 +14,11 @@ class _LetterPageState() extends State<LetterPage> {
 
   void _toggle() => setState(() => _editing = !_editing);
 
-  static GlassBarButton _tool(
+  static GlassBarItem _tool(
     IconData icon,
     String label, [
     GlassBarItemPriority priority = GlassBarItemPriority.normal,
-  ]) => GlassBarButton(
+  ]) => GlassBarItem(
     icon: Icon(icon),
     semanticLabel: label,
     visibilityPriority: priority,
@@ -48,14 +48,14 @@ class _LetterPageState() extends State<LetterPage> {
       trailing: _editing
           ? [
               ..._tools,
-              GlassBarButton.prominent(
+              GlassBarItem.prominent(
                 icon: const Icon(CupertinoIcons.checkmark),
                 semanticLabel: 'Done',
                 visibilityPriority: GlassBarItemPriority.high,
                 onPressed: _toggle,
               ),
             ]
-          : [GlassBarButton(label: const Text('Edit'), onPressed: _toggle)],
+          : [GlassBarItem(label: const Text('Edit'), onPressed: _toggle)],
     ),
     child: const Letter(),
   );
@@ -73,20 +73,22 @@ class const Letter({super.key}) extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        Image(image: Photo.coast.image, height: 170, fit: BoxFit.cover),
-        for (final line in _lines)
-          Padding(
+  Widget build(BuildContext context) => ListView(
+    children: [
+      Image(image: Photo.coast.image, height: 170, fit: BoxFit.cover),
+      for (final line in _lines)
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Text(
               line,
               style: const TextStyle(fontSize: 18, height: 1.4),
             ),
           ),
-      ],
-    ),
+        ),
+    ],
   );
 }
 // #enddocregion

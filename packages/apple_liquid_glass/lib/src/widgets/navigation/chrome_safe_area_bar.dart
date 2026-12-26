@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_seat.dart';
@@ -15,8 +16,7 @@ import 'package:flutter/widgets.dart';
 /// and inset into the safe area. SwiftUI: `safeAreaBar(edge:content:)`.
 /// Flutter: an `AppBar.bottom`, outside the bar.
 ///
-/// Wrap the page's [GlassContentScroll] in it, inside a
-/// `GlassPageScaffold`:
+/// Wrap the page's scroll view in it, inside a `GlassPageScaffold`:
 ///
 /// ```dart
 /// GlassPageScaffold(
@@ -24,9 +24,7 @@ import 'package:flutter/widgets.dart';
 ///   child: GlassSafeAreaBar(
 ///     edge: AxisDirection.up,
 ///     bar: const MailboxFilters(),
-///     child: GlassContentScroll(
-///       child: ListView(children: const [Text('Inbox')]),
-///     ),
+///     child: ListView(children: const [Text('Inbox')]),
 ///   ),
 /// )
 /// ```
@@ -50,16 +48,17 @@ import 'package:flutter/widgets.dart';
 ///
 ///  * `GlassPageScaffold`, the page it stands in.
 ///  * `GlassKeyboardBar`, a bar that rides on the keyboard.
-///  * [GlassContentScroll], the content under it.
+///  * [GlassContentScroll], which sets how the content scrolls under it.
 class const GlassSafeAreaBar({
   /// The edge: [AxisDirection.up] under the navigation bar,
   /// [AxisDirection.down] above the toolbar or tab bar.
   required final AxisDirection edge,
 
-  /// The bar, as wide as the content and as tall as it lays out.
+  /// The bar, as wide as the content and as tall as it lays out: its ends lie
+  /// under a sidebar or a notch, which a [SafeArea] in it keeps clear of.
   required final Widget bar,
 
-  /// The content, usually a [GlassContentScroll].
+  /// The content, usually a scroll view.
   required final Widget child,
   super.key,
 }) extends StatefulWidget {
@@ -67,11 +66,17 @@ class const GlassSafeAreaBar({
   this
     : assert(
         edge == AxisDirection.up || edge == AxisDirection.down,
-        'A bar stands at the top or the bottom.',
+        'GlassSafeAreaBar.edge is AxisDirection.up or AxisDirection.down.',
       );
 
   @override
   State<GlassSafeAreaBar> createState() => _GlassSafeAreaBarState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(EnumProperty<AxisDirection>('edge', edge));
+  }
 }
 
 class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
@@ -118,7 +123,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
       _scrolledBy = next?.select((scroll) {
         final metrics = scroll.metrics;
         if (metrics == null || !metrics.hasContentDimensions) return 0.0;
-        return metrics.pixels - metrics.minScrollExtent;
+        return metrics.fromTop;
       })?..addRenderListener(_moved);
     }
     _moved();
@@ -143,6 +148,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
           id: _SafeAreaBarSlot.content,
           child: Semantics(
             container: true,
+            explicitChildNodes: true,
             sortKey: const OrdinalSortKey(1),
             child: LayoutBuilder(
               builder: (context, constraints) => clearOfBar(
@@ -151,7 +157,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
                 height:
                     (constraints as BarRoomConstraints).room -
                     (top ? padding.top : padding.bottom),
-                child: widget.child,
+                child: PageContentScroll(child: widget.child),
               ),
             ),
           ),
@@ -160,6 +166,7 @@ class _GlassSafeAreaBarState() extends State<GlassSafeAreaBar> {
           id: _SafeAreaBarSlot.bar,
           child: Semantics(
             container: true,
+            explicitChildNodes: true,
             sortKey: OrdinalSortKey(top ? 0 : 2),
             child: MotionTransition(
               translateY: _rise,

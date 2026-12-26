@@ -2,8 +2,8 @@
 # of each phase (at rest, the frame of the change, the frames after
 # it until rest): builds layouts paints layers frames.
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
-InputRegion pressed 1 0 6 2 1
-InputRegion released 1 0 6 2 1
+InputRegion pressed 1 0 5 2 1
+InputRegion released 1 0 5 2 1
 InputRegion rest 0 0 0 2 1
 Matched flight change 2 4 6 3 1
 Matched flight moving 0 0 6 3 53
@@ -26,6 +26,6 @@ MotionTransition spring rest 0 0 0 2 1
 Presentation change 91 23 44 6 1
 Presentation moving 8 0 0 6 45
 Presentation rest 0 0 0 4 1
-SliverMotionList insert change 73 26 27 47 1
-SliverMotionList insert moving 0 0 0 47 43
+SliverMotionList insert change 136 30 27 48 1
+SliverMotionList insert moving 0 3 24 48 43
 SliverMotionList insert rest 0 0 0 45 1

@@ -1,8 +1,10 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
+
+export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 
 /// The identity of what a presentation grows out of, held like a
 /// `LayerLink`: a [MotionSourceBox] or a zone of an `InputZones` host
@@ -30,6 +32,10 @@ final class MotionSource({
 
   final List<MotionSourceView> _views = [];
   int _leases = 0;
+  // While [pullOpen] presents: the way of the pull, and the motion a shell
+  // gave the finger to.
+  AxisDirection? _pull;
+  PulledOpen? _pulled;
 
   /// Whether a presentation leases the source.
   bool get isHidden => _leases > 0;
@@ -40,6 +46,28 @@ final class MotionSource({
       if (view.geometry case final geometry?) return geometry;
     }
     return null;
+  }
+
+  /// Shows what grows out of the source under a finger that pulls the source
+  /// toward [direction]: runs [present], and returns the motion that follows
+  /// the finger, or null where what it shows opens by itself.
+  ///
+  /// [present] shows the presentation before it returns, as a
+  /// `showPresentation` or a `Navigator.push` does. The finger then moves the
+  /// motion ([PulledOpen.pullMoved]) and, as it lifts, asks it whether it opens
+  /// ([PulledOpen.pullOpens]). Then [PulledOpen.pullEnded] lets it go, or a
+  /// dismissal takes the presentation back.
+  ///
+  /// `GlassZoomSource.pullToOpen` does all of it for a page.
+  PulledOpen? pullOpen(AxisDirection direction, VoidCallback present) {
+    _pull = direction;
+    try {
+      present();
+      return _pulled;
+    } finally {
+      _pull = null;
+      _pulled = null;
+    }
   }
 
   void _leaseChanged() {
@@ -69,9 +97,37 @@ extension MotionSourceInternal on MotionSource {
     };
   }
 
+  /// Gives the finger that pulls the source open, if one does, to [motion],
+  /// which a shell commits at [t].
+  void givePull(double t, Presented motion) {
+    final direction = _pull;
+    if (direction == null || _pulled != null || motion is! PulledOpen) return;
+    if (motion.pullStarted(t, direction)) _pulled = motion;
+  }
+
   /// How many views show the source: a test's leak check.
   @visibleForTesting
   int get debugViewCount => _views.length;
+
+  /// Prints, once, that several widgets hold this source in different places
+  /// as a presentation grows out of it: only the last of them is the one.
+  void debugTellHolders() {
+    if (!kDebugMode || (_debugTold[this] ?? false)) return;
+    final places = {
+      for (final view in _views)
+        if (view.geometry case final geometry?) geometry.rect,
+    };
+    if (places.length < 2) return;
+    _debugTold[this] = true;
+    debugPrint(
+      'apple_liquid_glass: ${places.length} widgets hold $this at once, and '
+      'what was shown grows out of the last of them. Make a MotionSource for '
+      'each, such as one for each card of a list, and show from the one that '
+      'was tapped.',
+    );
+  }
+
+  static final _debugTold = Expando<bool>('sources told of their holders');
 }
 
 /// A view of a [MotionSource]: it shows where the source is and hides
@@ -82,7 +138,7 @@ extension MotionSourceInternal on MotionSource {
 /// own for a part: it answers [geometry] from where it paints the part,
 /// paints the part hidden while [MotionSource.isHidden] is true and repaints
 /// on [leaseChanged], and joins while the part is shown.
-abstract class MotionSourceView({required var MotionSource _source}) {
+abstract base class MotionSourceView({required var MotionSource _source}) {
   /// A view of [source].
   this;
 
@@ -133,7 +189,7 @@ class const MotionSourceBox({
   required final MotionSource source,
 
   /// The source's corners.
-  final BorderRadius borderRadius = BorderRadius.zero,
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
   /// Measures the source's corners where only layout tells them, as those of
   /// a capsule in [child]: given the render box of this widget, laid out,
@@ -150,7 +206,7 @@ class const MotionSourceBox({
   RenderObject createRenderObject(BuildContext context) =>
       RenderMotionSourceBox(
         source: source,
-        borderRadius: borderRadius,
+        borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
         measureBorderRadius: measureBorderRadius,
       );
 
@@ -158,7 +214,7 @@ class const MotionSourceBox({
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as RenderMotionSourceBox)
       ..source = source
-      ..borderRadius = borderRadius
+      ..borderRadius = borderRadius.resolve(Directionality.maybeOf(context))
       ..measureBorderRadius = measureBorderRadius;
   }
 
@@ -168,12 +224,18 @@ class const MotionSourceBox({
     properties
       ..add(DiagnosticsProperty<MotionSource>('source', source))
       ..add(
-        DiagnosticsProperty<BorderRadius>(
+        DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
           borderRadius,
           defaultValue: BorderRadius.zero,
         ),
       );
+    properties.add(
+      ObjectFlagProperty<BorderRadius? Function(RenderBox box)>.has(
+        'measureBorderRadius',
+        measureBorderRadius,
+      ),
+    );
   }
 }
 

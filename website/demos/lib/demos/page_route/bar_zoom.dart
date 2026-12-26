@@ -84,21 +84,19 @@ class const Entries({super.key}) extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          children: [
-            for (final (day, text, date) in _entries)
-              GlassListRow(
-                title: Text(day),
-                subtitle: Text(text),
-                accessories: [GlassListAccessory.custom(Text(date))],
-              ),
-          ],
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      GlassListSection(
+        children: [
+          for (final (day, text, date) in _entries)
+            GlassListRow(
+              title: Text(day),
+              subtitle: Text(text),
+              accessories: [GlassListAccessory.custom(Text(date))],
+            ),
+        ],
+      ),
+    ],
   );
 }
 

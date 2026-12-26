@@ -112,7 +112,7 @@ void main() {
             slivers: [
               SliverMotionList(
                 ids: ids,
-                itemBuilder: (context, id) => _row(id as int),
+                itemBuilder: (context, id) => _row(id),
               ),
             ],
           ),

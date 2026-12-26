@@ -7,7 +7,7 @@ names: LiquidGlassFallback, LiquidGlassTheme, LiquidGlassThemeData
 
 LiquidGlassTheme tells glass what the system asks for - light or dark, the glass slider, more contrast, less transparency - and when to draw fake glass.
 
-*Recording: Four cards of the same regular glass over large type. The clear one shows the letters, the tinted one covers them, Increase Contrast darkens the edge and Reduce Transparency blurs the letters away.*
+*Recording: Four cards of the same regular glass over large type. The clear one shows the letters, the tinted one covers them, Increase Contrast strengthens the face and Reduce Transparency blurs the letters away.*
 
 ```dart
 import 'package:flutter/widgets.dart';
@@ -95,7 +95,7 @@ These are the fields of `LiquidGlassThemeData`:
 | --- | --- |
 | `sliderPosition` | iOS 27's glass slider in Settings, from 0 (Clear) to 1 (Tinted). Regular glass covers more and more of the page as it rises. Clear glass starts to blur, and past the middle to haze over. It draws in steps of 0.05 |
 | `brightness` | light or dark glass. Null follows the platform |
-| `highContrast` | the face and edge of Increase Contrast. Null follows the platform |
+| `highContrast` | the face of Increase Contrast, and a fainter highlight on the rim of clear glass. Null follows the platform |
 | `reduceTransparency` | no refraction, a wide blur and a nearly flat face. The highlight on the rim and the shadow stay |
 | `reduceMotion` | the text loupe, `LiquidGlassSettings.ios27Loupe`, stops bending the text and parting its colors. No other glass changes. Null follows the platform |
 | `prefersReducedResourceUsage` | fake glass everywhere, whatever `LiquidGlassThemeData.fallback` says |

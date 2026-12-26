@@ -241,6 +241,29 @@ void main() {
     expect(sheet.changes, isEmpty);
   });
 
+  testWidgets(
+    'a predictive back cancelled as a page comes over the sheet ends, '
+    'and frames with it',
+    (tester) async {
+      final (:navigator, opener: _, changes: _) = await open(tester);
+      await tester.settleMotion();
+      await backGesture(tester, 'startBackGesture');
+      await backGesture(tester, 'updateBackGestureProgress', progress: 0.5);
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => const Text('over')),
+        ),
+      );
+      // The page covers the sheet before it is back at its detent.
+      for (var i = 0; i < 72; i++) {
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      await backGesture(tester, 'cancelBackGesture');
+      await tester.settleMotion();
+      expect(navigator.currentState!.userGestureInProgress, isFalse);
+    },
+  );
+
   testWidgets('a cancelled predictive back puts it back at its detent', (
     tester,
   ) async {
@@ -253,4 +276,106 @@ void main() {
     expect(sheet.navigator.currentState!.userGestureInProgress, isFalse);
     expect(sheet.changes, isEmpty);
   });
+
+  testWidgets('a predictive back cancelled under a page that covered the sheet '
+      'it drags is over at once, and the app rests', (tester) async {
+    final sheet = await open(tester);
+    final navigator = sheet.navigator.currentState!;
+    final before = top(tester);
+    await backTo(tester, 0.5);
+    unawaited(
+      navigator.push(
+        PageRouteBuilder<void>(
+          transitionDuration: Duration.zero,
+          pageBuilder: (context, _, _) => const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
+    await backGesture(tester, 'cancelBackGesture');
+    expect(navigator.userGestureInProgress, isFalse);
+    await tester.settleMotion();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    navigator.pop();
+    await tester.settleMotion();
+    expect(top(tester), before);
+  });
+
+  for (final end in ['cancelBackGesture', 'commitBackGesture']) {
+    testWidgets('a predictive back that ends ($end) under a page pushed '
+        'meanwhile is over, and the sheet rests as the page goes', (
+      tester,
+    ) async {
+      final sheet = await open(tester);
+      final before = top(tester);
+      final navigator = sheet.navigator.currentState!;
+      await backTo(tester, 0.5);
+      unawaited(
+        navigator.push(
+          GlassPageRoute<void>(builder: (context) => const Text('Page')),
+        ),
+      );
+      for (var i = 0; i < 90; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      await backGesture(tester, end);
+      await tester.settleMotion();
+      expect(navigator.userGestureInProgress, isFalse);
+      navigator.pop();
+      await tester.settleMotion();
+      expect(find.text('Page'), findsNothing);
+      expect(top(tester), before);
+      await backTo(tester, 0.5);
+      expect(navigator.userGestureInProgress, isTrue);
+      await backGesture(tester, 'commitBackGesture');
+      await tester.settleMotion();
+      expect(find.text('Body'), findsNothing);
+      expect(navigator.userGestureInProgress, isFalse);
+    });
+  }
+
+  testWidgets(
+    'a predictive back takes the sheet from the finger that drags it, '
+    'which moves it no more until it drags anew',
+    (tester) async {
+      final sheet = await open(tester);
+      final rest = top(tester);
+      final finger = await tester.startGesture(Offset(200, rest + 20));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(0, 15));
+        await tester.pump(glassPumpStep);
+      }
+      await backGesture(tester, 'startBackGesture');
+      await backGesture(tester, 'updateBackGestureProgress', progress: 0.1);
+      await tester.pump(glassPumpStep);
+      for (var i = 1; i <= 6; i++) {
+        final before = top(tester);
+        if (i.isOdd) {
+          await finger.moveBy(const Offset(0, 5));
+        } else {
+          await backGesture(
+            tester,
+            'updateBackGestureProgress',
+            progress: 0.1 + i / 200,
+          );
+        }
+        await tester.pump(glassPumpStep);
+        // The two each had it 110 points from the other.
+        expect(top(tester), closeTo(before, 12), reason: 'step $i');
+      }
+      final held = top(tester);
+      await finger.up();
+      await tester.pump(glassPumpStep);
+      expect(top(tester), closeTo(held, 1));
+      expect(sheet.navigator.currentState!.userGestureInProgress, isTrue);
+      await backGesture(tester, 'cancelBackGesture');
+      await tester.settleMotion();
+      expect(top(tester), closeTo(rest, 0.01));
+      await tester.drag(find.text('Body'), const Offset(0, 40));
+      await tester.settleMotion();
+      expect(top(tester), closeTo(rest, 0.01));
+      expect(sheet.navigator.currentState!.userGestureInProgress, isFalse);
+    },
+  );
 }

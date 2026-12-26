@@ -30,9 +30,9 @@ part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart'
 /// See also:
 ///
 ///  * [GlassPageControl], the control it styles.
-///  * [RawGlassPageControl], its core.
+///  * [RawGlassPageControl], its core, in `raw.dart`.
 @immutable
-class const GlassPageControlStyle({
+final class const GlassPageControlStyle({
   /// The dots of the other pages (UIKit `pageIndicatorTintColor`).
   final WidgetStateProperty<Color?>? pageIndicatorColor,
 
@@ -57,6 +57,8 @@ class const GlassPageControlStyle({
 
   /// Builds the control in place of its default look, which then ignores the
   /// other fields.
+  ///
+  /// It may keep the default one's [GlassPageControlIndicators].
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassPageControlBuilder? builder,
@@ -87,7 +89,7 @@ class const GlassPageControlStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassPageControl], the core it is built on.
+///  * [RawGlassPageControl], the core it is built on, in `raw.dart`.
 ///  * [GlassPageControlStyle], its look.
 ///  * [GlassPageControlTimer], which turns its pages.
 ///  * `GlassPageView`, the pages it can count.
@@ -181,7 +183,7 @@ class const GlassPageControl({
 
   /// The dots but the current one by default; a raw page control's look
   /// that keeps the stock indicators takes it.
-  static const defaultPageIndicatorColor =
+  static const _defaultPageIndicatorColor =
       GlassDynamicColor.withBrightnessAndContrast(
         color: Color(0x73FFFFFF),
         darkColor: Color(0x73FFFFFF),
@@ -191,14 +193,14 @@ class const GlassPageControl({
 
   /// The platter by default; a raw page control's look that keeps the stock
   /// indicators takes it.
-  static const defaultPlatterColor = GlassDynamicColor.withBrightness(
+  static const _defaultPlatterColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFF5F6F5),
     darkColor: Color(0xFF1F201F),
   );
 
   /// The dots on the platter by default; a raw page control's look that
   /// keeps the stock indicators takes it.
-  static const defaultPlatterIndicatorColor =
+  static const _defaultPlatterIndicatorColor =
       GlassDynamicColor.withBrightnessAndContrast(
         color: Color(0x40000000),
         darkColor: Color(0x40FFFFFF),
@@ -226,7 +228,13 @@ class const GlassPageControl({
   @override
   Widget build(BuildContext context) {
     if (hidesForSinglePage && count <= 1) {
-      final size = sizeFor(count);
+      final scale = GlassTextScale.of(context);
+      final dot = PageControlMotion.indicatorSizeFor(
+        GlassTextRole.footnote.sizeFor(scale.scaler),
+      );
+      final size = backgroundStyle == GlassPageControlBackground.minimal
+          ? Size(count < 1 ? 0 : dot, dot)
+          : sizeFor(count, scale);
       return SizedBox.fromSize(
         size: switch (direction) {
           AxisDirection.up || AxisDirection.down => size.flipped,
@@ -265,12 +273,12 @@ class const GlassPageControl({
     GlassPageControlStyle look,
   ) {
     final color = StateColors(context, details.states);
-    final platter = color(look.platterColor, defaultPlatterColor);
+    final platter = color(look.platterColor, _defaultPlatterColor);
     final painted = GlassPageControlIndicators(
       details: details,
       pageIndicatorColor: color(
         look.pageIndicatorColor,
-        defaultPageIndicatorColor,
+        _defaultPageIndicatorColor,
       ),
       currentPageIndicatorColor: color(
         look.currentPageIndicatorColor,
@@ -279,17 +287,89 @@ class const GlassPageControl({
       platterColor: platter,
       platterIndicatorColor: color(
         look.platterIndicatorColor,
-        defaultPlatterIndicatorColor,
+        _defaultPlatterIndicatorColor,
       ),
     );
     final states = details.statesListenable;
     if (states == null) return painted;
     return GlassHighlightPaint(
-      states: states,
+      statesListenable: states,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor ?? GlassHighlights.hoverFillOf(platter),
       child: painted,
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('count', count))
+      ..add(IntProperty('page', page))
+      ..add(ObjectFlagProperty<ValueChanged<int>>.has('onChanged', onChanged))
+      ..add(DoubleProperty('progress', progress, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassPageControlTimer>(
+          'timer',
+          timer,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassPageControlBackground>(
+          'backgroundStyle',
+          backgroundStyle,
+          defaultValue: GlassPageControlBackground.automatic,
+        ),
+      )
+      ..add(
+        EnumProperty<AxisDirection>('direction', direction, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'hidesForSinglePage',
+          hidesForSinglePage,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'allowsContinuousInteraction',
+          allowsContinuousInteraction,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassPageControlStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<String Function(int page, int count)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      );
   }
 }
 
@@ -346,7 +426,7 @@ class _PageControlPainter({
   required final Color platterColor,
   required final Color platterIndicator,
 }) extends CustomPainter {
-  this : super(repaint: pose);
+  this : super(repaint: pose.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

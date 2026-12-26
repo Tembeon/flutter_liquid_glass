@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/loupe_deformation.dart';
 import 'package:flutter/painting.dart';
 
@@ -10,31 +11,29 @@ import 'package:flutter/painting.dart';
 /// grab or a handle drag raises over a text field's caret, as UIKit draws
 /// it.
 ///
-/// The loupe is a capsule [size] wide and tall, of corner [radius], whose
-/// body stands [lift] points above the caret's line. Its owner gives it the
-/// point the finger aims at on the caret's line, the model point, and it
-/// magnifies [zoom] times about the point it tracks ([zoomCenter]), shown
-/// [lift] points above it ([zoomCenterShownAt]). It opens out of the
-/// caret's rect, on the caret when the model point is within [caretReach]
-/// of it: its shape, its opacity and its magnification (from
-/// [zoomOut]) on a critically damped spring of response 0.4, the rise to
-/// [lift] on a spring of response 0.5 and damping 0.8. Sixty times a second
-/// of motion time, whatever the display's rate, as UIKit's 60 fps display
-/// link does, the goal moves three tenths of the way to the model point held
-/// inside its bounds, [leftMargin] from their left and [rightMargin] from
-/// their right, and the body follows the goal on a spring of response 0.2
-/// and damping 0.7, drawn at the display's rate: a steadily moving finger
-/// has the body about 0.084 seconds behind it. While open it magnifies
-/// about the goal, so the magnified text trails the finger as the goal does
-/// and at an edge shows the text at the held point; closing, about the model
-/// point. As it moves, rising and sliding included, the body stretches
-/// along its motion and narrows across it by UIKit's flex law for a loupe
-/// of its size ([FlexSpec.loupeForSize]), on that law's tracking spring;
-/// under Reduce Motion it does not flex. The loupe stands on the caret's
-/// line, and slides with it to another. Closing, it shrinks back into the
-/// caret's rect, its rise and magnification with it, on a critically
-/// damped spring of response 0.23, and the finger moves it no more until it
-/// opens again.
+/// The loupe is a capsule [size] wide and tall, of corner [radius], whose body
+/// stands [lift] points above the caret's line. Its owner gives it the point
+/// the finger aims at on the caret's line, the model point, and it magnifies
+/// [zoom] times about the point it tracks ([zoomCenter]), shown [lift] points
+/// above it ([zoomCenterShownAt]). It opens out of the caret's rect, on the
+/// caret when the model point is within 10 points of it: its shape, its opacity
+/// and its magnification (from [zoomOut]) on a critically damped spring of
+/// response 0.4, the rise to [lift] on a spring of response 0.5 and damping
+/// 0.8. Sixty times a second of motion time, whatever the display's rate, as
+/// UIKit's 60 fps display link does, the goal moves three tenths of the way to
+/// the model point held inside its bounds, [leftMargin] from their left and
+/// [rightMargin] from their right, and the body follows the goal on a spring of
+/// response 0.2 and damping 0.7, drawn at the display's rate: a steadily moving
+/// finger has the body about 0.084 seconds behind it. While open it magnifies
+/// about the goal, so the magnified text trails the finger as the goal does and
+/// at an edge shows the text at the held point; closing, about the model point.
+/// As it moves, rising and sliding included, the body stretches along its
+/// motion and narrows across it by UIKit's flex law for a loupe of its size
+/// ([FlexSpec.loupeForSize]), on that law's tracking spring; under Reduce
+/// Motion it does not flex. The loupe stands on the caret's line, and slides
+/// with it to another. Closing, it shrinks back into the caret's rect, its rise
+/// and magnification with it, on a critically damped spring of response 0.23,
+/// and the finger moves it no more until it opens again.
 ///
 /// The owner tells it where the caret and the model point are ([open],
 /// [move]) and that the gesture ended or dropped it ([close]), and draws the
@@ -88,7 +87,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
 
   /// How near the caret, horizontally, a model point opens the loupe on the
   /// caret rather than on itself.
-  static const double caretReach = 10;
+  static const double _caretReach = 10;
 
   static const Spring _openSpring = Spring.response(0.4);
   static const Spring _liftSpring = Spring.response(0.5, dampingRatio: 0.8);
@@ -153,7 +152,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   );
 
   /// Whether the gesture that raised the loupe still holds it.
-  bool get isOpen => _open;
+  bool get isOpen => followed(_open);
 
   /// Whether the loupe shows at [t]: open, or closing and not yet at rest
   /// in the caret.
@@ -161,7 +160,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
 
   /// The point the loupe magnifies about: the goal while it is open, the
   /// model point, the given point's x on the caret's line, while it closes.
-  Offset get zoomCenter => _open ? _goal : _model;
+  Offset get zoomCenter => followed(_open ? _goal : _model);
 
   /// Where [zoomCenter] shows at [t]: as far above it as the loupe has
   /// risen.
@@ -189,7 +188,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
       );
     }
     _caret = caret;
-    final onCaret = (point.dx - caret.center.dx).abs() < caretReach;
+    final onCaret = (point.dx - caret.center.dx).abs() < _caretReach;
     _model = Offset(onCaret ? caret.center.dx : point.dx, caret.center.dy);
     if (fresh) {
       _goal = _aim;

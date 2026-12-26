@@ -24,7 +24,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/slider.style.g.dart';
 ///  * [GlassSlider], the slider it styles.
 ///  * [GlassSliderMetrics], its geometry.
 @immutable
-class const GlassSliderStyle({
+final class const GlassSliderStyle({
   /// The fill of the resting thumb (UIKit `thumbTintColor`); white in both
   /// appearances by default.
   ///
@@ -72,6 +72,8 @@ class const GlassSliderStyle({
   /// Builds the slider's look in place of the default one; the slider then
   /// ignores the other fields but [metrics], which still lays it out, and
   /// [activeTrackColor], still the color of the labels at its ends.
+  ///
+  /// It may keep the default one's [GlassSliderTrack] and [GlassSliderThumb].
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSliderBuilder? builder,
@@ -123,7 +125,7 @@ class const GlassSliderStyle({
 ///
 /// See also:
 ///
-///  * [RawGlassSlider], the core it is built on.
+///  * [RawGlassSlider], the core it is built on, in `raw.dart`.
 ///  * [GlassSliderStyle], its look.
 ///  * `GlassStepper`, which steps a value instead.
 ///  * `CupertinoSlider`, Flutter's iOS slider.
@@ -173,12 +175,12 @@ class const GlassSlider({
   /// See [RawGlassSlider.snapsToTicks].
   final bool snapsToTicks = true,
 
-  /// The least a drag can take the value to.
+  /// The least the user can take the value to.
   ///
   /// See [RawGlassSlider.enabledMin].
   final double? enabledMin,
 
-  /// The most a drag can take the value to.
+  /// The most the user can take the value to.
   ///
   /// See [RawGlassSlider.enabledMax].
   final double? enabledMax,
@@ -275,6 +277,81 @@ class const GlassSlider({
 
   @override
   State<GlassSlider> createState() => _GlassSliderState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(DoubleProperty('min', min, defaultValue: 0))
+      ..add(DoubleProperty('max', max, defaultValue: 1))
+      ..add(IntProperty('ticks', ticks, defaultValue: 0))
+      ..add(DoubleProperty('neutralValue', neutralValue, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'snapsToTicks',
+          snapsToTicks,
+          defaultValue: true,
+        ),
+      )
+      ..add(DoubleProperty('enabledMin', enabledMin, defaultValue: null))
+      ..add(DoubleProperty('enabledMax', enabledMax, defaultValue: null))
+      ..add(
+        DoubleProperty('adjustmentStep', adjustmentStep, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('animated', animated, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSliderStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('showsThumb', showsThumb, defaultValue: true),
+      );
+  }
 }
 
 /// The space between a value label and the track, in points: UIKit's 11
@@ -466,7 +543,7 @@ class const GlassSliderTrack({
             role: GlassRole.track,
             glass: Glass.regular(tint: tint),
             frame: frame,
-            states: details.statesListenable,
+            statesListenable: details.statesListenable,
             focusColor: GlassHighlightsInternal.noRing,
             hoverColor: hoverColor,
             child: const SizedBox.expand(),
@@ -525,7 +602,7 @@ class const GlassSliderThumb({
     lens: _thumbLens,
     glass: Glass.regular(tint: color),
     frame: details.thumb,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     focusColor: focusColor,
     hoverColor: hoverColor,
     child: const SizedBox.expand(),

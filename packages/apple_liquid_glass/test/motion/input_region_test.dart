@@ -99,6 +99,109 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a region that goes takes what its input showed off the states '
+      'controller, for what outlives it and rebuilds on it; a controller '
+      'disposed with it is left alone', (tester) async {
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    for (final disposes in [false, true]) {
+      final states = WidgetStatesController({WidgetState.error});
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      Widget page({required bool shows}) => _app(
+        Column(
+          children: [
+            if (!disposes)
+              ListenableBuilder(
+                listenable: states,
+                builder: (_, _) => Text('${states.value}'),
+              ),
+            if (shows)
+              InputRegion(
+                interactions: [PressInteraction()],
+                statesController: states,
+                focusNode: focus,
+                child: const SizedBox(width: 80, height: 40),
+              ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(page(shows: true));
+      focus.requestFocus();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      final at = tester.getCenter(find.byType(InputRegion));
+      await mouse.addPointer(location: at);
+      await mouse.down(at);
+      await tester.pump();
+      expect(states.value, {
+        WidgetState.error,
+        WidgetState.pressed,
+        WidgetState.hovered,
+        WidgetState.focused,
+      });
+
+      if (disposes) states.dispose();
+      await tester.pumpWidget(page(shows: false));
+      expect(tester.takeException(), isNull, reason: 'disposes $disposes');
+      if (!disposes) {
+        expect(states.value, {WidgetState.error});
+        await tester.pump();
+        expect(find.text('${states.value}'), findsOneWidget);
+      }
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpWidget(const SizedBox());
+      if (!disposes) states.dispose();
+    }
+  });
+
+  testWidgets('a region given other interactions under a finger lets go of '
+      'its press where what is beside it rebuilds on that', (tester) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    final counts = ValueNotifier(false);
+    addTearDown(counts.dispose);
+    await tester.pumpWidget(
+      _app(
+        Column(
+          children: [
+            ListenableBuilder(
+              listenable: states,
+              builder: (_, _) => Text('${states.value}'),
+            ),
+            ValueListenableBuilder(
+              valueListenable: counts,
+              builder: (_, counts, _) => InputRegion(
+                interactions: [
+                  PressInteraction(),
+                  if (counts) TapInteraction(),
+                ],
+                statesController: states,
+                child: const SizedBox(width: 80, height: 40),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(InputRegion)),
+    );
+    await tester.pump();
+    expect(states.value, {WidgetState.pressed});
+    counts.value = true;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(states.value, isEmpty);
+    await tester.pump();
+    expect(find.text('${states.value}'), findsOneWidget);
+    await finger.up();
+  });
+
   testWidgets('a states controller its owner disposed as it swapped it '
       'takes nothing more', (tester) async {
     final first = WidgetStatesController();

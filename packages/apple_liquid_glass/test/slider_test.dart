@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -94,6 +95,122 @@ Offset _thumbStart(WidgetTester tester) =>
     Offset(37 / 2, GlassSliderMetrics.ios.height / 2);
 
 void main() {
+  testWidgets('a slider disabled while its thumb glides, or under the finger '
+      "past a bound the app narrows, stands on its app's value", (
+    tester,
+  ) async {
+    for (final glides in [true, false]) {
+      var value = 0.2;
+      var enabled = true;
+      double? least;
+      late GlassSliderDetails details;
+      late StateSetter set;
+      final ends = <double>[];
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: SizedBox(
+              width: 337,
+              child: StatefulBuilder(
+                builder: (context, setState) {
+                  set = setState;
+                  return GlassSlider(
+                    value: value,
+                    enabledMin: least,
+                    onChanged: enabled
+                        ? (next) => setState(() => value = next)
+                        : null,
+                    onChangeEnd: ends.add,
+                    style: GlassSliderStyle(
+                      builder: (context, slider) {
+                        details = slider;
+                        return const SizedBox.expand();
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      double thumb() => (details.thumb.value.rect!.center.dx - 18.5) / 300;
+      final at = tester.getTopLeft(find.byType(GlassSlider));
+      final finger = await tester.startGesture(at + const Offset(78.5, 14));
+      for (var i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pumpMotionFrames(1);
+      }
+      if (glides) {
+        await finger.up();
+        await tester.pumpMotionFrames(3);
+      }
+      expect(value, greaterThan(0.25));
+      set(() {
+        enabled = false;
+        if (!glides) least = 0.9;
+      });
+      // The glide tells what it came to at the frame's start.
+      await tester.pumpMotionFrames(1);
+      final told = value;
+      for (var i = 0; i < 90; i++) {
+        await tester.pumpMotionFrames(1);
+        expect(thumb(), closeTo(told, 1e-6), reason: 'glides $glides, $i');
+      }
+      if (!glides) await finger.up();
+      await tester.settleMotion();
+      expect(value, told);
+      expect(thumb(), closeTo(told, 1e-6));
+      expect(ends, hasLength(1));
+    }
+  });
+
+  testWidgets('a touch on a thumb on its way to a value lets it go on once '
+      'the finger lifts without a drag', (tester) async {
+    late GlassSliderDetails drawn;
+    Widget slider(double value) => GlassTestApp(
+      home: Center(
+        child: SizedBox(
+          width: 300,
+          child: GlassSlider(
+            value: value,
+            animated: true,
+            onChanged: (_) {},
+            style: GlassSlider.styleFrom(
+              builder: (context, details) {
+                drawn = details;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    double thumb() => drawn.thumb.value.rect!.center.dx;
+    await tester.pumpWidget(slider(1));
+    final end = thumb();
+    await tester.pumpWidget(slider(0));
+    await tester.settleMotion();
+    final start = thumb();
+    void listen() {}
+    final heard = drawn.thumb..addListener(listen);
+    await tester.pumpWidget(slider(1));
+    await tester.pumpMotionFrames(6);
+    final middle = thumb();
+    expect(middle, inExclusiveRange(start + 5, end - 5));
+    final box = tester.getRect(find.byType(GlassSlider));
+    final gesture = await tester.startGesture(
+      Offset(box.left + middle, box.center.dy),
+    );
+    await tester.pumpMotionFrames(4);
+    expect(thumb(), inExclusiveRange(start + 5, end - 5));
+    await gesture.up();
+    await tester.settleMotion();
+    expect(thumb(), moreOrLessEquals(end, epsilon: 0.5));
+    heard.removeListener(listen);
+  });
+
   testWidgets("a raw slider's own look keeps the glass thumb over a track of "
       'its own, and the thumb follows a drag', (tester) async {
     var value = 0.0;
@@ -350,6 +467,25 @@ void main() {
     );
   });
 
+  testWidgets('a slider draws the track of its look in the frame that takes '
+      'its thumb away or gives it', (tester) async {
+    for (final thumb in [true, false, true]) {
+      await tester.pumpWidget(
+        _app(GlassSlider(value: 0.5, onChanged: (_) {}, showsThumb: thumb)),
+      );
+      final details = tester
+          .widget<GlassSliderTrack>(find.byType(GlassSliderTrack))
+          .details;
+      expect(
+        details.track.value.rect!.height,
+        thumb
+            ? details.metrics.trackHeight
+            : details.metrics.thumblessTrackHeight,
+        reason: 'thumb: $thumb',
+      );
+    }
+  });
+
   testWidgets('without its thumb the track is 7 points tall and no thumb '
       'draws (UIKit thumbless, iOS 27.2 simulator)', (tester) async {
     GlassSliderDetails? seen;
@@ -379,6 +515,46 @@ void main() {
           .where((surface) => surface.role == GlassRole.lens),
       isEmpty,
     );
+  });
+
+  testWidgets("without its thumb the value's share of the whole track is "
+      'filled, from the neutral value where there is one (iOS 27.2 '
+      'simulator)', (tester) async {
+    final probe = _Probe();
+    for (final (value, neutral, from, to) in const [
+      (0.0, null, 0.0, 0.0),
+      (0.01, null, 0.0, 3.0),
+      (0.3, null, 0.0, 90.0),
+      (0.99, null, 0.0, 297.0),
+      (1.0, null, 0.0, 300.0),
+      (0.2, 0.5, 60.0, 150.0),
+      (1.0, 0.5, 150.0, 300.0),
+    ]) {
+      for (final direction in TextDirection.values) {
+        for (final showsThumb in [true, false]) {
+          await tester.pumpWidget(
+            _app(
+              RawGlassSlider(
+                value: value,
+                neutralValue: neutral,
+                onChanged: (_) {},
+                showsThumb: showsThumb,
+                builder: probe.build,
+              ),
+              direction: direction,
+            ),
+          );
+          await tester.settleMotion();
+        }
+        final fill = probe.fill!.value.rect!;
+        final (left, right) = switch (direction) {
+          TextDirection.ltr => (from, to),
+          TextDirection.rtl => (300 - to, 300 - from),
+        };
+        expect(fill.left, closeTo(left, 1e-6), reason: '$value $neutral');
+        expect(fill.right, closeTo(right, 1e-6), reason: '$value $neutral');
+      }
+    }
   });
 
   testWidgets('without its thumb a touch anywhere on the track takes it: a '
@@ -568,6 +744,134 @@ void main() {
       expect((value * 4 - (value * 4).round()).abs(), lessThan(1e-9));
     }
     expect(values.last, greaterThan(0));
+  });
+
+  testWidgets('the thumb shows the value of the app however its ticks change', (
+    tester,
+  ) async {
+    final probe = _Probe();
+    Future<double> shown({required int ticks, bool snaps = true}) async {
+      await tester.pumpWidget(
+        _app(
+          RawGlassSlider(
+            value: 0.4,
+            ticks: ticks,
+            snapsToTicks: snaps,
+            onChanged: (_) {},
+            builder: probe.build,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      return (probe.thumb!.value.rect!.center.dx - 18.5) / (300 - 37);
+    }
+
+    expect(await shown(ticks: 0), closeTo(0.4, 1e-6));
+    expect(await shown(ticks: 3), closeTo(0.5, 1e-6));
+    expect(await shown(ticks: 11), closeTo(0.4, 1e-6));
+    expect(await shown(ticks: 3), closeTo(0.5, 1e-6));
+    expect(await shown(ticks: 3, snaps: false), closeTo(0.4, 1e-6));
+    expect(await shown(ticks: 3), closeTo(0.5, 1e-6));
+    expect(await shown(ticks: 0), closeTo(0.4, 1e-6));
+  });
+
+  testWidgets('an animated slider travels to the first value its app sets, as '
+      'to every later one', (tester) async {
+    final probe = _Probe();
+    Future<void> show(double value) => tester.pumpWidget(
+      _app(
+        RawGlassSlider(
+          value: value,
+          animated: true,
+          onChanged: (_) {},
+          builder: probe.build,
+        ),
+      ),
+    );
+    double center() => probe.thumb!.value.rect!.center.dx;
+
+    await show(0);
+    for (final (value, from, to) in [(1.0, 18.5, 281.5), (0.0, 281.5, 18.5)]) {
+      await show(value);
+      expect(center(), closeTo(from, 0.5));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(center(), inExclusiveRange(50, 250));
+      await tester.settleMotion();
+      expect(center(), closeTo(to, 0.5));
+    }
+  });
+
+  testWidgets('a tap on the thumb as it travels to a value of the app leaves '
+      'it on that value', (tester) async {
+    final probe = _Probe();
+    final log = <String>[];
+    Future<void> show(double value) => tester.pumpWidget(
+      _app(
+        RawGlassSlider(
+          value: value,
+          animated: true,
+          onChangeStart: (_) => log.add('start'),
+          onChanged: (_) => log.add('change'),
+          onChangeEnd: (value) => log.add('end $value'),
+          builder: probe.build,
+        ),
+      ),
+    );
+    Offset center() => probe.thumb!.value.rect!.center;
+
+    await show(0);
+    await show(1);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    expect(center().dx, inExclusiveRange(50, 250));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(RawGlassSlider)) + center(),
+    );
+    await tester.settleMotion();
+    expect(center().dx, closeTo(300 - 18.5, 0.1));
+    expect(log, ['start', 'end 1.0']);
+  });
+
+  testWidgets('ticks that come while the thumb glides end the change', (
+    tester,
+  ) async {
+    final log = <String>[];
+    var ticks = 0;
+    var value = 0.3;
+    late StateSetter set;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return GlassSlider(
+              value: value,
+              ticks: ticks,
+              onChangeStart: (_) => log.add('start'),
+              onChangeEnd: (_) => log.add('end'),
+              onChanged: (next) => setState(() => value = next),
+            );
+          },
+        ),
+      ),
+    );
+    final box = tester.getRect(find.byType(GlassSlider));
+    final finger = await tester.startGesture(
+      Offset(box.left + 18.5 + 0.3 * (box.width - 37), box.center.dy),
+    );
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up();
+    await tester.pump(glassPumpStep);
+    expect(log, ['start'], reason: 'the thumb glides on');
+    set(() => ticks = 5);
+    await tester.settleMotion();
+    expect(log, ['start', 'end']);
   });
 
   testWidgets('a slider whose value does not follow returns to it', (
@@ -855,6 +1159,67 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('whatever the stops and the enabled bounds, a key takes a slider '
+      'that snaps only to an enabled stop, and never the other way', (
+    tester,
+  ) async {
+    final random = math.Random(7);
+    final values = <double>[];
+    for (var i = 0; i < 60; i++) {
+      final ticks = 2 + random.nextInt(8);
+      final bounds = [random.nextDouble(), random.nextDouble()]..sort();
+      final [least, most] = bounds;
+      final snaps = random.nextInt(4) > 0;
+      final from = random.nextBool()
+          ? random.nextInt(ticks) / (ticks - 1)
+          : random.nextDouble();
+      await tester.pumpWidget(
+        _keyApp(
+          GlassSlider(
+            key: ValueKey(i),
+            value: from,
+            ticks: ticks,
+            snapsToTicks: snaps,
+            enabledMin: least,
+            enabledMax: most,
+            onChanged: values.add,
+            autofocus: true,
+          ),
+        ),
+      );
+      await tester.pump();
+      bool enabled(double value) => value >= least - 1e-6 && value <= most;
+      final stops = [
+        for (var stop = 0; stop < ticks; stop++) stop / (ticks - 1),
+      ];
+      // Where no stop is enabled, a drag snaps to those nearest the bounds.
+      final some = stops.any(enabled);
+      for (final key in [
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.home,
+        LogicalKeyboardKey.end,
+      ]) {
+        values.clear();
+        await tester.sendKeyEvent(key);
+        final to = values.isEmpty ? from : values.last;
+        final reason =
+            '$key from $from, $ticks ticks, $least to $most, snaps $snaps';
+        if (to == from) continue;
+        if (snaps) {
+          expect(stops, contains(moreOrLessEquals(to)), reason: reason);
+        }
+        if (some || !snaps) expect(enabled(to), isTrue, reason: reason);
+        if (key == LogicalKeyboardKey.arrowRight) {
+          expect(to, greaterThan(from), reason: reason);
+        }
+        if (key == LogicalKeyboardKey.arrowLeft) {
+          expect(to, lessThan(from), reason: reason);
+        }
+      }
+    }
+  });
+
   testWidgets('an app adds keys with Shortcuts, and right-to-left mirrors '
       'the arrows', (tester) async {
     final values = <double>[];
@@ -886,7 +1251,7 @@ void main() {
     ]);
   });
 
-  testWidgets('it reads as a slider over its 44 point target, its actions '
+  testWidgets('it reads as a slider over its 48 point target, its actions '
       'the value commands', (tester) async {
     final semantics = tester.ensureSemantics();
     final values = <double>[];
@@ -899,7 +1264,7 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel('Volume')),
       matchesSemantics(
         label: 'Volume',
-        rect: const Rect.fromLTWH(0, -5, 300, 44),
+        rect: const Rect.fromLTWH(0, -7, 300, 48),
         textDirection: TextDirection.ltr,
         value: '100%',
         increasedValue: '100%',
@@ -919,7 +1284,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a drag that starts in the 44 point extension takes the '
+  testWidgets('a drag that starts in the 48 point extension takes the '
       'thumb', (tester) async {
     final values = <double>[];
     await tester.pumpWidget(
@@ -938,7 +1303,7 @@ void main() {
       ),
     );
     final gesture = await tester.startGesture(
-      _thumbStart(tester) + const Offset(0, -21),
+      _thumbStart(tester) + const Offset(0, -23.5),
     );
     for (var i = 1; i <= 10; i++) {
       await gesture.moveBy(const Offset(8, 0));
@@ -1056,7 +1421,7 @@ void main() {
   });
 
   testWidgets('a change raised while the framework builds does not throw '
-      'and reaches the app in the next frame', (tester) async {
+      'and reaches the app as the frame ends', (tester) async {
     var value = 0.0;
     var raise = false;
     late StateSetter rebuild;
@@ -1108,8 +1473,6 @@ void main() {
     rebuild(() => raise = true);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(value, 0);
-    await tester.pump(glassPumpStep);
     expect(value, closeTo(0.3, 1e-9));
     await tester.settleMotion();
     expect(motion.reportedValue, closeTo(0.3, 1e-9));
@@ -1259,6 +1622,51 @@ void main() {
     await finger.up();
     await tester.settleMotion();
     expect(ends, [value]);
+  });
+
+  testWidgets('a glide caught and let go of within a frame ends at the value '
+      'the app heard last', (tester) async {
+    var value = 0.2;
+    final heard = <double>[];
+    final ended = <double>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: StatefulBuilder(
+            builder: (context, setState) => SizedBox(
+              width: 300,
+              child: GlassSlider(
+                value: value,
+                onChanged: (next) {
+                  heard.add(next);
+                  setState(() => value = next);
+                },
+                onChangeEnd: ended.add,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final slider = tester.getRect(find.byType(GlassSlider));
+    final finger = await tester.startGesture(
+      Offset(slider.left + 0.2 * slider.width, slider.center.dy),
+    );
+    var at = Duration.zero;
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+      at += glassPumpStep;
+      await finger.moveBy(const Offset(12, 0), timeStamp: at);
+    }
+    // The app has heard of the last move, and has not been built since.
+    await finger.up(timeStamp: at);
+    expect(ended, isEmpty, reason: 'it glides');
+    final caught = await tester.startGesture(
+      Offset(slider.left + heard.last * slider.width, slider.center.dy),
+    );
+    await caught.up();
+    expect(ended, [heard.last]);
+    await tester.settleMotion();
   });
 }
 

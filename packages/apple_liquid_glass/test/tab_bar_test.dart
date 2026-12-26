@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -319,6 +320,118 @@ void main() {
     );
     expect(tightening('Settings and more'), moreOrLessEquals(1.2));
     expect(paragraph('Settings and more').didExceedMaxLines, isTrue);
+  });
+
+  testWidgets('a title that the tightening leaves a hair too wide keeps its '
+      'last letters', (tester) async {
+    for (var width = 274.0; width < 294; width += 0.25) {
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: width,
+            child: GlassTabBar(
+              destinations: [
+                for (final title in const ['Fits', 'Searches', 'Mountain', 'A'])
+                  GlassTabDestination(
+                    icon: const SizedBox.square(dimension: 24),
+                    label: Text(title),
+                  ),
+              ],
+              selectedIndex: 3,
+              onDestinationSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      for (final title in ['Searches', 'Mountain']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(title),
+            matching: find.byType(RichText),
+          ),
+        );
+        final spacing = paragraph.text.style!.letterSpacing ?? 0;
+        if (spacing <= -1.19) continue;
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '$title in $width',
+        );
+      }
+    }
+  });
+
+  testWidgets('a title a whole number of pixels wide is measured as wide as '
+      'it is, whatever single precision leaves of it', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassTabBar(
+          destinations: const [
+            GlassTabDestination(
+              icon: SizedBox.square(dimension: 24),
+              label: Text(
+                'Radio',
+                style: TextStyle(
+                  fontFamily: 'FlutterTest',
+                  fontSize: 10,
+                  letterSpacing: 1 / 3,
+                ),
+              ),
+            ),
+          ],
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+        ),
+      ),
+    );
+    final measured = tester.renderObject<RenderBox>(
+      find
+          .ancestor(
+            of: find.text('Radio'),
+            matching: find.byWidgetPredicate(
+              (widget) => '${widget.runtimeType}' == '_TitleSize',
+            ),
+          )
+          .first,
+    );
+    expect(tester.view.devicePixelRatio, 3);
+    // Five glyphs of 31 pixels.
+    expect(
+      measured.getMaxIntrinsicWidth(double.infinity) * 3,
+      moreOrLessEquals(155),
+    );
+  });
+
+  testWidgets('a wide bar makes room for a title that is no whole number of '
+      'pixels wide, and leaves its glyphs as they are', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassFloatingTabBar(
+          tabBar: GlassTabBar(
+            destinations: [
+              for (final title in ['Mail', 'Folders', 'Me'])
+                GlassTabDestination(
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(
+                    title,
+                    style: const TextStyle(letterSpacing: 0.1),
+                  ),
+                ),
+            ],
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    for (final title in ['Mail', 'Folders', 'Me']) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(title), matching: find.byType(RichText)),
+      );
+      expect(paragraph.text.style!.letterSpacing, 0.1, reason: title);
+    }
   });
 
   testWidgets('a bar of two or three tabs hugs its widest title, up to what '
@@ -749,6 +862,39 @@ void main() {
     await tester.tap(find.text('Off'));
     await tester.settleMotion();
     expect(selected, isEmpty);
+  });
+
+  testWidgets("a tab reads its badge's count as its value, among the others "
+      'and in a circle of its own', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final prominent in [false, true]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassTabBar(
+              destinations: [
+                const GlassTabDestination(icon: SizedBox(), label: Text('One')),
+                GlassTabDestination(
+                  icon: const SizedBox(),
+                  label: const Text('Two'),
+                  badge: const GlassBadge.count(12),
+                  prominent: prominent,
+                ),
+              ],
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      String valueOf(String tab) =>
+          tester.getSemantics(find.bySemanticsLabel(tab)).value;
+      expect(valueOf('One'), isEmpty);
+      expect(valueOf('Two'), '12', reason: 'prominent: $prominent');
+    }
+    semantics.dispose();
   });
 
   testWidgets('a badge sits at the top trailing corner of the glyph, 2 '

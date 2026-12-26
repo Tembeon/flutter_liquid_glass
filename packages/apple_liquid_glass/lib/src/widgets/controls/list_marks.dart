@@ -85,7 +85,7 @@ class _OutlineChevronPainter({
   required final Color color,
   required final bool mirrored,
 }) extends CustomPainter {
-  this : super(repaint: turn);
+  this : super(repaint: turn.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -112,19 +112,43 @@ class _OutlineChevronPainter({
 /// those of UIKit's symbol in that configuration (a 30x render, list
 /// passport); where the strokes turn is drawn by eye.
 class _Glyph extends StatelessWidget {
-  _Glyph.checkmark(Color color, {this.size = _Metrics.checkmarkSize})
-    : painter = _Scaled(_CheckPainter(color), base: _Metrics.checkmarkSize);
+  const _Glyph.checkmark(this.color, {this.size = _Metrics.checkmarkSize})
+    : info = false;
 
-  _Glyph.info(Color color)
-    : painter = _InfoPainter(color),
+  const _Glyph.info(this.color)
+    : info = true,
       size = const Size.square(_Metrics.infoSize);
 
-  final CustomPainter painter;
+  final Color color;
+  final bool info;
   final Size size;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: size, painter: painter);
+  Widget build(BuildContext context) {
+    final color = GlassDynamicColor.resolve(this.color, context);
+    return CustomPaint(
+      size: size,
+      painter: info
+          ? _InfoPainter(color)
+          : _Scaled(_CheckPainter(color), base: _Metrics.checkmarkSize),
+    );
+  }
+}
+
+/// The icon theme of a row's leading, in [color] as it resolves here.
+class const _LeadingIcons({
+  required final double size,
+  required final Color color,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => IconTheme.merge(
+    data: IconThemeData(
+      size: size,
+      color: GlassDynamicColor.resolve(color, context),
+    ),
+    child: child,
+  );
 }
 
 class const _CheckPainter(final Color color) extends CustomPainter {
@@ -214,7 +238,7 @@ class _EditMarkState() extends State<_EditMark> {
           _EditKind.delete => const GlassListRowMark.delete(),
           _EditKind.insert => const GlassListRowMark.insert(),
           _EditKind.select => GlassListRowMark.multiselect(
-            selected: widget.picked,
+            isSelected: widget.picked,
           ),
         },
       ),
@@ -346,7 +370,7 @@ enum _MarkKind() {
 /// the checkmark or the info button's glyph in [color], in the box the row
 /// gives it at the text size around it (the chevron and the checkmark grow
 /// with the text, the info glyph keeps its 25.67 points); the outline
-/// chevron in its 44 point button; the edit controls in their 22.67 point
+/// chevron in its 44 point button; the edit controls in their 25.67 point
 /// box; the reorder grip.
 ///
 /// The marks take no input: the row puts its own input around them, and an
@@ -367,19 +391,19 @@ class GlassListRowMark extends StatelessWidget {
   const GlassListRowMark.chevron({required Color this.color, super.key})
     : _kind = _MarkKind.chevron,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The checkmark of a checked row.
   const GlassListRowMark.checkmark({required Color this.color, super.key})
     : _kind = _MarkKind.checkmark,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The glyph of the info button ([RawGlassListRow.infoBuilder]).
   const GlassListRowMark.info({required Color this.color, super.key})
     : _kind = _MarkKind.info,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The chevron of an outline row's disclosure button, centered in its 44
   /// point box and turned a quarter toward pointing down by [turn] (0 to 1).
@@ -388,27 +412,27 @@ class GlassListRowMark extends StatelessWidget {
     required ValueListenable<double> this.turn,
     super.key,
   }) : _kind = _MarkKind.outlineDisclosure,
-       selected = false;
+       isSelected = false;
 
   /// The red disc with a white bar of a row in editing that deletes, in
-  /// [color] or the system red.
+  /// [color] or the destructive color of [GlassTheme.colorsOf].
   const GlassListRowMark.delete({this.color, super.key})
     : _kind = _MarkKind.delete,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The green disc with a white plus of a row in editing that inserts, in
   /// [color] or the system green.
   const GlassListRowMark.insert({this.color, super.key})
     : _kind = _MarkKind.insert,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The selection circle of a row in a list that edits and selects: a ring
-  /// in [color] or the tertiary label color, or while [selected] a disc in
+  /// in [color] or the tertiary label color, or while [isSelected] a disc in
   /// [color] or the theme's tint with a white checkmark.
   const GlassListRowMark.multiselect({
-    required this.selected,
+    required this.isSelected,
     this.color,
     super.key,
   }) : _kind = _MarkKind.multiselect,
@@ -419,7 +443,7 @@ class GlassListRowMark extends StatelessWidget {
   const GlassListRowMark.reorder({required Color this.color, super.key})
     : _kind = _MarkKind.reorder,
       turn = null,
-      selected = false;
+      isSelected = false;
 
   /// The mark's color; for an edit control, null takes its system color.
   final Color? color;
@@ -428,7 +452,7 @@ class GlassListRowMark extends StatelessWidget {
   final ValueListenable<double>? turn;
 
   /// Whether a selection circle shows its row selected.
-  final bool selected;
+  final bool isSelected;
 
   final _MarkKind _kind;
 
@@ -436,7 +460,7 @@ class GlassListRowMark extends StatelessWidget {
     size: const Size.square(_Metrics.editMarkBox),
     painter: _EditMarkPainter(
       kind: kind,
-      picked: selected,
+      picked: isSelected,
       fill: GlassDynamicColor.resolve(fill, context),
     ),
   );
@@ -457,7 +481,7 @@ class GlassListRowMark extends StatelessWidget {
       _MarkKind.delete => _edit(
         context,
         _EditKind.delete,
-        color ?? GlassColors.systemRed,
+        color ?? GlassTheme.colorsOf(context).destructive,
       ),
       _MarkKind.insert => _edit(
         context,
@@ -468,12 +492,29 @@ class GlassListRowMark extends StatelessWidget {
         context,
         _EditKind.select,
         color ??
-            (selected ? GlassTheme.tintOf(context) : GlassColors.tertiaryLabel),
+            (isSelected
+                ? GlassTheme.tintOf(context)
+                : GlassColors.tertiaryLabel),
       ),
       _MarkKind.reorder => CustomPaint(
         size: const Size(_Metrics.gripWidth, 15),
         painter: _GripPainter(GlassDynamicColor.resolve(color!, context)),
       ),
     };
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('color', color, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'turn',
+          turn,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('isSelected', isSelected));
   }
 }

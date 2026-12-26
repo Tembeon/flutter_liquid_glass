@@ -25,7 +25,8 @@ class _SlideState() extends State<_Slide> {
   @override
   void initState() {
     super.initState();
-    motion.onReturned = route.endInteraction;
+    route._covers.addListener(_coversChanged);
+    _posed = _coveredByPoser;
     // A page added without a push, as a navigator's first, stands in place.
     if (route.animation?.status == AnimationStatus.completed) {
       motion.showInPlace(motion.clock.now);
@@ -37,13 +38,16 @@ class _SlideState() extends State<_Slide> {
   @override
   void dispose() {
     _cancelStart?.call();
-    motion.onReturned = null;
+    route._covers.removeListener(_coversChanged);
     super.dispose();
   }
 
+  // A page that fades out over this one shows it, and would show the page below
+  // this one once a finger slides it: the finger waits for the end, as another
+  // push or pop does.
   bool get _canPop =>
       motion.takesSwipe &&
-      route.isCurrent &&
+      !route._covers.value.any((page) => page._motion.crossFade != null) &&
       route.canDismiss(DismissTrigger.interaction);
 
   // Returns the share of its width the page is already out.
@@ -55,17 +59,14 @@ class _SlideState() extends State<_Slide> {
 
   void _released(double t, {required bool pops, required double velocity}) {
     motion.release(t, pops: pops, velocity: velocity);
-    if (!pops && motion.isShown) return;
-    if (motion.isShown) {
+    if (pops && motion.isShown) {
       route._lifted = t;
       route.dismiss(DismissTrigger.interaction);
+      // A PopScope vetoed the pop, or a page came over this one under the
+      // finger: it returns.
+      if (motion.isShown) motion.stay(t);
     }
     route.endInteraction();
-    if (motion.isShown) {
-      // A PopScope vetoed the pop: the page returns.
-      motion.stay(t);
-      route.beginInteraction();
-    }
   }
 
   // The page builds in the build phase, never under a LayoutBuilder: what
@@ -75,18 +76,45 @@ class _SlideState() extends State<_Slide> {
     motion.width = MediaQuery.sizeOf(context).width;
     _phone = GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
     _portraitWidth = MediaQuery.sizeOf(context).shortestSide;
+    final page = _Covered(
+      key: _page,
+      covers: route._covers,
+      child: SlotPage(child: widget.child),
+    );
+    // Once a page with a transition of its own has covered this one, the look
+    // such pages give stays around it, identity while none covers it.
+    final below = _posed
+        ? _PosedUnder(covers: route._covers, clock: motion.clock, child: page)
+        : page;
     return InputRegion(
       interactions: _interactions,
-      child: _Card(
-        presence: route._progress,
-        fade: route._fade,
-        top: true,
-        child: _Covered(
-          cover: route._cover,
-          child: SlotPage(child: widget.child),
+      child: switch (route._transition) {
+        final transition? => _Posed(
+          route: route,
+          transition: transition,
+          incoming: true,
+          child: below,
         ),
-      ),
+        null => _Card(
+          presence: route._progress,
+          fade: route._fade,
+          top: true,
+          child: below,
+        ),
+      },
     );
+  }
+
+  final _page = GlobalKey(debugLabel: 'GlassPageRoute page');
+
+  // Whether a page with a transition of its own has covered this one.
+  bool _posed = false;
+
+  bool get _coveredByPoser =>
+      route._covers.value.any((page) => page._transition != null);
+
+  void _coversChanged() {
+    if (!_posed && _coveredByPoser) setState(() => _posed = true);
   }
 }
 
@@ -108,10 +136,6 @@ const double _cardShadowOpacity = 0.04;
 const double _cardShadowRadius = 12;
 const double _cardShadowOffset = -3;
 
-BorderRadius _cardRadius(BuildContext context) =>
-    MediaQuery.maybeDisplayCornerRadiiOf(context) ??
-    const BorderRadius.all(Radius.circular(SheetMotion.fallbackDisplayRadius));
-
 /// The interactive pop: a touch on the page that moves along it toward
 /// the trailing side drags the page, and its release pops or returns the
 /// page as UIKit predicts. A touch on the leading edge begins after
@@ -119,7 +143,8 @@ BorderRadius _cardRadius(BuildContext context) =>
 /// along the edge past [NavigationPopMotion.edgeDrift]; one elsewhere,
 /// UIKit's content swipe, after [NavigationPopMotion.contentHysteresis]
 /// inside its funnel, so the page's own drags and scrolls take the touches
-/// they claim first.
+/// they claim first. Two fingers on a trackpad swipe as a touch elsewhere
+/// does, wherever the mouse pointer is.
 final class _SwipePop(final _SlideState _slide) extends Interaction {
   this : super(role: InteractionRole.gesture);
 
@@ -135,7 +160,22 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
   late NavigationPopMotion _predictor;
 
   @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
+
+  @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
+
+  @override
   bool get dragged => _dragging;
+
+  // A finger on the edge is the pop's until it drifts along the edge or goes
+  // the other way.
+  @override
+  bool get goesBeforeDrags =>
+      _touching &&
+      _fromEdge &&
+      !_dragging &&
+      _last.dx - _start.dx > -InteractionSession.panHysteresis;
 
   @override
   bool accepts(PointerDownInput down) => super.accepts(down) && _slide._canPop;
@@ -152,11 +192,12 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
         _last = position;
         _downTime = input.time;
         _fromEdge =
+            !input.isTrackpadPan &&
             position.dx <=
-            NavigationPopMotion.edgeWidth(
-              _slide._portraitWidth,
-              phone: _slide._phone,
-            );
+                NavigationPopMotion.edgeWidth(
+                  _slide._portraitWidth,
+                  phone: _slide._phone,
+                );
         _dragging = false;
         _predictor = NavigationPopMotion(_width);
         _predictor.addPosition(input.time, position.dx);
@@ -186,6 +227,11 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
               return const InteractionUpdate(fails: true);
             }
             if (travel < NavigationPopMotion.contentHysteresis) break;
+          }
+          // Another page may have come over this one since the touch.
+          if (!_slide._canPop) {
+            _touching = false;
+            return const InteractionUpdate(fails: true);
           }
           _dragging = true;
           // UIKit's edge pan takes its hysteresis out of the travel at the

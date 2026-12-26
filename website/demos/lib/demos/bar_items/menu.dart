@@ -31,7 +31,7 @@ class _CameraRollPageState() extends State<CameraRollPage> {
     // #docregion look
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_stack),
           semanticLabel: 'Albums',
           menuChildren: [
@@ -46,7 +46,7 @@ class _CameraRollPageState() extends State<CameraRollPage> {
           ],
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.forward_end),
           semanticLabel: 'Next photo',
           onPressed: _next,

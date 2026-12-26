@@ -131,4 +131,79 @@ void main() {
     await tester.settleMotion();
     expect((controller.text, cleared), ('glass', 0));
   });
+
+  testWidgets(
+    'a finger held on a search field that another focuses goes on and '
+    'selects nothing',
+    (tester) async {
+      final controller = TextEditingController(text: 'glass and more');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              child: GlassSearchField(controller: controller),
+            ),
+          ),
+        ),
+      );
+      final text = tester.getRect(find.byType(EditableText));
+      final held = await tester.startGesture(
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .widget
+          .focusNode
+          .requestFocus();
+      await tester.pump();
+      await tester.pump();
+      final caret = controller.selection;
+      await held.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(controller.selection, caret);
+      await held.up();
+      await tester.settleMotion();
+    },
+    variant: const TargetPlatformVariant({.macOS, .android}),
+  );
+
+  testWidgets('a drag with Shift down goes on where something else gives the '
+      'field the focus in the middle of it, and selects nothing', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'liquid glass');
+    addTearDown(controller.dispose);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      _app(GlassSearchField(controller: controller, focusNode: focus)),
+    );
+    Future<void> drag(TestGesture finger) async {
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(glassPumpStep);
+      }
+    }
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final finger = await tester.startGesture(
+      tester.getTopLeft(find.byType(EditableText)) + const Offset(20, 8),
+    );
+    await drag(finger);
+    focus.requestFocus();
+    await tester.pump();
+    // A desktop selects the whole text as the field gets the focus.
+    final selected = controller.selection;
+    await drag(finger);
+    expect(tester.takeException(), isNull);
+    expect(controller.selection, selected);
+    await finger.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.settleMotion();
+    expect(focus.hasFocus, isTrue);
+  }, variant: TargetPlatformVariant.all());
 }

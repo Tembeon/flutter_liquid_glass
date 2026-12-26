@@ -5,10 +5,17 @@ part of 'alert.dart';
 // part of the view, or a popover at the anchor), the appear scale and the
 // result.
 class _AlertViewState() extends State<_AlertView> {
-  late final _opacity = widget.motion.select((m) => m.opacity);
-  // An alert's scale: a popover's is its core's.
-  late final _scale = widget.motion.select(
-    (m) => (m as AlertMotion).pose.scale,
+  late final _progress = widget.motion.select((m) => m.opacity);
+  late final _opacity = widget.motion.select(
+    (m) => switch (m) {
+      AlertMotion(:final pose) || PopoverMotion(:final pose) => pose.opacity,
+      _ => m.opacity,
+    },
+  );
+  // Where an alert stands and how large: its body fades itself, and a
+  // popover's place is its core's.
+  late final _pose = widget.motion.select(
+    (m) => (m as AlertMotion).pose.copyWith(opacity: 1),
   );
   late GlassAlertStyle _look;
   ValueListenable<bool>? _cancelEnabling;
@@ -38,28 +45,34 @@ class _AlertViewState() extends State<_AlertView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _readLook();
+  }
+
+  void _readLook() {
     _look = _lookOf(context, widget.style);
+    if (widget.motion case final AlertMotion motion) {
+      motion.dimOpacity = glassDimmingColorOf(context, _look.dimmingColor).a;
+    }
   }
 
   @override
   void didUpdateWidget(_AlertView oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hearCancel();
-    _look = _lookOf(context, widget.style);
+    _readLook();
   }
 
-  void _choose(GlassAlertAction action) {
+  void _choose(GlassAlertAction<Object> action) {
     if (!action.isEnabled) return;
-    PresentationHandle.of(
-      context,
-    ).dismiss(DismissTrigger.programmatic, action);
+    final handle = PresentationHandle.of(context);
+    if (handle.isDismissing) return;
+    widget.onAnswer(action);
+    handle.dismiss(DismissTrigger.programmatic, action.value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final cancel = widget.actions
-        .where((action) => action.isCancel)
-        .firstOrNull;
+    final cancel = _cancelOf(widget.actions);
     final builder = _look.builder;
     final Widget body;
     if (builder == null) {
@@ -91,7 +104,7 @@ class _AlertViewState() extends State<_AlertView> {
       );
     }
     return GlassTintDimming(
-      progress: _opacity,
+      progress: _progress,
       child: PopScope(
         canPop:
             widget.form != GlassAlertForm.alert || (cancel?.isEnabled ?? true),
@@ -110,7 +123,10 @@ class _AlertViewState() extends State<_AlertView> {
         canOverlapAnchor: true,
         maxWidth: metrics.popoverWidth,
         defaultContentSize: null,
-        glassBuilder: (context, details) => PopoverGlass(details: details),
+        backgroundBuilder: (context, details) => GlassPopoverBackground(
+          details: details,
+          color: _look.backgroundColor,
+        ),
         child: body,
       );
     }
@@ -124,7 +140,11 @@ class _AlertViewState() extends State<_AlertView> {
     return Padding(
       padding: onPart + EdgeInsets.symmetric(horizontal: metrics.screenMargin),
       child: Center(
-        child: MotionTransition(scale: _scale, child: body),
+        child: MotionTransition(
+          pose: _pose,
+          alignment: widget.pivot,
+          child: body,
+        ),
       ),
     );
   }
@@ -149,11 +169,12 @@ class const _AlertFieldsScope({
 
 // What GlassAlert and GlassAlertActions share: the order and the row of the
 // actions, their zones, presses, highlights and capsules.
-mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
-  List<GlassAlertAction> get _actions;
+mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
+    on State<W> {
+  List<GlassAlertAction<T>> get _actions;
   GlassAlertForm get _form;
   GlassAlertStyle? get _style;
-  ValueChanged<GlassAlertAction> get _onChosen;
+  ValueChanged<GlassAlertAction<T>> get _onChosen;
 
   // Whether the enabled default action takes the focus when it is built.
   bool get _autofocus;
@@ -179,7 +200,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   })
   _colors;
 
-  List<GlassAlertAction> _shown = const [];
+  List<GlassAlertAction<T>> _shown = const [];
   bool _row = false;
   Listenable? _enablings;
 
@@ -217,7 +238,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   }
 
   @override
-  void didUpdateWidget(T oldWidget) {
+  void didUpdateWidget(W oldWidget) {
     super.didUpdateWidget(oldWidget);
     _hearEnablings();
     _deriveLook();
@@ -286,7 +307,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
     return true;
   }
 
-  TextStyle _labelStyle(GlassAlertAction action) {
+  TextStyle _labelStyle(GlassAlertAction<T> action) {
     final colors = _colors;
     final color = !action.isEnabled
         ? colors.disabled
@@ -312,13 +333,13 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
 
   // The preferred action takes the tint's fill, unless it destroys: then
   // it keeps its red on the plain fill, as iOS 27 draws it.
-  static bool _tinted(GlassAlertAction action) =>
+  static bool _tinted(GlassAlertAction<Object> action) =>
       action.isDefaultAction && action.isEnabled && !action.isDestructive;
 
-  Color _fillOf(GlassAlertAction action) =>
+  Color _fillOf(GlassAlertAction<T> action) =>
       _tinted(action) ? _colors.preferredFill : _colors.fill;
 
-  void _choose(GlassAlertAction action) {
+  void _choose(GlassAlertAction<T> action) {
     if (!action.isEnabled) return;
     _onChosen(action);
   }
@@ -341,7 +362,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
       _highlights.add(
         GlassHighlight(
           look: _highlightLook,
-          states: _zones.states(_highlights.length),
+          statesListenable: _zones.states(_highlights.length),
           clock: _clock,
         ),
       );
@@ -352,7 +373,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   // Where action [index] lies in a block [width] wide.
   Rect _slot(int index, double width) {
     final metrics = _metrics;
-    final height = metrics.buttonHeight;
+    final height = _buttonHeight;
     final gap = metrics.buttonGap;
     if (_row) {
       final each = (width - gap) / 2;
@@ -362,8 +383,13 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
     return Rect.fromLTWH(0, index * (height + gap), width, height);
   }
 
-  BorderRadius get _buttonRadius =>
-      BorderRadius.circular(_metrics.buttonHeight / 2);
+  // As tall as the text size asks: the actions' role is the body's.
+  double get _buttonHeight =>
+      _metrics.buttonHeight *
+      _AlertLook.buttonGrowth(_text.scaler.scale(GlassTextRole.body.size));
+
+  double get _buttonRadius =>
+      math.min(_buttonHeight / 2, _AlertLook.maxButtonRadius);
 
   static MotionHaptic? _feedback(int action, InteractionEvent event) =>
       switch (event) {
@@ -381,8 +407,10 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
           highlight: _highlightOf(i),
           label: _labelStyle(action),
           fill: _fillOf(action),
-          height: metrics.buttonHeight,
+          height: _buttonHeight,
+          radius: _buttonRadius,
           textInset: metrics.buttonTextInset,
+          lines: _text.inRow.lineBehavior,
         ),
     ];
     if (_row) {
@@ -447,9 +475,9 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   }
 }
 
-class _GlassAlertState()
-    extends State<GlassAlert>
-    with _AlertActionsHost<GlassAlert> {
+class _GlassAlertState<T extends Object>()
+    extends State<GlassAlert<T>>
+    with _AlertActionsHost<T, GlassAlert<T>> {
   late final _press = GlassPressMotion(clock: _clock);
   late final _lifted = _press.selectContent();
   // A scroll of the content takes the touch from the platter and from the
@@ -469,7 +497,7 @@ class _GlassAlertState()
   MotionSelection<double>? _frameOpacity;
 
   @override
-  List<GlassAlertAction> get _actions => widget.actions;
+  List<GlassAlertAction<T>> get _actions => widget.actions;
 
   @override
   GlassAlertForm get _form => widget.form;
@@ -478,7 +506,7 @@ class _GlassAlertState()
   GlassAlertStyle? get _style => widget.style;
 
   @override
-  ValueChanged<GlassAlertAction> get _onChosen => widget.onChosen;
+  ValueChanged<GlassAlertAction<T>> get _onChosen => widget.onChosen;
 
   // A text field takes the focus first, as UIKit raises the keyboard.
   @override
@@ -514,7 +542,7 @@ class _GlassAlertState()
   }
 
   @override
-  void didUpdateWidget(GlassAlert oldWidget) {
+  void didUpdateWidget(GlassAlert<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     _deriveFrame();
   }
@@ -574,7 +602,7 @@ class _GlassAlertState()
     final rect = MatrixUtils.transformRect(block.getTransformTo(card), slot);
     return InputZoneFrame(
       rect,
-      borderRadius: _buttonRadius,
+      borderRadius: BorderRadius.circular(_buttonRadius),
       clip: Offset.zero & card.size,
     );
   }
@@ -621,8 +649,10 @@ class _GlassAlertState()
       GlassTextRole role,
       TextStyle own,
       TextStyle? look,
-      Widget child,
-    ) => GlassDefaultTextStyle(
+      Widget child, {
+      Key? key,
+    }) => GlassDefaultTextStyle(
+      key: key,
       role: role,
       style: own.merge(look),
       maxTextScale: _AlertLook.maxTextScale,
@@ -648,11 +678,16 @@ class _GlassAlertState()
           both
               ? TextStyle(
                   height: _AlertLook.messageHeight,
-                  color: colors.secondaryLabel,
+                  // NEAR, ours: iOS keeps its secondary label, too faint over
+                  // what the card lets through for who asked for contrast.
+                  color: GlassTraitsInternal.appearanceAt(context).highContrast
+                      ? label
+                      : colors.secondaryLabel,
                 )
               : TextStyle(height: GlassTextRole.body.height, color: label),
           _look.messageTextStyle,
           message,
+          key: const ValueKey('message'),
         ),
     ];
     final headerBottom = both
@@ -720,10 +755,8 @@ class _GlassAlertState()
     );
   }
 
-  Widget _faded(Widget child) => switch (widget.opacity) {
-    final opacity? => MotionTransition(opacity: opacity, child: child),
-    null => child,
-  };
+  Widget _faded(Widget child) =>
+      MotionTransition(opacity: widget.opacity, child: child);
 
   Widget _measured(double width, Widget content) {
     final scrolled = Stack(
@@ -759,6 +792,7 @@ class _GlassAlertState()
                   Positioned.fill(
                     child: GlassSurface.live(
                       role: GlassRole.panel,
+                      glass: Glass.regular(tint: _look.backgroundColor),
                       frame: _frame!,
                       child: const SizedBox.expand(),
                     ),
@@ -778,15 +812,15 @@ class _GlassAlertState()
   }
 }
 
-class _GlassAlertActionsState()
-    extends State<GlassAlertActions>
-    with _AlertActionsHost<GlassAlertActions> {
+class _GlassAlertActionsState<T extends Object>()
+    extends State<GlassAlertActions<T>>
+    with _AlertActionsHost<T, GlassAlertActions<T>> {
   // Bumped when the block's size settles, as the zones' frames read the
   // layout.
   final _layouts = ValueNotifier<int>(0);
 
   @override
-  List<GlassAlertAction> get _actions => widget.actions;
+  List<GlassAlertAction<T>> get _actions => widget.actions;
 
   @override
   GlassAlertForm get _form => widget.form;
@@ -795,7 +829,7 @@ class _GlassAlertActionsState()
   GlassAlertStyle? get _style => widget.style;
 
   @override
-  ValueChanged<GlassAlertAction> get _onChosen => widget.onChosen;
+  ValueChanged<GlassAlertAction<T>> get _onChosen => widget.onChosen;
 
   // Whether the alert it stands in has text fields, the first of which
   // takes the focus, as in GlassAlert.
@@ -823,7 +857,7 @@ class _GlassAlertActionsState()
     }
     return InputZoneFrame(
       _slot(index, block.size.width),
-      borderRadius: _buttonRadius,
+      borderRadius: BorderRadius.circular(_buttonRadius),
     );
   }
 
@@ -884,7 +918,11 @@ class const _AlertFieldLook({
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: GlassTextFieldBorderStyle.filled.height,
+          minHeight: math.max(
+            GlassTextFieldBorderStyle.filled.height,
+            (scale.readerLineHeight(text) ?? role.lineHeightFor(scale.scaler)) +
+                GlassTextFieldBorderStyle.filled.lineRoom,
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -897,14 +935,20 @@ class const _AlertFieldLook({
                 if (placeholder != null)
                   Positioned.fill(
                     child: ExcludeSemantics(
-                      child: ListenableBuilder(
-                        listenable: details.controller,
-                        builder: (context, _) => Visibility(
-                          visible: details.controller.text.isEmpty,
+                      child: TextEmptyBuilder(
+                        controller: details.controller,
+                        builder: (context, {required empty}) => Visibility(
+                          visible: empty,
                           child: Text(
                             placeholder,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            // The line the typed text stands on, whatever the
+                            // script.
+                            strutStyle: StrutStyle.fromTextStyle(
+                              text,
+                              forceStrutHeight: true,
+                            ),
                             textScaler: scale.scaler,
                             style: text.copyWith(
                               color: GlassTheme.colorsOf(context).tertiaryLabel,
@@ -959,7 +1003,7 @@ class const _FieldSeparator({
 /// 0.045 over its last 2 points, faded in over the last 6 points of scroll
 /// left, gone with none left (iOS 27.2 simulator).
 class _ScrollEdge(final ScrollController scroll) extends CustomPainter {
-  this : super(repaint: scroll);
+  this : super(repaint: scroll.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

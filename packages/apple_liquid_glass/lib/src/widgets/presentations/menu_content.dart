@@ -1,8 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/widgets.dart';
 
 /// The style a menu text is drawn in and the scale it is drawn at.
 @internal
@@ -45,9 +49,17 @@ class MenuContent({
   /// line.
   ({MenuText title, MenuText subtitle})? texts;
 
+  /// The body text size of the setting [texts] and [metrics] are measured at.
+  /// The rows draw at that setting, not at a new one the menu is not laid out
+  /// for yet, or no more as it closes.
+  ///
+  /// A size, as the system's `TextScaler` scales by the setting as it stands
+  /// when it is asked.
+  double bodySize = GlassTextRole.body.size;
+
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
-  GlassMenuMetrics metrics = GlassMenuMetrics.standard;
+  GlassMenuMetrics metrics = GlassMenuMetrics.ios;
 
   final Map<Object, List<GlassMenuEntry>> _cached = {};
   final Map<Object, List<GlassMenuEntry>> _session = {};
@@ -65,6 +77,11 @@ class MenuContent({
   /// Stops reporting changes.
   void dispose() => _disposed = true;
 
+  // At the accessibility text sizes a row's title starts where one without an
+  // icon does (iOS 27.2 simulator). NEAR: iOS may move the icon rather than
+  // leave it out; which is not known.
+  bool get _showsIcons => !(texts?.title.scale.isAccessibilitySize ?? false);
+
   /// The root list, reversed for a menu that opens upward unless the
   /// order is fixed.
   MenuLayout root({required bool reversed}) => MenuLayout.build(
@@ -73,12 +90,15 @@ class MenuContent({
       loadingLabel: loadingLabel,
       resolve: _resolve,
       selection: selection,
+      showsIcons: _showsIcons,
     ),
     metrics: metrics,
     reversed: reversed && order != GlassMenuOrder.fixed,
     textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     widgetHeight: _heightOf,
     titleLines: _lines,
+    textHeight: _textHeight,
+    trailingWidth: _trailingWidth,
   );
 
   /// The card of the submenu behind [target], or null.
@@ -91,12 +111,15 @@ class MenuContent({
         loadingLabel: loadingLabel,
         resolve: _resolve,
         selection: selection,
+        showsIcons: _showsIcons,
       ),
       metrics: metrics,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      header: menuRowSpec(entry),
+      header: menuRowSpec(entry, showsIcons: _showsIcons),
       widgetHeight: _heightOf,
       titleLines: _lines,
+      textHeight: _textHeight,
+      trailingWidth: _trailingWidth,
     );
   }
 
@@ -105,19 +128,50 @@ class MenuContent({
   void activate(MenuTarget target) {
     switch (target.entry) {
       case MenuOptionRow(:final option):
-        selection?.onChanged?.call(option.value);
+        tellApp(() => selection?.onChanged?.call(option.value));
       case GlassMenuItem(:final onPressed):
-        onPressed?.call();
+        if (onPressed != null) tellApp(onPressed);
     }
   }
 
-  /// Tells the items behind [from] and [to] that the highlight moved.
-  void highlight(MenuTarget? from, MenuTarget? to) {
-    final left = from?.entry;
-    final entered = to?.entry;
+  /// Whether [now] is the row [was], given anew by a build: an option of the
+  /// same value, or an item or a submenu of the same title.
+  static bool sameRow(Object? was, Object? now) => switch ((was, now)) {
+    (final MenuOptionRow was, final MenuOptionRow now) =>
+      was.option.value == now.option.value,
+    (final GlassMenuItem was, final GlassMenuItem now) =>
+      was.title == now.title,
+    (final GlassSubmenu was, final GlassSubmenu now) => was.title == now.title,
+    _ => identical(was, now),
+  };
+
+  // The item told last that the highlight is on it.
+  GlassMenuItem? _lit;
+
+  /// The highlight moved to [to]: tells the item it was on and the one behind
+  /// [to].
+  void highlight(MenuTarget? to) {
+    final left = _lit;
+    final entered = switch (to?.entry) {
+      final GlassMenuItem item => item,
+      _ => null,
+    };
     if (identical(left, entered)) return;
-    if (left is GlassMenuItem) left.onHighlightChanged?.call(false);
-    if (entered is GlassMenuItem) entered.onHighlightChanged?.call(true);
+    _lit = entered;
+    tellApp(() => left?.onHighlightChanged?.call(false));
+    tellApp(() => entered?.onHighlightChanged?.call(true));
+  }
+
+  /// The highlight stands on [now], where the entries may have changed under
+  /// it: tells of another row there as [highlight] does, but not of the
+  /// [sameRow].
+  void relight(MenuTarget? now) {
+    final entry = now?.entry;
+    if (entry is GlassMenuItem && sameRow(_lit, entry)) {
+      _lit = entry;
+    } else {
+      highlight(now);
+    }
   }
 
   /// Records the laid out height of the free-form row [key].
@@ -135,20 +189,42 @@ class MenuContent({
     double width,
     int maxLines, {
     required bool subtitle,
+  }) => math.max(
+    1,
+    _measured(text, width, maxLines, subtitle: subtitle)?.lines ?? 1,
+  );
+
+  double _trailingWidth(String text) =>
+      MenuLook.shortcutGap +
+      (_measured(text, double.infinity, 1, subtitle: false)?.size.width ?? 0);
+
+  double _textHeight(MenuRowSpec row, double width, int maxLines) {
+    double of(String text, {required bool subtitle}) =>
+        _measured(text, width, maxLines, subtitle: subtitle)?.size.height ?? 0;
+    final title = of(row.title, subtitle: false);
+    return switch (row.subtitle) {
+      final subtitle? =>
+        title + MenuLook.subtitleGap + of(subtitle, subtitle: true),
+      null => title,
+    };
+  }
+
+  GlassTextMeasure? _measured(
+    String text,
+    double width,
+    int maxLines, {
+    required bool subtitle,
   }) {
     final texts = this.texts;
-    if (texts == null) return 1;
+    if (texts == null) return null;
     final (:style, :scale) = subtitle ? texts.subtitle : texts.title;
-    final lines = scale
-        .measure(
-          text,
-          style,
-          textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-          maxLines: maxLines,
-          maxWidth: width,
-        )
-        .lines;
-    return lines < 1 ? 1 : lines;
+    return scale.measure(
+      text,
+      style,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      maxLines: maxLines,
+      maxWidth: width,
+    );
   }
 
   List<GlassMenuEntry>? _resolve(GlassMenuDeferred deferred) {
@@ -192,20 +268,21 @@ class MenuContent({
 /// The specs the menu's layout reads of [entries]: hidden entries left
 /// out, a deferred group spliced in as [resolve] answers it, or a loading
 /// row while it answers null, each option a row checked where its value is
-/// [selection]'s.
+/// [selection]'s; without [showsIcons] no row has an icon.
 @internal
 List<MenuSpec> menuSpecs(
   List<GlassMenuEntry> entries, {
   required String loadingLabel,
   List<GlassMenuEntry>? Function(GlassMenuDeferred deferred)? resolve,
   GlassMenuSelection? selection,
+  bool showsIcons = true,
 }) => [
   for (final entry in entries)
     ...switch (entry) {
       GlassMenuItem(:final hidden) ||
       GlassSubmenu(:final hidden) when hidden => const <MenuSpec>[],
       GlassMenuItem() || GlassSubmenu() || GlassPopUpItem<Object?>() => [
-        menuRowSpec(entry, selection: selection),
+        menuRowSpec(entry, selection: selection, showsIcons: showsIcons),
       ],
       GlassMenuWidget(:final height, :final id) => [
         MenuWidgetSpec(height: height, key: id, entry: entry),
@@ -217,6 +294,7 @@ List<MenuSpec> menuSpecs(
           loadingLabel: loadingLabel,
           resolve: resolve,
           selection: selection,
+          showsIcons: showsIcons,
         ),
         null => [MenuLoadingSpec(loadingTitle ?? loadingLabel, entry: entry)],
       },
@@ -227,6 +305,7 @@ List<MenuSpec> menuSpecs(
             loadingLabel: loadingLabel,
             resolve: resolve,
             selection: selection,
+            showsIcons: showsIcons,
           ),
           title: entry.title,
           singleSelection: entry.singleSelection,
@@ -240,17 +319,54 @@ List<MenuSpec> menuSpecs(
     },
 ];
 
+/// The keys [item] shows: none on a system whose menus show none.
+@internal
+String? shownShortcutOf(GlassMenuItem item) => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => item.shortcut?.label,
+  TargetPlatform.iOS ||
+  TargetPlatform.android ||
+  TargetPlatform.fuchsia => null,
+};
+
+/// The items of [entries] that keys run ([GlassMenuItem.shortcut]), through
+/// sections and submenus, each by its keys.
+@internal
+Map<ShortcutActivator, Intent> menuShortcuts(List<GlassMenuEntry> entries) => {
+  for (final entry in entries)
+    ...switch (entry) {
+      final GlassMenuItem item &&
+          GlassMenuItem(
+            :final shortcut?,
+            onPressed: != null,
+            enabled: true,
+            hidden: false,
+          ) =>
+        {shortcut: MenuItemIntent(item)},
+      GlassMenuSection(:final children) => menuShortcuts(children),
+      GlassSubmenu(:final children, enabled: true, hidden: false) =>
+        menuShortcuts(children),
+      _ => const {},
+    },
+};
+
+/// Asks for what [item] does, by its keys.
+@internal
+class const MenuItemIntent(final GlassMenuItem item) extends Intent;
+
 /// The spec of an item, an option or a submenu; an option is the row
 /// [menuOptionRow] makes of it under [selection].
 @internal
 MenuRowSpec menuRowSpec(
   GlassMenuEntry entry, {
   GlassMenuSelection? selection,
+  bool showsIcons = true,
 }) => switch (entry) {
   GlassSubmenu() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
-    hasIcon: entry.icon != null,
+    hasIcon: showsIcons && entry.icon != null,
     enabled: entry.enabled,
     submenu: true,
     entry: entry,
@@ -259,14 +375,21 @@ MenuRowSpec menuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
     hasIcon:
+        showsIcons &&
         entry.icon != null &&
         entry.iconVisibility != GlassMenuIconVisibility.hidden,
     enabled: entry.enabled,
     keepsOpen: entry.keepsMenuOpen,
     marked: entry.state != GlassMenuItemState.off,
+    // At the accessibility text sizes the title takes the room of the icons,
+    // and of the keys.
+    trailing: showsIcons ? shownShortcutOf(entry) : null,
     entry: entry,
   ),
-  GlassPopUpItem<Object?>() => menuRowSpec(menuOptionRow(entry, selection)),
+  GlassPopUpItem<Object?>() => menuRowSpec(
+    menuOptionRow(entry, selection),
+    showsIcons: showsIcons,
+  ),
   _ => MenuRowSpec(title: '', enabled: false, entry: entry),
 };
 
@@ -298,7 +421,7 @@ MenuOptionRow menuOptionRow(
 /// accessibility and finds by type select; choosing it reports the option's
 /// value through the menu's selection.
 @internal
-class const MenuOptionRow(
+final class const MenuOptionRow(
   /// The option the row stands for.
   final GlassPopUpItem<Object?> option, {
   required super.title,

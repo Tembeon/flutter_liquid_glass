@@ -37,83 +37,86 @@ class _NightLineState() extends State<NightLine> {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Transit.black,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ColoredBox(
-          color: Transit.yellow,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 34, 18, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('NIGHT\nLINE', style: Transit.type(66, Transit.black)),
-                const Spacer(),
-                ColoredBox(
-                  color: Transit.black,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text('N7', style: Transit.type(52)),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: Transit.yellow,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 34, 18, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('NIGHT\nLINE', style: Transit.type(66, Transit.black)),
+                  const Spacer(),
+                  ColoredBox(
+                    color: Transit.black,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Text('N7', style: Transit.type(52)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        LampSign('${_stops[_stop]} ${_departures[_departure].$1}'),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RollBlind(
-                  rows: _departures,
-                  value: _departure,
-                  semanticLabel: 'Departure',
-                  onChanged: (row) => setState(() => _departure = row),
-                ),
-                LineMap(
-                  stops: _stops,
-                  stop: _stop,
-                  semanticLabel: 'Where to',
-                  onChanged: (stop) => setState(() => _stop = stop),
-                ),
-                Row(
-                  children: [
-                    Text('$_riders', style: Transit.type(58, Transit.white)),
-                    const SizedBox(width: 10),
-                    TransitStepper(
-                      value: _riders,
-                      semanticLabel: 'Riders',
-                      onChanged: (riders) => setState(() => _riders = riders),
-                    ),
-                    const Spacer(),
-                    Text('STEP\nFREE', style: Transit.type(17)),
-                    const SizedBox(width: 10),
-                    TransitSwitch(
-                      value: _stepFree,
-                      semanticLabel: 'Step-free',
-                      onChanged: (on) => setState(() => _stepFree = on),
-                    ),
-                  ],
-                ),
-                TransitSelector(
-                  items: const ['Single', 'Return', 'All night'],
-                  selected: _ticket,
-                  semanticLabel: 'Ticket',
-                  onChanged: (ticket) => setState(() => _ticket = ticket),
-                ),
-                TransitButton(
-                  label: 'Pay ${(_cents / 100).toStringAsFixed(2)}',
-                  onPressed: () {},
-                ),
-              ],
+          LampSign('${_stops[_stop]} ${_departures[_departure].$1}'),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RollBlind(
+                    rows: _departures,
+                    value: _departure,
+                    semanticLabel: 'Departure',
+                    onChanged: (row) => setState(() => _departure = row),
+                  ),
+                  LineMap(
+                    stops: _stops,
+                    stop: _stop,
+                    semanticLabel: 'Where to',
+                    onChanged: (stop) => setState(() => _stop = stop),
+                  ),
+                  Row(
+                    children: [
+                      Text('$_riders', style: Transit.type(58, Transit.white)),
+                      const SizedBox(width: 10),
+                      TransitStepper(
+                        value: _riders,
+                        semanticLabel: 'Riders',
+                        onChanged: (riders) => setState(() => _riders = riders),
+                      ),
+                      const Spacer(),
+                      Text('STEP\nFREE', style: Transit.type(17)),
+                      const SizedBox(width: 10),
+                      TransitSwitch(
+                        value: _stepFree,
+                        semanticLabel: 'Step-free',
+                        onChanged: (on) => setState(() => _stepFree = on),
+                      ),
+                    ],
+                  ),
+                  TransitSelector(
+                    items: const ['Single', 'Return', 'All night'],
+                    selected: _ticket,
+                    semanticLabel: 'Ticket',
+                    onChanged: (ticket) => setState(() => _ticket = ticket),
+                  ),
+                  TransitButton(
+                    label: 'Pay ${(_cents / 100).toStringAsFixed(2)}',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

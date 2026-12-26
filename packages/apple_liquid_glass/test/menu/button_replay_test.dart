@@ -18,7 +18,7 @@ const _device = 'test/fixtures/ios27-device/menu';
 const _screen = Size(390, 844);
 const _safeArea = EdgeInsets.only(top: 47, bottom: 34);
 const _tuning = MenuTuning.standard;
-const _metrics = GlassMenuMetrics.standard;
+const _metrics = GlassMenuMetrics.ios;
 
 // The captures record the springs ringing out to rest, past the point where the
 // close hands the source back.

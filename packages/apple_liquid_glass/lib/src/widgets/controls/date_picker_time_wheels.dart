@@ -1,11 +1,10 @@
 part of 'date_picker.dart';
 
-class _TimeWheelsState() extends State<GlassTimePicker> {
+class _TimeWheelsState()
+    extends State<GlassTimePicker>
+    with _AnsweredWheels<GlassTimePicker> {
   late int _hour = _bounded(widget.value).hour;
   late int _minute = _rounded(_bounded(widget.value).minute);
-  // Whether a time was reported since the last build: the answer, the same
-  // time, a bounded one or none, is what the wheels show next.
-  bool _asked = false;
   bool? _twentyFourShown;
   bool _meridiemSteps = false;
 
@@ -25,15 +24,16 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
         widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval ||
         widget.minimumDate != oldWidget.minimumDate ||
-        widget.maximumDate != oldWidget.maximumDate) {
-      _sync(_bounded(widget.value));
+        widget.maximumDate != oldWidget.maximumDate ||
+        (widget.onChanged == null) != (oldWidget.onChanged == null)) {
+      _sync();
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_formatChanged()) _sync(_bounded(widget.value));
+    if (_formatChanged()) _sync();
   }
 
   bool _formatChanged() {
@@ -45,7 +45,9 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
   DateTime _bounded(DateTime value) =>
       GlassDateBounds(widget.minimumDate, widget.maximumDate).clamp(value);
 
-  void _sync(DateTime value) {
+  @override
+  void _sync() {
+    final value = _bounded(widget.value);
     // An hour the app sets jumps the day period; only the hour wheel's own
     // wrap turns it in a step.
     if (value.hour != _hour) _meridiemSteps = false;
@@ -53,20 +55,20 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     _minute = _rounded(value.minute);
   }
 
-  void _rested(int _) {
+  void _rested() {
     final shown = _bounded(widget.value);
     if (_hour == shown.hour && _minute == _rounded(shown.minute)) return;
     final v = widget.value;
-    widget.onChanged?.call(
-      _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
+    _ask(
+      () => widget.onChanged?.call(
+        _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
+      ),
     );
-    if (mounted) setState(() => _asked = true);
   }
 
-  String _hourText(int h) {
-    if (_twentyFour) return _two(h);
-    return '${h == 0 ? 12 : h}';
-  }
+  String _hourText(GlassLocalizations loc, int h) => _twentyFour
+      ? loc.formatDigits(h, minimumDigits: 2)
+      : loc.formatDigits(h == 0 ? 12 : h);
 
   void _hourArrived(int row, int laps) {
     final pm = laps.isOdd != _pm;
@@ -95,11 +97,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
       );
 
   @override
-  Widget build(BuildContext context) {
-    if (_asked) {
-      _asked = false;
-      _sync(_bounded(widget.value));
-    }
+  Widget _buildWheels(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, widget.style);
     final loc = GlassLocalizations.of(context);
     final twelve = !_twentyFour;
@@ -112,6 +110,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final wheels = _WheelGroup(
       wheels: twelve ? 3 : 2,
+      onTurnEnd: _rested,
       enabled: _enabled,
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
@@ -121,8 +120,8 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
           horizontal: _WheelMetrics.inset,
           vertical: _WheelMetrics.top,
         ),
-        child: GlassWheelFrame(
-          bandColor: wheelLook.bandColor!,
+        child: pickerFrame(
+          look: wheelLook,
           bandHeight: _WheelMetrics.band,
           bandInset: _WheelMetrics.bandInset,
           fade: geometry.fade,
@@ -134,17 +133,17 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                   geometry: geometry,
                   look: wheelLook,
                   count: _hourCount,
-                  text: _hourText,
+                  text: (int i) => _hourText(loc, i),
                   value: _hour % _hourCount,
                   label: loc.hourLabel,
                   alignment: twelve ? Alignment.centerRight : Alignment.center,
                   padding: EdgeInsets.only(
                     right: twelve ? _WheelMetrics.hour12End : 0,
                   ),
-                  onChanged: _enabled ? _rested : null,
+                  enabled: _enabled,
                   onRowChanged: _hourArrived,
                   part: parts[0],
-                  rowsKey: _twentyFour,
+                  rowsKey: (_twentyFour, loc),
                   context: context,
                 ),
                 shift: shift,
@@ -155,13 +154,14 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                   geometry: geometry,
                   look: wheelLook,
                   count: _minuteCount,
-                  text: (int i) => _two(i * _step),
+                  text: (int i) =>
+                      loc.formatDigits(i * _step, minimumDigits: 2),
                   value: _minute ~/ _step,
                   label: loc.minuteLabel,
-                  onChanged: _enabled ? _rested : null,
+                  enabled: _enabled,
                   onRowChanged: _minuteArrived,
                   part: parts[1],
-                  rowsKey: _step,
+                  rowsKey: (_step, loc),
                   context: context,
                 ),
                 shift: shift,
@@ -182,7 +182,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                     look: wheelLook,
                     count: 2,
                     looping: false,
-                    animatesValue: _meridiemSteps,
+                    animated: _meridiemSteps,
                     text: (int i) => i == 0
                         ? loc.anteMeridiemAbbreviation
                         : loc.postMeridiemAbbreviation,
@@ -192,7 +192,8 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                     padding: const EdgeInsetsDirectional.only(
                       start: _WheelMetrics.meridiemStart,
                     ),
-                    onChanged: _enabled ? _rested : null,
+                    highlightInset: _WheelMetrics.meridiemHighlightInset,
+                    enabled: _enabled,
                     onRowChanged: _meridiemArrived,
                     part: parts[2],
                     rowsKey: loc,
@@ -206,9 +207,12 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     );
     return DefaultTextStyle(
       style: look.labelStyle(context, GlassTextScale.fixed(context)),
-      child: SizedBox.fromSize(
-        size: DatePickerMotion.timeSize,
-        child: AbsorbPointer(absorbing: !_enabled, child: wheels),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox.fromSize(
+          size: DatePickerMotion.timeSize,
+          child: AbsorbPointer(absorbing: !_enabled, child: wheels),
+        ),
       ),
     );
   }

@@ -192,6 +192,48 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('follower'))).width, 70);
   });
 
+  testWidgets('one taken out of the tree hears nothing of what the resolve '
+      'phase of that frame moves, and one moved to another place follows on', (
+    tester,
+  ) async {
+    final width = MotionValue<double>(10);
+    final key = GlobalKey();
+    Widget tree(double measured, {required bool shown, bool inside = false}) {
+      final driven = MotionDriven(
+        key: key,
+        template: () => Align(
+          alignment: AlignmentDirectional.topStart,
+          child: SizedBox(width: width.value, height: 10),
+        ),
+        child: const SizedBox(key: ValueKey('follower')),
+      );
+      return _app(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MotionMeasure(
+              onSize: (t, size) => width.snap(t, size.width),
+              child: SizedBox(width: measured, height: 10),
+            ),
+            if (shown)
+              if (inside) Center(child: driven) else driven,
+          ],
+        ),
+      );
+    }
+
+    double followed() =>
+        tester.getSize(find.byKey(const ValueKey('follower'))).width;
+    await tester.pumpWidget(tree(40, shown: true));
+    expect(followed(), 40);
+    await tester.pumpWidget(tree(50, shown: true, inside: true));
+    expect(followed(), 50);
+    await tester.pumpWidget(tree(70, shown: false));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(tree(70, shown: true));
+    expect(followed(), 70);
+  });
+
   testWidgets('follows values on a scoped MotionClock', (tester) async {
     final clock = ManualMotionClock();
     final padding = MotionValue<double>(0, clock: clock);
@@ -217,6 +259,30 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const ValueKey('scoped'))).dx, 14);
   });
 
+  testWidgets('follows a motion whose getters its template reads', (
+    tester,
+  ) async {
+    final clock = ManualMotionClock();
+    final drawer = _Drawer(clock: clock);
+    await tester.pumpWidget(
+      _app(
+        MotionClockScope(
+          clock: clock,
+          child: MotionDriven(
+            template: () => Padding(padding: EdgeInsets.all(drawer.inset)),
+            child: const SizedBox(key: ValueKey('in'), width: 20, height: 20),
+          ),
+        ),
+      ),
+    );
+    double left() => tester.getTopLeft(find.byKey(const ValueKey('in'))).dx;
+    expect(left(), 0);
+    drawer.pull(0.05, 14);
+    clock.advanceTo(0.06);
+    await tester.pump();
+    expect(left(), 14);
+  });
+
   testWidgets('describes its template', (tester) async {
     expect(
       described(
@@ -225,4 +291,15 @@ void main() {
       ['has template'],
     );
   });
+}
+
+final class _Drawer({super.clock}) extends Motion {
+  late final _inset = own(MotionValue<double>(0));
+
+  double get inset => _inset.valueAt(now);
+
+  void pull(double t, double to) {
+    advance(t);
+    _inset.snap(t, to);
+  }
 }

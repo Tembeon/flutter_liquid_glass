@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,6 +92,63 @@ Color? _labelColor(WidgetTester tester, String text) =>
     DefaultTextStyle.of(tester.element(find.text(text))).style.color;
 
 void main() {
+  testWidgets('a bar the page takes away in a build of its own leaves the '
+      'screen and takes no key, and comes back', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    for (final top in [false, true]) {
+      final shows = ValueNotifier(true);
+      final focus = FocusNode();
+      var presses = 0;
+      final item = GlassBarItem(
+        icon: const SizedBox.square(key: Key('item'), dimension: 22),
+        semanticLabel: 'Archive',
+        focusNode: focus,
+        onPressed: () => presses++,
+      );
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: ValueListenableBuilder(
+            valueListenable: shows,
+            builder: (context, shows, _) => GlassPageScaffold(
+              navigationBar: top && shows
+                  ? GlassNavigationBar(trailing: [item])
+                  : null,
+              toolbar: !top && shows ? GlassToolbar(items: [item]) : null,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final at = tester.getCenter(find.byKey(const Key('item')));
+      focus.requestFocus();
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+
+      final reason = top ? 'the navigation bar' : 'the toolbar';
+      shows.value = false;
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      expect(presses, 0, reason: reason);
+      await tester.settleMotion();
+      expect(find.byKey(const Key('item')), findsNothing, reason: reason);
+      await tester.tapAt(at);
+      await tester.pump();
+      expect(presses, 0, reason: reason);
+
+      shows.value = true;
+      await tester.pump();
+      await tester.settleMotion();
+      await tester.tap(find.byKey(const Key('item')));
+      await tester.pump();
+      expect(presses, 1, reason: reason);
+      await tester.pumpWidget(const SizedBox());
+      shows.dispose();
+      focus.dispose();
+    }
+  });
+
   testWidgets('a toolbar with more items than fit folds the rest into a '
       'More button at its end, nothing overlapping', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -310,6 +369,44 @@ void main() {
     expect(GlassToolbar.sideInsetOf(at), 28);
   });
 
+  testWidgets("a page's first toolbar in landscape stands its capsules 38 in, "
+      'as after a turn there', (tester) async {
+    Future<Rect> first(GlassTestWindow window) async {
+      window.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                GlassBarItem(
+                  key: const ValueKey('add'),
+                  icon: const SizedBox.square(dimension: 20),
+                  semanticLabel: 'Add',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      return tester.getRect(find.glassBarItem(const ValueKey('add')));
+    }
+
+    final portrait = await first(GlassTestWindows.iPhone);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.settleMotion();
+    final turned = tester.getRect(find.glassBarItem(const ValueKey('add')));
+    expect(
+      turned.left - portrait.left,
+      (38 + GlassBarMetrics.compactToolbar.capsulePadding) -
+          (28 + GlassBarMetrics.toolbar.capsulePadding),
+    );
+    expect(await first(GlassTestWindows.iPhoneLandscape), turned);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a window compact in height, a phone in landscape, has 44 '
       'point capsules 24 points above the bottom; the largest text changes '
       'neither height (toolbar passport, which height when)', (tester) async {
@@ -376,13 +473,13 @@ void main() {
       GlassPageScaffold(
         toolbar: GlassToolbar(
           items: [
-            GlassBarItem(label: const Text('One'), onPressed: () {}),
+            GlassBarItem(icon: const Text('One'), onPressed: () {}),
             GlassBarItem(
-              label: const Text('Two'),
+              icon: const Text('Two'),
               onPressed: () {},
               sharesBackground: shares,
             ),
-            GlassBarItem(label: const Text('Three'), onPressed: () {}),
+            GlassBarItem(icon: const Text('Three'), onPressed: () {}),
           ],
         ),
         child: const SizedBox.expand(),
@@ -589,7 +686,7 @@ void main() {
               GlassBarItem(
                 icon: const SizedBox.square(dimension: 22),
                 semanticLabel: 'Filter',
-                selected: true,
+                isSelected: true,
                 badge: const GlassBadge.count(3),
                 onPressed: () {},
               ),
@@ -842,6 +939,42 @@ void main() {
     Rect field(WidgetTester tester) =>
         tester.getRect(find.byKey(const Key('field')));
 
+    testWidgets('the page built again, or its window turned, while the search '
+        'is open leaves the navigation bar its items', (tester) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      GlassBarItem button(String label) =>
+          GlassBarItem(label: Text(label), onPressed: () {});
+      Widget app(String title) => GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text(title),
+            leading: [button('Select')],
+            trailing: [button('Edit')],
+          ),
+          toolbar: GlassToolbar(
+            items: [GlassBarSearchItem(controller: controller)],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+      GlassTestWindows.iPhone.apply(tester);
+      for (final change in <Future<void> Function()>[
+        () => tester.pumpWidget(app('Found')),
+        () async => GlassTestWindows.iPhoneLandscape.apply(tester),
+      ]) {
+        await tester.pumpWidget(app('Mail'));
+        controller.openView();
+        await tester.settleMotion();
+        await change();
+        await tester.settleMotion();
+        controller.closeView();
+        await tester.settleMotion();
+        expect(find.text('Select').hitTestable(), findsOneWidget);
+        expect(find.text('Edit').hitTestable(), findsOneWidget);
+      }
+    });
+
     testWidgets('pressed on full glass, it lifts with its glass in every '
         'frame', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
@@ -1087,6 +1220,64 @@ void main() {
         tester.getRect(find.byKey(const Key('first'))).bottom,
         874 - 28 - 13,
       );
+    });
+
+    testWidgets('focused, it has the page as high as it is with whatever '
+        'navigation bar comes, goes or changes meanwhile', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      const field = GlassSearchField(key: Key('stacked'));
+      Future<void> show({
+        bool bar = true,
+        bool stacked = false,
+        String id = 'one',
+      }) => tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: bar
+                ? GlassNavigationBar(
+                    key: ValueKey(id),
+                    largeTitle: const Text('Mail'),
+                    searchField: stacked ? field : null,
+                  )
+                : null,
+            toolbar: GlassToolbar(
+              items: [GlassBarSearchItem(controller: controller)],
+            ),
+            child: ListView(
+              children: const [SizedBox(key: Key('content'), height: 50)],
+            ),
+          ),
+        ),
+      );
+      double content() =>
+          tester.getTopLeft(find.byKey(const Key('content'))).dy;
+      double title() => tester.getTopLeft(find.text('Mail').last).dy;
+      await show();
+      await tester.pump();
+      final rest = content();
+      final stands = title();
+      await show(bar: false);
+      await tester.pump();
+      final bare = content();
+      await show();
+      controller.openView();
+      await tester.settleMotion();
+      final risen = content();
+      expect(risen, lessThan(rest - 90));
+      await show(stacked: true);
+      await show();
+      expect(content(), risen, reason: 'a field came and went');
+      await show(id: 'two');
+      expect(content(), risen, reason: 'another bar');
+      await show(bar: false);
+      expect(content(), bare, reason: 'no bar to lift the page by');
+      await show();
+      expect(content(), risen, reason: 'a bar came');
+      controller.closeView();
+      await tester.settleMotion();
+      expect((content(), title()), (rest, stands));
     });
 
     testWidgets('without a keyboard the search starts after 0.3 s anyway', (
@@ -1393,6 +1584,93 @@ void main() {
       );
     });
 
+    testWidgets('a navigation bar whose items change while the search is open '
+        'has them once it closes', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      final label = ValueNotifier('All');
+      addTearDown(label.dispose);
+      await tester.pumpWidget(
+        routed(
+          ValueListenableBuilder(
+            valueListenable: label,
+            builder: (context, label, _) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                trailing: [GlassBarItem(label: Text(label), onPressed: () {})],
+              ),
+              toolbar: GlassToolbar(
+                items: [GlassBarItem.search(controller: controller)],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final rest = tester.getRect(find.text('All'));
+
+      controller.openView();
+      await tester.settleMotion();
+      label.value = 'New';
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('New'), findsNothing);
+
+      controller.closeView();
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('New'), findsOne);
+      expect(tester.getRect(find.text('New')), rest);
+    });
+
+    testWidgets('a toolbar that goes with its search open lets the navigation '
+        'bar and the page back down', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final leaves in ['no toolbar', 'a toolbar without the search']) {
+        final controller = GlassSearchController();
+        final searches = ValueNotifier(true);
+        await tester.pumpWidget(
+          KeyedSubtree(
+            key: UniqueKey(),
+            child: routed(
+              ValueListenableBuilder(
+                valueListenable: searches,
+                builder: (context, searches, _) => GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    trailing: [
+                      GlassBarItem(label: const Text('All'), onPressed: () {}),
+                    ],
+                  ),
+                  toolbar: searches
+                      ? GlassToolbar(
+                          items: [GlassBarItem.search(controller: controller)],
+                        )
+                      : leaves == 'no toolbar'
+                      ? null
+                      : const GlassToolbar(items: []),
+                  child: const Center(child: Text('Page')),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final item = tester.getRect(find.text('All'));
+        final page = tester.getRect(find.text('Page'));
+
+        controller.openView();
+        await tester.settleMotion();
+        expect(tester.getRect(find.text('Page')).top, lessThan(page.top));
+        searches.value = false;
+        await tester.settleMotion();
+        expect(tester.getRect(find.text('All')), item, reason: leaves);
+        expect(tester.getRect(find.text('Page')), page, reason: leaves);
+        expect(find.semantics.byLabel('All'), findsOne, reason: leaves);
+        await tester.pumpWidget(const SizedBox());
+        searches.dispose();
+        controller.dispose();
+      }
+    });
+
     testWidgets('a push between pages carries the field in the one bar '
         'like any item, and a pop brings it back on its glass', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
@@ -1579,6 +1857,49 @@ void main() {
       expect(tester.getRect(find.text('Mail').last).top, title);
     });
 
+    testWidgets('an open search whose toolbar is taken away and given back '
+        'half a second later stands over the keyboard from its first frame', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      final shown = ValueNotifier(true);
+      addTearDown(controller.dispose);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: shown,
+            builder: (_, shown, _) => GlassPageScaffold(
+              toolbar: shown
+                  ? GlassToolbar(
+                      items: [GlassBarSearchItem(controller: controller)],
+                    )
+                  : null,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      tester.setGlassKeyboardInset(300);
+      controller.openView();
+      await tester.settleMotion();
+      Rect bar() => tester.getRect(find.byType(GlassSearchField));
+      final open = bar();
+      expect(open.bottom, lessThan(874 - 300));
+      shown.value = false;
+      for (var i = 0; i < 32; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      shown.value = true;
+      for (var i = 0; i <= 60; i++) {
+        await tester.pump(glassPumpStep);
+        if (find.byType(GlassSearchField).evaluate().isEmpty) continue;
+        expect(bar().bottom, lessThan(874 - 300), reason: '$i');
+      }
+      expect(bar(), rectMoreOrLessEquals(open, epsilon: 0.5));
+    });
+
     testWidgets('a tab left with its search focused and chosen again brings '
         'it back open, the field heading to its focused place from the first '
         'frame and its close button coming in with the items', (
@@ -1740,7 +2061,7 @@ void main() {
                 GlassBarItem(
                   icon: const SizedBox.square(dimension: 22),
                   badge: const Text('3'),
-                  selected: true,
+                  isSelected: true,
                   statesController: states,
                   onPressed: () {},
                 ),

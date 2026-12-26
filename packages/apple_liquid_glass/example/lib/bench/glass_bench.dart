@@ -545,7 +545,7 @@ class _DropsState() extends State<_Drops> {
         return GlassFrame(
           shape: i == 1
               ? const LiquidRoundedSuperellipse(radius: 26)
-              : LiquidRoundedSuperellipse.capsule,
+              : LiquidShape.capsule,
           rect: Rect.fromCenter(
             center: size.center(Offset.zero) + drift,
             width: size.width,

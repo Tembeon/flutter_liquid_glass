@@ -11,6 +11,49 @@ export 'package:apple_liquid_glass/raw.dart'
 
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.dart';
 
+/// Builds a label of a compact date picker; it runs again when the label's
+/// value or look changes, and as it opens and closes.
+typedef GlassDatePickerLabelBuilder = Widget Function(
+  BuildContext context,
+  GlassDatePickerLabelDetails details,
+);
+
+/// What a [GlassDatePickerLabelBuilder] builds a label of a
+/// `GlassCompactDatePicker` from.
+///
+/// The picker keeps the press, the keys, what screen readers hear and the
+/// overlay, which grows out of whatever the builder draws. The box it gives the
+/// builder is as wide as there is room.
+///
+/// See also:
+///
+///  * [GlassDatePickerStyle.labelBuilder], which takes it.
+@immutable
+final class const GlassDatePickerLabelDetails({
+  /// The picked moment, as the picker shows it.
+  required final DateTime value,
+
+  /// Whether this is the label of the time, beside or in place of the date's.
+  required final bool isTime,
+
+  /// The words the picker shows: the date or the time in the reader's language.
+  required final String text,
+
+  /// Whether the label's picker is open.
+  required final bool isOpen,
+
+  /// The label's states as they change: pressed, hovered and focused (only
+  /// while focus should show), and disabled.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
+
+  /// The label the picker draws by default: [text] in its capsule, with the dim
+  /// under a finger and the focus ring.
+  required final Widget child,
+}) {
+  /// Describes a label.
+  this;
+}
+
 /// The look of a [GlassDatePicker], a [GlassTimePicker] and of the compact
 /// picker's labels and wheels; a null field leaves it to the theme's style,
 /// then the default, which follows the brightness and Increase Contrast.
@@ -24,7 +67,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.
 ///  * [GlassDatePicker] and [GlassTimePicker], which it styles.
 ///  * `GlassCompactDatePicker`, whose labels and wheels it styles too.
 @immutable
-class const GlassDatePickerStyle({
+final class const GlassDatePickerStyle({
   /// The accent: the text of an open label, the month title's chevron,
   /// today's number and, when today is the chosen day, its disc, with the
   /// number on it in the color that reads on it
@@ -32,9 +75,14 @@ class const GlassDatePickerStyle({
   /// then systemBlue, by default.
   final Color? accentColor,
 
+  /// The tint of the glass a compact picker opens its calendar or its wheels
+  /// on, or null for untinted glass, the default.
+  final Color? backgroundColor,
+
   /// The text of a compact label, the month title, a day, the month
   /// chevrons and the disc behind the chosen day when it is not today; label
-  /// by default. The wheels' rows take [wheels].
+  /// by default. A chevron that leads past the picker's range takes
+  /// tertiaryLabel instead. The wheels' rows take [wheels].
   final Color? labelColor,
 
   /// The fill of a compact label; tertiarySystemFill by default.
@@ -70,6 +118,8 @@ class const GlassDatePickerStyle({
   final Color? hoverColor,
 
   /// The month title, over the default 17 points, semibold.
+  ///
+  /// Its color does nothing: [labelColor] colors the title.
   final TextStyle? titleTextStyle,
 
   /// The weekday initials, over the default 13 points, semibold, in
@@ -93,6 +143,11 @@ class const GlassDatePickerStyle({
   /// calendar's month and year wheels, over the theme's [GlassPickerStyle]
   /// and a picker's defaults, as one `UIPickerView` styles every wheel.
   final GlassPickerStyle? wheels,
+
+  /// Builds each label of a compact picker in place of the default capsule,
+  /// which it may keep; null leaves it to the theme's builder, then the
+  /// default.
+  final GlassDatePickerLabelBuilder? labelBuilder,
 
   /// Builds each day of the calendar's month, as wide as its cell
   /// ([GlassDatePickerDayDetails.size]), in place of the default
@@ -215,6 +270,7 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
           maybeResolved(look.selectedDayTextColor) ??
           GlassTheme.contentColorOf(context)(labelColor),
       unavailableDayTextColor: resolved(look.unavailableDayTextColor!),
+      backgroundColor: maybeResolved(look.backgroundColor),
       focusColor: maybeResolved(look.focusColor),
       hoverColor: maybeResolved(look.hoverColor),
       titleTextStyle: look.titleTextStyle,
@@ -226,6 +282,7 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
       selectedDayTextStyle: look.selectedDayTextStyle,
       labelTextStyle: look.labelTextStyle,
       wheels: look.wheels,
+      labelBuilder: look.labelBuilder,
       dayBuilder: look.dayBuilder,
       titleBuilder: look.titleBuilder,
       arrowBuilder: look.arrowBuilder,

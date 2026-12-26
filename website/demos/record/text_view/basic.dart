@@ -9,6 +9,7 @@ final _view = find.byType(GlassTextView);
 final script = Script(
   seconds: 6,
   still: 3.2,
+  fade: 0.4,
   before: asIos,
   steps: onIos([
     Drag(0.4, 1.2, _view, by: const Offset(0, -110)),

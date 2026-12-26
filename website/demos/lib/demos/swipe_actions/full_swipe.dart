@@ -28,7 +28,7 @@ class _GroceriesState() extends State<Groceries> {
               ),
             ),
           ],
-          child: RepaintBoundary(child: GlassListRow(title: Text(item))),
+          child: GlassListRow(title: Text(item)),
         ),
     ],
   );

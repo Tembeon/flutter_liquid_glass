@@ -1,7 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart'
+    show GlassThemeInternal;
+import 'package:apple_liquid_glass/src/raw/button.dart'
+    show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -14,6 +21,7 @@ export 'package:apple_liquid_glass/raw.dart' show GlassButtonRole;
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
@@ -116,10 +124,10 @@ enum GlassControlSize(
 ///
 /// Its body is a [GlassSurface] drawn by the renderer above it. The liquid
 /// renderer draws liquid glass that bends and lights what lies behind it
-/// and glows under the finger; the fake renderer blurs and lights it, with
-/// no bending and no glow; the flat renderer, which also draws when no
+/// and glows under the finger; the fake renderer blurs, lights and glows
+/// without bending; the flat renderer, which also draws when no
 /// `GlassScope` is above, draws a translucent fill with a hairline rim and
-/// a soft shadow, and reads nothing behind it.
+/// a soft shadow, reads nothing behind it and does not glow.
 ///
 /// A touch lifts, leans and lights the body as [RawGlassButton] does. A
 /// prominent button draws its label in the color that reads on whichever
@@ -141,7 +149,7 @@ enum GlassControlSize(
 ///
 /// See also:
 ///
-///  * [RawGlassButton], the core it is built on.
+///  * [RawGlassButton], the core it is built on, in `raw.dart`.
 ///  * [GlassButtonStyle], its look.
 ///  * `GlassMenuAnchor`, which gives it a menu.
 ///  * `FilledButton`, Flutter's Material button.
@@ -157,6 +165,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -178,6 +187,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -198,6 +208,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -223,6 +234,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -260,6 +272,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -274,15 +287,20 @@ class GlassButton extends StatelessWidget {
   ///
   /// The fill is secondarySystemFill ((120, 120, 128) at 0.16 in light,
   /// 0.32 in dark); the shape is UIKit's dynamic corner, 17 points on a
-  /// medium button (14 small, 25 large). A press dims the fill and the
-  /// label to 0.75 of their alpha at once, as a [GlassButton.plain] dims
-  /// its label; a disabled one draws (120, 120, 128) at 0.12 (0.24 in
-  /// dark, 0.18 and 0.30 under Increase Contrast) under a tertiaryLabel
-  /// label.
+  /// medium button (14 small, 25 large). A disabled one draws (120, 120, 128)
+  /// at 0.12 (0.24 in dark, 0.18 and 0.30 under Increase Contrast) under a
+  /// tertiaryLabel label.
+  ///
+  /// A touch dims the fill and the label to 0.75 of their alpha at once, as a
+  /// [GlassButton.plain] dims its label. The label also returns at once, but
+  /// the fill fades back over 0.25 s, ease in and out, as the finger lifts or
+  /// slides off, and dims again over the same time as it comes back.
   ///
   /// Fidelity. Measured on the iOS 27.2 simulator: the fill, the label, the
   /// sizes, the corners and the press of each preset (button passport, "Look
-  /// per trait", "Corner radius" and "Pressed under a real touch").
+  /// per trait", "Corner radius" and "Pressed under a real touch"), and how
+  /// the fill returns. NEAR: a new touch while the fill still fades dims it at
+  /// once, as the first does.
   const GlassButton.gray({
     required this.onPressed,
     required this.child,
@@ -293,6 +311,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
@@ -304,8 +323,8 @@ class GlassButton extends StatelessWidget {
   ///
   /// UIKit: `UIButton.Configuration.tinted()`. SwiftUI:
   /// `.buttonStyle(.bordered)` with a tint. The shape and the disabled look are
-  /// [GlassButton.gray]'s; a press dims the fill to 0.65 of its alpha and the
-  /// label to 0.75.
+  /// [GlassButton.gray]'s, and so is the press, which dims the fill to 0.65 of
+  /// its alpha and the label to 0.75.
   ///
   /// Measured on the iOS 27.2 simulator (button passport, "Look per trait" and
   /// "Pressed under a real touch").
@@ -319,18 +338,31 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.tinted;
 
-  /// Creates a filled button: its label in white, or the color that reads
-  /// on the fill, on a fill of the theme's primary color, with no glass.
+  /// Creates a filled button: its label in white on a fill of the theme's
+  /// primary color, with no glass.
   ///
   /// UIKit: `UIButton.Configuration.filled()`. SwiftUI:
   /// `.buttonStyle(.borderedProminent)`. Flutter: `FilledButton`. The
   /// shape, the press and the disabled look are [GlassButton.gray]'s.
+  ///
+  /// The label is white on every tint, as UIKit's, also where white reads
+  /// badly: on yellow or another light one. Only Increase Contrast turns it
+  /// black there, by the rule of [GlassButton.prominent]. For those, set the
+  /// theme's [GlassThemeData.primaryContrastingColor] beside its
+  /// [GlassThemeData.primaryColor], or [GlassButtonStyle.foregroundColor] on
+  /// the button. [GlassButton.prominent] turns its label black there by itself.
+  ///
+  /// Measured on the iOS 27.2 simulator: white on system blue in light, in
+  /// dark and under Increase Contrast in light. Measured under Mac Catalyst:
+  /// white on other tints. Not measured: Increase Contrast in dark, where white
+  /// on the lighter system blue would read at 2.2 to 1, and black reads at 9.8.
   const GlassButton.filled({
     required this.onPressed,
     required this.child,
@@ -341,11 +373,30 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
+    this.awaitsOnPressed = false,
     this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
   }) : _variant = _Variant.filled;
+
+  // [button] as [_Awaiting] draws it, with its press and its loading.
+  GlassButton._running(
+    GlassButton button, {
+    required this.onPressed,
+    required this.loading,
+  }) : child = button.child,
+       style = button.style,
+       statesController = button.statesController,
+       isSelected = button.isSelected,
+       focusNode = button.focusNode,
+       autofocus = button.autofocus,
+       semanticLabel = button.semanticLabel,
+       awaitsOnPressed = false,
+       autorepeat = button.autorepeat,
+       subtitle = button.subtitle,
+       role = button.role,
+       _variant = button._variant;
 
   /// Called when the button is pressed; null disables it.
   final VoidCallback? onPressed;
@@ -406,6 +457,25 @@ class GlassButton extends StatelessWidget {
   ///
   /// Measured on the iOS 27.2 simulator (button passport, "Sizes").
   final bool loading;
+
+  /// Whether the button waits for the future [onPressed] returns.
+  ///
+  /// Until it completes the button is [loading] and a press does nothing, so
+  /// work is not started twice, and it keeps its color.
+  ///
+  /// ```dart
+  /// GlassButton.prominent(
+  ///   onPressed: save,
+  ///   awaitsOnPressed: true,
+  ///   child: const Text('Save'),
+  /// )
+  /// ```
+  ///
+  /// An error of the future ends the wait and goes on to where it would have
+  /// gone, so [onPressed] catches what it has something to say about. Leave
+  /// this off for a press that opens a sheet or an alert and awaits its answer.
+  /// An [onPressed] that returns no future fails an assertion.
+  final bool awaitsOnPressed;
 
   /// Whether a held button presses again 0.5 s after the touch and on UIKit's
   /// autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)`
@@ -472,6 +542,7 @@ class GlassButton extends StatelessWidget {
     LiquidShape? shape,
     Color? focusColor,
     Color? hoverColor,
+    GlassButtonBuilder? builder,
   }) => GlassButtonStyle(
     backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
@@ -490,6 +561,7 @@ class GlassButton extends StatelessWidget {
     shape: shape,
     focusColor: focusColor,
     hoverColor: hoverColor,
+    builder: builder,
   );
 
   // A subtitle's distance under the title (button passport).
@@ -525,6 +597,8 @@ class GlassButton extends StatelessWidget {
 
   static const _transparent = Color(0x00000000);
 
+  static const _white = Color(0xFFFFFFFF);
+
   /// The button's own look at [context] under the [given] style: every
   /// field but [GlassButtonStyle.iconColor], which takes the foreground's,
   /// [GlassButtonStyle.shape], whose absence gives a flat fill its control
@@ -539,7 +613,23 @@ class GlassButton extends StatelessWidget {
   /// ([GlassTheme.textStyleOf]), semibold on a [GlassButtonRole.primary]
   /// button.
   GlassButtonStyle _defaultsOf(BuildContext context, GlassButtonStyle? given) {
-    final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
+    // NEAR, ours: the color iOS writes in on the clear glass its accessibility
+    // settings darken is not measured. Black has a contrast of 1.1 to 3.5
+    // there, and white of 6 and more over any backdrop. A fill of the app's
+    // own may be a light one, and keeps the label it had.
+    final ownFill = given?.backgroundColor != null;
+    final onDark =
+        _clear &&
+        !ownFill &&
+        (GlassRendererScope.maybeOf(context)?.darkensClearGlass(context) ??
+            false);
+    final colors = GlassTheme.colorsOf(context);
+    final onGlass = onDark
+        ? GlassThemeInternal.colorsOnDarkAt(context)
+        : colors;
+    final label = onGlass.label;
+    // Disabled prominent glass is filled with a light gray in light mode.
+    final disabledLabel = (_prominent ? colors : onGlass).tertiaryLabel;
     final size = given?.controlSize ?? GlassControlSize.medium;
     final text = GlassTheme.textStyleOf(context, size.textRole);
     final sized = GlassButtonStyle(
@@ -570,9 +660,13 @@ class GlassButton extends StatelessWidget {
         }),
       );
     }
-    final label = GlassTheme.colorsOf(context).label;
     if (_flat) {
       final solid = _variant != _Variant.gray;
+      final onTint =
+          GlassTheme.primaryContrastingColorOf(context) ??
+          ((MediaQuery.maybeHighContrastOf(context) ?? false)
+              ? content(tint)
+              : _white);
       return sized.copyWith(
         backgroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: _disabledFill,
@@ -585,10 +679,10 @@ class GlassButton extends StatelessWidget {
         }),
         foregroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: disabledLabel,
-          WidgetState.selected: solid ? content(tint) : tint,
+          WidgetState.selected: solid ? onTint : tint,
           WidgetState.any: switch (_variant) {
             _Variant.tinted => tint,
-            _Variant.filled => content(tint),
+            _Variant.filled => onTint,
             _ => label,
           },
         }),
@@ -608,7 +702,6 @@ class GlassButton extends StatelessWidget {
             WidgetState.disabled: null,
             WidgetState.selected: tint,
           });
-    final ownFill = given?.backgroundColor != null;
     final drawnFill = fill == null
         ? null
         : GlassStyle.mergeStates(given?.backgroundColor, fill);
@@ -627,6 +720,7 @@ class GlassButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (awaitsOnPressed) return _Awaiting(this);
     final given = GlassTheme.givenStyle(context, style);
     final look = GlassTheme.resolveStyle(
       context,
@@ -635,7 +729,7 @@ class GlassButton extends StatelessWidget {
     );
     final button = RawGlassButton(
       onPressed: onPressed,
-      shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
+      shape: look.shape ?? LiquidShape.capsule,
       statesController: statesController,
       isSelected: isSelected,
       focusNode: focusNode,
@@ -648,20 +742,25 @@ class GlassButton extends StatelessWidget {
           (context, details) => _plain || _flat
               ? _plainBody(context, details, look)
               : _defaultBody(context, details, look),
-      child: switch (subtitle) {
-        null => child,
-        final subtitle => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            child,
-            const SizedBox(height: _titlePadding),
-            GlassDefaultTextStyle(
-              role: GlassTextRole.footnote,
-              child: subtitle,
+      child: subtitle == null && GlassButtonLabel._isIcon(child)
+          ? child
+          : KeptChild(
+              around: (child) => switch (subtitle) {
+                null => child,
+                final subtitle => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    child,
+                    const SizedBox(height: _titlePadding),
+                    GlassDefaultTextStyle(
+                      role: GlassTextRole.footnote,
+                      child: subtitle,
+                    ),
+                  ],
+                ),
+              },
+              child: child,
             ),
-          ],
-        ),
-      },
     );
     if (!GlassSource.isSourceAt(context)) return button;
     final states = {
@@ -670,6 +769,7 @@ class GlassButton extends StatelessWidget {
     };
     return GlassSource(
       description: GlassSourceDescription(
+        shape: look.shape ?? LiquidShape.capsule,
         tint: StateColors(
           context,
           states,
@@ -690,7 +790,7 @@ class GlassButton extends StatelessWidget {
     return GlassSurface.live(
       frame: details.body,
       glass: _clear ? Glass.clear(tint: tint) : Glass.regular(tint: tint),
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,
       child: _label(context, look, states, details.label),
@@ -718,17 +818,19 @@ class GlassButton extends StatelessWidget {
     final label = _label(context, look, states, details.label, dim: dim);
     final colors = StateColors(context, states);
     return GlassHighlightPaint(
-      states: details.statesListenable,
-      shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
+      statesListenable: details.statesListenable,
+      shape: look.shape ?? LiquidShape.capsule,
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,
       tint: colors(look.foregroundColor),
       child: switch (_flat || selected
           ? colors.maybe(look.backgroundColor)
           : null) {
-        final fill? => GlassButtonFill(
+        final fill? => _PressedFill(
           color: fill,
           opacity: fillDim,
+          pressed: states.contains(WidgetState.pressed),
+          returned: details.returned,
           shape: look.shape,
           controlSize: look.controlSize!,
           child: label,
@@ -764,14 +866,163 @@ class GlassButton extends StatelessWidget {
       child: label,
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(
+        DiagnosticsProperty<GlassButtonStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('isSelected', isSelected, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(DiagnosticsProperty<bool>('loading', loading, defaultValue: false))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'awaitsOnPressed',
+          awaitsOnPressed,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'autorepeat',
+          autorepeat,
+          defaultValue: false,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassButtonRole>(
+          'role',
+          role,
+          defaultValue: GlassButtonRole.normal,
+        ),
+      );
+  }
+}
+
+/// A button that waits for what its press started
+/// ([GlassButton.awaitsOnPressed]).
+class const _Awaiting(final GlassButton button) extends StatefulWidget {
+  @override
+  State<_Awaiting> createState() => _AwaitingState();
+}
+
+class _AwaitingState() extends State<_Awaiting> {
+  bool _waits = false;
+
+  Future<void> _press() async {
+    if (_waits) return;
+    // A function that returns nothing may return a future all the same.
+    final Object? Function() press = widget.button.onPressed!;
+    final work = press();
+    assert(
+      work is Future,
+      'A GlassButton that awaitsOnPressed takes an onPressed that returns a '
+      'future: `onPressed: save`, not `onPressed: () { save(); }`.',
+    );
+    if (work is! Future) return;
+    setState(() => _waits = true);
+    try {
+      await work;
+    } finally {
+      if (mounted) setState(() => _waits = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final button = widget.button;
+    return GlassButton._running(
+      button,
+      onPressed: button.onPressed == null ? null : _press,
+      loading: button.loading || _waits,
+    );
+  }
+}
+
+/// A button's fill at [opacity], which dims at once under a new touch and fades
+/// where a finger lifts, slides off or comes back ([returned]).
+class const _PressedFill({
+  required final Color color,
+  required final double opacity,
+  required final bool pressed,
+  required final bool returned,
+  required final LiquidShape? shape,
+  required final GlassControlSize controlSize,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_PressedFill> createState() => _PressedFillState();
+}
+
+class _PressedFillState() extends State<_PressedFill> {
+  static const _fade = TimingCurve(duration: 0.25);
+
+  late final _opacity = MotionValue<double>(
+    widget.opacity,
+    converter: MotionConverter.opacity,
+    clock: MotionClockScope.of(context),
+  );
+
+  @override
+  void didUpdateWidget(_PressedFill oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final opacity = widget.opacity;
+    if (opacity == oldWidget.opacity) return;
+    final t = _opacity.clock.now;
+    if (widget.pressed ? widget.returned : oldWidget.pressed) {
+      _opacity.animate(t, opacity, animation: _fade);
+    } else {
+      _opacity.snap(t, opacity);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassButtonFill._(
+    color: widget.color,
+    // Out of sight nothing listens to the fade, which goes on unseen.
+    live: followsMotion(context)
+        ? _opacity
+        : AlwaysStoppedAnimation(widget.opacity),
+    shape: widget.shape,
+    controlSize: widget.controlSize,
+    child: widget.child,
+  );
 }
 
 class _FillPainter(
   final Color color,
-  final double dim,
+  final ValueListenable<double> dim,
   final LiquidShape? shape,
   final double corner,
 ) extends CustomPainter {
+  this : super(repaint: dim.inFrame);
+
   @override
   void paint(Canvas canvas, Size size) {
     (shape ??
@@ -781,14 +1032,14 @@ class _FillPainter(
         .paintInterior(
           canvas,
           Offset.zero & size,
-          Paint()..color = color.withValues(alpha: color.a * dim),
+          Paint()..color = color.withValues(alpha: color.a * dim.value),
         );
   }
 
   @override
   bool shouldRepaint(_FillPainter oldDelegate) =>
       oldDelegate.color != color ||
-      oldDelegate.dim != dim ||
+      oldDelegate.dim.value != dim.value ||
       oldDelegate.shape != shape ||
       oldDelegate.corner != corner;
 }
@@ -797,7 +1048,8 @@ class _FillPainter(
 /// may keep: [child] centered in [padding], at least [minimumSize], its text
 /// in [textStyle] over [controlSize]'s role and in [foregroundColor], grown
 /// on that role's curve, its icons [iconSize] in [iconColor]; while
-/// [loading], an activity indicator before it, in place of an icon.
+/// [loading], an activity indicator before it, in place of an icon. A text
+/// that wraps centers its lines, as a subtitle is centered (not measured).
 ///
 /// By default the medium preset ([GlassControlSize.medium]), with 22 point
 /// icons, whose size is not measured.
@@ -843,6 +1095,13 @@ class const GlassButtonLabel({
   /// Lays out [child] as a glass button's label.
   this;
 
+  // A button that a menu or a zoom grows out of marks its label as the
+  // content of its glass.
+  static bool _isIcon(Widget label) => switch (label) {
+    Icon() || GlassSourceContent(child: Icon()) => true,
+    _ => false,
+  };
+
   @override
   Widget build(BuildContext context) {
     final role = controlSize.textRole;
@@ -865,19 +1124,23 @@ class const GlassButtonLabel({
             ),
             child: DefaultTextStyle.merge(
               style: scale.resolve(style.copyWith(color: foregroundColor)),
-              child: !loading
-                  ? scale.apply(child)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GlassActivityIndicator(
-                          style: GlassActivityIndicatorStyle(
-                            color: foregroundColor,
+              textAlign: TextAlign.center,
+              child: KeptChild(
+                around: (label) => !loading
+                    ? label
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GlassActivityIndicator(
+                            style: GlassActivityIndicatorStyle(
+                              color: foregroundColor,
+                            ),
                           ),
-                        ),
-                        if (child is! Icon) scale.apply(child),
-                      ],
-                    ),
+                          if (!_isIcon(child)) Flexible(child: label),
+                        ],
+                      ),
+                child: scale.apply(child),
+              ),
             ),
           ),
         ),
@@ -943,7 +1206,7 @@ class const GlassButtonLabel({
 ///  * [GlassButton.gray], [GlassButton.tinted] and [GlassButton.filled], which
 ///    draw it.
 ///  * [GlassButtonLabel], which usually stands on it.
-class const GlassButtonFill({
+class const GlassButtonFill._({
   /// The fill, resolved.
   required final Color color,
 
@@ -958,14 +1221,54 @@ class const GlassButtonFill({
 
   /// What stands over the fill, usually a [GlassButtonLabel].
   final Widget? child,
+
+  // An opacity that moves, in place of [opacity].
+  final ValueListenable<double>? _live,
   super.key,
 }) extends StatelessWidget {
   /// Fills the button's box under [child].
-  this;
+  const GlassButtonFill({
+    required Color color,
+    double opacity = 1,
+    LiquidShape? shape,
+    GlassControlSize controlSize = GlassControlSize.medium,
+    Widget? child,
+    Key? key,
+  }) : this._(
+         color: color,
+         opacity: opacity,
+         shape: shape,
+         controlSize: controlSize,
+         child: child,
+         key: key,
+       );
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _FillPainter(color, opacity, shape, controlSize.cornerRadius),
+    painter: _FillPainter(
+      color,
+      _live ?? AlwaysStoppedAnimation(opacity),
+      shape,
+      controlSize.cornerRadius,
+    ),
     child: child,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ColorProperty('color', color))
+      ..add(DoubleProperty('opacity', opacity, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<LiquidShape>('shape', shape, defaultValue: null),
+      )
+      ..add(
+        EnumProperty<GlassControlSize>(
+          'controlSize',
+          controlSize,
+          defaultValue: GlassControlSize.medium,
+        ),
+      );
+  }
 }

@@ -1,0 +1,22 @@
+// No code of its own: the module gives the app's R8 the rules in
+// consumer-rules.pro.
+
+group = 'it.whynotmake.apple_liquid_glass'
+version = '1.0'
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'it.whynotmake.apple_liquid_glass'
+    compileSdk = 35
+
+    defaultConfig {
+        minSdk = 21
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}

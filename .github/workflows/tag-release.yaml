@@ -22,4 +22,5 @@ jobs:
       - name: Ⓜ️ Set up Melos
         uses: bluefireteam/melos-action@v3
         with:
+          melos-version: 6.3.3
           tag: true

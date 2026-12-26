@@ -248,4 +248,55 @@ void main() {
       expect(_bodies(tester, 'page').single, rectMoreOrLessEquals(_beside));
     });
   }
+
+  testWidgets(
+    'of two islands that come in at once with one id the union of the '
+    'first draws no body',
+    (tester) async {
+      final shows = ValueNotifier(false);
+      addTearDown(shows.dispose);
+      Widget container(String name, Rect at, {Object? union}) =>
+          Positioned.fill(
+            child: GlassContainer(
+              key: ValueKey(name),
+              child: Stack(
+                children: [
+                  if (shows.value)
+                    Positioned.fromRect(
+                      rect: at,
+                      child: GlassIsland(
+                        id: #card,
+                        namespace: _namespace,
+                        union: union,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+      await tester.pumpWidget(
+        GlassTestScope(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: ListenableBuilder(
+              listenable: shows,
+              builder: (context, _) => Stack(
+                children: [
+                  container('page', _from, union: 'union'),
+                  container('bar', _to),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      withoutAnimation(() => shows.value = true);
+      await tester.pump();
+      await tester.pump(glassPumpStep);
+      expect(_bodies(tester, 'page'), isEmpty);
+      expect(_bodies(tester, 'bar').single, rectMoreOrLessEquals(_to));
+    },
+  );
 }

@@ -21,13 +21,13 @@ class const RecipePage({super.key}) extends StatelessWidget {
     navigationBar: const GlassNavigationBar(title: Text('Lemon cake')),
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.timer),
           semanticLabel: 'Start a timer',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton.prominent(label: const Text('Cook'), onPressed: () {}),
+        GlassBarItem.prominent(label: const Text('Cook'), onPressed: () {}),
       ],
     ),
     child: GlassContentScroll(
@@ -35,10 +35,19 @@ class const RecipePage({super.key}) extends StatelessWidget {
       child: ListView(
         children: [
           Image(image: Photo.bloom.image, height: 210, fit: BoxFit.cover),
-          for (final step in _steps) GlassListRow(title: Text(step)),
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: GlassTextField(placeholder: 'Add a note'),
+          for (final step in _steps)
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: GlassListRow(title: Text(step)),
+            ),
+          const SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: GlassTextField(placeholder: 'Add a note'),
+            ),
           ),
         ],
       ),

@@ -1,10 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_empty_builder.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -31,9 +33,9 @@ const double _clearInset = 13.33;
 ///
 ///  * [GlassSearchField], the field it styles, and
 ///    [GlassSearchField.styleFrom], which builds one from plain values.
-///  * [RawGlassSearchField], its core.
+///  * [RawGlassSearchField], its core, in `raw.dart`.
 @immutable
-class const GlassSearchFieldStyle({
+final class const GlassSearchFieldStyle({
   /// A tint over the field's glass, or, disabled, the plain fill that
   /// replaces it; by default no tint, and disabled 0x767680 at 6 percent in
   /// light and 12 percent in dark.
@@ -63,6 +65,9 @@ class const GlassSearchFieldStyle({
   /// The text style of the text and the placeholder: 17 points, medium, by
   /// default.
   ///
+  /// Its color does nothing: [foregroundColor] colors the text and
+  /// [placeholderColor] the placeholder.
+  ///
   /// Measured on iOS 27 (search passport, "Spec - field").
   final WidgetStateProperty<TextStyle?>? textStyle,
 
@@ -80,6 +85,9 @@ class const GlassSearchFieldStyle({
 
   /// Builds the field in place of its default look, which then ignores the
   /// other fields.
+  ///
+  /// It may keep the default one's [GlassSearchIcon] and its
+  /// [GlassClearButton.searchField].
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSearchFieldBuilder? builder,
@@ -112,19 +120,25 @@ class const GlassSearchFieldStyle({
 /// a hairline rim and a soft shadow on the flat renderer, which also draws
 /// when no `GlassScope` is above.
 ///
-/// The field is 48 points tall and shows the clear button while it holds
-/// text; its lift and input are [RawGlassSearchField]'s. A long press or a
-/// handle drag raises iOS 27's text loupe over the caret, as in a text
-/// field (`TextLoupeMotion`). Disabled, the field drops its glass for a
-/// plain fill on every renderer and keeps its magnifier and placeholder.
+/// The field is 44 points tall on a page and 48 in a toolbar or a tab bar, and
+/// shows the clear button while it holds text; its lift and input are
+/// [RawGlassSearchField]'s. A long press or a handle drag raises iOS 27's text
+/// loupe over the caret, as in a text field (`TextLoupeMotion`). Disabled, the
+/// field drops its glass for a plain fill on every renderer and keeps its
+/// magnifier and placeholder.
 ///
-/// Fidelity. Measured on iOS 27: the capsule of 48 points (search passport,
-/// "Spec - field"). Measured on an iPhone 16 Pro with iOS 27.0.1: the disabled
-/// look (search passport, "Disabled field").
+/// On a page the text, the magnifier and the field grow with the reader's text
+/// size, to 96 points at AX3; in a bar the field keeps its height, and its text
+/// stops at 1.5 times.
+///
+/// Fidelity. Measured on iOS 27: the capsule of 48 points in a bar and of 44 on
+/// a page, there of 96 at AX3 (search passport, "Spec - field"). Measured on an
+/// iPhone 16 Pro with iOS 27.0.1: the disabled look (search passport, "Disabled
+/// field").
 ///
 /// See also:
 ///
-///  * [RawGlassSearchField], the core it is built on.
+///  * [RawGlassSearchField], the core it is built on, in `raw.dart`.
 ///  * [GlassSearchFieldStyle], its look.
 ///  * `GlassTextField`, a field that is not a search.
 ///  * `CupertinoSearchTextField`, Flutter's iOS search field.
@@ -216,6 +230,33 @@ class const GlassSearchField({
   /// The undo and redo history of the query, or null for the field's own.
   final UndoHistoryController? undoController,
 
+  /// How [maxLength] holds what an input method composes, or null for the
+  /// platform's way: most let the composing run over and cut it as it ends.
+  final MaxLengthEnforcement? maxLengthEnforcement,
+
+  /// Takes the pictures the user puts in from the keyboard on Android, as a
+  /// chat does, or null for a field of text alone.
+  final ContentInsertionConfiguration? contentInsertionConfiguration,
+
+  /// Whether the keyboard may learn from what is typed; false for what it
+  /// should not suggest later, on Android.
+  final bool enableIMEPersonalizedLearning = true,
+
+  /// The languages the keyboard should offer first, or null for the user's.
+  final List<Locale>? hintLocales,
+
+  /// Whether a gesture or a key selects text and an edit menu shows for it;
+  /// false leaves the caret and typing.
+  final bool enableInteractiveSelection = true,
+
+  /// Whether the caret shows while the field has the focus, or null for yes
+  /// unless it is [readOnly]: an app with a keypad of its own shows it in a
+  /// read-only field.
+  final bool? showCursor,
+
+  /// The room around the caret that a scroll view brings into view with it.
+  final EdgeInsets scrollPadding = const EdgeInsets.all(20),
+
   /// The controller of the query's own scroll, or null for its own; the
   /// field never disposes a given one.
   final ScrollController? scrollController,
@@ -227,7 +268,8 @@ class const GlassSearchField({
   /// The width of the cursor.
   final double cursorWidth = 2,
 
-  /// The radius of the cursor's corners, or null for square ones.
+  /// The radius of the cursor's corners, or null for iOS's 1 point;
+  /// [Radius.zero] squares them.
   final Radius? cursorRadius,
 
   /// The cursor over the field, or null for the text cursor, and the arrow
@@ -285,6 +327,7 @@ class const GlassSearchField({
     TextStyle? textStyle,
     Color? focusColor,
     Color? hoverColor,
+    GlassSearchFieldBuilder? builder,
   }) => GlassSearchFieldStyle(
     backgroundColor: GlassStyle.enabledOrDisabled(
       backgroundColor,
@@ -300,11 +343,12 @@ class const GlassSearchField({
     textStyle: GlassStyle.allOrNull(textStyle),
     focusColor: focusColor,
     hoverColor: hoverColor,
+    builder: builder,
   );
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassTheme.resolveStyle(context, style, _defaults(context));
+    final look = searchFieldLookOf(context, style);
     return RawGlassSearchField(
       controller: controller,
       focusNode: focusNode,
@@ -327,6 +371,13 @@ class const GlassSearchField({
       smartQuotesType: smartQuotesType,
       spellCheckConfiguration: spellCheckConfiguration,
       undoController: undoController,
+      maxLengthEnforcement: maxLengthEnforcement,
+      contentInsertionConfiguration: contentInsertionConfiguration,
+      enableIMEPersonalizedLearning: enableIMEPersonalizedLearning,
+      hintLocales: hintLocales,
+      enableInteractiveSelection: enableInteractiveSelection,
+      showCursor: showCursor,
+      scrollPadding: scrollPadding,
       scrollController: scrollController,
       selectionControls: selectionControls,
       cursorWidth: cursorWidth,
@@ -366,6 +417,283 @@ class const GlassSearchField({
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<TextEditingController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('placeholder', placeholder, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<VoidCallback>.has(
+          'onEditingComplete',
+          onEditingComplete,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<String>>.has(
+          'onSubmitted',
+          onSubmitted,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<TapRegionCallback>.has('onTapOutside', onTapOutside),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onTap', onTap))
+      ..add(
+        DiagnosticsProperty<TextInputType>(
+          'keyboardType',
+          keyboardType,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<TextInputAction>(
+          'textInputAction',
+          textInputAction,
+          defaultValue: TextInputAction.search,
+        ),
+      )
+      ..add(
+        EnumProperty<TextCapitalization>(
+          'textCapitalization',
+          textCapitalization,
+          defaultValue: TextCapitalization.sentences,
+        ),
+      )
+      ..add(
+        IterableProperty<String>(
+          'autofillHints',
+          autofillHints,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        IterableProperty<TextInputFormatter>(
+          'inputFormatters',
+          inputFormatters,
+          defaultValue: null,
+        ),
+      )
+      ..add(IntProperty('maxLength', maxLength, defaultValue: null))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(
+        DiagnosticsProperty<bool>('readOnly', readOnly, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        EnumProperty<Brightness>(
+          'keyboardAppearance',
+          keyboardAppearance,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<SmartDashesType>(
+          'smartDashesType',
+          smartDashesType,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<SmartQuotesType>(
+          'smartQuotesType',
+          smartQuotesType,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<SpellCheckConfiguration>(
+          'spellCheckConfiguration',
+          spellCheckConfiguration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<UndoHistoryController>(
+          'undoController',
+          undoController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<MaxLengthEnforcement>(
+          'maxLengthEnforcement',
+          maxLengthEnforcement,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ContentInsertionConfiguration>(
+          'contentInsertionConfiguration',
+          contentInsertionConfiguration,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableIMEPersonalizedLearning',
+          enableIMEPersonalizedLearning,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        IterableProperty<Locale>(
+          'hintLocales',
+          hintLocales,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'enableInteractiveSelection',
+          enableInteractiveSelection,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('showCursor', showCursor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'scrollPadding',
+          scrollPadding,
+          defaultValue: const EdgeInsets.all(20),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ScrollController>(
+          'scrollController',
+          scrollController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextSelectionControls>(
+          'selectionControls',
+          selectionControls,
+          defaultValue: null,
+        ),
+      )
+      ..add(DoubleProperty('cursorWidth', cursorWidth, defaultValue: 2))
+      ..add(
+        DiagnosticsProperty<Radius>(
+          'cursorRadius',
+          cursorRadius,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MouseCursor>(
+          'mouseCursor',
+          mouseCursor,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSearchFieldStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(StringProperty('restorationId', restorationId, defaultValue: null))
+      ..add(
+        StringProperty(
+          'clearSemanticLabel',
+          clearSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<EditableTextContextMenuBuilder>.has(
+          'contextMenuBuilder',
+          contextMenuBuilder,
+        ),
+      );
+  }
+}
+
+/// The look at [context] of a search field of [style], that over the theme's
+/// and the defaults, which a tab bar's search tab draws as it turns into one.
+@internal
+GlassSearchFieldStyle searchFieldLookOf(
+  BuildContext context,
+  GlassSearchFieldStyle? style,
+) => GlassTheme.resolveStyle(
+  context,
+  style,
+  GlassSearchField._defaults(context),
+);
+
+/// What an empty search field in [look] and [states] shows for its text:
+/// [text], or the localized "Search", at [scale].
+@internal
+class const SearchPlaceholder({
+  /// The field's look, every field set.
+  required final GlassSearchFieldStyle look,
+
+  /// The field's states.
+  required final Set<WidgetState> states,
+
+  /// The scale of the field's text.
+  required final GlassTextScale scale,
+
+  /// The field's own placeholder, or null for the localized "Search".
+  required final String? text,
+  super.key,
+}) extends StatelessWidget {
+  /// The placeholder of a field in [look].
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = scale.resolve(
+      look.textStyle!
+          .resolve(states)!
+          .copyWith(
+            color: StateColors(context, states)(look.placeholderColor),
+          ),
+    );
+    return DefaultTextStyle(
+      style: style,
+      maxLines: 1,
+      softWrap: false,
+      child: scale.apply(
+        Text(
+          text ?? GlassLocalizations.of(context).searchLabel,
+          // The line the typed text stands on, whatever the script.
+          strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+        ),
+      ),
+    );
+  }
 }
 
 /// The measured insets and colors of [GlassSearchField] and the tab bar's
@@ -382,8 +710,20 @@ abstract final class SearchFieldTuning() {
   /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
   static const double textInset = 40.67;
 
-  /// The largest text scale the field's text follows, not measured.
+  /// The largest text scale the text of a field in a bar follows, not measured;
+  /// on a page the text follows the reader's setting all the way.
   static const double maxTextScale = 1.5;
+
+  /// The magnifier of a field on a page whose text is [fontSize] points: 38 x
+  /// 36.33 at AX3, where the text is 40.
+  ///
+  /// Measured on the iOS 27.2 simulator (search passport, "Spec - field"). Not
+  /// measured: the other sizes, on the line through that one and the default.
+  static Size glyphSizeFor(double fontSize) => Size.lerp(
+    GlassSearchIcon.defaultSize,
+    const Size(38, 36.33),
+    (fontSize - _textRole.size) / (40 - _textRole.size),
+  )!;
 
   /// The plain fill of a disabled field: 0x767680 at 6 percent in light and 12
   /// percent in dark.
@@ -445,11 +785,12 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final background = look.backgroundColor?.resolve(states);
     final icon = color(look.iconColor);
     final placeholderColor = color(look.placeholderColor);
+    final host = GlassSearchFieldHost.maybeOf(context);
     final scale = GlassTextScale.of(
       context,
-      max: SearchFieldTuning.maxTextScale,
+      max: host == null ? null : SearchFieldTuning.maxTextScale,
       role: _textRole,
-    );
+    ).inRow;
     final text = scale.resolve(
       look.textStyle!
           .resolve(states)!
@@ -457,20 +798,15 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
             color: color(look.foregroundColor),
           ),
     );
-    final placeholder = ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) => controller.text.isEmpty
+    final placeholder = TextEmptyBuilder(
+      controller: controller,
+      builder: (context, {required empty}) => empty
           ? ExcludeSemantics(
-              child: DefaultTextStyle(
-                style: text.copyWith(color: placeholderColor),
-                maxLines: 1,
-                softWrap: false,
-                child: scale.apply(
-                  Text(
-                    widget.placeholder ??
-                        GlassLocalizations.of(context).searchLabel,
-                  ),
-                ),
+              child: SearchPlaceholder(
+                look: look,
+                states: states,
+                scale: scale,
+                text: widget.placeholder,
               ),
             )
           : const SizedBox.shrink(),
@@ -486,8 +822,8 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
         child: Center(
           child: GlassClearButton.searchField(
             onPressed: details.clear,
-            fill: icon,
-            cross: GlassDynamicColor.resolve(
+            backgroundColor: icon,
+            foregroundColor: GlassDynamicColor.resolve(
               const GlassDynamicColor.withBrightness(
                 color: Color(0xFFFFFFFF),
                 darkColor: Color(0xFF000000),
@@ -507,7 +843,14 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
       ),
       child: Row(
         children: [
-          GlassSearchIcon(color: icon),
+          GlassSearchIcon(
+            size: host == null
+                ? SearchFieldTuning.glyphSizeFor(
+                    scale.scaler.scale(_textRole.size),
+                  )
+                : GlassSearchIcon.defaultSize,
+            color: icon,
+          ),
           SizedBox(
             width:
                 SearchFieldTuning.textInset -
@@ -529,12 +872,10 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
               ],
             ),
           ),
-          ListenableBuilder(
-            listenable: controller,
-            builder: (context, child) => controller.text.isEmpty
-                ? const SizedBox(width: _clearInset)
-                : child!,
-            child: clear,
+          TextEmptyBuilder(
+            controller: controller,
+            builder: (context, {required empty}) =>
+                empty ? const SizedBox(width: _clearInset) : clear,
           ),
         ],
       ),
@@ -543,11 +884,11 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     if (states.contains(WidgetState.disabled)) {
       return GlassSurface(role: GlassRole.track, glass: glass, child: content);
     }
-    if (GlassSearchFieldHost.maybeOf(context)?.glass == null) {
+    if (host?.glass == null) {
       return GlassSurface.live(
         frame: details.frame,
         glass: glass,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         focusColor: GlassHighlightsInternal.noRing,
         hoverColor: look.hoverColor,
         child: content,
@@ -562,7 +903,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
         GlassSurface.live(
           frame: details.frame,
           glass: glass,
-          states: details.statesListenable,
+          statesListenable: details.statesListenable,
           focusColor: GlassHighlightsInternal.noRing,
           hoverColor: look.hoverColor,
           child: const SizedBox.expand(),

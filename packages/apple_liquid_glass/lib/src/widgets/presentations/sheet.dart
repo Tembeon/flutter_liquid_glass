@@ -5,19 +5,25 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
         GlassZoomSource,
+        ZoomSourceLook,
         zoomGlassOf,
         zoomSourceOf,
         zoomsFromGlass;
+import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -35,6 +41,8 @@ export 'package:apple_liquid_glass/motion_laws.dart'
         SheetStance;
 export 'package:apple_liquid_glass/raw.dart'
     show
+        GlassSheet,
+        GlassSheetCapsule,
         GlassSheetController,
         GlassSheetPlacement,
         GlassSheetSizing,
@@ -52,13 +60,24 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_parts.dart';
 ///  * [showGlassSheet], which wears it.
 ///  * `GlassPopoverStyle`, the style of popovers.
 @immutable
-class const GlassSheetStyle({
-  /// The opaque fill of a sheet that fills the screen or sits under another;
-  /// `GlassColors.systemBackground` at the elevated level by default: white
+final class const GlassSheetStyle({
+  /// The opaque fill of a sheet that fills the screen or sits under another,
+  /// and of a `GlassPageScaffold` in it that sets no color of its own;
+  /// [GlassColorScheme.background] of the theme, else
+  /// `GlassColors.systemBackground`, at the elevated level by default: white
   /// in light and 0x1C1C1E in dark.
   ///
   /// Measured on the iOS simulator (sheets passport, "Background").
   final Color? backgroundColor,
+
+  /// What the sheet dims the page with at its full strength, alpha
+  /// included; the theme's [GlassColorScheme.dimming] by default, else black at
+  /// [GlassColors.dimmingOpacityOf], 0.2 in light mode and 0.48 in dark.
+  ///
+  /// A sheet dims the sheet it stacks on with it too, at the share iOS does. A
+  /// transparent color dims nothing, and the page still takes no touches: a
+  /// detent that leaves it live is `largestUndimmedDetent`'s.
+  final Color? dimmingColor,
 
   /// The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30
   /// percent in dark, tertiaryLabel's color, by default.
@@ -166,7 +185,7 @@ class const GlassSheetStyle({
 ///  * [GlassSheetStyle.motion], which holds it.
 ///  * `GlassMenuMotionStyle`, the same for menus.
 @immutable
-class const GlassSheetMotionStyle({
+final class const GlassSheetMotionStyle({
   /// The spring the sheet comes in, leaves and moves between its detents
   /// on, and its fill turns between glass and opaque on.
   ///
@@ -223,13 +242,15 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
     final look = GlassTheme.resolveStyle(
       context,
       style,
-      const GlassSheetStyle(
-        backgroundColor: GlassColors.systemBackground,
+      GlassSheetStyle(
+        backgroundColor: GlassTheme.colorsOf(context).background,
         dragHandleColor: _Colors.dragHandle,
       ),
     );
     final result = look.copyWith(
-      backgroundColor: resolved(look.backgroundColor!),
+      backgroundColor: resolved(
+        glassPageColorOf(context, look.backgroundColor!),
+      ),
       dragHandleColor: resolved(look.dragHandleColor!),
     );
     _resolved[result] = true;
@@ -302,7 +323,10 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// detent by its height. A drag on the content's main scrollable, the one
 /// that hands its drags to the sheet, moves the sheet first while the
 /// content is at its top, and expands it toward its largest detent when
-/// `scrollingExpandsSheet`. A floating sheet swells under a touch and
+/// `scrollingExpandsSheet`. Where the page is live, a drag on it picks the
+/// sheet up as the finger crosses its top edge, unless `pageDragsMoveSheet`
+/// is false, as over a map that goes on following the finger. A floating
+/// sheet swells under a touch and
 /// stretches along a drag, as UIKit's sheets do; `scalesOnTouch` false
 /// keeps it its size and shape under a finger, as some apps' sheets are,
 /// Maps' among them. Back and `Navigator.pop` close it; a drag
@@ -429,11 +453,14 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// sheet stands where UIKit's page sheet does, 8 points short of the crease
 /// (fold passport, "Presentations and the crease"); docked it fills the part up
 /// to the crease, where UIKit's page sheet, never docking on that display,
-/// floats. NEAR: a form sheet's release speed and travel lie inside measured
-/// bands (984 to 1032 points per second, 429.5 to 477.5 points on a 660 point
-/// card), and whether the travel follows a card of another height is not
-/// measured. NEAR: its glass is the floating page sheet's; UIKit's material is
-/// not measured. NEAR, not measured: a sheet's width at text sizes past the
+/// floats. NEAR: on that display open flat the sheet spans the window, as on
+/// any phone, where UIKit's is a centered card 653 points wide, docked 8 points
+/// under the top of a landscape window and lifted 8 points at the medium detent
+/// (same passport). NEAR: a form sheet's release speed and travel lie inside
+/// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
+/// 660 point card), and whether the travel follows a card of another height is
+/// not measured. NEAR: its glass is the floating page sheet's; UIKit's material
+/// is not measured. NEAR, not measured: a sheet's width at text sizes past the
 /// default (896 points of content kept); where 936 turns to 928 between
 /// landscape windows 834 and 1024 points tall; why its top stands lower in
 /// landscape; the frame of a sheet with one detent, which takes the frame
@@ -472,6 +499,7 @@ Future<T?> showGlassSheet<T>({
   bool showDragHandle = false,
   bool isDismissible = true,
   bool scrollingExpandsSheet = true,
+  bool pageDragsMoveSheet = true,
   bool scalesOnTouch = true,
   GlassSheetStyle? style,
   String? semanticLabel,
@@ -484,31 +512,36 @@ Future<T?> showGlassSheet<T>({
   GlassSheetPlacement placement = GlassSheetPlacement.automatic,
   PresentationLevel level = PresentationLevel.window,
   MotionSource? source,
-}) => showPresentation(
-  context,
-  glassSheetRoute<T>(
-    context: context,
-    source: source,
-    builder: builder,
-    detents: detents,
-    initialDetent: initialDetent,
-    largestUndimmedDetent: largestUndimmedDetent,
-    showDragHandle: showDragHandle,
-    isDismissible: isDismissible,
-    scrollingExpandsSheet: scrollingExpandsSheet,
-    scalesOnTouch: scalesOnTouch,
-    style: style,
-    semanticLabel: semanticLabel,
-    onDetentChanged: onDetentChanged,
-    controller: controller,
-    onDismissAttempt: onDismissAttempt,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-    sizing: sizing,
-    placement: placement,
-  ),
-  level: level,
-);
+}) {
+  assert(debugCheckCanShow(context, 'showGlassSheet'), 'a place to show it');
+  debugTellSource(source, 'showGlassSheet');
+  return showPresentation(
+    context,
+    glassSheetRoute<T>(
+      context: context,
+      source: source,
+      builder: builder,
+      detents: detents,
+      initialDetent: initialDetent,
+      largestUndimmedDetent: largestUndimmedDetent,
+      showDragHandle: showDragHandle,
+      isDismissible: isDismissible,
+      scrollingExpandsSheet: scrollingExpandsSheet,
+      pageDragsMoveSheet: pageDragsMoveSheet,
+      scalesOnTouch: scalesOnTouch,
+      style: style,
+      semanticLabel: semanticLabel,
+      onDetentChanged: onDetentChanged,
+      controller: controller,
+      onDismissAttempt: onDismissAttempt,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+      sizing: sizing,
+      placement: placement,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassSheet] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, as
@@ -549,6 +582,7 @@ PresentationRoute<T> glassSheetRoute<T>({
   bool showDragHandle = false,
   bool isDismissible = true,
   bool scrollingExpandsSheet = true,
+  bool pageDragsMoveSheet = true,
   bool scalesOnTouch = true,
   GlassSheetStyle? style,
   String? semanticLabel,
@@ -562,30 +596,78 @@ PresentationRoute<T> glassSheetRoute<T>({
   String? restorationId,
   MotionSource? source,
 }) {
-  assert(detents.isNotEmpty, 'a sheet rests at a detent');
-  final spec = _SheetSpec(
-    source: source,
-    builder: builder,
-    detents: detents,
-    initialDetent: initialDetent,
-    largestUndimmedDetent: largestUndimmedDetent,
-    showDragHandle: showDragHandle,
-    scrollingExpandsSheet: scrollingExpandsSheet,
-    style: style,
-    onDetentChanged: onDetentChanged,
-    controller: controller,
-    restorationId: restorationId,
-    sizing: sizing,
-    placement: placement,
+  assert(
+    detents.isNotEmpty,
+    'detents must name a height the sheet rests at, such as '
+    'GlassSheetDetent.medium.',
   );
-
-  final host = glassSheetStackedOn(
+  assert(
+    initialDetent == null || detents.contains(initialDetent),
+    'initialDetent, $initialDetent, must be one of detents, $detents. Two '
+    'custom detents are the same one with the same resolver, kept in a field, '
+    'or with the same identifier.',
+  );
+  return _sheetRoute(
     context,
-    GlassPresentationBoundary.maybeStackHostOf(context),
-    sizing: sizing,
-    placement: placement,
-    detented: detents.any((detent) => !detent.isLarge),
+    _SheetSpec(
+      source: source,
+      builder: builder,
+      detents: detents,
+      initialDetent: initialDetent,
+      largestUndimmedDetent: largestUndimmedDetent,
+      showDragHandle: showDragHandle,
+      scrollingExpandsSheet: scrollingExpandsSheet,
+      pageDragsMoveSheet: pageDragsMoveSheet,
+      styleOf: (_) => style,
+      onDetentChanged: onDetentChanged,
+      controller: controller,
+      restorationId: restorationId,
+      sizing: sizing,
+      placement: placement,
+    ),
+    isDismissible: isDismissible,
+    scalesOnTouch: scalesOnTouch,
+    semanticLabel: semanticLabel,
+    onDismissAttempt: onDismissAttempt,
+    onDismissed: onDismissed,
+    routeSettings: routeSettings,
   );
+}
+
+/// The route of a sheet at its large detent that shows what another
+/// presentation adapts to it, in the style [styleOf] reads where the sheet
+/// stands, and again as that changes.
+@internal
+PresentationRoute<T> adaptedSheetRoute<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  required GlassSheetStyle Function(BuildContext context) styleOf,
+  required String? semanticLabel,
+  required bool isDismissible,
+  required VoidCallback? onDismissAttempt,
+  required VoidCallback? onDismissed,
+  required RouteSettings? routeSettings,
+}) => _sheetRoute(
+  context,
+  _SheetSpec(builder: builder, styleOf: styleOf),
+  isDismissible: isDismissible,
+  semanticLabel: semanticLabel,
+  onDismissAttempt: onDismissAttempt,
+  onDismissed: onDismissed,
+  routeSettings: routeSettings,
+);
+
+PresentationRoute<T> _sheetRoute<T>(
+  BuildContext context,
+  _SheetSpec spec, {
+  required bool isDismissible,
+  required String? semanticLabel,
+  required VoidCallback? onDismissAttempt,
+  required VoidCallback? onDismissed,
+  required RouteSettings? routeSettings,
+  bool scalesOnTouch = true,
+}) {
+  final below = GlassPresentationBoundary.maybeStackHostOf(context);
   final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
@@ -593,11 +675,11 @@ PresentationRoute<T> glassSheetRoute<T>({
   final barrierLabel = isDismissible
       ? GlassLocalizations.of(context).sheetDismissLabel
       : null;
-  final given = GlassTheme.givenStyle(context, style)?.motion;
+  final given = GlassTheme.givenStyle(context, spec.styleOf(context))?.motion;
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, SheetMotion>(
-      source: source,
+      source: spec.source,
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
         return SheetMotion.presented(
@@ -612,28 +694,37 @@ PresentationRoute<T> glassSheetRoute<T>({
       },
       // The band first, so what the route reads around the sheet is read in
       // the part of the window the sheet stands in.
-      builder: (context, motion) => GlassSheetBand(
-        child: GlassPresentationBoundary(
-          level: GlassInterfaceLevel.elevated,
-          stackHost: stack,
-          child: _SheetAssembly(
-            motion: motion,
-            spec: spec,
-            stack: stack,
-            stackedOn: host,
+      builder: (context, motion) => UnseenInsets(
+        child: GlassSheetBand(
+          child: GlassPresentationBoundary(
+            level: GlassInterfaceLevel.elevated,
+            stackHost: stack,
+            child: _SheetAssembly(
+              motion: motion,
+              spec: spec,
+              stack: stack,
+              stackedOn: below,
+            ),
           ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: host != null
+      dim: below != null && glassSheetAlwaysStacks(below, spec.sizing)
           ? null
-          : (motion) =>
-                motion.isLaidOut ? motion.dimOpacity * motion.dimming : 0,
+          : (motion) => motion.isLaidOut && !glassSheetStacks(stack)
+                ? motion.dimOpacity * motion.dimming
+                : 0,
+      dimBuilder: (context) => dimmingFill(
+        context,
+        GlassTheme.givenStyle(context, spec.styleOf(context))?.dimmingColor,
+      ),
       modal: (motion) => !motion.isLaidOut || motion.dimming > 0,
-      onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
+      onDismissAttempt: onDismissAttempt == null
+          ? null
+          : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),
-      semanticsLabel: semanticLabel,
+      semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
       barrierLabel: barrierLabel,
     ),
@@ -643,19 +734,22 @@ PresentationRoute<T> glassSheetRoute<T>({
 /// What [showGlassSheet] was asked for.
 @immutable
 class const _SheetSpec({
-  required final MotionSource? source,
   required final WidgetBuilder builder,
-  required final List<GlassSheetDetent> detents,
-  required final GlassSheetDetent? initialDetent,
-  required final GlassSheetDetent? largestUndimmedDetent,
-  required final bool showDragHandle,
-  required final bool scrollingExpandsSheet,
-  required final GlassSheetStyle? style,
-  required final ValueChanged<GlassSheetDetent>? onDetentChanged,
-  required final GlassSheetController? controller,
-  required final String? restorationId,
-  required final GlassSheetSizing sizing,
-  required final GlassSheetPlacement placement,
+
+  /// The sheet's own style where it stands.
+  required final GlassSheetStyle? Function(BuildContext context) styleOf,
+  final MotionSource? source,
+  final List<GlassSheetDetent> detents = const [GlassSheetDetent.large],
+  final GlassSheetDetent? initialDetent,
+  final GlassSheetDetent? largestUndimmedDetent,
+  final bool showDragHandle = false,
+  final bool scrollingExpandsSheet = true,
+  final bool pageDragsMoveSheet = true,
+  final ValueChanged<GlassSheetDetent>? onDetentChanged,
+  final GlassSheetController? controller,
+  final String? restorationId,
+  final GlassSheetSizing sizing = GlassSheetSizing.page,
+  final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
 }) {}
 
 // The glass sheet on its core: the look resolved where the sheet stands,
@@ -675,9 +769,13 @@ class const _SheetAssembly({
 class _SheetAssemblyState() extends State<_SheetAssembly> {
   // The app's content, one widget for the sheet's life: a new wrapper
   // around it leaves the app's builder alone.
-  late final Widget _app = GlassOwnBars(
-    child: Builder(builder: widget.spec.builder),
-  );
+  late final Widget _app = switch ((
+    Builder(builder: widget.spec.builder),
+    widget.spec.source,
+  )) {
+    (final app, final source?) => _part(MatchedZoomPart.page, source, app),
+    (final app, null) => app,
+  };
 
   // The core runs a builder again when it is a new function, so each is
   // made again only when what it draws with changes: the look, by value.
@@ -686,7 +784,20 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   late RawGlassSheetDragHandleBuilder _dragHandle;
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
+  Color? _pageColor;
   WidgetBuilder? _content;
+  // The parts the content shares with the look of its source.
+  late final _shared = MatchedZoom(
+    progress: widget.motion.select((m) => m.zoom?.reach ?? 1),
+  );
+
+  Widget _part(MatchedZoomPart part, MotionSource source, Widget child) =>
+      MatchedZoomScope(
+        source: source,
+        part: part,
+        zoom: _shared,
+        child: child,
+      );
   // The glass of the source the sheet zooms out of, read as each zoom
   // starts; null for a source of no glass of its own.
   ({ZoomGlass glass, ValueGetter<RenderBox?> content})? _sourceGlass;
@@ -745,14 +856,21 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
 
   // A sheet is no part of the window's first row or of the Duo's column:
   // its bars lie flat, as UIKit's do, in the bar size of the place it
-  // stands in.
-  WidgetBuilder _contentOf(NavigationBarSize bars, TextStyle? textStyle) {
+  // stands in. Its pages fill with [pageColor], or with their own.
+  WidgetBuilder _contentOf(
+    NavigationBarSize bars,
+    TextStyle? textStyle,
+    Color? pageColor,
+  ) {
     if (_content case final content?
-        when bars == _bars && textStyle == _textStyle) {
+        when bars == _bars &&
+            textStyle == _textStyle &&
+            pageColor == _pageColor) {
       return content;
     }
     _bars = bars;
     _textStyle = textStyle;
+    _pageColor = pageColor;
     return _content = (context) => NavigationBarWindow(
       size: bars,
       rowTop: NavigationBarWindow.sheetRowTop,
@@ -763,7 +881,10 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         occlusions: const [],
         child: GlassMaterialScope(
           glass: glassSheetGlassOf(context),
-          child: GlassLookText(style: textStyle, child: _app),
+          child: GlassLookText(
+            style: textStyle,
+            child: GlassPageBackground(color: pageColor, child: _app),
+          ),
         ),
       ),
     );
@@ -772,7 +893,10 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   @override
   Widget build(BuildContext context) {
     final spec = widget.spec;
-    final look = GlassSheetStyleInternal.resolve(context, spec.style);
+    final look = GlassSheetStyleInternal.resolve(
+      context,
+      spec.styleOf(context),
+    );
     _resolved(look);
     // A background of the app's own is no glass the source's could fuse
     // with: such a sheet zooms as a card.
@@ -781,9 +905,17 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         ? _readSourceGlass
         : null;
     final handle = PresentationHandle.of(context);
+    final background = GlassDynamicColor.resolve(
+      GlassTheme.colorsOf(context).background,
+      context,
+    );
     return RawGlassSheet(
       motion: widget.motion,
-      builder: _contentOf(BarRoom.presentedSizeOf(context), look.textStyle),
+      builder: _contentOf(
+        BarRoom.presentedSizeOf(context),
+        look.textStyle,
+        look.backgroundColor == background ? null : look.backgroundColor,
+      ),
       canDismiss: () => handle.canDismiss(DismissTrigger.interaction),
       onDismiss: () => handle.dismiss(DismissTrigger.interaction),
       dismissing: _Dismissing(handle),
@@ -792,11 +924,13 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       largestUndimmedDetent: spec.largestUndimmedDetent,
       showDragHandle: spec.showDragHandle,
       scrollingExpandsSheet: spec.scrollingExpandsSheet,
+      pageDragsMoveSheet: spec.pageDragsMoveSheet,
       onDetentChanged: spec.onDetentChanged,
       controller: spec.controller,
       restorationId: spec.restorationId,
       sizing: spec.sizing,
       placement: spec.placement,
+      dimmingColor: look.dimmingColor,
       cornerRadius: look.cornerRadius,
       formSize: look.formSize,
       backgroundBuilder: _background,
@@ -804,8 +938,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       stackedOn: widget.stackedOn,
       stackHost: widget.stack,
       sourceLook: switch (spec.source) {
-        final source? => zoomSourceOf(source)?.child,
-        null => null,
+        final source? when zoomSourceOf(source) != null => _part(
+          MatchedZoomPart.look,
+          source,
+          ZoomSourceLook(source),
+        ),
+        _ => null,
       },
       sourceContent: _mayGrowFromGlass
           ? _SourceContent(motion: widget.motion, content: _sourceContentBox)
@@ -879,10 +1017,10 @@ class _RenderSourceContent(
   set motion(SheetMotion value) {
     if (identical(value, _motion)) return;
     _motion = value;
-    if (attached) _frames.removeListener(_changed);
+    if (attached) _frames.removeRenderListener(_changed);
     _frames = _framesOf(value);
     if (attached) {
-      _frames.addListener(_changed);
+      _frames.addRenderListener(_changed);
       _changed();
     }
   }
@@ -891,12 +1029,12 @@ class _RenderSourceContent(
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _drawing = _frames.value != null;
-    _frames.addListener(_changed);
+    _frames.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _frames.removeListener(_changed);
+    _frames.removeRenderListener(_changed);
     _giveBack();
     super.detach();
   }
@@ -956,18 +1094,14 @@ class _RenderSourceContent(
 // Whether the presentation closes, as the sheet reads it at each touch:
 // the handle's own answer, which a dismissal begun in a build already
 // gives while its notifier waits for the build to end.
-final class const _Dismissing(final PresentationHandle _handle)
+final class _Dismissing(final PresentationHandle _handle)
+    extends HeardThrough
     implements ValueListenable<bool> {
   @override
   bool get value => _handle.isDismissing;
 
   @override
-  void addListener(VoidCallback listener) =>
-      _handle.dismissing.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _handle.dismissing.removeListener(listener);
+  Iterable<Listenable> get sources => [_handle.dismissing];
 }
 
 /// The colors of a sheet, light and dark (simulator).

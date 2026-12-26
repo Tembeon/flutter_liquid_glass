@@ -4,6 +4,7 @@ description: Show a card, a menu or a bar over the page on a motion you write, w
 ---
 
 import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
 import Params from '~/components/Params.astro';
 import Values from '~/components/Values.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
@@ -63,6 +64,46 @@ final class HintMotion({super.clock}) extends PresentedProgress {
 }
 ```
 
+### Let a finger catch it
+
+On the way in, everything takes a touch from its first frame. On the way out it depends on who sent it:
+
+| Leaving | A touch |
+| --- | --- |
+| A sheet or a zoomed page that a finger let go of short of its dismissal, on its way back | Catches it where it is |
+| Anything dismissed: by a choice, Back, Escape, a tap outside, a drag far enough | Goes to what lies below |
+| A presentation of yours whose motion leaves by itself | Goes to what lies below, unless it is `catchable` |
+
+Alerts, menus and popovers don't move under a finger, so there is nothing to catch. A player that somebody
+throws away and wants back is another matter. Set `Presentation.catchable`, and a motion that starts to leave
+by itself keeps its presentation up until it is hidden, with its touches, its focus and its barrier.
+
+`PresentedProgress` has the two commands a finger needs. `PresentedProgress.hold` puts the progress where the
+finger is, on the way in, at rest and on the way out. `PresentedProgress.release` lets go:
+
+```dart
+late final _drag = DragInteraction(
+  axis: Axis.vertical,
+  global: true,
+  onStart: (drag) => _player.hold(drag.time, _from = _player.progress),
+  onUpdate: (drag) =>
+      _player.hold(drag.time, _from - drag.translation.dy / _travel),
+  onEnd: (drag) {
+    final speed = drag.heldStill ? 0.0 : -drag.velocity.dy / _travel;
+    _player.release(
+      drag.time,
+      shown: Projection.normal.landing(_player.progress, speed) > 0.5,
+      velocity: speed,
+    );
+  },
+  onCancel: (t) => _player.release(t, shown: true),
+);
+```
+
+The [player to pull up](/gallery/pull-up-player/) does this from its bar to the whole screen. A motion of
+your own shape, without `PresentedProgress`, only has to answer `leaving` while it leaves, and
+`opening` while a finger holds it. Back and Escape still call `leave`, and from there nothing catches it.
+
 ### Grow out of something
 
 Add the `Sourced` mixin, give the `Presentation` a `MotionSource`, and wrap the button in a
@@ -92,6 +133,15 @@ out.
 `PredictiveBack.backMoved` gets a progress from 0 to 1, and `PredictiveBack.backEnded` tells you whether
 the finger let it happen and how fast it went. A route calls them. In a portal, Back closes at once.
 
+### Open under a finger
+
+`PulledOpen` is the same for a finger that opens the presentation. `PulledOpen.pullMoved` gets how far the finger
+has gone, `PulledOpen.pullOpens` answers whether a release opens it, and `PulledOpen.pullEnded` lets it go the rest
+of the way. `presence` stays `PresenceStatus.opening` until then, or the shell takes the pull for done.
+
+The source starts it: `MotionSource.pullOpen` runs your push and gives you the motion to move. For a page, a
+[`GlassZoomSource`](/widgets/page-route/#open-it-by-a-finger) with a `pullToOpen` does all of this.
+
 ## The presentation
 
 <Params of="Presentation" />
@@ -106,7 +156,7 @@ the content, and Tab stays inside. Leave it out for a presentation that holds th
 works again the moment it starts to leave. Give it for one the page can be used beside, as a sheet at half its
 height that does not dim.
 
-A screen reader says `semanticsLabel` when the presentation opens, and `barrierLabel` for the area around it that
+A screen reader says `semanticLabel` when the presentation opens, and `barrierLabel` for the area around it that
 closes it. Without them both stay silent, so pass strings in the reader's language.
 
 ## Show it
@@ -115,7 +165,7 @@ There are two ways up, and the touch decides between them.
 
 `showPresentation` pushes a `PresentationRoute`. Its future completes with the result as soon as the thing starts
 to leave, a `PopScope` inside is asked, and Back closes it. A route cancels the touches below, as every Flutter
-route does, so it suits what a tap opens.
+route does, so it suits what a tap opens. Call `keepTouch` right before the push for a finger that goes on.
 
 Write both types on the presentation you pass, the result and the motion: `Presentation<void, CardMotion>`. Left to
 itself, Dart takes the motion for a plain `Presented`, and your builder can't read its values.
@@ -133,10 +183,14 @@ icons. `PresentationPortalController.present` opens the bar, or brings it back i
 
 | | Route | Portal |
 | --- | --- | --- |
-| The touch that opened it | Cancelled | Goes on |
+| The touch that opened it | Cancelled, or goes on after `keepTouch` | Goes on |
 | A `PopScope` inside | Asked | Not asked |
 | A result | The future of `showPresentation` | `Presentation.onDismissed` |
 | Read by a screen reader | As a page of its own | Right after the button |
+
+A portal hides nothing below it, modal or not: the page goes on drawing, and a screen reader still reads it.
+A `PresentationRoute` takes the page away from the screen reader and goes on drawing it. Where yours covers the page
+whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below then stops drawing.
 
 The route takes the presentation and what every Flutter route takes:
 
@@ -155,8 +209,37 @@ The `level` says how far up. `PresentationLevel.window`, the default, is above e
 It needs a `Navigator` of its own inside.
 
 To present a whole page this way, extend `PresentationPageRoute` and describe its `presentation`. It counts
-as a page for the navigator and its observers. `PresentationRouteMixin` brings the same dismissal and focus
+as a page for the navigator and its observers. [A page of your own](#a-page-that-comes-its-own-way) is one.
+`PresentationRouteMixin` brings the same dismissal and focus
 to a `ModalRoute` of your own.
+
+### A page that comes its own way
+
+A zoomed page has iOS's springs and the corners of a rounded box. A brand with another shape and another spring
+writes the page's motion, which is `PresentedProgress` with `Sourced` for the control it comes from and
+`PulledOpen` for the finger that opens it:
+
+<Demo
+  id="blocks/poured_page"
+  code="none"
+  alt="Three plates of colored glass with two cut corners stand at the foot of a dark page. A finger pulls the middle one up, its glass grows into a page under the finger, and lets go. The days on the page scroll, then a finger pulls the page back down into its plate."
+/>
+
+<Source path="website/demos/lib/demos/blocks/poured_page.dart" region="motion" title="PourMotion" />
+
+The route says what the page is. `GlassPresentationBoundary`, from `package:apple_liquid_glass/surfaces.dart`,
+starts the content afresh: its text and its glass take nothing from what lay around the control:
+
+<Source path="website/demos/lib/demos/blocks/poured_page.dart" region="route" title="PourRoute" />
+
+The control needs no gesture of its own. A [`GlassZoomSource`](/widgets/page-route/#open-it-by-a-finger) opens
+any route that grows out of its `source`, by a tap, a key, a screen reader and a pull, and a motion with
+`PulledOpen` follows that pull:
+
+<Source path="website/demos/lib/demos/blocks/poured_page.dart" region="plate" title="HabitPlate" />
+
+[A page poured from its button](/gallery/poured-page/) has the rest: the glass that hands over to the page, and
+the list that pulls it back.
 
 ## Close it
 
@@ -180,11 +263,13 @@ GlassButton(
 ```
 
 A drag that closes it passes `DismissTrigger.interaction`, which the policy and a `PopScope` may refuse. In a route
-the drag calls `PresentationHandle.beginInteraction` when it starts and `PresentationHandle.endInteraction` when it
-ends. A page that was covered whole is not painted at all, and this is what brings it back.
+the drag calls `PresentationHandle.beginInteraction` when the finger takes the content, and
+`PresentationHandle.endInteraction` when it lets go, last of all. A page that was covered whole is not painted at
+all, and this is what brings it back: it stays until the content is at rest again or gone.
 
-If the policy or a `PopScope` refuses, `Presentation.onVeto` hears which trigger it was. Shake the card
-there, so the reader sees that the tap arrived.
+If the policy or a `PopScope` refuses, `Presentation.onDismissAttempt` hears which trigger it was. Shake the card
+there, so the reader sees that the tap arrived. An Escape the policy leaves out is no dismissal at all: the
+key goes on to what lies around the presentation, and `onDismissAttempt` hears nothing.
 
 ## For shells you write yourself
 

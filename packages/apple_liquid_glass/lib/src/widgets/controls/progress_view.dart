@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -73,7 +74,7 @@ final class const GlassProgressViewDetails({
 ///  * [GlassProgressBar], the default look.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassProgressViewStyle({
+final class const GlassProgressViewStyle({
   /// The fill's color; the theme's primary color by default. Either dims
   /// with the tint, as under an alert ([GlassTintAdjustment]).
   final Color? progressColor,
@@ -151,8 +152,12 @@ class GlassProgressView extends StatefulWidget {
     this.label,
     this.currentValueLabel,
     super.key,
-  }) : assert(total > 0, 'A progress has a total above 0.'),
-       assert(value >= 0 && value <= total, 'A progress is from 0 to total.'),
+  }) : assert(total > 0, 'GlassProgressView.total is above 0, not $total.'),
+       assert(
+         value >= 0 && value <= total,
+         'GlassProgressView.value is from 0 to its total, $total, not '
+         '$value: for percent pass total: 100.',
+       ),
        start = null,
        end = null,
        countsDown = false;
@@ -260,15 +265,24 @@ class GlassProgressView extends StatefulWidget {
 class _GlassProgressViewState() extends State<GlassProgressView> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _motion = _start();
-  late final _shownFraction = _motion.select((m) => m.fraction.valueAt(m.now));
-  late final _shownOpacity = _motion.select((m) => m.opacity.valueAt(m.now));
+  late final _shownFraction = _motion.select((m) => m.fraction);
+  late final _shownOpacity = _motion.select((m) => m.opacity);
 
-  // The wall time and the motion time when it was made: a timer's now is
-  // that wall time moved on by the motion clock, so a driven clock moves it.
-  late final (DateTime, double) _made = (DateTime.now(), _clock.now);
+  // A wall time and the motion time it was read at, when the view was made or
+  // the app last came back: a timer's now is that wall time moved on by the
+  // motion clock, so a driven clock moves it.
+  late (DateTime, double) _read = (_wallTime.now, _clock.now);
+  late final _wallTime = WallTime(onResumed: _resumed);
+
+  // The motion clock may have stood still while the device slept.
+  void _resumed() {
+    if (widget.start == null) return;
+    _read = (_wallTime.now, _clock.now);
+    _runTimer(_motion);
+  }
 
   DateTime get _now {
-    final (wall, time) = _made;
+    final (wall, time) = _read;
     final passed = (_clock.now - time) * Duration.microsecondsPerSecond;
     return wall.add(Duration(microseconds: passed.round()));
   }
@@ -310,6 +324,12 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
   }
 
   @override
+  void dispose() {
+    _wallTime.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(GlassProgressView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.start != null) {
@@ -318,6 +338,12 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
           widget.countsDown != oldWidget.countsDown) {
         _runTimer(_motion);
       }
+      return;
+    }
+    // A rebuild with the same value sets nothing: what moves goes on.
+    if (oldWidget.start == null &&
+        widget.value == oldWidget.value &&
+        widget.total == oldWidget.total) {
       return;
     }
     _motion.set(_fraction, animated: widget.animated);
@@ -472,7 +498,7 @@ class _ProgressPainter({
   required final Color? track,
   required final TextDirection direction,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([fraction, opacity]));
+  this : super(repaint: Listenable.merge([fraction.inFrame, opacity.inFrame]));
 
   @override
   void paint(Canvas canvas, Size size) {

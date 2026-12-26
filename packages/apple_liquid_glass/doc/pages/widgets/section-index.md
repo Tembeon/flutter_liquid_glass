@@ -1,5 +1,6 @@
 ---
 title: Section index
+words: alphabet, A-Z, contacts, AzListView, fast scroll
 names: GlassSectionIndex, GlassSectionIndexBuilder, GlassSectionIndexDetails, GlassSectionIndexMetrics, GlassSectionIndexStyle, GlassSectionIndexTarget, GlassSectionIndexTitleBuilder, GlassSectionIndexTitleDetails, RawGlassSectionIndex
 ---
 
@@ -81,7 +82,7 @@ fit, the ones at the ends are cut off: in landscape, give the index fewer.
 
 ## Match the list
 
-`layout` follows the look of the sections. Beside an inset grouped list the strip is 18.33 points
+The index follows the layout of the sections. Beside an inset grouped list the strip is 18.33 points
 wide, which puts the letters in the middle of the margin:
 
 *Recording: An inset grouped list of a crew on white cards, with the letters of the index in the gray margin at the right.*
@@ -89,26 +90,22 @@ wide, which puts the letters in the middle of the margin:
 ```dart
 child: GlassSectionIndex(
   titles: [...crew.keys],
-  layout: GlassListLayout.insetGrouped,
-  child: GlassContentScroll(
-    child: CustomScrollView(
-      slivers: [
-        SliverSafeArea(
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              for (final MapEntry(key: letter, value: names)
-                  in crew.entries)
-                GlassSliverListSection(
-                  header: Text(letter),
-                  itemCount: names.length,
-                  itemBuilder: (context, i) =>
-                      GlassListRow(title: Text(names[i])),
-                ),
-            ],
-          ),
+  child: CustomScrollView(
+    slivers: [
+      SliverSafeArea(
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            for (final MapEntry(key: letter, value: names) in crew.entries)
+              GlassSliverListSection(
+                header: Text(letter),
+                itemCount: names.length,
+                itemBuilder: (context, i) =>
+                    GlassListRow(title: Text(names[i])),
+              ),
+          ],
         ),
-      ],
-    ),
+      ),
+    ],
   ),
 ),
 ```
@@ -164,7 +161,8 @@ GlassSectionIndex(
 ## Jump to slivers of your own
 
 A grid or a group of slivers becomes a section inside a `GlassSectionIndexTarget`. It counts together
-with the list sections, in the order they stand:
+with the list sections, in the order they stand. Where none of them is a list section, tell the index
+how they look with its `layout`: `GlassListLayout.plain` for slivers that reach the edge.
 
 ```dart
 CustomScrollView(
@@ -198,18 +196,15 @@ section twice.
 ## Change its colors
 
 The titles take the theme's tint, and nothing is drawn behind them. `GlassSectionIndexStyle` changes
-both:
+both, and `GlassSectionIndex.styleFrom` builds one from plain values:
 
 *Recording: A raspberry strip with bold letters beside a guest list. It darkens while a finger slides along it.*
 
 ```dart
-style: GlassSectionIndexStyle(
+style: GlassSectionIndex.styleFrom(
   foregroundColor: _raspberry,
-  backgroundColor: WidgetStateProperty.resolveWith(
-    (states) => _raspberry.withValues(
-      alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
-    ),
-  ),
+  backgroundColor: _raspberry.withValues(alpha: 0.06),
+  pressedBackgroundColor: _raspberry.withValues(alpha: 0.25),
   textStyle: const TextStyle(fontWeight: FontWeight.w800),
 ),
 ```
@@ -217,8 +212,19 @@ style: GlassSectionIndexStyle(
 - `foregroundColor` and `textStyle` are the titles'. The text style is merged over the stock 11
   point semibold.
 - `backgroundColor` is a `WidgetStateProperty` for the strip. It gets `pressed` while a finger is on
-  it.
+  it, which `styleFrom` takes apart as `pressedBackgroundColor`.
 - `focusColor` is the ring around a focused strip, `hoverColor` the wash under a mouse.
+- `titleBuilder` draws a title in place of its text, such as a star for the favorites, and
+  `backgroundBuilder` what stands behind the titles. They get the details
+  [the raw index](#make-it-yours) gives. The focus ring stays.
+
+```dart
+GlassSectionIndexStyle(
+  titleBuilder: (context, details) => details.index == 0
+      ? const Icon(CupertinoIcons.star_fill, size: 10)
+      : Text(details.title, style: const TextStyle(fontSize: 11)),
+)
+```
 
 Put the style in `GlassThemeData.styles` to change every index of the app.
 
@@ -257,13 +263,10 @@ child: GlassSectionIndex(
 Style:
 
 ```dart
-style: GlassSectionIndexStyle(
+style: GlassSectionIndex.styleFrom(
   foregroundColor: _raspberry,
-  backgroundColor: WidgetStateProperty.resolveWith(
-    (states) => _raspberry.withValues(
-      alpha: states.contains(WidgetState.pressed) ? 0.25 : 0.06,
-    ),
-  ),
+  backgroundColor: _raspberry.withValues(alpha: 0.06),
+  pressedBackgroundColor: _raspberry.withValues(alpha: 0.25),
   textStyle: const TextStyle(fontWeight: FontWeight.w800),
 ),
 ```
@@ -345,7 +348,7 @@ testWidgets('M jumps to Maja', (tester) async {
 - `child`: `Widget`. The list.
 - `onSelected`: `ValueChanged<int>?`. Called with the index of the title a touch picks, or null.
 - `sectionForTitle`: `int Function(int index)?`. The section a title jumps to, by the title's index; null jumps to the section of the same index.
-- `layout`: `GlassListLayout`, by default `GlassListLayout.plain`. The layout of the list's sections, which sets the strip's width and how far the sections end from the list's trailing edge.
+- `layout`: `GlassListLayout?`. The layout of the list's sections, which sets the strip's width and how far the sections end from the list's trailing edge; null for the one the `GlassListSection`s and `GlassSliverListSection`s in `child` have.
 - `style`: `GlassSectionIndexStyle?`. The look, over the theme's and the index's defaults.
 - `statesController`: `WidgetStatesController?`. Where the index publishes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The index's focus node, or null for its own.

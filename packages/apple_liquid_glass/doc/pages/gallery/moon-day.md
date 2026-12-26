@@ -48,7 +48,7 @@ final edge = radius * math.cos(2 * math.pi * phase);
 canvas.scale(phase < 0.5 ? 1 : -1, 1);
 ```
 
-**Take the states as fields.** The details say whether the day is `selected`, `today` or `enabled`,
+**Take the states as fields.** The details say whether the day is `isSelected`, `isToday` or `enabled`,
 and the cell is a `StatelessWidget` that reads them. No frame of a page turn builds a day. The month
 is built again when one of those changes or when `dayBuilder` is a new function, so for a page that
 rebuilds often keep the style in a field.
@@ -82,9 +82,9 @@ class const MoonDay({
   @override
   Widget build(BuildContext context) {
     final label = GlassDynamicColor.resolve(GlassColors.label, context);
-    final ink = day.selected
+    final ink = day.isSelected
         ? const Color(0xFFFFFFFF)
-        : day.today
+        : day.isToday
         ? accent
         : label;
     return Opacity(
@@ -95,7 +95,7 @@ class const MoonDay({
           height: math.min(40, day.size.height),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: day.selected ? accent : null,
+              color: day.isSelected ? accent : null,
               borderRadius: const BorderRadius.all(Radius.circular(14)),
             ),
             child: Column(
@@ -106,7 +106,7 @@ class const MoonDay({
                   size: const Size.square(14),
                   painter: _MoonPainter(
                     phaseOf(day.date),
-                    day.selected ? ink : const Color(0xFFE9B949),
+                    day.isSelected ? ink : const Color(0xFFE9B949),
                     ink.withValues(alpha: 0.2),
                   ),
                 ),

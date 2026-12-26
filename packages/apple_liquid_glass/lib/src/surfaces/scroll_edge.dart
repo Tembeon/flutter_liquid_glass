@@ -624,9 +624,16 @@ ScrollEdgeMaskLayer? layerOfScrollEdgeFades;
 /// fade where a renderer whose fills read the backdrop under the bands made
 /// one ([layerOfScrollEdgeFades]).
 class RenderScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
-    extends RenderProxyBox {
+    extends RenderProxyBox
+    with RenderMotionFollowMixin {
   /// Creates the masked content.
-  this;
+  this {
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    if (_mask case final mask?) (mask, markNeedsPaint),
+  ]);
 
   final _layers = <LayerHandle<ShaderMaskLayer>>[];
   final _faded = LayerHandle<ContainerLayer>();
@@ -635,25 +642,10 @@ class RenderScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
   GlassScrollEdgeMask? get mask => _mask;
   set mask(GlassScrollEdgeMask? value) {
     if (identical(value, _mask)) return;
-    if (attached) {
-      _mask?.removeListener(markNeedsPaint);
-      value?.addListener(markNeedsPaint);
-    }
     if ((value == null) != (_mask == null)) markNeedsCompositingBitsUpdate();
     _mask = value;
+    _hear();
     markNeedsPaint();
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _mask?.addListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    _mask?.removeListener(markNeedsPaint);
-    super.detach();
   }
 
   @override

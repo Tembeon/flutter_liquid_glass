@@ -351,6 +351,59 @@ void main() {
       );
     });
 
+    test('a menu whose bottom edge stands grows and shrinks under an open card '
+        'from where it is', () {
+      final more = GlassSubmenu(title: 'More', children: rows(6));
+      List<GlassMenuEntry> withCard(int count) => [
+        // The first row of a menu that opens upward is its lowest.
+        more,
+        ...rows(count),
+      ];
+      final content = MenuContent(onChanged: ({required bool animate}) {});
+      content.entries = withCard(5);
+      final motion = MenuMotion(
+        source: MenuSource(
+          Rect.fromCenter(
+            center: const Offset(201, 800),
+            width: 48,
+            height: 48,
+          ),
+        ),
+        layout: content.root,
+        bounds: const Size(402, 874),
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      );
+      motion.submenuLayout = content.submenu;
+      motion.open(0, sourceScale: 1);
+      motion.advance(1);
+      motion.openCard(
+        1,
+        motion.layout.targets.indexWhere(
+          (target) => target.kind == MenuTargetKind.submenu,
+        ),
+      );
+      var t = 2.0;
+      motion.advance(t);
+      expect(
+        motion.menuRect.height,
+        greaterThan(motion.visibleRootHeight + 100),
+        reason: 'the card hangs below the list',
+      );
+      for (final count in [8, 5]) {
+        content.entries = withCard(count);
+        motion.updateLayout(t);
+        var last = motion.menuRect;
+        final steps = <double>[];
+        for (var i = 0; i < 60; i++) {
+          motion.advance(t += 1 / 60);
+          steps.add((motion.menuRect.top - last.top).abs());
+          last = motion.menuRect;
+        }
+        expect(motion.topCard, 1);
+        expect(steps.reduce(math.max), lessThan(20), reason: '$count: $steps');
+      }
+    });
+
     test('a change taken back before its delay resizes nothing', () {
       final content = MenuContent(onChanged: ({required bool animate}) {});
       content.entries = rows(3);
@@ -364,6 +417,137 @@ void main() {
         motion.advance(t);
         expect(motion.visibleRootHeight, moreOrLessEquals(start));
       }
+    });
+  });
+  test('a card on its way back into its row as the menu closes hands its title '
+      'over at the strength the row has', () {
+    for (var frames = 0; frames < 24; frames++) {
+      final motion = _motion(_sub)
+        ..open(0, sourceScale: 1)
+        ..advance(1);
+      motion
+        ..openCard(
+          1,
+          motion.layout.targets.indexWhere(
+            (target) => target.kind == MenuTargetKind.submenu,
+          ),
+        )
+        ..advance(2)
+        ..back(2);
+      var t = 2 + frames / 60;
+      motion
+        ..advance(t)
+        ..close(t);
+      double title() => switch (motion.cards) {
+        [_, final card] => card.closeOpacity,
+        _ => motion.contentOpacity,
+      };
+      final steps = <double>[];
+      for (var i = 0; i < 60; i++) {
+        final last = title();
+        motion.advance(t += 1 / 60);
+        steps.add((title() - last).abs());
+      }
+      expect(
+        steps.reduce(math.max),
+        lessThan(0.22),
+        reason: 'closed after $frames frames: $steps',
+      );
+    }
+  });
+  for (final (name, rows) in [('tall', 9), ('wide', 1)]) {
+    test(
+      'a submenu opened and sent back while its $name menu still opens keeps '
+      'the rows on their way',
+      () {
+        for (var frames = 1; frames < 30; frames++) {
+          double steps({required bool card}) {
+            final motion = _motion([
+              const GlassSubmenu(
+                title: 'More',
+                children: [GlassMenuItem(title: 'Inner')],
+              ),
+              for (var i = 1; i < rows; i++) GlassMenuItem(title: 'Row $i'),
+            ])..open(0, sourceScale: 1);
+            var most = 0.0;
+            for (var i = 1; i < 60; i++) {
+              final t = i / 60;
+              motion.advance(t);
+              final before = motion.contentRect;
+              if (card && i == frames) {
+                motion.openCard(t, 0);
+                expect(motion.cards, hasLength(2));
+              }
+              if (card && i == frames + 5) motion.back(t);
+              motion.advance(t + 1e-6);
+              most = math.max(
+                most,
+                (motion.contentRect.top - before.top).abs(),
+              );
+            }
+            return most;
+          }
+
+          expect(
+            steps(card: true),
+            lessThan(steps(card: false) + 0.01),
+            reason: 'opened after $frames frames',
+          );
+        }
+      },
+    );
+  }
+
+  group('rows that come while a submenu is open', () {
+    List<GlassMenuEntry> entries({int rows = 3, int inner = 9}) => [
+      GlassSubmenu(
+        title: 'More',
+        children: [
+          for (var i = 0; i < inner; i++)
+            GlassMenuItem(title: 'Inner $i', keepsMenuOpen: true),
+        ],
+      ),
+      for (var i = 0; i < rows; i++)
+        GlassMenuItem(title: 'Row $i', keepsMenuOpen: true),
+    ];
+
+    // The largest step of the menu's bottom edge in a second at 120 Hz.
+    double step(List<GlassMenuEntry> changed) {
+      final content = MenuContent(onChanged: ({required bool animate}) {});
+      content.entries = entries();
+      final motion = MenuMotion(
+        source: MenuSource(
+          Rect.fromCenter(center: const Offset(201, 90), width: 48, height: 48),
+        ),
+        layout: content.root,
+        bounds: const Size(402, 874),
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      )..submenuLayout = content.submenu;
+      motion
+        ..sameEntry = MenuContent.sameRow
+        ..open(0, sourceScale: 1)
+        ..advance(1)
+        ..select(1, 0)
+        ..advance(3);
+      expect(motion.topCard, 1);
+      content.entries = changed;
+      var last = motion.menuRect.bottom;
+      motion.updateLayout(3);
+      var most = 0.0;
+      for (var t = 3.0; t < 4; t += 1 / 120) {
+        motion.advance(t);
+        most = math.max(most, (motion.menuRect.bottom - last).abs());
+        last = motion.menuRect.bottom;
+      }
+      return most;
+    }
+
+    test('in the root list grow the menu from where it stands', () {
+      expect(step(entries(rows: 7)), lessThan(15));
+    });
+
+    test('in the submenu', () {
+      expect(step(entries(inner: 11)), lessThan(15));
     });
   });
   group('touches around a submenu, as on an iPhone 16 Pro', () {
@@ -780,6 +964,155 @@ void main() {
       expect(card.rowsOpacity, 0);
       expect(card.platterOpacity, lessThan(0.2));
       expect(motion.cards.length, 1);
+    });
+
+    test('a card that turns round on its way fades on from where it is', () {
+      // Sent back [first] seconds after it opened, brought back [later] after
+      // that, and sent back once more.
+      for (final (first, later) in [
+        for (final first in [0.03, 0.06, 0.1, 0.2, 1.0])
+          for (final later in [0.03, 0.06, 0.1, 0.15]) (first, later),
+      ]) {
+        final motion = _motion(_sub);
+        motion.open(0);
+        motion.advance(1);
+        final more = motion.layout.targets.indexWhere(
+          (MenuTarget target) => target.kind == MenuTargetKind.submenu,
+        );
+        motion.openCard(1, more);
+        final turns = [1 + first, 1 + first + later, 1 + first + 2 * later];
+        for (final (i, turn) in turns.indexed) {
+          motion.advance(turn);
+          expect(motion.cards, hasLength(2));
+          final before = motion.cards.last;
+          if (i == 1) {
+            motion.openCard(turn, more);
+          } else {
+            motion.back(turn);
+          }
+          final after = motion.cards.last;
+          final reason = 'turn $i of $first s, $later s';
+          expect(after.backing, i != 1, reason: reason);
+          expect(
+            after.rowsOpacity,
+            closeTo(before.rowsOpacity, 1e-6),
+            reason: '$reason, rows',
+          );
+          expect(
+            after.headerBold,
+            closeTo(before.headerBold, 1e-6),
+            reason: '$reason, header',
+          );
+          expect(
+            after.chevronTurn,
+            closeTo(before.chevronTurn, 1e-6),
+            reason: '$reason, chevron',
+          );
+        }
+      }
+    });
+
+    test('a card on its way back into one that goes back too stays over it as '
+        'another opens beside them', () {
+      final motion = _motion(const [
+        GlassSubmenu(
+          title: 'More',
+          children: [
+            GlassMenuItem(title: 'Inner'),
+            GlassSubmenu(
+              title: 'Deeper',
+              children: [GlassMenuItem(title: 'Innermost')],
+            ),
+          ],
+        ),
+        GlassSubmenu(
+          title: 'Other',
+          children: [GlassMenuItem(title: 'New')],
+        ),
+      ])..open(0);
+      motion
+        ..advance(1)
+        ..openCard(1, 0);
+      final more = motion.cardIdentity(1);
+      motion
+        ..advance(2)
+        ..openCard(2, 2);
+      final deeper = motion.cardIdentity(2);
+      // Both go back, the deeper one first; the lower one turns round once,
+      // past the deeper one, and goes back again.
+      motion
+        ..advance(3)
+        ..back(3)
+        ..advance(3.02)
+        ..back(3.02)
+        ..advance(3.04)
+        ..openCard(3.04, 0);
+      expect(motion.leavingCards, [deeper]);
+      motion
+        ..advance(3.1)
+        ..back(3.1)
+        ..advance(3.12);
+      final before = motion.leavingCard(deeper)!.card;
+      motion.openCard(3.12, 1);
+      final after = motion.leavingCard(deeper)!.card;
+      expect(after.rect.top, closeTo(before.rect.top, 1e-6));
+      expect(after.contentTop, closeTo(before.contentTop, 1e-6));
+      expect(motion.leavingCards, [more, deeper]);
+    });
+
+    test('the rows that cards grew out of, and the cards that go back beside '
+        'another, are the same sets and list until a card comes or goes', () {
+      GlassSubmenu more(String title) => GlassSubmenu(
+        title: title,
+        children: const [GlassMenuItem(title: 'Inner')],
+      );
+      final content = MenuContent(onChanged: ({required bool animate}) {})
+        ..entries = [more('One'), more('Two')];
+      final motion = MenuMotion(
+        source: MenuSource(
+          Rect.fromCenter(center: const Offset(201, 90), width: 48, height: 48),
+        ),
+        layout: content.root,
+        bounds: const Size(402, 874),
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      )..submenuLayout = content.submenu;
+      motion.sameEntry = MenuContent.sameRow;
+      Set<int> covered() => motion.coveredTargets(motion.cardIdentity(0));
+      void kept(double t, Set<int> rows, {required int leaving}) {
+        final was = covered();
+        final cards = motion.leavingCards;
+        expect(was, rows, reason: '$t s');
+        expect(cards, hasLength(leaving), reason: '$t s');
+        motion.advance(t);
+        expect(covered(), same(was), reason: '$t s');
+        expect(motion.leavingCards, same(cards), reason: '$t s');
+      }
+
+      motion
+        ..open(0)
+        ..advance(1);
+      kept(1.01, {}, leaving: 0);
+      motion.openCard(1.01, 0);
+      kept(2, {0}, leaving: 0);
+      motion
+        ..back(2)
+        ..advance(2.02)
+        ..openCard(2.02, 1);
+      kept(2.03, {0, 1}, leaving: 1);
+      // A row that comes over them moves both down.
+      content.entries = [
+        const GlassMenuItem(title: 'Zero'),
+        more('One'),
+        more('Two'),
+      ];
+      motion.updateLayout(2.03);
+      kept(2.04, {1, 2}, leaving: 1);
+      motion.advance(4);
+      kept(4.01, {2}, leaving: 0);
+      motion
+        ..back(4.01)
+        ..advance(6);
+      kept(6.01, {}, leaving: 0);
     });
 
     test('the open card shrinks with the close and fades late', () {

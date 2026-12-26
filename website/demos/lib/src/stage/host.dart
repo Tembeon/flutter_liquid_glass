@@ -52,12 +52,14 @@ class const _Scaled(final Demo demo, final Widget child)
   double _scaleIn(Size box) {
     final Size(:width, :height) = demo.size / demo.zoom;
     final across = switch (demo.frame) {
-      DemoFrame.phone => width,
+      DemoFrame.phone || DemoFrame.sideways => width,
       _ => math.min(width, demo.narrowest),
     };
     final down = switch (demo.frame) {
       DemoFrame.stage || DemoFrame.bare => box.height / height,
-      DemoFrame.phone || DemoFrame.window => double.infinity,
+      DemoFrame.phone ||
+      DemoFrame.sideways ||
+      DemoFrame.window => double.infinity,
     };
     return math.min(demo.zoom, math.min(box.width / across, down));
   }
@@ -102,7 +104,9 @@ class const _Frame(final Demo demo) extends StatelessWidget {
                 constraints.maxWidth >= GlassEnvironment.regularWidthFrom
             ? GlassSizeClass.regular
             : GlassSizeClass.compact,
-        verticalSizeClass: GlassSizeClass.regular,
+        verticalSizeClass: demo.frame == DemoFrame.sideways
+            ? GlassSizeClass.compact
+            : GlassSizeClass.regular,
         child: ClipRect(
           child: GlassToaster(
             child: ColoredBox(
@@ -127,7 +131,7 @@ class const _Page(final Demo demo) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (demo.frame) {
     DemoFrame.bare => demo.child,
-    DemoFrame.phone || DemoFrame.window => Stack(
+    DemoFrame.phone || DemoFrame.sideways || DemoFrame.window => Stack(
       fit: StackFit.expand,
       children: [demo.backdrop.build(context), demo.child],
     ),

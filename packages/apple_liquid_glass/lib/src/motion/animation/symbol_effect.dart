@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/motion/animation/keyframes.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/pose.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 
@@ -33,7 +34,12 @@ final class const SymbolEffectOptions({
   final bool animated = true,
 }) {
   /// Creates symbol effect options.
-  this : assert(speed > 0, 'speed must be positive');
+  this
+    : assert(
+        speed > 0,
+        'SymbolEffectOptions.speed is above 0, not $speed: 2 plays twice as '
+        'fast.',
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -69,7 +75,12 @@ sealed class const SymbolEffectRepeat._() {
 }
 
 final class const _Times(final int count) extends SymbolEffectRepeat {
-  this : assert(count >= 1, 'A repeat plays at least once.'), super._();
+  this
+    : assert(
+        count >= 1,
+        'SymbolEffectRepeat.times plays at least once, not $count times.',
+      ),
+      super._();
 
   @override
   bool operator ==(Object other) => other is _Times && other.count == count;
@@ -146,6 +157,15 @@ enum SymbolEffectDirection() {
 
   /// Scales downward (smaller).
   down,
+}
+
+/// Which way a [WiggleSymbolEffect] shakes the symbol.
+enum WiggleDirection() {
+  /// From side to side.
+  horizontal,
+
+  /// Up and down.
+  vertical,
 }
 
 /// Bounces the symbol once: it grows, or shrinks, and springs back to its size
@@ -237,11 +257,11 @@ final class const BounceSymbolEffect({
 ///  * [SymbolEffectMotion], which plays it.
 @immutable
 final class const WiggleSymbolEffect({
-  /// Whether the oscillation is horizontal (true) or vertical (false).
-  final bool horizontal = true,
+  /// Which way the symbol shakes.
+  final WiggleDirection direction = WiggleDirection.horizontal,
 }) extends SymbolEffect {
-  /// Creates a wiggle effect (horizontal by default; vertical when
-  /// [horizontal] is false).
+  /// Creates a wiggle effect shaking along [direction] (from side to side by
+  /// default).
   this;
 
   static const _cycle = 0.97;
@@ -269,19 +289,22 @@ final class const WiggleSymbolEffect({
   MotionPose _poseAt(double u) {
     final v = _keyframes.valueAt(u * _cycle);
     return MotionPose(
-      offsetFraction: horizontal ? Offset(v, 0) : Offset(0, v),
+      offsetFraction: switch (direction) {
+        WiggleDirection.horizontal => Offset(v, 0),
+        WiggleDirection.vertical => Offset(0, v),
+      },
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is WiggleSymbolEffect && other.horizontal == horizontal;
+      other is WiggleSymbolEffect && other.direction == direction;
 
   @override
-  int get hashCode => Object.hash(WiggleSymbolEffect, horizontal);
+  int get hashCode => Object.hash(WiggleSymbolEffect, direction);
 
   @override
-  String toString() => 'WiggleSymbolEffect(horizontal: $horizontal)';
+  String toString() => 'WiggleSymbolEffect(direction: $direction)';
 }
 
 /// Turns the symbol around once, clockwise or the other way, in 2.02 s
@@ -462,7 +485,8 @@ final class const PulseSymbolEffect({
   this
     : assert(
         minOpacity >= 0 && minOpacity <= 1,
-        'minOpacity is an opacity, from 0 to 1',
+        'PulseSymbolEffect.minOpacity is an opacity, from 0 to 1, not '
+        '$minOpacity.',
       );
 
   @override
@@ -671,7 +695,11 @@ final class SymbolEffectMotion({super.clock}) extends Motion {
           onComplete: onComplete,
         );
       case _Play.held:
-        assert(options.repeat == null, 'An effect that holds does not repeat.');
+        assert(
+          options.repeat == null,
+          'SymbolEffectMotion.add: $effect holds until it is removed and '
+          'does not repeat: leave SymbolEffectOptions.repeat out.',
+        );
         _running[type]?.interrupt(removed: false);
         final held = _running[type] = _Held(
           effect,
@@ -701,15 +729,15 @@ final class SymbolEffectMotion({super.clock}) extends Motion {
     switch (_running[E]) {
       case null:
         if (_stopRepeating(E, t)) changed();
-        onComplete?.call(false);
+        tellApp(() => onComplete?.call(false));
       case final _Cycles cycles:
-        onComplete?.call(false);
+        tellApp(() => onComplete?.call(false));
         cycles.stopAtCycleEnd(t);
         changed();
       case final _Held held when !animated:
         _running.remove(E);
         held.interrupt(removed: true);
-        onComplete?.call(true);
+        tellApp(() => onComplete?.call(true));
         changed();
       case final _Held held:
         held.beginRemoval(t, onComplete: onComplete);
@@ -815,6 +843,23 @@ final class SymbolEffectMotion({super.clock}) extends Motion {
 
   @override
   double? wakeAt(double t) => restsAt(t) ? dueAfter(t) : null;
+
+  @override
+  bool get isEndless {
+    var endless = super.isEndless;
+    if (!endless && !super.restsAt(now)) return false;
+    for (final end in [
+      for (final queue in _queues.values) queue.last.restTime,
+      for (final run in _running.values) run.restTime,
+    ]) {
+      if (end == double.infinity) {
+        endless = true;
+      } else if (now < end) {
+        return false;
+      }
+    }
+    return endless;
+  }
 }
 
 sealed class _Run(final SymbolEffect effect, {required var double start}) {
@@ -875,7 +920,7 @@ final class _Cycles(
   void complete({required bool finished}) {
     if (_completed) return;
     _completed = true;
-    onComplete?.call(finished);
+    tellApp(() => onComplete?.call(finished));
   }
 
   @override
@@ -909,20 +954,23 @@ final class _Held(
   void completeAdd() {
     if (_addCompleted) return;
     _addCompleted = true;
-    onAddComplete?.call(true);
+    tellApp(() => onAddComplete?.call(true));
+  }
+
+  void _cutAdd() {
+    if (_addCompleted) return;
+    _addCompleted = true;
+    tellApp(() => onAddComplete?.call(false));
   }
 
   /// Fires what is still owed when the effect leaves early: the add
   /// completion unfinished, and a removal under way as [removed].
   @override
   void interrupt({required bool removed}) {
-    if (!_addCompleted) {
-      _addCompleted = true;
-      onAddComplete?.call(false);
-    }
+    _cutAdd();
     final onRemove = _onRemoveComplete;
     _onRemoveComplete = null;
-    onRemove?.call(removed);
+    tellApp(() => onRemove?.call(removed));
   }
 
   void beginRemoval(double t, {void Function(bool isFinished)? onComplete}) {
@@ -932,8 +980,9 @@ final class _Held(
     if (onComplete != null) {
       final previous = _onRemoveComplete;
       _onRemoveComplete = onComplete;
-      previous?.call(false);
+      tellApp(() => previous?.call(false));
     }
+    _cutAdd();
   }
 
   double _outProgressAt(double t) {
@@ -966,7 +1015,18 @@ final class _Held(
     if (leavesAt(t)) {
       final onRemove = _onRemoveComplete;
       _onRemoveComplete = null;
-      onRemove?.call(true);
+      tellApp(() => onRemove?.call(true));
     }
+  }
+}
+
+/// What a widget that plays effects asks of their motion.
+@internal
+extension SymbolEffectMotionInternal on SymbolEffectMotion {
+  /// How many effects of [effect]'s type play or wait for their turn, of those
+  /// that queue.
+  int queuedAs(SymbolEffect effect) {
+    final _ = now;
+    return _queues[effect.runtimeType]?.length ?? 0;
   }
 }

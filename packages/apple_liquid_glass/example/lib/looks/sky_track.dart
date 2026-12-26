@@ -26,7 +26,7 @@ class _SkyPainter(
   final MotionSelection<double> progress, {
   required final bool mirrored,
 }) extends CustomPainter {
-  this : super(repaint: progress);
+  this : super(repaint: progress.inFrame);
 
   static const _night = (Color(0xFF0B1030), Color(0xFF35407E));
   static const _dusk = (Color(0xFF5C3F8F), Color(0xFFFF9E6B));

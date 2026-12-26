@@ -2,3 +2,4 @@ class const TasksPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => app;
 }
+void archive() {}

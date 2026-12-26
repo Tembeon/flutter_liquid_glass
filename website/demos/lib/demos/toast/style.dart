@@ -12,7 +12,7 @@ class const TableBooked({super.key}) extends StatelessWidget {
     subtitleColor: Color(0xFFF3B9A6),
     titleTextStyle: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
     metrics: GlassToastMetrics(
-      radius: 16,
+      cornerRadius: 16,
       iconSize: 26,
       iconGap: 14,
       verticalInset: 14,

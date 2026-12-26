@@ -37,7 +37,7 @@ class _WarmthState() extends State<Warmth> {
 
 class _WarmthTrack(final MotionSelection<GlassFrame> track)
     extends CustomPainter {
-  this : super(repaint: track);
+  this : super(repaint: track.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

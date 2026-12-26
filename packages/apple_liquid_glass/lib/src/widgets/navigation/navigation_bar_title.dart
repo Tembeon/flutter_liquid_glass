@@ -1,10 +1,12 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 
-/// line of the capsules' centers, when it fits in the [room] between the
+/// line of the capsules' centers, when it fits in the room between the
 /// page's capsules; else from the room's leading end, truncated at the
 /// other.
 class _TitleLayout(
-  final ValueListenable<GlassTitleRoom?> room,
+  // The page's end of its bar, which has the title's room and is told where
+  // it stands there.
+  final GlassPageBarLink link,
   final TextDirection direction, {
 
   /// Where the bar's items stand in the row.
@@ -25,19 +27,22 @@ class _TitleLayout(
   /// leave it on the window's center.
   required final BarSides covered,
 
+  /// Where the title's own line starts, or null to go after its block.
+  final _TitleLine? line,
+
   /// Whether the title stands at the leading side, its top
   /// [_Metrics.inBarTitleTop] below the row's, as a large title in the bar
   /// does, rather than centered.
   final bool leading = false,
 }) extends SingleChildLayoutDelegate {
-  this : super(relayout: room);
+  this : super(relayout: link.inlineTitle.room.inFrame);
 
   ({double left, double right}) _boxIn(Size size) =>
       (left: covered.left, right: size.width - covered.right);
 
   GlassTitleRoom _roomIn(Size size) {
     final bandLeft = sides.left - inset;
-    final room = this.room.value;
+    final room = link.inlineTitle.room.value;
     if (room == null) {
       return (start: sides.left, end: size.width - sides.right);
     }
@@ -55,6 +60,16 @@ class _TitleLayout(
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final place = _placeOf(size, childSize);
+    final inset = line?.inset ?? 0;
+    link.inlineTitle.stands(switch (direction) {
+      TextDirection.ltr => place.dx + inset,
+      TextDirection.rtl => place.dx + childSize.width - inset,
+    }, from: direction);
+    return place;
+  }
+
+  Offset _placeOf(Size size, Size childSize) {
     final room = _roomIn(size);
     if (leading) {
       return Offset(
@@ -80,7 +95,8 @@ class _TitleLayout(
   @override
   bool shouldRelayout(_TitleLayout oldDelegate) =>
       leading != oldDelegate.leading ||
-      !identical(room, oldDelegate.room) ||
+      !identical(line, oldDelegate.line) ||
+      !identical(link, oldDelegate.link) ||
       direction != oldDelegate.direction ||
       sides != oldDelegate.sides ||
       inset != oldDelegate.inset ||
@@ -91,8 +107,9 @@ class _TitleLayout(
 /// An inline title in the room the bar gives it, drawn, hit and read
 /// only while it shows there ([glassBarTitleShows]): truncated down to 75
 /// points and then gone for a wider title, down to nothing for a narrower
-/// one. It is read as a heading of its own, so a screen reader reads the
-/// bar's buttons before the page.
+/// one. One that goes as the bar's items change fades at the width it had
+/// ([GlassInlineTitle.shown]).
+///
 /// Like a label in UIKit, a title takes a hit only where something in it
 /// takes input (a listener, a mouse region, an editable), so a window is
 /// dragged by a title of text as by the rest of the bar.
@@ -102,13 +119,18 @@ class const _CrampedTitleDrops({
   // Whether the title opens a menu, and so takes every hit on it while it
   // shows more than half: not under a large title at rest.
   required final bool opensMenu,
+  // Told where the title's own line starts as it is laid out.
+  required final _TitleLine line,
+  // Which side its words start at.
+  required final TextDirection direction,
   required final ValueListenable<double> shown,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderCrampedTitleDrops createRenderObject(BuildContext context) =>
-      _RenderCrampedTitleDrops()
+      _RenderCrampedTitleDrops(line)
         ..link = link
+        ..direction = direction
         ..opensMenu = opensMenu
         ..shown = shown;
 
@@ -118,14 +140,57 @@ class const _CrampedTitleDrops({
     _RenderCrampedTitleDrops renderObject,
   ) {
     renderObject
+      ..line = line
       ..link = link
+      ..direction = direction
       ..opensMenu = opensMenu
       ..shown = shown;
   }
 }
 
-class _RenderCrampedTitleDrops() extends RenderProxyBox {
+/// How far in from the side of its block a title's own line starts: a subtitle
+/// wider than it, cut or not, leaves it in the middle.
+///
+/// The title's box writes it as it is laid out, before the layout around it
+/// places it. Two bars may share a page's link, so neither reads the title of
+/// the other there.
+final class _TitleLine() {
+  double inset = 0;
+}
+
+/// A line of the title, which its key moves as a subtitle comes or goes: what
+/// it says to assistive technology is told anew where it lands. Flutter keeps
+/// the place of a node moved whole under another that is told anew.
+class const _MovedLine({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderMovedLine();
+}
+
+class _RenderMovedLine() extends RenderProxyBox {
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    clearSemantics();
+    // One that moves with what is around it is asked for again too.
+    parent?.markNeedsSemanticsUpdate();
+  }
+}
+
+class _RenderCrampedTitleDrops(var _TitleLine line) extends RenderProxyBox {
   bool _dropped = false;
+
+  // The room it showed in last, whose width it keeps as it goes.
+  double? _stood;
+
+  TextDirection _direction = TextDirection.ltr;
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsLayout();
+  }
+
   bool opensMenu = false;
   ValueListenable<double>? shown;
 
@@ -135,29 +200,57 @@ class _RenderCrampedTitleDrops() extends RenderProxyBox {
     if (identical(value, _link)) return;
     if (attached) _release();
     _link = value;
-    if (attached) value?.titleBox = this;
+    if (attached) value?.inlineTitle.box = this;
   }
 
   void _release() {
-    if (identical(_link?.titleBox, this)) _link?.titleBox = null;
+    if (identical(_link?.inlineTitle.box, this)) _link?.inlineTitle.box = null;
   }
 
   @override
   void markNeedsLayout() {
     super.markNeedsLayout();
-    if (identical(_link?.titleBox, this)) _link?.titleChanged();
+    if (identical(_link?.inlineTitle.box, this)) {
+      _link?.inlineTitle.changed();
+    }
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _link?.titleBox = this;
+    _link?.inlineTitle.box = this;
   }
 
   @override
   void detach() {
     _release();
     super.detach();
+  }
+
+  double get _lineInset {
+    double? line;
+    void find(RenderObject child) {
+      if (line != null) return;
+      if (child is RenderParagraph) {
+        line = child.textSize.width;
+      } else if (child
+          case RenderBox(
+            :final constraints,
+          )
+          when constraints.isTight) {
+        // A box of a size of its own is the line: the text in it may be laid
+        // out after this one.
+        line = constraints.maxWidth;
+      } else {
+        child.visitChildren(find);
+      }
+    }
+
+    visitChildren(find);
+    return switch (line) {
+      final line? => (child!.size.width - line) / 2,
+      null => 0,
+    };
   }
 
   @override
@@ -176,14 +269,35 @@ class _RenderCrampedTitleDrops() extends RenderProxyBox {
               child.getMaxIntrinsicWidth(constraints.maxHeight),
               room,
             ));
+    if (!dropped) {
+      _stood = room;
+    } else if (_stood case final stood?) {
+      child.layout(constraints.copyWith(maxWidth: stood), parentUsesSize: true);
+      size = constraints.constrain(child.size);
+    }
+    line.inset = child == null ? 0 : _lineInset;
     if (dropped == _dropped) return;
     _dropped = dropped;
+    _link?.inlineTitle.fits(fits: !dropped);
     markNeedsSemanticsUpdate();
   }
 
+  // Where the title starts in its box, which one that goes is wider than: from
+  // the side its words start at.
+  double get _overhang => switch (_direction) {
+    TextDirection.ltr => 0,
+    TextDirection.rtl => size.width - child!.size.width,
+  };
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_overhang, 0, 0, 1);
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!_dropped) super.paint(context, offset);
+    if (child == null) return;
+    if (_dropped && !(_link?.inlineTitle.isGoing ?? false)) return;
+    super.paint(context, offset + Offset(_overhang, 0));
   }
 
   @override
@@ -207,15 +321,6 @@ class _RenderCrampedTitleDrops() extends RenderProxyBox {
     RenderEditable() => true,
     _ => false,
   };
-
-  @override
-  void describeSemanticsConfiguration(SemanticsConfiguration config) {
-    super.describeSemanticsConfiguration(config);
-    if (_dropped) return;
-    config
-      ..isSemanticBoundary = true
-      ..isHeader = true;
-  }
 
   @override
   void visitChildrenForSemantics(RenderObjectVisitor visitor) {
@@ -247,15 +352,33 @@ class const _ScrollAway({
 /// The circle a title menu shows after the title: 20 points, a 17.67 point
 /// disc of secondarySystemFill with a chevron down 8.67 by 5 in the
 /// secondary label color, its middle half a point below the disc's
-/// (screenshot of the iOS 27.2 simulator at 3x).
+/// (screenshot of the iOS 27.2 simulator at 3x), all of it as much larger
+/// as the title makes the circle ([sizeOf]).
 class const _TitleMenuGlyph() extends StatelessWidget {
   static const double gap = 6;
-  static const double size = 20;
+  static const double _size = 20;
+
+  /// How wide the circle is at [context]: 20 points beside a title of 17, and
+  /// 25 beside one of 21, the largest a bar draws, at the third accessibility
+  /// size.
+  ///
+  /// A fit to two readings on the iOS 27.2 simulator, a line through both along
+  /// the title's size: NEAR at every other size.
+  static double sizeOf(BuildContext context) {
+    const role = GlassTextRole.headline;
+    final scale = GlassTextScale.of(
+      context,
+      max: glassBarMaxTextScale,
+      role: role,
+    );
+    final title = scale.scaler.scale(role.size);
+    return _size + (title - role.size) * (25 - _size) / (21 - 17);
+  }
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
-      size: const Size.square(size),
+      size: Size.square(sizeOf(context)),
       painter: _TitleMenuPainter(
         disc: GlassDynamicColor.resolve(
           GlassColors.secondarySystemFill,
@@ -272,21 +395,34 @@ class const _TitleMenuGlyph() extends StatelessWidget {
 /// the room ends (what iOS shows there is not measured).
 class const _CutTitleMenu({required super.child})
     extends SingleChildRenderObjectWidget {
+  static double _glyphWidth(BuildContext context) =>
+      _TitleMenuGlyph.gap + _TitleMenuGlyph.sizeOf(context);
+
   @override
   _RenderCutTitleMenu createRenderObject(BuildContext context) =>
-      _RenderCutTitleMenu();
+      _RenderCutTitleMenu(_glyphWidth(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCutTitleMenu renderObject,
+  ) => renderObject.minWidth = _glyphWidth(context);
 }
 
-class _RenderCutTitleMenu() extends RenderProxyBox {
+class _RenderCutTitleMenu(var double _minWidth) extends RenderProxyBox {
   final _clip = LayerHandle<ClipRectLayer>();
 
-  static BoxConstraints _widened(BoxConstraints constraints) =>
-      constraints.copyWith(
-        maxWidth: math.max(
-          constraints.maxWidth,
-          _TitleMenuGlyph.gap + _TitleMenuGlyph.size,
-        ),
-      );
+  /// How wide the circle and the gap before it are.
+  double get minWidth => _minWidth;
+  set minWidth(double value) {
+    if (value == _minWidth) return;
+    _minWidth = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _widened(BoxConstraints constraints) => constraints.copyWith(
+    maxWidth: math.max(constraints.maxWidth, _minWidth),
+  );
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
@@ -338,6 +474,7 @@ class _TitleMenuPainter({
   void paint(Canvas canvas, Size size) {
     const half = _stroke / 2;
     canvas
+      ..scale(size.width / _TitleMenuGlyph._size)
       ..drawCircle(const Offset(10, 10), 17.67 / 2, Paint()..color = disc)
       ..drawPath(
         Path()

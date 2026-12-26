@@ -28,7 +28,7 @@ import 'package:flutter/painting.dart';
 ///  * `GlassSurface.interactive`, a surface that a touch lights.
 ///  * `GlassHighlights`, whose hover response is a share of its wash.
 @immutable
-class const GlassTouchGlow({
+final class const GlassTouchGlow({
   /// How much every color channel rises across the whole surface, in
   /// `[0, 1]` units.
   required final double wash,

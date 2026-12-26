@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
@@ -63,7 +64,7 @@ final class const PresentationEnvironment({
 ///
 /// ```dart
 /// final alert = Presentation<bool, AlertMotion>(
-///   motion: (environment) => AlertMotion(),
+///   motion: (environment) => AlertMotion(clock: environment.clock),
 ///   builder: (context, motion) => AlertCard(motion: motion),
 ///   dismiss: DismissPolicy.allButOutside,
 ///   dim: (motion) => 0.2 * motion.dimming,
@@ -98,6 +99,13 @@ final class const Presentation<T, M extends Presented>({
   /// The color of the dim at opacity 1, black by default.
   final Color dimColor = const Color(0xFF000000),
 
+  /// Builds the dim at opacity 1 in place of [dimColor], filling the place the
+  /// presentation shows in: a color that follows the theme while the
+  /// presentation is up, or a gradient.
+  ///
+  /// It takes no touches, and [dim] fades it; it does nothing without one.
+  final WidgetBuilder? dimBuilder,
+
   /// Whether the presentation is modal now, so its barrier absorbs taps; always
   /// when null.
   ///
@@ -105,16 +113,22 @@ final class const Presentation<T, M extends Presented>({
   /// `PresentationPortal`'s does not.
   final bool Function(M motion)? modal,
 
-  /// What a dismissal without a result completes with: an alert's cancel
-  /// action, whose handler runs when the alert goes without a choice.
+  /// What a dismissal without a result completes with, such as the value a
+  /// picker opened with.
   final T? dismissResult,
 
-  /// Called when [dismiss] or a `PopScope` refused a dismissal.
-  final void Function(DismissTrigger trigger)? onVeto,
+  /// Called when [dismiss] or a `PopScope` refused a dismissal, but not for
+  /// an Escape that [dismiss] leaves out: the key goes on to what lies around
+  /// the presentation.
+  final void Function(DismissTrigger trigger)? onDismissAttempt,
 
   /// Called once the presentation has gone, with what it completed with, as
-  /// UIKit calls a dismissal's completion: an alert runs the chosen
-  /// action's handler here.
+  /// UIKit calls a dismissal's completion: an alert runs the handler of the
+  /// chosen action, or of its cancel action, here.
+  ///
+  /// A route or a portal taken out of the tree calls it after the frame, when
+  /// the widget that showed it may be gone too: a `State` asks whether it is
+  /// `mounted` before it calls `setState`.
   final void Function(T? result)? onDismissed,
 
   /// The name screen readers announce for the content.
@@ -124,7 +138,7 @@ final class const Presentation<T, M extends Presented>({
   /// (`namesRoute`), and screen readers announce the label when the
   /// presentation opens. Without one, VoiceOver plays its sound and
   /// TalkBack says nothing, as for a route.
-  final String? semanticsLabel,
+  final String? semanticLabel,
 
   /// What screen readers call the barrier behind the content while the
   /// presentation is modal and an outside tap may dismiss it, such as "Dismiss
@@ -156,6 +170,15 @@ final class const Presentation<T, M extends Presented>({
   /// keyboard for a field it did not tap and a click lights no focus ring.
   final FocusNode? initialFocus,
 
+  /// Whether the focus moves into the content as the presentation opens.
+  ///
+  /// False leaves it where it is, so the keyboard stays up and the user types
+  /// on: names to complete under the caret, or a hint beside a field. The keys
+  /// then stay with what has the focus, Escape among them, and a tap in the
+  /// content is none outside the text that has it. A presentation that holds
+  /// the page takes the focus, so [modal] is false with it.
+  final bool takesFocus = true,
+
   /// What the content is to assistive technology: `SemanticsRole.dialog`,
   /// `SemanticsRole.alertDialog` or `SemanticsRole.menu` (whose children
   /// then must be menu items), set on the content's root; none when null.
@@ -170,6 +193,20 @@ final class const Presentation<T, M extends Presented>({
   /// inside the content do not count.
   final bool dismissesOnScroll = false,
 
+  /// Whether a finger can catch the content on its way out, as it can a sheet
+  /// that somebody let go of.
+  ///
+  /// A motion that leaves by itself, after a finger let go of it, then keeps
+  /// its presentation up until it has gone: the content takes touches, and
+  /// the barrier and the focus stay. A motion held or opened again on the way
+  /// is simply shown. Once it is hidden the presentation is dismissed as by
+  /// code.
+  ///
+  /// What is dismissed, by Back, a tap outside or
+  /// [PresentationHandle.dismiss], takes no touch as it leaves, catchable or
+  /// not. On the way in the content always takes touches.
+  final bool catchable = false,
+
   /// Whether a tap outside the content dismisses the presentation while it is
   /// not modal, as a tap outside a `RawMenuAnchor`'s menu closes it; the tap
   /// still reaches what it lands on.
@@ -180,7 +217,12 @@ final class const Presentation<T, M extends Presented>({
   final bool dismissesOnOutsideTap = false,
 }) {
   /// Describes a presentation.
-  this;
+  this
+    : assert(
+        takesFocus || modal != null,
+        'A presentation that holds the page takes the focus: with takesFocus '
+        'false give a modal that answers false.',
+      );
 
   // The calls below take the motion as a Presented and the result as an
   // Object?, so a shell holding a Presentation<Object?, Presented> calls
@@ -201,7 +243,8 @@ final class const Presentation<T, M extends Presented>({
 
   bool _modalOf(Presented motion) => modal?.call(motion as M) ?? true;
 
-  void _dismissed(Object? result) => onDismissed?.call(result as T?);
+  void _dismissed(Object? result) =>
+      tellApp(() => onDismissed?.call(result as T?));
 
   Object? _resultOf(Object? popped) => popped ?? dismissResult;
 }
@@ -215,7 +258,13 @@ extension PresentationInternal on Presentation<Object?, Presented> {
   MotionSelection<double>? dimOf(Presented motion) => _dimOf(motion);
   bool get changesModality => _changesModality;
   bool modalOf(Presented motion) => _modalOf(motion);
+
+  /// Tells the app that the presentation has gone, with its [result].
+  ///
+  /// A shell tells of the end in the middle of a pop or of taking its content
+  /// off the screen, which goes on.
   void dismissed(Object? result) => _dismissed(result);
+
   Object? resultOf(Object? popped) => _resultOf(popped);
 }
 
@@ -226,6 +275,8 @@ extension PresentationInternal on Presentation<Object?, Presented> {
 /// The content finds it with [PresentationHandle.of]. UIKit: a presented
 /// view controller's `dismiss(animated:)` and its interactive dismissal.
 /// Flutter: `Navigator.maybePop` with `ModalRoute.of`.
+///
+/// An app reads it and does not implement it: a release can add a member.
 ///
 /// See also:
 ///
@@ -272,11 +323,26 @@ abstract interface class PresentationHandle() {
   /// before a drag whether the drag may take it away.
   bool canDismiss(DismissTrigger trigger);
 
-  /// Shows what is below while a gesture of the content moves it toward
-  /// its dismissal; [endInteraction] ends it.
+  /// A finger takes the content toward its dismissal: what is below shows from
+  /// now on, as a page covered whole is not painted at all.
+  ///
+  /// [endInteraction] says that the finger let go, once for each finger that
+  /// took it, a cancelled one too.
   void beginInteraction();
 
-  /// Ends what [beginInteraction] began.
+  /// The finger of [beginInteraction] let go of the content: call it last,
+  /// after the motion was sent back or the presentation dismissed.
+  ///
+  /// What is below shows until the content is at rest again, however long its
+  /// motion takes there, and no longer once a page covers it.
+  ///
+  /// ```dart
+  /// void letGo(double t, {required bool leaves}) {
+  ///   motion.release(t, shown: true);
+  ///   if (leaves) handle.dismiss(DismissTrigger.interaction);
+  ///   handle.endInteraction();
+  /// }
+  /// ```
   void endInteraction();
 
   /// Whether the presentation was dismissed and its content closes; read

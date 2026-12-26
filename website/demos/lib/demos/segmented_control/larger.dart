@@ -18,11 +18,15 @@ class _ServingsState() extends State<Servings> {
       for (final people in const [1, 2, 4, 6])
         GlassSegment(value: people, label: Text('$people')),
     ],
-    groupValue: _people,
+    value: _people,
     onChanged: (people) => setState(() => _people = people),
     semanticLabel: 'Servings',
     style: GlassSegmentedControl.styleFrom(
-      metrics: const GlassSegmentedMetrics(height: 52, inset: 3, padding: 16),
+      metrics: const GlassSegmentedControlMetrics(
+        height: 52,
+        inset: 3,
+        padding: 16,
+      ),
       textStyle: const TextStyle(fontSize: 22),
       selectedTextStyle: const TextStyle(
         fontSize: 22,

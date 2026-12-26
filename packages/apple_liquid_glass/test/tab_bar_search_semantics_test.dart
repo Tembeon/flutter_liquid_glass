@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -173,4 +174,29 @@ void main() {
     expect(await stepUntilRest(), greaterThan(0));
     expect(_tabNodes(), hasLength(1), reason: 'the circle takes taps again');
   });
+
+  // A tap on a result closes the search, and another finger, or the next tap
+  // before a frame, comes to the field that is still there.
+  testWidgets('the tabs come back where the field of a search takes a tap as '
+      'the search closes', (tester) async {
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await _pumpBar(tester, search);
+    search.openView();
+    await tester.settleMotion();
+    expect(find.text('Drafts').hitTestable(), findsNothing);
+
+    search.closeView();
+    await tester.tap(find.byType(EditableText));
+    await tester.settleMotion();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(_opacityOver(tester, find.text('Drafts')), 1);
+  });
 }
+
+// How much of [finder] the transitions over it show.
+double _opacityOver(WidgetTester tester, Finder finder) => tester
+    .widgetList<MotionTransition>(
+      find.ancestor(of: finder.first, matching: find.byType(MotionTransition)),
+    )
+    .fold(1, (shown, over) => shown * (over.opacity?.value ?? 1));

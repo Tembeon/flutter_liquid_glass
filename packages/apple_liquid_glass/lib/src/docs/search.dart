@@ -89,6 +89,13 @@ Iterable<String> searchWordsOf(String text) sync* {
   }
 }
 
+/// [name] with the spaces, the capitals and the endings gone, the same for
+/// `SearchBar` and `search bar`.
+String spellingOf(String name) => [
+  for (final part in _part.allMatches(name))
+    _stemOf(part.group(0)!.toLowerCase()),
+].join();
+
 final _word = RegExp('[A-Za-z0-9]+');
 final _part = RegExp('[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+');
 

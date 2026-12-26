@@ -59,18 +59,30 @@ final class MotionChanges({
   int _retired = 0;
 
   /// How many changes have retired so far.
-  int get retired => _retired;
+  int get retired {
+    final _ = now;
+    return _retired;
+  }
 
   /// Whether no change runs.
-  bool get isEmpty => _running.isEmpty;
+  bool get isEmpty {
+    final _ = now;
+    return _running.isEmpty;
+  }
 
   /// The progress of each running change at [now], the oldest first.
-  List<double> get progress => [
-    for (final change in _running) change.valueAt(now),
-  ];
+  List<double> get progress {
+    final _ = now;
+    return [
+      for (final change in _running) change.valueAt(now),
+    ];
+  }
 
   /// Whether [change] still runs.
-  bool runs(MotionValue<double> change) => _running.contains(change);
+  bool runs(MotionValue<double> change) {
+    final _ = now;
+    return _running.contains(change);
+  }
 
   /// Starts a change at [t] on [animation], which the change resolves for
   /// [traits], moving [delay] seconds later; with [maxChanges] running, the

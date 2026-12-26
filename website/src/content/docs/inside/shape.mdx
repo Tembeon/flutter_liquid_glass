@@ -55,7 +55,7 @@ Six rounds of powers and sines for every pixel are expensive, so most pixels ski
   to either side of the edge, and so does the search. It covers most of the outline of a bar or a sheet.
 - The ends of a capsule are circles. There the answer is a length minus a radius.
 
-`LiquidOval` needs a search as well, five steps of Newton's method, unless it is a circle. Shorter formulas
+`LiquidOval` needs a search as well, four steps along the outline's circles of curvature, unless it is a circle. Shorter formulas
 for an ellipse exist, but they divide by the distance to the middle, and glass drawn with them has a hole
 the size of a pin there.
 
@@ -149,8 +149,8 @@ So the renderer cuts the area into tiles of 16 x 16 pixels and decides for each 
 <Tiles />
 
 A small table says where each tile of the glass lives in the texture, the atlas. The shader looks its tile
-up, then reads the texel. A sheet of 402 x 812 points on an iPhone 16 Pro has 2.9 million pixels. By the
-renderer's own count, its tiles take about 95 thousand texels, 3 % of that.
+up, then reads the texel. A sheet of 402 x 812 points on an iPhone 16 Pro has 2.9 million pixels. With
+corners of 38 points, the renderer packs its tiles into a texture of 92 thousand texels, 3 % of that.
 
 Two details make this work in practice:
 
@@ -182,7 +182,7 @@ the texture in place of the glass: the tiles as the GPU holds them, packed side 
 distance, green and blue are the direction. Glass whose shader works its distance out has no texture, so a
 single button shows nothing.
 
-A layer takes any number of shapes, but at most 16 of them can fuse or lie side by side in one spot. Past
-that the renderer leaves shapes out there, and a debug build says so in the log. For an outline that is no
+A layer takes any number of shapes, and a tile works out the nearest 16 of them. Where more are heaped on
+one tile the renderer leaves the rest out there, and a debug build says so in the log. For an outline that is no
 shape of the library, `LiquidGlassField.fromPath` measures the distances of any closed `Path`,
 and the glass treats that field like any other. [Outlines of any form](/renderer/outlines/) shows how.

@@ -5,7 +5,12 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
+import 'package:apple_liquid_glass/src/raw/date_picker_values.dart'
+    show accessibleDayDisc;
+import 'package:apple_liquid_glass/src/raw/wheel.dart' show WheelTurnEnd;
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/picker.dart';
@@ -14,6 +19,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
@@ -36,12 +42,6 @@ part 'package:apple_liquid_glass/src/widgets/controls/date_picker_wheels.dart';
 // matches the screen (the rows next to the band read 0.36 of black on an
 // iPhone 16 Pro).
 const double _wheelFadedOpacity = 0.4;
-
-// The opacity of a month chevron that leads past the picker's range. Source
-// not recorded: the date picker API passport ("Available date range, paging,
-// month and year picker") reads such a month button as a gray of the iOS
-// 27.2 simulator's pixels, not as a UIKit color.
-const double _unavailableChevronOpacity = 0.35;
 
 /// Whether a picker shows 24-hour time at [context]: [given], else the
 /// platform's setting.
@@ -83,6 +83,9 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// read it: a build that resolves the same look, with the same days to pick,
 /// builds no day again.
 ///
+/// It has one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured: the 0.25 s of the title's chevron (date picker passport,
 /// "Spec - month and year wheels"), today's disc of the accent at 12 percent
 /// and the look of a day that cannot be picked (calendar passport,
@@ -92,7 +95,7 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 ///
 /// See also:
 ///
-///  * [RawGlassDatePicker], the core it is built on.
+///  * [RawGlassDatePicker], the core it is built on, in `raw.dart`.
 ///  * [GlassDatePickerStyle], its colors and text.
 ///  * [GlassTimePicker], the wheels of a time of day.
 ///  * `GlassCompactDatePicker`, which shows it in an overlay.
@@ -102,6 +105,9 @@ class const GlassDatePicker({
   required final DateTime value,
 
   /// Called with the day the user picks; null disables the picker.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest moment that can be picked; null for no limit.
@@ -181,19 +187,19 @@ class const GlassDatePicker({
       context,
       max: cap,
       role: GlassDatePickerStyleInternal.titleRole,
-    );
+    ).inRow;
     final weekdays = GlassTextScale.of(
       context,
       max: cap,
       role: GlassDatePickerStyleInternal.weekdayRole,
-    );
+    ).inRow;
     final days = accessible
         ? GlassTextScale.of(
             context,
             max: cap,
             role: GlassDatePickerStyleInternal.dayRole,
-          )
-        : GlassTextScale.fixed(context);
+          ).inRow
+        : GlassTextScale.fixed(context).inRow;
     final title = heading.resolve(look.titleTextStyle!);
     final weekday = weekdays.resolve(look.weekdayTextStyle!);
     final highlights = look.highlightsAt(context);
@@ -257,11 +263,22 @@ class const GlassDatePicker({
                 ),
             weekdayBuilder:
                 look.weekdayBuilder ??
-                (context, details) => Text(
-                  details.label,
-                  textAlign: TextAlign.center,
-                  textScaler: weekdays.scaler,
-                  style: weekday,
+                // One line, not cut to the row's height, which a script with
+                // tall lines reaches past.
+                (context, details) => OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: Text(
+                    details.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: weekdays.scaler,
+                    textHeightBehavior: weekdays.lineBehavior,
+                    style: weekday,
+                  ),
                 ),
             monthYearBuilder:
                 look.monthYearBuilder ??
@@ -271,6 +288,76 @@ class const GlassDatePicker({
         ),
       ),
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<DateTime>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has('onChanged', onChanged),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'minimumDate',
+          minimumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'maximumDate',
+          maximumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<bool Function(DateTime day)>.has(
+          'selectableDayPredicate',
+          selectableDayPredicate,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has(
+          'onDisplayedMonthChanged',
+          onDisplayedMonthChanged,
+        ),
+      )
+      ..add(IntProperty('firstDayOfWeek', firstDayOfWeek, defaultValue: null))
+      ..add(DiagnosticsProperty<DateTime>('today', today, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassDatePickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('restorationId', restorationId, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'defersDays',
+          defersDays,
+          defaultValue: false,
+        ),
+      );
   }
 }
 
@@ -284,11 +371,12 @@ class const GlassDatePicker({
 /// A wheel coming to rest on a new row calls [onChanged] once with
 /// [value]'s day at the new time, bounded by [minimumDate] and
 /// [maximumDate], as UIKit sends its value change when the wheel settles;
-/// each row passed on the way plays a selection haptic. A new [value] turns
-/// the wheels to it. In 12-hour time the hour wheel turning past 11
+/// each row passed on the way plays a selection haptic. A new [value] shows
+/// at once. In 12-hour time the hour wheel turning past 11
 /// and 12 switches AM and PM, as UIKit's does. A time between two multiples
 /// of [minuteInterval] is shown, and reported, rounded down to the earlier
-/// one. It is 232 by 204 points and works with any renderer.
+/// one; at a bound that lies between two, the bound is reported. It is 232 by
+/// 204 points and works with any renderer.
 ///
 /// ```dart
 /// GlassTimePicker(
@@ -298,9 +386,14 @@ class const GlassDatePicker({
 /// )
 /// ```
 ///
+/// They have one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on iOS 27: the 232 by 204 wheels (date picker passport,
 /// "Spec - overlay"). Not measured: the order right to left, where the wheel
 /// of AM and PM stands on the left and the hours stay left of the minutes.
+/// NEAR: how far a fling carries a wheel, less far than on the other pickers'
+/// wheels; only a slow drag of these was measured.
 ///
 /// See also:
 ///
@@ -314,6 +407,9 @@ class const GlassTimePicker({
 
   /// Called with the new time when a wheel comes to rest on a new row;
   /// null disables the wheels.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to 30
@@ -356,9 +452,66 @@ class const GlassTimePicker({
   this
     : assert(
         minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
-        'minuteInterval must divide 60 and lie in 1 to 30.',
+        'minuteInterval divides an hour: 1, 2, 3, 4, 5, 6, 10, 12, 15, '
+        '20 or 30, not $minuteInterval.',
       );
 
   @override
   State<GlassTimePicker> createState() => _TimeWheelsState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<DateTime>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has('onChanged', onChanged),
+      )
+      ..add(IntProperty('minuteInterval', minuteInterval, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'use24HourFormat',
+          use24HourFormat,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'minimumDate',
+          minimumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'maximumDate',
+          maximumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassDatePickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }

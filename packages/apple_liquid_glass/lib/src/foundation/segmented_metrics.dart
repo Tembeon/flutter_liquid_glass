@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 ///  * `SegmentedSelectorLayout`, the layout that reads it.
 ///  * `GlassSegmentedControl`, the widget drawn at it.
 @immutable
-final class const GlassSegmentedMetrics({
+final class const GlassSegmentedControlMetrics({
   /// The height of the control.
   required final double height,
 
@@ -38,7 +38,11 @@ final class const GlassSegmentedMetrics({
   ///
   /// Fitted to a device's content-sized rows: the padding. Measured: the height
   /// and the inset (segmented-control passport, "Spec").
-  static const ios = GlassSegmentedMetrics(height: 32, inset: 2, padding: 9.15);
+  static const ios = GlassSegmentedControlMetrics(
+    height: 32,
+    inset: 2,
+    padding: 9.15,
+  );
 
   /// The height of the resting lens.
   double get lensHeight => height - 2 * inset;
@@ -48,11 +52,11 @@ final class const GlassSegmentedMetrics({
   double claim(double item) => math.max(height, item + 2 * padding);
 
   /// These metrics with the given fields replaced.
-  GlassSegmentedMetrics copyWith({
+  GlassSegmentedControlMetrics copyWith({
     double? height,
     double? inset,
     double? padding,
-  }) => GlassSegmentedMetrics(
+  }) => GlassSegmentedControlMetrics(
     height: height ?? this.height,
     inset: inset ?? this.inset,
     padding: padding ?? this.padding,
@@ -60,14 +64,14 @@ final class const GlassSegmentedMetrics({
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
-  static GlassSegmentedMetrics? lerp(
-    GlassSegmentedMetrics? a,
-    GlassSegmentedMetrics? b,
+  static GlassSegmentedControlMetrics? lerp(
+    GlassSegmentedControlMetrics? a,
+    GlassSegmentedControlMetrics? b,
     double t,
   ) {
     if (identical(a, b)) return a;
     if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassSegmentedMetrics(
+    return GlassSegmentedControlMetrics(
       height: lerpDouble(a.height, b.height, t)!,
       inset: lerpDouble(a.inset, b.inset, t)!,
       padding: lerpDouble(a.padding, b.padding, t)!,
@@ -85,7 +89,7 @@ final class const GlassSegmentedMetrics({
 
   @override
   bool operator ==(Object other) =>
-      other is GlassSegmentedMetrics &&
+      other is GlassSegmentedControlMetrics &&
       other.height == height &&
       other.inset == inset &&
       other.padding == padding;

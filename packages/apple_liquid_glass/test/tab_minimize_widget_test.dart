@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -621,6 +622,43 @@ void main() {
   );
 
   testWidgets(
+    'a drag that brings the content to the top and lets go at rest expands '
+    'the minimized bar',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+        ),
+      );
+      await tester.pump();
+      await dragContentUp(tester, 200);
+      expect(_minimized(tester), isTrue);
+      final finger = await tester.startGesture(const Offset(201, 300));
+      for (var i = 0; i < 30; i++) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(glassPumpStep);
+      }
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      expect(controller.offset, lessThanOrEqualTo(0));
+      expect(_minimized(tester), isTrue, reason: 'the finger is down');
+      await finger.up();
+      await tester.settleMotion();
+      expect(controller.offset, 0);
+      expect(_expanded(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
     'a fling let go within a frame of the top expands the minimized bar',
     (tester) async {
       GlassTestWindows.iPhone.apply(tester);
@@ -1101,6 +1139,64 @@ void main() {
       await tester.settleMotion();
       expect(taps, 1);
     });
+
+    testWidgets(
+      'that only some tabs ask for leaves the lens on its way between them',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        // The lens's left edge, a frame at a time, as a tab is tapped.
+        Future<List<double>> travel(
+          GlassTabBarMinimizeBehavior Function(String? tab) behavior,
+        ) async {
+          final tabs = GlassTabController();
+          addTearDown(tabs.dispose);
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: UniqueKey(),
+              child: ListenableBuilder(
+                listenable: tabs,
+                builder: (_, _) =>
+                    _app(behavior: behavior(tabs.selectedTab), tabs: tabs),
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await tester.tap(find.text('Three').last);
+          final probe = GlassContinuityProbe(tester);
+          final left = RegExp(
+            r'^fill .*< GlassSelectorLens .*\): ([\d.-]+),',
+            multiLine: true,
+          );
+          final lens = <double>[];
+          for (var frame = 0; frame < 60; frame++) {
+            await tester.pump(glassPumpStep);
+            probe.sample();
+            lens.add(
+              double.parse(left.firstMatch(probe.drawn.join('\n'))!.group(1)!),
+            );
+          }
+          return lens;
+        }
+
+        const never = GlassTabBarMinimizeBehavior.never;
+        const down = GlassTabBarMinimizeBehavior.onScrollDown;
+        final still = await travel((_) => never);
+        expect(still.last - still.first, greaterThan(100));
+        for (final some in [
+          await travel((tab) => tab == 'Three' ? down : never),
+          await travel((tab) => tab == 'Three' ? never : down),
+        ]) {
+          for (final (frame, x) in some.indexed) {
+            expect(
+              x,
+              // The stretch steps by its own frames, from the tap.
+              moreOrLessEquals(still[frame], epsilon: 0.3),
+              reason: 'frame $frame',
+            );
+          }
+        }
+      },
+    );
 
     testWidgets('brings the lens back as the bar rests', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

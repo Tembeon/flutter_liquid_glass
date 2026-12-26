@@ -59,18 +59,20 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final (photo, name) in places)
-            Container(
-              height: 440,
-              padding: const EdgeInsets.all(20),
-              alignment: Alignment.bottomLeft,
-              decoration: BoxDecoration(
-                image: DecorationImage(image: photo.image, fit: BoxFit.cover),
-              ),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final (photo, name) in places)
+          Container(
+            height: 440,
+            padding: const EdgeInsets.all(20),
+            alignment: AlignmentDirectional.bottomStart,
+            decoration: BoxDecoration(
+              image: DecorationImage(image: photo.image, fit: BoxFit.cover),
+            ),
+            child: SafeArea(
+              top: false,
+              bottom: false,
               child: Text(
                 name,
                 style: const TextStyle(
@@ -81,8 +83,8 @@ class const PhotoFeed(final List<(Photo, String)> places, {super.key})
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

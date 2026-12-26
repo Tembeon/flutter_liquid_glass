@@ -21,6 +21,11 @@ on:
       tests:
         description: The picked packages that have tests, as a JSON list.
         value: ${{ jobs.pick.outputs.tests }}
+      test_jobs:
+        description: >-
+          The jobs that run those tests, as a JSON list of name, package and
+          shard (tool/ci/test.sh; empty where one job runs them all).
+        value: ${{ jobs.pick.outputs.test_jobs }}
       pixels:
         description: The picked packages that have goldens or macOS pixel tests, as a JSON list.
         value: ${{ jobs.pick.outputs.pixels }}
@@ -45,6 +50,7 @@ jobs:
     outputs:
       packages: ${{ steps.pick.outputs.packages }}
       tests: ${{ steps.pick.outputs.tests }}
+      test_jobs: ${{ steps.pick.outputs.test_jobs }}
       pixels: ${{ steps.pick.outputs.pixels }}
       fix_data: ${{ steps.pick.outputs.fix_data }}
       codegen: ${{ steps.pick.outputs.codegen }}

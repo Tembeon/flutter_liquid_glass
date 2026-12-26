@@ -26,8 +26,9 @@ import 'package:flutter/widgets.dart';
 ///
 /// Muted, an [AnimationController] keeps its time, and a motion of this
 /// library is muted by the `MotionScope` that holds it under here, whoever
-/// listens to it. The first two frames that show [child] again show it as it
-/// left; from then on it is where it would be had it run all along.
+/// listens to it. The first frame that shows [child] again shows it as it left,
+/// and so does the second for an [AnimationController]; from then on it is
+/// where it would be had it run all along.
 ///
 /// [child] paints in a layer of its own, as under a [RepaintBoundary]: what
 /// moves in it repaints nothing around it.

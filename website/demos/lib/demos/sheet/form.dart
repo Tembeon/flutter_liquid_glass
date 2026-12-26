@@ -33,6 +33,7 @@ class _NewTripState() extends State<NewTrip> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('New trip'),
       leading: [

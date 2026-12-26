@@ -90,49 +90,47 @@ class const BasilPage({
     toolbar: GlassToolbar(
       items: [
         const GlassBarSpacer.flexible(),
-        GlassBarButton(label: Text(setting), onPressed: onNext),
+        GlassBarItem(label: Text(setting), onPressed: onNext),
         const GlassBarSpacer.flexible(),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Today'),
-            children: [
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.drop),
-                title: const Text('Water at noon'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: true,
-                      semanticLabel: 'Water at noon',
-                      onChanged: (_) {},
-                    ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Today'),
+          children: [
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.drop),
+              title: const Text('Water at noon'),
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(
+                    value: true,
+                    semanticLabel: 'Water at noon',
+                    onChanged: (_) {},
                   ),
-                ],
-              ),
-              const GlassListRow(
-                leading: Icon(CupertinoIcons.sun_max),
-                title: Text('Light'),
-                detail: Text('6 h'),
-              ),
-              const GlassListRow(
-                leading: Icon(CupertinoIcons.thermometer),
-                title: Text('Soil'),
-                subtitle: Text('A little dry'),
-              ),
-            ],
-          ),
-          Center(
-            child: GlassButton.prominent(
-              onPressed: () {},
-              child: const Text('Water now'),
+                ),
+              ],
             ),
+            const GlassListRow(
+              leading: Icon(CupertinoIcons.sun_max),
+              title: Text('Light'),
+              detail: Text('6 h'),
+            ),
+            const GlassListRow(
+              leading: Icon(CupertinoIcons.thermometer),
+              title: Text('Soil'),
+              subtitle: Text('A little dry'),
+            ),
+          ],
+        ),
+        Center(
+          child: GlassButton.prominent(
+            onPressed: () {},
+            child: const Text('Water now'),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
@@ -296,8 +294,7 @@ testWidgets('the note field rides the keyboard', (tester) async {
 ```
 
 The window is 874 points tall and the keyboard covers 336 of them. Halfway through, a finger drags
-the keyboard down to 200 and holds it there, and the field has to be under the finger, not where the
-drag began.
+the keyboard down to 200 and holds it there, and the field has to come down with it.
 
 `GlassTestKeyboard.reads` lists the heights the scope read, frame by frame, and
 `GlassTestKeyboard.armed` where the fingers that may drag it came down. `GlassTestKeyboard.announce`

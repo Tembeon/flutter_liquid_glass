@@ -117,8 +117,8 @@ class _OverlayViewState() extends State<_OverlayView> {
   }
 
   void _switchTo(_Part part) {
-    final anchor = widget.anchorOf(part);
-    if (anchor == null || anchor.locate() == null || !_motion.isOpen) return;
+    final anchor = widget.anchorOf(part)?.opening;
+    if (anchor == null || !_motion.isOpen) return;
     _motion.switchPicker(_now, back: _switching.value && part == _fromPart);
     setState(() {
       _fromPart = _part;
@@ -141,6 +141,12 @@ class _OverlayViewState() extends State<_OverlayView> {
     if (!_enabled) return;
     final next = _bounded(value);
     setState(() => _value = next);
+    // After the frame: the host has heard the app's answer in its build. The
+    // overlay shows [next] until then, and moves only where the app did not
+    // take it, one that throws included.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _hostChanged();
+    });
     widget.onChanged(next);
   }
 
@@ -233,6 +239,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     // iPhone 16 Pro film, as the native menu does.
     final glass = GlassSurface.written(
       role: GlassRole.panel,
+      glass: Glass.regular(tint: look.backgroundColor),
       frame: _frame,
       child: const SizedBox.expand(),
     );
@@ -549,6 +556,19 @@ class _RenderOverlayBox({
     );
   }
 
+  // [platter], or the size it is drawn smaller at between the margins of a
+  // screen, or a hinge's part of it, narrower than it, as a phone's of 320
+  // points: the pickers fit the place they are given.
+  Size _fitted(Size platter, EdgeInsets padding) {
+    final room =
+        size.width -
+        padding.horizontal -
+        2 * GlassEnvironment.phoneLayoutMargin(size.width);
+    return room >= platter.width
+        ? platter
+        : platter * (math.max(0, room) / platter.width);
+  }
+
   DatePickerPlacement _place(Size platter, Rect label, EdgeInsets padding) =>
       placeDatePicker(
         size: platter,
@@ -566,16 +586,23 @@ class _RenderOverlayBox({
     // finds the labels and lays the overlay out again in the same frame.
     final label = _located;
     final from = _sourceLocated;
-    final fromSize = _sourceSize;
     final padding = _insets;
+    final platterSize = _fitted(_platterSize, padding);
+    final fromSize = switch (_sourceSize) {
+      final size? => _fitted(size, padding),
+      null => null,
+    };
     final target = _target = label == null
         ? null
-        : _place(_platterSize, label, padding);
+        : _place(platterSize, label, padding);
     _from = from == null || fromSize == null
         ? null
         : _place(fromSize, from, padding);
-    _content.layout(const BoxConstraints(), parentUsesSize: true);
-    _leaving?.layout(const BoxConstraints(), parentUsesSize: true);
+    _content.layout(BoxConstraints.tight(platterSize), parentUsesSize: true);
+    _leaving?.layout(
+      BoxConstraints.loose(fromSize ?? platterSize),
+      parentUsesSize: true,
+    );
     _glass.layout(BoxConstraints.tight(target?.rect.size ?? Size.zero));
     scheduleResolve();
   }
@@ -591,7 +618,7 @@ class _RenderOverlayBox({
   void resolve() {
     final origin = localToGlobal(Offset.zero);
     var moved = false;
-    if (_anchor.locate() case final at?) {
+    if (_anchor.whereabouts(found: _located != null) case final at?) {
       final local = at.shift(-origin);
       if (local != _located) {
         _located = local;
@@ -599,7 +626,7 @@ class _RenderOverlayBox({
         moved = true;
       }
     }
-    if (_source?.locate() case final at?) {
+    if (_source?.whereabouts(found: _sourceLocated != null) case final at?) {
       final local = at.shift(-origin);
       if (local != _sourceLocated) {
         _sourceLocated = local;

@@ -49,7 +49,10 @@ The painter merges them, and the widget is built once:
 class Water(final GlassProgressViewDetails details) extends CustomPainter {
   this
     : super(
-        repaint: Listenable.merge([details.fraction, details.opacity]),
+        repaint: Listenable.merge([
+          details.fraction.inFrame,
+          details.opacity.inFrame,
+        ]),
       );
 
   @override

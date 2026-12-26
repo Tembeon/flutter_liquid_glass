@@ -24,12 +24,27 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
   /// The record the bar lays out by.
   GlassTabBarMetrics metrics = GlassTabBarMetrics.compact;
 
-  /// Whether the bar hosts an accessory, which bounds a wide group.
-  bool hosted = false;
+  /// Whether the bar hosts a circle, which bounds a wide group as an accessory
+  /// does. A wide bar that hosts nothing minimizes to its box's leading end
+  /// however wide its tabs, as iOS's collapsed item follows the bar's widest
+  /// layout; only the hosted group is measured.
+  bool hasCircle = false;
 
+  /// Between the two groups the circle goes as the accessory comes or leaves.
+  /// NEAR, ours: iOS's own way there is not measured.
   @override
-  Rect circleIn(Size size) =>
-      _circleIn(_groupIn(size, metrics, hosted: hosted), metrics, rtl: rtl);
+  Rect circleIn(Size size) {
+    Rect circle({required bool hosted}) => tabBarGroupGeometry(
+      size: size,
+      metrics: metrics,
+      hosted: hosted,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+    ).leadingCircle;
+    final hosted = circle(hosted: true);
+    return hasCircle
+        ? hosted
+        : Rect.lerp(circle(hosted: false), hosted, accessoryShown.value)!;
+  }
 
   @override
   bool get takesFinger => motion.minimized;
@@ -53,34 +68,54 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
   void activate() => motion.setMinimized(motion.clock.now, minimized: false);
 }
 
-/// The bar group in a box of [size]: the box, or for a [hosted] bar whose
-/// [metrics] bound its group, that bound at the middle. A wide bar that hosts
-/// nothing minimizes to the box's leading end however wide its tabs, as iOS's
-/// collapsed item follows the bar's widest layout; only the hosted group is
-/// measured.
-Rect _groupIn(Size size, GlassTabBarMetrics metrics, {required bool hosted}) {
-  final limit = hosted ? metrics.hostedMaximum : null;
-  final width = limit == null ? size.width : math.min(size.width, limit);
-  return Rect.fromLTWH((size.width - width) / 2, 0, width, size.height);
+/// The [standing] bar while it is [alone], with nothing that minimizes it or
+/// stands beside it, and the [minimizing] one otherwise: one the app has
+/// minimize no longer goes on to be that until it has expanded.
+class const _StandingOrMinimizing({
+  required final bool alone,
+  required final Widget Function() standing,
+  required final Widget Function(Key key) minimizing,
+}) extends StatefulWidget {
+  @override
+  State<_StandingOrMinimizing> createState() => _StandingOrMinimizingState();
 }
 
-/// The minimized bar's circle in [group]: 48 points, 7 inside its leading
-/// and bottom edges, so 28 from a phone's side and bottom as the measured
-/// search tab circle; a wide bar's 44, flush (tab bar minimize passport).
-Rect _circleIn(Rect group, GlassTabBarMetrics metrics, {required bool rtl}) {
-  final inset = metrics.minimizedInset;
-  final diameter = metrics.minimizedSize;
-  return Rect.fromLTWH(
-    rtl ? group.right - inset - diameter : group.left + inset,
-    group.bottom - inset - diameter,
-    diameter,
-    diameter,
-  );
+class _StandingOrMinimizingState() extends State<_StandingOrMinimizing> {
+  final _bar = GlobalKey<_MinimizingBarState>();
+
+  // The morph of a bar alone that still expands.
+  ValueListenable<double>? _expanding;
+
+  void _hear(ValueListenable<double>? morph) {
+    if (identical(morph, _expanding)) return;
+    _expanding?.removeListener(_expanded);
+    _expanding = morph?..addListener(_expanded);
+  }
+
+  void _expanded() {
+    if (_expanding?.value == 0) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _hear(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final morph = _bar.currentState?._body.morph;
+    _hear(widget.alone && morph != null && morph.value != 0 ? morph : null);
+    return widget.alone && _expanding == null
+        ? widget.standing()
+        : widget.minimizing(_bar);
+  }
 }
 
 /// A tab bar that minimizes into a circle as the followed content scrolls,
 /// with its bottom accessory and search tab under the same motion.
 class const _MinimizingBar({
+  required super.key,
   required final GlassTabBarMinimizeBehavior behavior,
   required final Widget? accessory,
   required final GlassTabBarSearch? search,
@@ -88,7 +123,11 @@ class const _MinimizingBar({
   required final GlassTabBarStyle look,
   required final _BarBuilder bar,
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
-  final Widget? Function(ValueListenable<double> minimized)? circleBuilder,
+  final Widget? Function(
+    ValueListenable<double> minimized,
+    GlassSelectorCollapse collapse,
+  )?
+  circleBuilder,
 }) extends StatefulWidget {
   @override
   State<_MinimizingBar> createState() => _MinimizingBarState();
@@ -199,7 +238,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     }
     final metrics = next?.metrics;
     away.last = metrics != null && metrics.hasContentDimensions
-        ? metrics.pixels
+        ? metrics.downward(metrics.pixels)
         : null;
     _scroll = next;
     _phase = MotionScrollPhase.idle;
@@ -217,9 +256,9 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     final phase = scroll.phase;
     final previous = _phase;
     _phase = phase;
-    final offset = metrics.pixels;
-    final min = metrics.minScrollExtent;
-    final max = metrics.maxScrollExtent;
+    final offset = metrics.downward(metrics.pixels);
+    final min = metrics.topEnd;
+    final max = metrics.bottomEnd;
     if (!_body.motion.behavior.minimizes || _searching) {
       away.last = offset;
       return;
@@ -244,7 +283,10 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         away.scroll(offset, min: min, max: max, tracking: true);
       case MotionScrollPhase.decelerating:
         away.scroll(
-          scroll.glideTarget ?? offset,
+          switch (scroll.glideTarget) {
+            final target? => metrics.downward(target),
+            null => offset,
+          },
           min: min,
           max: max,
           tracking: false,
@@ -266,6 +308,12 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
           }
           away.endDeceleration();
         }
+        // Clamped content let go at an end has nothing to glide back from,
+        // as content past its end does.
+        if (previous == MotionScrollPhase.dragging &&
+            phase == MotionScrollPhase.idle) {
+          away.scroll(offset, min: min, max: max, tracking: false);
+        }
         away.last = offset;
     }
   }
@@ -283,12 +331,12 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     final accessory = widget.accessory ?? _leaving;
     final metrics = widget.metrics;
     final rtl = context.isRightToLeft;
-    final circle = widget.circleBuilder?.call(_body.searchCircleMorph);
+    final circle = widget.circleBuilder?.call(_body.searchCircleMorph, _body);
     final hasCircle = circle != null;
     _body
       ..rtl = rtl
       ..metrics = metrics
-      ..hosted = accessory != null || hasCircle;
+      ..hasCircle = hasCircle;
     if (widget.search case final search?) {
       return MotionScope(
         motion: _body.motion,
@@ -303,7 +351,8 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         ),
       );
     }
-    final host = switch ((hasCircle, accessory != null)) {
+    // An accessory taken away lets the bar go as it starts to leave.
+    final host = switch ((hasCircle, widget.accessory != null)) {
       (true, true) => TabBarHost.circleWithAccessory,
       (true, false) => TabBarHost.circle,
       (false, true) => TabBarHost.accessory,

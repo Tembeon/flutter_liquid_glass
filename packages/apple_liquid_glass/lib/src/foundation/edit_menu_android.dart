@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -22,12 +23,26 @@ final class AndroidEditMenu() implements SystemEditMenu {
   // off; the toolbar's views and its callbacks live on that thread.
   late final bool _onMainThread = Looper.mainLooper?.isCurrentThread ?? false;
 
+  // jni_flutter knows the activity of an engine its plugin is registered with,
+  // and throws for any other: an app may start an engine with no plugins.
+  late final bool _registered = () {
+    final engine = PlatformDispatcher.instance.engineId;
+    if (engine == null) return false;
+    try {
+      androidActivity(engine)?.release();
+      return true;
+    } on JThrowable catch (error) {
+      error.release();
+      return false;
+    }
+  }();
+
   // Android shows one floating toolbar a window: starting one finishes the
   // one before, which must not read as the system closing it.
   _ToolbarSession? _shown;
 
   @override
-  bool get canShow => _onMainThread;
+  bool get canShow => _onMainThread && _registered;
 
   @override
   SystemEditMenuSession? show({
@@ -37,10 +52,46 @@ final class AndroidEditMenu() implements SystemEditMenu {
     required List<SystemEditMenuItem> items,
     required VoidCallback onClosed,
   }) {
-    final engine = PlatformDispatcher.instance.engineId;
-    if (!canShow || engine == null) return null;
+    if (!canShow) return null;
     _shown?.close();
-    _shown = null;
+    return _inFlutterView(
+      (activity, flutterView) => _shown = _ToolbarSession.start(
+        this,
+        context: activity.as(Context.type),
+        flutterView: flutterView,
+        rect: rect,
+        devicePixelRatio: devicePixelRatio,
+        items: items,
+        onClosed: onClosed,
+      ),
+    );
+  }
+
+  /// Ends the toolbar the app showed when a hot restart started Dart over: a
+  /// tap on it asks Dart that is gone, and Android ends the app for want of an
+  /// answer.
+  void endLeftBehind() {
+    if (!canShow) return;
+    _inFlutterView((_, flutterView) {
+      final helper = flutterView
+          .as(View.type)
+          .findViewById<View>(_ToolbarSession._helperId);
+      if (helper != null) {
+        _ToolbarSession._endFloatingFrom(helper);
+        flutterView.removeView(helper);
+        helper.release();
+      }
+      flutterView.release();
+    });
+  }
+
+  // Calls [use] with the activity and the FlutterView in it, which [use]
+  // releases; null where the app shows in none.
+  static T? _inFlutterView<T>(
+    T? Function(Activity activity, ViewGroup flutterView) use,
+  ) {
+    final engine = PlatformDispatcher.instance.engineId;
+    if (engine == null) return null;
     final activity = androidActivity(engine)?.as(
       Activity.type,
       releaseOriginal: true,
@@ -50,15 +101,7 @@ final class AndroidEditMenu() implements SystemEditMenu {
       final window = activity.window;
       final flutterView = _flutterViewUnder(window?.decorView);
       window?.release();
-      if (flutterView == null) return null;
-      return _shown = _ToolbarSession.start(
-        context: activity.as(Context.type),
-        flutterView: flutterView,
-        rect: rect,
-        devicePixelRatio: devicePixelRatio,
-        items: items,
-        onClosed: onClosed,
-      );
+      return flutterView == null ? null : use(activity, flutterView);
     } finally {
       activity.release();
     }
@@ -94,11 +137,36 @@ final class AndroidEditMenu() implements SystemEditMenu {
 }
 
 final class _ToolbarSession._(
+  final AndroidEditMenu _owner,
   final ViewGroup _flutterView,
   final View _helper,
   var List<SystemEditMenuItem> _items,
 ) implements SystemEditMenuSession {
-  static _ToolbarSession? start({
+  // Marks the helper view for [AndroidEditMenu.endLeftBehind], outside the
+  // ids of resources and of View.generateViewId.
+  static const _helperId = 0x676c6173;
+
+  // Android ends the floating toolbar that is up before it asks the callback
+  // of the next one, which here wants none.
+  static void _endFloatingFrom(View view) {
+    final callback = ActionMode$Callback.implement(
+      $ActionMode$Callback(
+        onCreateActionMode: (mode, menu) {
+          mode?.release();
+          menu?.release();
+          return false;
+        },
+        onPrepareActionMode: (_, _) => false,
+        onActionItemClicked: (_, _) => false,
+        onDestroyActionMode: (_) {},
+      ),
+    );
+    view.startActionMode$1(callback, ActionMode.TYPE_FLOATING)?.release();
+    callback.release();
+  }
+
+  static _ToolbarSession? start(
+    AndroidEditMenu owner, {
     required Context context,
     required ViewGroup flutterView,
     required Rect rect,
@@ -108,13 +176,23 @@ final class _ToolbarSession._(
   }) {
     final helper = View(context);
     context.release();
+    helper.id = _helperId;
     helper.importantForAccessibility =
         View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
-    final session = _ToolbarSession._(flutterView, helper, items);
-    final layout = ViewGroup$LayoutParams.new$2(1, 1);
+    final session = _ToolbarSession._(owner, flutterView, helper, items);
+    // From the left whatever way the app's activity reads: with no gravity a
+    // FrameLayout lays its children out from the right in a right-to-left one.
+    final layout = FrameLayout$LayoutParams.new$5(
+      1,
+      1,
+      Gravity.LEFT | Gravity.TOP,
+    ).as(ViewGroup$LayoutParams.type, releaseOriginal: true);
     flutterView.addView$1(helper, layout);
     layout.release();
     session._place(rect, devicePixelRatio);
+    // Android calls these on the app's main thread, where an error Dart throws
+    // back into Java ends the app: the item's go to the zone, as an error in
+    // any other callback does.
     session._callback = ActionMode$Callback.implement(
       $ActionMode$Callback(
         onCreateActionMode: (mode, menu) {
@@ -142,7 +220,7 @@ final class _ToolbarSession._(
           mode?.release();
           session._mode?.release();
           session._mode = null;
-          if (!session._closed) onClosed();
+          if (!session._closed) Zone.current.runGuarded(onClosed);
         },
       ),
     );
@@ -227,6 +305,9 @@ final class _ToolbarSession._(
   void close() {
     if (_closed) return;
     _closed = true;
+    if (identical(_owner._shown, this)) _owner._shown = null;
+    // Java holds the callback, and with it this session, until it collects it.
+    _items = const [];
     _mode?.finish();
     _mode?.release();
     _mode = null;

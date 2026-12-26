@@ -1,6 +1,8 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -165,6 +167,36 @@ void main() {
       expect(labels.toSet(), {0});
     });
   }
+
+  testWidgets("a title that wraps centers its lines, clear of the capsule's "
+      'round ends', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const FlatGlassRenderer(),
+        SizedBox(
+          width: 200,
+          child: GlassButton(
+            onPressed: () {},
+            child: const Text('Open the menu'),
+          ),
+        ),
+      ),
+    );
+    final title = tester.renderObject<RenderParagraph>(
+      find.text('Open the menu'),
+    );
+    final lines = title
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 13),
+        )
+        .map((box) => box.toRect().shift(title.localToGlobal(Offset.zero)))
+        .toList();
+    expect(lines, hasLength(2));
+    final middle = tester.getCenter(find.byType(GlassButton)).dx;
+    // A line keeps the width of the space it breaks at.
+    expect(lines.last.center.dx, moreOrLessEquals(middle, epsilon: 0.5));
+    expect(lines.first.left, lessThan(lines.last.left));
+  });
 
   testWidgets('a renderer switch mid-press keeps the press, its motion and '
       'its label', (tester) async {
@@ -761,5 +793,27 @@ void main() {
     expect(tester.takeException(), isNull);
     await gesture.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a loading icon button shows the spinner in place of its icon '
+      'under a menu anchor too', (tester) async {
+    const icon = Icon(IconData(0xe000));
+    Widget button() =>
+        GlassButton(onPressed: () {}, loading: true, child: icon);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: GlassMenuAnchor(
+            menuChildren: const [GlassMenuItem(title: 'A')],
+            builder: (context, controller, _) => button(),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(GlassActivityIndicator), findsOneWidget);
+    expect(find.byType(Icon), findsNothing);
+    final size = tester.getSize(find.byType(GlassButton));
+    await tester.pumpWidget(GlassTestApp(home: Center(child: button())));
+    expect(tester.getSize(find.byType(GlassButton)), size);
   });
 }

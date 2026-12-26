@@ -2,7 +2,7 @@
 
 part of 'badge.dart';
 
-mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
+base mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
   GlassBadgeStyle get _self => this as GlassBadgeStyle;
 
   @override
@@ -51,11 +51,7 @@ mixin _$GlassBadgeStyle on GlassStyle<GlassBadgeStyle> {
         other.foregroundColor,
         t,
       ),
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       indicatorSize: GlassStyle.lerpNullable(lerpDouble)(
         self.indicatorSize,
         other.indicatorSize,

@@ -29,7 +29,7 @@ class _ParkButtonState() extends State<ParkButton> {
         ),
         dim: (motion) => 0.3 * motion.shown.progress.clamp(0.0, 1.0),
         builder: (context, motion) => ParkCard(motion),
-        semanticsLabel: 'Lake path',
+        semanticLabel: 'Lake path',
         barrierLabel: 'Close',
       ),
     ),
@@ -137,10 +137,12 @@ class _ParkCardState() extends State<ParkCard> {
   ];
 
   void _release(DragInteractionDetails drag) {
-    widget.motion.release(drag.time, drag.velocity.dy);
+    // A finger that rested before it lifted throws nothing.
+    final velocity = drag.heldStill ? 0.0 : drag.velocity.dy;
+    widget.motion.release(drag.time, velocity);
     final leaves = Projection.fast.exitFor(
       drag.translation.dy,
-      drag.velocity.dy,
+      velocity,
       const [ProjectionExit(threshold: 110)],
     );
     if (leaves == null) return;

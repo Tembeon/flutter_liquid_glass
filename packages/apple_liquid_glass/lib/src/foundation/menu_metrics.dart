@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-/// The measured layout of the inside of an iOS 27 menu.
+/// The measured layout of the inside of an iOS 27 menu, and its corners.
 ///
 /// Lengths are points from the menu's leading edge or top.
 ///
@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart';
 ///  * `MenuLayout`, the layout these metrics give a menu's content.
 ///  * `MenuTuning`, the springs and delays of the same menu.
 @immutable
-class const GlassMenuMetrics({
+final class const GlassMenuMetrics({
   /// The width of the menu.
   final double width = 250,
 
@@ -169,12 +169,20 @@ class const GlassMenuMetrics({
 
   /// The tallest a menu gets; taller content scrolls inside it.
   final double maxHeight = 520,
+
+  /// The radius of the corners of an open menu and of its submenus' cards, 0
+  /// for square ones; a menu lower than twice the radius ends round.
+  ///
+  /// The glass comes out of the button in the button's own shape and turns
+  /// into these corners on the way. A menu that is open keeps those it opened
+  /// with.
+  final double cornerRadius = 32,
 }) with Diagnosticable {
   /// Creates metrics from explicit values.
   this;
 
   /// The measured iOS 27 menu.
-  static const standard = GlassMenuMetrics();
+  static const ios = GlassMenuMetrics();
 
   /// These metrics for a menu whose row titles are drawn [titleSize] tall,
   /// in a space [availableWidth] wide.
@@ -191,53 +199,88 @@ class const GlassMenuMetrics({
   ///
   /// The width does not grow with the text below the accessibility sizes:
   /// UIKit keeps 250 there, and at every accessibility size takes the
-  /// space less 16 on each side. Not measured, and grown by the row's own
-  /// factor: rows with a subtitle, further title lines, section headers, a
-  /// submenu card's header and the label part of a medium cell. Glyphs,
-  /// checkmarks, palette and small cells, the gaps between groups and
-  /// [maxHeight] stay as they are. Titles of 17 or smaller keep these
-  /// metrics.
+  /// space less 16 on each side. A menu wider than that space, as in a split
+  /// view or a picture in picture, narrows to it, to 160 points at the least.
+  ///
+  /// Not measured, and grown by the row's own factor: rows with a subtitle,
+  /// further title lines, section headers, a submenu card's header and the
+  /// label part of a medium cell. Glyphs, checkmarks, palette and small
+  /// cells, the gaps between groups, [cornerRadius] and [maxHeight] stay as
+  /// they are. Titles of 17 or smaller keep these metrics.
+  ///
+  /// The title of a row with a glyph starts at 64 by default and at 78 where
+  /// titles are 23, the largest size short of the accessibility ones, and
+  /// goes linearly between; at the accessibility sizes the menu's widgets
+  /// leave rows without a glyph, their titles at [plainTitleStart].
+  ///
+  /// Measured on the iOS 27.2 simulator: the titles' start at those sizes.
+  /// NEAR: the glyph's center stays, and beside a selection column the title
+  /// moves by the same, neither measured.
+  ///
+  /// Where the reader set a line height of their own, [titleLine] and
+  /// [subtitleLine] are the heights it gives a line of each: further lines
+  /// take them, and a row grows by what they are over iOS's.
   GlassMenuMetrics scaled({
     required double titleSize,
     required double availableWidth,
+    double? titleLine,
+    double? subtitleLine,
   }) {
     final grown =
         (titleSize - _standardTitleSize) /
         (_largeTitleSize - _standardTitleSize);
-    if (grown <= 0) return this;
-    final growth = 1 + grown * (_largeRowGrowth - 1);
-    final grownWidth = titleSize > _largestTitleSize
-        ? math.max(width, availableWidth - 2 * _largeTextMargin)
-        : width;
+    final room = math.max(_narrowest, availableWidth - 2 * _sideMargin);
+    if (grown <= 0 &&
+        width <= room &&
+        titleLine == null &&
+        subtitleLine == null) {
+      return this;
+    }
+    final growth = 1 + math.max(0, grown) * (_largeRowGrowth - 1);
+    final ownTitle = extraLineHeight * growth;
+    final ownSubtitle = extraSubtitleLineHeight * growth;
+    final title = titleLine ?? ownTitle;
+    final subtitle = subtitleLine ?? ownSubtitle;
+    final titleRoom = math.max<double>(0, title - ownTitle);
+    final subtitleRoom = math.max<double>(0, subtitle - ownSubtitle);
+    final large = titleSize > _largestTitleSize;
+    final shownWidth = large ? room : math.min(width, room);
+    final titleShift =
+        _largestTitleShift *
+        ((titleSize - _standardTitleSize) /
+                (_largestTitleSize - _standardTitleSize))
+            .clamp(0, 1);
+    // Palette cells share the width a narrower menu has.
+    final cells = math.min<double>(1, shownWidth / width);
     return GlassMenuMetrics(
-      width: grownWidth,
+      width: shownWidth,
       topInset: topInset,
       bottomInset: bottomInset,
-      rowHeight: rowHeight * growth,
-      subtitleRowHeight: subtitleRowHeight * growth,
-      extraLineHeight: extraLineHeight * growth,
-      extraSubtitleLineHeight: extraSubtitleLineHeight * growth,
+      rowHeight: rowHeight * growth + titleRoom,
+      subtitleRowHeight: subtitleRowHeight * growth + titleRoom + subtitleRoom,
+      extraLineHeight: title,
+      extraSubtitleLineHeight: subtitle,
       imageCenter: imageCenter,
-      titleStart: titleStart,
+      titleStart: titleStart + titleShift,
       selectionCheckCenter: selectionCheckCenter,
       selectionImageCenter: selectionImageCenter,
-      selectionTitleStart: selectionTitleStart,
+      selectionTitleStart: selectionTitleStart + titleShift,
       selectionOnlyTitleStart: selectionOnlyTitleStart,
       plainTitleStart: plainTitleStart,
-      titleLines: titleSize > _largestTitleSize ? _unlimitedLines : titleLines,
-      titleEnd: grownWidth - (width - titleEnd),
-      chevronCenter: grownWidth - (width - chevronCenter),
-      headerHeight: headerHeight * growth,
+      titleLines: large ? _unlimitedLines : titleLines,
+      titleEnd: shownWidth - (width - titleEnd),
+      chevronCenter: shownWidth - (width - chevronCenter),
+      headerHeight: headerHeight * growth + subtitleRoom,
       headerLabelTop: headerLabelTop * growth,
       headerStart: headerStart,
       selectionHeaderStart: selectionHeaderStart,
-      rowsAfterHeader: rowsAfterHeader * growth,
-      cellsAfterHeader: cellsAfterHeader * growth,
+      rowsAfterHeader: rowsAfterHeader * growth + subtitleRoom,
+      cellsAfterHeader: cellsAfterHeader * growth + subtitleRoom,
       sectionInset: sectionInset,
       separatorHeight: separatorHeight,
       separatorInset: separatorInset,
-      paletteCellWidth: paletteCellWidth,
-      paletteMaxCellWidth: paletteMaxCellWidth,
+      paletteCellWidth: paletteCellWidth * cells,
+      paletteMaxCellWidth: paletteMaxCellWidth * cells,
       paletteCellHeight: paletteCellHeight,
       paletteImageSize: paletteImageSize,
       palettePlatter: palettePlatter,
@@ -246,12 +289,15 @@ class const GlassMenuMetrics({
       smallCellHeight: smallCellHeight,
       smallPerRow: smallPerRow,
       mediumCellHeight:
-          mediumLabelTop + (mediumCellHeight - mediumLabelTop) * growth,
+          mediumLabelTop +
+          (mediumCellHeight - mediumLabelTop) * growth +
+          subtitleRoom,
       mediumPerRow: mediumPerRow,
       mediumLabelTop: mediumLabelTop,
-      cardHeaderHeight: cardHeaderHeight * growth,
+      cardHeaderHeight: cardHeaderHeight * growth + titleRoom,
       widgetInset: widgetInset,
       maxHeight: maxHeight,
+      cornerRadius: cornerRadius,
     );
   }
 
@@ -299,7 +345,8 @@ class const GlassMenuMetrics({
       ..add(DoubleProperty('mediumLabelTop', mediumLabelTop))
       ..add(DoubleProperty('cardHeaderHeight', cardHeaderHeight))
       ..add(DoubleProperty('widgetInset', widgetInset))
-      ..add(DoubleProperty('maxHeight', maxHeight));
+      ..add(DoubleProperty('maxHeight', maxHeight))
+      ..add(DoubleProperty('cornerRadius', cornerRadius));
   }
 
   @override
@@ -308,6 +355,9 @@ class const GlassMenuMetrics({
 
   @override
   int get hashCode => Object.hashAll(_values);
+
+  /// Whether these are the metrics of an accessibility text size.
+  bool get _large => titleLines == _unlimitedLines;
 
   List<num> get _values => [
     width,
@@ -351,6 +401,7 @@ class const GlassMenuMetrics({
     cardHeaderHeight,
     widgetInset,
     maxHeight,
+    cornerRadius,
   ];
 
   // A title's size at the default text size and at the third accessibility
@@ -361,9 +412,23 @@ class const GlassMenuMetrics({
   // The title's size at the largest text size short of the accessibility
   // ones (Extra Extra Extra Large).
   static const double _largestTitleSize = 23;
+  // How much further in the title of a row with a glyph starts there.
+  static const double _largestTitleShift = 78 - 64;
   static const double _largeRowGrowth = 96.67 / 42;
-  static const double _largeTextMargin = 16;
+  static const double _sideMargin = 16;
+  // The narrowest menu, whose titles beside a selection column and an icon
+  // still have room for a few letters. NEAR, ours: iOS has no such window.
+  static const double _narrowest = 160;
 
   // [titleLines] with no limit a title reaches.
   static const int _unlimitedLines = 1 << 16;
+}
+
+/// Package-internal members of [GlassMenuMetrics].
+@internal
+extension GlassMenuMetricsInternal on GlassMenuMetrics {
+  /// Whether a loading row holds the image column open for the rows of its
+  /// group, as the icons it brings would: not at the accessibility text sizes,
+  /// where no row shows an icon.
+  bool get loadingHoldsImages => !_large;
 }

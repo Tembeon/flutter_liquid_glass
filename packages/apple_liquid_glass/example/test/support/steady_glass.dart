@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -11,24 +12,61 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 /// The binding of tests that read the scenes the app submits: each scene
 /// built while [onScene] is set goes to it, so a test sees what the view
 /// showed, with no second walk of the layer tree.
+///
+/// It goes there once the frame's task ended, as the frame itself goes to the
+/// screen: from Flutter 3.52 on the frame's Flutter GPU passes run only then
+/// where the engine rasters on Dart's thread, and an image taken before lacks
+/// the shapes of its glass. [pump] waits for it.
 class SceneCaptureBinding() extends AutomatedTestWidgetsFlutterBinding {
-  /// Called with each scene built, before the view shows it.
+  /// Called with what each scene built shows, which lives until it returns.
   void Function(ui.Scene scene)? onScene;
 
   @override
   ui.SceneBuilder createSceneBuilder() =>
       _CapturingBuilder(super.createSceneBuilder(), this);
+
+  @override
+  Future<void> pump([
+    Duration? duration,
+    EnginePhase newPhase = EnginePhase.sendSemanticsUpdate,
+  ]) async {
+    await super.pump(duration, newPhase);
+    await runAsync(_tasksRun);
+    // What loaded meanwhile goes on in the test's own zone, which flutter_test
+    // expects empty after a pump.
+    await delayed(Duration.zero);
+  }
+}
+
+// Waits for the frame's task to end, and then for the tasks behind it, the
+// frame's passes among them: a task handles the first message that waits, so
+// a timer that fired in the frame's own may be handled before them.
+Future<void> _tasksRun() async {
+  await Future<void>(() {});
+  await Future<void>.delayed(const Duration(milliseconds: 1));
 }
 
 class _CapturingBuilder(
   final ui.SceneBuilder _builder,
   final SceneCaptureBinding _binding,
 ) extends Fake implements ui.SceneBuilder {
+  // The one layer at the top of the scene, the view's root.
+  ui.EngineLayer? _root;
+
   @override
   Object? noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #build) {
       final scene = _builder.build();
-      _binding.onScene?.call(scene);
+      if (_binding.onScene case final onScene?) {
+        // The view disposes [scene] as it has shown it.
+        final kept = (ui.SceneBuilder()..addRetained(_root!)).build();
+        Zone.root.run(
+          () => _tasksRun().then((_) {
+            onScene(kept);
+            kept.dispose();
+          }),
+        );
+      }
       return scene;
     }
     final method = switch (invocation.memberName) {
@@ -51,11 +89,17 @@ class _CapturingBuilder(
       #addPlatformView => _builder.addPlatformView,
       _ => throw UnsupportedError('${invocation.memberName}'),
     };
-    return Function.apply(
+    final Object? result = Function.apply(
       method,
       invocation.positionalArguments,
       invocation.namedArguments,
     );
+    if (invocation.memberName == #addRetained) {
+      _root ??= invocation.positionalArguments.single as ui.EngineLayer;
+    } else if (result is ui.EngineLayer) {
+      _root ??= result;
+    }
+    return result;
   }
 }
 

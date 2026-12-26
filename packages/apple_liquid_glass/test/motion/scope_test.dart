@@ -20,6 +20,15 @@ final class _Card({super.clock}) extends Motion {
     ),
   );
 
+  late final beat = own(
+    KeyframeValue<double>(
+      keyframes: const MotionKeyframes(
+        duration: 3,
+        stops: [KeyframeStop(0, 0), KeyframeStop(1, 1)],
+      ),
+    ),
+  );
+
   void show(double t) {
     x.retarget(t, 100);
     at(t + 0.1, (t) => fade.retarget(t, 1), slot: #fade);
@@ -402,6 +411,50 @@ void main() {
       expect(card.now, greaterThan(shown), reason: 'a scope still holds it');
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('a muted TickerMode stops what listens to a part alone: it '
+        'asks for no frame there, hears a command, and follows on once shown', (
+      tester,
+    ) async {
+      for (final commandedHidden in [false, true]) {
+        final card = _Card();
+        final beat = card.beat;
+        final heard = <double>[];
+        final beats = <double>[];
+        void hear() => heard.add(card.x.value);
+        void hearBeat() => beats.add(beat.value);
+        Widget scope({required bool enabled}) => TickerMode(
+          enabled: enabled,
+          child: MotionScope(motion: card, child: const SizedBox()),
+        );
+        await tester.pumpWidget(scope(enabled: true));
+        card.x.addListener(hear);
+        beat.addListener(hearBeat);
+        beat.play(MotionClock.instance.now);
+        if (!commandedHidden) card.x.retarget(MotionClock.instance.now, 100);
+        await pumpFrames(tester, 3);
+        await tester.pumpWidget(scope(enabled: false));
+        if (commandedHidden) card.x.retarget(MotionClock.instance.now, 100);
+        await pumpFrames(tester, 2);
+        expect(await framesDrawn(tester, count: 30), 0);
+        heard.clear();
+        beats.clear();
+
+        await tester.pumpWidget(scope(enabled: true));
+        await tester.pump(frame);
+        expect(heard.last, card.x.value);
+        expect(beats.last, beat.value);
+        final shown = beats.length;
+        await pumpFrames(tester, 10);
+        expect(beats.length, greaterThan(shown + 8));
+        await untilRest(tester);
+        expect(heard.last, 100);
+        expect(beats.last, 1);
+        card.x.removeListener(hear);
+        beat.removeListener(hearBeat);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('gives the motion the traits of its place', (tester) async {

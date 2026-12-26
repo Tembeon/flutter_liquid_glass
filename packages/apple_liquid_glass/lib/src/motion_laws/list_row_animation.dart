@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:meta/meta.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassListRowAnimation;
@@ -11,7 +13,16 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// Plans a list change as UIKit's table animates it: every row moves on one
 /// critically damped spring of response 0.3 (stiffness 438.65, damping 41.89),
 /// whatever spring the change came with, and a row that leaves or arrives wears
-/// [rowAnimation]'s pose.
+/// [rowAnimation]'s pose. Poses of the app's own may bring a spring of their
+/// own ([GlassListRowAnimation.animation]).
+///
+/// A deleted row stays while the rows below slide over it; one with none below
+/// it slides up with the end of the list, under the rows above. An inserted
+/// row comes down from one row up, or from as far up as the list's end stood,
+/// so that of several rows the last comes down with the end of the list. A row
+/// still on its way out as another change comes goes along with the row that
+/// slides over it. NEAR: a second change so soon after the first was not
+/// measured.
 ///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
@@ -50,9 +61,6 @@ final class const ListRowPlanner({
   /// Plans changes with [rowAnimation].
   this;
 
-  // UIKit's collection view list spring, critically damped at 0.25, which
-  // an outline's rows move on as a row expands or collapses.
-  static const _listSpring = Spring.response(0.25, dampingRatio: 1);
   static const _fade = MotionPose(opacity: 0);
   static const _right = MotionPose(offsetFraction: Offset(1, 0), opacity: 0);
   static const _left = MotionPose(offsetFraction: Offset(-1, 0), opacity: 0);
@@ -66,33 +74,53 @@ final class const ListRowPlanner({
         ? null
         : outline.isEmpty
         ? ListRowPlannerInternal.tableSpring
-        : _listSpring;
-    final remaining = [
-      for (final entry in change.entries.values)
-        switch (entry) {
-          LayoutStaying(:final to) || LayoutEntering(:final to) => to,
-          LayoutLeaving() => null,
-        },
-    ].nonNulls;
-    // A row that stays only because the rows below cover it fades where
-    // none is below it.
-    bool covered(Rect from) =>
-        remaining.any((to) => to.bottom > from.bottom + 0.5);
+        : ListRowPlannerInternal.listSpring;
+    if (rowAnimation.kind == ListRowAnimationKind.pose) {
+      return _posed(change, spring);
+    }
+    final under = _underTheLast(change);
+    final endBefore = _endBefore(change);
     return {
+      if (spring != null) ..._goAlong(change, spring, under: under),
       for (final MapEntry(:key, :value) in change.entries.entries)
         key:
             outline[key] ??
             switch (value) {
               LayoutStaying() => LayoutPlan(animation: spring),
-              LayoutEntering(:final to) => _enter(to, spring),
+              LayoutEntering(:final to, :final shown) => _enter(
+                to,
+                spring,
+                endBefore: endBefore,
+                mask: shown == null ? null : _listOf(change),
+              ),
               LayoutLeaving(:final from) => _leave(
                 from,
                 spring,
-                covered: covered(from),
+                under: under,
               ),
             },
     };
   }
+
+  // The rows of [change] in the poses the app gave, on its animation or on
+  // [spring]; a change with none jumps.
+  Map<Object, LayoutPlan> _posed(LayoutChange change, Spring? spring) =>
+      LayoutPlanner.flip(
+        insert: rowAnimation.insert,
+        remove: rowAnimation.remove ?? rowAnimation.insert,
+        stagger:
+            rowAnimation.stagger.inMicroseconds /
+            Duration.microsecondsPerSecond,
+      ).plan(
+        LayoutChange(
+          time: change.time,
+          entries: change.entries,
+          animation: spring == null ? null : rowAnimation.animation ?? spring,
+        ),
+      );
+
+  @override
+  bool get appears => rowAnimation.appears;
 
   // The plans of the rows an outline row's expansion or collapse moves:
   // each run of rows that arrive, or leave, right under a row that stays
@@ -123,7 +151,7 @@ final class const ListRowPlanner({
       final region = _region(run);
       for (final (id, to) in run) {
         plans[id] = LayoutPlan(
-          animation: _listSpring,
+          animation: ListRowPlannerInternal.listSpring,
           origin: to.translate(0, -region.height),
           mask: region,
         );
@@ -138,7 +166,7 @@ final class const ListRowPlanner({
       final region = _region(run).translate(0, shift);
       for (final (id, from) in run) {
         plans[id] = LayoutPlan(
-          animation: _listSpring,
+          animation: ListRowPlannerInternal.listSpring,
           destination: from.translate(0, shift - region.height),
           mask: region,
         );
@@ -179,29 +207,150 @@ final class const ListRowPlanner({
   static Rect _region(List<(Object, Rect)> run) =>
       run.map((row) => row.$2).reduce((a, b) => a.expandToInclude(b));
 
-  LayoutPlan _enter(Rect to, Spring? spring) {
-    final up = to.translate(0, -to.height);
-    return switch (rowAnimation) {
-      GlassListRowAnimation.none => const LayoutPlan(),
-      GlassListRowAnimation.fade => LayoutPlan(
+  // Where the rows that leave the end of the list go, which no row below comes
+  // to cover: up with the end of the list, under the rows that stay, or to the
+  // start of the list where none does. Null for a list that keeps its end.
+  static _UnderTheLast? _underTheLast(LayoutChange change) {
+    Rect? staying;
+    Rect? leaving;
+    Rect? leavingShown;
+    for (final entry in change.entries.values) {
+      switch (entry) {
+        case LayoutStaying(:final to) || LayoutEntering(:final to):
+          staying = staying?.expandToInclude(to) ?? to;
+        case LayoutLeaving(:final from, :final shown):
+          leaving = leaving?.expandToInclude(from) ?? from;
+          leavingShown = leavingShown?.expandToInclude(shown) ?? shown;
+      }
+    }
+    if (leaving == null || leavingShown == null) return null;
+    final end = staying?.bottom ?? leaving.top;
+    if (end >= leaving.bottom - 0.5) return null;
+    return (
+      end: end,
+      by: end - leaving.bottom,
+      // A row still on its way from an earlier change shows past its slot.
+      shown: (staying?.expandToInclude(leaving) ?? leaving).expandToInclude(
+        leavingShown,
+      ),
+    );
+  }
+
+  // The rows still on their way out from an earlier change, each sent as far
+  // as [change] sends the row that slides over it, or the end of the list where
+  // none does, and no further down than that end, as a row lower than it may be
+  // the last over it: left where they were they would come out from under it.
+  Map<Object, LayoutPlan> _goAlong(
+    LayoutChange change,
+    Spring spring, {
+    required _UnderTheLast? under,
+  }) {
+    if (change.leaving.isEmpty || !_slidesUnder) return const {};
+    final end = change.entries.values
+        .map(
+          (entry) => switch (entry) {
+            LayoutStaying(:final to) || LayoutEntering(:final to) => to.bottom,
+            LayoutLeaving() => null,
+          },
+        )
+        .nonNulls
+        .fold<double?>(
+          null,
+          (end, bottom) => math.max(end ?? bottom, bottom),
+        );
+    double? by(Rect leaving) {
+      double? nearest;
+      double? by;
+      for (final entry in change.entries.values) {
+        final (from, to) = switch (entry) {
+          LayoutStaying(:final from, :final to) => (from, to.top - from.top),
+          LayoutLeaving(:final from) => (from, under?.by ?? 0),
+          LayoutEntering() => (null, 0.0),
+        };
+        if (from == null || from.top < leaving.top - 0.5) continue;
+        if (nearest != null && from.top >= nearest) continue;
+        (nearest, by) = (from.top, to);
+      }
+      return by;
+    }
+
+    return {
+      for (final MapEntry(:key, value: rect) in change.leaving.entries)
+        if (by(rect) ?? under?.by ?? 0 case final by)
+          if (math.min(by, (end ?? double.infinity) - rect.bottom) case final by
+              when by != 0)
+            key: LayoutPlan(
+              animation: spring,
+              destination: rect.translate(0, by),
+            ),
+    };
+  }
+
+  // Whether a row that leaves goes under others, all there, and does not fade.
+  bool get _slidesUnder => switch (rowAnimation.kind) {
+    ListRowAnimationKind.automatic ||
+    ListRowAnimationKind.top ||
+    ListRowAnimationKind.bottom => true,
+    _ => false,
+  };
+
+  // Where the list ended before [change], or its start where it had no rows:
+  // no row that arrives starts below it.
+  static double _endBefore(LayoutChange change) {
+    var end = double.negativeInfinity;
+    var start = double.infinity;
+    for (final entry in change.entries.values) {
+      switch (entry) {
+        case LayoutStaying(:final from) || LayoutLeaving(:final from):
+          end = math.max(end, from.bottom);
+        case LayoutEntering(:final to):
+          start = math.min(start, to.top);
+      }
+    }
+    return end.isFinite ? end : start;
+  }
+
+  // Where the rows of [change] stand: where one that comes back while it leaves
+  // shows, as what lies past the end it left under stays hidden.
+  static Rect _listOf(LayoutChange change) => [
+    for (final entry in change.entries.values)
+      if (entry case LayoutStaying(:final to) || LayoutEntering(:final to)) to,
+  ].reduce((a, b) => a.expandToInclude(b));
+
+  LayoutPlan _enter(
+    Rect to,
+    Spring? spring, {
+    required double endBefore,
+    required Rect? mask,
+  }) {
+    final up = to.translate(0, -math.max(to.height, to.bottom - endBefore));
+    return switch (rowAnimation.kind) {
+      // Planned before, with the poses the app gave ([_posed]).
+      ListRowAnimationKind.pose ||
+      ListRowAnimationKind.none => const LayoutPlan(),
+      ListRowAnimationKind.fade => LayoutPlan(
         animation: spring,
         absent: _fade,
       ),
-      GlassListRowAnimation.right => LayoutPlan(
+      ListRowAnimationKind.right => LayoutPlan(
         animation: spring,
         absent: _right,
       ),
-      GlassListRowAnimation.left => LayoutPlan(
+      ListRowAnimationKind.left => LayoutPlan(
         animation: spring,
         absent: _left,
       ),
-      GlassListRowAnimation.top || GlassListRowAnimation.automatic =>
-        LayoutPlan(animation: spring, origin: up),
-      GlassListRowAnimation.bottom => LayoutPlan(
+      ListRowAnimationKind.top || ListRowAnimationKind.automatic => LayoutPlan(
+        animation: spring,
+        origin: up,
+        mask: mask,
+      ),
+      ListRowAnimationKind.bottom => LayoutPlan(
         animation: spring,
         origin: to.translate(0, to.height),
+        mask: mask,
       ),
-      GlassListRowAnimation.middle => LayoutPlan(
+      ListRowAnimationKind.middle => LayoutPlan(
         animation: spring,
         origin: to.translate(0, -to.height / 2),
         absent: _fade,
@@ -212,25 +361,30 @@ final class const ListRowPlanner({
   LayoutPlan _leave(
     Rect from,
     Spring? spring, {
-    required bool covered,
-  }) => switch (rowAnimation) {
-    GlassListRowAnimation.none => const LayoutPlan(),
-    GlassListRowAnimation.fade => LayoutPlan(animation: spring, absent: _fade),
-    GlassListRowAnimation.right => LayoutPlan(
+    required _UnderTheLast? under,
+  }) => switch (rowAnimation.kind) {
+    ListRowAnimationKind.pose ||
+    ListRowAnimationKind.none => const LayoutPlan(),
+    ListRowAnimationKind.fade => LayoutPlan(animation: spring, absent: _fade),
+    ListRowAnimationKind.right => LayoutPlan(
       animation: spring,
       absent: _right,
     ),
-    GlassListRowAnimation.left => LayoutPlan(animation: spring, absent: _left),
-    GlassListRowAnimation.top => LayoutPlan(
+    ListRowAnimationKind.left => LayoutPlan(animation: spring, absent: _left),
+    ListRowAnimationKind.top => LayoutPlan(
       animation: spring,
       destination: from.translate(0, -from.height),
     ),
-    GlassListRowAnimation.bottom ||
-    GlassListRowAnimation.automatic => LayoutPlan(
-      animation: spring,
-      absent: covered ? MotionPose.identity : _fade,
-    ),
-    GlassListRowAnimation.middle => LayoutPlan(
+    ListRowAnimationKind.bottom || ListRowAnimationKind.automatic
+        when under != null && from.bottom > under.end + 0.5 =>
+      LayoutPlan(
+        animation: spring,
+        destination: from.translate(0, under.by),
+        mask: under.shown,
+      ),
+    ListRowAnimationKind.bottom ||
+    ListRowAnimationKind.automatic => LayoutPlan(animation: spring),
+    ListRowAnimationKind.middle => LayoutPlan(
       animation: spring,
       destination: from.translate(0, -from.height / 2),
       absent: _fade,
@@ -251,6 +405,10 @@ final class const ListRowPlanner({
       'ListRowPlanner($rowAnimation${levelOf == null ? '' : ', has levelOf'})';
 }
 
+/// The end of a list that rows leave: where it stands without them, how far
+/// that is, and where its rows show on the way.
+typedef _UnderTheLast = ({double end, double by, Rect shown});
+
 /// Package-internal members of [ListRowPlanner].
 @internal
 extension ListRowPlannerInternal on ListRowPlanner {
@@ -259,6 +417,11 @@ extension ListRowPlannerInternal on ListRowPlanner {
   /// Measured on the iOS 27.2 simulator (list-api passport, "Table
   /// animations").
   static const tableSpring = Spring.response(0.3, dampingRatio: 1);
+
+  /// UIKit's collection view list spring, critically damped at 0.25: an
+  /// outline's rows move on it as a row expands or collapses, and the row's
+  /// chevron turns on it.
+  static const listSpring = Spring.response(0.25, dampingRatio: 1);
 }
 
 /// A list row's change into and out of editing: [progress] runs from 0,
@@ -276,7 +439,8 @@ final class ListEditMotion({super.clock}) extends Motion {
   this;
 
   /// How far the row has gone into editing.
-  late final progress = own(MotionValue<double>(0));
+  double get progress => _progress.valueAt(now);
+  late final _progress = own(MotionValue<double>(0));
 
   /// The row goes into editing, or out of it, at time [t]: on the spring
   /// when [animated], at once otherwise.
@@ -284,15 +448,15 @@ final class ListEditMotion({super.clock}) extends Motion {
     advance(t);
     final target = editing ? 1.0 : 0.0;
     if (animated) {
-      progress.retarget(t, target, spring: ListRowPlannerInternal.tableSpring);
+      _progress.retarget(t, target, spring: ListRowPlannerInternal.tableSpring);
     } else {
-      progress.snap(t, target);
+      _progress.snap(t, target);
     }
   }
 
   /// Whether the row rests out of editing.
   bool get restsOut =>
-      progress.target == 0 && progress.valueAt(now) <= MotionRest.opacity;
+      followed(_progress.target == 0 && progress <= MotionRest.opacity);
 }
 
 /// The turn of an outline row's disclosure chevron: 0 pointing forward, 1
@@ -311,17 +475,20 @@ final class OutlineDisclosureMotion({required var bool _expanded, super.clock})
   /// Creates the turn of a row that is expanded or not.
   this;
 
-  static const _list = Spring.response(0.25);
-
   /// How far the chevron has turned toward pointing down.
-  late final turn = own(MotionValue<double>(_expanded ? 1 : 0));
+  double get turn => _turn.valueAt(now);
+  late final _turn = own(MotionValue<double>(_expanded ? 1 : 0));
 
   /// The row expands or collapses at time [t].
   void expand(double t, {required bool expanded}) {
     advance(t);
     if (expanded == _expanded) return;
-    final turn = this.turn;
+    final turn = _turn;
     _expanded = expanded;
-    turn.retarget(t, expanded ? 1 : 0, spring: _list);
+    turn.retarget(
+      t,
+      expanded ? 1 : 0,
+      spring: ListRowPlannerInternal.listSpring,
+    );
   }
 }

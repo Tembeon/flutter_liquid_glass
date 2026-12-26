@@ -10,18 +10,18 @@ class const TrailPage({super.key}) extends StatelessWidget {
     // #docregion look
     toolbar: GlassToolbar(
       items: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.map),
           semanticLabel: 'Map',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.compass),
           semanticLabel: 'Compass',
           onPressed: () {},
         ),
         const GlassBarSpacer.flexible(),
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           label: const Text('Start'),
           onPressed: () {},
         ),

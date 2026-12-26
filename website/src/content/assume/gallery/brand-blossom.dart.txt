@@ -1,0 +1,19 @@
+import 'package:apple_liquid_glass/motion.dart';
+
+class Petal {
+  final int place = 0;
+  final Color tint = const Color(0xFFFF6A3D);
+  final MotionValue<double> out = MotionValue<double>(0);
+  final MotionSelection<GlassFrame> frame = MotionSelection(
+    () => const GlassFrame(),
+  );
+}
+
+class const PetalIcon(final Petal petal, {super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+final petal = Petal();
+final petals = [petal];
+var isOpen = false;

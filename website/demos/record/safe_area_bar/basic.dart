@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/script.dart';
 
@@ -10,7 +9,7 @@ final script = Script(
     Drag(
       0.5,
       1.6,
-      find.byType(GlassContentScroll),
+      find.byType(ListView),
       at: const Alignment(0, 0.5),
       by: const Offset(0, -260),
     ),

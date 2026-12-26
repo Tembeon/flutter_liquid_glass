@@ -53,6 +53,7 @@ whose builder brings its own glass. `Wallpaper` there is a photo of the example 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -67,7 +68,7 @@ import 'package:flutter/widgets.dart';
 /// of the inputs it hears: [Replay] feeds the same inputs to a fresh knob
 /// and reads it at any time. Not measured: the band and the springs are
 /// chosen by eye.
-final class KnobMotion() extends Motion implements PointerFollower {
+final class KnobMotion() extends Motion with PointerFollower {
   /// How far the knob travels before the band resists.
   static const reach = 44.0;
 
@@ -137,7 +138,7 @@ final class KnobMotion() extends Motion implements PointerFollower {
 final class KnobRecording(
   /// The knob the inputs go to.
   final KnobMotion knob,
-) extends ChangeNotifier implements PointerFollower {
+) extends ChangeNotifier with PointerFollower {
   /// Records for and feeds [knob].
   this;
 
@@ -216,6 +217,12 @@ class const OwnControlSection({
 class _OwnControlSectionState() extends State<OwnControlSection> {
   static const _knob = Size.square(56);
   static const _orange = Color(0xFFFF9500);
+
+  static const _label = TextStyle(
+    color: Color(0xFFFFFFFF),
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+  );
 
   late final _frame = widget.recording.knob.select((k) => k.frameIn(_knob));
   late final List<Interaction> _interactions = [
@@ -311,22 +318,15 @@ class _OwnControlSectionState() extends State<OwnControlSection> {
         ],
       ),
       Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         child: Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
             GlassButton(
               onPressed: () => setState(() => _presses++),
-              style: GlassButton.styleFrom(
-                backgroundColor: _orange,
-                foregroundColor: const Color(0xFFFFFFFF),
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              child: Text('Pressed $_presses'),
+              style: GlassButton.styleFrom(backgroundColor: _orange),
+              child: Text('Pressed $_presses', style: _label),
             ),
             GlassButton(
               onPressed: () => setState(() => _presses = 0),
@@ -336,14 +336,14 @@ class _OwnControlSectionState() extends State<OwnControlSection> {
                   glass: const Glass.regular(tint: Color(0xFFAF52DE)),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 11,
+                      horizontal: 16,
+                      vertical: 7,
                     ),
                     child: details.label,
                   ),
                 ),
               ),
-              child: const Text('Reset'),
+              child: const Text('Reset', style: _label),
             ),
           ],
         ),

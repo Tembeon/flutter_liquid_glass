@@ -28,21 +28,17 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ),
     );
-    if (name != null && mounted) setState(() => _watered[name] = false);
+    if (name == null || !mounted) return;
+    withSpring(Spring.smooth, () => setState(() => _watered[name] = false));
   }
 
-  Future<bool> _confirmRemoval(String bed) async {
-    final choice = await showGlassAlert(
-      context: context,
-      title: Text('Remove $bed?'),
-      message: const Text('Its watering schedule goes with it.'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Remove')),
-      ],
-    );
-    return choice?.isDestructive ?? false;
-  }
+  Future<bool> _confirmRemoval(String bed) => showGlassConfirmation(
+    context: context,
+    title: Text('Remove $bed?'),
+    message: const Text('Its watering schedule goes with it.'),
+    confirmLabel: const Text('Remove'),
+    destructive: true,
+  );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
@@ -50,7 +46,7 @@ class _BedsPageState() extends State<BedsPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Beds'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey('add'),
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New bed',
@@ -58,17 +54,15 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Watered today'),
-            ids: _watered.keys.toList(),
-            children: [for (final bed in _watered.keys) _bed(bed)],
-          ),
-          const LitresSection(),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Watered today'),
+          ids: _watered.keys.toList(),
+          children: [for (final bed in _watered.keys) _bed(bed)],
+        ),
+        const LitresSection(),
+      ],
     ),
   );
 
@@ -78,7 +72,10 @@ class _BedsPageState() extends State<BedsPage> {
         title: 'Remove',
         destructive: true,
         confirm: () => _confirmRemoval(bed),
-        onPressed: () => setState(() => _watered.remove(bed)),
+        onPressed: () => withSpring(
+          Spring.smooth,
+          () => setState(() => _watered.remove(bed)),
+        ),
       ),
     ],
     child: GlassListRow(

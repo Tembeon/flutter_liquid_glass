@@ -136,6 +136,38 @@ void main() {
     expect(given.status, PresenceStatus.opening);
   });
 
+  test(
+    'one caught on its way keeps its status until it is held at its end',
+    () {
+      final presence = Presence(openAnimation: Spring.smooth)
+        ..open(0)
+        ..advance(0.1)
+        ..hold(0.1, 0.4)
+        ..advance(1);
+      expect(presence.status, PresenceStatus.opening);
+
+      presence
+        ..open(1)
+        ..advance(3)
+        ..leave(3)
+        ..advance(3.1)
+        ..hold(3.1, 0.4)
+        ..hold(3.2, 0.3)
+        ..advance(4);
+      expect(presence.status, PresenceStatus.leaving);
+      presence.hold(4, 0);
+      expect(presence.status, PresenceStatus.hidden);
+
+      // Held from rest, as by a back gesture, it stays what it was.
+      presence
+        ..open(5)
+        ..advance(7)
+        ..hold(7, 0.6)
+        ..advance(8);
+      expect(presence.status, PresenceStatus.shown);
+    },
+  );
+
   test('a snap that turns the direction where a hold left the progress is '
       'heard', () {
     final presence = Presence(openAnimation: _open, clock: ManualMotionClock());

@@ -64,13 +64,23 @@ class const GlassTintAdjustment({
 
   /// [tint] dimmed: the grey of its luminance, at 0.8 of its alpha.
   ///
-  /// Measured on the iOS 27.2 simulator (colors passport, "Tint dimming").
+  /// Fitted to the greys the iOS 27.2 simulator gives systemBlue and systemRed,
+  /// 0.5242 and 0.5406 (colors passport, "Tint dimming"): the luminance under
+  /// a D50 white, back through sRGB's own curve.
   static Color dim(Color tint) {
-    final grey = math
-        .pow(tint.withValues(alpha: 1).computeLuminance(), 1 / 2.2)
-        .toDouble();
+    final luminance =
+        0.2225 * _linear(tint.r) +
+        0.7169 * _linear(tint.g) +
+        0.0606 * _linear(tint.b);
+    final grey = luminance <= 0.0031308
+        ? 12.92 * luminance
+        : 1.055 * math.pow(luminance, 1 / 2.4) - 0.055;
     return Color.from(alpha: tint.a * 0.8, red: grey, green: grey, blue: grey);
   }
+
+  static double _linear(double value) => value <= 0.04045
+      ? value / 12.92
+      : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
 
   @override
   Widget build(BuildContext context) {

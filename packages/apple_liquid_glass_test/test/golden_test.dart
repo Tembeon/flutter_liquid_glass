@@ -69,7 +69,7 @@ class const _Screen() extends StatelessWidget {
         GlassSwitch(value: true, onChanged: (_) {}),
         const SizedBox(height: 16),
         GlassSegmentedControl<int>(
-          groupValue: 1,
+          value: 1,
           segments: const [
             GlassSegment(value: 0, label: Text('A')),
             GlassSegment(value: 1, label: Text('B')),

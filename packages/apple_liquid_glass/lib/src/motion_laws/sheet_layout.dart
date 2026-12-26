@@ -8,6 +8,11 @@ import 'package:flutter/painting.dart';
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassSheetDetent, GlassSizeClass;
 
+/// The gap of a sheet that rests below the large detent
+/// (`SheetMotion.floatingInset`).
+@internal
+const double sheetFloatingInset = 8;
+
 /// What a sheet's host tells its law (`SheetMotion.layout`): the room the
 /// sheet has and the detents it rests at.
 ///
@@ -119,7 +124,7 @@ final class const SheetLayout({
   /// with 16).
   ///
   /// Measured on the iOS 27.2 simulator's iPad windows.
-  static const double detachedContentWidth = 896;
+  static const double _detachedContentWidth = 896;
 
   /// The least room, in points, a detached sheet leaves to each side of
   /// the window past its side safe areas: a window narrower than the sheet
@@ -138,22 +143,21 @@ final class const SheetLayout({
   /// wider than tall, under the safe area's top it takes in portrait.
   ///
   /// Measured on the iOS 27.2 simulator's iPad windows.
-  static const double detachedLandscapeDrop = 44;
+  static const double _detachedLandscapeDrop = 44;
 
   /// The frame, in a window of [size] with the safe area [padding], of a
   /// page sheet that stands clear of the window's edges, as iOS 27.2 draws
   /// it in a tablet's window regular in width and height; null where the
   /// sheet hangs from the window's bottom edge across it instead.
   ///
-  /// The sheet is [detachedContentWidth] and a margin each side wide: 16
-  /// in a window wider than tall and at least 1024 points tall, or with a
-  /// safe area at both sides, 20 otherwise. It stands clear where that
-  /// width fits the window less its side safe areas and
-  /// [detachedWindowMargin] each side, centered in that room; so the iPad
-  /// Pro 11's 834 point window in portrait hangs its sheet across. Its top
-  /// is the safe area's, [detachedLandscapeDrop] lower in a window wider
-  /// than tall, and its bottom the safe area's, flush with the window's
-  /// bottom where it has none.
+  /// The sheet is 896 points and a margin each side wide: 16 in a window wider
+  /// than tall and at least 1024 points tall, or with a safe area at both
+  /// sides, 20 otherwise. It stands clear where that width fits the window less
+  /// its side safe areas and [detachedWindowMargin] each side, centered in that
+  /// room; so the iPad Pro 11's 834 point window in portrait hangs its sheet
+  /// across. Its top is the safe area's, 44 points lower in a window wider than
+  /// tall, and its bottom the safe area's, flush with the window's bottom where
+  /// it has none.
   ///
   /// Measured on the iOS 27.2 simulator's iPad windows. A window with a
   /// safe area at both sides and one with no bottom safe area were not
@@ -165,11 +169,11 @@ final class const SheetLayout({
             (padding.left > 0 && padding.right > 0)
         ? 16.0
         : 20.0;
-    final width = detachedContentWidth + 2 * margin;
+    final width = _detachedContentWidth + 2 * margin;
     final room = size.width - padding.horizontal - 2 * detachedWindowMargin;
     if (room < width) return null;
     final left = padding.left + detachedWindowMargin + (room - width) / 2;
-    final top = padding.top + (landscape ? detachedLandscapeDrop : 0);
+    final top = padding.top + (landscape ? _detachedLandscapeDrop : 0);
     return Rect.fromLTRB(
       left,
       top,
@@ -201,7 +205,7 @@ final class const SheetLayout({
   ///
   /// Measured; the 16 also on a 402 point phone (sheets passport, "Spec - sheet
   /// on sheet, dimming, Reduce Motion").
-  static double recedeMargin(double width, {bool insetBothSides = false}) =>
+  static double _recedeMargin(double width, {bool insetBothSides = false}) =>
       width > 402 && !insetBothSides ? 20 : 16;
 
   /// How far a docked sheet recedes behind a sheet stacked on it that a
@@ -217,7 +221,7 @@ final class const SheetLayout({
   /// How a docked sheet [width] wide whose top is at [top], [fullTop] at rest,
   /// recedes behind a sheet stacked on it that has come [depth] of its way in,
   /// 0 to 1, and presses it back by [recede]: a uniform scale about its
-  /// horizontal center of 1 - 2 m [recede] / width, m its [recedeMargin], and
+  /// horizontal center of 1 - 2 m [recede] / width, m the margin it leaves, and
   /// a shift that keeps its top at [fullTop] while [recede] rides [depth], so
   /// the stacked one shows a [topOffset] band of it.
   ///
@@ -240,7 +244,7 @@ final class const SheetLayout({
     bool banded = false,
     bool insetBothSides = false,
   }) {
-    final margin = recedeMargin(width, insetBothSides: insetBothSides);
+    final margin = _recedeMargin(width, insetBothSides: insetBothSides);
     final s = width <= 0 ? 1.0 : 1 - 2 * margin * recede / width;
     final rise = banded
         ? topOffset * recede
@@ -257,23 +261,23 @@ final class const SheetLayout({
   ///
   /// Measured on the iOS 27.2 simulator: releases up to 984 points a second
   /// returned, and from 1032 they dismissed.
-  static const double formDismissVelocity = 1000;
+  static const double _formDismissVelocity = 1000;
 
   /// The travel down, in points past the drag's slop, from which a drag on a
   /// form sheet dismisses it, however slow the release.
   ///
   /// Measured on the iOS 27.2 simulator on a 580 x 660 card.
-  static const double formDismissTravel = 450;
+  static const double _formDismissTravel = 450;
 
-  /// Whether a drag on a form sheet, which never follows the finger,
-  /// dismisses it when the finger lifts [travel] points down past the slop
-  /// moving [velocity] points per second down: at [formDismissVelocity] or
-  /// faster, or at [formDismissTravel] or further, each on its own (no sum
-  /// of travel and velocity separates the measured releases).
+  /// Whether a drag on a form sheet, which never follows the finger, dismisses
+  /// it when the finger lifts [travel] points down past the slop moving
+  /// [velocity] points per second down: at 1000 or faster, or at 450 points or
+  /// further, each on its own (no sum of travel and velocity separates the
+  /// measured releases).
   static bool formReleaseDismisses({
     required double travel,
     required double velocity,
-  }) => velocity >= formDismissVelocity || travel >= formDismissTravel;
+  }) => velocity >= _formDismissVelocity || travel >= _formDismissTravel;
 
   /// The largest detent value: the container less its top and bottom safe
   /// areas.
@@ -310,7 +314,8 @@ final class const SheetLayout({
   /// The detents resolved for this layout: their heights in pixels, ascending,
   /// each raised by the keyboard up to the maximum as UIKit's sheet raises it,
   /// the bottom safe area included but under a capsule or a sheet that is not
-  /// [edgeAttached].
+  /// [edgeAttached]. A sheet that floats at its detent takes no more than
+  /// leaves its top below the top safe area in a window much wider than tall.
   ///
   /// A custom detent its resolver turns inactive has no height. Where every
   /// detent is inactive, each stands at the maximum, so the sheet still has a
@@ -349,11 +354,27 @@ final class const SheetLayout({
             edgeAttached &&
             math.min(r + raise, maximum) <= capsuleHeight,
     ];
+    // A sheet that floats is drawn [sheetFloatingInset] above the bottom and
+    // narrower by it on each side, its height in proportion: in a window much
+    // wider than tall that takes less than the inset off the height, and its
+    // top would stand over the safe area's.
+    final floats = size.width > 2 * sheetFloatingInset
+        ? math.max(0, size.height - padding.top - sheetFloatingInset) /
+              (1 - 2 * sheetFloatingInset / size.width)
+        : double.infinity;
+    double hung(int i, double height) => capsule[i]
+        ? height
+        : math.min(
+            height + padding.bottom,
+            detents[i].isLarge ? double.infinity : floats,
+          );
     final values = [
       for (var i = 0; i < raw.length; i++)
         if (raw[i] case final r?)
-          math.min(r + raise, maximum) +
-              (capsule[i] || !edgeAttached ? 0 : padding.bottom)
+          if (edgeAttached)
+            hung(i, math.min(r + raise, maximum))
+          else
+            math.min(r + raise, maximum)
         else
           0.0,
     ];
@@ -415,6 +436,14 @@ final class const SheetLayout({
   String toString() =>
       'SheetLayout($size, detents: $detents, selected: $selected, '
       'stance: $stance, keyboard: $keyboard)';
+}
+
+/// What a keyboard does to a sheet.
+@internal
+extension SheetLayoutKeyboard on SheetLayout {
+  /// Whether the keyboard raises the sheet to its largest detent: one across
+  /// the full screen stands there already.
+  bool get raised => keyboardOverSheet > 0 && !fullScreen;
 }
 
 /// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,

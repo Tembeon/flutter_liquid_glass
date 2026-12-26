@@ -28,8 +28,8 @@
 ///
 /// It declares no control, and no renderer here knows a control by name:
 /// what a body needs arrives as data in its description. Nothing but the
-/// umbrella imports it, so no other library picks a glass renderer for
-/// the app.
+/// umbrella and `app.dart` imports it, so no other library picks a glass
+/// renderer for the app.
 library;
 
 export 'src/liquid/adaptive.dart'

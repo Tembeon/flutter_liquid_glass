@@ -55,6 +55,10 @@ final class const MenuRowSpec({
 
   /// Whether the row opens a submenu card.
   final bool submenu = false,
+
+  /// What stands at the row's trailing end, such as the keys that do the same,
+  /// or null: the title ends before it.
+  final String? trailing,
   super.entry,
 }) extends MenuSpec {
   /// Describes a row titled [title].

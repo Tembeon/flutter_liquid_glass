@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui'
     show Color, FontVariation, FontWeight, Offset, Radius, Rect, Size;
 
+import 'package:apple_liquid_glass/src/motion/animation/pose.dart';
 import 'package:apple_liquid_glass/src/motion/animation/rest.dart';
 import 'package:flutter/painting.dart'
     show Alignment, BorderRadius, EdgeInsets, TextStyle;
@@ -17,7 +18,7 @@ import 'package:flutter/painting.dart'
 ///  * `MotionValue.converter`, which a value moves through.
 ///  * [TextStyleMotionConverter], the one for text styles.
 ///  * `Tween`, the Flutter way to say how a type interpolates.
-abstract class const MotionConverter<T>() {
+abstract base class const MotionConverter<T>() {
   /// Creates a converter.
   this;
 
@@ -67,6 +68,10 @@ abstract class const MotionConverter<T>() {
   /// An [Alignment] as x and y, at rest within [MotionRest.opacity].
   static const MotionConverter<Alignment> alignment = _AlignmentConverter();
 
+  /// A [MotionPose] as its fields, at rest within [MotionRest.opacity] and a
+  /// tenth of a pixel.
+  static const MotionConverter<MotionPose> pose = _PoseConverter();
+
   /// The built-in converter for [T]; throws for a type without one.
   static MotionConverter<T> of<T>() {
     final MotionConverter<Object?> converter = switch (T) {
@@ -79,7 +84,12 @@ abstract class const MotionConverter<T>() {
       const (EdgeInsets) => edgeInsets,
       const (BorderRadius) => borderRadius,
       const (Alignment) => alignment,
+      const (MotionPose) => pose,
       const (TextStyle) => const TextStyleMotionConverter(TextStyle()),
+      const (int) || const (num) => throw ArgumentError(
+        'No built-in MotionConverter for $T: name the type double, as in '
+        'MotionValue<double>(0).',
+      ),
       _ => throw ArgumentError(
         'No built-in MotionConverter for $T; pass a converter.',
       ),
@@ -102,12 +112,12 @@ abstract class const MotionConverter<T>() {
   T read(List<double> values);
 }
 
-abstract class const _LengthConverter<T>() extends MotionConverter<T> {
+abstract final class const _LengthConverter<T>() extends MotionConverter<T> {
   @override
   double restFor(double swing) => MotionRest.length;
 }
 
-class const _DoubleConverter([final double? _rest])
+final class const _DoubleConverter([final double? _rest])
     extends MotionConverter<double> {
   @override
   double restFor(double swing) => _rest ?? MotionRest.unitless(swing);
@@ -122,7 +132,7 @@ class const _DoubleConverter([final double? _rest])
   double read(List<double> values) => values[0];
 }
 
-class const _OffsetConverter() extends _LengthConverter<Offset> {
+final class const _OffsetConverter() extends _LengthConverter<Offset> {
   @override
   int get dimensions => 2;
 
@@ -136,7 +146,7 @@ class const _OffsetConverter() extends _LengthConverter<Offset> {
   Offset read(List<double> values) => Offset(values[0], values[1]);
 }
 
-class const _SizeConverter() extends _LengthConverter<Size> {
+final class const _SizeConverter() extends _LengthConverter<Size> {
   @override
   int get dimensions => 2;
 
@@ -150,7 +160,7 @@ class const _SizeConverter() extends _LengthConverter<Size> {
   Size read(List<double> values) => Size(values[0], values[1]);
 }
 
-class const _RectConverter() extends _LengthConverter<Rect> {
+final class const _RectConverter() extends _LengthConverter<Rect> {
   @override
   int get dimensions => 4;
 
@@ -167,7 +177,7 @@ class const _RectConverter() extends _LengthConverter<Rect> {
       Rect.fromLTRB(values[0], values[1], values[2], values[3]);
 }
 
-class const _RadiusConverter() extends _LengthConverter<Radius> {
+final class const _RadiusConverter() extends _LengthConverter<Radius> {
   @override
   int get dimensions => 2;
 
@@ -188,7 +198,7 @@ Radius _radiusAt(List<double> values, int at) => Radius.elliptical(
   math.max(values[at + 1], 0),
 );
 
-class const _ColorConverter() extends MotionConverter<Color> {
+final class const _ColorConverter() extends MotionConverter<Color> {
   @override
   int get dimensions => 4;
 
@@ -218,7 +228,7 @@ class const _ColorConverter() extends MotionConverter<Color> {
   );
 }
 
-class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
+final class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
   @override
   int get dimensions => 4;
 
@@ -235,7 +245,8 @@ class const _EdgeInsetsConverter() extends _LengthConverter<EdgeInsets> {
       EdgeInsets.fromLTRB(values[0], values[1], values[2], values[3]);
 }
 
-class const _BorderRadiusConverter() extends _LengthConverter<BorderRadius> {
+final class const _BorderRadiusConverter()
+    extends _LengthConverter<BorderRadius> {
   @override
   int get dimensions => 8;
 
@@ -260,7 +271,7 @@ class const _BorderRadiusConverter() extends _LengthConverter<BorderRadius> {
   );
 }
 
-class const _AlignmentConverter() extends MotionConverter<Alignment> {
+final class const _AlignmentConverter() extends MotionConverter<Alignment> {
   @override
   int get dimensions => 2;
 
@@ -275,6 +286,41 @@ class const _AlignmentConverter() extends MotionConverter<Alignment> {
 
   @override
   Alignment read(List<double> values) => Alignment(values[0], values[1]);
+}
+
+// What is in pixels is written at 1/64, so that every component rests within
+// MotionRest.opacity: a pixel then within 0.128. Powers of two read back
+// exactly.
+final class const _PoseConverter() extends MotionConverter<MotionPose> {
+  static const double _pixel = 1 / 64;
+
+  @override
+  int get dimensions => 8;
+
+  @override
+  double restFor(double swing) => MotionRest.opacity;
+
+  @override
+  void write(MotionPose value, List<double> out) {
+    out[0] = value.offset.dx * _pixel;
+    out[1] = value.offset.dy * _pixel;
+    out[2] = value.offsetFraction.dx;
+    out[3] = value.offsetFraction.dy;
+    out[4] = value.scale;
+    out[5] = value.rotation;
+    out[6] = value.opacity;
+    out[7] = value.blur * _pixel;
+  }
+
+  @override
+  MotionPose read(List<double> values) => MotionPose(
+    offset: Offset(values[0] / _pixel, values[1] / _pixel),
+    offsetFraction: Offset(values[2], values[3]),
+    scale: values[4],
+    rotation: values[5],
+    opacity: values[6].clamp(0.0, 1.0),
+    blur: math.max(0, values[7] / _pixel),
+  );
 }
 
 /// A [MotionConverter] for [TextStyle] that interpolates `fontSize`,
@@ -400,7 +446,7 @@ final class const TextStyleMotionConverter(
       fontSize: fontSize == null ? null : math.max(fontSize, 0),
       fontWeight: weight == null
           ? null
-          : FontWeight.values[(weight / 100).round().clamp(1, 9) - 1],
+          : FontWeight(weight.round().clamp(1, 1000)),
       letterSpacing: metric(_Metric.letterSpacing),
       wordSpacing: metric(_Metric.wordSpacing),
       height: height != null && height > 0 ? height : null,

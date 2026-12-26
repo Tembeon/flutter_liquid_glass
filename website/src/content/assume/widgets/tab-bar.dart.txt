@@ -1,6 +1,8 @@
 int tab = 0;
 int unread = 0;
 bool showsDrafts = false;
+bool night = false;
+late List<GlassTab> tabs;
 late List<GlassTabDestination> destinations;
 late ValueChanged<int> select;
 

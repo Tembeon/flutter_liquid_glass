@@ -37,6 +37,10 @@ Future<void> swipeRow(WidgetTester tester, String name, double dx) async {
   await tester.settleMotion();
 }
 
+/// Long enough for a row to come where a finger that holds still has it: the
+/// row follows the finger on a spring.
+const swipeCatchUp = Duration(milliseconds: 600);
+
 /// The left edge of the text [name].
 double leftOf(WidgetTester tester, String name) =>
     tester.getTopLeft(find.text(name)).dx;

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/brands/brands_page.dart';
 import 'package:apple_liquid_glass_example/components/activity_page.dart';
 import 'package:apple_liquid_glass_example/components/alert_page.dart';
 import 'package:apple_liquid_glass_example/components/badge_page.dart';
@@ -40,7 +41,12 @@ typedef Component = (IconData, Color, String, String, Widget Function());
 /// The gallery's home: every component of the package, each a row that
 /// opens the component live, with its parameters to try and what can be
 /// made of it: over the catalog on a phone, beside it on a wider window.
-class const ComponentsPage({super.key}) extends StatelessWidget {
+class const ComponentsPage({
+  /// The title of the page that stands beside the catalog, whose row is
+  /// selected.
+  final String? open,
+  super.key,
+}) extends StatelessWidget {
   static const sections = <(String, List<Component>)>[
     (
       'Material',
@@ -271,6 +277,13 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
     ),
   ];
 
+  // [classes] with room to break before the last word of a name too long for
+  // the column beside the component, as in GlassKeyboardDismiss-Behavior.
+  static String _atWords(String classes) => classes.replaceAllMapped(
+    RegExp(r'(\w{17,}[a-z])([A-Z][a-z]+)\b'),
+    (name) => '${name[1]}\u200B${name[2]}',
+  );
+
   /// Every component, in the catalog's order.
   static List<Component> get all => [
     for (final (_, components) in sections) ...components,
@@ -283,57 +296,74 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
       largeTitle: const Text('Components'),
       trailing: galleryItems(context),
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Text(
-                'Open one to try it: the component itself, its parameters '
-                'to turn, and what can be made of it. The drop in the bar '
-                'draws everything flat or in glass.',
-                style: TextStyle(
-                  color: GlassDynamicColor.resolve(
-                    GlassColors.secondaryLabel,
-                    context,
-                  ),
-                  fontSize: 16,
-                  height: 1.3,
+    child: ListView(
+      children: [
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(
+              'Open one to try it: the component itself, its parameters '
+              'to turn, and what can be made of it. The drop in the bar '
+              'draws everything flat or in glass.',
+              style: TextStyle(
+                color: GlassDynamicColor.resolve(
+                  GlassColors.secondaryLabel,
+                  context,
                 ),
+                fontSize: 16,
+                height: 1.3,
               ),
             ),
           ),
-          const SafeArea(
-            top: false,
-            bottom: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: GreenhouseCard(),
-            ),
+        ),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: GreenhouseCard(),
           ),
-          for (final (header, components) in sections)
-            GlassListSection(
-              header: Text(header),
-              children: [
-                for (final (icon, color, title, classes, page) in components)
-                  GlassListRow(
-                    leading: SettingsIcon(icon: icon, color: color),
-                    title: Text(title),
-                    subtitle: Text(classes),
-                    accessories: const [
-                      GlassListAccessory.disclosureIndicator(),
-                    ],
-                    onPressed: () => GlassTabStack.of(
-                      context,
-                    ).push(GlassPage(title: title, child: page())),
-                  ),
-              ],
+        ),
+        for (final (header, components) in sections)
+          GlassListSection(
+            header: Text(header),
+            children: [
+              for (final (icon, color, title, classes, page) in components)
+                GlassListRow(
+                  leading: SettingsIcon(icon: icon, color: color),
+                  title: Text(title),
+                  subtitle: Text(_atWords(classes)),
+                  isSelected: title == open,
+                  accessories: const [
+                    GlassListAccessory.disclosureIndicator(),
+                  ],
+                  onPressed: () => GlassTabStack.of(
+                    context,
+                  ).push(GlassPage(title: title, child: page())),
+                ),
+            ],
+          ),
+        GlassListSection(
+          header: const Text('Theme'),
+          children: [
+            GlassListRow(
+              leading: const SettingsIcon(
+                icon: CupertinoIcons.paintbrush_fill,
+                color: Color(0xFF5E5CE6),
+              ),
+              title: const Text('Brands'),
+              isSelected: open == 'Brands',
+              subtitle: const Text('GlassThemeData, GlassColorScheme'),
+              accessories: const [GlassListAccessory.disclosureIndicator()],
+              onPressed: () => GlassTabStack.of(context).push(
+                const GlassPage(title: 'Brands', child: BrandsPage()),
+              ),
             ),
-        ],
-      ),
+          ],
+        ),
+      ],
     ),
   );
 }

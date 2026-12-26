@@ -7,13 +7,15 @@ class const Stories(final List<(Photo, String, String)> stories, {super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
-        children: [
-          for (final (photo, title, lines) in stories) ...[
-            Image(image: photo.image, height: 300, fit: BoxFit.cover),
-            Padding(
+    child: ListView(
+      padding: const EdgeInsets.only(bottom: 120),
+      children: [
+        for (final (photo, title, lines) in stories) ...[
+          Image(image: photo.image, height: 300, fit: BoxFit.cover),
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,9 +36,9 @@ class const Stories(final List<(Photo, String, String)> stories, {super.key})
                 ],
               ),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     ),
   );
 }

@@ -1,14 +1,130 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
+export 'package:apple_liquid_glass/motion/widgets.dart'
+    show MotionDragOperation, MotionDrop;
+
+/// Lets the rows of a list be picked up and dropped into it and into the other
+/// lists that take a [T], by a hold, by a mouse, by the keyboard and by a
+/// screen reader: the [RawGlassList.drag] of a list, the `drag` of a
+/// `GlassListSection` and of a `GlassSliverListSection`.
+///
+/// UIKit: `UITableViewDragDelegate` and `UITableViewDropDelegate`. SwiftUI:
+/// `draggable` rows in a `ForEach` with a `dropDestination`.
+///
+/// ```dart
+/// GlassSliverListSection(
+///   header: const Text('Today'),
+///   ids: today,
+///   itemCount: today.length,
+///   itemBuilder: (context, i) => GlassListRow(title: Text(today[i].name)),
+///   drag: GlassListDrag<Task>(
+///     label: 'Today',
+///     onDrop: (drop) => setState(() {
+///       later = drop.outOf(later);
+///       today = drop.into(today);
+///     }),
+///   ),
+/// )
+/// ```
+///
+/// The ids of the list are what is carried, each a [T], and they are taken by
+/// everything that takes a [T]: another section, a `SliverMotionDragList`, a
+/// `MotionDropTarget`. The rows part for what is held over them, at the height
+/// it has where it comes from, and the card stays one card around the gap.
+///
+/// It behaves as a [SliverMotionDragList], which says what [onDrop] and the
+/// others do, and goes beside [RawGlassList.onReorderItem], whose handles move
+/// a row inside its own list in editing.
+///
+/// See also:
+///
+///  * [SliverMotionDragList], the same for rows with no list's look.
+///  * [MotionDropTarget], a place that takes a row, such as a folder.
+@immutable
+final class const GlassListDrag<T extends Object>({
+  /// Called when something is dropped on the list; null for one that gives and
+  /// takes nothing.
+  required final ValueChanged<MotionDrop<T>>? onDrop,
+
+  /// The list's name, such as "Today": a screen reader offers "Move to Today"
+  /// on everything that can be dropped here. Null offers nothing.
+  final String? label,
+
+  /// Whether the list takes these things; it takes every [T] when null.
+  final bool Function(List<T> items)? accepts,
+
+  /// Everything that is carried when a row is picked up, such as all that is
+  /// selected if it is among them; the row alone when null. Those of this list
+  /// are dropped in the order it has them.
+  final List<T> Function(T item)? carries,
+
+  /// What a drag from here may do; the first is what it does by itself.
+  final Set<MotionDragOperation> operations = const {.move},
+
+  /// Whether a row can be picked up; all can when null.
+  final bool Function(T item)? canLift,
+}) {
+  /// Lets rows be dropped as [onDrop] takes them.
+  this;
+
+  Widget _list(_RawGlassListState list) {
+    assert(() {
+      for (final id in list._shown) {
+        if (id is T) continue;
+        throw FlutterError.fromParts([
+          ErrorSummary(
+            'A GlassListDrag<$T> is given to a list with the id $id of type '
+            '${id.runtimeType}, not $T.',
+          ),
+          ErrorDescription('What is dragged from row to row are the ids.'),
+          ErrorHint(
+            'Give the list its things as ids, or the drag the type of the ids.',
+          ),
+        ]);
+      }
+      return true;
+    }(), 'says what is wrong');
+    return _rows(list);
+  }
+
+  Widget _rows(_RawGlassListState list) => SliverMotionDragList<T>(
+    items: switch (list._shown) {
+      final List<T> items => items,
+      final ids => ids.cast<T>().toList(),
+    },
+    itemBuilder: list._buildRow,
+    onDrop: onDrop,
+    label: label,
+    accepts: accepts,
+    carries: carries,
+    operations: operations,
+    canLift: canLift,
+    borderRadius: list.widget.dragRadius,
+    motion: list._motion,
+    rowsBuilder: (context, rows) {
+      final sliver = list._sliver(
+        rows.ids,
+        away: rows.away,
+        still: rows.still,
+        guests: rows.guests,
+        rowOf: (id) => rows.itemBuilder(context, id),
+      );
+      return list.widget.cardBuilder?.call(context, rows.parted, sliver) ??
+          sliver;
+    },
+  );
+}
 
 /// The rows of a list by id in a sliver: a change of [ids] inside
 /// `withSpring` slides the rows that stay to their new places, fades new
@@ -39,7 +155,7 @@ export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
 /// moved. A cancel, or [ids] changed by the app during the drag, puts the
 /// rows back without a call. Held at an end of what the scroll view around the
 /// list shows between the bars, the row scrolls it, as Flutter's
-/// `SliverReorderableList` does ([EdgeDraggingAutoScroller]).
+/// `SliverReorderableList` does ([MotionEdgeScroll]).
 ///
 /// Fidelity. Fitted to the iOS 27.2 simulator's frames: the lift, the swap rule
 /// and the swap and release springs ([ListReorder]; list API passport, "Reorder
@@ -69,31 +185,59 @@ class const RawGlassList({
   /// had and the index it takes once moved; null for a list whose rows do
   /// not reorder.
   final void Function(int fromIndex, int toIndex)? onReorderItem,
+
+  /// Lets rows be picked up and dropped into this list and others; null for
+  /// rows that stay in their list.
+  ///
+  /// [itemBuilder] is then asked for the row of an id [ids] does not have, as
+  /// one is held over the list: [guestSizeOf] says how large it is where it
+  /// comes from.
+  final GlassListDrag<Object>? drag,
+
+  /// The corners of a row in the hand of a [drag], or null for a row that has a
+  /// look of its own: with them it lies on a platter with a shadow.
+  final BorderRadius? dragRadius,
+
+  /// Puts something around the sliver of the rows of a list with a [drag], such
+  /// as the card they stand on, given whether a drag parts them
+  /// (`MotionDragRows.parted`).
+  final Widget Function(
+    BuildContext context,
+    ValueListenable<bool> parted,
+    Widget rows,
+  )?
+  cardBuilder,
   super.key,
 }) extends StatefulWidget {
   /// Creates a list of the rows [itemBuilder] builds for [ids].
   this;
 
+  /// The size the row around [context] has where a [drag] picked it up, for a
+  /// widget inside a row [itemBuilder] built for an id the list does not have;
+  /// null for the list's own rows.
+  static Size? guestSizeOf(BuildContext context) =>
+      _ReorderItem.maybeOf(context, .row)?.guest;
+
   /// How lifted the row around [context] is, for a widget inside a row
   /// [itemBuilder] built: 1 while a finger holds it, falling to 0 as it
   /// lands, as UIKit fades its shadow; null for a row at rest.
   static ValueListenable<double>? liftOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.lift;
+      _ReorderItem.maybeOf(context, .lift)?.lift;
 
   /// Where the row around [context] stands in its list, for a widget
   /// inside a row [itemBuilder] built: a dragged row's new place counted;
   /// null outside a [RawGlassList].
   static int? positionOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.position;
+      _ReorderItem.maybeOf(context, .place)?.position;
 
   /// Whether the rows of the list around [context] reorder.
   static bool reordersOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.reorders ?? false;
+      _ReorderItem.maybeOf(context, .row)?.reorders ?? false;
 
   /// The id of the row around [context], for a widget inside a row
   /// [itemBuilder] built; null outside a [RawGlassList].
   static Object? maybeIdOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.id;
+      _ReorderItem.maybeOf(context, .row)?.id;
 
   /// The outline level the list's [ListRowPlanner] gives the row around
   /// [context] ([ListRowPlanner.levelOf]), for a widget inside a row
@@ -101,7 +245,7 @@ class const RawGlassList({
   /// a level of it; null for a row that takes no part in an outline, in a
   /// list that plans no outline, or outside a [RawGlassList].
   static int? levelOf(BuildContext context) =>
-      _ReorderItem.maybeOf(context)?.level;
+      _ReorderItem.maybeOf(context, .row)?.level;
 
   @override
   State<RawGlassList> createState() => _RawGlassListState();
@@ -116,6 +260,13 @@ class const RawGlassList({
         ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
           'onReorderItem',
           onReorderItem,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListDrag<Object>>(
+          'drag',
+          drag,
+          defaultValue: null,
         ),
       );
   }
@@ -136,30 +287,83 @@ class _RawGlassListState() extends State<RawGlassList> {
     (m) => m.isSettled,
   );
 
-  // Rows that arrived in the change that runs: drawn below the others, so
-  // a row coming down from one row up slides out from under its neighbour.
-  Set<Object> _arriving = const {};
+  // Rows that arrived in the change that runs, and those that left: drawn below
+  // the others, so a row coming down from one row up slides out from under its
+  // neighbour, and one that goes up with the end of the list goes back there.
+  Set<Object> _under = const {};
 
   Object? _held;
   Object? _landing;
   List<Object>? _order;
   double _fingerStart = 0;
-  double _rowStart = 0;
+  double _rowCenter = 0;
   double _slotTop = 0;
   double _dropDistance = 0;
   bool _listening = false;
 
-  // The scroll view a held row scrolls at its ends, and where it stood as the
-  // row was picked up.
-  EdgeDraggingAutoScroller? _scroller;
-  ScrollPosition? _scrolls;
-  double _scrolledFrom = 0;
+  // The rows of the last build, a copy: an app may change its own list in
+  // place.
+  late List<Object> _ids;
+
+  // The rows as [itemBuilder] gave them, each built in an element of its own,
+  // so a change of the order alone builds only the rows whose place in the
+  // list changed.
+  final Map<Object, _ReorderItem> _rows = {};
+
+  // The app's own row of each id as it was last built. From the moment an id
+  // leaves the list its row stays as it was: the app knows the id no more.
+  final Map<Object, Widget> _built = {};
+
+  // The outline levels the rows that leave had while they were there, for the
+  // same reason.
+  final Map<Object, int> _levelsGone = {};
+
+  // The planner given, which knows the levels of the rows that leave.
+  LayoutPlanner get _planner => switch (widget.planner) {
+    ListRowPlanner(:final rowAnimation, :final levelOf?)
+        when _levelsGone.isNotEmpty =>
+      ListRowPlanner(
+        rowAnimation: rowAnimation,
+        levelOf: (id) => _levelsGone[id] ?? levelOf(id),
+      ),
+    final planner => planner,
+  };
+
+  // How many rows are kept at the most until those that scrolled away go: a
+  // list of thousands would hold each it has shown.
+  int _mostRows = _fewRows;
+  static const int _fewRows = 128;
+
+  void _dropFarRows() {
+    if (_rows.length < _mostRows) return;
+    bool far(Object id) => _present.contains(id) && !_motion.contains(id);
+    _rows.removeWhere((id, _) => far(id));
+    _built.removeWhere((id, _) => far(id));
+    _mostRows = math.max(_fewRows, 2 * _rows.length);
+  }
+
+  Widget _buildRow(BuildContext context, Object id) => _present.contains(id)
+      ? _built[id] = widget.itemBuilder(context, id)
+      : _built[id] ?? const SizedBox.shrink();
+
+  // Scrolls the scroll view around at its ends while a row is held.
+  MotionEdgeScroll? _scroll;
   double _finger = 0;
 
-  // The default of Flutter's reorderable lists.
-  static const double _scrollPerPoint = 50;
-
   List<Object> get _shown => _order ?? widget.ids;
+
+  // The rows shown, and where each that takes room stands among them, made anew
+  // as the rows change.
+  List<Object> _placed = const [];
+  Set<Object> _present = const {};
+  Map<Object, int> _position = const {};
+  Set<Object> _away = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _ids = List.of(widget.ids);
+  }
 
   @override
   void didChangeDependencies() {
@@ -167,32 +371,44 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (_listening) return;
     _listening = true;
     _landed.addListener(_endLanding);
-    _settled.addListener(_endArriving);
+    _settled.addListener(_endUnder);
   }
 
-  void _endArriving() {
+  void _endUnder() {
     if (!_motion.isSettled || !mounted) return;
-    if (_arriving.isEmpty) return;
-    setState(() => _arriving = const {});
+    if (_under.isEmpty) return;
+    setState(() => _under = const {});
   }
 
   @override
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final before = oldWidget.ids.toSet();
-    final arrived = [
-      for (final id in widget.ids)
-        if (!before.contains(id)) id,
-    ];
-    if (arrived.isNotEmpty) {
-      _arriving = {..._arriving, ...arrived};
-      // A change that jumped settles in the frame it is laid out in.
-      _motion.clock.schedulePublish(_endArriving);
+    final old = _ids;
+    final same = listEquals(old, widget.ids);
+    if (!same) {
+      _ids = List.of(widget.ids);
+      final before = old.toSet();
+      final now = widget.ids.toSet();
+      _levelsGone.removeWhere((id, _) => now.contains(id));
+      for (final id in old) {
+        if (now.contains(id)) continue;
+        if (_rows[id]?.level case final level?) _levelsGone[id] = level;
+      }
+      final under = [
+        for (final id in widget.ids)
+          if (!before.contains(id)) id,
+        for (final id in old)
+          if (!now.contains(id)) id,
+      ];
+      if (under.isNotEmpty) {
+        _under = {..._under, ...under};
+        // A change that jumped settles in the frame it is laid out in.
+        _motion.clock.schedulePublish(_endUnder);
+      }
     }
-    _motion.planner = widget.planner;
-    if (_held != null &&
-        (!listEquals(oldWidget.ids, widget.ids) ||
-            widget.onReorderItem == null)) {
+    _rows.clear();
+    _motion.planner = _planner;
+    if (_held != null && (!same || widget.onReorderItem == null)) {
       _cancel(_motion.clock.now);
     }
   }
@@ -201,7 +417,7 @@ class _RawGlassListState() extends State<RawGlassList> {
   void dispose() {
     _stopScrolling();
     _landed.removeListener(_endLanding);
-    _settled.removeListener(_endArriving);
+    _settled.removeListener(_endUnder);
     super.dispose();
   }
 
@@ -225,54 +441,36 @@ class _RawGlassListState() extends State<RawGlassList> {
     final laid = _motion.laidOut(id);
     if (laid == null) return false;
     if (_landing case final landing?) _motion.releaseItem(t, landing);
+    // A row on its way lifts from where it shows.
+    final drawn = _motion.item(id).rect;
     setState(() {
       _held = id;
       _landing = null;
       _order = List.of(widget.ids);
       _fingerStart = y;
-      _rowStart = laid.top;
+      _rowCenter = drawn.center.dy;
       _slotTop = laid.top;
     });
-    _motion.holdItem(t, id, laid);
+    _motion.holdItem(
+      t,
+      id,
+      laid.shift(Offset(0, drawn.center.dy - laid.center.dy)),
+    );
     _finger = y;
     final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
     if (scrollable != null && scrollable.axisDirection == AxisDirection.down) {
-      _scroller = EdgeDraggingAutoScroller(
-        scrollable,
-        velocityScalar: _scrollPerPoint,
+      _scroll = MotionEdgeScroll(
+        scrollable: scrollable,
+        // The row stays under the finger as the content passes below it.
+        onScrolled: () => _move(_motion.clock.now, _finger),
       );
-      _scrolledFrom = scrollable.position.pixels;
-      _scrolls = scrollable.position..addListener(_scrolled);
     }
     return true;
   }
 
   void _stopScrolling() {
-    _scroller?.stopAutoScroll();
-    _scroller = null;
-    _scrolls?.removeListener(_scrolled);
-    _scrolls = null;
-  }
-
-  // The row stays under the finger as the content passes below it.
-  void _scrolled() => _move(_motion.clock.now, _finger);
-
-  // The finger, with the held row's [height] around it, scrolls once that
-  // passes what shows between the bars.
-  void _scrollAt(double y, double height) {
-    final scroller = _scroller;
-    final box = scroller?.scrollable.context.findRenderObject();
-    if (scroller == null || box is! RenderBox || !box.hasSize) return;
-    final bars = MediaQuery.paddingOf(scroller.scrollable.context);
-    if (height + bars.vertical > box.size.height) return;
-    scroller.startAutoScrollIfNecessary(
-      Rect.fromLTRB(
-        0,
-        y - height / 2 - bars.top,
-        0,
-        y + height / 2 + bars.bottom,
-      ),
-    );
+    _scroll?.dispose();
+    _scroll = null;
   }
 
   void _move(double t, double y) {
@@ -280,9 +478,11 @@ class _RawGlassListState() extends State<RawGlassList> {
     final id = _held;
     final laid = id == null ? null : _motion.laidOut(id);
     if (id == null || laid == null) return;
-    _scrollAt(y, laid.height);
-    final scrolled = (_scrolls?.pixels ?? 0) - _scrolledFrom;
-    final top = _rowStart + y - _fingerStart + scrolled;
+    _scroll?.carry(
+      Rect.fromLTRB(0, y - laid.height / 2, 0, y + laid.height / 2),
+    );
+    final scrolled = _scroll?.scrolled ?? 0;
+    final top = _rowCenter + y - _fingerStart + scrolled - laid.height / 2;
     _motion.holdItem(
       t,
       id,
@@ -321,61 +521,254 @@ class _RawGlassListState() extends State<RawGlassList> {
       _dropDistance = distance;
       _order = null;
     });
-    if (moves && from != to && from >= 0) widget.onReorderItem?.call(from, to);
+    if (moves && from != to && from >= 0) {
+      tellApp(() => widget.onReorderItem?.call(from, to));
+    }
   }
 
-  // A drop the tree's teardown sends, as a handle leaving with the editing,
-  // changes the rows after the frame.
+  // A drop that comes as the list is given other rows moves them from the next
+  // frame on.
   void _change(VoidCallback change) {
-    void apply() => ListReorder.giveWay(() => setState(change));
-    final binding = SchedulerBinding.instance;
-    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
-      apply();
-      return;
-    }
     change();
-    // After the frame: the teardown that sent the drop locked the tree in a
-    // frame already laid out with the held order; the rows go back from the
-    // next one.
-    binding.addPostFrameCallback((_) {
-      if (mounted) apply();
+    tellApp(() {
+      if (mounted) ListReorder.giveWay(() => setState(() {}));
     });
   }
 
+  // The held row's place, where the list lays it out now: rows of another
+  // height move it.
+  void _laidOut(LayoutChange change) {
+    if (_held case final held?) {
+      _slotTop = _motion.laidOut(held)?.top ?? _slotTop;
+    }
+  }
+
   void _cancel(double t) => _drop(t, moves: false);
+
+  // Where the rows drawn begin and end, walked once a frame for every row that
+  // asks.
+  late final _edges = _motion.select((_) => _edgesNow);
+
+  // The rows' places while a finger moves a row or it lands: they count then,
+  // and not where the rows are drawn.
+  late final _handled = _motion.select(
+    (_) => _held != null || _landing != null ? _position : null,
+  );
+
+  // One for as long as the row is there: a row built again keeps its clip.
+  final Map<
+    Object,
+    (double, ValueListenable<double>?, MotionSelection<ListRowEnds>)
+  >
+  _ends = {};
+
+  MotionSelection<ListRowEnds> _endsNear(
+    Object id,
+    double within,
+    ValueListenable<double>? lift,
+  ) {
+    if (_ends[id] case (final last, final by, final ends)
+        when last == within && identical(by, lift)) {
+      return ends;
+    }
+    final shown = _motion.select(
+      (motion) => motion.contains(id) ? _shownOf(id).$1 : null,
+    );
+    final ends = MotionSelection(
+      () {
+        final (:top, :bottom) = _endsOf(id, shown.value, within);
+        // In the hand it is a card of its own, round at both ends.
+        final lies = lift == null ? 1 : 1 - lift.value.clamp(0.0, 1.0);
+        return (top: top * lies, bottom: bottom * lies);
+      },
+      clock: _motion.clock,
+    );
+    _ends[id] = (within, lift, ends);
+    return ends;
+  }
+
+  ListRowEnds _endsOf(Object id, Rect? shown, double within) {
+    final places = _handled.value;
+    if (places != null || shown == null) {
+      final at = (places ?? _position)[id];
+      return (
+        top: at == 0 ? 0 : within,
+        bottom: at == _position.length - 1 ? 0 : within,
+      );
+    }
+    final (:top, :bottom) = _edges.value;
+    return (
+      top: (shown.top - top).clamp(0, within),
+      bottom: (bottom - shown.bottom).clamp(0, within),
+    );
+  }
+
+  // Infinitely far off where the first or the last row is not among those
+  // drawn. A row that fades or goes sideways gives its edge up as it goes, to
+  // the row that is left there.
+  ({double top, double bottom}) get _edgesNow {
+    var (top, bottom) = (double.infinity, double.negativeInfinity);
+    final passing = <(Rect, double)>[];
+    for (final id in _motion.ids) {
+      final (rect, there) = _shownOf(id);
+      if (there < 1) {
+        passing.add((rect, there));
+        continue;
+      }
+      top = math.min(top, rect.top);
+      bottom = math.max(bottom, rect.bottom);
+    }
+    for (final (rect, there) in passing) {
+      if (top.isInfinite) (top, bottom) = (rect.top, rect.bottom);
+      top += math.min(0, rect.top - top) * there;
+      bottom += math.max(0, rect.bottom - bottom) * there;
+    }
+    final ends = _placed;
+    return (
+      top: ends.isEmpty || _motion.contains(ends.first)
+          ? top
+          : double.negativeInfinity,
+      bottom: ends.isEmpty || _motion.contains(ends.last)
+          ? bottom
+          : double.infinity,
+    );
+  }
+
+  // Where a row shows, and how much of it is there.
+  (Rect, double) _shownOf(Object id) {
+    final LayoutItem(:rect, :pose, :mask) = _motion.item(id);
+    final aside = rect.width == 0
+        ? 0.0
+        : (pose.offset.dx / rect.width + pose.offsetFraction.dx).abs();
+    return (
+      mask == null
+          ? rect
+          : Rect.fromLTRB(
+              rect.left,
+              rect.top.clamp(mask.top, mask.bottom),
+              rect.right,
+              rect.bottom.clamp(mask.top, mask.bottom),
+            ),
+      pose.opacity * (1 - aside).clamp(0, 1),
+    );
+  }
 
   void _step(Object id, int by) {
     final from = widget.ids.indexOf(id);
     final to = from + by;
     if (from < 0 || to < 0 || to >= widget.ids.length) return;
-    ListReorder.giveWay(() => widget.onReorderItem?.call(from, to));
+    tellApp(
+      () => ListReorder.giveWay(() => widget.onReorderItem?.call(from, to)),
+    );
+    MotionDragScope.tellMoved(context, to: to, of: widget.ids.length);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final shown = _shown;
-    final position = {for (final (i, id) in shown.indexed) id: i};
+  Widget build(BuildContext context) =>
+      widget.drag?._list(this) ?? _sliver(_shown);
+
+  // The rows of [shown], those [away] with a drag taking no room, each as
+  // [rowOf] gives it or built here.
+  Widget _sliver(
+    List<Object> shown, {
+    Set<Object> away = const {},
+    Set<Object> still = const {},
+    Map<Object, Size> guests = const {},
+    Widget Function(Object id)? rowOf,
+  }) {
+    if (!listEquals(shown, _placed) || !setEquals(away, _away)) {
+      _placed = List.of(shown);
+      _present = _placed.toSet();
+      _away = away;
+      var at = 0;
+      _position = {
+        for (final id in shown)
+          if (!away.contains(id)) id: at++,
+      };
+      bool gone(Object id) => !_present.contains(id) && !_motion.contains(id);
+      _built.removeWhere((id, _) => gone(id));
+      _ends.removeWhere((id, _) => gone(id));
+      _levelsGone.removeWhere((id, _) => gone(id));
+    }
+    final count = _position.length;
     final raised = _held ?? _landing;
-    final levelOf = switch (widget.planner) {
+    final levelOf = switch (_planner) {
       final ListRowPlanner planner => planner.levelOf,
       _ => null,
     };
     return SliverMotionList(
       ids: shown,
       motion: _motion,
+      onLayout: _laidOut,
       raised: raised,
-      lowered: _arriving,
-      itemBuilder: (context, id) => _ReorderItem(
-        state: this,
-        id: id,
-        level: levelOf?.call(id),
-        position: position[id],
-        lift: id == raised ? _lift : null,
-        reorders: widget.onReorderItem != null,
-        child: widget.itemBuilder(context, id),
-      ),
+      lowered: _under,
+      still: still,
+      itemBuilder: (context, id) {
+        final last = _rows[id];
+        if (last == null) _dropFarRows();
+        final position = _position[id];
+        final row = _ReorderItem(
+          state: this,
+          id: id,
+          level: levelOf?.call(id),
+          position: position,
+          last: position == count - 1,
+          lift: id == raised ? _lift : null,
+          reorders: widget.onReorderItem != null,
+          guest: guests[id],
+          child:
+              rowOf?.call(id) ??
+              last?.child ??
+              Builder(builder: (context) => _buildRow(context, id)),
+        );
+        return last != null &&
+                identical(row.child, last.child) &&
+                !row.updateShouldNotify(last)
+            ? last
+            : _rows[id] = row;
+      },
     );
   }
+}
+
+/// How far the edges of a row are drawn from those of its list's rows, in
+/// points.
+@internal
+typedef ListRowEnds = ({double top, double bottom});
+
+/// How far the row around [context] is drawn from the first and the last edge
+/// of the list's rows as they move, for a widget inside a row of a
+/// [RawGlassList] that shapes the card they stand on: its corners belong to
+/// the edge that shows, which a new last row still slides out to. Null outside
+/// a [RawGlassList].
+///
+/// A distance of [within] or more reads as [within], so that a row further in
+/// hears nothing of a list that moves. While a finger moves a row it is the
+/// rows' places that count: the edge row 0 and all others [within].
+@internal
+MotionSelection<ListRowEnds>? listRowEndsOf(
+  BuildContext context, {
+  required double within,
+}) {
+  final row = _ReorderItem.maybeOf(context, .row);
+  return row?.state._endsNear(row.id, within, listRowLiftOf(context));
+}
+
+/// How far a [RawGlassList.drag] has lifted the row around [context], for a
+/// widget inside a row of a [RawGlassList]; null where none can.
+@internal
+ValueListenable<double>? listRowLiftOf(BuildContext context) =>
+    _ReorderItem.maybeOf(context, .row)?.state.widget.drag == null
+    ? null
+    : MotionDragSource.liftOf(context);
+
+// What a widget inside a row reads of it: what the row is, where it stands
+// in the list, or how lifted it is. A row that only moves builds again just
+// what shows its place.
+enum _RowAspect() {
+  row,
+  place,
+  lift,
 }
 
 class const _ReorderItem({
@@ -383,20 +776,34 @@ class const _ReorderItem({
   required final Object id,
   required final int? level,
   required final int? position,
+  required final bool last,
   required final ValueListenable<double>? lift,
   required final bool reorders,
+  required final Size? guest,
   required super.child,
-}) extends InheritedWidget {
-  static _ReorderItem? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ReorderItem>();
+}) extends InheritedModel<_RowAspect> {
+  static _ReorderItem? maybeOf(BuildContext context, _RowAspect aspect) =>
+      InheritedModel.inheritFrom<_ReorderItem>(context, aspect: aspect);
+
+  bool _changed(_ReorderItem old, _RowAspect aspect) => switch (aspect) {
+    .row =>
+      id != old.id ||
+          level != old.level ||
+          reorders != old.reorders ||
+          guest != old.guest,
+    .place => position != old.position || last != old.last,
+    .lift => lift != old.lift,
+  };
 
   @override
   bool updateShouldNotify(_ReorderItem oldWidget) =>
-      id != oldWidget.id ||
-      level != oldWidget.level ||
-      position != oldWidget.position ||
-      lift != oldWidget.lift ||
-      reorders != oldWidget.reorders;
+      _RowAspect.values.any((aspect) => _changed(oldWidget, aspect));
+
+  @override
+  bool updateShouldNotifyDependent(
+    _ReorderItem oldWidget,
+    Set<_RowAspect> dependencies,
+  ) => dependencies.any((aspect) => _changed(oldWidget, aspect));
 }
 
 /// What drags its row of a [RawGlassList] that reorders: a touch on it
@@ -448,32 +855,31 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
   _ReorderItem? _item;
 
   @override
-  void dispose() {
-    if (_input.holding) _item?.state._cancel(_item!.state._motion.clock.now);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final item = _item = _ReorderItem.maybeOf(context);
-    if (item == null || !item.reorders || !widget.enabled) return widget.child;
+    final item = _item = _ReorderItem.maybeOf(context, .place);
+    if (item == null || !RawGlassList.reordersOf(context) || !widget.enabled) {
+      return widget.child;
+    }
     final strings = GlassLocalizations.of(context);
-    final position = item.position ?? 0;
-    final count = item.state.widget.ids.length;
-    return InputRegion(
-      interactions: _interactions,
-      semantics: SemanticsProperties(
-        label: widget.semanticLabel ?? strings.reorderLabel,
-        customSemanticsActions: {
-          if (position > 0)
-            CustomSemanticsAction(label: strings.moveUpLabel): () =>
-                item.state._step(item.id, -1),
-          if (position < count - 1)
-            CustomSemanticsAction(label: strings.moveDownLabel): () =>
-                item.state._step(item.id, 1),
-        },
+    // A node of its own beside the row's: a row with a press or actions of
+    // its own takes none of these, and would lose its title to them.
+    return Semantics(
+      container: true,
+      child: InputRegion(
+        interactions: _interactions,
+        semantics: SemanticsProperties(
+          label: widget.semanticLabel ?? strings.reorderLabel,
+          customSemanticsActions: {
+            if (item.position != 0)
+              CustomSemanticsAction(label: strings.moveUpLabel): () =>
+                  item.state._step(item.id, -1),
+            if (!item.last)
+              CustomSemanticsAction(label: strings.moveDownLabel): () =>
+                  item.state._step(item.id, 1),
+          },
+        ),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }
@@ -497,6 +903,9 @@ final class _HandleInput(final _RawGlassReorderHandleState owner)
     final item = owner._item;
     if (item == null) return InteractionUpdate.none;
     final state = item.state;
+    // Rows that changed end the drag under the finger, and another may move
+    // another row since: this one is over.
+    final holds = state._held == item.id;
     switch (input) {
       case PointerDownInput() when _pointer == null && accepts(input):
         if (!state._pickUp(item.id, input.time, input.globalPosition.dy)) {
@@ -506,15 +915,15 @@ final class _HandleInput(final _RawGlassReorderHandleState owner)
         holding = true;
         return const InteractionUpdate(verdict: .recognized);
       case PointerMoveInput() when input.pointer == _pointer:
-        state._move(input.time, input.globalPosition.dy);
+        if (holds) state._move(input.time, input.globalPosition.dy);
       case PointerUpInput() when input.pointer == _pointer:
         _pointer = null;
         holding = false;
-        state._drop(input.time, moves: true);
+        if (holds) state._drop(input.time, moves: true);
       case PointerCancelInput() when input.pointer == _pointer:
         _pointer = null;
         holding = false;
-        state._cancel(input.time);
+        if (holds) state._cancel(input.time);
         return const InteractionUpdate(fails: true);
       default:
     }

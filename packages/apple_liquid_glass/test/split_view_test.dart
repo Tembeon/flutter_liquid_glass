@@ -33,13 +33,13 @@ Widget _page(String title, {List<GlassBarEntry> leading = const []}) =>
     );
 
 // A primary column a hand drags down to 200, below UIKit's 280.
-const _from200 = GlassWidthRange(minimum: 200, preferred: 320, maximum: 400);
+const _from200 = GlassWidthRange(min: 200, preferred: 320, max: 400);
 
 Widget _split({
   GlassSplitViewController? controller,
   GlassSplitViewMode? mode,
   GlassWidthRange primaryWidth = GlassSplitView.defaultPrimaryWidth,
-  double minimumSecondaryWidth = GlassSplitView.defaultMinimumSecondaryWidth,
+  double minimumSecondaryWidth = GlassSplitView.defaultMinSecondaryWidth,
   bool resizable = false,
   bool showsSidebarButton = true,
   GlassSplitViewColumn topColumnWhenCollapsed = GlassSplitViewColumn.secondary,
@@ -54,7 +54,7 @@ Widget _split({
   topColumnWhenCollapsed: topColumnWhenCollapsed,
   controller: controller,
   primaryWidth: primaryWidth,
-  minimumSecondaryWidth: minimumSecondaryWidth,
+  minSecondaryWidth: minimumSecondaryWidth,
   resizable: resizable,
   showsSidebarButton: showsSidebarButton,
   primary: primary ?? _page('Primary'),
@@ -80,6 +80,40 @@ void _window(WidgetTester tester, {double width = 867, double height = 500}) {
 }
 
 void main() {
+  testWidgets('a column whose search has the focus stacks under the other as '
+      'the window narrows, and comes back with its text', (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassSplitView(
+          primary: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Mail'),
+              searchField: GlassSearchField(controller: search),
+            ),
+            child: const SizedBox.expand(),
+          ),
+          secondary: const Text('Letter'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.showKeyboard(find.byType(EditableText));
+    tester.testTextInput.enterText('fern');
+    await tester.settleMotion();
+    for (final window in [
+      GlassTestWindows.iPadWindowSmallest,
+      GlassTestWindows.iPadFull,
+    ]) {
+      window.apply(tester);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: '$window');
+    }
+    expect(find.text('fern').hitTestable(), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   test('the state of a split view is one value: set at once it tells its '
       'listeners once, and it goes through JSON under its own keys', () {
     final controller = GlassSplitViewController();
@@ -179,38 +213,38 @@ void main() {
     for (final (width, range, expected) in [
       (
         867.0,
-        const GlassWidthRange.fraction(0.25, minimum: 0, maximum: 1000),
+        const GlassWidthRange.fraction(0.25, min: 0, max: 1000),
         216.75,
       ),
       (
         867.0,
-        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 1000),
+        const GlassWidthRange.fraction(0.5, min: 0, max: 1000),
         419.0,
       ),
       (
         834.0,
-        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 1000),
+        const GlassWidthRange.fraction(0.5, min: 0, max: 1000),
         386.0,
       ),
       (
         834.0,
-        const GlassWidthRange(minimum: 0, preferred: 250, maximum: 1000),
+        const GlassWidthRange(min: 0, preferred: 250, max: 1000),
         250.0,
       ),
       (
         867.0,
-        const GlassWidthRange(minimum: 0, preferred: 400, maximum: 1000),
+        const GlassWidthRange(min: 0, preferred: 400, max: 1000),
         400.0,
       ),
       (
         867.0,
-        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 300),
+        const GlassWidthRange.fraction(0.5, min: 0, max: 300),
         300.0,
       ),
       (867.0, GlassSplitView.defaultPrimaryWidth, 320.0),
       (
         1180.0,
-        const GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400),
+        const GlassWidthRange.fraction(0.5, min: 220, max: 400),
         400.0,
       ),
     ]) {
@@ -253,6 +287,83 @@ void main() {
     );
     expect(tinted, findsOneWidget);
     expect(tester.getRect(tinted).width, 320);
+  });
+
+  testWidgets('a grouped list in the primary column draws its cells in a '
+      "shade of the default tint, elsewhere in the list's own", (tester) async {
+    const list = GlassListSection(
+      children: [GlassListRow(title: Text('Inbox'))],
+    );
+    Finder cells(int color) => find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color.toARGB32() == color,
+    );
+    Future<void> show(
+      Brightness brightness, {
+      double width = 867,
+      GlassSplitViewStyle? style,
+    }) async {
+      _window(tester, width: width);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassTraitsOverride(
+            data: GlassTraitsOverrideData(brightness: brightness),
+            child: _split(
+              style: style,
+              topColumnWhenCollapsed: GlassSplitViewColumn.primary,
+              primary: const GlassPageScaffold(child: list),
+              secondary: const GlassPageScaffold(child: list),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    await show(Brightness.light);
+    expect(tester.getRect(cells(0xFFDBE0E3)).right, lessThan(320));
+    expect(tester.getRect(cells(0xFFFFFFFF)).left, greaterThan(320));
+    await show(Brightness.dark);
+    expect(tester.getRect(cells(0xFF272C2F)).right, lessThan(320));
+    expect(tester.getRect(cells(0xFF1C1C1E)).left, greaterThan(320));
+    await show(
+      Brightness.light,
+      style: const GlassSplitViewStyle(
+        primaryBackgroundColor: Color(0xFFDD0000),
+      ),
+    );
+    expect(cells(0xFFDBE0E3), findsNothing);
+    await show(Brightness.light, width: 402);
+    expect(cells(0xFFDBE0E3), findsNothing);
+  });
+
+  testWidgets('a plain list in the primary column stands on the color of its '
+      "page, elsewhere on the list's own", (tester) async {
+    _window(tester);
+    const list = GlassListSection(
+      layout: GlassListLayout.plain,
+      children: [GlassListRow(title: Text('Inbox'))],
+    );
+    Finder rows(int color) => find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color.toARGB32() == color,
+    );
+    Future<void> show({Color? background}) => tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: GlassPageScaffold(backgroundColor: background, child: list),
+          secondary: const GlassPageScaffold(child: list),
+        ),
+      ),
+    );
+
+    await show();
+    expect(tester.getRect(rows(0xFFEAEFF2)).right, lessThanOrEqualTo(320));
+    expect(
+      tester.getRect(rows(0xFFFFFFFF)).left,
+      greaterThanOrEqualTo(320),
+    );
+    await show(background: const Color(0xFFDD0000));
+    expect(rows(0xFFEAEFF2), findsNothing);
+    expect(rows(0xFFDD0000), findsOneWidget);
   });
 
   testWidgets('beside an opaque primary the secondary column draws inside '
@@ -440,7 +551,10 @@ void main() {
         await tester.pump();
         await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
         await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyS);
+        // Held on, it is no second press.
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.keyS);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
         await tester.settleMotion();
@@ -628,7 +742,7 @@ void main() {
         leadingInset: 280,
         primaryWidth: fraction == null
             ? GlassSplitView.defaultPrimaryWidth
-            : GlassWidthRange.fraction(fraction, minimum: 280, maximum: 400),
+            : GlassWidthRange.fraction(fraction, min: 280, max: 400),
         primary: _page('Primary'),
         secondary: _page('Secondary'),
       ),
@@ -655,7 +769,7 @@ void main() {
     await tester.settleMotion();
     expect(
       _column(tester, 'Primary').width,
-      280 + GlassSplitView.defaultPrimaryWidth.maximum,
+      280 + GlassSplitView.defaultPrimaryWidth.max,
       reason:
           'the width rule takes the view beside the inset, half of it '
           'past the widest a column gets',
@@ -1010,7 +1124,6 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(
         home: GlassSplitView(
-          resizable: true,
           primary: const SizedBox.expand(),
           secondary: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -1178,6 +1291,45 @@ void main() {
     expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
   });
 
+  testWidgets('the divider reads after a step what the step leaves, its ends '
+      'and the fold included', (tester) async {
+    _window(tester, width: 1000);
+    final semantics = tester.ensureSemantics();
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          controller: controller,
+          primaryWidth: _from200,
+          resizable: true,
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    SemanticsNode divider() =>
+        tester.getSemantics(find.byType(GlassColumnDivider));
+    for (final (width, up, down) in [
+      (320.0, '37%', '27%'),
+      (380.0, '40%', '33%'),
+      (400.0, '40%', '35%'),
+      (220.0, '27%', '20%'),
+      (200.0, '25%', '0%'),
+    ]) {
+      controller.primaryWidth = width;
+      await tester.settleMotion();
+      expect(divider().increasedValue, up, reason: '$width');
+      expect(divider().decreasedValue, down, reason: '$width');
+    }
+    controller.primaryWidth = 380;
+    await tester.settleMotion();
+    final said = divider().increasedValue;
+    tester.semantics.increase(find.semantics.byValue(divider().value));
+    await tester.settleMotion();
+    expect(divider().value, said);
+    semantics.dispose();
+  });
+
   testWidgets('narrower than collapseBelow the columns collapse into one '
       'stack, the secondary on top with a back button to the primary', (
     tester,
@@ -1316,6 +1468,63 @@ void main() {
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 402, 874));
     semantics.dispose();
+  });
+
+  testWidgets('collapsed, a secondary column shown again while it still '
+      'slides away takes its state along, its navigator with its key too', (
+    tester,
+  ) async {
+    _window(tester, width: 402, height: 700);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          controller: controller,
+          secondary: Navigator(
+            key: navigator,
+            onGenerateRoute: (_) =>
+                GlassPageRoute<void>(builder: (_) => _page('Secondary')),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final state = navigator.currentState;
+    controller.show(GlassSplitViewColumn.primary);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    controller.show(GlassSplitViewColumn.secondary);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(navigator.currentState, same(state));
+    expect(_column(tester, 'Secondary').left, 0);
+  });
+
+  testWidgets('a navigator in the primary column goes under the secondary as '
+      'the columns collapse', (tester) async {
+    _window(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: Navigator(
+            onGenerateRoute: (_) =>
+                GlassPageRoute<void>(builder: (_) => _page('Primary')),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    _window(tester, width: 402, height: 700);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(_column(tester, 'Primary').width, 402);
   });
 
   testWidgets('mode beside keeps the columns side by side in a compact '
@@ -1694,6 +1903,178 @@ void main() {
     await tester.settleMotion();
     expect(_column(tester, 'Primary').width, 300);
     await drag.up();
+  });
+
+  testWidgets('a column hidden and shown again in the stack goes on from where '
+      'it stands, in whichever frame', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(402, 820);
+    for (var gap = 1; gap <= 24; gap++) {
+      final controller = GlassSplitViewController();
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassSplitView(
+            controller: controller,
+            primary: const SizedBox.expand(),
+            secondary: const SizedBox.expand(key: Key('detail')),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double at() => tester.getTopLeft(find.byKey(const Key('detail'))).dx;
+      controller.show(GlassSplitViewColumn.primary);
+      await tester.pumpMotionFrames(gap);
+      final from = at();
+      controller.hide(GlassSplitViewColumn.primary);
+      var last = from;
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(glassPumpStep);
+        // The slide's own fastest frame is 58 points.
+        expect((at() - last).abs(), lessThan(60), reason: 'after $gap frames');
+        if (frame > 0) expect(at(), lessThanOrEqualTo(last));
+        last = at();
+      }
+      await tester.settleMotion();
+      expect(at(), 0);
+      await tester.pumpWidget(const SizedBox());
+      controller.dispose();
+    }
+  });
+
+  for (final how in ['a hand unfolds it', 'code shows it']) {
+    testWidgets('a column a hand folded away gets its width back on its way as '
+        '$how', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1180, 820);
+      final controller = GlassSplitViewController()..primaryWidth = 380;
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassApp(
+          home: GlassSplitView(
+            controller: controller,
+            primary: const SizedBox.expand(key: Key('list')),
+            secondary: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final list = find.byKey(const Key('list'), skipOffstage: false);
+      final hand = await tester.startGesture(
+        tester.getCenter(find.byType(GlassColumnDivider)),
+      );
+      var last = tester.getSize(list).width;
+      Future<void> frame() async {
+        await tester.pump(glassPumpStep);
+        final width = tester.getSize(list).width;
+        expect((width - last).abs(), lessThan(15));
+        last = width;
+      }
+
+      for (var i = 0; i < 20; i++) {
+        await hand.moveBy(const Offset(-10, 0));
+        await frame();
+      }
+      expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
+      expect(last, 280);
+      if (how == 'code shows it') {
+        await hand.up();
+        controller.show(GlassSplitViewColumn.primary);
+      } else {
+        for (var i = 0; i < 20; i++) {
+          await hand.moveBy(const Offset(10, 0));
+          await frame();
+        }
+        expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
+        await hand.up();
+      }
+      for (var i = 0; i < 40; i++) {
+        await frame();
+      }
+      await tester.settleMotion();
+      expect(tester.getSize(list).width, controller.primaryWidth);
+    });
+  }
+
+  testWidgets('a split view pushed as a page has its back button in the bar '
+      'that leads, beside its columns and in their stack', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    final navigator = GlobalKey<NavigatorState>();
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    GlassPageScaffold page(String title) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(title)),
+      child: const SizedBox.expand(),
+    );
+    await tester.pumpWidget(
+      GlassApp(navigatorKey: navigator, home: page('Home')),
+    );
+    double backAt() => tester.getCenter(find.backButton().hitTestable()).dx;
+    navigator.currentState!.push<void>(
+      GlassPageRoute(
+        builder: (_) => GlassSplitView(
+          controller: controller,
+          primary: page('Boxes'),
+          secondary: page('Inbox'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(backAt(), lessThan(70));
+    // Without the primary column the secondary's bar leads.
+    controller.hide(GlassSplitViewColumn.primary);
+    await tester.settleMotion();
+    expect(backAt(), lessThan(140));
+    tester.view.physicalSize = const Size(402, 820);
+    await tester.pump(glassPumpStep);
+    expect(backAt(), lessThan(70));
+    await tester.settleMotion();
+    // Back from the secondary column to the primary, then off the view.
+    await tester.tap(find.backButton().hitTestable());
+    await tester.settleMotion();
+    expect(find.byType(GlassSplitView), findsOneWidget);
+    await tester.tap(find.backButton().hitTestable());
+    await tester.settleMotion();
+    expect(navigator.currentState!.canPop(), isFalse);
+    expect(find.byType(GlassSplitView), findsNothing);
+  });
+
+  testWidgets('under Reduce Motion a page put back as it fades out shows in no '
+      'frame at more than it had', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final split = GlassSplitViewController();
+    addTearDown(split.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: GlassSplitView(
+          controller: split,
+          primary: const GlassPageScaffold(child: Text('Boxes')),
+          secondary: const GlassPageScaffold(child: Text('Letter')),
+        ),
+      ),
+    );
+    split.show(GlassSplitViewColumn.secondary);
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    Future<void> frames(int count) async {
+      for (var i = 0; i < count; i++) {
+        await tester.pump(glassPumpStep);
+        probe.sample();
+      }
+    }
+
+    split.show(GlassSplitViewColumn.primary);
+    await frames(12);
+    split.hide(GlassSplitViewColumn.primary);
+    await frames(90);
+    expect(probe.takeJumps(), isEmpty);
   });
 }
 

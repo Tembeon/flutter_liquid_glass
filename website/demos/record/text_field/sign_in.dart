@@ -11,7 +11,7 @@ final _eye = find.descendant(
 );
 
 final script = Script(
-  seconds: 6,
+  seconds: 6.6,
   still: 3.9,
   fade: 0.4,
   before: asIos,
@@ -19,9 +19,16 @@ final script = Script(
     Tap(0.4, _email),
     const Type(0.7, 1.2, 'june'),
     Tap(1.6, _password),
-    Tap(2.1, _eye),
-    const Type(2.7, 3.5, 'fernhill'),
-    Tap(4.2, _email),
-    const Type(4.5, 5, 'june@fern.co'),
-  ], leaves: 5.2),
+    const Type(2, 2.8, 'fernhill'),
+    Tap(3.4, _eye),
+    Tap(4.4, _email),
+    for (final (i, typed) in const [
+      'june@',
+      'june@fe',
+      'june@fern',
+      'june@fern.c',
+      'june@fern.co',
+    ].indexed)
+      Type(4.8 + i * 0.12, 4.8 + i * 0.12, typed),
+  ], leaves: 5.7),
 );

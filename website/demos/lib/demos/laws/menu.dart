@@ -118,7 +118,7 @@ class _BareMenuState() extends State<BareMenu> {
 }
 
 class MenuClip(final ValueListenable<RRect> body) extends CustomClipper<RRect> {
-  this : super(reclip: body);
+  this : super(reclip: body.inFrame);
 
   @override
   RRect getClip(Size size) => body.value;

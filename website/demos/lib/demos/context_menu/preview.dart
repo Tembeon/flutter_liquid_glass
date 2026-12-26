@@ -44,7 +44,7 @@ class const CampPhoto({required final String caption, super.key})
           ),
         ),
         child: Align(
-          alignment: Alignment.bottomLeft,
+          alignment: AlignmentDirectional.bottomStart,
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Text(

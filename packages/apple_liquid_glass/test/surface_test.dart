@@ -1,9 +1,11 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/touch_glow.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -39,13 +41,78 @@ class _CountedState() extends State<_Counted> {
 
 void main() {
   test('a capsule is a stadium in any box', () {
-    final outline = LiquidRoundedSuperellipse.capsule.getOuterPath(
+    final outline = LiquidShape.capsule.getOuterPath(
       const Rect.fromLTWH(0, 0, 100, 44),
     );
     expect(outline.contains(const Offset(2, 22)), isTrue);
     expect(outline.contains(const Offset(50, 1)), isTrue);
     expect(outline.contains(const Offset(3, 3)), isFalse);
     expect(outline.getBounds(), const Rect.fromLTWH(0, 0, 100, 44));
+  });
+
+  test('details of a surface change what is given and keep the rest', () {
+    GlassSurfaceDetails make({
+      required GlassRole role,
+      required Glass glass,
+      required GlassLens lens,
+      required Color color,
+      required Widget child,
+    }) => GlassSurfaceDetails(
+      role: role,
+      glass: glass,
+      frame: ValueNotifier(const GlassFrame()),
+      lens: lens,
+      statesListenable: ValueNotifier(const {}),
+      focusColor: color,
+      hoverColor: color,
+      lensContent: ValueNotifier(null),
+      child: child,
+    );
+    List<Object?> of(GlassSurfaceDetails details) => [
+      details.role,
+      details.glass,
+      details.frame,
+      details.lens,
+      details.statesListenable,
+      details.focusColor,
+      details.hoverColor,
+      details.lensContent,
+      details.child,
+    ];
+    final a = make(
+      role: GlassRole.control,
+      glass: const Glass.regular(),
+      lens: const GlassLens.selection(),
+      color: const Color(0xFF000001),
+      child: const SizedBox(key: Key('a')),
+    );
+    final b = make(
+      role: GlassRole.lens,
+      glass: const Glass.clear(),
+      lens: const GlassLens.switchThumb(),
+      color: const Color(0xFF000002),
+      child: const SizedBox(key: Key('b')),
+    );
+    for (final (at, value) in of(b).indexed) {
+      expect(value, isNot(of(a)[at]), reason: 'field $at');
+    }
+    expect(of(a.copyWith()), of(a));
+    expect(
+      of(
+        a.copyWith(
+          role: b.role,
+          glass: b.glass,
+          frame: b.frame,
+          lens: b.lens,
+          statesListenable: b.statesListenable,
+          focusColor: b.focusColor,
+          hoverColor: b.hoverColor,
+          lensContent: b.lensContent,
+          child: b.child,
+        ),
+      ),
+      of(b),
+    );
   });
 
   test('a frame draws its content where it draws the body', () {
@@ -130,6 +197,54 @@ void main() {
           ..rsuperellipse(color: const Color(0x1A000000))
           ..rsuperellipse(color: const Color(0xD9FFFFFF)),
       );
+    });
+
+    testWidgets('a resting lens casts its shadow as sharp and as far spread as '
+        'its control says', (tester) async {
+      const screen = Key('screen');
+      debugDisableShadows = false;
+      try {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: screen,
+            child: ColoredBox(
+              color: const Color(0xFFFFFFFF),
+              child: _app(
+                const FlatGlassRenderer(),
+                const SizedBox(
+                  width: 120,
+                  height: 40,
+                  child: GlassSurface(
+                    role: GlassRole.lens,
+                    lens: GlassLens.selection(
+                      restingShadow: BoxShadow(
+                        spreadRadius: 8,
+                      ),
+                    ),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final edge = tester.getRect(find.byType(GlassSurface));
+        final bytes = await tester.runAsync(() async {
+          final image = await tester
+              .renderObject<RenderRepaintBoundary>(find.byKey(screen))
+              .toImage();
+          final data = (await image.toByteData())!;
+          int red(double y) => data.getUint8(
+            (y.toInt() * image.width + edge.center.dx.toInt()) * 4,
+          );
+          final read = [red(edge.top - 4), red(edge.top - 12)];
+          image.dispose();
+          return read;
+        });
+        expect(bytes, [0, 0xFF]);
+      } finally {
+        debugDisableShadows = true;
+      }
     });
 
     testWidgets('a translucent lens shows what is under it, not its own '
@@ -228,7 +343,7 @@ void main() {
           GlassSegment(value: 'a', label: Text('One')),
           GlassSegment(value: 'b', label: Text('Two')),
         ],
-        groupValue: 'a',
+        value: 'a',
         onChanged: (_) {},
       );
       await tester.pumpWidget(
@@ -735,7 +850,7 @@ void main() {
               GlassSegment(value: 0, label: Text('One')),
               GlassSegment(value: 1, label: Text('Two')),
             ],
-            groupValue: 0,
+            value: 0,
             onChanged: (_) {},
           ),
           const GlassLens.selection(),
@@ -1617,6 +1732,22 @@ void main() {
         GlassClip(shape: shape).build(_NoContext()).runtimeType,
     ];
     expect(clips, [ClipRSuperellipse, ClipRRect, ClipOval]);
+  });
+
+  test('text under a flat panel stays out of the way of the text on it in both '
+      'appearances', () {
+    for (final brightness in Brightness.values) {
+      final fill = FlatGlassLook.of(
+        GlassRole.panel,
+        const Glass.regular(),
+        GlassTraits(brightness: brightness),
+      ).fill;
+      final on = [
+        for (final under in const [Color(0xFFFFFFFF), Color(0xFF000000)])
+          Color.alphaBlend(fill, under).computeLuminance() + 0.05,
+      ];
+      expect(on.first / on.last, lessThan(1.5), reason: '$brightness');
+    }
   });
 }
 

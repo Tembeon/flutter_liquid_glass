@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show ofSamePresentation;
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
@@ -37,7 +41,7 @@ class const GlassBarSupplement({
 
   /// The supplement around [context], or null for none.
   static GlassBarSupplement? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassBarSupplement>();
+      ofSamePresentation<GlassBarSupplement>(context);
 
   @override
   bool updateShouldNotify(GlassBarSupplement oldWidget) =>
@@ -45,6 +49,86 @@ class const GlassBarSupplement({
       trailing != oldWidget.trailing ||
       back != oldWidget.back ||
       beforeBack != oldWidget.beforeBack;
+}
+
+/// The bars of the parts of one page, in their order from its leading end: of
+/// those that stand side by side the first has what a container gives the
+/// leading end of a page's bar, and the page's back button.
+///
+/// A bar keeps its place while its part is hidden or alone, so the first is
+/// known in the frame they stand side by side again.
+@internal
+final class GlassBarRow(
+  /// Called as another bar comes to be the first, which the bars built before
+  /// it have not heard.
+  final VoidCallback onChanged,
+) {
+  /// A row with no bar in it yet.
+  this;
+
+  final Map<Object, int> _places = {};
+
+  int? get _first => _places.isEmpty ? null : _places.values.reduce(math.min);
+
+  /// [bar] has [place], from the leading end; whether it is the first.
+  bool stands(Object bar, int place) {
+    _change(() => _places[bar] = place);
+    return place == _first;
+  }
+
+  /// [bar] stands in the row no more.
+  void leaves(Object bar) => _change(() => _places.remove(bar));
+
+  void _change(VoidCallback change) {
+    final first = _first;
+    change();
+    final now = _first;
+    if (first != null && now != null && first != now) onChanged();
+  }
+}
+
+/// The place of the bars of [child] in a [GlassBarRow].
+@internal
+class const GlassBarPlace({
+  /// The row the bars are in.
+  required final GlassBarRow row,
+
+  /// Their place in it, from the leading end.
+  required final int at,
+
+  /// Whether they stand beside no others now, and so lead at any place.
+  required final bool alone,
+
+  /// Whether they stand one over the other, each as wide as the row.
+  required final bool stacked,
+
+  /// How often the row has changed: its bars build again as it does.
+  required final int turn,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Places the bars of [child].
+  this;
+
+  /// The place around [context].
+  static GlassBarPlace? maybeOf(BuildContext context) =>
+      ofSamePresentation<GlassBarPlace>(context);
+
+  /// [bar] stands here; whether it is the one that leads.
+  bool leads(Object bar) => row.stands(bar, at) || alone;
+
+  /// Whether a bar that [leads] or not has what a container gives the trailing
+  /// end: of bars one over the other the first has both ends, and of bars side
+  /// by side the one that was given it.
+  bool trails({required bool leads}) => leads || !stacked;
+
+  @override
+  bool updateShouldNotify(GlassBarPlace oldWidget) =>
+      row != oldWidget.row ||
+      at != oldWidget.at ||
+      alone != oldWidget.alone ||
+      stacked != oldWidget.stacked ||
+      turn != oldWidget.turn;
 }
 
 /// A search field a container gives the pages of [child]: a tab scaffold's
@@ -64,9 +148,8 @@ class const GlassSearchSupplement({
   this;
 
   /// The field around [context], or null for none.
-  static Widget? fieldOf(BuildContext context) => context
-      .dependOnInheritedWidgetOfExactType<GlassSearchSupplement>()
-      ?.field;
+  static Widget? fieldOf(BuildContext context) =>
+      ofSamePresentation<GlassSearchSupplement>(context)?.field;
 
   @override
   bool updateShouldNotify(GlassSearchSupplement oldWidget) =>

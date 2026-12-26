@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/source.dart'
+    show MotionSourceInternal;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -32,7 +34,7 @@ void _ignore() {}
 Offset _at(ToyMotion motion, String item) => motion.rectOf(item).center;
 
 /// Takes value commands and activations, as a stepper's interaction does.
-class _Values() extends Interaction {
+final class _Values() extends Interaction {
   final List<Object> heard = [];
 
   @override
@@ -59,7 +61,7 @@ class _Values() extends Interaction {
   }
 }
 
-class _Downs() extends Interaction {
+final class _Downs() extends Interaction {
   final List<double> touchSlops = [];
 
   @override
@@ -489,6 +491,44 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(pressed, ['b']);
+    });
+
+    testWidgets('a drag moves its own zone along with the finger', (
+      tester,
+    ) async {
+      final place = MotionValue(Offset.zero);
+      final seen = <double>[];
+      final interactions = [
+        DragInteraction(
+          onUpdate: (drag) => place.target = drag.translation,
+        ),
+      ];
+      const box = Rect.fromLTWH(0, 0, 60, 60);
+      await tester.pumpWidget(
+        _app(
+          InputZones<String>(
+            zones: [InputZone(id: 'thumb', interactions: interactions)],
+            frames: place,
+            frameOf: (_) => InputZoneFrame(box.shift(place.value)),
+            child: const SizedBox(width: 300, height: 60),
+          ),
+        ),
+      );
+      final start = tester.getTopLeft(find.byType(InputZones<String>));
+      for (var round = 0; round < 2; round++) {
+        seen.clear();
+        final finger = await tester.startGesture(
+          start + box.shift(place.value).center,
+        );
+        for (var i = 0; i < 5; i++) {
+          await finger.moveBy(const Offset(20, 0));
+          await tester.pump();
+          seen.add(place.value.dx);
+        }
+        await finger.up();
+        await tester.pump();
+        expect(seen.skip(1), [30, 50, 70, 90], reason: 'touch $round');
+      }
     });
 
     testWidgets('a disabled zone and one that takes no input take nothing', (
@@ -1193,6 +1233,38 @@ void main() {
     expect(source.isHidden, isFalse);
   });
 
+  testWidgets('a zone that leaves takes its source with it, once no '
+      'presentation leases it', (tester) async {
+    Widget host(List<String> ids) => _app(
+      InputZones<String>(
+        zones: [for (final id in ids) InputZone(id: id)],
+        frameOf: motion.frameOf,
+        frames: motion,
+        controller: zones,
+        child: const SizedBox(width: 100, height: 100),
+      ),
+    );
+    await tester.pumpWidget(host(['a', 'b', 'c']));
+    final [a, b, c] = [for (final id in 'abc'.split('')) zones.sourceOf(id)];
+    final release = b.lease();
+    await tester.pumpWidget(host(['a']));
+    expect(zones.sourceOf('a'), same(a));
+    expect(b.debugViewCount, 1, reason: 'the presentation lands in it');
+    expect(zones.isSourceHidden('b'), isTrue);
+    expect(c.debugViewCount, 0);
+
+    release();
+    await tester.pumpWidget(host(['a']));
+    expect(b.debugViewCount, 0);
+    expect(a.debugViewCount, 1);
+
+    // One held on, as a popover's anchor holds it, shows its zone again.
+    await tester.pumpWidget(host(['a', 'c']));
+    expect(c.geometry?.rect, motion.rectOf('c'));
+    expect(zones.sourceOf('c'), same(c));
+    expect(b.debugViewCount, 0);
+  });
+
   group('semantics', () {
     testWidgets('each live zone is a node with its flags and actions over '
         'its hit rectangle, which follows the motion', (tester) async {
@@ -1398,6 +1470,41 @@ void main() {
     node.removeListener(_ignore);
   });
 
+  testWidgets('a zone given another focus node has the focus that node has', (
+    tester,
+  ) async {
+    final had = FocusNode();
+    final other = FocusNode();
+    addTearDown(had.dispose);
+    addTearDown(other.dispose);
+    Widget host(FocusNode node) => _app(
+      InputZones<String>(
+        zones: [
+          InputZone(
+            id: 'a',
+            interactions: [PressInteraction()],
+            focusNode: node,
+          ),
+        ],
+        frameOf: motion.frameOf,
+        frames: motion,
+        controller: zones,
+        child: const SizedBox(width: 200, height: 32),
+      ),
+    );
+    await tester.pumpWidget(host(had));
+    had.requestFocus();
+    await tester.pump();
+    expect(zones.focusedZone, 'a');
+    await tester.pumpWidget(host(other));
+    await tester.pump();
+    expect(other.hasFocus, isFalse);
+    expect(zones.focusedZone, isNull);
+    other.requestFocus();
+    await tester.pump();
+    expect(zones.focusedZone, 'a');
+  });
+
   testWidgets('a touch reads each zone where it lies once, and again after '
       'the frames move', (tester) async {
     final reads = <String, int>{};
@@ -1488,6 +1595,134 @@ void main() {
     );
     await tester.pump();
     expect(heard, hasLength(before), reason: 'any handle removes it');
+  });
+
+  group('a look that outlives its zone hears the zone lose', () {
+    const ids = ['a', 'b'];
+
+    // The zones, and beside them a look of each that stays when its zone
+    // goes, as the look of an item on its way out does.
+    Widget page(
+      InputZonesController<String> zones, {
+      List<String> live = ids,
+      bool counts = false,
+      bool host = true,
+    }) => _app(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (host)
+            InputZones<String>(
+              controller: zones,
+              zones: [
+                for (final id in live)
+                  InputZone(
+                    id: id,
+                    interactions: [
+                      PressInteraction(onTap: (_) {}),
+                      if (counts) TapInteraction(),
+                    ],
+                  ),
+              ],
+              frameOf: (id) => InputZoneFrame(
+                Rect.fromLTWH(100.0 * ids.indexOf(id), 0, 100, 40),
+              ),
+              frames: const AlwaysStoppedAnimation(0),
+              child: const SizedBox(width: 200, height: 40),
+            ),
+          for (final id in ids)
+            zones.withStates(
+              id,
+              (_, states) => Text('$id ${[for (final s in states) s.name]}'),
+            ),
+        ],
+      ),
+    );
+
+    for (final (how, after) in [
+      (
+        'its press as it leaves',
+        (InputZonesController<String> zones) => page(zones, live: ['a']),
+      ),
+      (
+        'its press as the host leaves',
+        (InputZonesController<String> zones) => page(zones, host: false),
+      ),
+      (
+        'its press as its interactions change',
+        (InputZonesController<String> zones) => page(zones, counts: true),
+      ),
+    ]) {
+      testWidgets(how, (tester) async {
+        final zones = InputZonesController<String>();
+        addTearDown(zones.dispose);
+        await tester.pumpWidget(page(zones));
+        final finger = await tester.startGesture(const Offset(150, 20));
+        await tester.pump();
+        expect(find.text('b [pressed]'), findsOneWidget);
+
+        await tester.pumpWidget(after(zones));
+        expect(tester.takeException(), isNull);
+        expect(zones.states('b').value, isEmpty);
+        await tester.pump();
+        expect(find.text('b []'), findsOneWidget);
+        await finger.up();
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('its press as it leaves, though nothing builds the look', (
+      tester,
+    ) async {
+      final zones = InputZonesController<String>();
+      addTearDown(zones.dispose);
+      await tester.pumpWidget(page(zones));
+      final heard = <Set<WidgetState>>[];
+      final b = zones.states('b');
+      void hear() => heard.add({...b.value});
+      b.addListener(hear);
+      addTearDown(() => b.removeListener(hear));
+      final finger = await tester.startGesture(const Offset(150, 20));
+      expect(heard, [
+        {WidgetState.pressed},
+      ]);
+
+      await tester.pumpWidget(page(zones, live: ['a']));
+      expect(tester.takeException(), isNull);
+      expect(heard, [
+        {WidgetState.pressed},
+        <WidgetState>{},
+      ]);
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(heard, hasLength(2));
+    });
+
+    testWidgets('the focus as it leaves', (tester) async {
+      final zones = InputZonesController<String>();
+      addTearDown(zones.dispose);
+      Widget focused({List<String> live = ids}) => Column(
+        children: [
+          Expanded(child: page(zones, live: live)),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: ListenableBuilder(
+              listenable: zones,
+              builder: (_, _) => Text('focus ${zones.focusedZone}'),
+            ),
+          ),
+        ],
+      );
+      await tester.pumpWidget(focused());
+      expect(zones.requestFocus('b'), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('focus b'), findsOneWidget);
+
+      await tester.pumpWidget(focused(live: ['a']));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(find.text('focus null'), findsOneWidget);
+    });
   });
 }
 

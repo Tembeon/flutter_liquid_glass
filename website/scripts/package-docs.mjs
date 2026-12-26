@@ -82,6 +82,22 @@ for (const topic of topics) {
 }
 files.set('index.md', `${contents.join('\n')}\n`);
 
+/** The lines of [text] that still hold markup of the site: a tag, an expression, a statement of the page's code. */
+const markupIn = (text) => {
+  const prose = text
+    .replace(/^```[\s\S]*?^```[^\n]*$/gm, (fence) => fence.replace(/[^\n]/g, ''))
+    .replace(/(`+)(?!`)[^\n]*?[^`]\1(?!`)/g, '');
+  return prose.split('\n').flatMap((line, at) => (/<\/?[a-z>]|\{|\}|^(?:import|export) /i.test(line) ? [at + 1] : []));
+};
+const marked = [...files].flatMap(([file, text]) => markupIn(text).map((line) => `${file}:${line}`));
+if (marked.length > 0) {
+  console.error(
+    `Markup of the site is left in the packaged pages: ${marked.slice(0, 12).join(', ')}${marked.length > 12 ? ', ...' : ''}. ` +
+      'Teach src/lib/markdown.mjs to write it as Markdown.',
+  );
+  process.exit(1);
+}
+
 const present = ['pages', 'index.md'].flatMap((name) => {
   const at = path.join(root, name);
   if (!fs.existsSync(at)) return [];

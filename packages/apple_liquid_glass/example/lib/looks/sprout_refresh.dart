@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// A refresh control whose pull grows a sprout; it sways until the refresh
@@ -31,7 +31,7 @@ class SproutPainter([final GlassRefreshDetails? details])
     : super(
         repaint: details == null
             ? null
-            : Listenable.merge([details.reveal, details.spin]),
+            : Listenable.merge([details.reveal.inFrame, details.spin.inFrame]),
       );
 
   static const _stem = Color(0xFF3E9B4F);

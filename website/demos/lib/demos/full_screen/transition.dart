@@ -24,7 +24,7 @@ class const CameraPage({super.key}) extends StatelessWidget {
 }
 
 // #docregion look
-class const Iris() extends GlassFullScreenTransition {
+final class const Iris() extends GlassFullScreenTransition {
   @override
   MotionAnimation get animation => const Spring.response(0.55);
 

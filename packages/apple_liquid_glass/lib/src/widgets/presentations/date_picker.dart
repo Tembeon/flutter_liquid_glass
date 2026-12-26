@@ -10,6 +10,9 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
@@ -17,6 +20,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/date_picker_label.dart';
@@ -106,6 +110,9 @@ class const GlassCompactDatePicker({
 
   /// Called with the new moment when the user picks one; null disables
   /// the picker.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// What the picker picks.
@@ -119,7 +126,8 @@ class const GlassCompactDatePicker({
   ///
   /// As UIKit's `roundsToMinuteInterval` does, a time between two multiples is
   /// rounded DOWN to the earlier one with its seconds dropped, in the label and
-  /// on the wheel alike, and the picker reports only such times.
+  /// on the wheel alike, and the picker reports only such times, or a bound
+  /// that lies between two.
   ///
   /// Measured on the iOS 27.2 simulator (date picker passport, "Count-down
   /// layout, rounding off").
@@ -182,11 +190,85 @@ class const GlassCompactDatePicker({
   this
     : assert(
         minuteInterval >= 1 && minuteInterval <= 30 && 60 % minuteInterval == 0,
-        'minuteInterval must divide 60 and lie in 1 to 30.',
+        'minuteInterval divides an hour: 1, 2, 3, 4, 5, 6, 10, 12, 15, '
+        '20 or 30, not $minuteInterval.',
       );
 
   @override
   State<GlassCompactDatePicker> createState() => _GlassCompactDatePickerState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<DateTime>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has('onChanged', onChanged),
+      )
+      ..add(
+        EnumProperty<GlassDatePickerMode>(
+          'mode',
+          mode,
+          defaultValue: GlassDatePickerMode.date,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassDatePickerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(IntProperty('minuteInterval', minuteInterval, defaultValue: 1))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'roundsToMinuteInterval',
+          roundsToMinuteInterval,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'minimumDate',
+          minimumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'maximumDate',
+          maximumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'use24HourFormat',
+          use24HourFormat,
+          defaultValue: null,
+        ),
+      )
+      ..add(IntProperty('firstDayOfWeek', firstDayOfWeek, defaultValue: null))
+      ..add(DiagnosticsProperty<DateTime>('today', today, defaultValue: null))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 enum _Part() {
@@ -232,8 +314,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   Future<void> _show(_Part part, BuildContext anchor) async {
     if (!_enabled || _open != null) return;
-    final label = GlassAnchor.context(anchor);
-    if (label.locate() == null) return;
+    final label = GlassAnchor.context(anchor).opening;
+    if (label == null) return;
     setState(() => _open = part);
     final reopening = _overlay?.presence == PresenceStatus.leaving;
     final days = FocusNode(debugLabel: 'GlassCompactDatePicker days');
@@ -247,6 +329,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
             clock: environment.clock,
           ),
           onDismissed: (_) => days.dispose(),
+          semanticLabel: widget.semanticLabel,
           semanticsRole: SemanticsRole.dialog,
           barrierLabel: loc.datePickerDismissLabel,
           initialFocus: part == _Part.date ? days : null,
@@ -269,7 +352,7 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     if (mounted) setState(() => _open = null);
   }
 
-  void _changed(DateTime value) => widget.onChanged?.call(value);
+  void _changed(DateTime value) => tellApp(() => widget.onChanged?.call(value));
 
   @override
   void didChangeDependencies() {
@@ -321,6 +404,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     Widget label(int i) => _CompactLabel(
       key: _labels[parts[i].$1],
       text: parts[i].$2,
+      value: value,
+      isTime: parts[i].$1 == _Part.time,
       fallback: parts[i].$1 == _Part.date ? numericDate : null,
       minHeight: parts[i].$1 == _Part.date && (parts.length == 1 || stacked)
           ? _DatePickerLook.dateLabelHeight

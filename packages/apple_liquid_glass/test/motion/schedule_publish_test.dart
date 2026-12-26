@@ -19,6 +19,9 @@ class _Stepped([final void Function(double time)? onStep])
   }
 
   @override
+  bool get isEndless => false;
+
+  @override
   double? get wakeTime => null;
 
   @override

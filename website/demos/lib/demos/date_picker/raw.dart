@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -53,7 +54,7 @@ class _FareCalendarState() extends State<FareCalendar> {
 
   static Widget _fare(BuildContext context, GlassDatePickerDayDetails day) {
     final fare = _fareOn(day.date);
-    final ink = day.selected
+    final ink = day.isSelected
         ? const Color(0xFF0B3B5C)
         : fare < 65
         ? _cheap
@@ -64,7 +65,7 @@ class _FareCalendarState() extends State<FareCalendar> {
         padding: const EdgeInsets.all(2),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: day.selected ? _white : null,
+            color: day.isSelected ? _white : null,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(

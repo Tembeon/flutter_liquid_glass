@@ -1,0 +1,67 @@
+---
+title: A year in a chart
+description: Bars that one finger reads, two fingers span and a pinch takes from days to months. The reading rides over the bars in a bubble of glass.
+---
+
+import Demo from '~/components/Demo.astro';
+import Source from '~/components/Source.astro';
+
+<Demo
+  id="blocks/year_chart"
+  alt="A chart of a week. A finger rests on a bar, a glass bubble with its minutes springs up and rides from bar to bar with the finger. Two fingers rest and a blue band shows the span between them, with its average above. Two fingers close, the days run together into weeks and then into the twelve months of a year. A tap on W goes back to a week."
+/>
+
+`YearChart` takes the minutes of 365 days. Four gestures share it, and the page around it still scrolls. For
+a week of bars and one finger, take [the smaller chart](/gallery/scrub-chart/).
+
+## How it is built
+
+### One finger reads, two choose
+
+<Source path="website/demos/lib/demos/blocks/year_chart.dart" region="read" title="The reading" />
+
+A [`PointInteraction`](/motion/gestures/#point) starts once a finger has rested, so a finger that moves at once
+is left to the scroll and the zoom. It says where the finger is, and where the second one is. The chart turns
+both into bars: what it shows snaps, whatever the finger does between two of them.
+
+The first call sets the bubble's place without a spring, or it would fly in from the bar that was read last.
+
+### A pinch goes from days to months
+
+<Source path="website/demos/lib/demos/blocks/year_chart.dart" region="zoom" title="The zoom" />
+
+`_days` is how many days are in view and `_end` is the last of them. The pinch moves both, so that the day
+under the fingers stays there. Let go, and the nearest of the three scales takes over on a spring.
+
+### Bars grow from where they were
+
+<Source path="website/demos/lib/demos/blocks/year_chart.dart" region="grow" title="A new scale" />
+
+A new scale has other bars, each with a [`MotionValue`](/motion/values/) of its own. It starts at the height
+that stood in its place, so seven days sink or rise into one week, also in the middle of a change.
+
+### The bubble rides on the bars
+
+<Source path="website/demos/lib/demos/blocks/year_chart.dart" region="bubble" title="The bubble" />
+
+`_at` moves from bar to bar on a spring. Between two of them the bubble stands as high as the line from the one
+to the other. It is a [live surface](/glass/surface/#move-it), so nothing is built or laid out while it moves.
+
+## Accessibility
+
+- The chart reads as one slider: "Tue, 30 Jun, 70 minutes". A screen reader's swipe up and down and the arrow
+  keys go from bar to bar, and the chart follows to a bar that is out of view.
+- What two fingers do has a second way: the segments below change the scale. The span is an extra, with
+  nothing to find in it that the bars don't say.
+- A mouse reads by resting on a bar, and chooses a span by dragging.
+- Under Reduce Motion the bars lose their bounce.
+
+## Take it further
+
+- Keep the span after the fingers have left: leave `_band` and `_span` alone in `_leave`, and clear them at the
+  next reading.
+- Draw a line in place of the bars: `_middleOf` and `_heightAt` already answer between two of them.
+- Load a year at a time: `_end` says where the reader is.
+
+The parts of this page: [presses, drags and holds](/motion/gestures/), [follow and
+throw](/motion/follow/), [MotionValue](/motion/values/) and [GlassSurface](/glass/surface/).

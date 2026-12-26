@@ -5,12 +5,13 @@ import 'package:apple_liquid_glass/src/motion/widgets/layout.dart'
     show MotionLayout;
 import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/matched_identity.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/matched_zoom.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart' show nonVirtual;
+import 'package:meta/meta.dart' show internal, nonVirtual;
 
 /// Gives [child] an identity, [id] in [namespace], that its geometry
 /// keeps across the tree: when another [Matched] with the same identity
@@ -49,6 +50,10 @@ import 'package:meta/meta.dart' show nonVirtual;
 /// `scrollOffsetOf` counts: with the content of a list, not at all in a
 /// header the scroll view pins.
 ///
+/// In a page that zooms out of a `GlassZoomSource`, a participant the source's
+/// child has too does not fly: the two are one part that goes with the zoom,
+/// under a finger as on its springs, forth and back ([MatchedZoom]).
+///
 /// Under Prefer Cross-Fade Transitions ([MotionTraits.prefersCrossFade],
 /// which Reduce Motion brings unless the platform reports it off) the new
 /// owner refuses the match, as SwiftUI's matching does: the old owner leaves
@@ -66,6 +71,8 @@ import 'package:meta/meta.dart' show nonVirtual;
 ///  * [MotionNamespace], where identities live.
 ///  * [MatchedParticipant], to answer how the identity comes in and goes,
 ///    or to draw its flight.
+///  * [MatchedZoomScope], for the parts a source and what zooms out of it
+///    share.
 ///  * [MatchParticipant], for an identity a box does not draw.
 ///  * [Hero], the Flutter counterpart between routes.
 class const Matched({
@@ -86,7 +93,7 @@ class const Matched({
   /// The participant itself clips nothing: what draws the flight
   /// ([MatchedParticipant.drawsFlight]) clips by them, and [child] draws its
   /// own at rest.
-  final BorderRadius borderRadius = BorderRadius.zero,
+  final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
   /// What this box takes part as, or null for a participant that moves its
   /// child to the identity: one that answers how the identity comes in and
@@ -118,7 +125,7 @@ class const Matched({
           namespace: namespace ?? MotionNamespaceScope.of(context),
           role: role,
           policy: policy,
-          borderRadius: borderRadius,
+          borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
           participant: participant,
           onStage: _onStage(context),
           itemLeaving: LayoutItemScope.leavingOf(context),
@@ -126,6 +133,7 @@ class const Matched({
           traits: MotionTraitsOverride.of(context),
           clock: MotionClockScope.of(context),
         )
+        ..zoom = MatchedZoomScope.maybeOf(context)
         ..hitPolicy = hitPolicy
         ..semanticsPolicy = semanticsPolicy;
 
@@ -140,13 +148,14 @@ class const Matched({
       ..identity = (namespace ?? MotionNamespaceScope.of(context), id)
       ..role = role
       ..policy = policy
-      ..borderRadius = borderRadius
+      ..borderRadius = borderRadius.resolve(Directionality.maybeOf(context))
       ..participant = participant
       ..onStage = _onStage(context)
       ..itemLeaving = LayoutItemScope.leavingOf(context)
       ..route = ModalRoute.of(context)
       ..traits = MotionTraitsOverride.of(context)
       ..clock = MotionClockScope.of(context)
+      ..zoom = MatchedZoomScope.maybeOf(context)
       ..hitPolicy = hitPolicy
       ..semanticsPolicy = semanticsPolicy;
   }
@@ -178,7 +187,7 @@ class const Matched({
         ),
       )
       ..add(
-        DiagnosticsProperty<BorderRadius>(
+        DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
           borderRadius,
           defaultValue: BorderRadius.zero,
@@ -285,6 +294,46 @@ class RenderMatched({
     _membership?.stir();
   }
 
+  MatchedZoomScope? _zoom;
+
+  /// The zoom the participant is a part of, or null outside one.
+  MatchedZoomScope? get zoom => _zoom;
+  set zoom(MatchedZoomScope? value) {
+    final last = _zoom;
+    if (identical(value, last)) return;
+    if (value?.source == last?.source &&
+        value?.part == last?.part &&
+        value?.zoom == last?.zoom) {
+      _zoom = value;
+      return;
+    }
+    if (attached) {
+      _leave();
+      _zoom = value;
+      _join();
+      scheduleResolve();
+    } else {
+      _zoom = value;
+    }
+  }
+
+  /// The part of its zoom the participant is in, or null outside one.
+  MatchedZoomPart? get zoomPart => _zoom?.part;
+
+  // Whether the zoom has the participant at its pair's place.
+  bool _paired = false;
+
+  // The look of a zoom is a copy of the source, whose own participant holds
+  // the identity.
+  bool get _copies => zoomPart == MatchedZoomPart.look;
+
+  bool get _displaced {
+    final membership = _membership;
+    return membership != null &&
+        membership.hidden &&
+        !facesInZoom(_participant, membership.owner);
+  }
+
   bool _routeLeaving = false;
 
   /// Whether the layout item the participant is in leaves its
@@ -334,7 +383,7 @@ class RenderMatched({
     if (!_onStage || _routeLeaving || _itemLeaving || !attached || !hasSize) {
       return false;
     }
-    return Matrix4.tryInvert(getTransformTo(null)) != null;
+    return screenToPlane(this) != null;
   }
 
   SourceGeometry? _reported;
@@ -345,7 +394,7 @@ class RenderMatched({
   (MotionNamespace, Object) get identity => _identity;
   set identity((MotionNamespace, Object) value) {
     if (value == _identity) return;
-    final joined = _membership != null;
+    final joined = _membership != null || (_copies && attached);
     if (joined) _leave();
     _identity = value;
     if (joined) {
@@ -388,12 +437,12 @@ class RenderMatched({
   @visibleForTesting
   SourceGeometry? get debugPresented {
     final membership = _membership;
-    if (membership == null || membership.hidden || !hasSize) return null;
+    if (membership == null && !_copies || absent || !hasSize) return null;
     final drawn = _drawn;
     if (drawn == null) return null;
     return SourceGeometry(
       rect: Offset.zero & size,
-      borderRadius: membership.presented?.borderRadius ?? _borderRadius,
+      borderRadius: membership?.presented?.borderRadius ?? _borderRadius,
     ).transformed(getTransformTo(null)..multiply(drawn));
   }
 
@@ -405,6 +454,8 @@ class RenderMatched({
 
   void _join() {
     if (_participant._away) return;
+    _zoom?.zoom?.join(this);
+    if (_copies) return;
     _membership = MatchMembership.join(owner!, _participant);
   }
 
@@ -427,6 +478,7 @@ class RenderMatched({
   }
 
   void _leave() {
+    _zoom?.zoom?.leave(this, _identity);
     final membership = _membership;
     if (membership == null) return;
     _membership = null;
@@ -464,6 +516,8 @@ class RenderMatched({
 
   @override
   bool get resolvesEveryFrame =>
+      _paired ||
+      (_zoom?.zoom?.moves ?? false) ||
       _role == MatchRole.follower ||
       (_membership?.flies ?? false) ||
       (_membership?.crossFades ?? false);
@@ -484,7 +538,7 @@ class RenderMatched({
   bool get moving => _drawn != null || _crossFades;
 
   @override
-  bool get absent => _participant._away || (_membership?.hidden ?? false);
+  bool get absent => _participant._away || _displaced;
 
   @override
   Iterable<MotionClock> get drawnClocks => _membership?.drawnClocks ?? const [];
@@ -500,27 +554,26 @@ class RenderMatched({
       debugResolves++;
       return true;
     }(), 'counts resolves in debug only');
+    if (!hasSize) return;
     final membership = _membership;
-    if (membership == null || !hasSize) return;
+    if (membership == null && !_copies) return;
     capturePresented();
-    membership.decide();
-    _place(membership);
+    membership?.decide();
+    final paired = _zoom?.zoom?.placeOf(this);
+    _paired = paired != null;
+    _place(membership, paired);
   }
 
-  void _place(MatchMembership membership) {
-    final crossFades = membership.crossFades;
+  void _place(MatchMembership? membership, SourceGeometry? paired) {
+    final crossFades = membership?.crossFades ?? false;
     if (crossFades != _crossFades) {
       _crossFades = crossFades;
       markNeedsCompositingBitsUpdate();
     }
     if (crossFades) drawnChanged();
-    final shown = membership.presented;
+    final shown = paired ?? membership?.presented;
     if (_participant.drawsFlight) {
-      SourceGeometry? local;
-      if (shown != null) {
-        final inverse = Matrix4.tryInvert(getTransformTo(null));
-        if (inverse != null) local = shown.transformed(inverse);
-      }
+      final local = shown?.inPlaneOf(this);
       if (local == _reported) return;
       _reported = local;
       _participant.presentedChanged(local);
@@ -528,7 +581,7 @@ class RenderMatched({
     }
     Matrix4? drawn;
     if (shown != null) {
-      final global = getTransformTo(null);
+      final global = planeToScreen(this);
       final inverse = Matrix4.tryInvert(global);
       final rest = MatrixUtils.transformRect(global, Offset.zero & size);
       if (inverse != null && rest.width > 0 && rest.height > 0) {
@@ -566,14 +619,20 @@ class RenderMatched({
     return SourceGeometry(rect: rect, borderRadius: _borderRadius);
   }
 
-  double get _opacity => _participant._away ? 0 : _membership?.opacity ?? 1;
+  double get _opacity => _participant._away
+      ? 0
+      : _membership?.hidden ?? false
+      ? (_displaced ? _membership!.opacity : 1)
+      : _membership?.opacity ?? 1;
 
   @override
   bool paintsChild(RenderBox child) => _opacity > 0;
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (_opacity > 0) {
+    // A cross-fade begins at 0 and then updates the layer alone, so its
+    // child is in the layer from the first frame.
+    if (_opacity > 0 || _crossFades) {
       super.paint(context, offset);
     } else {
       capturePresented();
@@ -607,6 +666,20 @@ class RenderMatched({
       ..add(FlagProperty('hidden', value: absent, ifTrue: 'displaced'))
       ..add(DoubleProperty('opacity', _opacity, defaultValue: 1.0));
   }
+}
+
+/// Whether [a] and [b] are the two ends of one zoom, the source's and the
+/// page's: the zoom carries the identity from one to the other, which then
+/// neither flies between them nor leaves one of them hidden.
+@internal
+bool facesInZoom(MatchParticipant? a, MatchParticipant? b) {
+  if (a is! MatchedParticipant || b is! MatchedParticipant) return false;
+  final one = a._box?._zoom;
+  final other = b._box?._zoom;
+  return one != null &&
+      other != null &&
+      identical(one.source, other.source) &&
+      one.part != other.part;
 }
 
 /// What a [Matched] takes part in its identity as: its box says where it

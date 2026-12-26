@@ -54,13 +54,11 @@ class const PlaceResults({super.key}) extends StatelessWidget {
     final query = GlassSearchController.of(context).text;
     return GlassPageScaffold(
       navigationBar: const GlassNavigationBar(title: Text('Search')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            for (final place in Place.values)
-              if (place.matches(query)) PlaceCard(place),
-          ],
-        ),
+      child: ListView(
+        children: [
+          for (final place in Place.values)
+            if (place.matches(query)) PlaceCard(place),
+        ],
       ),
     );
   }
@@ -69,13 +67,11 @@ class const PlaceResults({super.key}) extends StatelessWidget {
 class const PlacesPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    child: GlassContentScroll(
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          for (final place in Place.values) PlaceCard(place),
-        ],
-      ),
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final place in Place.values) PlaceCard(place),
+      ],
     ),
   );
 }

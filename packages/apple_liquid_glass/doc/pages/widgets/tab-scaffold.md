@@ -1,6 +1,6 @@
 ---
 title: Tabs and sidebar
-words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar
+words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar, TabView, CupertinoTabView, NavigationDestination
 names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack
 ---
 
@@ -90,6 +90,9 @@ Every tab is a stack of pages. `GlassTabStack.of` finds the one your widget is o
 
 `GlassTabStack.maybeOf` gives null outside a scaffold.
 
+`Navigator.push` and `Navigator.pushNamed` work in a tab too, with the named routes of your app. A page
+pushed that way stands on the page that pushed it and is in no list of `GlassTabController`.
+
 A tap on the selected tab goes back to its first page. Set `GlassTab.onReselected` to do something
 else, such as scrolling to the top. The callback then replaces the popping.
 
@@ -133,6 +136,9 @@ GlassTab(
 Give pages a key, as in a `Navigator`. A page without one is matched by its place in the list.
 `GlassTabStack.push` is an error on such a tab: add the page to your list instead.
 
+go_router keeps a navigator for each tab itself. [With a router](guide/router) puts those into the
+tabs of this scaffold.
+
 ## Show a list beside its pages
 
 *Recording: A wide window with a list of hikes at the left and a photo of the selected one at the right. A tap on another hike changes the photo.*
@@ -158,6 +164,9 @@ first page stands in a column and the pages it opens stand beside it. The placeh
 place until something is opened. It already stands on a page with an empty navigation bar, so return
 only its content. In a narrow window the same pages cover the list, and they keep their state on the
 way.
+
+A page with a [`source`](widgets/page-route#zoom-out-of-a-card) grows out of its card where it covers the list.
+Beside the list it is there at once, and the card stays in its place.
 
 A button hides and shows the column. Set `GlassTab.showsListButton` to false to keep it always in
 place. The user can also drag the edge between the two.
@@ -213,7 +222,7 @@ what a hand may do:
 - `sidebarFolds`: `bool`. Whether the sidebar folds into a rail of icons.
 - `sidebarWidth`: `GlassWidthRange`. The sidebar's widths.
 - `railWidth`: `double`. The width of the sidebar folded into a rail.
-- `minimumContentWidth`: `double`. The width the sidebar leaves the content beside it at the least.
+- `minContentWidth`: `double`. The width the sidebar leaves the content beside it at the least.
 - `sidebarPanel`: `GlassTabSidebarPanel`. What the sidebar stands on.
 - `sidebarMargin`: `double`. The room between a floating sidebar and the window's edges, and between it and the content beside it.
 - `list`: `GlassSplitViewMode`. How a tab with a `GlassTab.detailPlaceholderBuilder` shows its root page, the list, beside the pages it opens: as one stack where its pages cover it, or as a split view's primary column.
@@ -236,12 +245,10 @@ a `GlassListSection` do that by themselves. The rows of a plain `ListView` don't
 edge of the window, under the sidebar. Wrap them in a `SliverSafeArea`:
 
 ```dart
-GlassContentScroll(
-  child: CustomScrollView(
-    slivers: [
-      SliverSafeArea(sliver: SliverList.list(children: rows)),
-    ],
-  ),
+CustomScrollView(
+  slivers: [
+    SliverSafeArea(sliver: SliverList.list(children: rows)),
+  ],
 )
 ```
 
@@ -253,7 +260,7 @@ It also keeps them clear of the bars at the top and the bottom.
 
 ```dart
 layout: const GlassTabLayoutPolicy.desktop(
-  sidebarWidth: GlassWidthRange(minimum: 220, preferred: 260, maximum: 340),
+  sidebarWidth: GlassWidthRange(min: 220, preferred: 260, max: 340),
   railWidth: 76,
 ),
 ```
@@ -324,7 +331,7 @@ sidebarRowBuilder: (context, row) {
     padding: const EdgeInsets.only(bottom: 10),
     child: PhotoRow(
       photo: _tabs[index].$3,
-      selected: row.selected,
+      selected: row.isSelected,
       open: row.open,
       title: row.destination.label,
     ),
@@ -365,17 +372,17 @@ GlassTabScaffold(
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a row's title: the theme's body style, 17 points, medium on the selected row, by default.
 - `iconSize`: `double?`. The size of a row's glyph: 24 by default.
 - `rowHeight`: `double?`. The height of a row at the default text size, which a `GlassTabSidebarRow` grows past with its text, and the width of its circle on the rail: 44 by default.
-- `padding`: `EdgeInsetsDirectional?`. The room around the rows inside the sidebar: from its leading and trailing sides, from the top of its safe area, which leaves the sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20 by default; the rail centers its rows instead of `padding`'s sides.
+- `padding`: `EdgeInsetsGeometry?`. The room around the rows inside the sidebar: from its leading and trailing sides, from the top of its safe area, which leaves the sidebar's button its row, and from the bottom of it. 20, 63, 16 and 20 by default; the rail centers its rows instead of `padding`'s sides.
 
 `sidebarRowBuilder` draws the rows your way. The sidebar still makes each row one button, with its
 keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDetails`:
 
 - `destination`: `GlassTabDestination`. The tab the row shows; on the action's row, the action's icon with its semantic label for a title.
 - `index`: `int?`. The tab's position in `GlassTabSidebar.destinations`, or null on the action's row.
-- `selected`: `bool`. Whether the row's tab is the selected one.
+- `isSelected`: `bool`. Whether the row's tab is the selected one.
 - `quietSelection`: `bool`. Whether the selection is quiet (`GlassTabSidebar.quietSelection`).
-- `states`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
-- `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minimumWidth` up, and between them while a fold springs the sidebar's width.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states as they change: pressed, hovered, focused, disabled.
+- `open`: `double`. How far the sidebar stands open: 0 on the rail, where the row is a circle's width, 1 from `GlassTabSidebar.minWidth` up, and between them while a fold springs the sidebar's width.
 - `openWidth`: `double`. The row's width at the narrowest sidebar with titles: content laid out at it and clipped by the row folds into the rail without reflowing, as the default row's title does.
 - `style`: `GlassTabSidebarStyle`. The sidebar's style, its own over the theme's and the defaults, which a `GlassTabSidebarRow` draws the row in.
 
@@ -477,7 +484,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
 - `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own (`GlassTabBar.statesController`).
 - `focusNode`: `FocusNode?`. The bar's focus node, or null for its own (`GlassTabBar.focusNode`).
-- `backgroundColor`: `Color?`. The background behind the tabs; `GlassColors.systemBackground` by default.
+- `backgroundColor`: `Color?`. The background behind the tabs; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 - `resizable`: `bool`, by default `true`. Whether a hand resizes the tab sidebar and a list tab's column by their edges: the sidebar folds into a rail of icons past its minimum and hides past the rail as the layout allows (`GlassTabController.sidebarWidth`, `GlassTabController.sidebarRail`), the column hides past its minimum where its button shows (`GlassTabController.splitOf`).
 - `layout`: `GlassTabLayoutPolicy`, by default `const GlassTabLayoutPolicy.automatic()`. Decides where the tabs stand and how a list tab shows its list for the environment and the scaffold's size.
 - `shortcuts`: `Map<ShortcutActivator, Intent>?`. The keys the scaffold binds while the focus is in it, or null for the platform's (`GlassToggleSidebarIntent.defaultShortcutsFor` `defaultTargetPlatform`): control-command-S to `GlassToggleSidebarIntent` on iOS and macOS, none elsewhere.
@@ -487,7 +494,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `id`: `String`. What tells the tab apart: its selection, its pages, its list, what restoration brings back and the saved layout go by it, as UIKit's `UITab.identifier`. The ids of a scaffold's tabs differ.
 - `icon`: `Widget`. The tab's glyph, 24 points by default.
 - `label`: `Widget`. The tab's title.
-- `builder`: `WidgetBuilder`. Builds the tab's root page.
+- `builder`: `WidgetBuilder`. Builds the tab's root page, the first time the tab is selected and again with each new widget the app gives the scaffold.
 - `detailPlaceholderBuilder`: `WidgetBuilder?`. Builds what the detail column shows while nothing is pushed on the root, or null for a tab that is one stack at every width.
 - `showsListButton`: `bool`, by default `true`. Whether the list column beside the pages has its button, the split view's sidebar button, which hides and shows it (`GlassSplitView.showsSidebarButton`).
 - `onReselected`: `VoidCallback?`. Called when the user selects the tab already selected, from its bar or its sidebar row, as an app scrolls the tab's page to its top; null pops the tab's stack to its root page, as UIKit does.
@@ -499,6 +506,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `semanticLabel`: `String?`. What accessibility reads for the tab; null reads the text of its label: a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s, or an `Icon`'s semantic label.
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
+- `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
 
 ### GlassTabController
 
@@ -523,7 +531,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `onToggle`: `VoidCallback?`. Called when the sidebar's button at the top is pressed, which hides the sidebar or folds it into the rail; null leaves the button out.
 - `toggleSemanticLabel`: `String?`. What accessibility reads for the sidebar's button; null reads Show Sidebar on the rail and Hide Sidebar elsewhere.
 - `railWidth`: `double`, by default `GlassTabLayout.defaultRailWidth`. The width at which, and below which, the sidebar is a rail.
-- `minimumWidth`: `double?`. The width from which the sidebar shows its titles, or null for the narrowest of `GlassTabLayout.defaultSidebarWidth`.
+- `minWidth`: `double?`. The width from which the sidebar shows its titles, or null for the narrowest of `GlassTabLayout.defaultSidebarWidth`.
 - `panel`: `GlassTabSidebarPanel?`, by default `GlassTabSidebarPanel.glass`. What the sidebar stands on, filling its box, or null for nothing: a floating panel's corners are concentric with the window's (`GlassEnvironment.windowCornerRadius`) at `GlassTabLayout.defaultSidebarMargin` from its edges, where they are known.
 - `besideContent`: `bool`, by default `false`. Whether the sidebar stands beside the content, as a `GlassTabScaffold`'s does in a wide window, rather than over it: its button at the top then stands 10 points from its trailing side instead of 16.
 

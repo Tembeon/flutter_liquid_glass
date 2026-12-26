@@ -60,7 +60,7 @@ class _StepsByWeekState() extends State<StepsByWeek> {
             for (final week in _weeks.keys)
               GlassSegment(value: week, label: Text(week)),
           ],
-          groupValue: _week,
+          value: _week,
           onChanged: _show,
         ),
       ],

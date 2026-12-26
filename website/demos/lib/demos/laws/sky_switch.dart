@@ -9,7 +9,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 // #docregion input
-class SkyInput(final SwitchMotion motion) extends PressInteraction {
+final class SkyInput(final SwitchMotion motion) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.vertical};
 

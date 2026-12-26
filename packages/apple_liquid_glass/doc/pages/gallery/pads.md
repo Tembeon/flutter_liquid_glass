@@ -237,9 +237,9 @@ class _PadsPageState()
             final padding = MediaQuery.paddingOf(context);
             return Padding(
               padding: EdgeInsets.fromLTRB(
-                16,
+                padding.left + 16,
                 padding.top + 12,
-                16,
+                padding.right + 16,
                 padding.bottom + 12,
               ),
               child: Column(
@@ -328,7 +328,7 @@ class _PadsPageState()
             GlassSegment(value: _Pattern.wave, label: Text('Wave')),
             GlassSegment(value: _Pattern.rain, label: Text('Rain')),
           ],
-          groupValue: _pattern,
+          value: _pattern,
           onChanged: (pattern) => setState(() {
             _pattern = pattern;
             _step = 0;

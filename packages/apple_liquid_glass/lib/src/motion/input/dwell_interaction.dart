@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -25,7 +26,7 @@ import 'package:apple_liquid_glass/src/motion/input/press_reach.dart';
 ///
 ///  * `LongPressInteraction`, a press held still, which takes the touch.
 ///  * [PointerHoverInput], the mouse input it waits on between touches.
-class DwellInteraction({
+base class DwellInteraction({
   /// How long the pointer rests before the dwell fires, in seconds.
   required final double duration,
 
@@ -40,7 +41,10 @@ class DwellInteraction({
 }) extends Interaction {
   /// Creates a dwell of [duration] seconds that calls [onDwell].
   this
-    : assert(duration >= 0, 'a dwell waits forward'),
+    : assert(
+        duration >= 0,
+        'DwellInteraction.duration is in seconds, 0 or more, not $duration.',
+      ),
       super(role: InteractionRole.content);
 
   int? _pointer;
@@ -97,7 +101,7 @@ class DwellInteraction({
     final due = _due;
     if (due == null || time < due) return InteractionUpdate.none;
     _due = null;
-    onDwell?.call(due);
+    tellApp(() => onDwell?.call(due));
     return InteractionUpdate.none;
   }
 }

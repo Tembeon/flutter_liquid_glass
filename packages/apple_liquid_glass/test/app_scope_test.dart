@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -88,5 +89,49 @@ void main() {
     await tester.pumpWidget(scope(Brightness.dark));
     expect(DefaultTextStyle.of(inside).style.color, label(Brightness.dark));
     expect(IconTheme.of(inside).color, label(Brightness.dark));
+  });
+
+  testWidgets(
+    "a MaterialApp's warning lines do not reach text on glass pages",
+    (
+      tester,
+    ) async {
+      // What MaterialApp puts above its builder.
+      const warning = TextStyle(
+        color: Color(0xD0FF0000),
+        fontFamily: 'monospace',
+        fontSize: 48,
+        fontWeight: FontWeight.w900,
+        decoration: TextDecoration.underline,
+        decorationColor: Color(0xFFFFFF00),
+        decorationStyle: TextDecorationStyle.double,
+      );
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF007AFF),
+          textStyle: warning,
+          builder: (context, child) => GlassScope(child: child!),
+          home: const GlassPageScaffold(child: Center(child: Text('Hello'))),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(settings: settings, builder: builder),
+        ),
+      );
+      final style = tester
+          .renderObject<RenderParagraph>(find.text('Hello'))
+          .text
+          .style!;
+      expect(style.decoration, TextDecoration.none);
+      expect(style.fontSize, 17);
+    },
+  );
+
+  testWidgets('every value a scope puts into the widget tree says what it is', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const GlassScope(child: SizedBox()));
+    expect(
+      tester.binding.rootElement!.toStringDeep(),
+      isNot(contains("Instance of '")),
+    );
   });
 }

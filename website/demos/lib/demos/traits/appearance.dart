@@ -41,7 +41,7 @@ class _ReaderLookState() extends State<ReaderLook> {
               spacing: 14,
               children: [
                 GlassSegmentedControl<ReaderTheme>(
-                  groupValue: _theme,
+                  value: _theme,
                   onChanged: (theme) => setState(() => _theme = theme),
                   segments: const [
                     GlassSegment(

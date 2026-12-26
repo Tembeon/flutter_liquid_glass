@@ -58,8 +58,8 @@ class _PlaylistNameState() extends State<PlaylistName> {
                   focused && details.controller.text.isNotEmpty
                   ? GlassClearButton.searchField(
                       onPressed: details.clear,
-                      fill: _ink,
-                      cross: const Color(0xFF10222B),
+                      backgroundColor: _ink,
+                      foregroundColor: const Color(0xFF10222B),
                     )
                   : const SizedBox.square(dimension: 20),
             ),

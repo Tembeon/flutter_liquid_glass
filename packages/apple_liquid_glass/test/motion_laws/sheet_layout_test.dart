@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:flutter/painting.dart';
@@ -14,8 +15,8 @@ const _layout = SheetLayout(
   selected: GlassSheetDetent.medium,
 );
 
-SheetMotion _shown() {
-  final motion = SheetMotion.presented();
+SheetMotion _shown({void Function(SheetEvent event)? onEvent}) {
+  final motion = SheetMotion.presented(onEvent: onEvent);
   motion.open(0);
   motion.layout(0, _layout);
   motion.advance(3);
@@ -203,17 +204,17 @@ void main() {
     });
 
     test('takes the sheet to its largest detent, unreported', () {
-      final motion = _shown();
+      final events = <SheetEvent>[];
+      final motion = _shown(onEvent: events.add);
       motion.layout(3, _layout.copyWith(keyboard: 300));
       expect(motion.index, 1);
       motion.advance(5);
-      expect(motion.drainEvents(), isEmpty);
+      expect(events, isEmpty);
       expect(motion.height, closeTo(motion.heights[1], 1e-9));
     });
 
     test("moves the sheet on the keyboard's own spring, critically damped "
-        'at a response of 0.2667 s, where UIKit announces the keyboard, '
-        'and at once where the keyboard comes frame by frame', () {
+        'at a response of 0.2667 s, where UIKit announces the keyboard', () {
       final motion = _shown();
       final from = motion.height;
       motion.layout(
@@ -228,22 +229,54 @@ void main() {
         motion.height,
         moreOrLessEquals(from + (to - from) * share, epsilon: 0.5),
       );
+    });
 
-      final live = _shown();
-      live.layout(3, _layout.copyWith(keyboard: 300));
-      expect(live.height, live.heights[1]);
-      live.advance(3.1);
-      expect(live.height, live.heights[1]);
+    test('that comes frame by frame leaves the sheet no lower than its detent '
+        'over the keyboard, on its own spring to the largest one and back', () {
+      final motion = _shown();
+      final medium = motion.height;
+      var last = medium;
+      var t = 3.0;
+      for (var i = 1; i <= 15; i++, t += 1 / 60) {
+        motion.layout(t, _layout.copyWith(keyboard: i * 20));
+        expect(motion.height, greaterThanOrEqualTo(medium + i * 20 - 1e-6));
+        expect(motion.height - last, lessThan(40), reason: 'frame $i');
+        last = motion.height;
+      }
+      motion.advance(t + 2);
+      final large = motion.heights[1];
+      expect(motion.height, closeTo(large, 1e-9));
+      motion.layout(t + 2, _layout);
+      expect(motion.height, closeTo(large, 1e-9));
+      motion.advance(t + 4);
+      expect(motion.height, closeTo(medium, 1e-9));
+    });
+
+    test('raises a sheet that turns out of the full screen under it', () {
+      final motion = _shown();
+      final turned = SheetLayout(
+        size: const Size(874, 402),
+        padding: const EdgeInsets.only(bottom: 21),
+        detents: _layout.detents,
+        selected: _layout.selected,
+        stance: const FullScreenSheetStance(),
+        keyboard: 300,
+      );
+      motion
+        ..layout(3, turned)
+        ..layout(5, _layout.copyWith(keyboard: 300));
+      expect(motion.index, 1);
     });
 
     test('hiding returns the sheet to the selected detent, unreported', () {
-      final motion = _shown();
+      final events = <SheetEvent>[];
+      final motion = _shown(onEvent: events.add);
       motion.layout(3, _layout.copyWith(keyboard: 300));
       motion.advance(5);
       motion.layout(5, _layout);
       expect(motion.index, 0);
       motion.advance(7);
-      expect(motion.drainEvents(), isEmpty);
+      expect(events, isEmpty);
       expect(motion.height, closeTo(motion.heights[0], 1e-9));
     });
 
@@ -451,5 +484,43 @@ void main() {
         ),
       );
     });
+  });
+
+  test('a floating sheet keeps its top below the safe area in a window of any '
+      'proportions', () {
+    for (final size in const [Size(402, 874), Size(700, 391), Size(980, 391)]) {
+      for (final padding in const [
+        EdgeInsets.zero,
+        EdgeInsets.only(top: 24, bottom: 20),
+      ]) {
+        for (final keyboard in const [0.0, 291.0]) {
+          for (final detent in const [
+            GlassSheetDetent.fitted,
+            GlassSheetDetent.height(900),
+            GlassSheetDetent.fraction(1),
+          ]) {
+            final motion = SheetMotion.presented()
+              ..open(0)
+              ..layout(
+                0,
+                SheetLayout(
+                  size: size,
+                  padding: padding,
+                  keyboard: keyboard,
+                  detents: [detent],
+                  selected: detent,
+                  fittedHeight: 200,
+                ),
+              )
+              ..advance(10);
+            expect(
+              motion.visibleRect(size.height).top,
+              greaterThanOrEqualTo(padding.top - 1e-6),
+              reason: '$detent in $size, $padding, keyboard $keyboard',
+            );
+          }
+        }
+      }
+    }
   });
 }

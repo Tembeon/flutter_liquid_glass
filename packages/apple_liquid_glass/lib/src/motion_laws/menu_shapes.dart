@@ -1,5 +1,8 @@
 part of 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 
+// The scale a menu shrinks to at the least, too small to see.
+const double _leastScale = 1e-3;
+
 /// The shapes a menu's frame draws as it morphs: the blob it grows out of
 /// and shrinks into, its stretch under a finger and its flex.
 extension _MenuShapes on MenuMotion {
@@ -19,7 +22,10 @@ extension _MenuShapes on MenuMotion {
     final w = frame.width;
     final h = frame.height;
     final s0 = 0.5 * _source.height / math.max(w, h);
-    final scale = s0 + (1 - s0) * p;
+    // The close swings past the source by more than a menu far larger than
+    // it, or than a source squeezed to nothing, has left to shrink: it stops
+    // there, not inside out.
+    final scale = math.max(_leastScale, s0 + (1 - s0) * p);
     final localHeight = w + (h - w) * p;
     final from = _source.origin;
     final to = frame.center;
@@ -52,7 +58,7 @@ extension _MenuShapes on MenuMotion {
     final slide = -_side * _tuning.reduced.closeSlide * faded;
     final rect = flexedRect(frame, flex).shift(Offset(0, slide));
     final radius =
-        math.min(_tuning.cornerRadius, frame.height / 2) * parentScale;
+        math.min(_metrics.cornerRadius, frame.height / 2) * parentScale;
     return MenuBlob(
       rect: rect,
       radius: math.max(
@@ -88,7 +94,7 @@ extension _MenuShapes on MenuMotion {
     );
     final fromRadius = from.shortestSide / 2;
     final toRadius =
-        math.min(_tuning.cornerRadius, frame.height / 2) * parentScale;
+        math.min(_metrics.cornerRadius, frame.height / 2) * parentScale;
     final radius = fromRadius + (toRadius - fromRadius) * p.clamp(0.0, 1.0);
     return MenuBlob(
       rect: rect,
@@ -112,7 +118,7 @@ extension _MenuShapes on MenuMotion {
     final top = topCard;
     if (top == 0) return null;
     return flexStretch(
-      _stack.frame(_stack.all[top - 1], frame.rect),
+      _stack.frame(_stack.all[top - 1], frame.rect, frame.time),
       _stack.flex(top, frame.rect, frame.time),
     );
   }

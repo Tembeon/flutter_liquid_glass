@@ -2,7 +2,7 @@
 
 part of 'switch.dart';
 
-mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
+base mixin _$GlassSwitchStyle on GlassStyle<GlassSwitchStyle> {
   GlassSwitchStyle get _self => this as GlassSwitchStyle;
 
   @override

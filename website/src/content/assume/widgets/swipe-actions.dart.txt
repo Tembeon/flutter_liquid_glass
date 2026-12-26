@@ -8,3 +8,8 @@ class InboxPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+final letters = ['Ada Holm', 'Bo Lind'];
+const letter = 'Ada Holm';
+
+void setState(VoidCallback change) => change();

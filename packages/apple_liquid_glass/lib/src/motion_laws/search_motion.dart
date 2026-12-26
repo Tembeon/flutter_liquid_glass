@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/bar_metrics.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show GlassContainerTuning;
@@ -156,7 +157,7 @@ abstract final class SearchTuning() {
 ///  * [searchTabLayout], which lays it out.
 ///  * `GlassToolbar`, whose search the bar lays out.
 @immutable
-class const SearchTabGeometry({
+final class const SearchTabGeometry({
   /// The tab bar at rest.
   required final Rect bar,
 
@@ -463,19 +464,19 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
   static const double appearScale = 1.2;
 
   /// Whether the field is focused or heading there.
-  bool get isFocused => _focused;
+  bool get isFocused => followed(_focused);
 
   /// Whether the transition has started toward the focus and not yet back:
   /// it turns after [isFocused] does, once the delay or the keyboard has
   /// been waited for.
-  bool get isTurnedToFocus => _turned;
+  bool get isTurnedToFocus => followed(_turned);
 
   /// When the transition last started, toward the focus or back; null
   /// before it first does.
-  double? get turnedAt => _turnedAt;
+  double? get turnedAt => followed(_turnedAt);
 
   /// Whether a focus waits for the keyboard to start rising.
-  bool get waitsForKeyboard => _waiting;
+  bool get waitsForKeyboard => followed(_waiting);
 
   /// The focus progress: 0 at rest, 1 focused.
   double get progress => _progress.valueAt(now);
@@ -491,17 +492,14 @@ final class SearchMotion._(Spring spring, {super.clock}) extends Motion {
       _turnTo(t, focused: false, delay: delay);
 
   /// Focuses the field at time [t] while the keyboard is still to rise:
-  /// the transition waits for [keyboardRose], and starts anyway [limit]
-  /// seconds later.
-  void focusAfterKeyboard(
-    double t, {
-    double limit = SearchTuning.keyboardWaitLimit,
-  }) {
+  /// the transition waits for [keyboardRose], and starts anyway 0.3 seconds
+  /// later.
+  void focusAfterKeyboard(double t) {
     advance(t);
     if (_focused) return;
     _focused = true;
     _waiting = true;
-    at(t + limit, _arrive, slot: _turn);
+    at(t + SearchTuning.keyboardWaitLimit, _arrive, slot: _turn);
   }
 
   /// The keyboard started rising at time [t]: a waiting focus starts its
@@ -568,7 +566,7 @@ extension SearchMotionInternal on SearchMotion {
   /// Fitted to an iPhone 16 Pro: it is the in-place search bar's spring
   /// ([SearchTuning.stackedSpring]). NEAR: a 27.2 simulator film of the
   /// toolbar's search fits 0.30 / 0.82 on its tail.
-  static const toolbarBarSpring = Spring.response(0.34, dampingRatio: 0.8);
+  static const toolbarBarSpring = SearchTuning.stackedSpring;
 
   /// The spring the navigation bar's items and inline title fade back in on
   /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
@@ -576,7 +574,7 @@ extension SearchMotionInternal on SearchMotion {
   ///
   /// NEAR: UIKit's search transition spring, measured; that this fade rides it
   /// is ours.
-  static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
+  static const toolbarFadeInSpring = SearchTuning.stackedSpring;
 
   /// Seconds the items wait after the cancel before they fade back in.
   ///

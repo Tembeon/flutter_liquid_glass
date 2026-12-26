@@ -12,15 +12,6 @@ class _PanoramaState() extends State<Panorama> {
   final _scroll = ScrollController();
 
   @override
-  void initState() {
-    super.initState();
-    // The indicator finds the list's scroll position when it is built again.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();

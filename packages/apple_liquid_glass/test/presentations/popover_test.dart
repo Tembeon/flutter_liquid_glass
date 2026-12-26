@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -17,11 +18,15 @@ Widget _app({
   required void Function(BuildContext context) onPresent,
   GlassRenderer renderer = const FlatGlassRenderer(),
   Alignment at = Alignment.bottomCenter,
+  TextDirection direction = TextDirection.ltr,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassScope(renderer: renderer, child: child!),
+  builder: (context, child) => Directionality(
+    textDirection: direction,
+    child: GlassScope(renderer: renderer, child: child!),
+  ),
   home: ColoredBox(
     color: const Color(0xFFF2F2F7),
     child: Align(
@@ -91,6 +96,62 @@ void main() {
     expect(find.text('pop'), findsNothing);
   });
 
+  testWidgets("a style's builder draws the background in place of the glass, "
+      'along the shape and as present as the popover', (tester) async {
+    screenWindow(const Size(1024, 768)).apply(tester);
+    GlassPopoverDetails? details;
+    Future<void> show(GlassPopoverStyle style) async {
+      await tester.pumpWidget(
+        _app(
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.context(context),
+              style: style,
+              builder: (context) => const SizedBox(width: 200, height: 60),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+    }
+
+    await show(
+      GlassPopoverStyle(
+        backgroundBuilder: (context, given) {
+          details = given;
+          return const Text('bubble');
+        },
+      ),
+    );
+    expect(find.text('bubble'), findsOneWidget);
+    expect(find.byType(GlassPopoverBackground), findsNothing);
+    expect(
+      tester.getSize(
+        find.ancestor(
+          of: find.text('bubble'),
+          matching: find.byType(LayoutBuilder),
+        ),
+      ),
+      details!.shape.bounds.size,
+    );
+    expect(details!.opacity.value, 1);
+    await tester.dismissGlassPresentation();
+    expect(find.text('bubble'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await show(
+      GlassPopoverStyle(
+        backgroundBuilder: (context, details) => GlassPopoverBackground(
+          details: details,
+          color: const Color(0x8834C759),
+        ),
+      ),
+    );
+    expect(find.byType(GlassPopoverBackground), findsOneWidget);
+  });
+
   testWidgets("a style's margin keeps the popover further in from the "
       'sides', (tester) async {
     screenWindow(const Size(1024, 768)).apply(tester);
@@ -117,6 +178,87 @@ void main() {
       tester.getTopLeft(find.byKey(const Key('card'))).dx,
       greaterThanOrEqualTo(10 + 40 - 0.01),
     );
+  });
+
+  testWidgets('right to left a margin given by its start keeps the popover '
+      'in from the right', (tester) async {
+    screenWindow(const Size(1024, 768)).apply(tester);
+    for (final (direction, at, insets) in [
+      (TextDirection.ltr, Alignment.bottomLeft, (50.0, 0.0)),
+      (TextDirection.rtl, Alignment.bottomRight, (0.0, 50.0)),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          at: at,
+          direction: direction,
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.context(context),
+              style: const GlassPopoverStyle(
+                margin: EdgeInsetsDirectional.only(start: 40),
+              ),
+              builder: (context) => const SizedBox(
+                key: Key('card'),
+                width: 300,
+                height: 60,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      final card = tester.getRect(find.byKey(const Key('card')));
+      expect(card.left, greaterThanOrEqualTo(insets.$1 - 0.01));
+      expect(card.right, lessThanOrEqualTo(1024 - insets.$2 + 0.01));
+      await tester.dismissGlassPresentation();
+      await tester.settleMotion();
+    }
+  });
+
+  testWidgets("in landscape wide content fills the room to the safe area's "
+      "edges, and a style's margin keeps it in from there", (tester) async {
+    const GlassTestWindow(
+      'landscape',
+      size: Size(956, 440),
+      padding: EdgeInsets.fromLTRB(62, 0, 62, 21),
+    ).apply(tester);
+    late double offered;
+    for (final (margin, left, right) in [
+      (EdgeInsets.zero, 62.0, 894.0),
+      (const EdgeInsets.only(left: 5), 67.0, 894.0),
+    ]) {
+      await tester.pumpWidget(
+        _app(
+          onPresent: (context) => unawaited(
+            showGlassPopover<void>(
+              context: context,
+              anchor: GlassAnchor.context(context),
+              style: GlassPopoverStyle(margin: margin),
+              builder: (context) => LayoutBuilder(
+                builder: (context, constraints) {
+                  offered = constraints.maxWidth;
+                  return const SizedBox(
+                    key: Key('card'),
+                    width: 1000,
+                    height: 60,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      final card = tester.getRect(find.byKey(const Key('card')));
+      expect(card.left, closeTo(left, 0.01));
+      expect(card.right, closeTo(right, 0.01));
+      expect(offered, closeTo(right - left, 0.01));
+      await tester.dismissGlassPresentation();
+      await tester.settleMotion();
+    }
   });
 
   testWidgets('content with no size of its own takes 320 across and 480 '
@@ -249,7 +391,7 @@ void main() {
               anchor: GlassAnchor.context(context),
               onDismissed: () => log.add('dismissed'),
               actions: [
-                GlassAlertAction(
+                GlassAlertCommand(
                   child: const Text('Copy'),
                   onPressed: () => log.add('Copy'),
                 ),
@@ -276,8 +418,7 @@ void main() {
     testWidgets('is a popover 240 wide above its source without the cancel '
         'action, which a tap outside chooses', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
-      GlassAlertAction? result;
-      const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
+      String? result = 'open';
       await tester.pumpWidget(
         _app(
           onPresent: (context) => unawaited(
@@ -286,9 +427,9 @@ void main() {
               title: const Text('Share'),
               anchor: GlassAnchor.context(context),
               actions: const [
-                cancel,
-                GlassAlertAction(child: Text('Copy')),
-                GlassAlertAction(child: Text('Mail')),
+                GlassAlertCancel(child: Text('Cancel')),
+                GlassAlertAction(value: 'Copy', child: Text('Copy')),
+                GlassAlertAction(value: 'Mail', child: Text('Mail')),
               ],
             ).then((value) => result = value),
           ),
@@ -308,7 +449,7 @@ void main() {
       expect(source.top - card.bottom, closeTo(13, 0.5));
       await tester.tapAt(const Offset(20, 100));
       await tester.settleMotion();
-      expect(result, same(cancel));
+      expect(result, isNull);
       expect(find.text('Copy'), findsNothing);
     });
 
@@ -341,7 +482,7 @@ void main() {
       }
 
       GlassTestWindows.iPhone.apply(tester);
-      GlassAlertAction? result;
+      String? result;
       await tester.pumpWidget(
         _app(
           onPresent: (context) => unawaited(
@@ -349,8 +490,8 @@ void main() {
               context: context,
               anchor: GlassAnchor.context(context),
               actions: const [
-                GlassAlertAction(child: Text('Copy')),
-                GlassAlertAction(child: Text('Mail')),
+                GlassAlertAction(value: 'Copy', child: Text('Copy')),
+                GlassAlertAction(value: 'Mail', child: Text('Mail')),
               ],
             ).then((value) => result = value),
           ),
@@ -386,7 +527,7 @@ void main() {
       }
       await gesture.up();
       await tester.settleMotion();
-      expect((result?.child as Text?)?.data, 'Mail');
+      expect(result, 'Mail');
     });
 
     testWidgets('an anchor that is gone is refused', (tester) async {
@@ -413,7 +554,7 @@ void main() {
         () => showGlassActionSheet(
           context: navigator.currentContext!,
           anchor: GlassAnchor.context(stale),
-          actions: const [GlassAlertAction(child: Text('Copy'))],
+          actions: const [GlassAlertAction(value: 'Copy', child: Text('Copy'))],
         ),
         throwsFlutterError,
       );

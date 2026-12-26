@@ -1,11 +1,12 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/raw/text_place.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/widgets.dart' show MotionSource;
 
 /// Where an anchored presentation, such as a popover, points: a widget, a
-/// rect on the screen, or a source a control shows.
+/// rect on the screen, a source a control shows, or the text of a field.
 ///
 /// UIKit: a popover presentation controller's `sourceView` with its
 /// `sourceRect`, or its `sourceItem`. SwiftUI: the view a `popover` is
@@ -39,6 +40,27 @@ sealed class const GlassAnchor._() {
   /// it ([MotionSource.geometry]).
   const factory GlassAnchor.source(MotionSource source) = _SourceAnchor;
 
+  /// The text of the field whose focus node is [field]: [range] of it, or its
+  /// caret with none, for what shows while somebody types, such as commands
+  /// after a slash or names after an at sign.
+  ///
+  /// UIKit: `UITextInput.firstRect(for:)` and `caretRect(for:)`. A range over
+  /// several lines is its first, and it follows the text as that is edited,
+  /// wraps and scrolls. Give what is to stand still while the user types the
+  /// range of the word that opened it.
+  ///
+  /// ```dart
+  /// showGlassPopover<void>(
+  ///   context: context,
+  ///   anchor: GlassAnchor.text(noteFocus, range: mention),
+  ///   modal: false,
+  ///   takesFocus: false,
+  ///   builder: (context) => const People(),
+  /// )
+  /// ```
+  const factory GlassAnchor.text(FocusNode field, {TextRange? range}) =
+      _TextAnchor;
+
   /// Where the anchor is now, in global coordinates, or null when nothing
   /// laid out shows it: its widget left or is not laid out.
   ///
@@ -57,12 +79,16 @@ extension GlassAnchorInternal on GlassAnchor {
     return at == null ? null : _OpeningAnchor(this, at: at);
   }
 
-  /// Where the anchor was as the presentation was asked for, if it is
-  /// [opening].
-  Rect? get openedAt => switch (this) {
-    _OpeningAnchor(:final at) => at,
-    _ => null,
-  };
+  /// Where a presentation that points at the anchor finds it: where it is
+  /// now, or, if it left before the presentation first [found] it, where it
+  /// was as the presentation was asked for ([opening]); null once it left
+  /// later, so the presentation stays.
+  Rect? whereabouts({required bool found}) =>
+      locate() ??
+      switch (this) {
+        _OpeningAnchor(:final at) when !found => at,
+        _ => null,
+      };
 }
 
 final class const _OpeningAnchor(
@@ -151,4 +177,37 @@ final class const _SourceAnchor(final MotionSource source) extends GlassAnchor {
 
   @override
   String toString() => 'GlassAnchor.source($source)';
+}
+
+final class const _TextAnchor(
+  final FocusNode field, {
+  final TextRange? range,
+}) extends GlassAnchor {
+  this : super._();
+
+  @override
+  Rect? locate() {
+    final text = editableTextOf(field);
+    final rect = text == null ? null : rectOfText(text, range);
+    return rect == null
+        ? null
+        : MatrixUtils.transformRect(
+            text!.renderEditable.getTransformTo(null),
+            rect,
+          );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _TextAnchor &&
+      identical(other.field, field) &&
+      other.range == range;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(field), range);
+
+  @override
+  String toString() => range == null
+      ? 'GlassAnchor.text(the caret)'
+      : 'GlassAnchor.text($range)';
 }

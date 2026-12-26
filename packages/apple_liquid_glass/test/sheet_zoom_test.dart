@@ -523,4 +523,74 @@ void _cases() {
     expect(resting.top, lessThan(80));
     expect(settled, lessThan(90), reason: 'rests within 90 frames');
   });
+
+  testWidgets('a sheet whose source another control shows as it goes lands '
+      'there as that control', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    final folded = ValueNotifier(false);
+    addTearDown(folded.dispose);
+    const button = ColoredBox(
+      key: ValueKey('button'),
+      color: Color(0xFF3478F6),
+    );
+    const pill = ColoredBox(key: ValueKey('pill'), color: Color(0xFF34C759));
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: folded,
+          builder: (context, folded, _) {
+            page = context;
+            return Stack(
+              children: [
+                Positioned(
+                  left: folded ? 20 : 330,
+                  top: 780,
+                  width: folded ? 160 : 48,
+                  height: 48,
+                  child: GlassZoomSource(
+                    key: ValueKey(folded),
+                    source: link,
+                    child: folded ? pill : button,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    _show(page, link);
+    await tester.settleMotion();
+    // How large the sheet draws the look of [key], and its container.
+    Rect? look(Key key) {
+      final found = find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => '${widget.runtimeType}' == '_ZoomLook',
+        ),
+        matching: find.byKey(key),
+      );
+      return found.evaluate().isEmpty ? null : tester.getRect(found);
+    }
+
+    Navigator.of(tester.element(find.byKey(_sheet))).pop();
+    await tester.pump();
+    await tester.pump(glassPumpStep);
+    var last = look(const ValueKey('button'))!;
+    folded.value = true;
+    for (var frame = 0; frame < 6; frame++) {
+      await tester.pump(glassPumpStep);
+      final now = look(const ValueKey('button'))!;
+      expect(
+        now.width,
+        greaterThan(0.7 * last.width),
+        reason: 'frame $frame',
+      );
+      last = now;
+    }
+    expect(look(const ValueKey('pill')), last);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+  });
 }

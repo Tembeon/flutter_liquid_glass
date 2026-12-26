@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
+    show GlassPressInternal, glassFrameAt;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -33,7 +35,23 @@ export 'package:apple_liquid_glass/foundation.dart'
 /// )
 /// ```
 ///
-/// An [outline] gives the body any shape Flutter draws, or any path:
+/// A `shape` of [LiquidPathShape] gives the body any outline, which it keeps
+/// while a touch lifts it and beside other glass in a group:
+///
+/// ```dart
+/// Path star(Size size) => const StarBorder(
+///   points: 5,
+///   pointRounding: 0.4,
+/// ).getOuterPath(Offset.zero & size);
+///
+/// const favorite = GlassSurface.interactive(
+///   shape: LiquidPathShape(star),
+///   child: SizedBox.square(dimension: 120),
+/// );
+/// ```
+///
+/// An [outline] takes one of Flutter's borders as it is, for a body that
+/// holds still and stands alone:
 ///
 /// ```dart
 /// const GlassSurface(
@@ -52,12 +70,12 @@ class GlassSurface extends StatefulWidget {
   /// [outline] where one is given.
   const GlassSurface({
     required this.child,
-    LiquidShape this._shape = LiquidRoundedSuperellipse.capsule,
+    LiquidShape this._shape = LiquidShape.capsule,
     this.outline,
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
-    this.states,
+    this.statesListenable,
     this.focusColor,
     this.hoverColor,
     super.key,
@@ -83,11 +101,11 @@ class GlassSurface extends StatefulWidget {
   /// glows and holds still.
   const GlassSurface.interactive({
     required this.child,
-    LiquidShape this._shape = LiquidRoundedSuperellipse.capsule,
+    LiquidShape this._shape = LiquidShape.capsule,
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
-    this.states,
+    this.statesListenable,
     this.focusColor,
     this.hoverColor,
     super.key,
@@ -112,7 +130,7 @@ class GlassSurface extends StatefulWidget {
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
-    this.states,
+    this.statesListenable,
     this.focusColor,
     this.hoverColor,
     this.lensContent,
@@ -133,7 +151,7 @@ class GlassSurface extends StatefulWidget {
     super.key,
   }) : _shape = null,
        lens = const GlassLens.selection(),
-       states = null,
+       statesListenable = null,
        focusColor = null,
        hoverColor = null,
        lensContent = null,
@@ -151,7 +169,8 @@ class GlassSurface extends StatefulWidget {
   /// not for an equal border, and shade the body from a layer of its own: in
   /// a `GlassGroup` or a `GlassContainer` the body draws flat. Where a
   /// [LiquidShape] describes the body, pass that, which costs no measuring
-  /// and joins groups.
+  /// and joins groups; a [LiquidPathShape] is measured as an outline is, and
+  /// draws as glass in a group too.
   ///
   /// A body that moves or that a touch lifts takes a [LiquidShape], or the
   /// [GlassFrame.outline] of its own frames.
@@ -185,7 +204,7 @@ class GlassSurface extends StatefulWidget {
   /// hover response over the body. Pass the controller a control's
   /// `InputRegion` writes, which reports focus only while the keyboard
   /// focus should show and hover only from a mouse.
-  final ValueListenable<Set<WidgetState>>? states;
+  final ValueListenable<Set<WidgetState>>? statesListenable;
 
   /// The color of the focus ring, or null for the renderer's; a
   /// transparent one draws none.
@@ -202,6 +221,67 @@ class GlassSurface extends StatefulWidget {
 
   @override
   State<GlassSurface> createState() => _GlassSurfaceState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<LiquidShape>(
+          'shape',
+          _shape,
+          defaultValue: LiquidShape.capsule,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ShapeBorder>(
+          'outline',
+          outline,
+          defaultValue: null,
+        ),
+      )
+      ..add(DiagnosticsProperty<bool>('interactive', interactive))
+      ..add(
+        DiagnosticsProperty<ValueListenable<GlassFrame>>(
+          'frame',
+          frame,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassRole>('role', role, defaultValue: GlassRole.control),
+      )
+      ..add(
+        DiagnosticsProperty<GlassLens>(
+          'lens',
+          lens,
+          defaultValue: const GlassLens.selection(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<Glass>(
+          'glass',
+          glass,
+          defaultValue: const Glass.regular(),
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<ValueListenable<Set<WidgetState>>>(
+          'statesListenable',
+          statesListenable,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('focusColor', focusColor, defaultValue: null))
+      ..add(ColorProperty('hoverColor', hoverColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<ValueNotifier<GlassLensContent?>>(
+          'lensContent',
+          lensContent,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassSurfaceState() extends State<GlassSurface> {
@@ -212,9 +292,7 @@ class _GlassSurfaceState() extends State<GlassSurface> {
 
   MotionSelection<GlassFrame> _pressedAs(LiquidShape shape) {
     if (_pressed case (final at, final frame) when at == shape) return frame;
-    final frame = _press.select(
-      (press) => press.pressing(GlassFrame(shape: shape)),
-    );
+    final frame = _press.selectPressing(GlassFrame(shape: shape));
     _pressed = (shape, frame);
     return frame;
   }
@@ -258,11 +336,20 @@ class _GlassSurfaceState() extends State<GlassSurface> {
     if (!widget.interactive) return drawn;
     return MotionScope(
       motion: _press,
-      child: InputRegion(interactions: _follow, child: drawn),
+      child: InputRegion(
+        interactions: _follow,
+        child: MotionMeasure(
+          onSize: (_, size) => _press.fit(size),
+          child: drawn,
+        ),
+      ),
     );
   }
 
+  ValueListenable<GlassFrame>? _frame;
+
   Widget _drawn(BuildContext context, ValueListenable<GlassFrame> frame) {
+    _frame = frame;
     final body = GlassRendererScope.of(context).buildSurface(
       context,
       GlassSurfaceDetails(
@@ -270,7 +357,7 @@ class _GlassSurfaceState() extends State<GlassSurface> {
         lens: widget.lens,
         glass: _resolved(context),
         frame: frame,
-        states: widget.states,
+        statesListenable: widget.statesListenable,
         focusColor: GlassDynamicColor.maybeResolve(widget.focusColor, context),
         hoverColor: GlassDynamicColor.maybeResolve(widget.hoverColor, context),
         lensContent: widget.lensContent,
@@ -287,6 +374,30 @@ class _GlassSurfaceState() extends State<GlassSurface> {
       child: body,
     );
   }
+}
+
+/// Where the [GlassSurface] of [element] draws its body now, or [at] a time
+/// still to come as far as that is known ([glassFrameAt]), in parts of its box:
+/// from 0, 0 to 1, 1 for a body that fills it at rest.
+@internal
+Rect drawnPartOf(Element element, {double? at}) {
+  const whole = Rect.fromLTWH(0, 0, 1, 1);
+  if (!element.mounted) return whole;
+  final frames =
+      ((element as StatefulElement).state as _GlassSurfaceState)._frame;
+  final box = element.renderObject;
+  if (frames == null || box is! RenderBox || !box.hasSize || box.size.isEmpty) {
+    return whole;
+  }
+  final frame = at == null ? frames.value : glassFrameAt(frames, at);
+  final Size(:width, :height) = box.size;
+  final body = GlassBody.of(frame, box.size).drawnRect;
+  return Rect.fromLTRB(
+    body.left / width,
+    body.top / height,
+    body.right / width,
+    body.bottom / height,
+  );
 }
 
 /// A frame that never changes.
@@ -365,7 +476,7 @@ class _Border({
   required final ValueListenable<GlassFrame> frame,
   required final Color color,
 }) extends CustomPainter {
-  this : super(repaint: frame);
+  this : super(repaint: frame.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -378,7 +489,7 @@ class _Border({
       alpha: color.a * now.drawnOpacity,
     );
     final body = GlassBody.of(now, size);
-    if (body.outline != null) {
+    if (body.outline != null || body.shape is LiquidPathShape) {
       canvas.drawPath(body.edgeInBox, paint);
       return;
     }

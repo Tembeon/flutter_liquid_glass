@@ -22,7 +22,7 @@ demo whose code stands beside it.
 ## Commands
 
 Run them here, in `website/`. On a fresh clone, `melos bootstrap` at the root, `npm ci`, and
-`flutter pub get` in `demos/` come first, then `npm run webgl`, `npm run api` and `npm run dev`. Until
+`flutter pub get` in `demos/` come first, then `npm run webgl`, `npm run api`, `npm run samples` and `npm run dev`. Until
 `npm run media` has run, a demo shows its description in place of its recording, and until
 `npm run live` has, "Try it" has nothing to open.
 

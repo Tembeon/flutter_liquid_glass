@@ -115,6 +115,33 @@ the order carries meaning, such as text sizes from small to large.
 
 <Values of="GlassMenuOrder" />
 
+## Give an item keys
+
+`shortcut` is the [`KeyShortcut`](/motion/keyboard/#one-shortcut-everywhere) that does the same as the row:
+
+```dart
+GlassMenuItem(
+  title: 'Archive',
+  shortcut: const KeyShortcut(LogicalKeyboardKey.keyE, command: true),
+  onPressed: archive,
+)
+```
+
+On macOS, Windows and Linux the row shows it at its end, ⌘E or Ctrl+E, and its title wraps before it. On iOS
+and Android, whose menus show no keys, a screen reader still reads them.
+
+The menu also answers the keys, so don't bind them once more:
+
+- While it is open, they run the item and close the menu, as a click does.
+- A `GlassMenuAnchor`'s keys and those of a bar button's menu work while the menu is closed too, wherever the
+  focus is in the page.
+- Those of a [menu for every row](/widgets/list/#give-every-row-a-menu) around a
+  [`GlassListSelection`](/widgets/list-editing/#select-with-a-mouse-and-keys) act on the selected rows, while the
+  list has the focus.
+- A single `GlassContextMenu` answers only while it is open. Two photos on a page would want the same keys.
+
+An item that is disabled or hidden answers nothing.
+
 ## Show what is on
 
 An item's `state` draws a check or a dash before its title. As soon as one row has a mark, all rows
@@ -128,7 +155,8 @@ of the list move over to make room for it.
 
 `keepsMenuOpen` leaves the menu open after a tap, for rows people set several of. The menu holds no
 state: change yours, rebuild, and the open menu shows it. Rows you add or remove make it grow or
-shrink on a spring.
+shrink on a spring. The menu knows a row again by its title: the keyboard focus, an open submenu and a
+row just tapped stay with it as others come in above.
 
 <Values of="GlassMenuItemState" />
 
@@ -183,8 +211,8 @@ A menu is at most 520 points tall, less where the safe area is shorter. A longer
 row under the finger that starts to scroll isn't chosen. `maxHeight` in the style's metrics makes it
 scroll sooner, here at 300 points.
 
-Only the menu itself scrolls. A submenu's card has the same limit and cuts off what is past it, so keep
-a submenu short: about ten rows fit in 520 points.
+A submenu's card has the same limit and scrolls the same way, under a header that stays in place. About
+ten rows fit in it.
 
 <Demo
   id="menu/scrolling"
@@ -199,7 +227,7 @@ People have to read a menu before they can use it. Past ten rows or so, a
 
 `GlassMenuDeferred` shows a loading row, calls your function and puts what it returns in the row's
 place. The call comes as soon as a finger touches the button, before the menu shows. A group inside a
-submenu loads when its card opens.
+submenu loads when its card opens. In a section of cells the loading row stands under them.
 
 <Demo
   id="menu/deferred"
@@ -278,47 +306,72 @@ What you leave out stays as iOS has it, the size and weight of the text included
 
 ### Color the glass
 
-`GlassMenuStyle` has no field for the glass. An open menu is untinted, as on iOS, and one that grows out of a
-prominent button loses the button's tint as the label fades. The nearest way to a color of yours is a
-renderer that tints panels, set around the control that opens the menu:
+An open menu is untinted, as on iOS, and one that grows out of a prominent button loses the button's tint as
+the label fades. `backgroundColor` tints the glass of a menu and its submenus instead. A translucent color
+keeps some of what lies behind:
 
 ```dart
-final class const TintedPanels(final Color tint) extends LiquidGlassRenderer {
+GlassMenuAnchor(
+  style: const GlassMenuStyle(backgroundColor: Color(0x668E5BD0)),
+  menuChildren: [GlassMenuItem(title: 'By name', onPressed: () {})],
+  builder: (context, controller, child) =>
+      GlassButton(onPressed: controller.open, child: const Text('Sort')),
+)
+```
+
+For a body that isn't tinted glass at all, write [a renderer of your own](/glass/custom-renderer/) and set
+it around the control that opens the menu, or around the app. Sheets, alerts and popovers are panels too, so
+around an app it draws them all.
+
+### Give it your corners
+
+`GlassMenuMetrics.cornerRadius` is the radius of an open menu and of its submenus' cards: 32 points, or 0 for a brand without a
+round corner. The glass leaves the button in the button's shape and turns into these corners on the way. The
+plate under the finger has round ends of its own. This menu is square, and so is its plate:
+
+```dart
+class Plate extends StatelessWidget {
+  const Plate(this.details, {super.key});
+
+  final GlassMenuHighlightDetails details;
+
   @override
-  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
-    if (details.role != GlassRole.panel) {
-      return super.buildSurface(context, details);
+  Widget build(BuildContext context) => CustomPaint(
+    painter: PlatePainter(details.rrect, details.style.highlightColor!),
+    child: const SizedBox.expand(),
+  );
+}
+
+class PlatePainter extends CustomPainter {
+  PlatePainter(this.place, this.color) : super(repaint: place.inFrame);
+
+  final ValueListenable<RRect?> place;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (place.value case final row?) {
+      canvas.drawRect(row.outerRect, Paint()..color = color);
     }
-    return super.buildSurface(
-      context,
-      GlassSurfaceDetails(
-        role: details.role,
-        glass: Glass.regular(tint: tint),
-        frame: details.frame,
-        child: details.child,
-      ),
-    );
   }
 
   @override
-  bool operator ==(Object other) => other is TintedPanels && other.tint == tint;
-
-  @override
-  int get hashCode => tint.hashCode;
+  bool shouldRepaint(PlatePainter old) =>
+      old.place != place || old.color != color;
 }
 
-Widget tinted(GlassMenuAnchor menu) => GlassRendererScope(
-  renderer: const AdaptiveGlassRenderer(
-    capable: TintedPanels(Color(0x668E5BD0)),
-  ),
-  child: menu,
+Widget buildPlate(BuildContext _, GlassMenuHighlightDetails details) =>
+    Plate(details);
+
+const square = GlassMenuStyle(
+  metrics: GlassMenuMetrics(cornerRadius: 0),
+  highlightColor: brand,
+  highlightBuilder: buildPlate,
 );
 ```
 
-The menu and its submenus take the renderer of the place they open from. Sheets, alerts and popovers are
-panels too, so around a whole app this colors them all. The glass has its color from the first frame, even
-when the button has none. Where the adaptive renderer falls back to fake glass, as on the web, the menu stays
-untinted. [A renderer of your own](/glass/custom-renderer/) has the rest.
+A highlight fills the whole card, under the rows. Draw at `rrect` and nothing where it is null, or your color
+covers the menu.
 
 ### Draw the rows yourself
 
@@ -336,8 +389,8 @@ Draw on top of the stock parts or in their place:
 - `GlassMenuHighlight` is the plate.
 
 `GlassMenuItem` can be extended, and the row builder gets your entry back in `details.entry`. That is
-how the demo above carries a key for each item. A menu draws no key hints of its own and doesn't bind
-them either: `CallbackShortcuts` does that in the demo.
+how the demo above carries the keys of each item and draws them in small type. For keys in the platform's
+way, an item's [`shortcut`](#give-an-item-keys) is enough.
 
 <Fields of="GlassMenuRowDetails" />
 
@@ -374,10 +427,13 @@ and `open` and `close` have no effect.
   a mark as checked or mixed. Focus moves into the menu as it opens and back to the control as it closes.
 - **Keys.** Arrows, Home and End move between rows, Space and Enter choose. The arrow toward the
   trailing edge opens a submenu, the other one or Escape goes back, and Escape closes the menu. Typing
-  the first letters of a title jumps to it.
-- **Mouse.** Hovering highlights a row. A submenu opens on a click.
+  the first letters of a title jumps to it, a space inside the title included. In a menu that a finger or
+  the mouse opened, the down arrow enters at the first row and the up arrow at the last.
+- **Mouse.** Hovering highlights a row. A submenu opens on a click, and on macOS, Windows and Linux also
+  once the mouse has been on its row for a quarter of a second. A click beside the menu closes it, with
+  either button; a right click on its rows does nothing.
 - **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
-  less 16 points a side.
+  less 16 points a side, and its rows leave out their icons to give the titles the room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
 - **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
   grows out of its row.

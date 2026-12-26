@@ -9,10 +9,10 @@ Add the packages, turn on Flutter GPU for each platform you ship, and load the s
 
 *Recording: The same disc and pill three times over tulips. The first bends the flowers at its edge, the second only blurs them, the third is a plain translucent fill*
 
-The same two widgets with every step done, without Flutter GPU, and without a GlassScope.
+The same two widgets with every step done, without Flutter GPU, and with no GlassApp around them.
 
-Three things have to be in place: the packages, a switch in each platform's folder, and two lines in
-`lib/main.dart`. A step you miss does not crash the app. It draws a simpler glass, and the difference
+Three things have to be in place: the packages, a switch in each platform's folder, and a `GlassApp`
+in `lib/main.dart`. A step you miss does not crash the app. It draws a simpler glass, and the difference
 is easy to take for a bug.
 
 ## What you need
@@ -31,7 +31,8 @@ is easy to take for a bug.
 
 `apple_liquid_glass` has the widgets and brings `liquid_glass_renderer`, the shaders under them.
 `cupertino_ui` and `cupertino_icons` are for `CupertinoIcons`: the widgets draw their own glyphs, and
-the samples on this site use these for everything else.
+the samples on this site use these for everything else. An app that still imports
+`package:flutter/material.dart` [leaves `cupertino_ui` out](guide/existing-app).
 
 **Take them from Git until the beta is on pub.dev** `flutter pub add apple_liquid_glass` still resolves to `1.0.0-dev.3`, which has the name and none of
 the widgets, and `apple_liquid_glass_test` is not on pub.dev at all. Until `1.0.0-beta.1` is
@@ -101,7 +102,8 @@ The case matters: `FLTEnableFlutterGpu` is a different key, and nobody reads it.
 
 The package also compiles a few Objective-C files when your app builds, which read the window and
 the accessibility settings. They use classes of the iOS 27.1 SDK, so an older Xcode stops at an
-unknown type such as `UIVerticalBarBehavior`. The app you build still runs on iOS 15.
+unknown type such as `UIVerticalBarBehavior`. Where there is no SDK at all, as with the Command Line Tools
+alone, the build stops and says how to install and choose Xcode. The app you build still runs on iOS 15.
 
 ### Android
 
@@ -148,36 +150,32 @@ the project.
 
 ## Load the shaders before the first frame
 
-Two lines of `lib/main.dart` are left: `precacheGlass` before `runApp`, and one `GlassScope` above
-your app's navigator. This is a whole file for a new app, with your first page in place of
-`HomePage`. [Your first app](guide/first-app) starts from it and explains every line, and
-[an app you already have](guide/existing-app) keeps its `MaterialApp`.
+This is a whole `lib/main.dart` for a new one, with your first page in place of
+`HomePage`. [Your first app](guide/first-app) starts from it:
 
-```dart title="lib/main.dart" {6,14}
+```dart title="lib/main.dart"
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 
+void main() => runApp(const GlassApp(home: HomePage()));
+```
+
+`GlassApp` keeps the launch screen up until the shaders are in, so the first frame already draws
+liquid glass. It also puts a [scope](guide/scope) above your pages, which gives every widget below
+it the theme, the accessibility settings and the renderer.
+
+[An app you already have](guide/existing-app) keeps its `MaterialApp`. It takes a `GlassScope` in
+its `builder` and waits for the shaders itself:
+
+```dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await precacheGlass();
   runApp(const MyApp());
 }
-
-class const MyApp({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => WidgetsApp(
-    color: const Color(0xFF34C759),
-    builder: (context, child) => GlassScope(child: child!),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    home: const HomePage(),
-  );
-}
 ```
 
-Without the wait the app starts a little sooner, and its first glass is fake for a frame or two until
-the shaders are in. The [scope](guide/scope) gives every widget below it the theme, the
-accessibility settings and the renderer.
+Without the wait the app starts a little sooner, and its first glass is fake for a frame or two.
 
 `precacheGlass(warmUp: true)` also draws each kind of glass once out of sight. That costs an
 offscreen frame on every launch, and saves a hitch the first time a mid-range Android phone meets a
@@ -206,16 +204,44 @@ Future<void> main() async {
 The second line is what the iOS Simulator prints, with `appleBeforeA13`: its GPU passes for an old
 one.
 
+## Check the setup
+
+`doctor` looks for each step in the folder of your app, and says what is missing and what to write:
+
+```sh
+dart run apple_liquid_glass:doctor
+dart run apple_liquid_glass:doctor --fix
+```
+
+```text
+[✓] ios: Flutter GPU is on.
+[!] android: Flutter GPU is off, so every glass is fake glass.
+    Add this to android/app/src/main/AndroidManifest.xml, inside <application>:
+    <meta-data
+        android:name="io.flutter.embedding.android.EnableFlutterGPU"
+        android:value="true" />
+[✓] A GlassApp is there, with its scope.
+[✓] The shaders load before the first frame.
+
+1 missing. To turn Flutter GPU on: dart run apple_liquid_glass:doctor --fix
+Each step in full: dart run apple_liquid_glass:docs show guide/install
+```
+
+It exits with 1 when something is missing, so your CI can ask too. `--fix` turns Flutter GPU on in each
+platform folder where it is off, and changes nothing else. The Dart code it only reads, as text: a scope
+that comes from another package of yours counts as missing.
+
 ## When something looks wrong
 
 | What you see | What is missing |
 | --- | --- |
-| Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on |
+| Glass blurs what is behind it and never bends it, and the log has an error "while loading liquid glass shaders" | Flutter GPU is off in this platform's folder, or the app was not rebuilt after you turned it on. The error ends in the line this platform needs |
 | The same, with nothing in the log | The device: the iOS Simulator, an iPhone or iPad before the A13, OpenGL ES on Android, or the web. `GlassScope` picks fake glass there by itself |
-| Buttons and bars are plain fills with no blur | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
+| Buttons and bars are plain fills with no blur, and the log of a debug build says that glass draws flat | No `GlassScope` above them. A page pushed on a navigator that stands above the scope has none either |
 | "showGlassToast found no GlassToaster." | A `GlassToaster` under the scope and above the navigator |
 | Icons are boxes with a cross | `cupertino_icons` is not in your `pubspec.yaml` |
 | `GlassScope` is undefined after `pub add` | The package came from pub.dev. Take it [from Git](#add-the-packages) |
+| The build stops in `package:liquid_glass_renderer` with "Read-only file system" or "Permission denied" | A pub cache you may write to. The renderer compiles its shaders into its folder there, for the Flutter you build with: point `PUB_CACHE` at a folder of your own |
 | Errors at `class const` | `environment: sdk:` is below `^3.13.0` |
 | Errors inside `package:apple_liquid_glass` as it compiles | Only that package is from Git. Override `liquid_glass_renderer` as well |
 | "version solving failed", with "from hosted is required" or "from git is forbidden" | A package from Git stands under `dependencies` and not under `dependency_overrides` |

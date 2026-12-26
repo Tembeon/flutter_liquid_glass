@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show PresenceStatus;
 
@@ -81,4 +82,41 @@ abstract interface class GlassStackHost() {
   /// below its top (UIKit's 10 points), as one stacked on a docked sheet
   /// does. A host that is no sheet answers 0.
   double get dock;
+}
+
+/// Marks where what a presentation shows begins, laid by its boundary
+/// (`GlassPresentationBoundary`): what lies around the presentation says
+/// nothing to what it shows where that asks with [ofSamePresentation].
+@internal
+class const PresentationEdge({required super.child, super.key})
+    extends InheritedWidget {
+  /// Begins the presentation [child].
+  this;
+
+  @override
+  bool updateShouldNotify(PresentationEdge oldWidget) => false;
+}
+
+/// The nearest [T] around [context] where it lies in the same presentation, or
+/// null: a container gives what it holds a button or a search field for its
+/// bars, and a presentation shown from inside the container, and so built under
+/// it, is no part of what it holds.
+@internal
+T? ofSamePresentation<T extends InheritedWidget>(BuildContext context) {
+  final element = context.getElementForInheritedWidgetOfExactType<T>();
+  if (element == null || !_inSamePresentation(context, element)) return null;
+  return context.dependOnInheritedElement(element) as T;
+}
+
+/// Whether the nearest [T] around [context] lies in the same presentation.
+@internal
+bool isOfSamePresentation<T extends InheritedWidget>(BuildContext context) {
+  final element = context.getElementForInheritedWidgetOfExactType<T>();
+  return element != null && _inSamePresentation(context, element);
+}
+
+bool _inSamePresentation(BuildContext context, InheritedElement element) {
+  final edge = context
+      .getElementForInheritedWidgetOfExactType<PresentationEdge>();
+  return edge == null || edge.depth < element.depth;
 }

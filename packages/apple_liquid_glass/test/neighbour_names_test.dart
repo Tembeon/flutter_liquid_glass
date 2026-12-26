@@ -23,6 +23,7 @@ const _libraries = [
   'package:flutter_riverpod/flutter_riverpod.dart',
   'package:go_router/go_router.dart',
   'package:flutter_animate/flutter_animate.dart',
+  'package:intl/intl.dart',
 ];
 
 const _flutter = '3.50.3';
@@ -38,6 +39,7 @@ const _pins = {
   'flutter_riverpod': '3.5.0',
   'go_router': '18.2.1',
   'heroine': '0.7.2+2',
+  'intl': '0.20.3',
   'material_ui': '1.14.0',
   'motor': '1.1.0',
   'provider': '6.1.6',

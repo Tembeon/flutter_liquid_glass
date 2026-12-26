@@ -31,7 +31,7 @@ class _SeasonsState() extends State<Seasons> {
           children: [
             LiquidGlassLayer(
               child: LiquidGlass(
-                shape: LiquidRoundedSuperellipse.capsule,
+                shape: LiquidShape.capsule,
                 child: SizedBox(
                   height: 84,
                   child: Row(
@@ -58,7 +58,7 @@ class _SeasonsState() extends State<Seasons> {
               child: const LiquidGlassLayer(
                 settings: LiquidGlassSettings.ios27Clear(),
                 child: LiquidGlass(
-                  shape: LiquidRoundedSuperellipse.capsule,
+                  shape: LiquidShape.capsule,
                   child: SizedBox(width: 176, height: 112),
                 ),
               ),

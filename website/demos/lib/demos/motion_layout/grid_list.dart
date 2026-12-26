@@ -74,7 +74,7 @@ class _PlacesState() extends State<Places> {
               semanticLabel: 'List',
             ),
           ],
-          groupValue: _grid,
+          value: _grid,
           onChanged: _arrange,
         ),
         _arranged(),

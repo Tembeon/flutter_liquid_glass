@@ -296,7 +296,7 @@ void main() {
   });
 }
 
-class const _ArabicDigits() extends DefaultGlassLocalizations {
+final class const _ArabicDigits() extends DefaultGlassLocalizations {
   static const delegate = _ArabicDigitsDelegate();
 
   @override

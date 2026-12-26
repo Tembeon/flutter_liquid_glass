@@ -22,7 +22,7 @@ class const WaterBody({
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     frame: details.body,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     child: CustomPaint(
       painter: _WaterPainter(level),
       child: GlassButtonLabel(

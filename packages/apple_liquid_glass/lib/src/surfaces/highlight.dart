@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart'
+    show GlassTraitsInternal;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -15,6 +17,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
@@ -121,7 +124,7 @@ final class const GlassHighlightLook._(
     Color? hoverColor,
     Color? tint,
   }) {
-    final traits = GlassTraits.of(context);
+    final traits = GlassTraitsInternal.appearanceAt(context);
     return GlassHighlightLook._(
       _ringColor(focusColor, tint, traits),
       GlassDynamicColor.resolveWith(
@@ -200,22 +203,22 @@ final class const GlassHighlightLook._(
 ///  * [GlassHighlightPaint], the widget that paints one.
 final class GlassHighlight({
   required var GlassHighlightLook _look,
-  var ValueListenable<Set<WidgetState>>? _states,
+  var ValueListenable<Set<WidgetState>>? _statesListenable,
   var Set<WidgetState> _held = const {},
   MotionClock? clock,
 }) implements Listenable {
-  /// Follows [states], or else the states [held], in [look], easing the
-  /// hover on [clock] ([MotionClock.instance] when null).
+  /// Follows [statesListenable], or else the states [held], in [look], easing
+  /// the hover on [clock] ([MotionClock.instance] when null).
   this : _hover = PartPresence.hover(clock: clock) {
     _hover.traits = _look.motionTraits;
   }
 
   /// The states of the part, or null for a part that shows neither.
-  ValueListenable<Set<WidgetState>>? get states => _states;
-  set states(ValueListenable<Set<WidgetState>>? value) {
-    if (identical(value, _states)) return;
-    if (_listeners.isNotEmpty) _states?.removeListener(_changed);
-    _states = value;
+  ValueListenable<Set<WidgetState>>? get statesListenable => _statesListenable;
+  set statesListenable(ValueListenable<Set<WidgetState>>? value) {
+    if (identical(value, _statesListenable)) return;
+    if (_listeners.isNotEmpty) _statesListenable?.removeListener(_changed);
+    _statesListenable = value;
     if (_listeners.isNotEmpty) {
       value?.addListener(_changed);
       _changed();
@@ -223,12 +226,12 @@ final class GlassHighlight({
   }
 
   /// The states of a part whose owner builds it again when they change,
-  /// followed while [states] is null.
+  /// followed while [statesListenable] is null.
   Set<WidgetState> get held => _held;
   set held(Set<WidgetState> value) {
     if (setEquals(value, _held)) return;
     _held = value;
-    if (_listeners.isNotEmpty && _states == null) _changed();
+    if (_listeners.isNotEmpty && _statesListenable == null) _changed();
   }
 
   /// The colors the part shows its highlights in.
@@ -245,7 +248,8 @@ final class GlassHighlight({
   bool _focused = false;
   bool _pressed = false;
 
-  bool _has(WidgetState state) => (_states?.value ?? _held).contains(state);
+  bool _has(WidgetState state) =>
+      (_statesListenable?.value ?? _held).contains(state);
 
   bool get _showsFocus => _has(WidgetState.focused) && KeyboardUse.inUse;
 
@@ -262,7 +266,7 @@ final class GlassHighlight({
   @override
   void addListener(VoidCallback listener) {
     if (_listeners.isEmpty) {
-      _states?.addListener(_changed);
+      _statesListenable?.addListener(_changed);
       KeyboardUse.changes.addListener(_changed);
       _focused = _showsFocus;
       _pressed = _has(WidgetState.pressed);
@@ -281,7 +285,7 @@ final class GlassHighlight({
     _listeners.remove(listener);
     _hover.progressListenable.removeRenderListener(listener);
     if (_listeners.isEmpty) {
-      _states?.removeListener(_changed);
+      _statesListenable?.removeListener(_changed);
       KeyboardUse.changes.removeListener(_changed);
     }
   }
@@ -330,19 +334,22 @@ final class GlassHighlight({
     final paint = Paint();
     paint.color = ring.withValues(alpha: ring.a * opacity);
     const width = GlassHighlightLook._ringWidth;
-    if (outline != null) {
+    if (outline != null || shape is LiquidPathShape) {
+      final edge = outline?.path ?? shape.getOuterPath(body);
       paint.style = PaintingStyle.stroke;
       paint.strokeWidth = width * 2;
+      // As wide around a path's points as along its sides.
+      if (outline == null) paint.strokeJoin = StrokeJoin.round;
       canvas.save();
-      var clip = outline.path;
+      var clip = edge;
       if (!inside) {
         clip = Path();
         clip.fillType = PathFillType.evenOdd;
-        clip.addRect(outline.bounds.inflate(width + 1));
-        clip.addPath(outline.path, Offset.zero);
+        clip.addRect(edge.getBounds().inflate(width + 1));
+        clip.addPath(edge, Offset.zero);
       }
       canvas.clipPath(clip);
-      canvas.drawPath(outline.path, paint);
+      canvas.drawPath(edge, paint);
       canvas.restore();
       return;
     }
@@ -368,7 +375,7 @@ final class GlassHighlight({
       LiquidRoundedRectangle() => LiquidRoundedRectangle(
         radius: grown(drawn.top),
       ),
-      LiquidOval() => shape,
+      LiquidOval() || LiquidPathShape() => shape,
     }.getOuterPath(box);
   }
 }
@@ -385,7 +392,7 @@ class const GlassHighlightBox({
   required final ValueListenable<GlassFrame> frame,
 
   /// The body's states.
-  required final ValueListenable<Set<WidgetState>> states,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
   required super.child,
 
   /// The focus ring's color, or null for one derived from [tint].
@@ -414,7 +421,7 @@ class const GlassHighlightBox({
         frame: frame,
         highlight: GlassHighlight(
           look: _lookOf(context),
-          states: states,
+          statesListenable: statesListenable,
           clock: MotionClockScope.of(context),
         ),
       )..following = followsMotion(context);
@@ -425,7 +432,7 @@ class const GlassHighlightBox({
     RenderGlassHighlight renderObject,
   ) {
     renderObject.frame = frame;
-    renderObject.highlight.states = states;
+    renderObject.highlight.statesListenable = statesListenable;
     renderObject.highlight.look = _lookOf(context);
     renderObject.following = followsMotion(context);
   }
@@ -523,13 +530,14 @@ class RenderGlassHighlight({
 ///  * [GlassHighlights], the rule it draws by.
 ///  * [GlassHighlightLook], the colors it takes.
 class GlassHighlightPaint extends SingleChildRenderObjectWidget {
-  /// Draws the highlights of the part [child], following its [states].
+  /// Draws the highlights of the part [child], following its
+  /// [statesListenable].
   const GlassHighlightPaint({
-    required this.states,
+    required this.statesListenable,
     this.focusColor,
     this.hoverColor,
     this.tint,
-    this.shape = LiquidRoundedSuperellipse.capsule,
+    this.shape = LiquidShape.capsule,
     this.inside = false,
     this.wash = false,
     this.pressColor,
@@ -546,7 +554,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     this.focusColor,
     this.hoverColor,
     this.tint,
-    this.shape = LiquidRoundedSuperellipse.capsule,
+    this.shape = LiquidShape.capsule,
     this.inside = false,
     this.wash = false,
     this.pressColor,
@@ -554,13 +562,13 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     this.focusFillColor,
     super.child,
     super.key,
-  }) : states = null;
+  }) : statesListenable = null;
 
   /// The part's states as they change, or null for a part that shows
   /// neither focus nor hover, and where [heldStates] are its states.
-  final ValueListenable<Set<WidgetState>>? states;
+  final ValueListenable<Set<WidgetState>>? statesListenable;
 
-  /// The part's states as its owner built it, where [states] is null.
+  /// The part's states as its owner built it, where [statesListenable] is null.
   final Set<WidgetState> heldStates;
 
   /// The ring's color, or null for the one derived from [tint].
@@ -613,7 +621,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     return RenderGlassHighlightPaint(
       highlight: GlassHighlight(
         look: _lookOf(context, press),
-        states: states,
+        statesListenable: statesListenable,
         held: heldStates,
         clock: MotionClockScope.of(context),
       ),
@@ -630,7 +638,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     final press = GlassDynamicColor.maybeResolve(pressColor, context);
     (renderObject as RenderGlassHighlightPaint)
-      ..highlight.states = states
+      ..highlight.statesListenable = statesListenable
       ..highlight.held = heldStates
       ..highlight.look = _lookOf(context, press)
       ..shape = shape
@@ -651,8 +659,8 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     properties
       ..add(
         DiagnosticsProperty<ValueListenable<Set<WidgetState>>>(
-          'states',
-          states,
+          'statesListenable',
+          statesListenable,
           defaultValue: null,
         ),
       )

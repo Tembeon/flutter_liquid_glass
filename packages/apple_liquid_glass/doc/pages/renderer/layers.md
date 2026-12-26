@@ -55,24 +55,26 @@ shapes lay out as they always do.
 
 ## Pick a shape
 
-`LiquidShape` is a closed set of three:
+`LiquidShape` is a closed set of four:
 
 - `LiquidRoundedSuperellipse` has the continuous corners of iOS: one `radius`, or
   `LiquidRoundedSuperellipse.vertical` with a radius for the top pair and another for the bottom
-  pair. `LiquidRoundedSuperellipse.capsule` is as round as its box allows.
+  pair. `LiquidShape.capsule` is as round as its box allows.
 - `LiquidRoundedRectangle` has circular corners of one radius.
 - `LiquidOval` fills its box with an ellipse.
+- `LiquidPathShape` takes any path: see [A shape from a path](renderer/path-shapes).
 
 *Live glass on the page: A panel of regular glass over flowers with sliders for the radius of its top and bottom corners and for its height*
 
-38 above and 54 below are the corners of a floating iOS sheet on an iPhone 16 Pro. A radius past half the shorter side draws as half of it.
+38 above and 54 below are the corners of a floating iOS sheet on an iPhone 16 Pro. Radii too large for the box are scaled down until they fit.
 
 A shape is also an `OutlinedBorder`. Use the same one in a `ShapeDecoration` or a `ClipPath` with a
 `ShapeBorderClipper` and it matches the glass. The glass ignores its `side`. Two shapes of one kind
-lerp into each other. Start such an animation from half the shorter side of the box and not from
+lerp into each other, and a path shape into any. Start such an animation from half the shorter side of the box and not from
 `capsule`: its radius is 10000, so it would stay a capsule until the last few frames.
 
-For any other outline, see [Outlines of any form](renderer/outlines).
+To compute the distances of an outline yourself, see
+[Outlines of any form](renderer/outlines).
 
 ## Paint in the right order
 
@@ -88,7 +90,7 @@ Stack(
       child: Align(
         alignment: Alignment.bottomCenter,
         child: LiquidGlass(
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
           child: const Text('Sorted by date'),
         ),
       ),
@@ -114,7 +116,7 @@ child: Stack(
   children: [
     LiquidGlassLayer(
       child: LiquidGlass(
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
         child: SizedBox(
           height: 84,
           child: Row(
@@ -141,7 +143,7 @@ child: Stack(
       child: const LiquidGlassLayer(
         settings: LiquidGlassSettings.ios27Clear(),
         child: LiquidGlass(
-          shape: LiquidRoundedSuperellipse.capsule,
+          shape: LiquidShape.capsule,
           child: SizedBox(width: 176, height: 112),
         ),
       ),
@@ -204,8 +206,12 @@ Start with one. Add another for:
   most three looks. Regular glass up to 64 points across has one look, from 160 points another, and
   every size between them a look of its own. A colored tint and a gray one count apart. A fourth look
   draws as the nearest of the three, and a debug build says so.
-- **More than 16 shapes** in one blend group or close together. See
+- **More than 16 shapes heaped on one spot.** See
   [the limit of 16](renderer/blending#the-limit-of-16).
+- **Glass far down a long page.** A layer draws its glass over at most 32,464 device pixels, counted
+  from its topmost glass, and over less where it holds a lot: about 100 cards at three pixels a point.
+  The cards past that have no glass once you scroll to them, and a debug build says so. A `ListView`
+  inside the layer builds only the cards near the screen and needs no second layer.
 
 Without [the composer](renderer/composer) each layer costs its own read of the page. With it, reads
 are shared where they can be.

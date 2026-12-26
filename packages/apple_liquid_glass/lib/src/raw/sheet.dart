@@ -5,11 +5,17 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart'
+    show SheetLayoutKeyboard;
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
-    show SheetMotionLiquid;
+    show SheetMotionDrags, SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
-import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
+import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -26,9 +32,9 @@ export 'package:apple_liquid_glass/motion_laws.dart'
         SheetStance;
 
 part 'package:apple_liquid_glass/src/raw/sheet_detents.dart';
+part 'package:apple_liquid_glass/src/raw/sheet_fingers.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_placement.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_render.dart';
-part 'package:apple_liquid_glass/src/raw/sheet_scroll.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_view.dart';
 
 /// Builds a [RawGlassSheet]'s background from [details]; it runs when the
@@ -182,6 +188,11 @@ class const RawGlassSheet({
   /// before the content scrolls.
   final bool scrollingExpandsSheet = true,
 
+  /// Whether a drag on the page above an undimmed sheet picks the sheet up as
+  /// the finger crosses its top edge. Without, a map or a canvas the page
+  /// holds goes on following the finger under the sheet, which stays.
+  final bool pageDragsMoveSheet = true,
+
   /// Called with the detent the user picks: by a drag, a tap on the band, a
   /// key or a screen reader, not by code.
   final ValueChanged<GlassSheetDetent>? onDetentChanged,
@@ -198,6 +209,13 @@ class const RawGlassSheet({
   /// Where a form sheet with detents stands in a tablet's regular window.
   final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
 
+  /// What the sheet dims a sheet it stacks on with, at its full strength,
+  /// alpha included, and the source of [SheetMotion.dimOpacity]: a presentation
+  /// dims the page with the same color. Null for the theme's
+  /// ([GlassColorScheme.dimming]), else black at
+  /// [GlassColors.dimmingOpacityOf].
+  final Color? dimmingColor,
+
   /// The radius of the sheet's corners, or null for UIKit's: 38 at the top,
   /// 32 for a sheet clear of the window's edges.
   final double? cornerRadius,
@@ -212,7 +230,8 @@ class const RawGlassSheet({
   /// Builds what the drag handle band draws; null draws nothing in it.
   final RawGlassSheetDragHandleBuilder? dragHandleBuilder,
 
-  /// The presentation this sheet was shown from, which it stacks on.
+  /// The presentation this sheet was shown from, which it stacks on, but as a
+  /// form sheet's card.
   final GlassStackHost? stackedOn,
 
   /// The host this sheet holds for what is shown from inside it.
@@ -279,6 +298,13 @@ class const RawGlassSheet({
         ),
       )
       ..add(
+        DiagnosticsProperty<bool>(
+          'pageDragsMoveSheet',
+          pageDragsMoveSheet,
+          defaultValue: true,
+        ),
+      )
+      ..add(
         ObjectFlagProperty<ValueChanged<GlassSheetDetent>>.has(
           'onDetentChanged',
           onDetentChanged,
@@ -306,6 +332,7 @@ class const RawGlassSheet({
           defaultValue: GlassSheetPlacement.automatic,
         ),
       )
+      ..add(ColorProperty('dimmingColor', dimmingColor, defaultValue: null))
       ..add(DoubleProperty('cornerRadius', cornerRadius, defaultValue: null))
       ..add(DiagnosticsProperty<Size>('formSize', formSize, defaultValue: null))
       ..add(
@@ -364,36 +391,32 @@ final class GlassSheetStackHost() implements GlassStackHost {
       _sheet?._stack.unstack(presence);
 }
 
-/// The host a glass sheet shown at [context] stacks on, of [below], the
-/// host where it is shown; null where it stacks on none.
+/// Whether the sheet that [own] answers for stacks on the presentation it was
+/// shown from now.
 ///
 /// A sheet shown from inside another stacks on it: the page keeps the
 /// first one's dim, and the second dims the first's area instead. A form
 /// sheet's card takes no part in it, as host or as guest: it stays drawn
 /// under a sheet shown from it, and a page sheet stays drawn under a card
 /// shown from it, the card dimming it as a first sheet; no measurement says
-/// either recedes or hides as a page sheet below one does.
+/// either recedes or hides as a page sheet below one does. A window that
+/// grows or shrinks makes a form sheet a card, or a page sheet of the stack.
+///
+/// A page sheet over a page sheet is stacked in every window
+/// ([glassSheetAlwaysStacks]).
 @internal
-GlassStackHost? glassSheetStackedOn(
-  BuildContext context,
-  GlassStackHost? below, {
-  required GlassSheetSizing sizing,
-  required GlassSheetPlacement placement,
-  required bool detented,
-}) {
-  if (below == null) return null;
-  if (below is GlassSheetStackHost &&
-      below._sheet?._stance is FormSheetStance) {
-    return null;
-  }
-  final stance = _stanceAt(
-    context,
-    sizing: sizing,
-    placement: placement,
-    detented: detented,
-  );
-  return stance is FormSheetStance ? null : below;
-}
+bool glassSheetStacks(GlassSheetStackHost own) => own._sheet?._stacks ?? false;
+
+/// Whether a sheet of [sizing] shown on [below] stacks on it in every window:
+/// neither is a form sheet, which some windows make a card.
+@internal
+bool glassSheetAlwaysStacks(GlassStackHost below, GlassSheetSizing sizing) =>
+    sizing != GlassSheetSizing.form &&
+    switch (below) {
+      GlassSheetStackHost(:final _sheet?) =>
+        _sheet._spec.sizing != GlassSheetSizing.form,
+      _ => true,
+    };
 
 /// What the content of the sheet around [context] sits on, from 0 on the
 /// sheet's docked fill to 1 on its glass, for the material scope the glass
@@ -403,10 +426,25 @@ GlassStackHost? glassSheetStackedOn(
 ValueListenable<double> glassSheetGlassOf(BuildContext context) {
   final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
   if (scope == null) {
-    throw FlutterError('glassSheetGlassOf called outside a glass sheet.');
+    throw FlutterError(
+      'glassSheetGlassOf was called with a context that has no glass sheet '
+      'above it: call it from the builder of the sheet, or in a Builder '
+      'inside.',
+    );
   }
   return scope.state._glassShare;
 }
+
+FlutterError _noSheetAbove(BuildContext context, String caller) =>
+    debugNoneAbove(
+      context,
+      caller: caller,
+      needs: 'glass sheet',
+      hint:
+          'Give it the context of a widget inside the sheet: the one '
+          'showGlassSheet hands to its builder, and not the one it was shown '
+          'from.',
+    );
 
 /// The drag handle's size in unscaled points: the band lays itself out around
 /// it, and the glass sheet's drag handle draws it.
@@ -417,6 +455,9 @@ ValueListenable<double> glassSheetGlassOf(BuildContext context) {
 const Size glassSheetDragHandleSize = Size(60, 4);
 
 /// What a sheet's content can do with its sheet.
+///
+/// Content reads the one [GlassSheet.of] gives it. An app does not implement
+/// it: a release that gives sheets something new adds a member here.
 ///
 /// See also:
 ///
@@ -469,7 +510,7 @@ abstract interface class GlassSheet() {
   static GlassSheet of(BuildContext context) {
     final sheet = maybeOf(context);
     if (sheet == null) {
-      throw FlutterError('GlassSheet.of called outside a glass sheet.');
+      throw _noSheetAbove(context, 'GlassSheet.of');
     }
     return sheet;
   }
@@ -493,11 +534,9 @@ abstract interface class GlassSheet() {
   static ScrollController scrollControllerOf(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
     if (scope == null) {
-      throw FlutterError(
-        'GlassSheet.scrollControllerOf called outside a glass sheet.',
-      );
+      throw _noSheetAbove(context, 'GlassSheet.scrollControllerOf');
     }
-    return scope.state._scroll;
+    return scope.state._fingers.scroll;
   }
 
   /// How far the sheet around [context] has become a capsule, or null
@@ -519,6 +558,8 @@ abstract interface class GlassSheet() {
 ///
 /// It notifies its listeners in the frame's motion step, only when [share]
 /// or [height] changes: a sheet with no capsule detent never notifies.
+///
+/// An app reads it and does not implement it: a release can add a member.
 abstract interface class GlassSheetCapsule() implements Listenable {
   /// How far the sheet has become its capsule, from 0 (a sheet) to 1.
   double get share;
@@ -541,17 +582,46 @@ abstract interface class GlassSheetCapsule() implements Listenable {
 /// As Flutter's `MenuController`, it follows the newest sheet shown with
 /// it, its listeners moving along, and a sheet lets it go only while it
 /// still holds it, so a sheet shown with the controller of one still
-/// closing takes it.
+/// closing takes it. Where the sheet is in each frame, [rect] says, to its
+/// own listeners.
 ///
 /// See also:
 ///
 ///  * [GlassSheet.of], the same from inside the sheet.
 ///  * `showGlassSheet`, which takes it.
-class GlassSheetController() extends ChangeNotifier {
+base class GlassSheetController() extends ChangeNotifier {
   /// Creates a controller no sheet has taken yet.
   this;
 
   _SheetViewState? _sheet;
+  final MotionSignal<Rect?> _rect = MotionSignal(null);
+
+  /// Where the sheet is drawn, in global coordinates, or null while no sheet
+  /// is up: under a finger, on its spring, over the keyboard and on its way in
+  /// and out.
+  ///
+  /// It tells its listeners in the frame the sheet moves in, and a
+  /// `MotionSelection` that reads it follows it, so what stands on the page
+  /// rides on the sheet's edge without a build. Here `child` is laid out at the
+  /// bottom of a page as tall as the window:
+  ///
+  /// ```dart
+  /// Widget onSheet(
+  ///   GlassSheetController sheet, {
+  ///   required double pageHeight,
+  ///   required Widget child,
+  /// }) => MotionTransition(
+  ///   translateY: MotionSelection(() {
+  ///     final rect = sheet.rect.value;
+  ///     return rect == null ? 0 : math.min(0, rect.top - pageHeight);
+  ///   }),
+  ///   child: child,
+  /// );
+  /// ```
+  ///
+  /// The top edge is not all there is to ask: in a wide window a sheet floats
+  /// clear of the page's sides, and what stands beside it need not move.
+  ValueListenable<Rect?> get rect => _rect;
 
   /// Whether a sheet shown with this controller is up.
   bool get isAttached => _sheet != null;
@@ -559,7 +629,17 @@ class GlassSheetController() extends ChangeNotifier {
   _SheetViewState _attached(String member) {
     final sheet = _sheet;
     if (sheet == null) {
-      throw FlutterError('GlassSheetController.$member read with no sheet.');
+      throw FlutterError.fromParts([
+        ErrorSummary('GlassSheetController.$member was read with no sheet.'),
+        ErrorDescription(
+          'A controller answers from the sheet shown with it, from the first '
+          'frame of the sheet until it has closed.',
+        ),
+        ErrorHint(
+          'Give the controller to showGlassSheet, and read it where '
+          'isAttached is true, such as in a listener of the controller.',
+        ),
+      ]);
     }
     return sheet;
   }
@@ -599,13 +679,21 @@ class GlassSheetController() extends ChangeNotifier {
     if (identical(held, sheet)) return;
     held?._detent.removeListener(notifyListeners);
     _sheet = sheet;
+    _rect.clock = sheet.widget.sheet.motion.clock;
     sheet._detent.addListener(notifyListeners);
+  }
+
+  void _drawnAt(_SheetViewState sheet, double t, ValueGetter<Rect> rect) {
+    if (!identical(_sheet, sheet)) return;
+    final drawn = rect();
+    if (_rect.value != drawn) _rect.write(t, drawn);
   }
 
   void _detach(_SheetViewState sheet) {
     if (!identical(_sheet, sheet)) return;
     sheet._detent.removeListener(notifyListeners);
     _sheet = null;
+    _rect.write(sheet._now, null);
   }
 }
 
@@ -661,31 +749,43 @@ mixin _RestoresDetent<W extends StatefulWidget>
 
 // What is shown from inside a sheet stands on: the sheet's own stack. A
 // form sheet's card takes nothing on it, as no measurement says it recedes
-// or hides.
+// or hides, until the window makes the card a page sheet.
 final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
+  // The presentation shown from the sheet.
+  GlassStackedPresence? _shown;
+
   // The presentation stacked on the sheet.
-  GlassStackedPresence? _top;
+  GlassStackedPresence? get _top =>
+      _sheet._stance is FormSheetStance ? null : _shown;
 
   void _moved() => notifyListeners();
 
   void stack(GlassStackedPresence presence) {
-    if (_sheet._stance is FormSheetStance || identical(presence, _top)) return;
-    _top?.removeListener(_moved);
-    _top = presence..addListener(_moved);
+    if (identical(presence, _shown)) return;
+    _shown?.removeListener(_moved);
+    _shown = presence..addListener(_moved);
     notifyListeners();
   }
 
+  // The sheet became a card, or none: a sheet shown from it dims the page over
+  // a card and the sheet itself over another ([glassSheetStacks]).
+  void restacked() {
+    if (_shown case final _SheetPresence shown) {
+      shown._sheet.widget.sheet.motion.restacked();
+    }
+  }
+
   void unstack(GlassStackedPresence presence) {
-    if (!identical(presence, _top)) return;
+    if (!identical(presence, _shown)) return;
     presence.removeListener(_moved);
-    _top = null;
+    _shown = null;
     notifyListeners();
   }
 
   @override
   void dispose() {
-    _top?.removeListener(_moved);
-    _top = null;
+    _shown?.removeListener(_moved);
+    _shown = null;
     super.dispose();
   }
 }
@@ -721,10 +821,16 @@ class _DetentIndex() extends ChangeNotifier implements ValueListenable<int> {
     notifyListeners();
   }
 
-  /// Points at [index] of new detents, telling the listeners only where the
-  /// detent [changed].
-  void point(int index, {required bool changed}) {
+  /// Points at [index] of new detents and [layOut]s the sheet at them, then
+  /// tells the listeners where the detent [changed]: they read heights by
+  /// what the motion laid out, as the drag handle's value does.
+  void point(
+    int index, {
+    required bool changed,
+    required VoidCallback layOut,
+  }) {
     _value = index;
+    layOut();
     if (changed) notifyListeners();
   }
 }
@@ -740,6 +846,6 @@ class const _Frame({
   final Path? glassEdge,
   // Whether a sheet stacked over this one hides it.
   final bool hidden = false,
-  // The opacity of the black a sheet stacked over this one dims it with.
-  final double cover = 0,
+  // What a sheet stacked over this one dims it with.
+  final Color cover = const Color(0x00000000),
 }) {}

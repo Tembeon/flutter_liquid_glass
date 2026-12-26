@@ -82,22 +82,20 @@ class _VideoPageState() extends State<VideoPage> {
             ),
           ],
         ),
-        child: GlassContentScroll(
-          child: Builder(
-            builder: (context) => ListView(
-              padding: MediaQuery.paddingOf(context),
-              children: [
-                _Clip(video: _video, height: 560, onPlay: _toggle),
-                for (var i = 0; i < 6; i++)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(16),
-                      child: _Clip(video: _video, height: 200, onPlay: _toggle),
-                    ),
+        child: Builder(
+          builder: (context) => ListView(
+            padding: MediaQuery.paddingOf(context),
+            children: [
+              _Clip(video: _video, height: 560, onPlay: _toggle),
+              for (var i = 0; i < 6; i++)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(16),
+                    child: _Clip(video: _video, height: 200, onPlay: _toggle),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
@@ -138,6 +136,7 @@ class const _Clip({
           bottom: 12,
           child: GlassButton.clear(
             onPressed: () {},
+            semanticLabel: 'Full screen',
             child: const Icon(CupertinoIcons.fullscreen),
           ),
         ),

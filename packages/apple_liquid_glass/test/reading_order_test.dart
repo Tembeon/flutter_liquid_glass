@@ -1,0 +1,212 @@
+// The order in which a screen reader reads the shells with everything they
+// can hold, right to left as left to right, and in which Tab goes through
+// the columns of a split view.
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// A locale gives its direction to the layout and to semantics.
+class const _Direction(final TextDirection direction)
+    extends LocalizationsDelegate<WidgetsLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<WidgetsLocalizations> load(Locale locale) =>
+      SynchronousFuture(_Localizations(direction));
+
+  @override
+  bool shouldReload(_Direction old) => direction != old.direction;
+}
+
+class const _Localizations(@override final TextDirection textDirection)
+    extends DefaultWidgetsLocalizations;
+
+const _icon = SizedBox.square(dimension: 24);
+
+GlassButton _button(String label) =>
+    GlassButton(onPressed: () {}, child: Text(label));
+
+GlassBarItem _item(String label) =>
+    GlassBarItem(label: Text(label), onPressed: () {});
+
+// Without [trailing] the bar has room for its title in a narrow column.
+Widget _page({String at = '', bool trailing = true}) => GlassPageScaffold(
+  navigationBar: GlassNavigationBar(
+    title: Text('Title$at'),
+    leading: [_item('Edit$at')],
+    trailing: [if (trailing) _item('Add$at')],
+  ),
+  toolbar: GlassToolbar(items: [_item('Reply$at')]),
+  child: ListView(
+    children: [
+      GlassListSection(
+        header: Text('Head$at'),
+        footer: Text('Foot$at'),
+        children: [
+          for (final row in ['One', 'Two'])
+            GlassListRow(title: Text('$row$at'), onPressed: () {}),
+        ],
+      ),
+    ],
+  ),
+);
+
+List<String> _pageOrder([String at = '']) => [
+  for (final label in [
+    'Edit',
+    'Title',
+    'Add',
+    'Head',
+    'One',
+    'Two',
+    'Foot',
+    'Reply',
+  ])
+    '$label$at',
+];
+
+Widget _tabs(GlassSearchController? search) => GlassTabScaffold(
+  search: search == null ? null : GlassTabBarSearch(controller: search),
+  searchBuilder: search == null ? null : (_) => const SizedBox(),
+  sidebarHeader: _button('Library'),
+  sidebarFooter: _button('Account'),
+  bottomAccessory: _button('Playing'),
+  tabs: [
+    for (final name in ['A', 'B'])
+      GlassTab(
+        id: name,
+        icon: _icon,
+        label: Text('Tab $name'),
+        builder: (_) => _page(),
+      ),
+  ],
+);
+
+void main() {
+  final search = GlassSearchController();
+  tearDownAll(search.dispose);
+  final split = GlassSplitView(
+    primary: _page(at: ' 1', trailing: false),
+    secondary: _page(at: ' 2'),
+  );
+  final shells = <String, (GlassTestWindow, Widget, List<String>)>{
+    'a page': (GlassTestWindows.iPhone, _page(), _pageOrder()),
+    'a tab bar': (
+      GlassTestWindows.iPhone,
+      _tabs(search),
+      [..._pageOrder(), 'Playing', 'Tab A', 'Tab B', 'Search'],
+    ),
+    'a tab sidebar': (
+      GlassTestWindows.iPadFull,
+      _tabs(null),
+      [
+        'Hide Sidebar',
+        'Library',
+        'Tab A',
+        'Tab B',
+        'Account',
+        ..._pageOrder(),
+        'Column divider',
+        'Playing',
+      ],
+    ),
+    'a split view': (
+      GlassTestWindows.iPadFull,
+      split,
+      [
+        'Edit 1',
+        'Title 1',
+        'Hide Sidebar',
+        'Head 1',
+        'One 1',
+        'Two 1',
+        'Foot 1',
+        'Reply 1',
+        'Column divider',
+        ..._pageOrder(' 2'),
+      ],
+    ),
+  };
+
+  Future<void> pump(
+    WidgetTester tester,
+    GlassTestWindow window,
+    TextDirection direction,
+    Widget home, {
+    bool byLocale = true,
+  }) async {
+    window.apply(tester);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        localizationsDelegates: [if (byLocale) _Direction(direction)],
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, page) => GlassTestScope(
+          child: Directionality(textDirection: direction, child: page!),
+        ),
+        home: home,
+      ),
+    );
+    await tester.settleMotion();
+  }
+
+  for (final (direction, byLocale) in const [
+    (TextDirection.ltr, true),
+    (TextDirection.rtl, true),
+    (TextDirection.rtl, false),
+  ]) {
+    final by = byLocale ? "the locale's" : "the app's own";
+    for (final MapEntry(key: name, value: (window, home, order))
+        in shells.entries) {
+      testWidgets('$name reads in its order, ${direction.name}, $by', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        await pump(tester, window, direction, home, byLocale: byLocale);
+        expect([
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            if (node.getSemanticsData().label case final label
+                when label.isNotEmpty)
+              label,
+        ], order);
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('Tab goes through one column of a split view, then through the '
+        'other, ${direction.name}, $by', (tester) async {
+      await pump(
+        tester,
+        GlassTestWindows.iPadFull,
+        direction,
+        split,
+        byLocale: byLocale,
+      );
+      // The column of each stop, 1 or 2.
+      final middle = tester.getRect(find.text('Head 2'));
+      final columns = <int>[];
+      final seen = <FocusNode>{};
+      for (var i = 0; i < 30; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final node = FocusManager.instance.primaryFocus!;
+        if (!seen.add(node)) break;
+        final x = node.rect.center.dx;
+        final second = direction == TextDirection.ltr
+            ? x > middle.left - 40
+            : x < middle.right + 40;
+        columns.add(second ? 2 : 1);
+      }
+      expect(columns.where((column) => column == 1), hasLength(5));
+      // The divider between them, and then the second one's own.
+      expect(columns.where((column) => column == 2), hasLength(6));
+      expect(columns, [...columns]..sort());
+    });
+  }
+}

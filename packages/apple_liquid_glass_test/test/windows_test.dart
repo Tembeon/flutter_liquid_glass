@@ -7,13 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/media.dart';
 
 void main() {
-  late Size defaultSize;
-  late Size defaultDisplay;
-
   testWidgets('apply lays the view out as the window: its size, safe area, '
       'pixel ratio, fold and display', (tester) async {
-    defaultSize = tester.view.physicalSize;
-    defaultDisplay = tester.view.display.size;
     GlassTestWindows.duoInnerHalfOpen.apply(tester);
     final media = await mediaOf(tester);
     expect(media.size, const Size(951, 669));
@@ -27,13 +22,23 @@ void main() {
     expect(tester.view.display.size, const Size(951, 669) * 3);
   });
 
-  testWidgets('the view is as flutter_test made it again in the next test', (
+  testWidgets('the view is as flutter_test made it again once the test ends', (
     tester,
   ) async {
-    expect(tester.view.physicalSize, defaultSize);
-    expect(tester.view.display.size, defaultDisplay);
-    expect(tester.view.viewPadding.right, 0);
-    expect(tester.view.displayFeatures, isEmpty);
+    final view = tester.view;
+    final size = view.physicalSize;
+    final ratio = view.devicePixelRatio;
+    final display = view.display.size;
+    // The first tear down added is the last to run.
+    addTearDown(() {
+      expect(view.physicalSize, size);
+      expect(view.devicePixelRatio, ratio);
+      expect(view.display.size, display);
+      expect(view.viewPadding.right, 0);
+      expect(view.displayFeatures, isEmpty);
+    });
+    GlassTestWindows.duoInnerHalfOpen.apply(tester);
+    expect(view.physicalSize, isNot(size));
   });
 
   testWidgets('an iPad window lies on a larger display, at a pixel ratio of '

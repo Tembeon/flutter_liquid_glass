@@ -5,6 +5,9 @@ class const _TabContent({
   required final GlassTabBarMetrics metrics,
   required final GlassTabBarStyle look,
   required final Set<WidgetState> states,
+
+  /// Whether this is the copy that travels to the minimized bar's circle.
+  required final bool circled,
   required final MotionSelection<double>? morph,
 }) extends StatelessWidget {
   @override
@@ -12,19 +15,17 @@ class const _TabContent({
     final color = StateColors(context, states)(look.foregroundColor);
     final selected = states.contains(WidgetState.selected);
     final badge = destination.badge;
-    final scale = GlassTextScale.fixed(context, followsBoldText: false);
+    final scale = GlassTextScale.fixed(context, followsBoldText: false).inRow;
     final content = scale.apply(
       _TabItem(
         morph: morph,
-        titleGoneAt: selected ? TabBarMinimizeMotion.lensGoneAt : null,
-        circleBadge: selected,
+        titleGoneAt: circled ? TabBarMinimizeMotion.lensGoneAt : null,
+        circleBadge: circled,
         metrics: metrics,
         children: [
           IconTheme.merge(
             data: IconThemeData(color: color, size: metrics.glyphSize),
-            child: selected
-                ? destination.selectedIcon ?? destination.icon
-                : destination.icon,
+            child: destination.glyphOf(selected: selected),
           ),
           DefaultTextStyle.merge(
             style: scale.resolve(
@@ -45,7 +46,10 @@ class const _TabContent({
       hoverColor: look.hoverColor,
       inside: true,
       wash: true,
-      child: SizedBox.expand(child: Center(child: content)),
+      child: destination.dropped(
+        SizedBox.expand(child: Center(child: content)),
+        borderRadius: const BorderRadius.all(Radius.circular(1000)),
+      ),
     );
   }
 }

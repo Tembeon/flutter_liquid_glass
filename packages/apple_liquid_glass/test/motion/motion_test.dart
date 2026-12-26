@@ -36,6 +36,23 @@ final class _Pair() extends Motion {
   }
 }
 
+final class _InHand({super.clock}) extends Motion {
+  late final place = own(MotionValue<double>(0, spring: _glow));
+  late final at0 = select((m) => m.place.value);
+  bool waits = false;
+
+  @override
+  bool get holds => true;
+
+  @override
+  bool get restsHeld => !waits;
+
+  void move(double t, double to) {
+    advance(t);
+    place.retarget(t, to);
+  }
+}
+
 final class _Outer() extends Motion {
   late final inner = own(_Pair());
 
@@ -228,6 +245,26 @@ void main() {
       expect(m.wakeTime, 6);
     });
 
+    test('held by a finger at rest it is not settled and asks for no step '
+        'until the finger moves it', () {
+      final clock = ManualMotionClock();
+      final m = _InHand(clock: clock);
+      m.at0.addListener(() {});
+      m.move(0, 10);
+      clock.advanceTo(0.1);
+      expect(clock.isIdle, isFalse);
+      clock.advanceTo(5);
+      expect(m.isSettled, isFalse);
+      expect(clock.isIdle, isTrue);
+      m.move(5, 20);
+      expect(clock.isIdle, isFalse);
+      clock.advanceTo(6);
+      m.waits = true;
+      m.move(6, 30);
+      clock.advanceTo(12);
+      expect(clock.isIdle, isFalse, reason: 'something comes due by itself');
+    });
+
     test('settle declares only the parts that rest; the others keep their '
         'course exactly', () {
       final m = _Pair();
@@ -277,4 +314,62 @@ void main() {
     expect(clock.isSettled, isTrue);
     expect(clock.isIdle, isTrue);
   });
+
+  group('a selection that asks a motion', () {
+    // The answers of [ask] that a selection of its own tells a renderer.
+    List<T> heardOf<T>(MotionClock clock, T Function() ask) {
+      final selection = MotionSelection(ask, clock: clock);
+      final heard = <T>[];
+      selection.addRenderListener(() => heard.add(selection.value));
+      return heard;
+    }
+
+    test('hears its preferences change while it rests', () {
+      final clock = ManualMotionClock();
+      final motion = _Wide(clock: clock)..traits = const MotionTraits();
+      final heard = heardOf(clock, () => motion.traits.reduceMotion);
+      motion.traits = const MotionTraits(reduceMotion: true);
+      clock.advanceTo(0);
+      expect(heard, [true]);
+    });
+
+    test('hears it settle that it asked while a reaction waited', () {
+      final clock = ManualMotionClock();
+      final motion = _Later(clock: clock)..later(0.5);
+      final heard = heardOf(clock, () => motion.isSettled);
+      clock.advanceTo(1);
+      expect(heard, [true]);
+    });
+  });
+
+  test('a motion is endless while all of it that moves repeats forever', () {
+    final motion = _Endless();
+    expect(motion.isEndless, isFalse);
+    motion.run.play(0);
+    expect(motion.isEndless, isTrue);
+    motion.fade.animate(0, 1, animation: const Spring.response(0.3));
+    expect(motion.isEndless, isFalse, reason: 'the fade ends');
+    motion.advance(5);
+    expect(motion.isEndless, isTrue);
+    motion.run.pause(5);
+    expect(motion.isEndless, isFalse);
+  });
+}
+
+final class _Later({super.clock}) extends Motion {
+  void later(double t) => at(t, (_) {});
+}
+
+final class _Endless() extends Motion {
+  late final MotionValue<double> fade = own(MotionValue<double>(0));
+  late final KeyframeValue<double> run = own(
+    KeyframeValue(
+      playing: false,
+      keyframes: const MotionKeyframes(
+        duration: 1,
+        repeatCount: double.infinity,
+        stops: [KeyframeStop(0, 0), KeyframeStop(1, 1)],
+      ),
+    ),
+  );
 }

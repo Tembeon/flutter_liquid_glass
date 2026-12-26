@@ -157,7 +157,7 @@ void main() {
     );
     showGlassToast(
       context: page,
-      builder: (context, toast) => const GlassToast(title: Text('Saved')),
+      toast: const GlassToast(title: Text('Saved')),
     );
     await tester.pump();
     final painted = ground.paints;

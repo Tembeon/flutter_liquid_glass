@@ -27,6 +27,16 @@ external int g_main_context_is_owner(
   ffi.Pointer<GMainContext> context,
 );
 
+@ffi.Native<ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>)>()
+external ffi.Pointer<ffi.Void> g_object_ref(
+  ffi.Pointer<ffi.Void> object,
+);
+
+@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
+external void g_object_unref(
+  ffi.Pointer<ffi.Void> object,
+);
+
 @ffi.Native<
   ffi.UnsignedLong Function(
     ffi.Pointer<ffi.Void>,
@@ -59,6 +69,11 @@ external int g_signal_connect_data(
   >
   destroy_data,
   int connect_flags,
+);
+
+@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
+external void g_signal_handlers_destroy(
+  ffi.Pointer<ffi.Void> instance,
 );
 
 @ffi.Native<ffi.Pointer<GtkWidget> Function(ffi.Pointer<GtkBin>)>()

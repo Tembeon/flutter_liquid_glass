@@ -45,7 +45,9 @@ extension _BarRuns on _Bar {
       sides,
       runs,
       gaps,
-      focused: page._search == null ? null : _focusedRuns(page, runs),
+      focused: _navigation || page._search == null
+          ? null
+          : _focusedRuns(page, runs),
     );
   }
 
@@ -226,7 +228,9 @@ extension _BarRuns on _Bar {
               prominent,
             ),
           };
-          if (prominent || !entry.sharesBackground) {
+          if (prominent ||
+              kind == GlassBarButtonKind.label ||
+              !entry.sharesBackground) {
             close();
             leave(id);
             out.add([(id, _Button.item(entry, kind))]);
@@ -251,12 +255,12 @@ extension _BarRuns on _Bar {
     if (_mayOverflow(page)) buttons[_moreIdOf(page)] = _moreButton(page);
   }
 
-  /// Takes a declaration of [page] that draws as its last did
-  /// ([GlassBarHost._drawnAlike]) with no build of the view: the page's
-  /// buttons, and their callbacks in their inputs, which a build would set.
-  /// Only while the page stands alone in the bar with no change waiting and
-  /// nothing in its overflow menu, whose rows the view builds from the
-  /// buttons; false leaves it to a build.
+  /// Takes a declaration of [page] that changes callbacks alone
+  /// ([_Edit.callbacks]) with no build of the view: the page's buttons, and
+  /// their callbacks in their inputs, which a build would set. Only while the
+  /// page stands alone in the bar with no change waiting and nothing in its
+  /// overflow menu, whose rows the view builds from the buttons; false leaves
+  /// it to a build.
   bool handOver(GlassPageBarLink page) {
     if (changes.isNotEmpty ||
         _overflows[page] != null ||
@@ -320,7 +324,8 @@ extension _BarRuns on _Bar {
       GlassBarButton(
         :final icon,
         :final onPressed,
-        :final selected,
+        :final isSelected,
+        :final shortcut,
         :final menuChildren?,
       ) =>
         GlassSubmenu(
@@ -331,7 +336,8 @@ extension _BarRuns on _Bar {
               GlassMenuItem(
                 title: title,
                 icon: icon,
-                state: selected
+                shortcut: shortcut,
+                state: isSelected
                     ? GlassMenuItemState.on
                     : GlassMenuItemState.off,
                 onPressed: onPressed,
@@ -340,12 +346,18 @@ extension _BarRuns on _Bar {
             ...menuChildren,
           ],
         ),
-      GlassBarButton(:final icon, :final onPressed, :final selected) =>
+      GlassBarButton(
+        :final icon,
+        :final onPressed,
+        :final isSelected,
+        :final shortcut,
+      ) =>
         GlassMenuItem(
           title: title,
           icon: icon,
+          shortcut: shortcut,
           enabled: onPressed != null,
-          state: selected ? GlassMenuItemState.on : GlassMenuItemState.off,
+          state: isSelected ? GlassMenuItemState.on : GlassMenuItemState.off,
           onPressed: onPressed,
           onHighlightChanged: inputOf(id).highlight,
         ),
@@ -362,15 +374,39 @@ extension _BarRuns on _Bar {
     for (final page in pages.reversed) {
       rememberButtons(page);
     }
-    measuredIds = {
-      for (final page in pages) ...[
-        for (final run in runs(page))
-          for (final capsule in run)
-            for (final (id, _) in capsule) id,
-        if (_mayOverflow(page)) _moreIdOf(page),
-      ],
+    Iterable<Object> idsOf(GlassPageBarLink page) => [
+      for (final run in runs(page))
+        for (final capsule in run)
+          for (final (id, _) in capsule) id,
+      if (_mayOverflow(page)) _moreIdOf(page),
+    ];
+    measuredIds = {for (final page in pages) ...idsOf(page)};
+    // The page whose bar slides without being the one shown is on its way
+    // out, or still under a finger: its bar takes no input.
+    final slides = _navigation ? host._stand.rule?.shows : null;
+    reachableIds = slides == null || identical(slides, host._shown)
+        ? measuredIds
+        : {
+            for (final page in pages)
+              if (!identical(page, slides)) ...idsOf(page),
+          };
+    final ids = {
+      ...measuredIds,
+      for (final frame in motion.items) frame.id,
+      ..._heldItems,
     };
-    final ids = {...measuredIds, for (final frame in motion.items) frame.id};
+    // A swipe back that is let go of returns the bar aside with the items it
+    // had there, which a build in between has forgotten: they are the live
+    // pages' still.
+    if (!ids.every(buttons.containsKey)) {
+      host._pages
+          .where((page) => !pages.contains(page))
+          .forEach(
+            rememberButtons,
+          );
+      pages.reversed.forEach(rememberButtons);
+      ids.retainWhere(buttons.containsKey);
+    }
     buttons.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));
     _fillSizes.removeWhere((id, _) => !ids.contains(id));

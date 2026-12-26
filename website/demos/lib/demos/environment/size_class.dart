@@ -48,22 +48,20 @@ class const TrailList({super.key}) extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          children: [
-            for (final MapEntry(key: name, value: facts) in _trails.entries)
-              GlassListRow(
-                leading: const Icon(CupertinoIcons.map_pin_ellipse),
-                title: Text(name),
-                subtitle: Text(facts),
-                onPressed: () {},
-              ),
-          ],
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => ListView(
+    children: [
+      GlassListSection(
+        children: [
+          for (final MapEntry(key: name, value: facts) in _trails.entries)
+            GlassListRow(
+              leading: const Icon(CupertinoIcons.map_pin_ellipse),
+              title: Text(name),
+              subtitle: Text(facts),
+              onPressed: () {},
+            ),
+        ],
+      ),
+    ],
   );
 }
 

@@ -1,18 +1,12 @@
 ---
 title: Testing an app
 words: widget test, WidgetTester, pumpAndSettle, unit test
-names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep
+names: GlassAccessibilitySetting, GlassAccessibilitySettings, GlassContainerBody, GlassContainerBodyKind, GlassContainerProbe, GlassContainerProbing, GlassContinuityProbe, GlassCost, GlassCostTester, GlassFinders, GlassFrameWork, GlassFrameWorkTester, GlassJump, GlassKeyboardTester, GlassSemanticsFinders, GlassTestApp, GlassTestKeyboard, GlassTestScope, GlassTestWindow, GlassTestWindows, GlassTester, MotionClockTester, glassPumpStep, setUpGlassGoldens
 ---
 
 # Testing an app
 
 Drive a screen the way a finger does, wait until its springs rest, and check what a user would see.
-
-export const rowsOf = (owner, entries) =>
-  Object.entries(entries).map(([name, text]) => {
-    const id = `apple_liquid_glass_test/${owner}#${name}`;
-    return { name, id, href: linkTo(id), html: docHtml(text) };
-  });
 
 `apple_liquid_glass_test` helps you write widget tests for an app on `apple_liquid_glass`. It taps,
 drags and swipes the widgets as a finger does, waits until their springs have come to rest, and finds
@@ -51,21 +45,17 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ),
     );
-    if (name != null && mounted) setState(() => _watered[name] = false);
+    if (name == null || !mounted) return;
+    withSpring(Spring.smooth, () => setState(() => _watered[name] = false));
   }
 
-  Future<bool> _confirmRemoval(String bed) async {
-    final choice = await showGlassAlert(
-      context: context,
-      title: Text('Remove $bed?'),
-      message: const Text('Its watering schedule goes with it.'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Remove')),
-      ],
-    );
-    return choice?.isDestructive ?? false;
-  }
+  Future<bool> _confirmRemoval(String bed) => showGlassConfirmation(
+    context: context,
+    title: Text('Remove $bed?'),
+    message: const Text('Its watering schedule goes with it.'),
+    confirmLabel: const Text('Remove'),
+    destructive: true,
+  );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
@@ -73,7 +63,7 @@ class _BedsPageState() extends State<BedsPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Beds'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           key: const ValueKey('add'),
           icon: const Icon(CupertinoIcons.plus),
           semanticLabel: 'New bed',
@@ -81,17 +71,15 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Watered today'),
-            ids: _watered.keys.toList(),
-            children: [for (final bed in _watered.keys) _bed(bed)],
-          ),
-          const LitresSection(),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Watered today'),
+          ids: _watered.keys.toList(),
+          children: [for (final bed in _watered.keys) _bed(bed)],
+        ),
+        const LitresSection(),
+      ],
     ),
   );
 
@@ -101,7 +89,10 @@ class _BedsPageState() extends State<BedsPage> {
         title: 'Remove',
         destructive: true,
         confirm: () => _confirmRemoval(bed),
-        onPressed: () => setState(() => _watered.remove(bed)),
+        onPressed: () => withSpring(
+          Spring.smooth,
+          () => setState(() => _watered.remove(bed)),
+        ),
       ),
     ],
     child: GlassListRow(
@@ -226,8 +217,9 @@ and semantics are those of any app.
 - `theme`: `GlassThemeData`, by default `const GlassThemeData()`. The theme of the controls, as an app gives it (`GlassScope.theme`).
 - `traits`: `GlassTraitsOverrideData`, by default `const GlassTraitsOverrideData()`. The settings the pages see in place of the platform's, such as Reduce Motion or another place of the Liquid Glass slider (`GlassScope.traits`).
 - `keyboardReader`: `GlassKeyboardReader?`. What reads the software keyboard in place of the platform, such as a `GlassTestKeyboard` the test moves, or null for the default (`GlassScope.keyboardReader`).
+- `renderer`: `GlassRenderer`, by default `const FlatGlassRenderer()`. What draws the glass, flat by default. A `FakeGlassRenderer` or a `LiquidGlassRenderer` draws what the pages present too, but other pixels on other machines.
 - `textDirection`: `TextDirection`, by default `TextDirection.ltr`. The reading direction of the pages.
-- `builder`: `TransitionBuilder?`. Wraps every page under the scope and above the navigator.
+- `builder`: `TransitionBuilder?`. Wraps every page under the scope and above the navigator. Its context stands under the scope too, as that of `GlassApp.builder` does.
 
 `builder` wraps every page under the scope and above the navigator, so a sheet or a menu the page
 shows takes the wrap too. A page that shows toasts needs a `GlassToaster` there, since `showGlassToast`
@@ -266,7 +258,32 @@ it and the defaults of a fresh phone for the rest.
 `GlassTester` adds an action to `WidgetTester` for nearly everything a user does to the widgets. An
 action finds its target where the screen shows it, sends the touches of a finger, and waits with
 [`settleMotion`](testing/motion). When the target is missing, it fails with a sentence, such as `The menu
-shows no entry Weekdays.`
+shows no entry Weekdays among Daily, Weekly.` It also fails where a finger would do nothing: on a control
+that is disabled, scrolled away or under something else, and on a finder of several controls. The failure
+names the control and what is in the way. For a switch under an alert it reads:
+
+```text
+A finger does not reach GlassSwitch at Offset(334.5, 87.2): the page, sheet, menu
+or alert over it that shows "Remove Mint?" takes the touch. Close that first.
+```
+
+Bring a control on screen with `GlassTester.scrollGlassTo`. flutter_test's `ensureVisible` leaves it at
+the edge of the list, which on a page with glass bars lies under a bar. A long menu and a long alert are
+scrolled for you.
+
+A test that expects an action to fail gives `expectLater` a closure, since the action may touch the
+screen before it fails:
+
+```dart
+testWidgets('nobody edits the beds from here', (tester) async {
+  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+
+  await expectLater(
+    () => tester.deleteGlassRow(find.glassListRow('Mint')),
+    throwsFlutterError,
+  );
+});
+```
 
 `tap(find.text(...))` works on a `GlassButton`, and stops working in these places:
 
@@ -278,10 +295,29 @@ shows no entry Weekdays.`
   holds open picks nothing until the finger has left the button, and a sheet reads the speed you let
   go at.
 
-The actions follow three verbs: `select` chooses among stops, `set` gives a continuous value, `pick`
-performs an entry.
+### A mouse in place of the finger
+
+`GlassTester.glassPointer` sets the pointer of every action after it. With a mouse they click and drag
+with one mouse, open a context menu by its secondary button, and scroll by its wheel. A pull for a
+refresh and a loupe fail, as a mouse does neither. The next test starts with a finger again.
+
+```dart
+testWidgets('the beds work with a mouse', (tester) async {
+  await tester.pumpWidget(const GlassTestApp(home: BedsPage()));
+  tester.glassPointer = PointerDeviceKind.mouse;
+
+  await tester.scrollGlassTo(find.byType(GlassSlider));
+  await tester.setGlassSlider(find.byType(GlassSlider), 6);
+  expect(find.text('6 litres a bed'), findsOneWidget);
+});
+```
+
+`PointerDeviceKind` comes from `package:flutter/gestures.dart`.
 
 ### Controls
+
+Three verbs return in the names below: `select` chooses among stops, `set` gives a continuous value,
+`pick` performs an entry.
 
 The page under this test holds one of each control, and a line of text that says what they are set to:
 
@@ -337,9 +373,9 @@ testWidgets('a swiped row closes and keeps its bed', (tester) async {
 });
 ```
 
-A row may be named by anything in it, such as its title. The controls a list shows while it edits are
-there only under a `GlassListEditing` that is on, and the actions on them say so when they are
-missing.
+A row may be named by anything in it, such as its title, or by a widget of yours that builds it. The
+controls a list shows while it edits are there only under a `GlassListEditing` that is on, and the
+actions on them say so when they are missing.
 
 ### Bars, tabs and pages
 
@@ -358,8 +394,8 @@ testWidgets('a plant opens, and a swipe goes back', (tester) async {
 });
 ```
 
-A plain `tap` starts the push here, so the test waits by itself. A test that taps and expects at once
-finds the page still on its way in.
+The push starts with flutter_test's own `tap`, which waits for nothing, so the test calls `settleMotion`
+after it.
 
 ### Menus, alerts and sheets
 
@@ -458,9 +494,13 @@ from the tree and still fades out where it was.
 - GlassContainerBodyKind: What drew a `GlassContainerBody`.
 - GlassContainerProbe: What one `GlassContainer` draws now, as a test reads it.
 - GlassContainerProbing: The probe of a container.
+- GlassContinuityProbe: Reads what each frame of a test draws, and names what jumped: what stands, fades, blurs or is colored far from where the frame before had it while the frames around it do not move it as fast.
+- GlassCost: What the glass of a stretch of a test took of the GPU, from `GlassCostTester.watchGlassCost`: the most any one of its frames did.
+- GlassCostTester: Counts what the glass of a screen costs the GPU, so that a test can hold it.
 - GlassFinders: Finders for the widgets of `apple_liquid_glass`.
 - GlassFrameWork: What the frames of a stretch of a test did on the UI thread, from `GlassFrameWorkTester.watchFrameWork`.
 - GlassFrameWorkTester: Checks on what a screen costs while nothing changes on it and while a finger moves.
+- GlassJump: One step a `GlassContinuityProbe` found no motion for.
 - GlassKeyboardTester: Moves a `GlassTestKeyboard` as iOS moves the software keyboard.
 - GlassSemanticsFinders: Finders for what the widgets of `apple_liquid_glass` read to assistive technology, for what is not one widget of its own.
 - GlassTestApp: The shell a test pumps a screen in: a [`WidgetsApp`](https://api.flutter.dev/flutter/widgets/WidgetsApp-class.html) that pushes every route as a `GlassPageRoute`, under a `GlassTestScope`.
@@ -471,3 +511,4 @@ from the tree and still fades out where it was.
 - GlassTester: What the widgets of `apple_liquid_glass` take from a test, as a user gives it.
 - MotionClockTester: What a test of a tree that moves on a `ManualMotionClock` takes from it: frames on that clock, and checks that the tree moves on it alone.
 - glassPumpStep: The step of every pump `GlassTester` makes, `GlassTester.settleMotion`'s by default: 16 ms of the binding's test time, about a frame of a 60 Hz display.
+- setUpGlassGoldens: Sets a test file up for goldens of an app, in one line at the top of its `main`, or of the `testExecutable` of its `flutter_test_config.dart`:

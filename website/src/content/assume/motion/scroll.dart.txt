@@ -3,3 +3,12 @@ import 'package:apple_liquid_glass/motion.dart';
 const rows = <Widget>[];
 late Widget title;
 final controller = ScrollController();
+late Widget row;
+
+final scroll = ScrollController();
+const entries = <String>[];
+
+class const EntryRow(final String entry, {super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Text(entry);
+}

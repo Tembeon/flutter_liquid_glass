@@ -1,4 +1,7 @@
+import 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/motion/widgets.dart' show KeyShortcut;
 
 /// One element of a menu: a row, an option, a section, a submenu, a
 /// divider, a deferred group or a free-form row.
@@ -75,12 +78,15 @@ enum GlassMenuOrder() {
 
 /// A row that runs an action: `UIAction` or a SwiftUI `Button`.
 ///
+/// An app extends it to carry something of its own on the row, such as the
+/// shortcut a `GlassMenuStyle.rowBuilder` draws beside the title.
+///
 /// See also:
 ///
 ///  * [GlassSubmenu], a row that opens more rows.
 ///  * [GlassMenuWidget], a row an app builds.
 ///  * [GlassMenuSection], a group of rows.
-class const GlassMenuItem({
+base class const GlassMenuItem({
   /// The row's title.
   required final String title,
 
@@ -130,6 +136,22 @@ class const GlassMenuItem({
   /// Called when the row is chosen; before the menu starts closing.
   final VoidCallback? onPressed,
 
+  /// The keys that do the same as the row, or null for none.
+  ///
+  /// The row shows them at its trailing end in the secondary color on macOS,
+  /// Windows and Linux; on iOS and Android, whose menus show none, a screen
+  /// reader reads them alone. A row laid out as a cell shows none.
+  ///
+  /// They answer while the menu is open; those of a `GlassMenuAnchor`'s menu
+  /// also while it is closed, as long as the focus is in the page around it (as
+  /// `ScopeCommands` answer), and those of a `GlassListContextMenu` around a
+  /// `GlassListSelection` while the list has the focus, for the selected rows.
+  /// Don't bind them once more yourself. A row that is not [enabled], is
+  /// [hidden] or has no [onPressed] answers nothing.
+  ///
+  /// Not measured on iOS: the place and the color.
+  final KeyShortcut? shortcut,
+
   /// Called when the row gains or loses the highlight under a finger or
   /// the keyboard.
   final ValueChanged<bool>? onHighlightChanged,
@@ -165,7 +187,7 @@ class const GlassMenuItem({
 ///
 ///  * [GlassSubmenu], a group behind a row of its own.
 ///  * [GlassMenuDivider], a break between rows.
-class const GlassMenuSection({
+final class const GlassMenuSection({
   /// The entries of the section.
   required final List<GlassMenuEntry> children,
 
@@ -201,11 +223,14 @@ class const GlassMenuSection({
 /// choice, or a grid of cells, holds a [GlassMenuSection] with those options,
 /// one section for each group a [GlassMenuDivider] would have split.
 ///
+/// The rows of a card taller than the menu may stand scroll under its header
+/// (NEAR: that the header stays in place is not measured on iOS).
+///
 /// See also:
 ///
 ///  * [GlassMenuSection], a group shown inline.
 ///  * [GlassMenuItem], a row that runs an action.
-class const GlassSubmenu({
+final class const GlassSubmenu({
   /// The row's title, also the bold title of the card's header.
   required final String title,
 
@@ -237,7 +262,7 @@ class const GlassSubmenu({
 /// See also:
 ///
 ///  * [GlassMenuSection], a group that divides itself from the next.
-class const GlassMenuDivider() extends GlassMenuEntry {
+final class const GlassMenuDivider() extends GlassMenuEntry {
   /// Creates a divider.
   this;
 }
@@ -249,7 +274,8 @@ class const GlassMenuDivider() extends GlassMenuEntry {
 ///
 /// Until [load] answers the menu shows a 42 pt loading row with a
 /// spinner; the answer replaces it and the menu grows on the measured
-/// resize spring.
+/// resize spring. In a section of cells it stands under them, as a row past
+/// the cells does (NEAR: not measured on iOS).
 ///
 /// Fitted to iPhone 16 Pro frames: the resize spring and the 42 point row (menu
 /// API passport, "Measured").
@@ -258,7 +284,7 @@ class const GlassMenuDivider() extends GlassMenuEntry {
 ///
 ///  * [GlassMenuItem], what it loads into.
 ///  * `GlassMenuAnchor`, whose menu shows what it loads.
-class const GlassMenuDeferred(
+final class const GlassMenuDeferred(
   /// Loads the entries.
   final Future<List<GlassMenuEntry>> Function() load, {
 
@@ -298,7 +324,7 @@ class const GlassMenuDeferred(
 ///
 ///  * [GlassMenuItem], a row the menu draws.
 ///  * [GlassMenuSection], a group of rows.
-class const GlassMenuWidget({
+final class const GlassMenuWidget({
   /// Builds the row's content.
   required final WidgetBuilder builder,
 
@@ -329,7 +355,7 @@ class const GlassMenuWidget({
 ///  * `GlassPopUpButton`, whose menu holds options of its value.
 ///  * [GlassMenuSelection], the value the row is checked against.
 ///  * [GlassMenuItem], a row that runs an action.
-class const GlassPopUpItem<T>({
+final class const GlassPopUpItem<T>({
   /// What the row stands for.
   required final T value,
 

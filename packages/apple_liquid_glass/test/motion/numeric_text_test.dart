@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion/animation/changes.dart';
@@ -9,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/roboto.dart';
 import 'fixtures/described.dart';
 
 List<Rect> _boxes(String text, {double left = 0}) => [
@@ -50,7 +53,7 @@ String _leaving(NumericTextFrame frame) => [
     if (glyph.departure != null) glyph.character,
 ].join();
 
-class const _InPlace() extends NumericTextTransition {
+final class const _InPlace() extends NumericTextTransition {
   @override
   MotionPose poseAt(
     double progress, {
@@ -125,7 +128,120 @@ void main() {
       expect(rolls(r'$1,239', r'$1,240'), NumericRollDirection.up);
       expect(rolls('2 of 10', '3 of 9'), NumericRollDirection.down);
       expect(rolls('-1.5', '-2.5'), NumericRollDirection.down);
+      expect(rolls('1.5', '1.25'), NumericRollDirection.down);
+      expect(rolls('v. 9', 'v. 10'), NumericRollDirection.up);
       expect(rolls('b', 'a'), NumericRollDirection.down);
+    });
+
+    test("reads the digits of every script an app counts in: '٩' to '١٠' "
+        'rolls up, and a digit stays in its column', () {
+      for (final (before, after) in [
+        ('٩', '١٠'),
+        ('۹', '۱۰'),
+        ('९', '१०'),
+        ('၉', '၁၀'),
+        ('๙', '๑๐'),
+        ('٩٫٥', '١٠٫٥'),
+      ]) {
+        final motion = _motion(before)..show(0, after);
+        expect(
+          motion.frameAt(0.05).glyphs.last.arrival?.direction ??
+              motion.frameAt(0.05).glyphs.first.departure?.direction,
+          NumericRollDirection.up,
+          reason: '$before to $after',
+        );
+      }
+      final columns = _motion('١٠')..show(0, '١٠٠');
+      expect(_shown(columns.frameAt(0.05)), '١٠٠');
+      expect(
+        [
+          for (final glyph in columns.frameAt(0.05).glyphs)
+            if (glyph.arrival != null) glyph.box.left,
+        ],
+        [0, 10],
+        reason: 'the units stay units, as in 10 to 100',
+      );
+    });
+
+    test('a minus of either kind makes a number negative', () {
+      for (final minus in ['-', '\u2212']) {
+        for (final (from, to, way) in [
+          ('5', '4', NumericRollDirection.up),
+          ('4', '5', NumericRollDirection.down),
+        ]) {
+          final motion = _motion('$minus$from kr')..show(0, '$minus$to kr');
+          expect(
+            motion.frameAt(0.01).glyphs.map((g) => g.arrival?.direction),
+            contains(way),
+            reason: '$minus$from to $minus$to',
+          );
+        }
+      }
+    });
+
+    test('what stands before and after a number stays, and the number lines '
+        'up at its end', () {
+      final motion = _motion(r'about $98 km')..show(0, r'about $128 km');
+      final frame = motion.frameAt(0);
+      expect(_leaving(frame), '9');
+      expect(
+        [
+          for (final glyph in frame.glyphs)
+            if (glyph.arrival != null) glyph.character,
+        ],
+        ['1', '2'],
+      );
+      final kept = {
+        for (final glyph in frame.glyphs)
+          if (glyph.arrival == null && glyph.departure == null)
+            glyph.character: glyph.box.left,
+      };
+      expect(kept['8'], 80, reason: 'the 8 slides from its old place');
+      expect(kept['m'], 110);
+      expect(motion.frameAt(5).glyphs.last.box.left, 120);
+    });
+
+    test('over any texts, one in the middle of another, nothing that stays '
+        'jumps, and it ends as the last one is laid out', () {
+      const texts = [
+        '0', '9', '10', '99', '100', '1,234', r'$5.00', r'$12.50', '50%', //
+        '100%', '12 km', '9:59', '10:00', 'none', '', '😀 3',
+      ];
+      for (var seed = 0; seed < 60; seed++) {
+        final random = math.Random(seed);
+        var text = texts[random.nextInt(texts.length)];
+        final motion = _motion(text);
+        var t = 0.0;
+        for (var i = 0; i < 8; i++) {
+          // Three changes run at most: a fourth would end the oldest early.
+          t += 0.25 + random.nextDouble() * 0.2;
+          final before = motion.frameAt(t);
+          text = texts[random.nextInt(texts.length)];
+          motion.show(t, text);
+          final after = motion.frameAt(t);
+          expect(_shown(after), text);
+          expect(after.width, closeTo(before.width, 0.1), reason: text);
+          // Whoever stays, stays where it was seen.
+          final seen = [
+            for (final glyph in before.glyphs)
+              (glyph.character, glyph.box.left.round()),
+          ];
+          for (final glyph in after.glyphs) {
+            if (glyph.arrival?.progress == 0) continue;
+            expect(seen, contains((glyph.character, glyph.box.left.round())));
+          }
+        }
+        motion.advance(t + 5);
+        final rest = motion.frameAt(t + 5);
+        expect(rest.settled, isTrue);
+        expect(rest.width, closeTo(_width(text), 1e-6));
+        expect(
+          [for (final glyph in rest.glyphs) glyph.box.left],
+          [
+            for (final box in _boxes(text)) closeTo(box.left, 1e-6),
+          ],
+        );
+      }
     });
 
     test('keeps the direction of the count under reduceMotion: its host '
@@ -403,6 +519,32 @@ void main() {
       expect(moving, resting);
     });
 
+    testWidgets('a font that loads late draws the number, as it does a Text', (
+      tester,
+    ) async {
+      const style = TextStyle(fontFamily: 'Late', fontSize: 20);
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [
+              MotionNumericText('10:41', style: style),
+              Text('10:41', style: style),
+            ],
+          ),
+        ),
+      );
+      Size number() => tester.getSize(find.byType(MotionNumericText));
+      Size text() => tester.getSize(find.byType(Text));
+      final before = text();
+      expect(number(), before);
+      await tester.runAsync(() => loadRoboto('Late', ['Regular']));
+      await tester.pump();
+      await tester.pump();
+      expect(text(), isNot(before));
+      expect(number(), text());
+    });
+
     testWidgets('screen readers read the text', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(app('42'));
@@ -421,14 +563,14 @@ void main() {
           textDirection: TextDirection.rtl,
           textScaler: TextScaler.noScaling,
           locale: Locale('ar'),
-          semanticsLabel: 'one',
+          semanticLabel: 'one',
         ),
       ),
       containsAll([
         'textDirection: rtl',
         'textScaler: no scaling',
         'locale: ar',
-        'semanticsLabel: "one"',
+        'semanticLabel: "one"',
       ]),
     );
   });

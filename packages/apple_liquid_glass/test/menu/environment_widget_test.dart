@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,6 +185,60 @@ void main() {
     }
   });
 
+  testWidgets('a menu opened again on its way out, in the frame its room '
+      'changes, leaves at once', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var below = 0;
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Stack(
+          children: [
+            Align(
+              alignment: const Alignment(0, -0.6),
+              child: GlassPopUpButton<int>(
+                value: 1,
+                controller: controller,
+                onChanged: (_) {},
+                menuChildren: const [
+                  GlassPopUpItem(value: 1, title: 'One'),
+                  GlassPopUpItem(value: 2, title: 'Two'),
+                ],
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => below++,
+                child: const SizedBox(
+                  key: Key('below'),
+                  width: 200,
+                  height: 60,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    controller.close();
+    await tester.pump(glassPumpStep);
+    tester.view.physicalSize = const Size(600, 874) * 3;
+    await tester.pump(glassPumpStep);
+    await tester.tap(find.byType(GlassButton).first);
+    await tester.pump(glassPumpStep);
+    expect(tester.takeException(), isNull);
+    expect(controller.isOpen, isFalse);
+    await tester.tap(find.byKey(const Key('below')));
+    expect(below, 1, reason: 'a menu on its way out takes no touch');
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(menuLayerMotion(tester), isNull);
+  });
+
   testWidgets('a change of the text size lays the open menu out again on its '
       'resize springs and keeps its highlight', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -236,6 +292,189 @@ void main() {
     expect(stage.highlightOn(0), highlighted);
   });
 
+  testWidgets('a change of the reading direction lays the open menu and its '
+      'card out as a menu opened in it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final direction = ValueNotifier(TextDirection.ltr);
+    addTearDown(direction.dispose);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: direction,
+        builder: (context, direction, _) => GlassTestApp(
+          textDirection: direction,
+          home: Center(
+            child: GlassMenuAnchor(
+              controller: controller,
+              menuChildren: const [
+                GlassMenuSection(
+                  elementSize: GlassMenuElementSize.medium,
+                  children: [
+                    GlassMenuItem(title: 'Cut'),
+                    GlassMenuItem(title: 'Copy'),
+                  ],
+                ),
+                GlassSubmenu(
+                  title: 'More',
+                  icon: SizedBox.square(key: Key('icon'), dimension: 20),
+                  children: [GlassMenuItem(title: 'Deep')],
+                ),
+              ],
+              child: const SizedBox(width: 90, height: 44),
+            ),
+          ),
+        ),
+      ),
+    );
+    // Where the titles, the glyph and the chevrons show.
+    List<Object> shown() => [
+      for (final title in ['Cut', 'Copy', 'More', 'Deep'])
+        for (final text in find.text(title).evaluate())
+          tester.getRect(find.byElementPredicate((e) => e == text)),
+      tester.getRect(find.byKey(const Key('icon')).last),
+      for (final chevron
+          in find
+              .byWidgetPredicate(
+                (widget) =>
+                    widget is CustomPaint &&
+                    widget.painter is SubmenuChevronPainter,
+              )
+              .evaluate())
+        (chevron.renderObject! as RenderBox).getTransformTo(null).row0,
+    ];
+    Future<void> open() async {
+      controller.open();
+      await tester.settleMotion();
+      await tester.tap(find.text('More'));
+      await tester.settleMotion();
+    }
+
+    await open();
+    final before = shown();
+    direction.value = TextDirection.rtl;
+    await tester.pump(glassPumpStep);
+    expect(shown(), before, reason: 'as it is laid out until it is again');
+    await tester.settleMotion();
+    expect(controller.isOpen, isTrue);
+    final after = shown();
+    controller.close();
+    await tester.settleMotion();
+    await open();
+    expect(after, shown());
+    expect(after, isNot(before));
+
+    // The keys read the new direction too.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.cards, hasLength(1));
+  });
+
+  testWidgets('a tap that changes the style, the text size and the direction '
+      'opens the menu laid out in them', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    GlassTestWindows.iPhone.apply(tester);
+    final changed = ValueNotifier(false);
+    addTearDown(changed.dispose);
+    late GlassMenuController menu;
+    await tester.pumpWidget(
+      ValueListenableBuilder(
+        valueListenable: changed,
+        builder: (context, on, _) => GlassTestApp(
+          textDirection: on ? TextDirection.rtl : TextDirection.ltr,
+          home: Center(
+            child: GlassMenuAnchor(
+              style: on
+                  ? const GlassMenuStyle(
+                      metrics: GlassMenuMetrics(rowHeight: 60),
+                    )
+                  : null,
+              menuChildren: const [GlassMenuItem(title: 'Copy')],
+              builder: (context, controller, _) {
+                menu = controller;
+                return GlassButton(
+                  onPressed: () {
+                    changed.value = true;
+                    tester.platformDispatcher.textScaleFactorTestValue = 1.2;
+                    controller.open();
+                  },
+                  child: const Text('Menu'),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    (double, double) row() => (
+      menuLayerMotion(tester)!.layout.elements.single.rect.height,
+      tester.getTopLeft(find.text('Copy')).dx,
+    );
+    await tester.tap(find.byType(GlassButton));
+    while (menuLayerMotion(tester) == null) {
+      await tester.pump(glassPumpStep);
+    }
+    final height = menuLayerMotion(tester)!.visibleRootHeight;
+    await tester.settleMotion();
+    final opened = row();
+    expect(
+      menuLayerMotion(tester)!.visibleRootHeight,
+      height,
+      reason: 'laid out before it shows',
+    );
+    menu.close();
+    await tester.settleMotion();
+    menu.open();
+    await tester.settleMotion();
+    expect(opened, row());
+    expect(opened.$1, greaterThan(60));
+  });
+
+  testWidgets('a menu opened again on its way out wears the style given it '
+      'meanwhile, or waits for it to be gone where that is of another width', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    final metrics = ValueNotifier(GlassMenuMetrics.ios);
+    addTearDown(metrics.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: metrics,
+            builder: (context, metrics, _) => GlassMenuAnchor(
+              controller: controller,
+              style: GlassMenuStyle(metrics: metrics),
+              menuChildren: const [GlassMenuItem(title: 'Copy')],
+              child: const SizedBox(width: 90, height: 44),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<Size?> reopened(GlassMenuMetrics given) async {
+      controller.close();
+      await tester.pumpMotionFrames(3);
+      metrics.value = given;
+      await tester.pumpMotionFrames(3);
+      controller.open();
+      await tester.settleMotion();
+      return menuLayerMotion(tester)?.menuRect.size;
+    }
+
+    controller.open();
+    await tester.settleMotion();
+    expect(
+      await reopened(const GlassMenuMetrics(rowHeight: 60)),
+      const Size(250, 80),
+    );
+    expect(await reopened(const GlassMenuMetrics(width: 220)), isNull);
+    controller.open();
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.menuRect.size, const Size(220, 62));
+  });
+
   testWidgets('text that widens the menu to its room closes it, as a change '
       'of the room', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -246,6 +485,31 @@ void main() {
     expect(menuLayerMotion(tester)!.isOpen, isFalse, reason: 'closing');
     expect(menuLayerMotion(tester)!.menuWidth, width);
     await _closeOut(tester, stage, _Kind.anchor);
+  });
+
+  testWidgets('a closing menu keeps the text size its rows are laid out for', (
+    tester,
+  ) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final stage = await _opened(tester, _Kind.anchor);
+    double drawn() {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Copy').first,
+      );
+      return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+    }
+
+    expect(drawn(), 17);
+    tester.platformDispatcher.textScaleFactorTestValue = 53 / 17;
+    var frames = 0;
+    while (menuLayerMotion(tester) != null) {
+      await stage.runTo(stage.clock.now + 1 / 120);
+      if (find.text('Copy').evaluate().isEmpty) break;
+      expect(drawn(), 17);
+      expect(tester.takeException(), isNull);
+      frames++;
+    }
+    expect(frames, greaterThan(10));
   });
 
   testWidgets('on the app clock a change under the open menu asks for the '

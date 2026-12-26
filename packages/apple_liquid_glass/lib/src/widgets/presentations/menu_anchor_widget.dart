@@ -83,8 +83,10 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// An open menu closes when the window's size or safe area changes, landing
 /// on the control where it stands then, as Flutter's `MenuAnchor` closes when
 /// the view changes size, and lays itself out again on its resize springs when
-/// the text size or Bold Text changes; a keyboard rising or falling leaves it
-/// open, so a menu opened from a focused field stays open.
+/// the text size, Bold Text or the reading direction changes. A text size that
+/// changes its width, as an accessibility size does, closes it too. A keyboard
+/// rising or falling leaves it open, so a menu opened from a focused field
+/// stays open.
 ///
 /// Under Reduce Motion nothing grows or moves: the menu fades in at its frame
 /// while the control fades out where it stands, and the other way as it closes,
@@ -133,7 +135,7 @@ class const GlassMenuAnchor({
   final String? semanticLabel,
 
   /// How the rows order in a menu that opens upward.
-  final GlassMenuOrder order = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
   /// The look of the menu's rows, over the theme's.
   final GlassMenuStyle? style,
@@ -167,7 +169,7 @@ class const GlassMenuAnchor({
 
   /// Whether the control scales under a finger; false when something around
   /// it already does, as a bar's capsule does.
-  final bool scalesOnPress = true,
+  final bool scalesOnTouch = true,
 
   /// The value the menu's rows stand for and what a choice reports, as a
   /// pop-up button gives its menu; null for a menu of actions.
@@ -177,7 +179,11 @@ class const GlassMenuAnchor({
   /// Creates an anchor of [menuChildren] around what [builder] builds, or
   /// around [child] without one.
   this
-    : assert(builder != null || child != null, 'Give a builder or a child.'),
+    : assert(
+        builder != null || child != null,
+        'A GlassMenuAnchor needs a child, the button that opens it, or a '
+        'builder that makes one.',
+      ),
       assert(
         sourceLook == null || sourceOf != null,
         'A sourceLook draws what sourceOf grows the menu out of.',
@@ -185,7 +191,74 @@ class const GlassMenuAnchor({
 
   @override
   State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(
+        ObjectFlagProperty<GlassMenuAnchorChildBuilder>.has('builder', builder),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        EnumProperty<GlassMenuOrder>(
+          'menuOrder',
+          menuOrder,
+          defaultValue: GlassMenuOrder.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<MenuSource? Function(RenderBox overlay)>.has(
+          'sourceOf',
+          sourceOf,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<MotionSource>(
+          'heldSource',
+          heldSource,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'scalesOnTouch',
+          scalesOnTouch,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuSelection>(
+          'selection',
+          selection,
+          defaultValue: null,
+        ),
+      );
+  }
 }
+
+/// What the control of a [GlassMenuAnchor] tells of its glass: its description,
+/// the glass it tells it of, and whether it is bare, with no glass of its own,
+/// so that the menu draws it whole.
+typedef _MenuControl = ({
+  GlassSourceDescription? description,
+  Element? glass,
+  bool bare,
+});
 
 class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   final _ownController = GlassMenuController();
@@ -197,13 +270,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // The control on a layer of its own, which the menu draws in its place.
   final _control = GlobalKey(debugLabel: 'GlassMenuAnchor');
 
-  // What the control told of its glass, read when the menu prepares, and
-  // the glass it told it of.
-  GlassSourceDescription? _described;
-  Element? _glass;
-
-  // Whether the control has no glass of its own, so the menu draws it whole.
-  bool _hasNoGlass = false;
+  // What the control tells of its glass, which it tells as it builds: read when
+  // the menu prepares, and again after each build while the menu shows.
+  _MenuControl _told = (description: null, glass: null, bare: false);
+  VoidCallback? _cancelTold;
 
   // What the menu draws live in the control's place, found once the menu
   // first draws it.
@@ -214,7 +284,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   List<GlassMenuEntry> get _entries => widget.menuChildren;
 
   @override
-  GlassMenuOrder get _order => widget.order;
+  GlassMenuOrder get _order => widget.menuOrder;
 
   @override
   GlassMenuSelection? get _selection => widget.selection;
@@ -227,16 +297,16 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   String? get _semanticLabel =>
-      widget.semanticLabel ?? _described?.semanticLabel;
+      widget.semanticLabel ?? _told.description?.semanticLabel;
 
   @override
   Widget? get _sourceLook => widget.sourceLook;
 
   @override
-  Color? get _sourceTint => _described?.tint;
+  Color? get _sourceTint => _told.description?.tint;
 
   @override
-  bool get _drawsSourceWhole => _hasNoGlass;
+  bool get _drawsSourceWhole => _told.bare;
 
   @override
   MotionSource get _heldSource => widget.heldSource ?? _source;
@@ -254,14 +324,46 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final body = control == null
         ? null
         : elementBelow(control, (widget) => widget is GlassSource);
-    _glass = body;
-    _described = (body?.widget as GlassSource?)?.description;
-    _hasNoGlass =
-        control != null &&
-        widget.sourceOf == null &&
-        elementBelow(control, (widget) => widget is GlassSurface) == null;
+    _told = (
+      description: (body?.widget as GlassSource?)?.description,
+      glass: body,
+      bare:
+          control != null &&
+          widget.sourceOf == null &&
+          elementBelow(control, (widget) => widget is GlassSurface) == null,
+    );
     _drawn = null;
     _sought = false;
+  }
+
+  // The control builds, or is about to: the open menu wears what it tells from
+  // the next frame on, as the anchor may not build from its child's build.
+  void _describeAgain() {
+    final motion = _motion;
+    if (motion == null || !motion.isPresented || _cancelTold != null) return;
+    _cancelTold = motion.clock.schedule(motion.clock.now, (_) {
+      _cancelTold = null;
+      if (!mounted) return;
+      final old = _told;
+      _describe();
+      if (_told.description?.tint != old.description?.tint ||
+          _told.description?.semanticLabel != old.description?.semanticLabel ||
+          _told.bare != old.bare) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    hearDescribed(_body, _describeAgain);
+  }
+
+  @override
+  void dispose() {
+    _cancelTold?.call();
+    super.dispose();
   }
 
   @override
@@ -281,7 +383,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   Element? _findContent() {
     final control = _control.currentContext as Element?;
     if (control == null || widget.sourceLook != null) return null;
-    if (_hasNoGlass) return control;
+    if (_told.bare) return control;
     final body = elementBelow(control, (widget) => widget is GlassSource);
     return body == null
         ? null
@@ -289,26 +391,38 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   }
 
   @override
+  MenuSource? _sourceAgain(RenderBox overlay) => widget.sourceOf?.call(overlay);
+
+  @override
   MenuSource _sourceIn(RenderBox overlay, Rect box) {
     final given = widget.sourceOf?.call(overlay);
     if (given != null) return given;
-    final described = _described;
-    final rect = (described == null ? null : _glassIn(box)) ?? box;
-    final shape = described?.shape ?? LiquidRoundedSuperellipse.capsule;
+    final described = _told.description;
+    final shape = described?.shape ?? LiquidShape.capsule;
+    // A page on its way may draw the control at another size than it lies at.
+    final size = (context.findRenderObject()! as RenderBox).size;
+    final scale = size.width <= 0 ? 1.0 : box.width / size.width;
+    final glass =
+        (described == null ? null : _glassInControl) ?? Offset.zero & size;
     return MenuSource(
-      rect,
-      radius: shape == LiquidRoundedSuperellipse.capsule
+      Rect.fromLTWH(
+        box.left + glass.left * scale,
+        box.top + glass.top * scale,
+        glass.width * scale,
+        glass.height * scale,
+      ),
+      radius: shape == LiquidShape.capsule
           ? null
-          : glassCornerRadii(shape, rect.size).top,
+          : glassCornerRadii(shape, glass.size).top * scale,
     );
   }
 
-  // Where the control's glass is laid out, the control standing at [box]:
-  // without the press the menu gives the control, which the menu draws
-  // itself as it grows out of the glass.
-  Rect? _glassIn(Rect box) {
+  // Where the control's glass is laid out in the control: without the press the
+  // menu gives the control, which the menu draws itself as it grows out of the
+  // glass.
+  Rect? get _glassInControl {
     final control = _control.currentContext?.findRenderObject();
-    final glass = _glass?.renderObject;
+    final glass = _told.glass?.renderObject;
     if (control is! RenderBox ||
         glass is! RenderBox ||
         !glass.attached ||
@@ -318,12 +432,12 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     return MatrixUtils.transformRect(
       glass.getTransformTo(control),
       Offset.zero & glass.size,
-    ).shift(box.topLeft);
+    );
   }
 
   @override
   void _reportShowing(bool showing) =>
-      (showing ? widget.onOpen : widget.onClose)?.call();
+      tellApp(() => (showing ? widget.onOpen : widget.onClose)?.call());
 
   @override
   MenuMotion _createMotion(
@@ -331,12 +445,13 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     Size bounds,
     EdgeInsets padding,
   ) => MenuMotionInternal.create(
-    tuning: _style.tuning(context: false),
+    tuning: _said.style.tuning(context: false),
     source: source,
     layout: _content.root,
     bounds: bounds,
     padding: padding,
     metrics: _content.metrics,
+    onEvent: _raised.add,
     clock: MotionClockScope.of(context),
   );
 
@@ -356,10 +471,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   @override
   void didUpdateWidget(GlassMenuAnchor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _updated(
-      oldController: oldWidget.controller ?? _ownController,
-      wasEnabled: oldWidget.enabled,
-    );
+    _controlled(oldWidget.controller ?? _ownController);
   }
 
   // Watches the control's touch at its stamps, however the arena decides.
@@ -415,44 +527,52 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     _sourceUp(pointer, t, global);
   }
 
+  late final _keys = _MenuKey(this);
+
   // Read through the steps, so the press follows the motion's frames once
   // there is one.
   Matrix4 _pressTransform() {
     final motion = _steps?.value;
-    if (motion == null || !widget.scalesOnPress) return Matrix4.identity();
+    if (motion == null || !widget.scalesOnTouch) return Matrix4.identity();
     final s = motion.isPresented ? 1.0 : motion.pressScale;
     return Matrix4.diagonal3Values(s, s, 1);
   }
 
   @override
   Widget build(BuildContext context) {
-    _style = GlassMenuStyleInternal.resolve(context, widget.style);
-    _holdBy(_style);
+    _say(GlassMenuStyleInternal.resolve(context, widget.style));
+    _holdBy(_said.style);
+    _describeAgain();
     final enabled = widget.enabled;
     final control =
         widget.builder?.call(context, _controller, widget.child) ??
         widget.child!;
-    return _host(
-      MenuControlSemantics(
-        expanded: _showing,
-        child: InputRegion(
-          interactions: [_watch, _hold],
-          enabled: enabled,
-          reach: glassButtonReach,
-          // The control leaves the screen while the presentation holds
-          // the source, and the menu draws it live from its own layer. The
-          // source is where the control is laid out, without the press
-          // the menu gives it.
-          child: MotionSourceBox(
-            source: _source,
-            child: MotionDriven(
-              template: () => Transform(
-                transform: _pressTransform(),
-                alignment: Alignment.center,
-              ),
-              child: RepaintBoundary(
-                key: _control,
-                child: GlassSourceScope(source: _body, child: control),
+    return ScopeCommands(
+      shortcuts: menuShortcuts(widget.menuChildren),
+      actions: {MenuItemIntent: _keys},
+      child: _host(
+        MenuControlSemantics(
+          expanded: _showing,
+          read: MenuControlRead.of(context, widget.controller),
+          child: InputRegion(
+            interactions: [_watch, _hold],
+            enabled: enabled,
+            reach: glassButtonReach,
+            // The control leaves the screen while the presentation holds
+            // the source, and the menu draws it live from its own layer. The
+            // source is where the control is laid out, without the press
+            // the menu gives it.
+            child: MotionSourceBox(
+              source: _source,
+              child: MotionDriven(
+                template: () => Transform(
+                  transform: _pressTransform(),
+                  alignment: Alignment.center,
+                ),
+                child: RepaintBoundary(
+                  key: _control,
+                  child: GlassSourceScope(source: _body, child: control),
+                ),
               ),
             ),
           ),

@@ -1,5 +1,6 @@
 ---
 title: Arrangements and panes
+words: TwoPane, inspector, side by side
 names: GlassArrangement, GlassPane
 ---
 
@@ -24,7 +25,7 @@ class const PlayerScreen({super.key}) extends StatelessWidget {
         axes: {if (wide) Axis.horizontal else Axis.vertical},
         primary: const GlassSplitProperties(
           width: GlassDimensionRange(
-            minimum: GlassDimension.absolute(320),
+            min: GlassDimension.absolute(320),
             preferred: GlassDimension.fractional(0.6),
           ),
           height: GlassDimensionRange(
@@ -75,12 +76,14 @@ A split follows the window's horizontal size class, and `axes` says along which 
 | `Axis.horizontal`, the default | side by side, primary leading | one child alone |
 | `Axis.vertical` | the primary alone | stacked, primary on top |
 
-Give both and it behaves as the horizontal one alone. So for side by side in one and stacked in the
-other, choose the axis from `GlassEnvironment.isRegularWidth`, as the player does.
+Give both for side by side in the one and stacked in the other, which hides neither child.
 
 **It is the window that counts** An arrangement in a narrow part of a wide window still splits. Wrap it in a
   `GlassEnvironmentOverride` with a compact size class where it should follow its own width. The
   columns of a [split view](widgets/split-view) already give their content the class of their width.
+
+On a fold that stands half open, or a hinge, side by side means on either side of the crease: the
+children take the two halves, whatever widths you set, and nothing of them lies on the fold.
 
 ### Which child stays alone
 
@@ -129,10 +132,7 @@ Widget build(BuildContext context) => GlassArrangement(
     ),
   ),
   primary: Canvas(_warmth),
-  secondary: Navigator(
-    onGenerateRoute: (settings) =>
-        GlassPageRoute<void>(builder: (context) => Inspector(_warmth)),
-  ),
+  secondary: Inspector(_warmth),
 );
 ```
 
@@ -153,11 +153,18 @@ where they disagree.
 
 ### Give a child a bar
 
-The pages of a navigator share one bar, as wide as the navigator, and it shows the buttons of one
-`GlassNavigationBar` for each page. In a child of an arrangement those buttons therefore go to the ends
-of the whole screen, away from their title. Put a `Navigator` around the child and the bar stands over
-that part alone, as in the inspector above. A [split view](widgets/split-view) gives both its
-columns bars of their own.
+Give each child a `GlassPageScaffold` with a `GlassNavigationBar`, or a `GlassToolbar`, as you would a
+page. Side by side or stacked, each bar stands over its own child, with its title and its buttons. The
+first of them has the back button where the arrangement is a page pushed on another.
+
+A child alone in a compact window has the page to itself, and its bar is the page's: push a page and the
+buttons turn into those of the next one. As the window changes the bars go over with their children, in
+the same frame.
+
+To push pages inside one child, put a `Navigator` around it: they stay over that part and share a bar
+there.
+
+In an overlay both children fill the page and share its one bar, so give a bar to one of them.
 
 ## One over the other
 

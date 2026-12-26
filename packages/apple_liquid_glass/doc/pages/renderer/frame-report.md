@@ -1,6 +1,6 @@
 ---
 title: Frame reports
-names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPrintLiquidGlassFrameReports
+names: LiquidGlassBackdropCause, LiquidGlassFrameReport, LiquidGlassFrameReportCallback, LiquidGlassFrameReports, LiquidGlassPassKind, LiquidGlassPassWork, LiquidGlassReadReport, LiquidGlassReadSource, LiquidGlassReportOverlay, debugPlansImagesAsFrames, debugPrintLiquidGlassFrameReports
 ---
 
 # Frame reports
@@ -102,7 +102,8 @@ class const Seedlings({super.key}) extends StatelessWidget {
 
 [The composer](renderer/composer) writes a `LiquidGlassFrameReport` for every frame that shows glass, in
 debug and profile builds, while something asks for one. Without the composer there is nothing to report,
-and a release build writes none. There are three ways to ask:
+and a release build writes none. Its names come from `package:liquid_glass_renderer/composer.dart`, or
+from `package:apple_liquid_glass/liquid.dart` in an app on the widgets. There are three ways to ask:
 
 - **On the screen.** `LiquidGlassReportOverlay` lays the last report over its child, as above. It updates
   every 30 frames, and in a release build it is its child and nothing else.
@@ -211,7 +212,7 @@ over all 3.2 million pixels of the screen, for one small button. When the list r
 
 `LiquidGlassReadReport.backdropCause` says why a read took the screen:
 
-- `turned`: Its layer is rotated, skewed or seen in perspective.
+- `turned`: Its layer is rotated, skewed, mirrored or seen in perspective.
 - `scaled`: Its layer is scaled in a way its effect does not follow from a copy: more than a quarter further along one axis than along the other, or at all for an image filter that is neither a frost nor a color filter, and for an app's shader.
 - `blendMode`: It is an app's shader composited otherwise than over what lies under it.
 - `undrawableUnder`: A layer under it that a copy cannot draw: a platform view, a backdrop filter the composer does not plan, a layer type it does not know, or a texture under glass that fades.
@@ -241,7 +242,7 @@ and their wording changes between releases, so don't parse them. The ones worth 
 | `other clip, alpha or filter` | something above one of the two clips, fades or filters it |
 | `painted over after its lead` | the page paints between the two, so they don't lie over the same thing. In a list, the row may only [seem to paint under its glass](renderer/composer#let-list-rows-share-a-read) |
 | `one stands while the other changes` | one of the two has changed for 30 frames, as over a video, and the other keeps its image by reading alone |
-| `overlaps` | glass over glass, which has to read after the one below it |
+| `overlaps` | glass over glass, or touching it, which has to read after the one below it |
 | `never joins: ...` | this glass always reads alone, and the note says why |
 | a layer type with `(unregistered)` | [teach the composer](renderer/composer#teach-it-a-layer-of-yours) that layer |
 
@@ -299,7 +300,11 @@ testWidgets('the list scrolls under one read', (tester) async {
 });
 ```
 
-Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/fake-glass#in-tests).
+To look at the pixels too, take a `toImage` of the whole view at its own pixel ratio, and set
+`debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
+`GlassTester.expectGlassGolden` does so by itself.
+
+Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](renderer/overview#test-it).
 
 ## Reference
 
@@ -310,7 +315,7 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - `planned`: `bool`. Whether the frame planned; a frame nothing changed in stands on the last plan and takes only the `walkDuration`.
 - `reads`: `List<LiquidGlassReadReport>`. The frame's reads in paint order.
 - `passBudget`: `int`. The passes a frame may issue before reads move to images.
-- `passes`: `int`. The passes the frame takes, each an offscreen target.
+- `passes`: `int`. The passes the frame takes, each an offscreen target: those of its `reads` (`LiquidGlassReadReport.passes`), and what `passBudget` holds.
 - `walkDuration`: `Duration`. Time spent comparing the layer tree with the last frame's.
 - `compileDuration`: `Duration`. Time spent deciding the plan.
 - `emitDuration`: `Duration`. Time spent drawing the plan into layers and images.
@@ -333,7 +338,7 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - `glassCount`: `int`. How many glass surfaces draw from it.
 - `hasBand`: `bool`. Whether a scroll edge draws from it too.
 - `footprint`: `Rect`. What it holds of what lies under the glass, in logical pixels.
-- `passes`: `int`. The passes of the frame it takes, each an offscreen target.
+- `passes`: `int`. The passes of the frame it takes, each an offscreen target. A read of the backdrop counts one, the pass of the screen it starts again: Impeller's blur of what it reads is in `LiquidGlassFrameReport.work`.
 - `changed`: `bool`. Whether what it holds differs from the last frame.
 
 - LiquidGlassBackdropCause: Why a read takes the screen behind its glass, as a backdrop filter does, rather than a copy of what lies under it: on Impeller the frame goes offscreen for it, a pass over the whole screen, every frame it shows.
@@ -345,4 +350,5 @@ Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs bo
 - LiquidGlassReadReport: One backdrop read of a frame, and the glass that shares it.
 - LiquidGlassReadSource: Where a read's backdrop came from in a `LiquidGlassFrameReport`.
 - LiquidGlassReportOverlay: Shows the last `LiquidGlassFrameReport` over `child`, in debug and profile builds.
+- debugPlansImagesAsFrames: Has an image of the whole view, at its own pixel ratio, draw glass as the frame does, from the copies in it, and says nothing of glass that reads its own backdrop there: for a test that looks at a frame through `toImage`. Any other image draws such glass elsewhere.
 - debugPrintLiquidGlassFrameReports: Whether every frame with glass prints its `LiquidGlassFrameReport`, in debug and profile builds.

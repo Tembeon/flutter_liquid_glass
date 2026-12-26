@@ -65,4 +65,37 @@ void main() {
     await _turnTwo(tester, find.byType(ListWheelScrollView).last);
     expect(picked, [DateTime(2028, 10)]);
   });
+
+  testWidgets('a month out of bounds shows as the nearest in them, as the '
+      'calendar shows it, and moves as they do', (tester) async {
+    final handle = tester.ensureSemantics();
+    final picked = <DateTime>[];
+    Future<void> show({DateTime? minimum, DateTime? maximum}) async {
+      await tester.pumpWidget(
+        _app(
+          GlassMonthYearPicker(
+            value: DateTime(2026, 10, 17),
+            minimumDate: minimum,
+            maximumDate: maximum,
+            onChanged: picked.add,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    List<String> shown() => [
+      for (final wheel in ['Month', 'Year'])
+        tester.getSemantics(find.bySemanticsLabel(wheel)).value,
+    ];
+
+    await show(maximum: DateTime(2025, 3, 10));
+    expect(shown(), ['March', '2025']);
+    await show(minimum: DateTime(2027, 5, 10));
+    expect(shown(), ['May', '2027']);
+    await show();
+    expect(shown(), ['October', '2026']);
+    expect(picked, isEmpty);
+    handle.dispose();
+  });
 }

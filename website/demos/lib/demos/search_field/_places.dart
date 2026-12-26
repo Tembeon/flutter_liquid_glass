@@ -25,25 +25,29 @@ class const PlaceCard(final Place place, {super.key}) extends StatelessWidget {
     decoration: BoxDecoration(
       image: DecorationImage(image: place.photo.image, fit: BoxFit.cover),
     ),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.end,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GlassDefaultTextStyle(
-          role: GlassTextRole.title2,
-          style: const TextStyle(
-            color: Color(0xFFFFFFFF),
-            fontWeight: FontWeight.w700,
-            shadows: _shade,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GlassDefaultTextStyle(
+            role: GlassTextRole.title2,
+            style: const TextStyle(
+              color: Color(0xFFFFFFFF),
+              fontWeight: FontWeight.w700,
+              shadows: _shade,
+            ),
+            child: Text(place.label),
           ),
-          child: Text(place.label),
-        ),
-        GlassDefaultTextStyle(
-          role: GlassTextRole.subheadline,
-          style: const TextStyle(color: Color(0xFFFFFFFF), shadows: _shade),
-          child: Text(place.note),
-        ),
-      ],
+          GlassDefaultTextStyle(
+            role: GlassTextRole.subheadline,
+            style: const TextStyle(color: Color(0xFFFFFFFF), shadows: _shade),
+            child: Text(place.note),
+          ),
+        ],
+      ),
     ),
   );
 }

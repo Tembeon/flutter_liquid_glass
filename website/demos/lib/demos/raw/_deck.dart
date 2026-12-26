@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// Orange plastic, cream keys and lamps behind smoked glass, lit from above.
@@ -91,7 +92,11 @@ class const DeckKeys({
     semanticLabel: semanticLabel,
     itemLabels: [for (final key in keys) key.label],
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 20),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 20,
+      ),
     ),
     itemBuilder: (context, item) => const SizedBox.shrink(),
     builder: (context, details) => CustomPaint(
@@ -106,7 +111,7 @@ class _KeysPainter(
   final MotionSelection<GlassFrame> lens,
   final TextDirection direction,
 ) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   static const _travel = 9.0;
 
@@ -227,7 +232,7 @@ class const Fader({
 
 class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
     extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -329,7 +334,13 @@ class const ToggleLever({
 }
 
 class _LeverPainter(final GlassSwitchDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.thumb, details.progress]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -426,7 +437,7 @@ class _KnobPainter(
   final MotionSelection<GlassFrame> fill,
   final MotionSelection<GlassFrame> track,
 ) extends CustomPainter {
-  this : super(repaint: Listenable.merge([fill, track]));
+  this : super(repaint: Listenable.merge([fill.inFrame, track.inFrame]));
 
   static const _sweep = 1.5 * math.pi;
 
@@ -511,7 +522,8 @@ class const ThumbWheel({
         painter: const _Barrel(),
         foregroundPainter: const _Barrel(shade: true),
         child: RawGlassWheel(
-          count: count,
+          itemCount: count,
+          looping: true,
           value: value - first,
           onChanged: onChanged == null
               ? null

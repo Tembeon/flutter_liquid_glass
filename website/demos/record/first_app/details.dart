@@ -4,7 +4,7 @@ import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 6.4,
-  still: 3.2,
+  still: 1.7,
   before: (tester) async {
     await tester.tap(find.byIcon(CupertinoIcons.tree).first);
     await tester.pumpAndSettle();

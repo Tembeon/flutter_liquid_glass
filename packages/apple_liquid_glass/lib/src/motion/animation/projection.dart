@@ -134,7 +134,11 @@ final class const Projection({
     double? stepVelocity,
   }) {
     if (stops.isEmpty) {
-      throw ArgumentError.value(stops, 'stops', 'a release needs a stop');
+      throw ArgumentError(
+        'Projection.stopIndexFor was given no stops: name at least one place '
+            'a release may end at.',
+        'stops',
+      );
     }
     var best = _nearest(stops, landing(position, velocity));
     if (stepVelocity != null && velocity.abs() >= stepVelocity) {

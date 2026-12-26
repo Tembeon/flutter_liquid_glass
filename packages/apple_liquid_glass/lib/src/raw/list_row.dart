@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -57,7 +59,7 @@ final class const GlassListRowDetails({
 /// long press action. Without [onPressed] and [onLongPress] the row takes no
 /// input and no focus, and a screen reader reads it as text. A row that is
 /// not [enabled] ignores presses; either way its highlight clears and
-/// [builder] sees [WidgetState.disabled]. A [highlighted] row keeps its
+/// [builder] sees [WidgetState.disabled]. A [isHighlighted] row keeps its
 /// highlight at full strength whatever touches do, with or without
 /// [onPressed].
 ///
@@ -114,13 +116,20 @@ class const RawGlassListRow({
 
   /// Whether a screen reader reads the row as selected, as a row with a
   /// checkmark is.
-  final bool selected = false,
+  final bool isSelected = false,
 
   /// Whether the row stays highlighted, as UIKit draws the selected row of a
   /// table that keeps its selection (`isSelected`, a sidebar's current row):
   /// the highlight shows at once and stays, and fades out over 0.5 s when
-  /// this turns false, as after a tap.
-  final bool highlighted = false,
+  /// this turns false, as after a tap, or goes at once while the keyboard is in
+  /// use.
+  final bool isHighlighted = false,
+
+  /// Whether the row reads as focused ([WidgetState.focused]), for a row whose
+  /// keys are its list's, as those below a `GlassListSelection` are: a screen
+  /// reader reads the row as this turns true. Null for the row's own focus
+  /// while the keyboard is in use.
+  final bool? isFocused,
 
   /// Builds the info button's look inside its target, or null for a row
   /// without one.
@@ -168,9 +177,16 @@ class const RawGlassListRow({
       ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
       ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress))
       ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
-      ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
+      ..add(FlagProperty('isSelected', value: isSelected, ifTrue: 'selected'))
       ..add(
-        FlagProperty('highlighted', value: highlighted, ifTrue: 'highlighted'),
+        FlagProperty(
+          'isHighlighted',
+          value: isHighlighted,
+          ifTrue: 'highlighted',
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('isFocused', isFocused, defaultValue: null),
       )
       ..add(
         ObjectFlagProperty<GlassListRowBuilder>.has('infoBuilder', infoBuilder),
@@ -218,21 +234,16 @@ class const RawGlassListRow({
   }
 }
 
-/// Package-internal members of [RawGlassListRow].
-@internal
-extension RawGlassListRowInternal on RawGlassListRow {
-  /// Offers the rows below a held menu's items as custom [actions] and the
-  /// [onLongPress] that opens it, for each row to carry on its own node.
-  static Widget heldMenu({
-    required Map<CustomSemanticsAction, VoidCallback>? actions,
-    required VoidCallback? onLongPress,
-    required Widget child,
-  }) => _HeldMenu(actions: actions, onLongPress: onLongPress, child: child);
-}
-
 class _RawGlassListRowState()
     extends State<RawGlassListRow>
-    with ControlStates<RawGlassListRow> {
+    with
+        ControlStates<RawGlassListRow>,
+        RowActionsClaim<RawGlassListRow>,
+        RawTooltipClaim<RawGlassListRow> {
+  // The look keeps its state as the row comes to act or no longer does, which
+  // editing turns off and on.
+  final _look = GlobalKey();
+
   late final _highlight = ListRowHighlightMotion(
     clock: MotionClockScope.of(context),
   );
@@ -277,10 +288,18 @@ class _RawGlassListRowState()
     _hold();
   }
 
-  void _hold() => _highlight.setSelected(
-    _highlight.clock.now,
-    selected: widget.highlighted,
-  );
+  // Keys move a highlight from row to row faster than it fades: what they leave
+  // is unlit at once, or a held arrow would trail half lit rows behind it.
+  void _hold() {
+    final now = _highlight.clock.now;
+    _highlight.setSelected(now, selected: widget.isHighlighted);
+    if (_highlighted && !widget.isHighlighted && KeyboardUse.inUse) {
+      _highlight.clear(now);
+    }
+    _highlighted = widget.isHighlighted;
+  }
+
+  bool _highlighted = false;
 
   bool get enabled =>
       (widget.onPressed != null || widget.onLongPress != null) &&
@@ -288,25 +307,28 @@ class _RawGlassListRowState()
 
   @override
   Widget build(BuildContext context) {
-    Widget look(BuildContext context, Set<WidgetState> states) =>
-        widget.builder(
-          context,
-          GlassListRowDetails(
-            states: states,
-            statesListenable: widgetStates,
-            highlight: _strength,
-          ),
-        );
-    final selected = widget.selected ? true : null;
-    final menu = _HeldMenu.maybeOf(context);
-    final longPress = widget.onLongPress == null ? menu?.onLongPress : null;
+    Widget look(BuildContext context, Set<WidgetState> states) => KeyedSubtree(
+      key: _look,
+      child: widget.builder(
+        context,
+        GlassListRowDetails(
+          states: states,
+          statesListenable: widgetStates,
+          highlight: _strength,
+        ),
+      ),
+    );
+    final selected = widget.isSelected ? true : null;
+    final longPress = widget.onLongPress == null ? onRowLongPress : null;
     final row = Semantics(
       container: true,
       child: widget.onPressed == null && widget.onLongPress == null
           ? Semantics(
               button: false,
+              enabled: widget.enabled ? null : false,
               selected: selected,
-              customSemanticsActions: menu?.actions,
+              tooltip: tooltip,
+              customSemanticsActions: rowActions,
               onLongPress: longPress,
               child: look(context, {
                 if (!widget.enabled) WidgetState.disabled,
@@ -318,13 +340,14 @@ class _RawGlassListRowState()
               statesController: widgetStates,
               focusNode: widget.focusNode,
               autofocus: widget.autofocus,
+              isFocused: widget.isFocused,
               semantics: SemanticsProperties(
+                liveRegion: (widget.isFocused ?? false) ? true : null,
                 button: widget.onPressed != null,
                 selected: selected,
-                onLongPress: enabled && widget.onLongPress == null
-                    ? menu?.onLongPress
-                    : null,
-                customSemanticsActions: enabled ? menu?.actions : null,
+                tooltip: tooltip,
+                onLongPress: longPress,
+                customSemanticsActions: rowActions,
               ),
               child: withStates(look),
             ),
@@ -408,22 +431,4 @@ class _InfoButtonState()
       ),
     ),
   );
-}
-
-// What a held menu around a row offers screen readers: its items as custom
-// actions and the long press that opens it. A row that is a node of its own
-// carries them on that node, where a screen reader reads them, rather than
-// on the menu's node around it.
-class const _HeldMenu({
-  required final Map<CustomSemanticsAction, VoidCallback>? actions,
-  required final VoidCallback? onLongPress,
-  required super.child,
-}) extends InheritedWidget {
-  static _HeldMenu? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_HeldMenu>();
-
-  @override
-  bool updateShouldNotify(_HeldMenu oldWidget) =>
-      !mapEquals(actions, oldWidget.actions) ||
-      onLongPress != oldWidget.onLongPress;
 }

@@ -7,7 +7,7 @@ description: >-
   skips a motion, a test passes alone and fails among others, or an app draws
   frames or builds widgets with no need to. Covers GlassTestApp, GlassTester
   actions such as toggleGlassSwitch or pickGlassMenuItem, settleMotion,
-  expectFramesRest, watchFrameWork, expectGlassGolden, GlassTestWindows and
+  expectFramesRest, watchFrameWork, watchGlassCost, GlassContinuityProbe, expectGlassGolden, GlassTestWindows and
   GlassAccessibilitySettings.
 ---
 
@@ -57,11 +57,21 @@ void main() {
   the app itself only to test its routes, localizations or `GlassScope`.
 - **Actions of `GlassTester`, not raw taps.** A tap through a finder can miss: a
   bar draws its items away from where the widget is, and a menu opens on a
-  spring. The actions press what is drawn, and end when the motion rests.
+  spring. The actions press what is drawn, and end when the motion rests. They
+  fail on a control that is disabled, covered or scrolled away, and say which.
+  `await tester.scrollGlassTo(finder)` brings one clear of the bars, where
+  `ensureVisible` leaves it under one.
+- **An expected failure takes a closure**:
+  `await expectLater(() => tester.toggleGlassSwitch(f), throwsFlutterError)`.
+- **A mouse**: `tester.glassPointer = PointerDeviceKind.mouse` makes every action
+  after it click, open context menus by the secondary button and scroll by the
+  wheel.
 - **`settleMotion()` after a raw action, not `pumpAndSettle()`.** The latter
   steps by 100 ms, and a spring crosses that in large jumps.
-  `pumpMotionFrames(n)` stops part of the way.
-- **Finders.** `find.glassBarItem(key)`, `find.glassTab(tab)`,
+  `pumpMotionFrames(n)` stops part of the way. Neither `settleMotion` nor the
+  actions wait for a spinner or a `MotionIdle`, nor for the work behind one:
+  pump that time.
+- **Finders.** `find.glassBarItem(keyOrTitle)`, `find.glassTab(tab)`,
   `find.glassListRow(row)` and `find.semantics.glassMenuItem(title)` find what is
   drawn. The same text can stand on the page twice: a large title and the title
   folded into the bar.
@@ -73,9 +83,18 @@ void main() {
   on drawing, and names what built and painted. Nothing else shows this: the
   screen looks right and warms the phone. Where something moves on purpose, pass
   its rate, `framesPerSecond: 20` for a `GlassActivityIndicator`.
+- **Nothing jumps.** `GlassContinuityProbe(tester)` reads every frame it pumps:
+  `await probe.pump(60); expect(probe.takeJumps(), isEmpty);`. Start one change in
+  the middle of another. Pump a frame that swaps content with `cut: true`.
 - **A drag builds little.** Hold `mostRebuilt` of `tester.watchFrameWork(...)`.
   A control builds some tens of widgets a frame, a page that rebuilds itself
   builds hundreds.
+- **Its glass stays cheap.** Hold `passes` and `backdropReads` of
+  `tester.watchGlassCost(...)`, on the app's own `GlassScope` and with
+  `flutter test --enable-impeller`.
+- **Every control has a name.**
+  `await expectLater(tester, meetsGuideline(labeledTapTargetGuideline))` finds
+  the icon button without a `semanticLabel`.
 - **It lays out for everyone.** Pump it under each of
   `GlassAccessibilitySettings.all`, and in the windows of `GlassTestWindows`.
 
@@ -112,11 +131,15 @@ void main() {
 
 ## Goldens and real glass
 
+- `setUpGlassGoldens(window: GlassTestWindows.iPhone)` at the top of `main`
+  loads the app's fonts and the glass, resets the clock and takes the debug
+  banner off.
 - Take a golden with `await tester.expectGlassGolden(finder, 'goldens/x.png')`.
   `matchesGoldenFile` captures a widget without the page under it, so it shows
   glass over nothing.
-- A test of liquid glass has a `GlassScope` of its own, awaits `precacheGlass()`
-  in `setUpAll`, and runs with
+- A test of liquid glass passes `renderer: const LiquidGlassRenderer()` to
+  `GlassTestApp`, sets its file up with `setUpGlassGoldens`, and runs with
   `flutter test --enable-impeller --enable-flutter-gpu`. Without the flags it
   draws fake glass, and nothing fails until a golden differs. Compare its goldens
-  on one OS version and GPU, such as one CI image.
+  on one OS version, such as one CI image. The GPU plays no part: the tester
+  draws on the processor.

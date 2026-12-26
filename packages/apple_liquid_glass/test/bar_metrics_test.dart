@@ -1,11 +1,13 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bar_items.dart';
+import 'support/each_field.dart';
 
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
     MediaQuery(
@@ -117,6 +119,14 @@ void main() {
 
     expect(drawn('Done'), moreOrLessEquals(21, epsilon: 0.01));
     expect(drawn('Title'), moreOrLessEquals(21, epsilon: 0.01));
+  });
+
+  test("a landscape phone's toolbar holds 36 point buttons 4 in from its 44 "
+      'point capsules', () {
+    const metrics = GlassBarMetrics.compactToolbar;
+    expect(metrics.capsuleHeight, 44);
+    expect(metrics.buttonHeight, 36);
+    expect(metrics.capsulePadding, 4);
   });
 
   testWidgets("a toolbar's buttons follow the theme's metrics, and the "
@@ -278,118 +288,78 @@ void main() {
       badgeOffset: Offset(5, 4.5),
       titleItemMinWidth: 95,
     );
-    final fields =
-        <
-          String,
-          (
-            Object Function(GlassBarMetrics m),
-            GlassBarMetrics Function(GlassBarMetrics from),
-          )
-        >{
-          'capsuleHeight': (
-            (m) => m.capsuleHeight,
-            (f) => a.copyWith(capsuleHeight: f.capsuleHeight),
-          ),
-          'buttonHeight': (
-            (m) => m.buttonHeight,
-            (f) => a.copyWith(buttonHeight: f.buttonHeight),
-          ),
-          'capsulePadding': (
-            (m) => m.capsulePadding,
-            (f) => a.copyWith(capsulePadding: f.capsulePadding),
-          ),
-          'buttonGap': (
-            (m) => m.buttonGap,
-            (f) => a.copyWith(buttonGap: f.buttonGap),
-          ),
-          'labelPadding': (
-            (m) => m.labelPadding,
-            (f) => a.copyWith(labelPadding: f.labelPadding),
-          ),
-          'iconPadding': (
-            (m) => m.iconPadding,
-            (f) => a.copyWith(iconPadding: f.iconPadding),
-          ),
-          'iconSize': (
-            (m) => m.iconSize,
-            (f) => a.copyWith(iconSize: f.iconSize),
-          ),
-          'groupGap': (
-            (m) => m.groupGap,
-            (f) => a.copyWith(groupGap: f.groupGap),
-          ),
-          'backChevronInset': (
-            (m) => m.backChevronInset,
-            (f) => a.copyWith(backChevronInset: f.backChevronInset),
-          ),
-          'backChevronWidth': (
-            (m) => m.backChevronWidth,
-            (f) => a.copyWith(backChevronWidth: f.backChevronWidth),
-          ),
-          'backChevronGap': (
-            (m) => m.backChevronGap,
-            (f) => a.copyWith(backChevronGap: f.backChevronGap),
-          ),
-          'backTrailingPadding': (
-            (m) => m.backTrailingPadding,
-            (f) => a.copyWith(backTrailingPadding: f.backTrailingPadding),
-          ),
-          'loneIconHugsGlyph': (
-            (m) => m.loneIconHugsGlyph,
-            (f) => a.copyWith(loneIconHugsGlyph: f.loneIconHugsGlyph),
-          ),
-          'selectedIndicatorOutset': (
-            (m) => m.selectedIndicatorOutset,
-            (f) =>
-                a.copyWith(selectedIndicatorOutset: f.selectedIndicatorOutset),
-          ),
-          'selectedIndicatorHeight': (
-            (m) => m.selectedIndicatorHeight,
-            (f) =>
-                a.copyWith(selectedIndicatorHeight: f.selectedIndicatorHeight),
-          ),
-          'badgeOffset': (
-            (m) => m.badgeOffset,
-            (f) => a.copyWith(badgeOffset: f.badgeOffset),
-          ),
-          'titleItemMinWidth': (
-            (m) => m.titleItemMinWidth,
-            (f) => a.copyWith(titleItemMinWidth: f.titleItemMinWidth),
-          ),
-        };
+    final fields = <String, EachField<GlassBarMetrics>>{
+      'capsuleHeight': (
+        (m) => m.capsuleHeight,
+        (f) => a.copyWith(capsuleHeight: f.capsuleHeight),
+      ),
+      'buttonHeight': (
+        (m) => m.buttonHeight,
+        (f) => a.copyWith(buttonHeight: f.buttonHeight),
+      ),
+      'capsulePadding': (
+        (m) => m.capsulePadding,
+        (f) => a.copyWith(capsulePadding: f.capsulePadding),
+      ),
+      'buttonGap': (
+        (m) => m.buttonGap,
+        (f) => a.copyWith(buttonGap: f.buttonGap),
+      ),
+      'labelPadding': (
+        (m) => m.labelPadding,
+        (f) => a.copyWith(labelPadding: f.labelPadding),
+      ),
+      'iconPadding': (
+        (m) => m.iconPadding,
+        (f) => a.copyWith(iconPadding: f.iconPadding),
+      ),
+      'iconSize': (
+        (m) => m.iconSize,
+        (f) => a.copyWith(iconSize: f.iconSize),
+      ),
+      'groupGap': (
+        (m) => m.groupGap,
+        (f) => a.copyWith(groupGap: f.groupGap),
+      ),
+      'backChevronInset': (
+        (m) => m.backChevronInset,
+        (f) => a.copyWith(backChevronInset: f.backChevronInset),
+      ),
+      'backChevronWidth': (
+        (m) => m.backChevronWidth,
+        (f) => a.copyWith(backChevronWidth: f.backChevronWidth),
+      ),
+      'backChevronGap': (
+        (m) => m.backChevronGap,
+        (f) => a.copyWith(backChevronGap: f.backChevronGap),
+      ),
+      'backTrailingPadding': (
+        (m) => m.backTrailingPadding,
+        (f) => a.copyWith(backTrailingPadding: f.backTrailingPadding),
+      ),
+      'loneIconHugsGlyph': (
+        (m) => m.loneIconHugsGlyph,
+        (f) => a.copyWith(loneIconHugsGlyph: f.loneIconHugsGlyph),
+      ),
+      'selectedIndicatorOutset': (
+        (m) => m.selectedIndicatorOutset,
+        (f) => a.copyWith(selectedIndicatorOutset: f.selectedIndicatorOutset),
+      ),
+      'selectedIndicatorHeight': (
+        (m) => m.selectedIndicatorHeight,
+        (f) => a.copyWith(selectedIndicatorHeight: f.selectedIndicatorHeight),
+      ),
+      'badgeOffset': (
+        (m) => m.badgeOffset,
+        (f) => a.copyWith(badgeOffset: f.badgeOffset),
+      ),
+      'titleItemMinWidth': (
+        (m) => m.titleItemMinWidth,
+        (f) => a.copyWith(titleItemMinWidth: f.titleItemMinWidth),
+      ),
+    };
     expect(fields, hasLength(17));
-    final quarter = GlassBarMetrics.lerp(a, b, 0.25)!;
-    final threeQuarters = GlassBarMetrics.lerp(a, b, 0.75)!;
-    for (final MapEntry(key: name, value: (get, copy)) in fields.entries) {
-      expect(get(b), isNot(get(a)), reason: name);
-      final one = copy(b);
-      for (final MapEntry(key: other, value: (otherGet, _)) in fields.entries) {
-        expect(
-          otherGet(one),
-          other == name ? get(b) : otherGet(a),
-          reason: '$name copied, $other read',
-        );
-      }
-      expect(one, isNot(a), reason: name);
-      expect(one.hashCode, isNot(a.hashCode), reason: name);
-      expect(copy(a), a, reason: name);
-      expect(copy(a).hashCode, a.hashCode, reason: name);
-      switch ((get(a), get(b))) {
-        case (final double start, final double end):
-          expect(
-            get(quarter),
-            moreOrLessEquals(start + (end - start) / 4),
-            reason: name,
-          );
-        case (final Offset start, final Offset end):
-          expect(get(quarter), Offset.lerp(start, end, 0.25), reason: name);
-        case (final bool start, final bool end):
-          expect(get(quarter), start, reason: name);
-          expect(get(threeQuarters), end, reason: name);
-        default:
-          fail('$name: no lerp rule for ${get(a).runtimeType}');
-      }
-    }
+    expectHoldsEachField(fields, a: a, b: b, lerp: GlassBarMetrics.lerp);
     expect(a.titleItemMinWidth, glassBarTitleMinWidth);
   });
 

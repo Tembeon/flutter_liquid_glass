@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// An hour of the day on a wheel: each row wears the sky of its hour, and a
@@ -41,7 +42,8 @@ class const SkyWheel({
     width: 190,
     height: height,
     child: RawGlassWheel(
-      count: 24,
+      itemCount: 24,
+      looping: true,
       value: hour,
       cylinder: GlassPickerCylinder(height: height, row: 54),
       semanticLabel: semanticLabel,

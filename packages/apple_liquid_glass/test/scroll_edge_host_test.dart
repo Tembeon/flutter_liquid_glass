@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -210,14 +211,22 @@ void main() {
     expect(_pixel(flat, 97, 30), band);
   });
 
-  for (final edge in [GlassScrollEdgeEffect.hard, GlassScrollEdgeEffect.soft]) {
+  for (final (edge, glass) in [
+    for (final edge in const [
+      GlassScrollEdgeEffect.hard,
+      GlassScrollEdgeEffect.soft,
+    ])
+      for (final glass in [false, true]) (edge, glass),
+  ]) {
     testWidgets('under Reduce Transparency the $edge band covers the bar '
-        'with the background whole over its hairline', (tester) async {
+        'with the background whole over its hairline'
+        '${glass ? ', in a floating sheet too' : ''}', (tester) async {
       final reduced = await _scrolled(
         tester,
         const LiquidGlassRenderer(),
         edge: edge,
         reduceTransparency: true,
+        glass: glass,
       );
       expect(_pixel(reduced, 40, 30), [255, 255, 255]);
       expect(_pixel(reduced, 98, 30), [255, 255, 255]);

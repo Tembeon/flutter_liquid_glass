@@ -19,78 +19,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'
     show debugLiquidGlassReadsCopies;
 
+import '../support/steady_glass.dart';
+
 const _frame = Duration(milliseconds: 16);
 const _dpr = 2.0;
 const _screen = Size(402, 874);
 
-// Builds every scene through the engine's builder and, when a capture is
-// asked for, renders the frame's scene to an image: what the frame put on
-// the screen, glass included, which a repaint boundary's image is not.
-class _Capturing(final ui.SceneBuilder _builder)
-    extends Fake
-    implements ui.SceneBuilder {
-  @override
-  Object? noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #build) {
-      final scene = _builder.build();
-      final size = _Binding.wanted;
-      if (size != null) {
-        _Binding.wanted = null;
-        _Binding.captured = scene.toImage(
-          size.width.toInt(),
-          size.height.toInt(),
-        );
-      }
-      return scene;
-    }
-    final method = switch (invocation.memberName) {
-      #pushTransform => _builder.pushTransform,
-      #pushOffset => _builder.pushOffset,
-      #pushClipRect => _builder.pushClipRect,
-      #pushClipRRect => _builder.pushClipRRect,
-      #pushClipRSuperellipse => _builder.pushClipRSuperellipse,
-      #pushClipPath => _builder.pushClipPath,
-      #pushOpacity => _builder.pushOpacity,
-      #pushColorFilter => _builder.pushColorFilter,
-      #pushImageFilter => _builder.pushImageFilter,
-      #pushBackdropFilter => _builder.pushBackdropFilter,
-      #pushShaderMask => _builder.pushShaderMask,
-      #pop => _builder.pop,
-      #addRetained => _builder.addRetained,
-      #addPicture => _builder.addPicture,
-      #addTexture => _builder.addTexture,
-      #addPerformanceOverlay => _builder.addPerformanceOverlay,
-      #addPlatformView => _builder.addPlatformView,
-      _ => throw UnsupportedError('${invocation.memberName}'),
-    };
-    return Function.apply(
-      method,
-      invocation.positionalArguments,
-      invocation.namedArguments,
-    );
-  }
-}
-
-class _Binding() extends AutomatedTestWidgetsFlutterBinding {
-  static Size? wanted;
-  static Future<ui.Image>? captured;
-
-  @override
-  ui.SceneBuilder createSceneBuilder() =>
-      _Capturing(super.createSceneBuilder());
-}
-
+// What the next frame puts on the screen, glass included, which a repaint
+// boundary's image is not.
 Future<Uint8List> _capture(WidgetTester tester) async {
-  _Binding.wanted = tester.view.physicalSize;
-  _Binding.captured = null;
+  final binding = tester.binding as SceneCaptureBinding;
+  final size = tester.view.physicalSize;
+  Future<ui.Image>? pending;
+  binding.onScene = (scene) =>
+      pending ??= scene.toImage(size.width.toInt(), size.height.toInt());
   // At rest nothing asks for a frame; this one changes nothing and draws
   // what is kept.
   tester.binding.scheduleFrame();
   await tester.pump(_frame);
-  _Binding.wanted = null;
-  final pending = _Binding.captured;
-  if (pending == null) throw TestFailure('the frame built no scene');
-  final image = (await tester.runAsync(() => pending))!;
+  binding.onScene = null;
+  final captured = pending;
+  if (captured == null) throw TestFailure('the frame built no scene');
+  final image = (await tester.runAsync(() => captured))!;
   final bytes = (await tester.runAsync(image.toByteData))!;
   image.dispose();
   return Uint8List.fromList(bytes.buffer.asUint8List());
@@ -156,7 +106,7 @@ String? _difference(Uint8List a, Uint8List b, Size physical) {
 }
 
 void main() {
-  _Binding();
+  SceneCaptureBinding();
 
   testWidgets(
     'the gallery at rest draws the same frame however it got there',

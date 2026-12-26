@@ -20,18 +20,25 @@ part of 'menu_anchor.dart';
 /// away from the menu; a new finger on the open preview pulls it the same way.
 /// A tap outside, Escape and Back close the menu, which shrinks back toward the
 /// preview's center and clears on the way, its glass gone before it is there.
-/// [previewBuilder] draws the open preview in place of a copy of [child],
-/// fading in as it lifts.
+/// [previewBuilder] draws the open preview in place of a copy of [child], at
+/// a size of its own, fading in as it lifts.
+///
+/// Around or inside a thing that can be picked up (`MotionDragSource`, an item
+/// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
+/// too: from 0.42 s on, a finger that goes 10 points on takes the thing along,
+/// out of the preview where the menu is open, which closes. It then chooses no
+/// row by sliding there; a tap does.
 ///
 /// An open menu closes when the window's size or safe area changes, its
 /// preview landing on [child] where it stands then, and lays itself out again
-/// when the text size or Bold Text changes; a keyboard rising or falling leaves
-/// it open. Its dim follows a switch between light and dark while it shows.
+/// when the text size or Bold Text changes, or closes where that changes its
+/// width; a keyboard rising or falling leaves it open. Its dim follows a switch
+/// between light and dark while it shows.
 ///
 /// Under Reduce Motion the held view keeps its size and stays in place under
-/// the preview, the menu still grows out of it, and the menu closes at its
-/// size, fading and sliding 23.4 points toward the preview on a critically
-/// damped spring of response 0.35 s.
+/// the preview, which still lifts, the menu still grows out of it, and the menu
+/// closes at its size, fading and sliding 23.4 points toward the preview on a
+/// critically damped spring of response 0.35 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
@@ -81,7 +88,23 @@ class const GlassContextMenu({
   required final Widget child,
 
   /// Builds the preview shown while the menu is open, or null for a copy
-  /// of [child].
+  /// of [child] at 1.15 times its size.
+  ///
+  /// The preview keeps the size it takes by itself, the window's at most,
+  /// centered on [child] and fitted into the safe area, with corners of 32
+  /// points that shrink with the fit; the menu stands 16 points from it and
+  /// follows a change of its size at once. Along a side where it takes all the
+  /// room it is offered, as a page does, it has no size of its own and is laid
+  /// out as wide as the window, or 574 points tall for each 402 of the
+  /// window's width, and then fitted. Along a side where it takes none, as a
+  /// bare color or a picture still loading does, it stands at the lifted
+  /// [child]'s size.
+  ///
+  /// Measured on the iOS 27.2 simulator: a preview's own size, its corners and
+  /// the menu's distance, and 402 by 574 points fitted to 370 by 528 for a
+  /// preview without a size in a 402 point wide window. NEAR: that height in a
+  /// window of another width, at most the window's, is not measured, nor is how
+  /// the preview's content turns from the held view's proportions into its own.
   final WidgetBuilder? previewBuilder,
 
   /// Opens and closes the menu from code.
@@ -101,7 +124,7 @@ class const GlassContextMenu({
 
   /// How the rows order in a menu that opens above the preview: in their
   /// own order by default, as UIKit's context menus keep them.
-  final GlassMenuOrder order = GlassMenuOrder.automatic,
+  final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
   /// The look of the menu's rows, over the theme's.
   final GlassMenuStyle? style,
@@ -153,6 +176,57 @@ class const GlassContextMenu({
 
   @override
   State<GlassContextMenu> createState() => _ContextMenuState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(
+        ObjectFlagProperty<WidgetBuilder>.has('previewBuilder', previewBuilder),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        EnumProperty<GlassMenuOrder>(
+          'menuOrder',
+          menuOrder,
+          defaultValue: GlassMenuOrder.automatic,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<MotionSource>>.has(
+          'onPreviewPressed',
+          onPreviewPressed,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// Package-internal members of [GlassContextMenu].
@@ -166,9 +240,26 @@ extension GlassContextMenuInternal on GlassContextMenu {
     if (longest <= 0) return 1;
     return 1 + math.min(0.15 * longest, 26) / longest;
   }
+
+  /// The corner radius of a preview of the app's own, at its own size.
+  ///
+  /// Measured on the iOS 27.2 simulator.
+  static const double previewRadius = 32;
+
+  /// The size of a preview that takes all the room it gets, along the sides
+  /// it does, in a [window]: as wide, and as tall as 402 by 574 is.
+  ///
+  /// Measured on the iOS 27.2 simulator in a 402 point wide window. NEAR: the
+  /// height in a window of another width.
+  static Size previewFill(Size window) =>
+      Size(window.width, math.min(window.height, window.width * 574 / 402));
 }
 
 class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
+  // The child keeps its state as its preview comes to be pressed, or no longer
+  // is, which adds a zoom source around it.
+  final _child = GlobalKey(debugLabel: 'GlassContextMenu.child');
+
   late final _holdGrowth = ContextHoldMotion(
     clock: MotionClockScope.of(context),
   );
@@ -182,9 +273,11 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // The travel that drops the hold is not measured on iOS.
   late final _hold = _SourceHold(
     this,
+    described: false,
     duration: ContextHoldMotion.openAfter,
     allowableMovement: TravelLimit.touchSlop,
     armAfter: ContextHoldMotion.commitAfter,
+    onArmed: _armed,
     onStart: (t) => _openUnder(t, _holdGrowth.release(t)),
     onCommit: _lifted,
     onFail: _drop,
@@ -201,12 +294,28 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   late _AnchorStates _shownStates = _AnchorStates(_states, _focus);
 
-  late final _secondary = _SecondaryClick(onClick: _click);
+  // The click opens the menu as the hold does: the button held on slides over
+  // the rows and chooses where it lifts, as on the Mac, and lifted where it
+  // pressed it leaves the menu open.
+  late final _secondary = _SecondaryClick(this).sequenced(_port.forward);
 
   // The open preview as a page's source, and the anchor once the menu has
   // gone, so a page committed out of the preview zooms back into it.
   final _previewSource = MotionSource(debugLabel: 'GlassContextMenu.preview');
   final _idleSource = MotionSource();
+
+  // Where the finger lay as the hold armed or the menu opened under it, for a
+  // held view that a finger which goes on from there drags away; null for any
+  // other touch.
+  Offset? _liftsFrom;
+
+  // Whether a finger has dragged the held view away, whose touch the hold keeps
+  // from a scroll view to its end.
+  @override
+  bool _draggedAway = false;
+
+  // Whether the preview shows: one a finger dragged away is in its hand.
+  final _previewStays = ValueNotifier<bool>(true);
 
   // Whether the menu's layer shows: a committed preview takes it off.
   final _layerVisible = ValueNotifier<bool>(true);
@@ -222,7 +331,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   @override
   void _pressPreview(double t) {
-    widget.onPreviewPressed?.call(_previewSource);
+    tellApp(() => widget.onPreviewPressed?.call(_previewSource));
     if (_previewSource.isHidden) _layerVisible.value = false;
     _close();
   }
@@ -239,12 +348,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // menu shows.
   double _fullDim = 0;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final full = GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    );
+  void _readDim() {
+    final full = glassDimmingColorOf(context, _said.style.dimmingColor).a;
     if (full == _fullDim) return;
     _fullDim = full;
     // A command makes the motion's selections read again, the dim's too.
@@ -257,19 +362,70 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     _ownFocus?.dispose();
     _ownStates?.dispose();
     _layerVisible.dispose();
+    _previewStays.dispose();
     super.dispose();
   }
 
   @override
   void _reportShowing(bool showing) {
-    if (showing) _layerVisible.value = true;
-    (showing ? widget.onOpen : widget.onClose)?.call();
+    if (showing) _layerVisible.value = _previewStays.value = true;
+    tellApp(() => (showing ? widget.onOpen : widget.onClose)?.call());
   }
 
   // The held view where it stands: the source the menu carries along
   // ([MenuMotion.sourceMoved]).
   Rect get _heldRect => _motion?.source.shape ?? Rect.zero;
   Rect _previewRect = Rect.zero;
+
+  // The size the held view has in its page, which may draw it at another as the
+  // page comes back to its own: what the lifted copy lays out at. It stays as
+  // the view goes from the tree under its menu.
+  Size get _heldSize {
+    if (_inTree) {
+      if (context.findRenderObject() case RenderBox(
+        hasSize: true,
+        :final size,
+      )) {
+        _laidOutHeld = size;
+      }
+    }
+    return _laidOutHeld;
+  }
+
+  Size _laidOutHeld = Size.zero;
+
+  // The size the held view had as the open preview was placed, which a window
+  // that changes lays out anew under it.
+  Size _liftedHeld = Size.zero;
+
+  // The size the app's own preview took when it was last laid out.
+  Size? _ownPreview;
+
+  // The size the lifted copy lies at in [rect], and how much larger it is
+  // drawn: as the held view where it lands, as the one that was lifted in the
+  // open preview, and in proportion between them.
+  (Size, double) _liftedIn(Rect rect) {
+    final held = _heldSize;
+    final lifted = _liftedHeld;
+    if (held.isEmpty || lifted.isEmpty) return (held, 1);
+    final scale = ui.lerpDouble(
+      _home.width / held.width,
+      _previewRect.width / lifted.width,
+      _motion?.progress ?? 0,
+    )!;
+    // Exactly the view's own size at its own width, not laid out again for a
+    // rounding in each frame, nor squeezed into the height that was lifted: a
+    // row whose text its menu changed is as tall as its text.
+    final own = held.width == lifted.width || scale <= 0;
+    return (own ? held : rect.size / scale, scale);
+  }
+
+  // How much a hold of [growth] points along its longest side grows the held
+  // view.
+  double _grown(double growth) {
+    final longest = _heldSize.longestSide;
+    return longest <= 0 ? 1 : 1 + growth / longest;
+  }
 
   // How much the hold grew the held view while the menu opens; none once
   // it closes, as the hidden view is by then.
@@ -290,9 +446,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   List<GlassMenuEntry> get _entries => widget.menuChildren;
 
   @override
-  GlassMenuOrder get _order => widget.order == GlassMenuOrder.automatic
+  GlassMenuOrder get _order => widget.menuOrder == GlassMenuOrder.automatic
       ? GlassMenuOrder.fixed
-      : widget.order;
+      : widget.menuOrder;
 
   @override
   GlassMenuController? get _controller => widget.controller;
@@ -306,10 +462,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   @override
   void didUpdateWidget(GlassContextMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _updated(
-      oldController: oldWidget.controller,
-      wasEnabled: oldWidget.enabled,
-    );
+    _controlled(oldWidget.controller);
     if (oldWidget.statesController != widget.statesController ||
         oldWidget.focusNode != widget.focusNode) {
       _shownStates.dispose();
@@ -317,10 +470,13 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     }
   }
 
-  void _click(double t, Offset position) {
-    _clicked = _secondary.byPointer ? position : null;
-    _openFromCode();
+  void _click(PointerDownInput press) {
+    if (!mounted || !_enabled || _isOpen || _roomLeft) return;
+    _clicked = press.position;
+    _prepare(at: press.time);
     _clicked = null;
+    _finger = press.globalPosition;
+    _openByHold(press.pointer, press.time);
   }
 
   @override
@@ -342,22 +498,27 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     );
   }
 
+  static Size _liftedSize(Size held) =>
+      held * GlassContextMenuInternal.previewScale(held);
+
+  // Lifted from the size it has in its page, which may still grow to it; at
+  // the pointer nothing is.
   MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) {
-    final preferred =
-        held.size * GlassContextMenuInternal.previewScale(held.size);
-    final fitted = MenuAttachment.fitPreview(
-      preferred: preferred,
+    final lifted = _compactAt == null ? _liftedSize(_heldSize) : Size.zero;
+    return MenuMotionInternal.attachmentTo(
+      held,
+      preferred: widget.previewBuilder == null ? lifted : _ownPreview ?? lifted,
       bounds: bounds,
       padding: padding,
     );
-    return MenuAttachment(
-      held: held,
-      preview: Rect.fromCenter(
-        center: held.center,
-        width: fitted.width,
-        height: fitted.height,
-      ),
-    );
+  }
+
+  void _previewLaidOut(double t, Size size) {
+    _ownPreview = size;
+    final motion = _motion;
+    if (motion == null) return;
+    motion.previewLaidOut(t, size);
+    _previewRect = _previewOf(motion);
   }
 
   @override
@@ -368,13 +529,14 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   ) {
     final attachment = _attach(source.shape, bounds, padding);
     final motion = MenuMotionInternal.create(
-      tuning: _style.tuning(context: true),
+      tuning: _said.style.tuning(context: true),
       source: source,
       layout: _content.root,
       bounds: bounds,
       padding: padding,
       metrics: _content.metrics,
       attachment: attachment,
+      onEvent: _raised.add,
       clock: MotionClockScope.of(context),
     );
     _placePreview(motion);
@@ -400,8 +562,12 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   void _placePreview(MenuMotion motion) {
     _homeGrowth = 1;
-    _previewRect = motion.attachment!.preview.shift(motion.previewShift);
+    _liftedHeld = _heldSize;
+    _previewRect = _previewOf(motion);
   }
+
+  static Rect _previewOf(MenuMotion motion) =>
+      motion.attachment!.preview.shift(motion.previewShift);
 
   @override
   void _stepped() {
@@ -409,12 +575,57 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     if (_motion?.isClosing ?? false) _homeGrowth = 1;
   }
 
+  void _armed(double t) {
+    if (MotionDragSource.lifts(context, at: _finger)) _liftsFrom = _finger;
+  }
+
+  // As on iOS the hold lifts what can be dragged, whether its menu shows by
+  // then or not, and a finger that goes on takes it along.
+  @override
+  bool _takesHeld(int pointer, double t, Offset global) {
+    final from = _liftsFrom;
+    if (from == null ||
+        (global - from).distance < MenuMotionInternal.previewPullSlop) {
+      return false;
+    }
+    _liftsFrom = null;
+    final motion = _motion;
+    final opened = motion != null && motion.isOpen;
+    final box = (opened ? _overlayBox : context.findRenderObject())!;
+    final size = (context.findRenderObject()! as RenderBox).size;
+    final drawn = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      opened
+          ? _previewNow()
+          : Rect.fromCenter(
+              center: size.center(Offset.zero),
+              width: size.width * _grown(_holdGrowth.growth),
+              height: size.height * _grown(_holdGrowth.growth),
+            ),
+    );
+    if (!MotionDragSource.lift(
+      context,
+      pointer: pointer,
+      at: global,
+      drawn: drawn,
+    )) {
+      return false;
+    }
+    _drop(t);
+    _draggedAway = true;
+    if (!opened) return true;
+    _pointerCancel(pointer, t);
+    _previewStays.value = false;
+    motion.takeSource();
+    _close();
+    return true;
+  }
+
   void _openUnder(double t, double growth) {
     final pointer = _held;
     if (pointer == null || !mounted || !_enabled || _isOpen) return;
     _prepare(at: t);
-    final longest = _heldRect.size.longestSide;
-    _homeGrowth = longest <= 0 ? 1.0 : 1 + growth / longest;
+    _homeGrowth = _grown(growth);
     _openByHold(pointer, t);
   }
 
@@ -439,19 +650,18 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     }
     _held = pointer;
     _finger = global;
+    _liftsFrom = null;
+    _draggedAway = false;
     _holdGrowth.down(t);
   }
 
   void _move(int pointer, double t, Offset global) {
-    if (pointer == _held) _finger = global;
+    if (pointer != _held || _takesHeld(pointer, t, global)) return;
+    _finger = global;
   }
 
   Matrix4 _growthTransform() {
-    final size = _heldRect.isEmpty
-        ? (context.findRenderObject() as RenderBox?)?.size ?? Size.zero
-        : _heldRect.size;
-    final longest = size.longestSide;
-    final s = longest <= 0 ? 1.0 : 1 + _holdGrowth.growth / longest;
+    final s = _grown(_holdGrowth.growth);
     return Matrix4.diagonal3Values(s, s, 1);
   }
 
@@ -473,65 +683,118 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // The preview a page commits out of, while the app takes taps on it.
   Widget _committable(Widget preview) => widget.onPreviewPressed == null
       ? preview
-      : GlassZoomSource(source: _previewSource, preview: true, child: preview);
+      : GlassZoomSource(
+          source: _previewSource,
+          isPreview: true,
+          child: preview,
+        );
 
   @override
   List<Widget> _backdrop(_MenuLayerState layer) {
     if (_compactAt != null) return const [];
-    final natural = _heldRect.size;
     final builder = widget.previewBuilder;
-    final frames = layer.frames;
-    Widget carried(Size size, Widget child) => menuDriven(frames, (_) {
-      final rect = _previewNow();
-      return menuPlacement(
-        rect.topLeft & size,
-        Transform(
-          alignment: Alignment.topLeft,
-          transform: Matrix4.diagonal3Values(
-            size.width <= 0 ? 1 : rect.width / size.width,
-            size.height <= 0 ? 1 : rect.height / size.height,
-            1,
-          ),
-        ),
-      );
-    }, child: child);
-    double shown() => ((_motion?.progress ?? 0) * 2).clamp(0.0, 1.0);
     // The preview is a picture of the anchor, which screen readers read
     // in its place.
     return [
       IgnorePointer(
-        child: ExcludeSemantics(
-          child: Stack(
-            children: [
-              carried(
-                natural,
-                builder == null
-                    ? _committable(widget.child)
-                    : menuDriven(
-                        frames,
-                        (_) => Opacity(opacity: 1 - shown()),
-                        child: widget.child,
-                      ),
-              ),
-              if (builder != null)
-                carried(
-                  _previewRect.size,
-                  menuDriven(
-                    frames,
-                    (_) => Opacity(opacity: shown()),
-                    child: _committable(Builder(builder: builder)),
-                  ),
-                ),
-            ],
+        child: MotionVisibility(
+          visible: _previewStays,
+          child: ExcludeSemantics(
+            child: builder == null
+                ? _liftedChild(layer.frames)
+                : _builtPreview(layer.frames, builder),
           ),
         ),
       ),
     ];
   }
 
+  Widget _liftedChild(MotionSelection<MenuMotion> frames) {
+    return menuDriven(frames, (_) {
+      // Of this frame: a window that changes lays the row out anew under the
+      // layer, which does not build for it.
+      final rect = _previewNow();
+      final (size, scale) = _liftedIn(rect);
+      return menuPlacement(
+        rect.topLeft & size,
+        Transform(
+          alignment: Alignment.topLeft,
+          transform: Matrix4.diagonal3Values(scale, scale, 1),
+          // On the way to a view the window made narrower its text may turn to
+          // more lines before the shape is as tall as they are.
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: size.height,
+            maxHeight: math.max(
+              size.height,
+              math.max(_heldSize.height, _liftedHeld.height),
+            ),
+          ),
+        ),
+      );
+    }, child: _committable(widget.child));
+  }
+
+  // The app's own preview, fading in over a copy of the child as both fill
+  // the shape that grows from the one's size to the other's.
+  Widget _builtPreview(
+    MotionSelection<MenuMotion> frames,
+    WidgetBuilder builder,
+  ) {
+    double shown() => ((_motion?.progress ?? 0) * 2).clamp(0.0, 1.0);
+    Widget filling(double Function() opacity, Widget child) => menuDriven(
+      frames,
+      (_) => Opacity(
+        opacity: opacity(),
+        child: const FittedBox(fit: .cover),
+      ),
+      child: child,
+    );
+    return menuDriven(
+      frames,
+      (_) => menuPlacement(
+        _previewNow(),
+        ClipRSuperellipse(borderRadius: .circular(_previewRadius)),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          filling(
+            () => 1 - shown(),
+            SizedBox.fromSize(size: _heldSize, child: widget.child),
+          ),
+          filling(
+            shown,
+            MotionMeasure(
+              onSize: _previewLaidOut,
+              child: _PreviewBox(
+                window: _overlayBox!.size,
+                lifted: _liftedSize(_heldSize),
+                child: _committable(Builder(builder: builder)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // The corners of the app's own preview now: the held view's own, which its
+  // copy draws, as it starts to lift.
+  double get _previewRadius {
+    final own = _ownPreview;
+    if (own == null || own.isEmpty) return 0;
+    final fit = _previewRect.width / own.width;
+    return math.max(
+      0,
+      GlassContextMenuInternal.previewRadius * fit * (_motion?.progress ?? 0),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    _style = GlassMenuStyleInternal.resolve(context, widget.style);
+    _say(GlassMenuStyleInternal.resolve(context, widget.style));
+    _readDim();
     final enabled = widget.enabled;
     final actions = enabled
         ? menuActions(
@@ -540,8 +803,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
             selection: _selection,
           )
         : null;
-    // The anchor is the region's one node, named by what it shows, with
-    // the hold as its long press; the menu is read after it.
+    final held = KeyedSubtree(key: _child, child: widget.child);
+    // The anchor is one node, named by what it shows, with the hold as its
+    // long press; the menu is read after it.
     return _host(
       InputRegion(
         interactions: [_rest, _hold, _secondary],
@@ -551,9 +815,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         mouseCursor: WidgetStateMouseCursor.adaptiveClickable,
         enabled: enabled,
         focusNode: _focus,
-        semantics: SemanticsProperties(
-          customSemanticsActions: actions,
-        ),
         child: MotionSourceBox(
           source: _source,
           child: MotionScope(
@@ -565,24 +826,129 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 transform: _growthTransform(),
               ),
               child: GlassHighlightPaint(
-                states: _shownStates,
+                statesListenable: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
-                child: RawGlassListRowInternal.heldMenu(
-                  actions: actions,
-                  onLongPress: enabled ? _openFromCode : null,
-                  child: widget.onPreviewPressed == null
-                      ? widget.child
-                      : GlassZoomSource(
-                          source: _showing ? _idleSource : _previewSource,
-                          preview: !_showing,
-                          child: widget.child,
-                        ),
+                child: _HeldStops(
+                  node: _focus,
+                  anchor: () => context.findRenderObject(),
+                  child: RowActions(
+                    actions: actions,
+                    onLongPress: enabled ? _openFromCode : null,
+                    child: widget.onPreviewPressed == null
+                        ? held
+                        : GlassZoomSource(
+                            source: _showing ? _idleSource : _previewSource,
+                            isPreview: !_showing,
+                            child: held,
+                          ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Lays the app's own preview out at the size it takes in [window]: at
+/// [GlassContextMenuInternal.previewFill] along a side where it takes all the
+/// room it is offered, however much, and at the [lifted] view's along one
+/// where it takes none, as a bare color or a picture still loading does.
+class const _PreviewBox({
+  required final Size window,
+  required final Size lifted,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPreviewBox(window, lifted);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderPreviewBox renderObject,
+  ) => renderObject.update(window, lifted);
+}
+
+class _RenderPreviewBox(var Size _window, var Size _lifted)
+    extends RenderProxyBox {
+  void update(Size window, Size lifted) {
+    if (window == _window && lifted == _lifted) return;
+    _window = window;
+    _lifted = lifted;
+    markNeedsLayout();
+  }
+
+  double get _offer => _window.height * 2;
+
+  // How tall [child] would be with twice the window to take, without laying it
+  // out; null for one that cannot say, as a LayoutBuilder, which answers less
+  // than it has just taken.
+  double? _dryHeight(RenderBox child) {
+    final checking = RenderObject.debugCheckingIntrinsics;
+    // A debug build would throw for such a child, a release one does not.
+    assert(() {
+      RenderObject.debugCheckingIntrinsics = true;
+      return true;
+    }(), 'lets a child answer that it cannot say');
+    try {
+      final height = child
+          .getDryLayout(BoxConstraints.loose(Size(_window.width, _offer)))
+          .height;
+      return height < child.size.height - precisionErrorTolerance
+          ? null
+          : height;
+    } finally {
+      assert(() {
+        RenderObject.debugCheckingIntrinsics = checking;
+        return true;
+      }(), 'as it was');
+    }
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child!;
+    Size laidOut(BoxConstraints constraints) {
+      child.layout(constraints, parentUsesSize: true);
+      return child.size;
+    }
+
+    final fill = BoxConstraints.loose(
+      GlassContextMenuInternal.previewFill(_window),
+    );
+    final window = BoxConstraints.loose(_window);
+    var room = fill;
+    size = laidOut(room);
+    // As tall as a preview without a height of its own: it is one, or it has
+    // more of its own. Nothing is laid out past the window to tell, as a layout
+    // by its size would take another shape there and a list build more rows.
+    if (size.height >= fill.maxHeight && fill.maxHeight < window.maxHeight) {
+      final own = _dryHeight(child);
+      final tall = own == null
+          ? laidOut(window).height < window.maxHeight
+          : own < _offer;
+      if (tall) {
+        room = window;
+        size = laidOut(room);
+      } else if (own == null) {
+        size = laidOut(room);
+      }
+    }
+    if (!size.isEmpty) return;
+    // At least so large, not tightly so: laid out tightly the child would not
+    // tell of the size it takes later, as a picture does once it loads.
+    size = laidOut(
+      BoxConstraints(
+        minWidth: size.width == 0 ? math.min(_lifted.width, room.maxWidth) : 0,
+        maxWidth: room.maxWidth,
+        minHeight: size.height == 0
+            ? math.min(_lifted.height, room.maxHeight)
+            : 0,
+        maxHeight: room.maxHeight,
       ),
     );
   }
@@ -596,6 +962,51 @@ class _AnchorFocusNode() extends FocusNode {
 
   @override
   bool get skipTraversal => super.skipTraversal || _holdsStop(this);
+
+  // Focus writes back what it read here at each build, which would outlast the
+  // stop inside.
+  @override
+  set skipTraversal(bool value) {}
+}
+
+/// Has what is around [child] up to the [anchor] say itself anew to assistive
+/// technology as a Tab stop under the anchor's [node] comes or goes, in the
+/// frame it does: what the anchor says of its own focus goes by them, and a
+/// node tells nothing of those under it.
+class const _HeldStops({
+  required final FocusNode node,
+  required final RenderObject? Function() anchor,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderHeldStops createRenderObject(BuildContext context) =>
+      _RenderHeldStops(node, anchor);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeldStops renderObject,
+  ) => renderObject.node = node;
+}
+
+class _RenderHeldStops(
+  var FocusNode node,
+  final RenderObject? Function() _anchor,
+) extends RenderProxyBox with MotionResolveHost {
+  bool _holds = false;
+
+  @override
+  bool get resolvesEveryFrame => _holdsStop(node) != _holds;
+
+  @override
+  void resolve() {
+    _holds = _holdsStop(node);
+    final anchor = _anchor();
+    for (var above = parent; above != null; above = above.parent) {
+      above.markNeedsSemanticsUpdate();
+      if (identical(above, anchor)) return;
+    }
+  }
 }
 
 /// Whether a Tab stop lies inside [node].
@@ -635,15 +1046,25 @@ class _AnchorStates(
   }
 }
 
-/// A secondary click that tells a press of the pointer's button from a key.
-final class _SecondaryClick({super.onClick}) extends SecondaryClickInteraction {
-  /// Whether the click reported last was a press of the pointer's button.
-  bool byPointer = false;
-
+/// The secondary click that opens the menu: a press of the pointer's button
+/// opens it at the pointer and is the menu's touch from then on, which ends
+/// here where no layer took it; a key opens it beside the preview.
+final class _SecondaryClick(final _ContextMenuState _host)
+    extends SecondaryClickInteraction {
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput || input is ContextMenuInput) {
-      byPointer = input is PointerDownInput;
+    switch (input) {
+      case PointerDownInput() when accepts(input):
+        _host._click(input);
+      case PointerMoveInput(:final pointer, :final time, :final globalPosition):
+        _host._sourceMove(pointer, time, globalPosition);
+      case PointerUpInput(:final pointer, :final time, :final globalPosition):
+        _host._sourceUp(pointer, time, globalPosition);
+      case PointerCancelInput(:final pointer, :final time):
+        _host._sourceCancel(pointer, time);
+      case ContextMenuInput():
+        _host._openFromCode();
+      default:
     }
     return super.handle(input);
   }

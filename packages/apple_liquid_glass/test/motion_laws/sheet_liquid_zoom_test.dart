@@ -535,4 +535,34 @@ void main() {
       expect(motion.fill, 0);
     }
   });
+
+  test('a sheet pulled below its smallest detent and back up past it is laid '
+      'out as tall as the finger pulls it', () {
+    for (final glass in [null, const ZoomGlass()]) {
+      final motion = _sheet(
+        glass: glass,
+        detents: [GlassSheetDetent.medium, GlassSheetDetent.large],
+      )..advance(5);
+      var t = 5.0;
+      motion
+        ..press(t)
+        ..dragStart(t, 500);
+      for (var y = 500.0; y < 560; y += 5) {
+        motion.dragUpdate(t += _period, y);
+      }
+      expect(motion.zoom, isNotNull);
+      for (var y = 560.0; y > 200; y -= 5) {
+        motion.dragUpdate(t += _period, y);
+        expect(motion.laidHeight, closeTo(motion.height, 1e-9));
+        // Its content is drawn at the scale of its width, and no larger.
+        final drawn = motion.visibleRect(_screen.height);
+        expect(
+          drawn.height / motion.laidHeight,
+          lessThanOrEqualTo(drawn.width / _screen.width + 1e-9),
+          reason: 'the finger at $y',
+        );
+      }
+      expect(motion.height, greaterThan(700));
+    }
+  });
 }

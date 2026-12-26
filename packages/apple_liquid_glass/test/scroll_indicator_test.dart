@@ -1,4 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart'
+    show RenderGlassScrollIndicator;
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -40,11 +43,15 @@ Widget _page({
   PreferredSizeWidget? navigationBar,
   Object? flashTrigger,
   int count = 120,
+  Key? key,
 }) => GlassPageScaffold(
   navigationBar: navigationBar,
   child: GlassContentScroll(
     indicatorsFlashTrigger: flashTrigger,
-    child: _rows(controller: controller, count: count),
+    child: KeyedSubtree(
+      key: key,
+      child: _rows(controller: controller, count: count),
+    ),
   ),
 );
 
@@ -100,6 +107,42 @@ void main() {
     expect(indicator, paintsExactlyCountTimes(#drawRRect, 0));
   });
 
+  for (final (what, count) in [
+    ('is replaced', 120),
+    ('gets content that fits it', 4),
+  ]) {
+    testWidgets('the indicator of a scroll view that $what as it scrolls fades '
+        'as after any scroll', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget page(int count, Object key) => _app(
+        GlassPageScaffold(
+          child: GlassContentScroll(
+            child: KeyedSubtree(
+              key: ValueKey(key),
+              child: _rows(controller: controller, count: count),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(page(120, 'first'));
+      await tester.pump();
+      controller
+          .animateTo(
+            400,
+            duration: const Duration(seconds: 2),
+            curve: Curves.linear,
+          )
+          .ignore();
+      await _wait(tester, 1);
+      expect(_indicator(tester).motion.opacity, 1);
+      await tester.pumpWidget(page(count, count == 120 ? 'second' : 'first'));
+      await _wait(tester, 4);
+      expect(_indicator(tester).motion.opacity, 0);
+    });
+  }
+
   testWidgets('a press on the indicator is an ordinary pan until the '
       'indicator shows whole and rests; then a press held 0.115 s grabs it, '
       'and the content follows it point for point', (tester) async {
@@ -144,10 +187,111 @@ void main() {
     expect(indicator.thumb!.top - thumb.top, closeTo(50, 0.01));
     expect(controller.offset - from, closeTo(50 * indicator.scrubRatio, 1 / 6));
     expect(indicator.scrubRatio, closeTo(8.1935, 1e-4));
+    await _wait(tester, 0.1);
     await grab.up(timeStamp: now());
     await _wait(tester, 0.5);
     expect(controller.offset - from, closeTo(50 * indicator.scrubRatio, 1 / 6));
     expect(indicator.motion.thickness, closeTo(3, 0.05));
+  });
+
+  testWidgets('an indicator let go while the finger moves lets the content go '
+      'on at the speed it had under it', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final now = pinDeviceTime(tester);
+    await tester.pumpWidget(_app(_page(controller: controller)));
+    final indicator = _indicator(tester);
+    for (final (from, by) in [(1000.0, 4.0), (4000.0, -4.0)]) {
+      controller.jumpTo(from);
+      final pan = await _scroll(tester, 60);
+      await _wait(tester, 0.6);
+      await pan.up();
+      await _wait(tester, 0.3);
+      final grab = await tester.createGesture();
+      await grab.down(indicator.thumb!.center, timeStamp: now());
+      await _wait(tester, 0.3);
+      expect(indicator.motion.isExpanded, isTrue);
+      for (var i = 0; i < 5; i++) {
+        await grab.moveBy(Offset(0, by), timeStamp: now());
+        await tester.pump(glassPumpStep);
+      }
+      final left = controller.offset;
+      await grab.up(timeStamp: now());
+      final speed = by / 0.016 * indicator.scrubRatio;
+      // ignore: invalid_use_of_protected_member, the speed the content has
+      expect(controller.position.activity!.velocity, closeTo(speed, 1));
+      await tester.pumpAndSettle();
+      expect((controller.offset - left) / by, greaterThan(100));
+    }
+  });
+
+  for (final (what, change) in <(String, Widget Function(ScrollController))>[
+    (
+      'whose rows fit for a while',
+      (controller) => _page(controller: controller, count: 4),
+    ),
+    (
+      'put in place of another',
+      (controller) => _page(controller: controller, key: const ValueKey(1)),
+    ),
+  ]) {
+    testWidgets('the indicator goes once a scroll ends in a list $what', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(_page(controller: controller)));
+      await tester.settleMotion();
+      final finger = await tester.startGesture(const Offset(200, 600));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(glassPumpStep);
+      }
+      expect(_indicator(tester).motion.opacity, greaterThan(0.5));
+      await tester.pumpWidget(_app(change(controller)));
+      await tester.pump(glassPumpStep);
+      await finger.up();
+      await _wait(tester, 1);
+      await tester.pumpWidget(_app(_page(controller: controller)));
+      await _wait(tester, 3);
+      expect(controller.position.maxScrollExtent, greaterThan(0));
+      expect(_indicator(tester).motion.opacity, 0);
+    });
+  }
+
+  testWidgets('the indicator fades under a finger that holds it still and '
+      'shows again at its first move', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final now = pinDeviceTime(tester);
+    await tester.pumpWidget(_app(_page(controller: controller)));
+    final indicator = _indicator(tester);
+    final pan = await _scroll(tester, 60);
+    await _wait(tester, 0.6);
+    await pan.up();
+    await _wait(tester, 0.3);
+    final from = controller.offset;
+    final grab = await tester.createGesture();
+    await grab.down(indicator.thumb!.center, timeStamp: now());
+    await _wait(tester, 0.2);
+    expect(indicator.motion.isExpanded, isTrue);
+    expect(indicator.motion.opacity, 1);
+    await _wait(tester, 1);
+    expect(indicator.motion.opacity, 0);
+    expect(controller.offset, from);
+    await grab.moveBy(const Offset(0, 10), timeStamp: now());
+    await tester.pump(glassPumpStep);
+    expect(indicator.motion.opacity, 1);
+    expect(controller.offset, greaterThan(from + 50));
+    await _wait(tester, 0.1);
+    await grab.up(timeStamp: now());
+    await _wait(tester, 0.9);
+    expect(indicator.motion.opacity, 1);
+    await _wait(tester, 0.7);
+    expect(indicator.motion.opacity, 0);
   });
 
   testWidgets('a page that goes while a finger scrubs its indicator goes '
@@ -198,6 +342,31 @@ void main() {
 
     await tester.pumpWidget(_app(_page(flashTrigger: 2, count: 5)));
     await _wait(tester, 0.3);
+    expect(_indicator(tester).motion.opacity, 0);
+  });
+
+  testWidgets("an indicator of an app's own, built once, flashes before the "
+      'content ever scrolled', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final trigger = ValueNotifier(0);
+    addTearDown(trigger.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassScrollIndicator(
+          controller: controller,
+          flashTrigger: trigger,
+          child: _rows(controller: controller),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    trigger.value = 1;
+    await _wait(tester, 0.7);
+    expect(_indicator(tester).motion.opacity, 1);
+    await _wait(tester, 1);
     expect(_indicator(tester).motion.opacity, 0);
   });
 
@@ -431,5 +600,123 @@ void main() {
     await _wait(tester, 0.5);
     expect(presence().value, 1);
     await gesture.up();
+  });
+
+  testWidgets("an indicator's color and thickness are its own, then the "
+      "theme's, on a page and in a text view too, then iOS's", (tester) async {
+    const themed = GlassScrollIndicatorStyle(
+      color: GlassDynamicColor.withBrightness(
+        color: Color(0xFF00AA00),
+        darkColor: Color(0xFF00FF00),
+      ),
+      thickness: 6,
+    );
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget own({
+      GlassScrollIndicatorStyle? style,
+      GlassScrollIndicatorShade shade = GlassScrollIndicatorShade.automatic,
+    }) => GlassScrollIndicator(
+      controller: scroll,
+      style: style,
+      shade: shade,
+      child: ScrollConfiguration(
+        behavior: const ScrollBehavior().copyWith(scrollbars: false),
+        child: _rows(controller: scroll),
+      ),
+    );
+    final notes = TextEditingController(text: 'Line\n' * 200);
+    addTearDown(notes.dispose);
+
+    Future<(Color?, double)> shown(
+      Widget child, {
+      GlassScrollIndicatorStyle? theme = themed,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          GlassTheme(
+            data: GlassThemeData(styles: [?theme]),
+            child: child,
+          ),
+        ),
+      );
+      final indicator = _indicator(tester);
+      final color = indicator.color;
+      return (
+        color == null ? null : GlassDynamicColor.plain(color),
+        indicator.thumb?.width ?? indicator.thickness,
+      );
+    }
+
+    expect(await shown(_page(), theme: null), (null, 3));
+    const green = Color(0xFF00AA00);
+    expect(await shown(_page()), (green, 6));
+    expect(await shown(GlassTextView(controller: notes)), (green, 6));
+    expect(await shown(own()), (green, 6));
+    const red = Color(0xFFAA0000);
+    expect(
+      await shown(own(style: const GlassScrollIndicatorStyle(color: red))),
+      (red, 6),
+    );
+    expect(
+      await shown(own(shade: GlassScrollIndicatorShade.light)),
+      (null, 6),
+    );
+    expect(
+      await shown(
+        own(
+          style: const GlassScrollIndicatorStyle(color: red),
+          shade: GlassScrollIndicatorShade.light,
+        ),
+      ),
+      (red, 6),
+    );
+  });
+
+  testWidgets('a styled indicator draws in its color and swells to its own '
+      'thickness under a finger, along the trailing edge', (tester) async {
+    for (final direction in TextDirection.values) {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _app(
+          Directionality(
+            key: ValueKey(direction),
+            textDirection: direction,
+            child: GlassScrollIndicator(
+              controller: scroll,
+              style: const GlassScrollIndicatorStyle(
+                color: Color(0xFFAA0000),
+                thickness: 5,
+                heldThickness: 12,
+              ),
+              child: ScrollConfiguration(
+                behavior: const ScrollBehavior().copyWith(scrollbars: false),
+                child: _rows(controller: scroll),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await _wait(tester, 0.6);
+      final indicator = _indicator(tester);
+      expect(indicator, paints..rrect(color: const Color(0xFFAA0000)));
+      final thumb = indicator.thumb!;
+      expect(thumb.width, 5);
+      expect(
+        direction == TextDirection.ltr
+            ? indicator.size.width - thumb.right
+            : thumb.left,
+        3,
+      );
+      final finger = await tester.startGesture(
+        indicator.localToGlobal(thumb.center),
+      );
+      await _wait(tester, 0.5);
+      expect(indicator.thumb!.width, moreOrLessEquals(12, epsilon: 0.1));
+      await finger.up();
+      await _wait(tester, 3);
+    }
   });
 }

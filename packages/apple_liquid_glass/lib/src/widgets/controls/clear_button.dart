@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -49,15 +50,15 @@ class GlassClearButton extends StatefulWidget {
     this.semanticLabel,
     double this._fontSize = 17,
     super.key,
-  }) : _fill = null,
-       _cross = null;
+  }) : _backgroundColor = null,
+       _foregroundColor = null;
 
-  /// Creates the clear button of a search field: a cross in `cross` painted
-  /// on a disc of `fill`, the field's icon color.
+  /// Creates the clear button of a search field: a cross in `foregroundColor`
+  /// painted on a disc of `backgroundColor`, the field's icon color.
   const GlassClearButton.searchField({
     required this.onPressed,
-    required Color this._fill,
-    required Color this._cross,
+    required Color this._backgroundColor,
+    required Color this._foregroundColor,
     this.focusNode,
     this.statesController,
     this.focusColor,
@@ -91,11 +92,35 @@ class GlassClearButton extends StatefulWidget {
   final String? semanticLabel;
 
   final double? _fontSize;
-  final Color? _fill;
-  final Color? _cross;
+  final Color? _backgroundColor;
+  final Color? _foregroundColor;
 
   @override
   State<GlassClearButton> createState() => _GlassClearButtonState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('focusColor', focusColor, defaultValue: null))
+      ..add(ColorProperty('hoverColor', hoverColor, defaultValue: null))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 class _GlassClearButtonState()
@@ -119,7 +144,10 @@ class _GlassClearButtonState()
                 (_searchBox - GlassCloseIconInternal.ink) / 2,
               ),
               child: _washed(
-                _PaintedCross(fill: widget._fill!, cross: widget._cross!),
+                _PaintedCross(
+                  fill: widget._backgroundColor!,
+                  cross: widget._foregroundColor!,
+                ),
               ),
             ),
           )
@@ -150,7 +178,7 @@ class _GlassClearButtonState()
   }
 
   Widget _washed(CustomPainter painter) => GlassHighlightPaint(
-    states: widgetStates,
+    statesListenable: widgetStates,
     focusColor: widget.focusColor,
     hoverColor: widget.hoverColor,
     shape: const LiquidOval(),

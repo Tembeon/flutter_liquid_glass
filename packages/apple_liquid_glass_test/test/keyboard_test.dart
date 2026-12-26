@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +51,65 @@ void main() {
     await tester.lowerGlassKeyboard(keyboard);
     expect(phase, GlassKeyboardPhase.hidden);
     expect(bottom(), 874 - 34);
+  });
+
+  testWidgets('the inset eases over the time announced, so a caret that the '
+      'bar would cover scrolls clear of it as on a device', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final keyboard = GlassTestKeyboard();
+    final insets = <double>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        keyboardReader: keyboard,
+        home: GlassPageScaffold(
+          resizeToAvoidBottomInset: false,
+          child: Builder(
+            builder: (context) {
+              insets.add(MediaQuery.viewInsetsOf(context).bottom);
+              return GlassKeyboardBar(
+                bar: const SizedBox(key: _bar, height: 50),
+                child: ListView(
+                  children: [
+                    GlassTextField(
+                      initialValue: List.filled(60, 'a line').join('\n'),
+                      maxLines: null,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.tapAt(const Offset(60, 500));
+    await tester.raiseGlassKeyboard(keyboard, height: 336);
+    final text = tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .renderEditable;
+    final caret = MatrixUtils.transformRect(
+      text.getTransformTo(null),
+      text.getLocalRectForCaret(text.selection!.extent),
+    );
+    expect(
+      caret.bottom,
+      lessThanOrEqualTo(tester.getRect(find.byKey(_bar)).top),
+    );
+    expect(insets.last, 336);
+    expect(insets.toSet().length, greaterThan(20));
+
+    insets.clear();
+    await tester.lowerGlassKeyboard(keyboard);
+    expect(insets.last, 0);
+    expect(insets.toSet().length, greaterThan(20));
+
+    insets.clear();
+    await tester.raiseGlassKeyboard(
+      keyboard,
+      height: 300,
+      duration: Duration.zero,
+    );
+    expect(insets.toSet(), {300}, reason: 'a move that takes no time');
   });
 
   testWidgets('setGlassKeyboardInset sets the inset and takes it out of the '

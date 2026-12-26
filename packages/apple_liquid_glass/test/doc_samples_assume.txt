@@ -9,6 +9,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoApp, CupertinoIcon
 import 'package:flutter/cupertino.dart' hide CupertinoApp, CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 abstract class _AppPage extends StatelessWidget {
   const _AppPage();
@@ -74,24 +75,65 @@ abstract class Mailbox {
 const brand = Color(0xFF007AFF);
 const ink = Color(0xFF000000);
 
-
 # lib/apple_liquid_glass.dart
 class HomePage extends _AppPage {
   const HomePage();
 }
 
+# lib/src/app/app.dart
+class HomePage extends _AppPage {
+  const HomePage();
+}
+
+# lib/src/foundation/colors.dart
+late BuildContext context;
+late Set<WidgetState> states;
+late GlassSwitchStyle look;
+
 # lib/src/foundation/keyboard.dart
 late double lift;
 late Widget panel;
 
+# lib/src/foundation/list_row_animation.dart
+class Trip {
+  const Trip(this.id);
+
+  final int id;
+}
+
+const trips = [Trip(1)];
+
+class TripRow extends _AppPage {
+  const TripRow(this.trip);
+
+  final Trip trip;
+}
+
 # lib/src/foundation/theme.dart
 late BuildContext context;
+
+# lib/src/motion/input/follow.dart
+late MotionValue<Offset> spot;
+late Offset home;
+
+# lib/src/motion/input/pinch_interaction.dart
+var from = 1.0;
+late MotionValue<double> scale;
+late MotionValue<Offset> center;
 
 # lib/src/motion/input/port.dart
 void open(double t) {}
 
 # lib/src/motion/animation/loop.dart
 late bool moving;
+
+# lib/src/motion/animation/presented.dart
+late PresentedProgress motion;
+var from = 1.0;
+late double height;
+
+# lib/src/motion/animation/scroll_physics.dart
+late MotionValue<double> place;
 
 # lib/src/motion/animation/projection.dart
 late double hidden;
@@ -105,10 +147,14 @@ void settleAt(double offset) {}
 late Presence presence;
 
 # lib/src/motion/animation/rubber_band.dart
+late RubberBand band;
+late DragInteractionDetails input;
+late MotionValue<double> value;
 late double t;
 late double travel;
 late double grab;
 late double finger;
+late double velocity;
 late MotionValue<double> knob;
 
 # lib/src/motion/animation/simulation.dart
@@ -136,10 +182,80 @@ class AlertCard extends _AppPage {
   final AlertMotion motion;
 }
 
+abstract class CardMotion {
+  void release(double t, {required bool shown});
+}
+
+late CardMotion motion;
+late PresentationHandle handle;
+
 # lib/src/motion/widgets/haptic_recorder.dart
 import 'package:flutter_test/flutter_test.dart';
 
 late WidgetTester tester;
+
+# lib/src/motion/widgets/drag.dart
+class BoardColumn {
+  dynamic cards;
+}
+
+late List<BoardColumn> columns;
+late BoardColumn column;
+late dynamic tags;
+
+# lib/src/motion/widgets/drag_list.dart
+class Task {
+  const Task();
+}
+
+class TaskCard extends _AppPage {
+  const TaskCard(Task task);
+}
+
+class Tag {
+  const Tag();
+}
+
+class TagChip extends _AppPage {
+  const TagChip(Tag tag);
+}
+
+class TaskColumn {
+  List<Task> tasks = const [];
+}
+
+late List<TaskColumn> columns;
+late TaskColumn column;
+late List<Tag> tags;
+
+# lib/src/motion/widgets/drag_target.dart
+class Photo {}
+
+late List<GlassSegment<String>> albums;
+late String shown;
+class Message {
+  const Message();
+}
+
+class MessageRow extends _AppPage {
+  const MessageRow(Message message);
+}
+
+class Folder {
+  String get name => '';
+  void add(List<Message> messages) {}
+}
+
+class FolderRow extends _AppPage {
+  const FolderRow(Folder folder);
+}
+
+late Message message;
+late Folder folder;
+
+# lib/src/motion/widgets/keep_touch.dart
+late PointerMoveInput input;
+late Route<void> route;
 
 # lib/src/motion/widgets/input_capture.dart
 late Interaction _earlyTouch;
@@ -178,6 +294,16 @@ class ItemsPainter extends CustomPainter {
   bool shouldRepaint(ItemsPainter oldDelegate) => false;
 }
 
+# lib/src/motion/widgets/key_shortcut.dart
+import 'package:flutter/services.dart';
+
+class OpenPaletteIntent extends Intent {
+  const OpenPaletteIntent();
+}
+
+late Action<OpenPaletteIntent> openPalette;
+late Widget paletteButton;
+
 # lib/src/motion/widgets/matched.dart
 late bool expanded;
 late Widget large;
@@ -187,9 +313,57 @@ final class CardMotion extends Motion {
   void place(SourceGeometry? local) {}
 }
 
+# lib/src/motion/widgets/sliver_layout.dart
+late List<Object> newestFirst;
+Widget buildMessage(BuildContext context, Object message) => const SizedBox();
+
 # lib/src/motion/widgets/visible_ticker_mode.dart
 class PulsingDot extends _AppPage {
   const PulsingDot();
+}
+
+# lib/src/motion/animation/layout.dart
+late List<Widget> cards;
+
+# lib/src/motion/widgets/idle.dart
+late bool loading;
+late Widget placeholder;
+
+# lib/src/motion/widgets/posed.dart
+late bool selected;
+late Widget card;
+
+# lib/src/motion/widgets/reaction.dart
+late int wrongAttempts;
+late Widget passwordField;
+
+# lib/src/motion/widgets/scroll_handoff.dart
+class Header extends _AppPage {
+  const Header();
+}
+
+late CardMotion card;
+late List<Widget> rows;
+
+abstract class CardMotion {
+  void grab(double t);
+  void pull(double t, double by);
+  void release(double t, double velocity);
+}
+
+# lib/src/motion/widgets/scroll_posed.dart
+late List<Widget> cards;
+
+# lib/src/motion/widgets/size.dart
+late bool open;
+late Widget title;
+late Widget details;
+
+# lib/src/motion/widgets/value_builder.dart
+late ({double level}) reading;
+
+class Bar extends _AppPage {
+  const Bar();
 }
 
 # lib/src/motion_laws/island_motion.dart
@@ -208,6 +382,19 @@ late Mailbox mail;
 
 # lib/src/raw/selector.dart
 late int tab;
+
+# lib/src/raw/selector_values.dart
+late List<IconData> icons;
+
+# lib/src/widgets/controls/loupe.dart
+class WeekChart extends _AppPage {
+  const WeekChart();
+}
+
+# lib/src/raw/sheet.dart
+late GlassSheetController sheet;
+late double pageHeight;
+late Widget buttons;
 
 # lib/src/raw/slider.dart
 late double volume;
@@ -240,6 +427,9 @@ late bool open;
 late int page;
 late int next;
 
+# lib/src/widgets/controls/button.dart
+Future<void> save() async {}
+
 # lib/src/widgets/controls/activity_indicator.dart
 late bool loading;
 
@@ -255,6 +445,10 @@ late DateTime month;
 # lib/src/widgets/controls/list_field_row.dart
 late TextEditingController name;
 late TextEditingController email;
+
+# lib/src/widgets/controls/list_selection.dart
+late GlassListSelectionController<String> selection;
+late List<String> plants;
 
 # lib/src/widgets/controls/list_section_index.dart
 late List<String> letters;
@@ -286,7 +480,12 @@ late double copies;
 # lib/src/widgets/controls/switch.dart
 late bool wifi;
 
+# lib/src/widgets/controls/list_switch_row.dart
+late bool wifi;
+void setState(VoidCallback change) {}
+
 # lib/src/widgets/controls/text_field.dart
+String account = '';
 String? emailError;
 late String email;
 
@@ -311,6 +510,16 @@ late Widget card;
 late Widget compose;
 
 # lib/src/widgets/navigation/page_route.dart
+final _source = MotionSource();
+
+class PlayerPage extends _AppPage {
+  const PlayerPage();
+}
+
+class MiniRow extends _AppPage {
+  const MiniRow();
+}
+
 Mail? open;
 
 # lib/src/widgets/navigation/page_scroll_physics.dart
@@ -328,7 +537,11 @@ late Widget mailboxes;
 late Widget inbox;
 
 # lib/src/widgets/navigation/tab_bar.dart
+class Photo {}
+
 late int tab;
+late List<Photo> favorites;
+void setState(VoidCallback fn) {}
 
 # lib/src/widgets/navigation/tab_scaffold.dart
 class HomePage extends _AppPage {
@@ -350,6 +563,9 @@ class MessagePage extends _AppPage {
 # lib/src/widgets/navigation/tab_sidebar.dart
 late int tab;
 
+# lib/src/widgets/presentations/alert.dart
+void deleteTrip() {}
+
 # lib/src/widgets/presentations/edit_menu.dart
 void define() {}
 
@@ -367,3 +583,81 @@ class MyNotice extends _AppPage {
 
 # lib/src/widgets/presentations/tooltip.dart
 void compose() {}
+
+# lib/src/raw/list.dart
+class Task {
+  final String name;
+  Task(this.name);
+}
+
+List<Task> today = [];
+List<Task> later = [];
+void setState(VoidCallback fn) => fn();
+
+# lib/src/widgets/navigation/chrome_keyboard_bar.dart
+late bool styling;
+late Widget page;
+void setState(VoidCallback fn) => fn();
+
+class StylesPanel extends _AppPage {
+  const StylesPanel();
+}
+
+class FormatBar extends _AppPage {
+  const FormatBar({required this.onStyles});
+
+  final VoidCallback onStyles;
+}
+
+# lib/src/raw/anchor.dart
+late BuildContext context;
+late FocusNode noteFocus;
+late TextRange mention;
+
+class People extends _AppPage {
+  const People();
+}
+
+# lib/src/raw/text_place.dart
+late FocusNode noteFocus;
+
+class _Matches {
+  TextRange? current;
+}
+
+final controller = _Matches();
+
+# lib/src/motion/input/point_interaction.dart
+late MotionValue<double> bubble;
+late MotionValue<double> spot;
+
+# lib/src/motion/input/turn_interaction.dart
+var from = 0.0;
+late MotionValue<double> angle;
+late double radius;
+double stopNear(double landing) => landing;
+
+# lib/src/motion/widgets/flight.dart
+late MotionSource button;
+late MotionSource count;
+var cheers = 0;
+late BuildContext context;
+void setState(VoidCallback change) {}
+
+# lib/src/motion/widgets/item_size.dart
+class Tile {
+  int get id => 0;
+  bool get isWide => false;
+  Widget get card => const SizedBox();
+}
+
+const tiles = <Tile>[];
+
+# lib/src/motion/widgets/snap_scroll_physics.dart
+late double width;
+
+class DayLabel extends _AppPage {
+  const DayLabel(this.day);
+
+  final int day;
+}

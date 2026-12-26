@@ -151,4 +151,44 @@ void main() {
     expect(tester.getTopLeft(find.text('Header')).dy, moreOrLessEquals(-10));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a bar taller than what is left of the page, as over a keyboard '
+      'in a phone held sideways, lays the headers under it out', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(874, 120);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final scrolled in [0.0, 60.0]) {
+      final controller = ScrollController(initialScrollOffset: scrolled);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Search')),
+            child: GlassSafeAreaBar(
+              edge: AxisDirection.up,
+              bar: const SizedBox(height: 90, width: double.infinity),
+              child: CustomScrollView(
+                controller: controller,
+                slivers: [
+                  SliverSafeArea(
+                    sliver: GlassSliverListSection(
+                      layout: GlassListLayout.plain,
+                      header: const Text('Today'),
+                      itemCount: 20,
+                      itemBuilder: (context, i) =>
+                          GlassListRow(title: Text('Letter $i')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: 'at $scrolled');
+    }
+  });
 }

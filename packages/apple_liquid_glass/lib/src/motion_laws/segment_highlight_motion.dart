@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/animation.dart';
 
 /// The dimming of a segmented control's labels under the finger (UIKit
@@ -6,11 +7,11 @@ import 'package:flutter/animation.dart';
 ///
 /// A touch on a segment that is not selected dims its label to [dimmedOpacity]
 /// in light, [darkDimmedOpacity] in dark, over [dimDuration]. While the finger
-/// slides, the dimming follows the segment under it: that one dims and the
-/// one it left returns, both over [dimDuration] from where they are; a finger
-/// that leaves the control's reach returns the label the same way, and one
-/// that comes back dims it again ([move]). The release or a cancel returns
-/// it over [restoreDuration]. All on [curve]. Times are seconds.
+/// slides, the dimming follows the segment under it: that one dims and the one
+/// it left returns, both over [dimDuration] from where they are; a finger that
+/// leaves the control's reach returns the label the same way, and one that
+/// comes back dims it again ([move]). The release or a cancel returns it over
+/// 0.2 seconds. All on [curve]. Times are seconds.
 ///
 /// Fidelity: a value from another source says so on itself. The selected
 /// segment and a finger sliding to another segment are not measured.
@@ -40,27 +41,28 @@ final class SegmentHighlightMotion() extends Motion {
   /// The duration of the return to full opacity on release.
   ///
   /// Measured on the iOS 27 simulator (segmented-control passport, "Spec").
-  static const double restoreDuration = 0.2;
+  static const double _restoreDuration = 0.2;
 
   /// The curve of both: Core Animation's default timing function.
   static const Curve curve = Curves.ease;
 
   late final _dim = own(MotionValue<double>(1));
-  late final _restore = own(MotionValue<double>(1));
   int? _index;
-  int? _restoring;
+
+  // The labels on their way back, each on its own: a finger that slides on
+  // leaves a second one before the first is there.
+  final _restoring = <int, MotionValue<double>>{};
   double _dimmed = dimmedOpacity;
 
   /// The segment whose label is dimmed, or dims, if any.
-  int? get index => _index;
+  int? get index => followed(_index);
 
   /// A touch went down on segment [index] at [t]; its label dims to
   /// [dimmed].
   void press(double t, int index, {double dimmed = dimmedOpacity}) {
     advance(t);
     _dimmed = dimmed;
-    _index = null;
-    _move(t, index, startFrom: 1);
+    _move(t, index);
   }
 
   /// At [t] the finger is over segment [index], or over no segment the
@@ -71,24 +73,12 @@ final class SegmentHighlightMotion() extends Motion {
     _move(t, index);
   }
 
-  void _move(double t, int? index, {double? startFrom}) {
-    final from =
-        startFrom ??
-        (index != null && index == _restoring ? _restore.valueAt(t) : 1.0);
-    final left = _index;
-    if (left != null) {
-      _restoring = left;
-      _restore.snap(t, _dim.valueAt(t));
-      _restore.animate(
-        t,
-        1,
-        animation: const TimingCurve(duration: dimDuration, curve: curve),
-      );
-    } else if (index == _restoring) {
-      _restoring = null;
-    }
-    _index = index;
+  void _move(double t, int? index) {
+    _return(t, dimDuration);
     if (index == null) return;
+    final from = opacity(index);
+    if (_restoring.remove(index) case final value?) disown(value);
+    _index = index;
     _dim.snap(t, from);
     _dim.animate(
       t,
@@ -97,30 +87,37 @@ final class SegmentHighlightMotion() extends Motion {
     );
   }
 
-  /// The touch ended, or was cancelled, at [t].
-  void release(double t) {
-    advance(t);
+  // The label under the finger goes back to full opacity in [duration].
+  void _return(double t, double duration) {
     final index = _index;
     if (index == null) return;
     _index = null;
-    _restoring = index;
-    _restore.snap(t, _dim.valueAt(t));
-    _restore.animate(
-      t,
-      1,
-      animation: const TimingCurve(duration: restoreDuration, curve: curve),
-    );
+    _restoring[index] = own(MotionValue<double>(1))
+      ..snap(t, _dim.valueAt(t))
+      ..animate(
+        t,
+        1,
+        animation: TimingCurve(duration: duration, curve: curve),
+      );
+  }
+
+  /// The touch ended, or was cancelled, at [t].
+  void release(double t) {
+    advance(t);
+    _return(t, _restoreDuration);
   }
 
   /// The opacity of segment [index]'s label.
-  double opacity(int index) => index == _index
-      ? _dim.valueAt(now)
-      : index == _restoring
-      ? _restore.valueAt(now)
-      : 1;
+  double opacity(int index) => followed(
+    index == _index ? _dim.valueAt(now) : _restoring[index]?.valueAt(now) ?? 1,
+  );
 
   @override
   void didAdvance(double t) {
-    if (_restoring != null && _restore.restsAt(t)) _restoring = null;
+    _restoring.removeWhere((_, value) {
+      if (!value.restsAt(t)) return false;
+      disown(value);
+      return true;
+    });
   }
 }

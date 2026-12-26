@@ -52,7 +52,7 @@ final edge = radius * math.cos(2 * math.pi * phase);
 canvas.scale(phase < 0.5 ? 1 : -1, 1);
 ```
 
-**Take the states as fields.** The details say whether the day is `selected`, `today` or `enabled`,
+**Take the states as fields.** The details say whether the day is `isSelected`, `isToday` or `enabled`,
 and the cell is a `StatelessWidget` that reads them. No frame of a page turn builds a day. The month
 is built again when one of those changes or when `dayBuilder` is a new function, so for a page that
 rebuilds often keep the style in a field.

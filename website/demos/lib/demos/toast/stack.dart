@@ -22,8 +22,7 @@ class _DeliveryState() extends State<Delivery> {
     final (icon, title) = _news[_next++ % _news.length];
     showGlassToast(
       context: context,
-      builder: (context, toast) =>
-          GlassToast(icon: Icon(icon), title: Text(title)),
+      toast: GlassToast(icon: Icon(icon), title: Text(title)),
     );
   }
 

@@ -37,6 +37,7 @@ class const CoastWalk({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Coast walk'),
       trailing: [

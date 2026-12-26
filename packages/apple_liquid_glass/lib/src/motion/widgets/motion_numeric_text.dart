@@ -5,8 +5,10 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/changes.dart';
 import 'package:apple_liquid_glass/src/motion/animation/numeric_text.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/reader_text_style.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/text_locale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -26,7 +28,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 ///  * [MotionNumericText], which wears it.
 ///  * `ContentTransition`, the same for whole content.
 @immutable
-abstract class const NumericTextTransition() {
+abstract base class const NumericTextTransition() {
   /// Allows subclasses to have const constructors.
   this;
 
@@ -132,7 +134,9 @@ class const MotionNumericText(
   /// The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
   final String text, {
 
-  /// The text style, merged over the ambient [DefaultTextStyle].
+  /// The text style, merged over the ambient [DefaultTextStyle], under what
+  /// the reader's settings ask of every text (Bold Text, a text spacing of
+  /// their own), as a [Text]'s is.
   final TextStyle? style,
 
   /// Which way the glyphs roll, or null to compare the old and new numbers:
@@ -151,12 +155,12 @@ class const MotionNumericText(
   /// The text scaling; [MediaQuery.textScalerOf] when null.
   final TextScaler? textScaler,
 
-  /// The locale for font selection; [Localizations.maybeLocaleOf] when
-  /// null.
+  /// The locale for font selection; the one a [Text] here picks its fonts by
+  /// when null.
   final Locale? locale,
 
   /// What screen readers read instead of [text].
-  final String? semanticsLabel,
+  final String? semanticLabel,
   super.key,
 }) extends LeafRenderObjectWidget {
   /// Creates a rolling numeric text.
@@ -182,7 +186,7 @@ class const MotionNumericText(
       animation: animation,
       transition: transition,
       traits: ambient.traits,
-      semanticsLabel: semanticsLabel,
+      semanticLabel: semanticLabel,
       clock: MotionClockScope.of(context),
     )..following = ambient.following;
   }
@@ -200,16 +204,18 @@ class const MotionNumericText(
       animation: animation,
       transition: transition,
       traits: ambient.traits,
-      semanticsLabel: semanticsLabel,
+      semanticLabel: semanticLabel,
       following: ambient.following,
     );
   }
 
   _NumericAmbient _ambient(BuildContext context) => (
-    style: DefaultTextStyle.of(context).style.merge(style),
+    style: DefaultTextStyle.of(context).style
+        .merge(style)
+        .merge(readerTextStyleOf(context)),
     direction: textDirection ?? Directionality.of(context),
     scaler: textScaler ?? MediaQuery.textScalerOf(context),
-    locale: locale ?? Localizations.maybeLocaleOf(context),
+    locale: locale ?? textLocaleOf(context),
     traits: MotionTraitsOverride.of(context),
     following: followsMotion(context),
   );
@@ -243,7 +249,7 @@ class const MotionNumericText(
       )
       ..add(DiagnosticsProperty<Locale>('locale', locale, defaultValue: null))
       ..add(
-        StringProperty('semanticsLabel', semanticsLabel, defaultValue: null),
+        StringProperty('semanticLabel', semanticLabel, defaultValue: null),
       );
   }
 }
@@ -268,9 +274,13 @@ class RenderMotionNumericText({
   required MotionAnimation animation,
   required var NumericTextTransition _transition,
   required MotionTraits traits,
-  required var String? _semanticsLabel,
+  required var String? _semanticLabel,
   required final MotionClock _clock,
-}) extends RenderBox with RenderMotionFollowMixin, MotionTransactionReader {
+}) extends RenderBox
+    with
+        RenderMotionFollowMixin,
+        MotionTransactionReader,
+        RelayoutWhenSystemFontsChangeMixin {
   /// Lays [text] out and starts its motion on `clock`.
   this {
     _laidOut = _layOut(text);
@@ -302,6 +312,10 @@ class RenderMotionNumericText({
   @visibleForTesting
   int get debugLayers => _debugLayers;
 
+  /// The locale its fonts are picked by.
+  @visibleForTesting
+  Locale? get debugLocale => _locale;
+
   /// Takes the widget's configuration; a new [text] starts a change at the
   /// clock's time, on the frame's transaction or else [animation].
   void update({
@@ -314,7 +328,7 @@ class RenderMotionNumericText({
     required MotionAnimation animation,
     required NumericTextTransition transition,
     required MotionTraits traits,
-    required String? semanticsLabel,
+    required String? semanticLabel,
     required bool following,
   }) {
     if (traits != _motion.traits) markNeedsPaint();
@@ -325,8 +339,8 @@ class RenderMotionNumericText({
       _transition = transition;
       markNeedsPaint();
     }
-    if (semanticsLabel != _semanticsLabel) {
-      _semanticsLabel = semanticsLabel;
+    if (semanticLabel != _semanticLabel) {
+      _semanticLabel = semanticLabel;
       markNeedsSemanticsUpdate();
     }
     if (style != _style ||
@@ -337,15 +351,7 @@ class RenderMotionNumericText({
       _textDirection = textDirection;
       _textScaler = textScaler;
       _locale = locale;
-      _disposeGlyphs();
-      _laidOut.dispose();
-      _laidOut = _layOut(_motion.text);
-      _motion.relayout(
-        boxes: _boxesOf(_motion.text, _laidOut),
-        width: _laidOut.width,
-      );
-      markNeedsLayout();
-      _read();
+      _layOutAgain();
     }
     if (text != _motion.text) {
       final laidOut = _layOut(text);
@@ -364,6 +370,24 @@ class RenderMotionNumericText({
       _read();
     }
     motionFollow.following = following;
+  }
+
+  void _layOutAgain() {
+    _disposeGlyphs();
+    _laidOut.dispose();
+    _laidOut = _layOut(_motion.text);
+    _motion.relayout(
+      boxes: _boxesOf(_motion.text, _laidOut),
+      width: _laidOut.width,
+    );
+    markNeedsLayout();
+    _read();
+  }
+
+  @override
+  void systemFontsDidChange() {
+    super.systemFontsDidChange();
+    _layOutAgain();
   }
 
   TextPainter _layOut(String text) => TextPainter(
@@ -579,7 +603,7 @@ class RenderMotionNumericText({
     super.describeSemanticsConfiguration(config);
     config
       ..isSemanticBoundary = true
-      ..label = _semanticsLabel ?? _motion.text
+      ..label = _semanticLabel ?? _motion.text
       ..textDirection = _textDirection;
   }
 }

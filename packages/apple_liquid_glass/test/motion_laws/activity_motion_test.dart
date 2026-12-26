@@ -61,4 +61,20 @@ void main() {
     expect(at(2, 5), lessThan(ActivityMotion.head));
     expect(at(2, 5), greaterThan(at(1, 5)));
   });
+
+  test('the tail falls evenly over the four spokes behind the head, half a '
+      'spoke at a time', () {
+    for (var image = 0; image < ActivityMotion.images; image++) {
+      for (var half = 0; half < ActivityMotion.images; half++) {
+        if ((image - half).isOdd) continue;
+        final spoke = ((image - half) ~/ 2) % ActivityMotion.spokes;
+        final fall = half >= 8 ? 1.0 : half / 8;
+        expect(
+          ActivityMotion.brightness(spoke, image) / ActivityMotion.head,
+          closeTo(1 - (1 - ActivityMotion.tail) * fall, 1e-12),
+          reason: 'spoke $spoke at image $image',
+        );
+      }
+    }
+  });
 }

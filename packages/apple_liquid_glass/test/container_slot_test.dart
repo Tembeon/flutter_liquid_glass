@@ -40,6 +40,8 @@ class const _Turns({
   final bool together = false,
   final bool keeps = true,
   final Set<Object> united = const {},
+  final Set<Object> barUnited = const {},
+  final Set<Object> lineUnited = const {},
   final Map<Object, LiquidShape> shapes = const {},
   final Map<Object, Glass> glass = const {},
   final Map<Object, GlassIslandTransition> transitions = const {},
@@ -90,9 +92,15 @@ class _TurnsState() extends State<_Turns> {
                   rect: rect,
                   child: GlassIsland(
                     id: _idOf(id),
-                    union: widget.united.contains(id) ? #union : null,
-                    shape:
-                        widget.shapes[id] ?? LiquidRoundedSuperellipse.capsule,
+                    union:
+                        widget.united.contains(id) ||
+                            (identical(islands, widget.line)
+                                    ? widget.lineUnited
+                                    : widget.barUnited)
+                                .contains(id)
+                        ? #union
+                        : null,
+                    shape: widget.shapes[id] ?? LiquidShape.capsule,
                     glass: widget.glass[id] ?? const Glass.regular(),
                     transition:
                         widget.transitions[id] ?? GlassIslandTransition.matched,
@@ -429,15 +437,11 @@ void main() {
     await tester.settleMotion();
 
     Future<(double, double)> shown() async {
-      final pixels = await tester.runAsync(view.last.toByteData);
+      final pixels = (await view.pixels()).bytes;
       var red = 0;
       var blue = 0;
-      for (var i = 0; i < pixels!.lengthInBytes; i += 4) {
-        final (r, g, b) = (
-          pixels.getUint8(i),
-          pixels.getUint8(i + 1),
-          pixels.getUint8(i + 2),
-        );
+      for (var i = 0; i < pixels.length; i += 4) {
+        final (r, g, b) = (pixels[i], pixels[i + 1], pixels[i + 2]);
         red = math.max(red, r - math.max(g, b));
         blue = math.max(blue, b - math.max(r, g));
       }
@@ -477,6 +481,77 @@ void main() {
     expect(lastRed, lessThan(0.05));
     expect(lastBlue, greaterThan(0.8));
   });
+
+  for (final (name, barUnited, lineUnited) in const [
+    ('', <Object>{}, <Object>{}),
+    (', in a union too', <Object>{}, {#tabs, #send}),
+    (', from a union into another', {#tabs, #search}, {#tabs, #send}),
+    (', out of a union', {#tabs, #search}, <Object>{}),
+  ]) {
+    testWidgets('the content of an island with its id in both goes on$name', (
+      tester,
+    ) async {
+      final view = CapturingView(
+        tester,
+        logicalSize: const Size(372, 600),
+        pixelRatio: 1,
+      );
+      await view.empty();
+      await tester.pumpWidget(
+        wrapWithView: false,
+        View(
+          view: view,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassTestScope(
+              child: _Turns(
+                line: {#tabs: _line[#field]!, #send: _line[#send]!},
+                barUnited: barUnited,
+                lineUnited: lineUnited,
+                contents: const {
+                  #tabs: _Mark(Color(0xFFFF0000), Alignment.center),
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+
+      // How much red shows, and where its middle is.
+      Future<(double, double)> shown() async {
+        final pixels = (await view.pixels()).bytes;
+        var most = 0;
+        var sum = 0;
+        var weighed = 0;
+        for (var i = 0; i < pixels.length; i += 4) {
+          final red = pixels[i] - math.max<int>(pixels[i + 1], pixels[i + 2]);
+          if (red <= 0) continue;
+          most = math.max(most, red);
+          sum += red;
+          weighed += red * (i ~/ 4 % 372);
+        }
+        return (most / 255, sum == 0 ? double.nan : weighed / sum);
+      }
+
+      var (red, at) = await shown();
+      expect(red, greaterThan(0.8));
+      final start = red;
+      for (final frames in [9, 30]) {
+        state(tester).turn();
+        for (var i = 0; i < frames; i++) {
+          await pacedFrame(tester, glassPumpStep);
+          final (nextRed, next) = await shown();
+          final reason =
+              'frame $i of $frames: $red at $at to $nextRed at $next';
+          expect(nextRed, greaterThan(red - 0.15), reason: reason);
+          expect(next, moreOrLessEquals(at, epsilon: 5), reason: reason);
+          (red, at) = (nextRed, next);
+        }
+      }
+      expect(red, moreOrLessEquals(start, epsilon: 0.05));
+    });
+  }
 
   testWidgets('a press goes on with the glass it lifted', (tester) async {
     await pump(tester, const _Turns(interactive: true));

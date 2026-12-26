@@ -267,8 +267,8 @@ A plain `setState` runs the container's own `variant`, a [spring](motion/springs
 To set the pace of one change, say how it is made:
 
 - `withGlassContainerAnimation` runs the container's animation and takes everything else in the
-  change along, so a `MotionLayout` around the islands moves in step with them. It moves on the
-  `standard` spring unless the change names a variant, so name the one your container has.
+  change along, so a `MotionLayout` around the islands moves in step with them. What it takes along
+  moves on the `standard` spring unless the change names a variant, so name the one your container has.
 - `withSpring` moves the islands on your spring, without the swell and the stagger.
 - `withoutAnimation` cuts.
 
@@ -282,7 +282,7 @@ withGlassContainerAnimation(
 - `variant`: `GlassContainerVariant?`. The variant whose animation runs, or null for each container's own (`GlassContainer.variant`).
 - `matches`: `bool`. Whether an island that comes or goes with no island handing it its identity grows out of a neighbour or shrinks into one; false materializes every one, as a page that cross-fades does. An identity that one island hands another flies either way.
 - `cutsUnmatchedInserts`: `bool`. Whether an island that comes in with no neighbour to grow out of appears at once instead of materializing, as a toolbar's items do when a pop brings them back; one that grows out of a neighbour still does, and an island that leaves is not affected. With `matches` false no island grows out of a neighbour, so every one that comes in appears at once.
-- `delay`: `double`. Seconds from the call until the change starts: the islands, the values the changes set and the layout they cause all keep their course until then.
+- `delay`: `Duration`. The time from the call until the change starts: the islands, the values the changes set and the layout they cause all keep their course until then.
 
 `GlassContainerVariant` has a constructor for a pace of your own, and
 [Bars, islands and pages](motion/laws-bars) explains its numbers.
@@ -329,7 +329,7 @@ RawGlassButton(
   builder: (context, details) => GlassIsland.live(
     id: 'compose',
     frame: details.body,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     child: details.label,
   ),
   child: const Icon(CupertinoIcons.square_pencil),
@@ -423,7 +423,7 @@ is empty in a release build.
 - `id`: `Object?`. The identity the island morphs by, equal by `==`, or null for none.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the container's.
 - `union`: `Object?`. The union the island joins, equal by `==` in `namespace`, or null for none: the islands of one union in a container draw one glass body over their bounding box (`GlassIslandLaw.unionRect`), however far apart, in the shape, corner curve and glass of the union's first island, and each draws only its content. The first island is the earliest to join; a clear and a regular island are never one union.
-- `shape`: `LiquidShape`, by default `LiquidRoundedSuperellipse.capsule`. The outline of the glass.
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`. The outline of the glass.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.
 - `transition`: `GlassIslandTransition`, by default `GlassIslandTransition.matched`. How the island comes and goes when no island hands it its identity.
 - `interactive`: `bool`, by default `false`. Whether a touch lifts the glass: it grows, stretches and leans after a finger and glows under it, and the content takes the touch.

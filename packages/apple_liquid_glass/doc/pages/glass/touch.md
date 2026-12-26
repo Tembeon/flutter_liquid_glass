@@ -161,18 +161,18 @@ Widget _seat(BuildContext context, String name, Set<WidgetState> states) {
 }
 ```
 
-Glass takes this from its renderer. Give a surface the `states` of its control, and it draws a ring
+Glass takes this from its renderer. Give a surface the `statesListenable` of its control, and it draws a ring
 around itself when the keyboard focuses it and brightens under a mouse.
 
 For a part that isn't glass, such as a seat or a row, `GlassHighlightPaint` draws the same answers.
-Give it `states` from a controller, or `GlassHighlightPaint.held` with a set you rebuild with:
+Give it a `statesListenable`, such as a controller, or `GlassHighlightPaint.held` with a set you rebuild with:
 
 ```dart
 InputRegion(
   statesController: states,
   interactions: [PressInteraction(onTap: (_) => pickSeat())],
   child: GlassHighlightPaint(
-    states: states,
+    statesListenable: states,
     shape: const LiquidRoundedSuperellipse(radius: 14),
     pressColor: GlassColors.systemFill,
     child: const SizedBox.square(dimension: 64, child: Center(child: Text('7A'))),
@@ -207,7 +207,8 @@ A control may look smaller than a finger. What it takes and what it shows are tw
   outside the body. Buttons and segments hold on like this, measured on an iPhone, so a thumb that
   rolls off still presses.
 
-Pass one to `InputRegion.reach`, as the talk button does. The region then takes touches outside its
+All three come from `package:apple_liquid_glass/foundation.dart`. Pass one to `InputRegion.reach`, as the talk
+button does. The region then takes touches outside its
 own box, as far as the widgets around it leave room: a `Row` no taller than the button cuts them off.
 
 ## Accessibility
@@ -223,11 +224,11 @@ own box, as far as the widgets around it leave room: a `Row` no taller than the 
 
 ### GlassHighlightPaint
 
-- `states`: `ValueListenable<Set<WidgetState>>?`. The part's states as they change, or null for a part that shows neither focus nor hover, and where `heldStates` are its states.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The part's states as they change, or null for a part that shows neither focus nor hover, and where `heldStates` are its states.
 - `focusColor`: `Color?`. The ring's color, or null for the one derived from `tint`.
 - `hoverColor`: `Color?`. The hover's color, or null for the default described above.
 - `tint`: `Color?`. The tint of the part, which the ring derives from when `focusColor` is null; the system blue when null.
-- `shape`: `LiquidShape`, by default `LiquidRoundedSuperellipse.capsule`. The part's shape in its box.
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`. The part's shape in its box.
 - `inside`: `bool`, by default `false`. Whether the ring lies inside the part, for a part clipped at its edge.
 - `wash`: `bool`, by default `false`. Whether the hover adds to the part's colors over it, as a glass body's does, rather than filling under it.
 - `pressColor`: `Color?`. What fills the part's shape under it while it is pressed, or null for no press fill.

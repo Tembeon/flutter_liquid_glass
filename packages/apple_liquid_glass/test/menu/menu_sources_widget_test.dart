@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -59,6 +60,63 @@ Widget _button(MenuStage stage, Rect rect, List<GlassMenuEntry> entries) =>
     );
 
 void main() {
+  testWidgets('a menu opened by code while its page still grows takes the '
+      'control as it is drawn, and closes into it at its full size', (
+    tester,
+  ) async {
+    final menu = GlassMenuController();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          style: const GlassPageStyle(
+            motion: GlassPresentationMotionStyle(
+              transition: ContentTransition.scale(scale: 0.2),
+            ),
+          ),
+          builder: (_) => Align(
+            alignment: const Alignment(-0.6, -0.6),
+            child: GlassMenuAnchor(
+              controller: menu,
+              menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+              builder: (context, controller, child) => GlassButton(
+                onPressed: controller.open,
+                child: const SizedBox(width: 160, height: 40),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpMotionFrames(6);
+    Rect drawn() {
+      final box = tester.renderObject<RenderBox>(find.byType(GlassMenuAnchor));
+      return MatrixUtils.transformRect(
+        box.getTransformTo(null),
+        Offset.zero & box.size,
+      );
+    }
+
+    final small = drawn();
+    menu.open();
+    await tester.pumpMotionFrames(2);
+    expect(
+      menuLayerMotion(tester)!.source.shape.width / drawn().width,
+      moreOrLessEquals(1, epsilon: 0.1),
+    );
+    await tester.settleMotion();
+    expect(drawn().width, greaterThan(small.width * 1.2));
+    expect(
+      menuLayerMotion(tester)!.source.shape,
+      rectMoreOrLessEquals(drawn(), epsilon: 0.5),
+    );
+    menu.close();
+    await tester.settleMotion();
+  });
+
   group('a menu growing out of a bar capsule', () {
     var plain = 0;
 

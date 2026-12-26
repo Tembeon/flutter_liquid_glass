@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,6 +113,89 @@ void main() {
     expect(tab, 2);
     await tester.selectGlassTab('Inbox');
     expect(tab, 0);
+  });
+
+  testWidgets('find.glassTab finds a tab whose title the bar squeezes into '
+      'its room', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var tab = 0;
+    const titles = ['Notifications', 'Conversations', 'Bookmarks', 'Archive'];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, set) => GlassFloatingTabBar(
+            tabBar: GlassTabBar(
+              selectedIndex: tab,
+              onDestinationSelected: (index) => set(() => tab = index),
+              destinations: [
+                for (final title in titles)
+                  GlassTabDestination(
+                    id: title.toLowerCase(),
+                    icon: const SizedBox.square(dimension: 24),
+                    label: Text(title),
+                  ),
+              ],
+            ),
+            child: const Align(child: Text('Conversations')),
+          ),
+        ),
+      ),
+    );
+    for (final title in titles) {
+      expect(find.glassTab(title), findsOneWidget);
+    }
+    await tester.selectGlassTab('conversations');
+    expect(tab, 1);
+  });
+
+  testWidgets('selectGlassTab opens a minimized bar before it picks the tab, '
+      'and fails where a page hides the bar', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final hides = ValueNotifier(false);
+    addTearDown(hides.dispose);
+    final pressed = <String>[];
+    GlassTab tab(String title) => GlassTab(
+      id: title.toLowerCase(),
+      icon: const SizedBox.square(dimension: 24),
+      label: Text(title),
+      builder: (context) => ValueListenableBuilder(
+        valueListenable: hides,
+        builder: (context, hidden, _) => GlassPageScaffold(
+          hidesTabBar: hidden,
+          child: GlassContentScroll(
+            child: ListView(
+              children: [
+                for (var i = 0; i < 40; i++)
+                  GlassListRow(
+                    title: Text('$title $i'),
+                    onPressed: () => pressed.add('$title $i'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          tabs: [tab('Songs'), tab('Albums')],
+        ),
+      ),
+    );
+    await tester.scrollGlassContent(find.byType(ListView), 400);
+
+    await tester.selectGlassTab('albums');
+    expect(find.text('Albums 0').hitTestable(), findsOneWidget);
+
+    hides.value = true;
+    await tester.settleMotion();
+    await expectLater(
+      tester.selectGlassTab('songs'),
+      throwsGlassFailure('The tab bar of songs is hidden'),
+    );
+    expect(pressed, isEmpty);
   });
 
   testWidgets('find.glassTab finds a prominent tab in its circle', (
@@ -397,6 +481,56 @@ void main() {
       );
     });
 
+    testWidgets('popGlassPage taps a back button the app made of the chevron', (
+      tester,
+    ) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(navigatorKey: navigator, home: _page('Home')),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (context) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                leading: [
+                  GlassBarButton(
+                    icon: const GlassBackChevron(),
+                    semanticLabel: 'Back',
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                ],
+              ),
+              child: const Text('Next page'),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await tester.popGlassPage();
+      expect(find.text('Next page'), findsNothing);
+    });
+
+    testWidgets('popGlassPage goes from the content of a stacked split view '
+        'to its sidebar', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassSplitView(
+            primary: _page('Side'),
+            secondary: Navigator(
+              onGenerateRoute: (settings) =>
+                  GlassPageRoute<void>(builder: (context) => _page('Content')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(find.text('Side page'), findsNothing);
+      await tester.popGlassPage();
+      expect(find.text('Side page'), findsOneWidget);
+    });
+
     testWidgets('swipeGlassPageBack pops the page from its leading edge', (
       tester,
     ) async {
@@ -578,6 +712,290 @@ void main() {
     });
   });
 
+  group('scrollGlassTo', () {
+    final list = find.byKey(const Key('list'));
+
+    Widget page(List<Widget> children) => GlassTestApp(
+      home: GlassPageScaffold(
+        navigationBar: const GlassNavigationBar(largeTitle: Text('Settings')),
+        toolbar: GlassToolbar(
+          items: [
+            GlassBarButton(label: const Text('Add'), onPressed: () {}),
+          ],
+        ),
+        child: GlassContentScroll(
+          child: ListView(key: const Key('list'), children: children),
+        ),
+      ),
+    );
+
+    Widget row(int i) => SizedBox(height: 60, child: Text('Row $i'));
+
+    double scrolled(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
+        )
+        .position
+        .pixels;
+
+    testWidgets('brings a control clear of the bars, where ensureVisible '
+        'leaves it under one', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final heard = <bool>[];
+      await tester.pumpWidget(
+        page([
+          for (var i = 0; i < 8; i++) row(i),
+          GlassSwitch(value: false, onChanged: heard.add),
+          for (var i = 8; i < 40; i++) row(i),
+        ]),
+      );
+      final control = find.byType(GlassSwitch);
+      await tester.ensureVisible(control);
+      await tester.settleMotion();
+      await expectLater(
+        () => tester.toggleGlassSwitch(control),
+        throwsGlassFailure('A finger does not reach GlassSwitch'),
+      );
+      await tester.scrollGlassTo(control);
+      await tester.toggleGlassSwitch(control);
+      expect(heard, [true]);
+
+      final at = scrolled(tester);
+      await tester.scrollGlassTo(control);
+      expect(scrolled(tester), at, reason: 'it is clear already');
+    });
+
+    testWidgets('finds a row the list has not built, below and above', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(page([for (var i = 0; i < 200; i++) row(i)]));
+      expect(find.text('Row 150'), findsNothing);
+      await tester.scrollGlassTo(find.text('Row 150'));
+      expect(find.text('Row 150').hitTestable(), findsOneWidget);
+      await tester.scrollGlassTo(find.text('Row 3'), scrollView: list);
+      expect(find.text('Row 3').hitTestable(), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await expectLater(
+        () => tester.scrollGlassTo(find.text('Row 200')),
+        throwsGlassFailure('scrollGlassTo scrolled ListView'),
+      );
+    });
+
+    testWidgets('scrolls a row of cards inside the page too, in either '
+        'direction', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: direction,
+            child: KeyedSubtree(
+              key: ValueKey(direction),
+              child: GlassTestApp(
+                textDirection: direction,
+                home: ListView(
+                  children: [
+                    for (var i = 0; i < 16; i++) row(i),
+                    SizedBox(
+                      height: 100,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < 12; i++)
+                              SizedBox(width: 120, child: Text('Card $i')),
+                          ],
+                        ),
+                      ),
+                    ),
+                    for (var i = 16; i < 40; i++) row(i),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        final card = find.text('Card 9');
+        expect(card.hitTestable(), findsNothing);
+        await tester.scrollGlassTo(card);
+        expect(card.hitTestable(), findsOneWidget, reason: direction.name);
+      }
+    });
+
+    testWidgets('leaves the wheel of a picker alone, as scrollGlassContent '
+        'does', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final turned = <int>[];
+      await tester.pumpWidget(
+        page([
+          for (var i = 0; i < 4; i++) row(i),
+          GlassPicker(
+            columns: [
+              GlassPickerColumn(
+                titles: [for (var i = 0; i < 40; i++) 'Size $i'],
+                value: 20,
+                onChanged: turned.add,
+              ),
+            ],
+          ),
+          for (var i = 4; i < 40; i++) row(i),
+        ]),
+      );
+      await tester.settleMotion();
+      final wheel = tester.getRect(find.byType(RawGlassWheel));
+      expect(wheel.contains(tester.getCenter(list)), isTrue);
+      await tester.scrollGlassContent(list, 40);
+      await tester.scrollGlassTo(find.text('Row 30'));
+      expect(turned, isEmpty);
+    });
+
+    testWidgets('fails under an alert', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(page([for (var i = 0; i < 40; i++) row(i)]));
+      unawaited(
+        showGlassAlert(
+          context: tester.element(list),
+          title: const Text('Reset?'),
+          actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
+        ),
+      );
+      await tester.settleMotion();
+      await expectLater(
+        () => tester.scrollGlassTo(find.text('Row 11')),
+        throwsGlassFailure('A finger does not reach Scrollable'),
+      );
+      await expectLater(
+        () => tester.scrollGlassTo(find.text('Row 5')),
+        throwsA(isA<FlutterError>()),
+      );
+    });
+  });
+
+  testWidgets('a page swipes back beside a sidebar that floats over its edge', (
+    tester,
+  ) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    for (final direction in TextDirection.values) {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(direction),
+          textDirection: direction,
+          home: GlassTabScaffold(
+            tabs: [
+              GlassTab(
+                id: 'inbox',
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('Inbox'),
+                builder: (context) => Center(
+                  key: navigator,
+                  child: GlassButton(
+                    onPressed: () => Navigator.of(context).push(
+                      GlassPageRoute<void>(builder: (context) => _page('Mail')),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+              ..._tabs().skip(1),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Future<void> open() async {
+        await tester.tap(find.text('Open'));
+        await tester.settleMotion();
+        expect(find.text('Mail page'), findsOneWidget);
+      }
+
+      await open();
+      final rest = tester.getTopLeft(find.text('Mail page')).dx;
+      final finger = await tester.startGlassPageBackSwipe(0.3);
+      final width = GlassTestWindows.iPadFull.size.width;
+      expect(
+        (tester.getTopLeft(find.text('Mail page')).dx - rest).abs(),
+        moreOrLessEquals(width * 0.3, epsilon: 1),
+      );
+      await finger.cancel();
+      await tester.settleMotion();
+      await tester.swipeGlassPageBack();
+      expect(find.text('Mail page'), findsNothing, reason: direction.name);
+    }
+  });
+
+  testWidgets('a toolbar the tab bar lies over fails by the tab bar, not by a '
+      'page over it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          tabs: [
+            GlassTab(
+              id: 'inbox',
+              icon: const SizedBox.square(dimension: 24),
+              label: const Text('Inbox'),
+              builder: (context) => Align(
+                alignment: const Alignment(-0.6, 0.92),
+                child: GlassSwitch(value: false, onChanged: (_) {}),
+              ),
+            ),
+            ..._tabs().skip(1),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      () => tester.toggleGlassSwitch(find.byType(GlassSwitch)),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('GlassTabBar'), isNot(contains('Close that first'))),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('swipeGlassPageBack fails on a page no finger swipes back, and '
+      'says why', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: _page('Notes')),
+    );
+    const start = 'The page on top does not follow a swipe back: ';
+    await expectLater(
+      () => tester.swipeGlassPageBack(),
+      throwsGlassFailure('${start}it is the first page'),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (context) => PopScope(canPop: false, child: _page('Draft')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      () => tester.startGlassPageBackSwipe(0.4),
+      throwsGlassFailure('${start}a PopScope on it refuses to pop'),
+    );
+    expect(find.text('Draft page'), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    unawaited(
+      navigator.currentState!.push(
+        PageRouteBuilder<void>(pageBuilder: (context, _, _) => _page('Info')),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      () => tester.swipeGlassPageBack(),
+      throwsGlassFailure('${start}it is a PageRouteBuilder<void>'),
+    );
+  });
+
   testWidgets('find.glassBarItem finds a bar item by its key, and '
       'tapGlassBarItem taps it', (tester) async {
     var shared = 0;
@@ -604,5 +1022,44 @@ void main() {
     expect(find.glassBarItem(const ValueKey('edit')), findsNothing);
     await tester.tapGlassBarItem(const ValueKey('share'));
     expect(shared, 1);
+  });
+
+  testWidgets('a bar item is found and tapped by its title, as a screen '
+      'reader reads it', (tester) async {
+    final tapped = <String>[];
+    GlassBarItem item(String name, {String? semanticLabel, Widget? icon}) =>
+        GlassBarItem(
+          icon: icon,
+          label: icon == null ? Text(name) : null,
+          semanticLabel: semanticLabel,
+          onPressed: () => tapped.add(name),
+        );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Next'),
+            trailing: [
+              item('Next'),
+              item(
+                'share',
+                semanticLabel: 'Share',
+                icon: const SizedBox.square(dimension: 20),
+              ),
+            ],
+          ),
+          child: const Center(child: Text('Share')),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassBarItem('Next'), findsOneWidget);
+    await tester.tapGlassBarItem('Next');
+    await tester.tapGlassBarItem('Share');
+    expect(tapped, ['Next', 'share']);
+    await expectLater(
+      () => tester.tapGlassBarItem('Done'),
+      throwsGlassFailure('An action takes one shown bar item titled Done'),
+    );
   });
 }

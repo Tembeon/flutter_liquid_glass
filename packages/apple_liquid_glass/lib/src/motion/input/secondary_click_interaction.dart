@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -20,7 +21,7 @@ import 'package:flutter/gestures.dart';
 ///
 ///  * `LongPressInteraction`, how a finger asks for the same menu.
 ///  * [ContextMenuInput], how the keyboard asks for it.
-class SecondaryClickInteraction({
+base class SecondaryClickInteraction({
   super.role,
 
   /// Called with the time of the press, or of the key, and where it is, in
@@ -48,10 +49,10 @@ class SecondaryClickInteraction({
       case PointerDownInput():
         if (!accepts(input)) return InteractionUpdate.none;
         _pointer = input.pointer;
-        onClick?.call(input.time, input.position);
+        tellApp(() => onClick?.call(input.time, input.position));
         return const InteractionUpdate(verdict: .recognized);
       case ContextMenuInput():
-        onClick?.call(input.time, input.position);
+        tellApp(() => onClick?.call(input.time, input.position));
         return InteractionUpdate.none;
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
           when pointer == _pointer:

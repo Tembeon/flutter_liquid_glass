@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
@@ -11,33 +13,12 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-
-/// The background a [GlassPageScaffold] without a background color of its
-/// own takes, given by the container it stands in, such as the tinted
-/// sidebar of a split view's primary column.
-@internal
-class const GlassPageBackground({
-  /// The pages' background.
-  required final Color color,
-  required super.child,
-  super.key,
-}) extends InheritedWidget {
-  /// Gives the pages of [child] [color].
-  this;
-
-  /// The background around [context], or null for none.
-  static Color? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassPageBackground>()?.color;
-
-  @override
-  bool updateShouldNotify(GlassPageBackground oldWidget) =>
-      color != oldWidget.color;
-}
 
 /// An iOS 27 page: its content scrolls under a navigation bar at the top
 /// and a toolbar at the bottom.
@@ -47,26 +28,26 @@ class const GlassPageBackground({
 /// `NavigationStack`. Flutter: `CupertinoPageScaffold`.
 ///
 /// Pass the content as [child], a [GlassNavigationBar] as
-/// [navigationBar] and a [GlassToolbar] as [toolbar], both optional. Wrap
-/// the content's scroll view in a [GlassContentScroll]: the bars follow
-/// that scroll view, and it draws the scroll edge effects under them. Push
-/// the page as a `GlassPageRoute` so neighbouring pages share their bars,
-/// or give one to each tab of a `GlassTabScaffold`.
+/// [navigationBar] and a [GlassToolbar] as [toolbar], both optional. The bars
+/// follow the content's scroll view, the outermost vertical one that passes
+/// under them, and the scroll edge effects are drawn over it. Wrap it in a
+/// [GlassContentScroll] to choose the effects, how a drag lets the keyboard go
+/// or which of several nested scroll views the bars follow. Push the page as a
+/// `GlassPageRoute` so neighbouring pages share their bars, or give one to each
+/// tab of a `GlassTabScaffold`.
 ///
 /// ```dart
 /// GlassPageScaffold(
 ///   navigationBar: const GlassNavigationBar(title: Text('Photos')),
 ///   toolbar: GlassToolbar(
 ///     items: [
-///       GlassBarButton(
+///       GlassBarItem(
 ///         icon: const Icon(CupertinoIcons.share),
 ///         onPressed: () => debugPrint('share'),
 ///       ),
 ///     ],
 ///   ),
-///   child: GlassContentScroll(
-///     child: ListView(children: const [Text('Album')]),
-///   ),
+///   child: ListView(children: const [Text('Album')]),
 /// )
 /// ```
 ///
@@ -105,7 +86,8 @@ class const GlassPageBackground({
 ///
 ///  * [GlassNavigationBar] and [GlassToolbar], its bars.
 ///  * [GlassScaffoldBar], what it asks of a bar of its own.
-///  * [GlassContentScroll], which marks the page's scroll view.
+///  * [GlassContentScroll], which sets how the page's scroll view scrolls under
+///    the bars.
 ///  * `GlassTabScaffold`, which holds a page in each tab.
 class const GlassPageScaffold({
   /// The page's content.
@@ -122,8 +104,13 @@ class const GlassPageScaffold({
   final PreferredSizeWidget? toolbar,
 
   /// The page's background; by default the one the page's container gives,
-  /// such as the tinted sidebar of a `GlassSplitView`'s primary column, and
-  /// [GlassColors.systemBackground] elsewhere.
+  /// such as the tinted sidebar of a `GlassSplitView`'s primary column or a
+  /// sheet's own `GlassSheetStyle.backgroundColor`, and
+  /// [GlassColorScheme.background] of the theme elsewhere, systemBackground
+  /// where the app sets none.
+  ///
+  /// [GlassColors.systemGroupedBackground], for a page of cards, gives way to
+  /// the theme's background too, as it does in a `GlassListBackground`.
   final Color? backgroundColor,
 
   /// Whether the content ends at the top of the on-screen keyboard, as under
@@ -171,6 +158,29 @@ class const GlassPageScaffold({
 
   @override
   State<GlassPageScaffold> createState() => _GlassPageScaffoldState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        ColorProperty('backgroundColor', backgroundColor, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'resizeToAvoidBottomInset',
+          resizeToAvoidBottomInset,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'hidesTabBar',
+          hidesTabBar,
+          defaultValue: false,
+        ),
+      );
+  }
 }
 
 class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
@@ -236,12 +246,15 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     }
   }
 
+  final _content = GlobalKey();
+
   // The page's route, and whether the page asks for the bar to hide while it
   // stays.
   ModalRoute<Object?>? _route;
   bool _hidesTabBar = false;
 
-  // Whether the tab the page is in shows, and whether the page draws.
+  // Whether the tab the page is in shows, and whether the page draws: a tab
+  // an app keeps itself says that it is out of sight with a TickerMode.
   bool _tabShown = true;
   bool _follows = true;
 
@@ -273,6 +286,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     _hidesTabBar =
         widget.hidesTabBar &&
         _tabShown &&
+        (_follows || !(_tabBar?.inFront ?? true)) &&
         (route == null ||
             identical(route.navigator, _tabBar?.navigator) ||
             !_isCovered(route));
@@ -362,9 +376,12 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       ),
     };
     final background = GlassDynamicColor.resolve(
-      widget.backgroundColor ??
+      switch (widget.backgroundColor) {
+        final color? => glassPageColorOf(context, color),
+        null =>
           GlassPageBackground.maybeOf(context) ??
-          GlassColors.systemBackground,
+              GlassTheme.colorsOf(context).background,
+      },
       context,
     );
     // In a sheet that becomes a capsule a floating toolbar takes the
@@ -382,6 +399,11 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
               inset: GlassToolbar.bottomInsetOf(context),
             ),
           );
+    // The key keeps the content's state as a toolbar comes or goes.
+    final content = KeyedSubtree(
+      key: _content,
+      child: PageContentScroll(child: widget.child),
+    );
     final edges = ChromeEdges(
       top: _edge(navigationBar),
       topExtent: top,
@@ -425,12 +447,13 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                       : GlassKeyboard.of(context).restHeight,
                   child: Semantics(
                     container: true,
+                    explicitChildNodes: true,
                     sortKey: const OrdinalSortKey(1),
                     child: capsule == null
-                        ? widget.child
+                        ? content
                         : MotionTransition(
                             translateY: capsule.content,
-                            child: widget.child,
+                            child: content,
                           ),
                   ),
                 ),
@@ -459,6 +482,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                   searching: _searching,
                   child: Semantics(
                     container: true,
+                    explicitChildNodes: true,
                     sortKey: const OrdinalSortKey(0),
                     child: capsule == null
                         ? navigationBar
@@ -479,6 +503,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                   searching: _searching,
                   child: Semantics(
                     container: true,
+                    explicitChildNodes: true,
                     sortKey: const OrdinalSortKey(2),
                     child: capsule == null
                         ? toolbar
@@ -540,14 +565,10 @@ typedef _CapsuleShifts = ({
 final class _CapsuleShift(
   final GlassSheetCapsule _capsule,
   final double Function(double share, double height) _at,
-) implements ValueListenable<double> {
+) extends HeardThrough implements ValueListenable<double> {
   @override
   double get value => _at(_capsule.share, _capsule.height);
 
   @override
-  void addListener(VoidCallback listener) => _capsule.addListener(listener);
-
-  @override
-  void removeListener(VoidCallback listener) =>
-      _capsule.removeListener(listener);
+  Iterable<Listenable> get sources => [_capsule];
 }

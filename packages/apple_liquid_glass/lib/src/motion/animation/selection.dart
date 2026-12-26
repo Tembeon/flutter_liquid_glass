@@ -7,9 +7,10 @@ import 'package:flutter/foundation.dart';
 /// A value derived from motions, such as a card's shadow from its lift and
 /// scale: what a renderer, a transition or a widget reads.
 ///
-/// Every `MotionValue` and [MotionSelection] that `compute` reads through
-/// `value`, `target` or `velocity` is followed automatically; a selection made
-/// with `Motion.select` follows its motion instead and tracks no reads. While
+/// Every `MotionValue`, `KeyframeValue`, `MotionSignal` and [MotionSelection]
+/// that `compute` reads is followed automatically, and so is a `Motion` whose
+/// getters it reads, through `Motion.now`; a selection made with
+/// `Motion.select` follows its motion instead and tracks no reads. While
 /// it has listeners, a [MotionSelection] recomputes in the publish phase of
 /// [clock], after the values it reads, and its listeners hear it at most
 /// once per frame and only when the result differs (`equals`, `==` by
@@ -59,7 +60,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   final _RestListenable _rest = _RestListenable();
   bool _rested = true;
   double? _leftAt;
-  final Set<Listenable> _inputs = {};
+  Set<Listenable> _inputs = {};
   bool _dirty = true;
   bool _hasValue = false;
   late T _value;
@@ -80,20 +81,19 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   @override
   T get value {
     ReadTracker.read(this);
-    if (_dirty || !_followed) {
-      _evaluate();
-      // A reader between publishes may draw this value: the next publish
-      // tells the listeners even if the inputs came back by then.
-      if (!_told(_toRender)) _toRender.clear();
-      if (!_told(_toWidgets)) _toWidgets.clear();
-    }
+    if (_dirty || !_followed) _evaluate();
+    // A reader between publishes may draw this value: the next publish tells
+    // the listeners even if the inputs came back by then. A layout publishes to
+    // the render listeners alone, which leaves the others to it as well.
+    if (!_told(_toRender)) _toRender.clear();
+    if (!_told(_toWidgets)) _toWidgets.clear();
     return _value;
   }
 
   void _evaluate() {
     final source = _source;
     if (source != null) {
-      _value = ReadTracker.untracked(_compute);
+      _value = ReadTracker.untracked(_computed);
       _hasValue = true;
       _dirty = false;
       if (_followed && _inputs.isEmpty) {
@@ -103,19 +103,46 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
       return;
     }
     final reads = <Listenable>{};
-    _value = ReadTracker.track(reads, _compute);
+    _value = ReadTracker.track(reads, _computed);
     _hasValue = true;
     _dirty = false;
     reads.remove(this);
-    if (!_followed) return;
-    for (final input in _inputs.difference(reads)) {
-      input.removeRenderListener(_onInput);
+    if (!_followed || setEquals(reads, _inputs)) return;
+    for (final input in _inputs) {
+      if (!reads.contains(input)) input.removeRenderListener(_onInput);
     }
-    for (final input in reads.difference(_inputs)) {
-      input.addRenderListener(_onInput);
+    for (final input in reads) {
+      if (!_inputs.contains(input)) input.addRenderListener(_onInput);
     }
-    _inputs.clear();
-    _inputs.addAll(reads);
+    _inputs = reads;
+  }
+
+  // Whether `compute` runs now, for the check in debug builds.
+  bool _debugComputing = false;
+
+  T _computed() {
+    if (!kDebugMode) return _compute();
+    if (_debugComputing) {
+      throw FlutterError.fromParts([
+        ErrorSummary('A MotionSelection reads itself while it is computed.'),
+        ErrorDescription(
+          'Its function reads its value again, directly or through something '
+          'drawn from it. The usual way there: the function asks for the '
+          'place of a box (localToGlobal, getTransformTo) that stands inside '
+          'the MotionTransition the selection moves.',
+        ),
+        ErrorHint(
+          'Read a box outside that transition instead, such as a SizedBox '
+          'around it that has the place the child is laid out in.',
+        ),
+      ]);
+    }
+    _debugComputing = true;
+    try {
+      return _compute();
+    } finally {
+      _debugComputing = false;
+    }
   }
 
   void _onInput() {
@@ -259,12 +286,20 @@ class _Published<T>() {
   void clear() => has = false;
 }
 
+/// What tells whether it rests: a whole motion that a selection follows.
+@internal
+abstract interface class SettledListenable() implements Listenable {
+  /// Whether it is at rest now, with nothing due.
+  bool get isSettled;
+}
+
 /// Whether [input] rests now: a selection when what it follows rests, a
-/// motion part a clock publishes when it rests at that clock's time with
-/// nothing due, and anything else always.
+/// motion when all of it does, a motion part a clock publishes when it rests
+/// at that clock's time with nothing due, and anything else always.
 @internal
 bool settledNow(Listenable input) => switch (input) {
   final MotionSelection<Object?> selection => selection.isSettled,
+  final SettledListenable motion => motion.isSettled,
   final MotionPart part && RenderListenable(:final clock) => part.settledAt(
     clock.now,
   ),

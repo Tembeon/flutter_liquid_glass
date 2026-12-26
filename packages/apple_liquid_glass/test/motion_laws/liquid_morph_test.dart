@@ -29,7 +29,7 @@ void main() {
         ..morph(clock.now, toSidebar: true);
       clock.advanceTo(0.105 + 0.15);
       glass.advance(clock.now);
-      return glass.down.valueAt(glass.now);
+      return glass.down;
     }
 
     expect(downAt(reduceMotion: true), greaterThan(0.98));

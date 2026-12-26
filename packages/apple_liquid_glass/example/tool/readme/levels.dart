@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/looks/day_track.dart';
 import 'package:apple_liquid_glass_example/looks/hold_button.dart';
@@ -140,7 +141,7 @@ class _LevelColumnState() extends State<LevelColumn> {
             for (final (index, mode) in _modes.indexed)
               GlassSegment(value: index, label: Text(mode.title)),
           ],
-          groupValue: _picked,
+          value: _picked,
           onChanged: _pick,
           style: switch (widget.level) {
             Level.style => GlassSegmentedControl.styleFrom(

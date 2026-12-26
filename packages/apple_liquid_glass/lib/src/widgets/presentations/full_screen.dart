@@ -2,8 +2,10 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/motion_laws/full_screen_motion.dart'
+    show FullScreenMotionInternal;
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
         GlassPageRoute,
@@ -11,7 +13,8 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         GlassZoomSource,
         glassZoomedPage,
         navigatorRect,
-        zoomSourceOf;
+        zoomOutOf;
+import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -26,13 +29,14 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// [opaque] is false) and a `modalTransitionStyle` ([transition]). SwiftUI:
 /// `fullScreenCover`. Flutter: a `fullscreenDialog` page route.
 ///
-/// [builder] builds the page, on [GlassColors.systemBackground] unless it
-/// paints its own, its text 17 points in the label color unless it sets
-/// its own; `Navigator.pop(context, result)` inside it closes the page with
-/// a result. The page comes in and leaves as [transition] moves it: by
-/// default it slides up over the one below on UIKit's critically damped
-/// spring of response 0.344 and back down on the same spring when it
-/// closes ([GlassFullScreenTransition.coverVertical]). No touch closes it:
+/// [builder] builds the page, on the background of [GlassTheme.colorsOf]
+/// (systemBackground) unless it paints its own, its text 17 points in the
+/// label color unless it sets its own; `Navigator.pop(context, result)`
+/// inside it closes the page with a result. The page comes in and leaves as
+/// [transition] moves it: by default it slides up over the one below on
+/// UIKit's critically damped spring of response 0.344 and back down on the
+/// same spring when it closes ([GlassFullScreenTransition.coverVertical]). No
+/// touch closes it:
 /// Back and `Navigator.pop` do, and so do Escape and a screen reader's
 /// dismiss unless `isDismissible` is false, as UIKit's
 /// `isModalInPresentation` keeps a presentation up. A `PopScope`
@@ -44,7 +48,8 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// instead of [transition], as UIKit's `preferredTransition = .zoom` takes
 /// over a presentation's: it grows from the source and zooms back into it
 /// as the page of a [GlassPageRoute] with a source does, over the screen
-/// below dimmed under [zoomDimmingColor] (black at 15 percent when null).
+/// below dimmed under [zoomDimmingColor] (null for the theme's
+/// [GlassColorScheme.dimming], else black at 15 percent).
 /// A finger then closes it too, unless `isDismissible` is false or
 /// [zoomDismissShouldBegin] answers false: a drag down, a pan from the
 /// leading edge or a pinch shrinks the page and lets it go into the source
@@ -109,23 +114,30 @@ Future<T?> showGlassFullScreen<T>({
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
-}) => showPresentation(
-  context,
-  glassFullScreenRoute<T>(
-    builder: builder,
-    semanticLabel: semanticLabel,
-    isDismissible: isDismissible,
-    opaque: opaque,
-    transition: transition,
-    source: source,
-    zoomDismissShouldBegin: zoomDismissShouldBegin,
-    zoomDimmingColor: zoomDimmingColor,
-    onDismissAttempt: onDismissAttempt,
-    onDismissed: onDismissed,
-    routeSettings: routeSettings,
-  ),
-  level: level,
-);
+}) {
+  assert(
+    debugCheckCanShow(context, 'showGlassFullScreen'),
+    'a place to show it',
+  );
+  debugTellSource(source, 'showGlassFullScreen');
+  return showPresentation(
+    context,
+    glassFullScreenRoute<T>(
+      builder: builder,
+      semanticLabel: semanticLabel,
+      isDismissible: isDismissible,
+      opaque: opaque,
+      transition: transition,
+      source: source,
+      zoomDismissShouldBegin: zoomDismissShouldBegin,
+      zoomDimmingColor: zoomDimmingColor,
+      onDismissAttempt: onDismissAttempt,
+      onDismissed: onDismissed,
+      routeSettings: routeSettings,
+    ),
+    level: level,
+  );
+}
 
 /// The route [showGlassFullScreen] pushes, for a navigator that restores it:
 /// build it in the static builder `Navigator.restorablePush` takes, and the
@@ -188,7 +200,7 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 /// ```dart
 /// import 'package:apple_liquid_glass/motion.dart';
 ///
-/// class Fade extends GlassFullScreenTransition {
+/// final class Fade extends GlassFullScreenTransition {
 ///   const Fade();
 ///
 ///   @override
@@ -203,6 +215,8 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 /// }
 /// ```
 ///
+/// One made of poses needs no class: [GlassFullScreenTransition.content].
+///
 /// Fidelity. [coverVertical] is fitted to iOS 27.2 simulator frames
 /// (presentation passport, "Full-screen slide, frame by frame"). Not built:
 /// UIKit's `crossDissolve`, `flipHorizontal` and `partialCurl`, not measured.
@@ -212,9 +226,20 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 ///  * [showGlassFullScreen], which takes it.
 ///  * [FullScreenMotion], the progress it reads.
 @immutable
-abstract class const GlassFullScreenTransition() {
+abstract base class const GlassFullScreenTransition() {
   /// Lets a subclass be constant.
   this;
+
+  /// The page in the pose [transition] gives incoming content, on the way in
+  /// and back out, running on [animation]: the transitions a `GlassPageRoute`
+  /// and a `MotionContentTransition` take.
+  ///
+  /// An offset across the screen goes with the reading direction. Under Reduce
+  /// Motion the page fades in place.
+  const factory GlassFullScreenTransition.content(
+    ContentTransition transition, {
+    MotionAnimation? animation,
+  }) = _ContentPageTransition;
 
   /// UIKit's `coverVertical`: the page slides up from below the screen, and
   /// back down when it closes, on the sheet's critically damped spring of
@@ -241,6 +266,29 @@ final class const _CoverVerticalTransition() extends GlassFullScreenTransition {
 
   @override
   String toString() => 'GlassFullScreenTransition.coverVertical';
+}
+
+final class const _ContentPageTransition(
+  final ContentTransition transition, {
+  @override final MotionAnimation? animation,
+}) extends GlassFullScreenTransition {
+  @override
+  Widget build(BuildContext context, FullScreenMotion motion, Widget page) {
+    final direction = Directionality.of(context);
+    return MotionTransition(
+      pose: motion.select(
+        (m) => m.wearsReduced
+            ? MotionPose(opacity: m.opacity)
+            : transition.wornAt(m.progress, direction: direction),
+      ),
+      alignment: transition.alignment,
+      child: page,
+    );
+  }
+
+  @override
+  String toString() =>
+      'GlassFullScreenTransition.content($transition, animation: $animation)';
 }
 
 class _FullScreenRoute<T>({
@@ -279,9 +327,9 @@ class _FullScreenRoute<T>({
   @override
   late final Presentation<T, Presented> presentation = Presentation(
     motion: (environment) => _zooms
-        ? ZoomPageMotion(
+        ? zoomOutOf(
+            source!,
             page: navigatorRect(navigator),
-            commits: zoomSourceOf(source!)?.preview ?? false,
             clock: environment.clock,
           )
         : FullScreenMotion(
@@ -289,20 +337,22 @@ class _FullScreenRoute<T>({
             openAnimation: transition.animation,
             clock: environment.clock,
           ),
-    builder: (context, motion) => GlassPresentationBoundary(
-      level: GlassInterfaceLevel.base,
-      child: switch (motion) {
-        final ZoomPageMotion zoom => glassZoomedPage(
-          host: _zoomHost,
-          motion: zoom,
-          child: _FullScreenPage(builder: builder, filled: opaque),
-        ),
-        _ => _FullScreenTransition(
-          motion: motion as FullScreenMotion,
-          transition: transition,
-          child: _FullScreenPage(builder: builder, filled: opaque),
-        ),
-      },
+    builder: (context, motion) => UnseenInsets(
+      child: GlassPresentationBoundary(
+        level: GlassInterfaceLevel.base,
+        child: switch (motion) {
+          final ZoomPageMotion zoom => glassZoomedPage(
+            host: _zoomHost,
+            motion: zoom,
+            child: _FullScreenPage(builder: builder, filled: opaque),
+          ),
+          _ => _FullScreenTransition(
+            motion: motion as FullScreenMotion,
+            transition: transition,
+            child: _FullScreenPage(builder: builder, filled: opaque),
+          ),
+        },
+      ),
     ),
     source: _zooms ? source : null,
     dismiss: switch ((isDismissible, _zooms)) {
@@ -319,9 +369,11 @@ class _FullScreenRoute<T>({
         DismissTrigger.interaction,
       }),
     },
-    semanticsLabel: semanticLabel,
+    semanticLabel: semanticLabel,
     semanticsRole: SemanticsRole.dialog,
-    onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt!(),
+    onDismissAttempt: onDismissAttempt == null
+        ? null
+        : (_) => onDismissAttempt!(),
     onDismissed: onDismissed == null ? null : (_) => onDismissed!(),
   );
 }
@@ -342,13 +394,10 @@ class const _FullScreenPage({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final page = GlassOwnBars(child: Builder(builder: builder));
+    final page = Builder(builder: builder);
     return filled
         ? GlassGround(
-            color: GlassDynamicColor.resolve(
-              GlassColors.systemBackground,
-              context,
-            ),
+            color: GlassTheme.colorsOf(context).background,
             child: page,
           )
         // Clear, it still takes the touches the fill took, so a touch on it

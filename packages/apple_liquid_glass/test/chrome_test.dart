@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -101,6 +102,86 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 ];
 
 void main() {
+  for (final barred in [true, false]) {
+    testWidgets(
+      'the edges of a page ${barred ? 'under a bar' : 'with no bar'} pay no '
+      'heed to the scroll of a menu over them',
+      (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final menu = GlassMenuController();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: GlassPageScaffold(
+              navigationBar: barred
+                  ? const GlassNavigationBar(title: Text('Page'))
+                  : null,
+              child: Center(
+                child: GlassMenuAnchor(
+                  controller: menu,
+                  menuChildren: [
+                    for (var i = 0; i < 60; i++)
+                      GlassMenuItem(title: 'Entry $i', onPressed: () {}),
+                  ],
+                  child: const Text('Many'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        double shown() => tester
+            .renderObjectList<RenderScrollEdge>(
+              find.byElementPredicate(
+                (element) => element.renderObject is RenderScrollEdge,
+              ),
+            )
+            .fold(0, (shown, edge) => math.max(shown, edge.presence));
+        expect(shown(), 0);
+        menu.open();
+        await tester.settleMotion();
+        await tester.drag(find.text('Entry 4'), const Offset(0, -300));
+        await tester.settleMotion();
+        expect(shown(), 0, reason: 'the menu scrolled, not the page');
+        menu.close();
+        await tester.settleMotion();
+        expect(shown(), 0);
+      },
+    );
+  }
+
+  testWidgets('a page that scrolls by less than its title collapses comes to '
+      'rest at its end', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    for (final more in [20.0, 30.0, 40.0, 52.0, 60.0]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
+            child: GlassContentScroll(
+              child: ListView(
+                controller: scroll,
+                padding: EdgeInsets.zero,
+                children: [SizedBox(height: 874 + more)],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(scroll.position.maxScrollExtent, more);
+      final finger = await tester.startGesture(const Offset(200, 600));
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(0, -10));
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up();
+      await tester.expectFramesRest(within: const Duration(seconds: 8));
+    }
+  }, variant: TargetPlatformVariant.mobile());
+
   testWidgets('the content starts under the navigation bar and scrolls '
       'clear of the toolbar', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -233,7 +314,7 @@ void main() {
   testWidgets('an edge effect on its way out finishes its fade when the '
       'content comes to rest and its view grows', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    final foot = ValueNotifier(200.0);
+    final foot = ValueNotifier<double>(200);
     addTearDown(foot.dispose);
     await tester.pumpWidget(
       _app(

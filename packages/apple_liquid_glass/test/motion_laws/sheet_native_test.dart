@@ -121,6 +121,30 @@ void main() {
       motion.dragUpdate(caught + 0.01, 500);
       expect(motion.atTime(caught + 0.01).height, closeTo(before, 1e-6));
     });
+
+    test(
+      'a stretch thrown up goes on at the speed the band gave the sheet',
+      () {
+        final motion = _motion([_medium]);
+        motion.dragStart(3, 600);
+        for (var i = 1; i <= 12; i++) {
+          motion.dragUpdate(3 + i / 120, 600 - 25.0 * i);
+        }
+        const t = 3 + 12 / 120;
+        final before = motion.atTime(t).height;
+        motion
+          ..dragUpdate(t + 1 / 120, 600 - 25.0 * 13)
+          ..advance(t + 1 / 120);
+        final step = motion.height - before;
+        motion.dragEnd(t + 1 / 120, -3000);
+        final released = motion.height;
+        expect(
+          motion.atTime(t + 2 / 120).height - released,
+          inInclusiveRange(0, step),
+          reason: 'the band slows the sheet, and the spring slows it further',
+        );
+      },
+    );
   });
 
   group('refused dismissal', () {
@@ -144,6 +168,64 @@ void main() {
         }
         expect(motion.atTime(3 + 40 / 120).offset, closeTo(below, 2.5));
       }
+    });
+
+    SheetMotion refused() {
+      final motion = SheetMotion(
+        heights: [_medium],
+        width: _w,
+        initial: 0,
+        fullHeight: _full,
+        dismissible: false,
+        clock: ManualMotionClock(frameRate: 120),
+      );
+      motion.present(0);
+      motion.advance(3);
+      return motion;
+    }
+
+    test('a fast pull let go returns at the speed the band gave the sheet', () {
+      // A medium sheet on the simulator started back at 543 points a second,
+      // went 3.5 points further down, crossed its rest 0.25 s on and passed it
+      // by 1.4. The depth of that pull was not read: 90 points, where the
+      // capture's spring goes as far. The finger there moves six times as fast
+      // as the sheet.
+      const speed = 3264.0;
+      const travel = 297.5;
+      final motion = refused();
+      motion.dragStart(3, 300);
+      var t = 3.0;
+      for (var y = travel % (speed / 120); y < travel + 1; y += speed / 120) {
+        motion.dragUpdate(t += 1 / 120, 300 + y);
+      }
+      final pulled = motion.atTime(t).offset;
+      expect(pulled, closeTo(90, 0.1));
+      motion.dragEnd(t, speed);
+
+      var furthest = pulled;
+      var highest = 0.0;
+      double? crossed;
+      for (var s = 0.0; s < 0.6; s += 0.001) {
+        final offset = motion.atTime(t + s).offset;
+        if (offset > furthest) furthest = offset;
+        if (offset < highest) highest = offset;
+        if (offset < 0) crossed ??= s;
+      }
+      expect(furthest - pulled, closeTo(3.5, 0.3));
+      expect(crossed, closeTo(0.25, 0.01));
+      expect(-highest, closeTo(1.4, 0.4));
+    });
+
+    test('a drag that catches a returning pull takes it over in place', () {
+      final motion = refused();
+      motion.dragStart(3, 300);
+      motion.dragUpdate(3.1, 600);
+      motion.dragEnd(3.1, 0);
+      final before = motion.atTime(3.15).offset;
+      expect(before, greaterThan(30));
+      motion.dragStart(3.15, 500);
+      motion.dragUpdate(3.16, 500);
+      expect(motion.atTime(3.16).offset, closeTo(before, 1e-6));
     });
   });
 

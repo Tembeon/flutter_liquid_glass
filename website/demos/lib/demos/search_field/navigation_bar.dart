@@ -28,15 +28,13 @@ class _PlacesPageState() extends State<PlacesPage> {
         placeholder: 'Name, country or month',
       ),
     ),
-    child: GlassContentScroll(
-      child: ListenableBuilder(
-        listenable: _query,
-        builder: (context, _) => ListView(
-          children: [
-            for (final place in Place.values)
-              if (place.matches(_query.text)) PlaceCard(place),
-          ],
-        ),
+    child: ListenableBuilder(
+      listenable: _query,
+      builder: (context, _) => ListView(
+        children: [
+          for (final place in Place.values)
+            if (place.matches(_query.text)) PlaceCard(place),
+        ],
       ),
     ),
   );

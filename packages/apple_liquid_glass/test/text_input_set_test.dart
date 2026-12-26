@@ -24,6 +24,13 @@ const _inputSet = {
   'cursorWidth',
   'cursorRadius',
   'mouseCursor',
+  'maxLengthEnforcement',
+  'contentInsertionConfiguration',
+  'enableIMEPersonalizedLearning',
+  'hintLocales',
+  'enableInteractiveSelection',
+  'showCursor',
+  'scrollPadding',
 };
 
 /// What only the text field takes: lines, dots and alignment a search has no
@@ -34,6 +41,7 @@ const _textOnly = {
   'minLines',
   'expands',
   'obscureText',
+  'obscuringCharacter',
   'textAlign',
   'scrollPhysics',
   'states',
@@ -53,6 +61,15 @@ const _lookOnly = {
   'clearButtonMode',
   'semanticHint',
   'clearSemanticLabel',
+};
+
+/// What only the text field takes to be a field of a `Form`, whose answers a
+/// search is none of.
+const _formOnly = {
+  'initialValue',
+  'validator',
+  'onSaved',
+  'autovalidateMode',
 };
 
 /// The parameters of [type]'s unnamed constructor in the API listing.
@@ -89,9 +106,27 @@ void main() {
     }
   });
 
+  test('a text view takes the whole input set, hears its action key and '
+      'forwards the rest of its core', () {
+    final view = _parameters(api, 'GlassTextView');
+    expect(view, contains('controller'));
+    expect(_inputSet.difference(view), isEmpty);
+    expect(rawText.difference(view), {
+      'builder',
+      'semanticHint',
+      'states',
+      // Fixed by what a text view is: lines without end, never dots.
+      'maxLines',
+      'minLines',
+      'expands',
+      'obscureText',
+      'obscuringCharacter',
+    });
+  });
+
   test('the two cores, and the two fields, take the same parameters but '
       'the named exceptions', () {
-    final exceptions = {..._textOnly, ..._lookOnly};
+    final exceptions = {..._textOnly, ..._lookOnly, ..._formOnly};
     expect(_apart(rawText, rawSearch).difference(exceptions), isEmpty);
     expect(_apart(text, search).difference(exceptions), isEmpty);
     expect(

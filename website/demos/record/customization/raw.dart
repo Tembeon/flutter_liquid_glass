@@ -1,10 +1,10 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 6,
-  still: 1.9,
+  still: 1.4,
   steps: [
     Tap(0.5, find.byType(RawGlassSelector)),
     Drag(

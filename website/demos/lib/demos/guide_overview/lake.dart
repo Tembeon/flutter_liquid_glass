@@ -23,14 +23,14 @@ class _LakePageState() extends State<LakePage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: Icon(
             _saved ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
           ),
           semanticLabel: 'Save',
           onPressed: () => setState(() => _saved = !_saved),
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.ellipsis),
           semanticLabel: 'More',
           menuChildren: [
@@ -64,7 +64,7 @@ class _LakePageState() extends State<LakePage> {
             child: GlassSurface(
               role: GlassRole.panel,
               shape: const LiquidRoundedSuperellipse(radius: 34),
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -79,7 +79,7 @@ class _LakePageState() extends State<LakePage> {
                       ),
                     ),
                     GlassSegmentedControl<Walk>(
-                      groupValue: _walk,
+                      value: _walk,
                       onChanged: (walk) => setState(() => _walk = walk),
                       segments: [
                         for (final walk in Walk.values)

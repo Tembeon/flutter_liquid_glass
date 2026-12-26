@@ -1,6 +1,9 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +108,10 @@ class const _Placement() extends StatelessWidget {
       Text(GlassTabBar.accessoryPlacementOf(context).name);
 }
 
+// What [matching] finds in the field, not in the circle it came from.
+Finder _inField(Finder matching) =>
+    find.descendant(of: find.byType(GlassSearchField), matching: matching);
+
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byType(GlassSearchField));
 
@@ -144,6 +151,33 @@ void main() {
     expect(circle, const Rect.fromLTWH(402 - 21 - 62, 874 - 83, 62, 62));
     expect(find.byType(GlassSearchField), findsNothing);
     expect(find.text('Results'), findsNothing);
+  });
+
+  testWidgets("the tabs' circle fades with its glass while the search types, "
+      'and comes back with the tabs', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    // Without a software keyboard, which would cover the circle's place.
+    await tester.pumpWidget(_app(search));
+    await tester.settleMotion();
+    final bar = find.descendant(
+      of: find.byType(RawGlassSelector),
+      matching: find.byType(GlassIsland),
+    );
+    final container = find
+        .ancestor(of: bar, matching: find.byType(GlassContainer))
+        .first;
+    double shown() =>
+        tester.probeGlassContainer(container).island(bar)!.opacity;
+    expect(shown(), 1);
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.settleMotion();
+    expect(search.isOpen, isTrue);
+    expect(shown(), 0);
+    search.closeView();
+    await tester.settleMotion();
+    expect(shown(), 1);
   });
 
   testWidgets('a wide bar and its 44 point search circle stand as one group '
@@ -319,7 +353,26 @@ void main() {
         rtl ? 402 - 21 - home : home - 21,
         closeTo(24 + item / 2, 0.01),
       );
-      expect(2 * 24 + 32 + 2 * item, lessThan(290));
+      final width = 2 * 24 + 32 + 2 * item;
+      expect(width, lessThan(290));
+
+      // The glass stands behind its tabs.
+      final glass = tester
+          .probeGlassContainer(
+            find.ancestor(
+              of: find.byType(RawGlassSelector),
+              matching: find.byType(GlassContainer),
+            ),
+          )
+          .island(
+            find.ancestor(
+              of: find.text('Home').first,
+              matching: find.byType(GlassIsland),
+            ),
+          )!
+          .rect;
+      expect(glass.width, closeTo(width, 0.01));
+      expect(rtl ? 402 - glass.right : glass.left, closeTo(21, 0.01));
     });
   }
 
@@ -411,7 +464,7 @@ void main() {
     expect(node.hasPrimaryFocus, isTrue);
     expect(_fieldFocus(tester), same(node));
     await tester.settleMotion();
-    expect(find.text('Find plants'), findsOneWidget);
+    expect(_inField(find.text('Find plants')), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
@@ -424,6 +477,32 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
     expect(submitted, ['fern']);
+  });
+
+  testWidgets("the circle fades in the placeholder of the field it turns "
+      'into, in its look', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    const color = Color(0xFF1040C0);
+    await tester.pumpWidget(
+      _app(
+        search,
+        field: GlassSearchField(
+          controller: search,
+          placeholder: 'Find plants',
+          style: GlassSearchField.styleFrom(placeholderColor: color),
+        ),
+      ),
+    );
+    TextStyle? drawn(Finder text) =>
+        tester.renderObject<RenderParagraph>(text).text.style;
+    expect(find.text('Search'), findsNothing);
+    final circle = drawn(find.text('Find plants'))!;
+    expect(circle.color, color);
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.settleMotion();
+    expect(drawn(_inField(find.text('Find plants'))), circle);
   });
 
   testWidgets('the field rises to 8 points above where the keyboard comes '
@@ -470,32 +549,61 @@ void main() {
     expect(body.bottom, lessThan(874 - 28 - 20), reason: 'the body with it');
   });
 
-  testWidgets('the tab circle closes the search and clears the query', (
-    tester,
-  ) async {
-    GlassTestWindows.iPhone.apply(tester);
-    final search = GlassSearchController();
-    addTearDown(search.dispose);
-    await tester.pumpWidget(_app(search));
-    await tester.tap(find.bySemanticsLabel('Search'));
-    await tester.settleMotion();
-    FocusManager.instance.primaryFocus?.unfocus();
-    search.text = 'tea';
-    await tester.settleMotion();
-    await tester.tapAt(const Offset(28 + 24, 874 - 28 - 24));
-    await tester.pump();
-    expect(search.isOpen, isFalse);
-    await tester.pump(glassPumpStep);
-    expect(search.text, isEmpty);
-    await tester.settleMotion();
-    expect(find.byType(GlassSearchField), findsNothing);
-    expect(find.text('Page 0'), findsOneWidget);
-    final bar = tester.getRect(find.byType(RawGlassSelector));
-    expect(bar.left, 21);
-    await tester.tap(find.text('Library'));
-    await tester.settleMotion();
-    expect(find.text('Page 1'), findsOneWidget);
-  });
+  for (final direction in TextDirection.values) {
+    testWidgets('the tab circle closes the search and clears the query '
+        '(${direction.name})', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      double at(double x) => direction == TextDirection.ltr ? x : 402 - x;
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(_app(search, direction: direction));
+      await tester.tap(find.bySemanticsLabel('Search'));
+      await tester.settleMotion();
+      FocusManager.instance.primaryFocus?.unfocus();
+      search.text = 'tea';
+      await tester.settleMotion();
+      expect(tabBarBody(tester).center.dx, closeTo(at(28 + 24), 0.01));
+      await tester.tapAt(Offset(at(28 + 24), 874 - 28 - 24));
+      await tester.pump();
+      expect(search.isOpen, isFalse);
+      await tester.pump(glassPumpStep);
+      expect(search.text, isEmpty);
+      await tester.settleMotion();
+      expect(find.byType(GlassSearchField), findsNothing);
+      expect(find.text('Page 0'), findsOneWidget);
+      final bar = tester.getRect(find.byType(RawGlassSelector));
+      expect(at(direction == TextDirection.ltr ? bar.left : bar.right), 21);
+      await tester.tap(find.text('Library'));
+      await tester.settleMotion();
+      expect(find.text('Page 1'), findsOneWidget);
+    });
+  }
+
+  for (final comes in [true, false]) {
+    testWidgets('an accessory that ${comes ? 'comes' : 'goes'} while the '
+        'search is open leaves the field its focus, and the tabs come back as '
+        'the search closes', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(_app(search, accessory: !comes));
+      await tester.settleMotion();
+      search.openView();
+      await tester.settleMotion();
+      expect(_fieldFocus(tester).hasFocus, isTrue);
+
+      await tester.pumpWidget(_app(search, accessory: comes));
+      await tester.settleMotion();
+      expect(_fieldFocus(tester).hasFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      expect(find.semantics.byLabel('Home'), findsNothing);
+
+      search.closeView();
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('Home'), findsOne);
+      expect(find.semantics.byLabel('Library'), findsOne);
+    });
+  }
 
   testWidgets("the search circle's field keeps its text between Large and "
       'Extra Extra Large while it has no focus', (tester) async {

@@ -6,8 +6,9 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
-import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart'
-    show PopoverTuning;
+import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/popover_shape.dart'
+    show TurningPopoverShape;
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -19,7 +20,7 @@ export 'package:apple_liquid_glass/motion_laws.dart'
     show PopoverMotion, PopoverShape;
 
 /// Builds a popover's glass from [GlassPopoverDetails].
-typedef GlassPopoverGlassBuilder = Widget Function(
+typedef GlassPopoverBackgroundBuilder = Widget Function(
   BuildContext context,
   GlassPopoverDetails details,
 );
@@ -40,7 +41,7 @@ final class const GlassPopoverDetails({
 
 /// The core of an iOS 27 popover: lays out [child] next to its [anchor] as
 /// UIKit places a popover, joins an arrow to it, and draws the glass
-/// [glassBuilder] builds under it, both growing out of the arrow's tip as
+/// [backgroundBuilder] builds under it, both growing out of the arrow's tip as
 /// [motion] runs.
 ///
 /// UIKit: `UIPopoverPresentationController`'s layout. Flutter: none.
@@ -49,21 +50,26 @@ final class const GlassPopoverDetails({
 /// between the safe area above and the keyboard or the safe area below;
 /// along a side where it takes all the room it is offered, as a list does,
 /// it takes [defaultContentSize] there instead, within that room. The
-/// popover places it above, below, after or before the anchor, among
-/// [permittedArrowDirections], 10 points and [margin] in from the sides
-/// ([placePopover]); with [canOverlapAnchor] a popover no side holds keeps
-/// its size over the anchor. On a view a hinge splits it stays on the part
-/// nearest the anchor.
+/// popover places it above, after, below or before the anchor, among
+/// [permittedArrowDirections], [margin] in from the safe area and from 10
+/// points off the sides ([placePopover]); with [canOverlapAnchor] a popover
+/// its side does not hold keeps its size over the anchor. On a view a hinge
+/// splits it stays on the part nearest the anchor.
 ///
 /// It follows the anchor: in every frame after layout it reads where the
 /// anchor is ([GlassAnchor.locate]) and, where that moved, places the
-/// popover again before the frame paints. An anchor that leaves keeps the
-/// popover where it was.
+/// popover again before the frame paints. It keeps its side as long as that
+/// holds it, and where another side shows more of it travels there on the
+/// spring it presents on, its arrow drawing in and growing out again. Content
+/// of a new size takes it on the same spring, laid out at each size on the
+/// way; content that animates its size itself carries the popover along. Under
+/// Reduce Motion it stands there at once, as it does in a window of another
+/// size. An anchor that leaves keeps the popover where it was.
 ///
 /// The content is clipped to the popover's body, the shape the glass
 /// draws. Neither paints nor takes touches while [motion]'s opacity is 0.
 ///
-/// A core has no look of its own: [glassBuilder] draws the glass from the
+/// A core has no look of its own: [backgroundBuilder] draws the glass from the
 /// popover's shape, and the content's look is [child]'s.
 ///
 /// See also:
@@ -80,7 +86,7 @@ class const RawGlassPopover({
   required final PopoverMotion motion,
 
   /// Builds the popover's glass.
-  required final GlassPopoverGlassBuilder glassBuilder,
+  required final GlassPopoverBackgroundBuilder backgroundBuilder,
 
   /// The popover's content.
   required final Widget child,
@@ -95,8 +101,8 @@ class const RawGlassPopover({
   /// `canOverlapSourceViewRect`).
   final bool canOverlapAnchor = false,
 
-  /// The widest the content may be, or null for the popover's box less 10
-  /// points and [margin] a side.
+  /// The widest the content may be, or null for the popover's box less
+  /// the safe area, at least 10 points a side, and [margin].
   final double? maxWidth,
 
   /// The size of the content along a side where it takes all the room it
@@ -107,7 +113,7 @@ class const RawGlassPopover({
   final Size? defaultContentSize = PopoverMotion.defaultContentSize,
 
   /// How much further in from the box's sides the popover keeps, past the
-  /// 10 points it always keeps, the safe area and the keyboard (UIKit
+  /// 10 points it always keeps or the larger safe area, and the keyboard (UIKit
   /// `popoverLayoutMargins`).
   final EdgeInsets margin = EdgeInsets.zero,
   super.key,
@@ -156,8 +162,10 @@ class const RawGlassPopover({
 }
 
 class _RawGlassPopoverState() extends State<RawGlassPopover> {
-  late MotionSelection<double> _scale;
+  late MotionSelection<MotionPose> _pose;
   late MotionSelection<double> _opacity;
+  late PopoverTurn _turn;
+  late MotionSelection<double> _turned;
 
   @override
   void initState() {
@@ -172,15 +180,20 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
   }
 
   void _select() {
-    _scale = widget.motion.select((m) => m.pose.scale);
-    _opacity = widget.motion.select((m) => m.opacity);
+    _pose = widget.motion.select((m) => m.pose);
+    _opacity = widget.motion.select((m) => m.pose.opacity);
+    _turn = PopoverTurn(clock: widget.motion.clock);
+    _turned = _turn.select((m) => m.progress);
   }
 
   @override
   Widget build(BuildContext context) => _PopoverLayout(
     anchor: widget.anchor,
-    scale: _scale,
+    pose: _pose,
     opacity: _opacity,
+    turned: _turned,
+    turn: _turn,
+    turns: () => !widget.motion.traits.reduceMotion,
     maxWidth: widget.maxWidth,
     defaultContentSize: widget.defaultContentSize,
     padding: GlassInsets.paddingAboveKeyboardOf(context),
@@ -190,7 +203,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
     permittedArrowDirections: widget.permittedArrowDirections,
     canOverlapAnchor: widget.canOverlapAnchor,
     glass: LayoutBuilder(
-      builder: (context, box) => widget.glassBuilder(
+      builder: (context, box) => widget.backgroundBuilder(
         context,
         GlassPopoverDetails(
           shape: (box as _PopoverConstraints).shape,
@@ -204,8 +217,11 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
 
 class const _PopoverLayout._({
   required final GlassAnchor anchor,
-  required final ValueListenable<double> scale,
+  required final ValueListenable<MotionPose> pose,
   required final ValueListenable<double> opacity,
+  required final ValueListenable<double> turned,
+  required final PopoverTurn turn,
+  required final ValueGetter<bool> turns,
   required final double? maxWidth,
   required final Size? defaultContentSize,
   required final EdgeInsets padding,
@@ -218,8 +234,11 @@ class const _PopoverLayout._({
 }) extends MultiChildRenderObjectWidget {
   factory _PopoverLayout({
     required GlassAnchor anchor,
-    required ValueListenable<double> scale,
+    required ValueListenable<MotionPose> pose,
     required ValueListenable<double> opacity,
+    required ValueListenable<double> turned,
+    required PopoverTurn turn,
+    required ValueGetter<bool> turns,
     required double? maxWidth,
     required Size? defaultContentSize,
     required EdgeInsets padding,
@@ -232,8 +251,11 @@ class const _PopoverLayout._({
     required Widget card,
   }) => _PopoverLayout._(
     anchor: anchor,
-    scale: scale,
+    pose: pose,
     opacity: opacity,
+    turned: turned,
+    turn: turn,
+    turns: turns,
     maxWidth: maxWidth,
     defaultContentSize: defaultContentSize,
     padding: padding,
@@ -248,8 +270,11 @@ class const _PopoverLayout._({
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderPopover(
     anchor: anchor,
-    scale: scale,
+    pose: pose,
     opacity: opacity,
+    turned: turned,
+    turn: turn,
+    turns: turns,
     maxWidth: maxWidth,
     defaultContentSize: defaultContentSize,
     padding: padding,
@@ -263,6 +288,8 @@ class const _PopoverLayout._({
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as _RenderPopover)
+      ..runOn(pose: pose, opacity: opacity, turned: turned, turn: turn)
+      ..turns = turns
       ..update(
         anchor: anchor,
         maxWidth: maxWidth,
@@ -289,13 +316,53 @@ class _PopoverConstraints(final PopoverShape shape) extends BoxConstraints {
   int get hashCode => shape.hashCode;
 }
 
+/// The size of content on its way to another, which hears its own size change
+/// on the way: a box laid out at tight constraints does not tell its parent.
+class _HeardConstraints(super.size) extends BoxConstraints {
+  this : super.tight();
+
+  @override
+  bool get isTight => false;
+}
+
+/// How the popover shows: at its placement, or on its way there from another
+/// side.
+typedef _Standing = ({
+  Rect content,
+  GlassPopoverArrowDirection side,
+
+  // The arrow's center along its edge, and how much of it is out.
+  double arrowAt,
+  double arrowOut,
+
+  // The point the popover grows out of and shrinks into.
+  Offset anchor,
+});
+
+/// What a popover that changes sides or size leaves behind: where it showed,
+/// how far that is from the place it goes to, and its arrow.
+typedef _Departure = ({
+  Rect content,
+  Offset topLeft,
+  Offset bottomRight,
+  Offset anchor,
+  GlassPopoverArrowDirection side,
+  double arrowOut,
+});
+
 class _PopoverParentData() extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderPopover({
   required var GlassAnchor _anchor,
-  // The state's selections, which live as long as the state.
-  required final ValueListenable<double> scale,
-  required final ValueListenable<double> opacity,
+  required var ValueListenable<MotionPose> _pose,
+  required var ValueListenable<double> _opacity,
+  required var ValueListenable<double> _turned,
+  required var PopoverTurn _turn,
+
+  /// Whether a change of sides or of size is a motion, not under Reduce
+  /// Motion: asked as one comes, as nothing builds the popover when the
+  /// setting changes.
+  required var ValueGetter<bool> turns,
   required var double? _maxWidth,
   required var Size? _defaultContentSize,
   required var EdgeInsets _padding,
@@ -311,7 +378,34 @@ class _RenderPopover({
         MotionResolveHost,
         RenderMotionFollowMixin {
   this {
-    motionFollow.hear([(scale, _scaled), (opacity, markNeedsPaint)]);
+    _hear();
+  }
+
+  void _hear() => motionFollow.hear([
+    (_pose, _scaled),
+    (_opacity, markNeedsPaint),
+    (_turned, _moved),
+  ]);
+
+  /// Takes the values of the state's motion, new ones where that changed.
+  void runOn({
+    required ValueListenable<MotionPose> pose,
+    required ValueListenable<double> opacity,
+    required ValueListenable<double> turned,
+    required PopoverTurn turn,
+  }) {
+    if (identical(pose, _pose)) return;
+    _pose = pose;
+    _opacity = opacity;
+    _turned = turned;
+    _turn = turn;
+    if (_departure != null) {
+      // Nothing moves it on from where the turn before had it.
+      _departure = null;
+      _moved();
+    }
+    _hear();
+    _scaled();
   }
 
   void update({
@@ -329,6 +423,7 @@ class _RenderPopover({
       _anchor = anchor;
       _located = null;
       _center = null;
+      _placement = null;
       markNeedsLayout();
     }
     if (maxWidth == _maxWidth &&
@@ -357,8 +452,47 @@ class _RenderPopover({
   Rect? _located;
   Offset? _center;
 
+  // Where the popover stands, and how it shows there or on its way there.
   PopoverPlacement? _placement;
+  late _Standing _standing;
+  _Departure? _departure;
+
+  // Whether this frame's layout found it on another side or of another size,
+  // which its resolve starts the way to.
+  bool _departs = false;
+
+  // Whether the content is on its way to another size, laid out at the one the
+  // popover shows.
+  bool _resizing = false;
+
+  // What the last frame that laid it out measured the content at, in which
+  // room, and that frame's time where the size changed in it: content that
+  // animates its own size, another one in every frame, carries the popover
+  // along.
+  ({Size size, Size room, double? changed})? _stood;
+
+  // The content's box as it was last measured, and the room it was offered;
+  // none once anything but the popover's place changed.
+  late BoxConstraints _offered;
+  Size? _measured;
+  late Size _room;
+  bool _onlyMoves = false;
+
   PopoverShape? _shape;
+
+  // What the glass is laid out for before the popover has a place.
+  static const _unplaced = PopoverShape(
+    content: Rect.fromLTWH(
+      0,
+      0,
+      PopoverTuning.arrowBase,
+      PopoverTuning.arrowBase,
+    ),
+    arrowDirection: GlassPopoverArrowDirection.down,
+    arrowCenter: PopoverTuning.arrowBase / 2,
+    cornerRadius: PopoverTuning.cornerRadius,
+  );
+
   late Path _cardClip;
   final _glassLayer = LayerHandle<TransformLayer>();
   final _cardLayer = LayerHandle<TransformLayer>();
@@ -367,12 +501,25 @@ class _RenderPopover({
   RenderBox get _glass => firstChild!;
   RenderBox get _card => lastChild!;
 
-  bool get _shown => opacity.value > 0 && _placement != null;
+  bool get _shown => _opacity.value > 0 && _placement != null;
 
-  // The content's semantics take the popover's scale.
+  @override
+  void markNeedsLayout() {
+    if (!_onlyMoves) _measured = null;
+    super.markNeedsLayout();
+  }
+
+  // Lays out again for another place alone: the content keeps its size.
+  void _moved() {
+    _onlyMoves = true;
+    markNeedsLayout();
+    _onlyMoves = false;
+  }
+
+  // The content's semantics take the popover's scale once it rests.
   void _scaled() {
     markNeedsPaint();
-    markNeedsSemanticsUpdate();
+    markNeedsSemanticsAtRest();
   }
 
   // Every frame of the motion repaints the popover alone.
@@ -399,24 +546,101 @@ class _RenderPopover({
     size = constraints.biggest;
     // Locating the anchor reads its ancestors' sizes, which layout may not:
     // the first layout places nothing, and the resolve phase after it finds
-    // the anchor and lays the popover out again in the same frame.
+    // the anchor and lays the popover out again in the same frame. The glass
+    // is laid out in both, as glass comes into a view in its layout, but for
+    // the smallest shape in the first: the field of the popover's own costs
+    // more than all else its first frame does.
     final anchor = _located;
+    final safe = GlassMediaQueryDataInternal.onSubScreenIn(
+      _padding,
+      size: size,
+      displayFeatures: _displayFeatures,
+      anchorPoint: _center,
+    );
     final padding =
-        GlassMediaQueryDataInternal.onSubScreenIn(
-          _padding,
-          size: size,
-          displayFeatures: _displayFeatures,
-          anchorPoint: _center,
+        safe.copyWith(
+          left: math.max(PopoverMotion.margin, safe.left),
+          right: math.max(PopoverMotion.margin, safe.right),
         ) +
         _margin;
     final room = Size(
-      math.max(
-        0,
-        _maxWidth ?? size.width - 2 * PopoverMotion.margin - _margin.horizontal,
-      ),
+      math.max(0, _maxWidth ?? size.width - padding.horizontal),
       math.max(0, size.height - padding.vertical),
     );
-    if (_defaultContentSize case final fallback?) {
+    _measure(room);
+    final stood = _stood;
+    final changed =
+        stood != null && stood.room == room && stood.size != _measured;
+    final now = _turn.clock.frameTime;
+    _stood = (
+      size: _measured!,
+      room: room,
+      // A frame lays the popover out more than once.
+      changed: changed || stood?.changed == now ? now : null,
+    );
+    if (anchor == null) {
+      _placement = null;
+      _glass.layout(_PopoverConstraints(_shape ?? _unplaced));
+      return;
+    }
+    final last = _placement;
+    final placement = _placement = _placementAt(
+      anchor,
+      padding: padding,
+      shownOn: _opacity.value > 0 ? last?.arrowDirection : null,
+    );
+    final before = stood?.changed;
+    final resizes =
+        changed &&
+        (before == null || now - before > PopoverTuning.ownResizePause);
+    if (turns() &&
+        last != null &&
+        (resizes || last.arrowDirection != placement.arrowDirection) &&
+        _opacity.value > 0) {
+      _resizing = resizes || _resizing && _departure != null;
+      final (:content, :side, arrowAt: _, :arrowOut, anchor: from) = _standing;
+      _departure = (
+        content: content,
+        topLeft: content.topLeft - placement.content.topLeft,
+        bottomRight: content.bottomRight - placement.content.bottomRight,
+        anchor: from - placement.anchor,
+        side: side,
+        arrowOut: arrowOut,
+      );
+      _departs = true;
+      scheduleResolve();
+    }
+    final standing = _standing = _standingNow(placement, anchor);
+    if (_departure == null) _resizing = false;
+    // Loose, so that content that shrinks while its side squeezes it is heard.
+    _card.layout(
+      _resizing
+          ? _HeardConstraints(standing.content.size)
+          : placement.content.size == _measured
+          ? _offered
+          : BoxConstraints.loose(placement.content.size),
+      parentUsesSize: true,
+    );
+    final shape = _shapeOf(standing);
+    if (!_sameShape(shape, _shape)) {
+      _shape = shape;
+      _cardClip = shape.path.shift(
+        _boundsOf(standing).topLeft - standing.content.topLeft,
+      );
+    }
+    _glass.layout(_PopoverConstraints(_shape!));
+  }
+
+  // Lays the content out in [room] at its own size, but where only the
+  // popover's place changed since it was.
+  void _measure(Size room) {
+    final fallback = _defaultContentSize;
+    if (fallback == null) {
+      final offered = BoxConstraints.loose(room);
+      if (_measured != null && offered == _offered) return;
+      _offered = offered;
+    } else {
+      if (_measured != null && room == _room) return;
       // Offered twice the cap, content that takes all of it along a side
       // has no size of its own there.
       const offer = 2 * PopoverMotion.maxContentExtent;
@@ -429,42 +653,111 @@ class _RenderPopover({
           own >= offer - precisionErrorTolerance
           ? math.min(fallback, room)
           : math.min(room, PopoverMotion.maxContentExtent);
-      _card.layout(
-        BoxConstraints.loose(
-          Size(
-            fit(own.width, room.width, fallback.width),
-            fit(own.height, room.height, fallback.height),
-          ),
+      _offered = BoxConstraints.loose(
+        Size(
+          fit(own.width, room.width, fallback.width),
+          fit(own.height, room.height, fallback.height),
         ),
-        parentUsesSize: true,
-      );
-    } else {
-      _card.layout(BoxConstraints.loose(room), parentUsesSize: true);
-    }
-    if (anchor == null) {
-      _placement = null;
-      _glass.layout(_PopoverConstraints(_shapeOf(_placementAt(Rect.zero))));
-      return;
-    }
-    final placement = _placement = _placementAt(anchor, padding: padding);
-    if (placement.content.size != _card.size) {
-      _card.layout(BoxConstraints.tight(placement.content.size));
-    }
-    final shape = _shapeOf(placement);
-    if (!_sameShape(shape, _shape)) {
-      _shape = shape;
-      _cardClip = shape.path.shift(
-        placement.bounds.topLeft - placement.content.topLeft,
       );
     }
-    _glass.layout(_PopoverConstraints(_shape!));
+    _room = room;
+    _card.layout(_offered, parentUsesSize: true);
+    _measured = _card.size;
+  }
+
+  static _Standing _standingAt(PopoverPlacement placement) => (
+    content: placement.content,
+    side: placement.arrowDirection,
+    arrowAt: placement.arrowCenter,
+    arrowOut: 1,
+    anchor: placement.anchor,
+  );
+
+  // How the popover shows now: on its way to [placement], what is left of its
+  // [_departure] away from there.
+  _Standing _standingNow(PopoverPlacement placement, Rect source) {
+    final departure = _departure;
+    final progress = _departs ? 0.0 : _turned.value;
+    if (departure == null || progress == 1) {
+      _departure = null;
+      return _standingAt(placement);
+    }
+    final left = 1 - progress;
+    final from = departure.content;
+    final to = placement.content;
+    final topLeft = departure.topLeft;
+    final bottomRight = departure.bottomRight;
+    final (x, right) = _onTheWay(
+      (from.left, from.right),
+      (to.left, to.right),
+      (topLeft.dx, bottomRight.dx),
+      left,
+    );
+    final (y, bottom) = _onTheWay(
+      (from.top, from.bottom),
+      (to.top, to.bottom),
+      (topLeft.dy, bottomRight.dy),
+      left,
+    );
+    final content = Rect.fromLTRB(x, y, right, bottom);
+    if (departure.side == placement.arrowDirection) {
+      return (
+        content: content,
+        side: departure.side,
+        arrowAt: popoverArrowCenter(departure.side, content, source),
+        arrowOut: departure.arrowOut + (1 - departure.arrowOut) * progress,
+        anchor: placement.anchor + departure.anchor * left,
+      );
+    }
+    final arrives = progress >= 0.5;
+    final side = arrives ? placement.arrowDirection : departure.side;
+    return (
+      content: content,
+      side: side,
+      arrowAt: popoverArrowCenter(side, content, source),
+      arrowOut: arrives
+          ? math.min(1, 2 * progress - 1)
+          : departure.arrowOut * (1 - 2 * progress),
+      anchor: placement.anchor + departure.anchor * left,
+    );
+  }
+
+  // Where the content starts and ends along one axis, which left [from] with
+  // its edges [away] from where they go, and has the part [left] of the way to
+  // go. That place, now [to], may move and change its size under way, as in a
+  // window that turns or over a keyboard that rises: where it turned back, the
+  // rest of the way would carry the content past where it started, out of the
+  // window. So it stays between the two, no smaller and no larger than both
+  // are. Past the way's end the spring carries it on.
+  static (double, double) _onTheWay(
+    (double, double) from,
+    (double, double) to,
+    (double, double) away,
+    double left,
+  ) {
+    final start = to.$1 + away.$1 * left;
+    final end = to.$2 + away.$2 * left;
+    if (left < 0) return (start, math.max(start, end));
+    final had = from.$2 - from.$1;
+    final has = to.$2 - to.$1;
+    final extent = clampDouble(
+      end - start,
+      math.min(had, has),
+      math.max(had, has),
+    );
+    final first = math.min(from.$1, to.$1);
+    final last = math.max(from.$2, to.$2) - extent;
+    final at = clampDouble(start, first, math.max(first, last));
+    return (at, at + extent);
   }
 
   PopoverPlacement _placementAt(
     Rect anchor, {
     EdgeInsets padding = EdgeInsets.zero,
-  }) => placePopover(
-    size: _card.size,
+    GlassPopoverArrowDirection? shownOn,
+  }) => placeShownPopover(
+    shownOn: shownOn,
+    size: _measured!,
     source: anchor,
     screen: size,
     padding: padding,
@@ -473,18 +766,58 @@ class _RenderPopover({
     canOverlapSource: _canOverlapAnchor,
   );
 
-  static PopoverShape _shapeOf(PopoverPlacement placement) {
-    final bounds = placement.bounds;
-    final vertical =
-        placement.arrowDirection == GlassPopoverArrowDirection.down ||
-        placement.arrowDirection == GlassPopoverArrowDirection.up;
-    return PopoverShape(
-      content: placement.content.shift(-bounds.topLeft),
-      arrowDirection: placement.arrowDirection,
-      arrowCenter:
-          placement.arrowCenter - (vertical ? bounds.left : bounds.top),
-      cornerRadius: PopoverTuning.cornerRadius,
-    );
+  // The box of the content and what is out of the arrow.
+  static Rect _boundsOf(_Standing standing) {
+    final Rect(:left, :top, :right, :bottom) = standing.content;
+    final arrow = PopoverTuning.arrowLength * standing.arrowOut;
+    return switch (standing.side) {
+      GlassPopoverArrowDirection.down => .fromLTRB(
+        left,
+        top,
+        right,
+        bottom + arrow,
+      ),
+      GlassPopoverArrowDirection.up => .fromLTRB(
+        left,
+        top - arrow,
+        right,
+        bottom,
+      ),
+      GlassPopoverArrowDirection.left => .fromLTRB(
+        left - arrow,
+        top,
+        right,
+        bottom,
+      ),
+      GlassPopoverArrowDirection.right => .fromLTRB(
+        left,
+        top,
+        right + arrow,
+        bottom,
+      ),
+    };
+  }
+
+  static PopoverShape _shapeOf(_Standing standing) {
+    final Rect(:topLeft) = _boundsOf(standing);
+    final content = standing.content.shift(-topLeft);
+    final side = standing.side;
+    final center =
+        standing.arrowAt - (side.isVertical ? topLeft.dx : topLeft.dy);
+    return standing.arrowOut == 1
+        ? PopoverShape(
+            content: content,
+            arrowDirection: side,
+            arrowCenter: center,
+            cornerRadius: PopoverTuning.cornerRadius,
+          )
+        : TurningPopoverShape(
+            content: content,
+            arrowDirection: side,
+            arrowCenter: center,
+            cornerRadius: PopoverTuning.cornerRadius,
+            arrowExtent: standing.arrowOut,
+          );
   }
 
   // A popover that only moves keeps its shape, so its glass keeps the
@@ -492,6 +825,9 @@ class _RenderPopover({
   // it by rounding alone.
   static bool _sameShape(PopoverShape shape, PopoverShape? kept) {
     if (kept == null) return false;
+    if (shape is TurningPopoverShape || kept is TurningPopoverShape) {
+      return shape == kept;
+    }
     const within = 1e-6;
     bool near(double a, double b) => (a - b).abs() <= within;
     return shape.arrowDirection == kept.arrowDirection &&
@@ -504,9 +840,12 @@ class _RenderPopover({
   }
 
   Matrix4 _around(Offset at) {
-    final anchor = _placement!.anchor;
-    final s = scale.value;
-    final m = Matrix4.translationValues(anchor.dx, anchor.dy, 0);
+    final anchor = _standing.anchor;
+    final pose = _pose.value;
+    final s = pose.scale;
+    final to = anchor + pose.offsetFor(_boundsOf(_standing).size);
+    final m = Matrix4.translationValues(to.dx, to.dy, 0);
+    if (pose.rotation != 0) m.rotateZ(pose.rotation);
     m.multiply(Matrix4.diagonal3Values(s, s, 1));
     m.multiply(
       Matrix4.translationValues(at.dx - anchor.dx, at.dy - anchor.dy, 0),
@@ -516,15 +855,11 @@ class _RenderPopover({
 
   Matrix4 _transformOf(RenderBox child) => _around(
     identical(child, _glass)
-        ? _placement!.bounds.topLeft
-        : _placement!.content.topLeft,
+        ? _boundsOf(_standing).topLeft
+        : _standing.content.topLeft,
   );
 
-  // Where the anchor is now; where it was as the popover was asked for, if
-  // it left before the popover first found it; null once it left later, so
-  // the popover stays.
-  Rect? get _whereabouts =>
-      _anchor.locate() ?? (_located == null ? _anchor.openedAt : null);
+  Rect? get _whereabouts => _anchor.whereabouts(found: _located != null);
 
   // The anchor can move without laying the popover out: a scroll under it,
   // a nested navigator's page sliding, a sheet dragged. Each round reads
@@ -539,13 +874,17 @@ class _RenderPopover({
   // the popover lays out again in the same frame, before it paints.
   @override
   void resolve() {
+    if (_departs) {
+      _departs = false;
+      _turn.start(_turn.clock.now);
+    }
     final at = _whereabouts;
     if (at == null) return;
     final local = at.shift(-localToGlobal(Offset.zero));
     if (local == _located) return;
     _located = local;
     _center = at.center;
-    markNeedsLayout();
+    _moved();
   }
 
   @override

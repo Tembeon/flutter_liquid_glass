@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart'
     show SearchFieldTuning;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -190,6 +191,14 @@ void main() {
         textScaler: const TextScaler.linear(2),
       ),
     );
+    expect(drawn(), moreOrLessEquals(34));
+
+    await tester.pumpWidget(
+      _app(
+        const GlassSearchFieldHost(height: 48, child: GlassSearchField()),
+        textScaler: const TextScaler.linear(2),
+      ),
+    );
     expect(drawn(), 17 * SearchFieldTuning.maxTextScale);
   });
 
@@ -234,6 +243,44 @@ void main() {
     await tester.pump();
     expect(changes, ['glass', '']);
     expect(seen.controller.text, isEmpty);
+  });
+
+  testWidgets('at accessibility text sizes a field on a page grows with its '
+      'text, and one in a bar keeps its height', (tester) async {
+    Future<(double, double, Size)> at(Widget field) async {
+      await tester.pumpWidget(
+        _app(
+          Center(child: field),
+          textScaler: const TextScaler.linear(40 / 17),
+        ),
+      );
+      final text = tester.widget<EditableText>(find.byType(EditableText));
+      return (
+        tester.getSize(find.byType(GlassSearchField)).height,
+        text.textScaler!.scale(text.style.fontSize!),
+        tester.getSize(find.byType(GlassSearchIcon)),
+      );
+    }
+
+    final (height, text, icon) = await at(const GlassSearchField());
+    expect(height, 96);
+    expect(text, moreOrLessEquals(40));
+    expect(icon.width, moreOrLessEquals(38));
+    expect(icon.height, moreOrLessEquals(36.33));
+
+    expect(
+      await at(
+        const GlassSearchFieldHost(height: 48, child: GlassSearchField()),
+      ),
+      (48, 25.5, const Size(20.67, 19.33)),
+    );
+  });
+
+  testWidgets('a field on a page is 44 tall, enabled or not', (tester) async {
+    for (final enabled in [true, false]) {
+      await tester.pumpWidget(_app(GlassSearchField(enabled: enabled)));
+      expect(tester.getSize(find.byType(GlassSearchField)).height, 44);
+    }
   });
 
   testWidgets("styleFrom's disabled fill replaces a disabled field's glass "

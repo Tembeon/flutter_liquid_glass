@@ -1,7 +1,7 @@
 ---
 title: Split view
 words: two panes, master detail
-names: GlassColumnDivider, GlassColumnDividerStyle, GlassSidebarButtonBuilder, GlassSidebarButtonDetails, GlassSplitView, GlassSplitViewColumn, GlassSplitViewController, GlassSplitViewMode, GlassSplitViewState, GlassSplitViewStyle, GlassToggleSidebarIntent, GlassWidthRange
+names: GlassColumnDivider, GlassColumnDividerBuilder, GlassColumnDividerDetails, GlassColumnDividerStyle, GlassSidebarButtonBuilder, GlassSidebarButtonDetails, GlassSplitView, GlassSplitViewColumn, GlassSplitViewController, GlassSplitViewMode, GlassSplitViewState, GlassSplitViewStyle, GlassToggleSidebarIntent, GlassWidthRange
 ---
 
 # Split view
@@ -48,22 +48,20 @@ class _TravelGuideState() extends State<TravelGuide> {
     controller: _columns,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(largeTitle: Text('Places')),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final place in _places.keys)
-                  GlassListRow(
-                    leading: const Icon(CupertinoIcons.map_pin_ellipse),
-                    title: Text(place),
-                    selected: place == _place,
-                    onPressed: () => _open(place),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final place in _places.keys)
+                GlassListRow(
+                  leading: const Icon(CupertinoIcons.map_pin_ellipse),
+                  title: Text(place),
+                  isSelected: place == _place,
+                  onPressed: () => _open(place),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: PlacePage(_place, _places[_place]!),
@@ -108,7 +106,8 @@ content it opens. Put a `GlassPageScaffold` with a `GlassNavigationBar` in each,
 over its own column. The sidebar button appears in those bars by itself: in the sidebar's while it
 shows, in the content's while it is hidden. A content page without a bar leaves no button to bring
 the sidebar back. The sidebar's scaffold takes the sidebar's tint, unless you give it a
-`backgroundColor`.
+`backgroundColor`, and the cells of a grouped list there a shade of it. The rows of a plain list stand on
+the sidebar's own color.
 
 Show the secondary column when the user picks something: `controller.show(GlassSplitViewColumn.secondary)`.
 Side by side that does nothing, because the column is there. In a narrow window it pushes the page,
@@ -218,25 +217,27 @@ Further pages slide in. In a narrow window all of them stand on the sidebar in o
 takes off, top first: take it out of your list there. Your own changes to the list don't call it.
 Give each page a `key` that names what it shows, so it keeps its state from one mode to the other.
 
+A page that opens beside the list leaves the focus in the list when it is there, so the arrow keys go on from row
+to row. A field in the page with `autofocus` still takes it, and so does a page with `requestFocus` set to true.
+
 To open a page, add it to the list. `controller.show(GlassSplitViewColumn.secondary)` pushes nothing
 in such a view, since it has no page to push.
 
 ## Let a hand resize the sidebar
 
-With `resizable`, the line between the columns can be dragged.
+The line between the columns can be dragged, unless `resizable` is false.
 
 *Recording: A finger drags the divider and the sidebar widens to its limit, then drags it far to the left and the sidebar folds away. The sidebar button brings it back.*
 
 ```dart
 Widget build(BuildContext context) => const GlassSplitView(
-  resizable: true,
-  primaryWidth: GlassWidthRange(minimum: 240, preferred: 320, maximum: 480),
+  primaryWidth: GlassWidthRange(min: 240, preferred: 320, max: 480),
   primary: NotesPage(),
   secondary: NotePage(),
 );
 ```
 
-- The sidebar stops at its `minimum`. Pull 50 points further and it folds away. Come back in the same
+- The sidebar stops at its `min`. Pull 50 points further and it folds away. Come back in the same
   drag and it returns at the width it had. Without a sidebar button it stops at the minimum and
   never folds.
 - A double tap on the line returns the sidebar to its preferred width.
@@ -244,8 +245,8 @@ Widget build(BuildContext context) => const GlassSplitView(
 
 `primaryWidth` is a `GlassWidthRange`: where the sidebar starts and how far a hand takes it.
 `GlassWidthRange.fraction` starts it at a share of the view, such as half, and `preferredIn` is the
-width that comes to. `minimumSecondaryWidth` is what the content keeps beside it: the sidebar stops
-there even short of its `maximum`.
+width that comes to. `minSecondaryWidth` is what the content keeps beside it: the sidebar stops
+there even short of its `max`.
 
 The slide of the sidebar, its fold and the divider are this package's own; iOS was not measured for
 them.
@@ -338,7 +339,6 @@ What you leave null comes from the theme.
 
 ```dart
 Widget build(BuildContext context) => const GlassSplitView(
-  resizable: true,
   style: GlassSplitViewStyle(
     primaryBackgroundColor: GlassDynamicColor.withBrightness(
       color: Color(0xFFFBEFDC),
@@ -359,12 +359,35 @@ Widget build(BuildContext context) => const GlassSplitView(
 
 `NotesPage` and `NotePage` are in a file beside this one.
 
-- `primaryBackgroundColor`: `Color?`. The background of the primary column's pages; by default a blue gray, 0xEAEFF2 in light and 0x181D20 in dark.
+- `primaryBackgroundColor`: `Color?`. The background of the primary column's pages; by default a blue gray, 0xEAEFF2 in light and 0x181D20 in dark, on which a grouped list draws its cells 0xDBE0E3 and 0x272C2F.
 - `sidebarButtonStyle`: `GlassBarItemStyle?`. The look of the sidebar button over the bar's items' style: its glyph takes `GlassBarItemStyle.foregroundColor` (the button always has an action); null leaves it to the bar's.
 - `dividerStyle`: `GlassColumnDividerStyle?`. The look of the divider between the columns over the theme's `GlassColumnDividerStyle`.
 
 - `grabberColor`: `WidgetStateProperty<Color?>?`. The color of the grabber a mouse over the divider shows, resolved for [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered); `GlassColors.tertiaryLabel` by default, and a transparent color shows none.
 - `grabberSize`: `Size?`. The size of the grabber: 5 points wide and 36 long by default, the package's own.
+- `builder`: `GlassColumnDividerBuilder?`. Builds what the divider draws in place of the grabber, which it may keep: a line along the columns' edge, or a handle that always shows.
+
+The divider is empty until a mouse is over it. With a `builder` in its style you draw what stands there,
+in the 16 points a hand can grab. The drag, the keys and the cursor stay. `child` is the stock grabber:
+
+```dart
+GlassSplitViewStyle(
+  dividerStyle: GlassColumnDividerStyle(
+    builder: (context, details) => Stack(
+      alignment: Alignment.center,
+      children: [
+        const SizedBox(width: 1, child: ColoredBox(color: brand)),
+        details.child,
+      ],
+    ),
+  ),
+)
+```
+
+Put a `GlassColumnDividerStyle` in the theme and the edge of a tab scaffold's sidebar takes it too.
+
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The divider's states as they change: hovered, dragged, and focused while focus shows.
+- `child`: `Widget`. The grabber the divider draws by default, in the middle of the zone.
 
 `sidebarButtonBuilder` replaces the button. Your widget gets `GlassSidebarButtonDetails`:
 
@@ -496,8 +519,8 @@ testWidgets('the sidebar makes room', (tester) async {
 - `controller`: `GlassSplitViewController?`. Which columns show and how wide the primary is, or null for the view's own.
 - `mode`: `GlassSplitViewMode?`. How the view shows its columns, or null for UIKit's mode at its width past `leadingInset` (`GlassSplitViewMode.automatic`).
 - `primaryWidth`: `GlassWidthRange`, by default `defaultPrimaryWidth`. The primary column's widths: where it starts while no hand or code gave it a width, a fixed width or a share of the view past `leadingInset`, and the narrowest and widest a hand makes it.
-- `minimumSecondaryWidth`: `double`, by default `defaultMinimumSecondaryWidth`. The width the secondary column keeps however wide the primary is asked to be.
-- `resizable`: `bool`, by default `false`. Whether a divider between the columns resizes them.
+- `minSecondaryWidth`: `double`, by default `defaultMinSecondaryWidth`. The width the secondary column keeps however wide the primary is asked to be.
+- `resizable`: `bool`, by default `true`. Whether a divider between the columns resizes them.
 - `showsSidebarButton`: `bool`, by default `true`. Whether the sidebar button shows (UIKit `displayModeButtonVisibility`).
 - `style`: `GlassSplitViewStyle?`. The view's look over the theme's (`GlassSplitViewStyle`), or null for the theme's, then the default.
 - `sidebarButtonBuilder`: `GlassSidebarButtonBuilder?`. Builds the sidebar button in place of the default one, a glass bar button with the sidebar glyph; null for the default.
@@ -511,6 +534,8 @@ testWidgets('the sidebar makes room', (tester) async {
 - `beside`: Side by side, the primary column showing.
 
 - GlassColumnDivider: The divider at the trailing edge of a column that a hand resizes: a split view's between its columns, a tab scaffold's at its sidebar's edge.
+- GlassColumnDividerBuilder: Builds what a `GlassColumnDivider` draws in its zone; it runs again only when the divider's look does, not as a mouse or a hand comes over it.
+- GlassColumnDividerDetails: What a `GlassColumnDividerBuilder` builds a divider from.
 - GlassColumnDividerStyle: The look of a `GlassColumnDivider`; a null field leaves it to the theme's style, then the default.
 - GlassSidebarButtonBuilder: Builds the sidebar button of a `GlassSplitView` from `details`.
 - GlassSidebarButtonDetails: What a `GlassSplitView.sidebarButtonBuilder` builds the sidebar button from.
@@ -521,4 +546,4 @@ testWidgets('the sidebar makes room', (tester) async {
 - GlassSplitViewState: What a hand or code chose of a `GlassSplitView`'s primary column, as `GlassSplitViewController.state` keeps it across launches.
 - GlassSplitViewStyle: The look of a `GlassSplitView`; a null field leaves it to the theme's style, then the default.
 - GlassToggleSidebarIntent: Shows or hides the sidebar closest to the focus: the primary column of a `GlassSplitView`, or the tab sidebar of a `GlassTabScaffold`.
-- GlassWidthRange: A width a hand drags between `minimum` and `maximum`, starting at a preferred width in points or at a fraction of what holds it until it does (`preferredIn`).
+- GlassWidthRange: A width a hand drags between `min` and `max`, starting at a preferred width in points or at a fraction of what holds it until it does (`preferredIn`).

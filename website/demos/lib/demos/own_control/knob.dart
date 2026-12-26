@@ -111,7 +111,7 @@ final class KnobMotion(final int _start) extends Motion {
     isHeld = false;
     final lands = Projection.fast.landing(_turn.valueAt(t), speed);
     _turn
-      ..setVelocity(t, speed)
+      ..setVelocity(t, speed * _band.slopeAt(_raw))
       ..retarget(t, _stepAt(lands), spring: Spring.bouncy);
     _press.retarget(t, 0, spring: Spring.smooth);
   }

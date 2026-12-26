@@ -1,5 +1,6 @@
 ---
 title: Full-screen presentation
+words: fullscreenDialog, fullScreenCover
 names: GlassFullScreenTransition, glassFullScreenRoute, showGlassFullScreen
 ---
 
@@ -32,6 +33,7 @@ class const RidePage({super.key}) extends StatelessWidget {
 class const BoardingPass({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Boarding pass'),
       trailing: [
@@ -84,7 +86,7 @@ the nearest navigator instead, which leaves the bars and tabs around that one in
 
 Give it the `MotionSource` of a `GlassZoomSource` and the page zooms out of that widget. It also gets a way
 back by hand: a drag down, a swipe from the leading edge or a pinch shrinks the page under the finger, and
-letting go sends it into the source.
+letting go sends it into the source. A finger can take the page while it still zooms in.
 
 *Recording: A tap on a photo in a grid zooms it to the whole screen. A drag down shrinks the photo under the finger and lets it go back to its place in the grid.*
 
@@ -149,7 +151,7 @@ follows the progress, from 0 to 1 and back:
 *Recording: A tap on a camera button opens the viewfinder through a circle that grows from the button. Closing it shrinks the circle again.*
 
 ```dart
-class const Iris() extends GlassFullScreenTransition {
+final class const Iris() extends GlassFullScreenTransition {
   @override
   MotionAnimation get animation => const Spring.response(0.55);
 
@@ -183,6 +185,16 @@ class const _Hole(final ValueListenable<double> open)
 listens, such as a clipper's `reclip`, a `MotionTransition` or a painter. `select` turns it into a value of
 its own. `GlassFullScreenTransition.animation` is the spring it runs on, and the sheet's when you leave
 it out.
+
+Where poses are enough, `GlassFullScreenTransition.content` takes a `ContentTransition`, the same one a
+[pushed page](widgets/page-route#come-in-your-own-way) or an alert may wear, and an `animation`:
+
+```dart
+const GlassFullScreenTransition.content(
+  ContentTransition.scale(scale: 0.92),
+  animation: Spring.response(0.4),
+)
+```
 
 `select` needs one more import, `package:apple_liquid_glass/motion.dart`. With a `source` on screen the page
 zooms, and the transition is for when there is none.
@@ -225,7 +237,7 @@ showGlassFullScreen<void>(
   context: context,
   onDismissAttempt: () => showGlassToast(
     context: context,
-    builder: (context, toast) => const GlassToast(title: Text('Save the photo first')),
+    toast: const GlassToast(title: Text('Save the photo first')),
   ),
   builder: (context) => PopScope(canPop: saved, child: const PhotoPage()),
 )

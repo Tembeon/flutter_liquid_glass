@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/widgets.dart';
 
 /// A search field whose magnifier is a drop of its own. It runs into the
@@ -64,6 +65,8 @@ class _DropLookState() extends State<_DropLook> {
         spacing: 10,
         child: Row(
           children: [
+            // The drop goes to the field, which keeps its size and its text.
+            SizedBox(width: _focused ? 14 : 0),
             GlassIsland(
               id: 'magnifier',
               glass: Glass.regular(
@@ -115,8 +118,8 @@ class _DropLookState() extends State<_DropLook> {
                             ? const SizedBox(width: 18)
                             : GlassClearButton.searchField(
                                 onPressed: clear,
-                                fill: widget.accent,
-                                cross: const Color(0xFFFFFFFF),
+                                backgroundColor: widget.accent,
+                                foregroundColor: const Color(0xFFFFFFFF),
                               ),
                       ),
                     ],

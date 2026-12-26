@@ -21,7 +21,7 @@ TouchInput _received(PortEvent event, [Matrix4? toLocal]) {
       : event.input(transform, regionBox: Rect.zero);
 }
 
-class _Log() extends PointerFollower {
+final class _Log() extends PointerFollower {
   final List<String> log = [];
 
   @override
@@ -40,7 +40,7 @@ class _Log() extends PointerFollower {
   void cancel(PointerCancelInput input) => log.add('cancel ${input.time}');
 }
 
-class _Frames() extends PointerFollower {
+final class _Frames() extends PointerFollower {
   final List<String> log = [];
 
   @override

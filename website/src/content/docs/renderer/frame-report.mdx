@@ -18,7 +18,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 [The composer](/renderer/composer/) writes a `LiquidGlassFrameReport` for every frame that shows glass, in
 debug and profile builds, while something asks for one. Without the composer there is nothing to report,
-and a release build writes none. There are three ways to ask:
+and a release build writes none. Its names come from `package:liquid_glass_renderer/composer.dart`, or
+from `package:apple_liquid_glass/liquid.dart` in an app on the widgets. There are three ways to ask:
 
 - **On the screen.** `LiquidGlassReportOverlay` lays the last report over its child, as above. It updates
   every 30 frames, and in a release build it is its child and nothing else.
@@ -149,7 +150,7 @@ and their wording changes between releases, so don't parse them. The ones worth 
 | `other clip, alpha or filter` | something above one of the two clips, fades or filters it |
 | `painted over after its lead` | the page paints between the two, so they don't lie over the same thing. In a list, the row may only [seem to paint under its glass](/renderer/composer/#let-list-rows-share-a-read) |
 | `one stands while the other changes` | one of the two has changed for 30 frames, as over a video, and the other keeps its image by reading alone |
-| `overlaps` | glass over glass, which has to read after the one below it |
+| `overlaps` | glass over glass, or touching it, which has to read after the one below it |
 | `never joins: ...` | this glass always reads alone, and the note says why |
 | a layer type with `(unregistered)` | [teach the composer](/renderer/composer/#teach-it-a-layer-of-yours) that layer |
 
@@ -198,7 +199,11 @@ testWidgets('the list scrolls under one read', (tester) async {
 });
 ```
 
-Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](/renderer/fake-glass/#in-tests).
+To look at the pixels too, take a `toImage` of the whole view at its own pixel ratio, and set
+`debugPlansImagesAsFrames`, from `rendering.dart`, around it: its glass then draws as in the frame.
+`GlassTester.expectGlassGolden` does so by itself.
+
+Run it with `--enable-impeller --enable-flutter-gpu`, since [full glass needs both](/renderer/overview/#test-it).
 
 ## Reference
 

@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -229,6 +231,227 @@ void main() {
   );
 
   testWidgets(
+    'a handle pressed and let go between two frames leaves no loupe',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final word =
+          tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11);
+      await tester.tapAt(word);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(word);
+      await tester.pumpAndSettle();
+      final end = caretRect(tester).bottomCenter;
+      await tester.tapAt(end + const Offset(0, 10));
+      await tester.pumpAndSettle();
+      expect(controller.selection.isCollapsed, isFalse);
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.mobile(),
+  );
+
+  testWidgets(
+    'a selection drag whose touch the system takes lets the loupe go',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final text = tester.getRect(find.byType(EditableText));
+      final word = text.centerLeft + const Offset(20, 0);
+      await tester.tapAt(word);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAt(word);
+      await tester.pump(const Duration(milliseconds: 50));
+      final gesture = await tester.startGesture(word);
+      await tester.pump(const Duration(milliseconds: 20));
+      for (var i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(20, 0));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_lens, findsOneWidget);
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'a drag that starts past where the loupe drops leaves none',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final text = tester.getRect(find.byType(EditableText));
+      await tester.tapAt(text.centerRight - const Offset(2, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      final gesture = await tester.startGesture(
+        text.centerLeft + const Offset(15, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.moveBy(const Offset(80, 40));
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'a read-only field that takes input under a long press lets its loupe go',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      Future<void> pumpField({required bool readOnly}) => tester.pumpWidget(
+        _app(GlassTextField(controller: controller, readOnly: readOnly)),
+      );
+      await pumpField(readOnly: true);
+      final text = tester.getRect(find.byType(EditableText));
+      final gesture = await tester.startGesture(
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(_lens, findsOneWidget);
+      await pumpField(readOnly: false);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets('a finger held on a field that a list scrolls away raises no '
+      'loupe, and one that is up goes with the lift', (tester) async {
+    final controller = TextEditingController(text: 'Hello wide world');
+    addTearDown(controller.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ListView(
+          controller: scroll,
+          children: [
+            GlassTextField(controller: controller, autofocus: true),
+            const SizedBox(height: 4000),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final raised in [false, true]) {
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      final finger = await tester.startGesture(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(200, 9),
+      );
+      await tester.pump();
+      if (raised) await tester.pump(const Duration(milliseconds: 600));
+      scroll.jumpTo(3000);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      if (!raised) expect(_lens, findsNothing);
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump();
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_lens, findsNothing);
+    }
+  }, variant: const TargetPlatformVariant({.iOS, .android}));
+
+  testWidgets('a field that turns read-only under a finger is not pressed', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'Hello wide world');
+    addTearDown(controller.dispose);
+    Future<void> pumpField({required bool readOnly}) => tester.pumpWidget(
+      _app(GlassTextField(controller: controller, readOnly: readOnly)),
+    );
+    await pumpField(readOnly: false);
+    final text = tester.getRect(find.byType(EditableText));
+    final gesture = await tester.startGesture(
+      text.centerLeft + const Offset(30, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await pumpField(readOnly: true);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 300));
+    final editable = tester.state<EditableTextState>(find.byType(EditableText));
+    expect(editable.renderEditable.floatingCursorOn, isFalse);
+    expect(editable.widget.backgroundCursorColor.a, greaterThan(0));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a press on a field ends as the field stops taking input or '
+      'another takes the focus', (tester) async {
+    final controller = TextEditingController(text: 'Hello wide world');
+    final other = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(other.dispose);
+    Future<void> pumpField({bool readOnly = false, bool enabled = true}) =>
+        tester.pumpWidget(
+          _app(
+            Focus(
+              focusNode: other,
+              child: GlassTextField(
+                controller: controller,
+                readOnly: readOnly,
+                enabled: enabled,
+              ),
+            ),
+          ),
+        );
+    for (final (name, change) in [
+      ('read-only', () => pumpField(readOnly: true)),
+      ('disabled', () => pumpField(enabled: false)),
+      ('unfocused', () async => other.requestFocus()),
+    ]) {
+      await pumpField();
+      final text = tester.getRect(find.byType(EditableText));
+      final gesture = await tester.startGesture(
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(_lens, findsOneWidget, reason: name);
+      final editable = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      expect(editable.renderEditable.floatingCursorOn, isTrue, reason: name);
+      await change();
+      await tester.pump();
+      final at = controller.selection;
+      await gesture.moveBy(const Offset(60, 0));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(controller.selection, at, reason: name);
+      expect(_lens, findsNothing, reason: name);
+      expect(editable.renderEditable.floatingCursorOn, isFalse, reason: name);
+      expect(
+        editable.widget.backgroundCursorColor.a,
+        greaterThan(0),
+        reason: name,
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(editable.selectionOverlay?.toolbarIsVisible ?? false, isFalse);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets(
     'a long press in a search field raises the loupe too',
     (tester) async {
       final controller = TextEditingController(text: 'Hello wide world');
@@ -280,7 +503,7 @@ void main() {
         context: navigator.currentContext!,
         title: const Text('Rename'),
         textFields: [GlassAlertTextField(controller: controller)],
-        actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+        actions: const [GlassAlertCancel(child: Text('Cancel'))],
       ).ignore();
       await tester.pumpAndSettle();
       final text = tester.getRect(find.byType(EditableText));

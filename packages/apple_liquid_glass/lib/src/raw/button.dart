@@ -1,8 +1,11 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
+    show GlassPressInternal;
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -74,6 +77,26 @@ final class const GlassButtonDetails({
   this;
 }
 
+final class const _ButtonDetails({
+  required super.body,
+  required super.states,
+  required super.label,
+  super.statesListenable,
+  super.role,
+  required final bool _returned,
+}) extends GlassButtonDetails;
+
+/// Package-internal members of [GlassButtonDetails].
+@internal
+extension GlassButtonDetailsInternal on GlassButtonDetails {
+  /// Whether the finger on the button slid off it since it touched it: a press
+  /// it then shows is the finger's return, not a new touch.
+  bool get returned => switch (this) {
+    _ButtonDetails(:final _returned) => _returned,
+    _ => false,
+  };
+}
+
 /// Anything pressable with the measured press of an iOS 27 glass button and
 /// no look of its own: [builder] decides how it looks.
 ///
@@ -110,7 +133,7 @@ final class const GlassButtonDetails({
 ///   onPressed: save,
 ///   builder: (context, details) => GlassSurface.live(
 ///     frame: details.body,
-///     states: details.statesListenable,
+///     statesListenable: details.statesListenable,
 ///     glass: const Glass.regular(tint: brand),
 ///     child: Padding(
 ///       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -148,15 +171,15 @@ class const RawGlassButton({
   final bool autorepeat = false,
 
   /// The outline of the button's body.
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
 
   /// Where the button publishes its states, or null for its own.
   ///
-  /// The button writes the states it keeps: disabled, pressed, hovered,
-  /// focused and dragged. A state another writer puts there, such as an
-  /// app's selected or error, stays, as on Flutter's buttons; one of the
-  /// button's own that another writer sets is written over at the next
-  /// change.
+  /// The button writes the states it keeps: disabled, pressed, hovered and
+  /// focused, and selected for a toggle that is on ([isSelected]). A state
+  /// another writer puts there, such as an app's error, stays, as on Flutter's
+  /// buttons; one of the button's own that another writer sets is written over
+  /// at the next change.
   final WidgetStatesController? statesController,
 
   /// What the button does in its group, handed to [builder] as
@@ -198,7 +221,7 @@ class const RawGlassButton({
         DiagnosticsProperty<LiquidShape>(
           'shape',
           shape,
-          defaultValue: LiquidRoundedSuperellipse.capsule,
+          defaultValue: LiquidShape.capsule,
         ),
       )
       ..add(
@@ -237,19 +260,22 @@ class const RawGlassButton({
 
 class _RawGlassButtonState()
     extends State<RawGlassButton>
-    with ControlStates<RawGlassButton>, RawTooltipClaim<RawGlassButton> {
+    with
+        ControlStates<RawGlassButton>,
+        RowActionsClaim<RawGlassButton>,
+        RawTooltipClaim<RawGlassButton> {
   late final GlassPressMotion _press = GlassPressMotion(
     clock: MotionClockScope.of(context),
   );
   late final _repeat = _HoldRepeat(
     repeats: () => widget.autorepeat,
-    onRepeat: () => widget.onPressed?.call(),
+    onRepeat: () => tellApp(() => widget.onPressed?.call()),
   );
-  late final _tap = PressInteraction(
+  late final _tap = _ButtonPress(
     onHighlightChanged: (t, {required highlighted}) =>
         _repeat.inside = highlighted,
     onTap: (t) {
-      if (!_repeat.repeated) widget.onPressed?.call();
+      if (!_repeat.repeated) tellApp(() => widget.onPressed?.call());
     },
   );
   late final List<Interaction> _interactions = [
@@ -261,7 +287,7 @@ class _RawGlassButtonState()
   late MotionSelection<GlassFrame> _body = _bodyOf(widget.shape);
 
   MotionSelection<GlassFrame> _bodyOf(LiquidShape shape) =>
-      _press.select((press) => press.pressing(GlassFrame(shape: shape)));
+      _press.selectPressing(GlassFrame(shape: shape));
 
   late MotionSelection<GlassFrame> _resting = _restingOf(widget.shape);
 
@@ -304,23 +330,29 @@ class _RawGlassButtonState()
         tooltip: tooltip,
         button: true,
         selected: widget.isSelected,
+        onLongPress: onRowLongPress,
+        customSemanticsActions: rowActions,
       ),
       reach: glassButtonReach,
-      child: ExcludeSemantics(
-        excluding: widget.semanticLabel != null,
-        child: _described(
-          source,
-          withStates(
-            (context, states) => widget.builder(
-              context,
-              GlassButtonDetails(
-                body: pressed ? _resting : _body,
-                states: states,
-                statesListenable: widgetStates,
-                role: widget.role,
-                label: source
-                    ? GlassSourceContent(child: widget.child)
-                    : widget.child,
+      child: MotionMeasure(
+        onSize: (_, size) => _press.fit(size),
+        child: ExcludeSemantics(
+          excluding: widget.semanticLabel != null,
+          child: _described(
+            source,
+            withStates(
+              (context, states) => widget.builder(
+                context,
+                _ButtonDetails(
+                  body: pressed ? _resting : _body,
+                  states: states,
+                  statesListenable: widgetStates,
+                  role: widget.role,
+                  returned: _tap.returned,
+                  label: source
+                      ? GlassSourceContent(child: widget.child)
+                      : widget.child,
+                ),
               ),
             ),
           ),
@@ -338,6 +370,21 @@ class _RawGlassButtonState()
           child: body,
         )
       : body;
+}
+
+/// A button's press, which knows whether its finger has slid off since it
+/// touched the button.
+final class _ButtonPress({super.onHighlightChanged, super.onTap})
+    extends PressInteraction {
+  bool returned = false;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is PointerDownInput && accepts(input)) returned = false;
+    final update = super.handle(input);
+    if (!pressed) returned = true;
+    return update;
+  }
 }
 
 /// A held button's repeats: [onRepeat] on UIKit's autorepeat clock

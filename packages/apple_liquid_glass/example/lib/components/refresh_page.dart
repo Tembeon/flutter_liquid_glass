@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/looks/sprout_refresh.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
@@ -145,31 +146,29 @@ class _LettersState() extends State<_Letters> {
       title: Text('Letters'),
       previousPageTitle: 'Refresh',
     ),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          widget.control(_refresh),
-          SliverToBoxAdapter(
-            child: GlassListSection(
-              header: const Text('Pull down to refresh'),
-              children: [
-                for (var i = _letters; i > 0; i--)
-                  GlassListRow(
-                    leading: const SettingsIcon(
-                      icon: CupertinoIcons.envelope_fill,
-                      color: GlassColors.systemBlue,
-                    ),
-                    title: Text('Letter $i'),
-                    subtitle: const Text('A pull of 174 points fetches more'),
-                  ),
-              ],
-            ),
-          ),
-        ],
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
+      slivers: [
+        widget.control(_refresh),
+        SliverToBoxAdapter(
+          child: GlassListSection(
+            header: const Text('Pull down to refresh'),
+            children: [
+              for (var i = _letters; i > 0; i--)
+                GlassListRow(
+                  leading: const SettingsIcon(
+                    icon: CupertinoIcons.envelope_fill,
+                    color: GlassColors.systemBlue,
+                  ),
+                  title: Text('Letter $i'),
+                  subtitle: const Text('A pull of 174 points fetches more'),
+                ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

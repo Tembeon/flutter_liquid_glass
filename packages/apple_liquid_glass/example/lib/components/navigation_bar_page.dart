@@ -405,7 +405,7 @@ class _JournalState() extends State<_Journal> {
             GlassBarItem(
               icon: const Icon(CupertinoIcons.line_horizontal_3_decrease),
               semanticLabel: 'Filter',
-              selected: widget.bars.filtering,
+              isSelected: widget.bars.filtering,
               badge: widget.bars.filtering ? const GlassBadge.count(2) : null,
               onPressed: () {},
             ),
@@ -625,7 +625,7 @@ class _JournalState() extends State<_Journal> {
             for (final span in ['All', 'This week', 'This month'])
               GlassSegment(value: span, label: Text(span)),
           ],
-          groupValue: _span,
+          value: _span,
           onChanged: (span) => setState(() => _span = span),
         ),
       ),

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart'
     show FlexSpec;
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
     show GlassPressMotion;
 import 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.dart'
@@ -34,13 +35,12 @@ abstract final class TouchGlowTuning() {
 /// [buttonDiameter] and its touch delay as [riseLag].
 ///
 /// A touch raises both glows on a critically damped
-/// [TouchGlowTuning.riseSpring] after [riseLag]; they hold while the
-/// finger stays down. A finger that moves [dragDistance] from where it
-/// landed turns the spot into its dragging state: twice as wide at half
-/// the strength, on [TouchGlowTuning.fallSpring]. Lifting the finger lets
-/// both glows fall on [TouchGlowTuning.fallSpring] after [releaseLag]
-/// while the spot spreads to [releaseGrowth] times its size. The spot
-/// follows the finger.
+/// [TouchGlowTuning.riseSpring] after [riseLag]; they hold while the finger
+/// stays down. A finger that moves 50 points from where it landed turns the
+/// spot into its dragging state: twice as wide at half the strength, on
+/// [TouchGlowTuning.fallSpring]. Lifting the finger lets both glows fall on
+/// [TouchGlowTuning.fallSpring] after [releaseLag] while the spot spreads to
+/// [releaseGrowth] times its size. The spot follows the finger.
 ///
 /// Peaks come from the surface's [FlexSpec] - its big glow opacity
 /// for the wash, its little glow opacity for the spot - so a 62 pixel
@@ -89,10 +89,10 @@ final class TouchGlowMotion._({
   );
 
   /// The opacity the wash rises to.
-  double get washPeak => _flex.bigGlowOpacity;
+  double get washPeak => followed(_flex.bigGlowOpacity);
 
   /// The opacity the spot rises to.
-  double get spotPeak => _flex.littleGlowOpacity;
+  double get spotPeak => followed(_flex.littleGlowOpacity);
 
   /// The tab bar's [riseLag].
   ///
@@ -118,14 +118,14 @@ final class TouchGlowMotion._({
   static const double releaseGrowth = 4;
 
   /// How many times its size the spot grows to while dragged.
-  static const double dragGrowth = 2;
+  static const double _dragGrowth = 2;
 
   /// The share of its strength the spot keeps while dragged.
-  static const double dragStrength = 0.5;
+  static const double _dragStrength = 0.5;
 
   /// How far the finger moves from its landing before the spot turns
   /// dragging, in pixels.
-  static const double dragDistance = 50;
+  static const double _dragDistance = 50;
 
   /// Each glow's opacity reads zero below this.
   static const double hideBelow = 0.005;
@@ -136,7 +136,7 @@ final class TouchGlowMotion._({
 
   /// The strength of the spot's center at opacity 1, as a share of its
   /// color matrix's gain.
-  static const double spotCore = 0.38;
+  static const double _spotCore = 0.38;
 
   /// The spot's Gaussian standard deviation as a share of its diameter.
   static const double spotSpread = 0.568;
@@ -181,7 +181,7 @@ final class TouchGlowMotion._({
   static const _fallSlot = #fall;
 
   /// Whether a finger is down.
-  bool get isDown => _down != null;
+  bool get isDown => followed(_down != null);
 
   /// A finger touched at [position] at time [t].
   void pointerDown(double t, Offset position) {
@@ -206,11 +206,11 @@ final class TouchGlowMotion._({
     final down = _down;
     if (down == null) return;
     _center = position;
-    if (_dragging || (position - down).distance < dragDistance) return;
+    if (_dragging || (position - down).distance < _dragDistance) return;
     _dragging = true;
     at(t + riseLag, (at) {
-      _scale.retarget(at, dragGrowth, spring: TouchGlowTuning.fallSpring);
-      _strength.retarget(at, dragStrength, spring: TouchGlowTuning.fallSpring);
+      _scale.retarget(at, _dragGrowth, spring: TouchGlowTuning.fallSpring);
+      _strength.retarget(at, _dragStrength, spring: TouchGlowTuning.fallSpring);
     }, slot: _dragSlot);
   }
 
@@ -263,7 +263,7 @@ final class TouchGlowMotion._({
       wash: washOffset * wash,
       center: _center,
       sigma: spotSpread * diameter * _scale.valueAt(t),
-      spot: spotCore * spot,
+      spot: _spotCore * spot,
     );
   }
 
@@ -311,7 +311,7 @@ extension TouchGlowMotionInternal on TouchGlowMotion {
 
   /// The flex spec of the surface, which a surface that changes size sets
   /// again.
-  FlexSpec get flex => _flex;
+  FlexSpec get flex => followed(_flex);
 
   set flex(FlexSpec value) => _flex = value;
 }

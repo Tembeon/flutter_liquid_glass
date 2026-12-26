@@ -208,6 +208,8 @@ InputRegion(
         offset.velocity = details.velocity;
         withSpring(Spring.bouncy, () => offset.target = Offset.zero);
       },
+      onCancel: (_) =>
+          withSpring(Spring.smooth, () => offset.target = Offset.zero),
     ),
   ],
   child: MotionTransition(offset: offset, child: card),
@@ -225,10 +227,10 @@ in `onUpdate`. `GestureDetector` works as well: any code that knows a speed can 
 | `AnimationController` in a `State` with a ticker mixin | `MotionValue`, anywhere |
 | `Tween`, `ColorTween`, `CurvedAnimation` | the value has the type you draw |
 | `forward`, `reverse`, `animateTo` | set `target` in `withSpring` or `withAnimation` |
-| a status listener | `completion` of `withSpring`, which says whether the change came to rest |
+| a status listener | `onComplete` of `withSpring`, which says whether the change came to rest |
 | `AnimatedBuilder` | `MotionTransition`, `MotionDriven`, or a painter with `repaint: value` |
 | `Interval` on one controller | `delay` of `withSpring` |
-| `repeat` | a `KeyframeValue` with a `repeatCount` |
+| `repeat` | a `MotionIdle`, or a `KeyframeValue` with a `repeatCount` |
 | `dispose` | nothing: a value no one listens to costs nothing |
 
 You don't have to move an app over. `MotionValue` is a `ValueListenable`, so
@@ -268,15 +270,14 @@ library, which you can import beside it or alone:
 import 'package:apple_liquid_glass/motion.dart';
 ```
 
-It is made of four parts, each a library you can also import by itself, and each builds only on those
-above it:
+It has four parts. You can import each by itself, and each builds only on those above it:
 
 | Library | What is in it |
 | --- | --- |
 | `motion/animation.dart` | springs, values, the clock, keyframes, scroll physics; no widgets |
 | `motion/input.dart` | presses, drags, holds and what they report |
 | `motion/widgets.dart` | the widgets that draw values, and `InputRegion` |
-| `motion/presentation.dart` | what opens over a page: sheets, menus, zooms |
+| `motion/presentation.dart` | routes and overlays of your own, with their focus, Escape and back |
 
 `motion/testing.dart` has a clock that you turn by hand. [Testing motion](testing/motion) shows
 it in widget tests.
@@ -287,10 +288,15 @@ it in widget tests.
 | --- | --- |
 | choose a spring, or understand one | [Springs and curves](motion/springs) |
 | animate a value of any type | [MotionValue](motion/values) |
+| move a widget to the look its state asks for | [`MotionPosed`](motion/transitions#let-the-build-say-how-it-looks) |
+| shake, bounce or hop when something happened | [`MotionReaction`](motion/transitions#answer-a-change-with-a-movement) |
+| keep something moving, such as a placeholder | [`MotionIdle`](motion/transitions#keep-something-moving) |
 | move, scale, fade or blur a widget | [Transitions](motion/transitions) |
 | reorder, insert and remove children | [Layouts that animate](motion/layout) |
+| carry things between lists, into folders, onto tabs | [Drag and drop](motion/drag-and-drop) |
 | send one element from place to place | [Matched geometry](motion/matched) |
 | roll numbers, swap text, animate icons | [Text, numbers and symbols](motion/text-and-symbols) |
 | tie a header to a scroll view | [Moving with a scroll](motion/scroll) |
+| change items by their place in a scroll view | [`MotionScrollPosed`](motion/scroll#let-an-item-look-different-by-its-place) |
 | let a finger drive it all | [Input regions](motion/input) |
 | build a control of your own | [Build a control](motion/own-control) |

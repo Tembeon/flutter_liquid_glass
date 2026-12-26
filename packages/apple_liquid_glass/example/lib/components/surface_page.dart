@@ -56,7 +56,7 @@ enum _Level(@override final String title, @override final String note)
 }
 
 enum _Outline(final String title, final LiquidShape shape) {
-  capsule('Capsule', LiquidRoundedSuperellipse.capsule),
+  capsule('Capsule', LiquidShape.capsule),
   squircle('Squircle', LiquidRoundedSuperellipse(radius: 34)),
   rounded('Rounded', LiquidRoundedRectangle(radius: 22)),
   oval('Oval', LiquidOval()),
@@ -98,40 +98,54 @@ class _SurfacePageState() extends State<SurfacePage> {
     () => _water.target = _water.target > 0.9 ? 0.1 : _water.target + 0.3,
   );
 
-  Widget _still() => GlassGroup(
-    merge: _fuses ? const GlassMerge.spacing(30) : const GlassMerge.none(),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GlassSurface(
-          shape: _outline.shape,
-          glass: _glass,
-          child: const SizedBox(
-            width: 150,
-            height: 96,
-            child: Center(
-              child: PhotoText('Glass', size: 20, weight: FontWeight.w600),
+  Widget _still() => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: GlassGroup(
+      merge: _fuses ? const GlassMerge.spacing(30) : const GlassMerge.none(),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GlassSurface(
+            shape: _outline.shape,
+            glass: _glass,
+            child: SizedBox(
+              width: 150,
+              height: 96,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: PhotoText(
+                      'Glass',
+                      size: 20,
+                      weight: FontWeight.w600,
+                      glass: _glass,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
-          width: _gap,
-        ),
-        GlassSurface(
-          shape: const LiquidOval(),
-          glass: _glass,
-          child: const SizedBox.square(
-            dimension: 64,
-            child: Icon(
-              CupertinoIcons.drop_fill,
-              color: Color(0xFFFFFFFF),
-              size: 24,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeInOut,
+            width: _gap,
+          ),
+          GlassSurface(
+            shape: const LiquidOval(),
+            glass: _glass,
+            child: SizedBox.square(
+              dimension: 64,
+              child: Icon(
+                CupertinoIcons.drop_fill,
+                color: inkOn(context, _glass),
+                size: 24,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 
@@ -214,7 +228,7 @@ class _SurfacePageState() extends State<SurfacePage> {
         'Surfaces of one GlassGroup draw a neck between them once they stand '
             'closer than its merge spacing, 30 points here.',
         icon: CupertinoIcons.link,
-        action: _gap > _touching ? 'Bring them together' : 'Part them',
+        action: _gap > _touching ? 'Join them' : 'Part them',
         onAction: () => setState(() {
           _fuses = true;
           _gap = _gap > _touching ? _touching : _apart;

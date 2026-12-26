@@ -2,7 +2,7 @@
 
 part of 'progress_view.dart';
 
-mixin _$GlassProgressViewStyle on GlassStyle<GlassProgressViewStyle> {
+base mixin _$GlassProgressViewStyle on GlassStyle<GlassProgressViewStyle> {
   GlassProgressViewStyle get _self => this as GlassProgressViewStyle;
 
   @override

@@ -137,6 +137,66 @@ bool _focusEncloses(Finder finder) {
 final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
 
 void main() {
+  // A deep link, or an app restored: the list, built after the letters beside
+  // it, took the focus from them, and again with each window it was built for.
+  for (final resized in [false, true]) {
+    testWidgets(
+      'Escape goes back in the pages a tab came up with beside its list'
+      '${resized ? ' in a window that changed' : ''}',
+      (tester) async {
+        final controller = GlassTabController(initialTab: 'one')
+          ..push('one', const GlassPage(child: _Page('Letter')))
+          ..push('one', const GlassPage(child: _Page('Next')));
+        addTearDown(controller.dispose);
+        await _pump(tester, controller, _iPadPro11Landscape, list: true);
+        await tester.settleMotion();
+        if (resized) {
+          tester.view.physicalSize = const Size(1200, 800) * 2;
+          await tester.settleMotion();
+        }
+        expect(find.text('One page').hitTestable(), findsOneWidget);
+        expect(find.text('Next page').hitTestable(), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.settleMotion();
+        expect(controller.pagesOf('one'), hasLength(1));
+
+        // With no page left the keys are the list's.
+        controller.pop('one');
+        await tester.settleMotion();
+        expect(
+          FocusManager.instance.primaryFocus!.rect.right,
+          lessThan(tester.getRect(find.text('Nothing open')).left),
+        );
+      },
+      variant: _macOS,
+    );
+  }
+
+  // A tap on a row, and on another tab before the next frame. The other tab is
+  // built for the first time and gave the focus back to the list the page was
+  // going over.
+  testWidgets(
+    'a page put into a tab as another is selected takes the keys as its tab '
+    'comes back',
+    (tester) async {
+      final controller = GlassTabController(initialTab: 'one');
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, _phone);
+      controller
+        ..push('one', const GlassPage(child: _Page('Letter')))
+        ..selectedTab = 'two';
+      await tester.settleMotion();
+      controller.selectedTab = 'one';
+      await tester.settleMotion();
+      expect(find.text('Letter page').hitTestable(), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(controller.pagesOf('one'), isEmpty);
+    },
+  );
+
   testWidgets('control-command-S hides and shows the tab sidebar, with '
       'nothing focused by the test', (tester) async {
     final controller = GlassTabController(initialTab: 'two');
@@ -195,7 +255,7 @@ void main() {
       showGlassAlert(
         context: tester.element(find.text('Two page')),
         title: const Text('Alert'),
-        actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+        actions: const [GlassAlertCancel(child: Text('Cancel'))],
       ),
     );
     await tester.settleMotion();
@@ -363,6 +423,66 @@ void main() {
     );
   });
 
+  testWidgets('a hidden tab whose pages move beside their list as the window '
+      'grows leaves the focus to the tab shown', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone, list: true);
+    await tester.tap(find.text('One page'));
+    await tester.settleMotion();
+    controller.selectedTab = 'two';
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+    tester.view.physicalSize = _iPadPro13Portrait * 2;
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+    controller.selectedTab = 'one';
+    await tester.settleMotion();
+    expect(
+      _focusEncloses(find.text('One page')) ||
+          _focusEncloses(find.text('One.next page')),
+      isTrue,
+      reason: 'the tab shown again takes it, its list or its page',
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Hide Sidebar').last),
+      isSemantics(label: 'Hide Sidebar', isFocusable: true),
+      reason: 'a control built while its tab was hidden takes the focus',
+    );
+  });
+
+  testWidgets('what asks for the focus in a hidden tab does not get it', (
+    tester,
+  ) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    final hidden = Focus.of(tester.element(find.text('One page')));
+    controller.selectedTab = 'two';
+    await tester.settleMotion();
+    // As a menu that closes gives the focus back to where it opened from.
+    hidden.requestFocus();
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+    // A route's scope hands the focus on to the route's own node.
+    hidden.enclosingScope!.requestScopeFocus();
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Two page')), isTrue);
+  });
+
+  testWidgets('Tab from the search field goes to the search page, not to the '
+      'tab hidden under it', (tester) async {
+    final controller = GlassTabController();
+    final search = GlassSearchController();
+    addTearDown(controller.dispose);
+    addTearDown(search.dispose);
+    await _pump(tester, controller, _phone, search: search);
+    await tester.openGlassSearch();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    expect(_focusEncloses(find.text('Search page')), isTrue);
+  });
+
   testWidgets('Tab enters the sidebar at the selected row, and an arrow '
       'selects the next tab and keeps the focus in the sidebar', (
     tester,
@@ -381,6 +501,15 @@ void main() {
       await tester.settleMotion();
     }
     expect(inSidebar(), isTrue);
+    // The toggle comes first, then the tabs.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.settleMotion();
+    expect(
+      tester
+          .getRect(find.byType(GlassTabSidebarRow).first)
+          .contains(FocusManager.instance.primaryFocus!.rect.center),
+      isTrue,
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.settleMotion();
     expect(controller.selectedTab, 'two');
@@ -397,6 +526,100 @@ void main() {
     expect(controller.selectedTab, 'one');
     expect(inSidebar(), isTrue);
   });
+
+  for (final (name, atStart, order) in [
+    ('after the tabs', false, ['Header', 'one', 'New', 'last', 'Footer']),
+    ('at their start', true, ['Header', 'New', 'one', 'last', 'Footer']),
+  ]) {
+    testWidgets('Tab goes through the sidebar as a screen reader does, its '
+        'toggle first and its action $name', (tester) async {
+      const GlassTestWindow(
+        'an iPad in landscape',
+        size: Size(1210, 834),
+        devicePixelRatio: 2,
+      ).apply(tester);
+      final semantics = tester.ensureSemantics();
+      final controller = GlassTabController(initialTab: 'one');
+      addTearDown(controller.dispose);
+      Widget button(String name) =>
+          GlassButton(onPressed: () {}, child: Text(name));
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassTabScaffold(
+            controller: controller,
+            sidebarHeader: button('Header'),
+            sidebarFooter: button('Footer'),
+            action: GlassTabBarAction(
+              icon: const SizedBox.square(dimension: 24),
+              semanticLabel: 'New',
+              onPressed: () {},
+              atSidebarStart: atStart,
+            ),
+            tabs: [
+              for (final id in ['one', 'last'])
+                GlassTab(
+                  id: id,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(id),
+                  atSidebarEnd: id == 'last',
+                  builder: (context) => const SizedBox.expand(),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.getSemanticsData().label,
+      ];
+      expect(read.take(6), ['Hide Sidebar', ...order]);
+
+      String focused() {
+        final at = FocusManager.instance.primaryFocus!.rect.center;
+        return read.firstWhere(
+          (label) => tester.getRect(find.bySemanticsLabel(label)).contains(at),
+          orElse: () => '?',
+        );
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      for (var i = 0; focused() != 'Hide Sidebar' && i < 9; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      }
+      // The tabs are one stop, at the one selected.
+      final stops = ['Hide Sidebar', ...order.where((name) => name != 'last')];
+      for (final stop in stops) {
+        expect(focused(), stop);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      }
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      for (final stop in stops.reversed) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        expect(focused(), stop);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+      // With the tab at the bottom selected the action still comes before. A
+      // tab built for the first time takes the focus' place in the scope, so
+      // the walk starts once Tab is back at the toggle.
+      controller.selectedTab = 'last';
+      await tester.settleMotion();
+      do {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      } while (focused() != 'Hide Sidebar');
+      final walked = <String>[];
+      while (walked.isEmpty || walked.last != 'Footer') {
+        walked.add(focused());
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      }
+      expect(walked, [
+        'Hide Sidebar',
+        ...order.where((name) => name != 'one'),
+      ]);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('an arrow on the tab bar selects a tab not built yet and keeps '
       'the focus on the bar', (tester) async {
@@ -419,6 +642,54 @@ void main() {
     expect(controller.selectedTab, 'two');
     expect(onBar(), isTrue);
   });
+
+  for (final (where, window) in [
+    ('bar', _phone),
+    ('sidebar', _iPadPro11Landscape),
+  ]) {
+    testWidgets('Tab goes on from the $where to the same control whether the '
+        'tab an arrow selected was built or not', (tester) async {
+      Future<Rect> next({required bool built}) async {
+        final controller = GlassTabController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(const SizedBox());
+        await _pump(tester, controller, window);
+        if (built) {
+          controller.selectedTab = 'two';
+          await tester.settleMotion();
+          controller.selectedTab = 'one';
+          await tester.settleMotion();
+        }
+        final page = find.byType(_Page, skipOffstage: false);
+        Future<void> press(LogicalKeyboardKey key) async {
+          await tester.sendKeyEvent(key);
+          await tester.settleMotion();
+        }
+
+        final arrow = window == _phone
+            ? LogicalKeyboardKey.arrowRight
+            : LogicalKeyboardKey.arrowDown;
+        // The bar, or the row of the first tab.
+        bool onTabs() {
+          final focused = FocusManager.instance.primaryFocus!.rect;
+          return focused.height < 100 &&
+              focused.overlaps(tester.getRect(find.glassTab('one')));
+        }
+
+        for (var i = 0; i < 10 && !onTabs(); i++) {
+          await press(LogicalKeyboardKey.tab);
+        }
+        await press(arrow);
+        expect(controller.selectedTab, 'two');
+        expect(page, findsNWidgets(2));
+        await press(LogicalKeyboardKey.tab);
+        return FocusManager.instance.primaryFocus!.rect;
+      }
+
+      final after = await next(built: true);
+      expect(await next(built: false), after);
+    });
+  }
 
   testWidgets('a tap on the selected tab calls its onReselected instead of '
       'popping its pages', (tester) async {

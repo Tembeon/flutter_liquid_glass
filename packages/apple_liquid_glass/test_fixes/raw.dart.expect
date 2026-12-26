@@ -20,12 +20,12 @@ GlassWheelSelectionDetails wheelDetails(
 Widget popover(RawGlassPopover shown, Widget child) => RawGlassPopover(
   anchor: shown.anchor,
   motion: shown.motion,
-  glassBuilder: (context, details) => const SizedBox.expand(),
+  backgroundBuilder: (context, details) => const SizedBox.expand(),
   child: child,
 );
 
-GlassPopoverGlassBuilder popoverGlass(RawGlassPopover popover) =>
-    popover.glassBuilder;
+GlassPopoverBackgroundBuilder popoverGlass(RawGlassPopover popover) =>
+    popover.backgroundBuilder;
 
 Widget datePickerDay(BuildContext context, GlassDatePickerDayDetails day) =>
     Text('${day.date.day}');

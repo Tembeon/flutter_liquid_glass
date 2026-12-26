@@ -33,6 +33,7 @@ class _RemindersState() extends State<Reminders> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Reminders'),
       trailing: [
@@ -47,10 +48,10 @@ class _RemindersState() extends State<Reminders> {
       slivers: [
         SliverSafeArea(
           sliver: SliverMotionList(
-            ids: [..._ids],
+            ids: _ids,
             itemBuilder: (context, id) => GestureDetector(
               onTap: () => _finish(id),
-              child: _Reminder(id as int, color: _colors[id % _colors.length]),
+              child: _Reminder(id, color: _colors[id % _colors.length]),
             ),
           ),
         ),
@@ -93,11 +94,13 @@ class const _Reminder(final int id, {required final Color color})
       spacing: 14,
       children: [
         Icon(CupertinoIcons.circle, size: 24, color: color),
-        Text(
-          _things[id % _things.length],
-          style: TextStyle(
-            fontSize: 17,
-            color: GlassDynamicColor.resolve(GlassColors.label, context),
+        Expanded(
+          child: Text(
+            _things[id % _things.length],
+            style: TextStyle(
+              fontSize: 17,
+              color: GlassDynamicColor.resolve(GlassColors.label, context),
+            ),
           ),
         ),
       ],

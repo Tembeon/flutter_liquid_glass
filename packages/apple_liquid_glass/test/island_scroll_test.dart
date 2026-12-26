@@ -321,4 +321,68 @@ void main() {
       );
     });
   }
+
+  testWidgets('the islands in a scroll view of one box inside their container '
+      'go with it at once as the app scrolls it '
+      'in an animated change', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final count = ValueNotifier(8);
+    addTearDown(count.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassTestScope(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: GlassContainer(
+              child: SizedBox(
+                width: 200,
+                height: 200,
+                child: SingleChildScrollView(
+                  controller: scroll,
+                  child: ValueListenableBuilder(
+                    valueListenable: count,
+                    builder: (_, count, _) => Column(
+                      children: [
+                        for (var i = 0; i < count; i++)
+                          Padding(
+                            padding: const EdgeInsets.all(30),
+                            child: GlassIsland(
+                              id: i,
+                              child: SizedBox(
+                                key: ValueKey(i),
+                                width: 60,
+                                height: 44,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final to in [150.0, 40.0]) {
+      withSpring(Spring.smooth, () => count.value++);
+      scroll.jumpTo(to);
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(glassPumpStep);
+        final drawn = _bodies(tester, scroll);
+        for (var i = 0; i < 8; i++) {
+          expect(
+            [for (final (rect, _) in drawn) rect.top - to],
+            contains(moreOrLessEquals(30 + 104.0 * i - to, epsilon: 0.01)),
+            reason: 'island $i at $to, frame $frame',
+          );
+        }
+      }
+    }
+    await tester.pumpAndSettle();
+  });
 }

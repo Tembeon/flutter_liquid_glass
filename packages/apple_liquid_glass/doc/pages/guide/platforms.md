@@ -55,23 +55,21 @@ class const TrailsPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Trails')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final (name, length) in _trails)
-                GlassListRow(
-                  title: Text(name),
-                  detail: Text(length),
-                  onPressed: () => GlassTabStack.of(context).push(
-                    GlassPage(title: name, child: TrailPage(name)),
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final (name, length) in _trails)
+              GlassListRow(
+                title: Text(name),
+                detail: Text(length),
+                onPressed: () => GlassTabStack.of(context).push(
+                  GlassPage(title: name, child: TrailPage(name)),
                 ),
-            ],
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -81,7 +79,7 @@ class const TrailPage(final String name, {super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.heart),
           semanticLabel: 'Save',
           onPressed: () {},
@@ -148,7 +146,7 @@ brings picks a simpler glass, and the switch, the sheet and the menu work as bef
 | --- | --- |
 | Flutter GPU, or Impeller | Fake glass: the blur, the tint, the light on the edge and the shadow, and no bending. |
 | Vulkan on Android, or an Apple GPU from the A13 on, which the iOS Simulator does not have either | Fake glass. An app may [ask for liquid glass there anyway](guide/renderers#how-the-adaptive-renderer-decides) |
-| Shaders that are still loading | Fake glass until they are in. `precacheGlass` before `runApp` avoids it |
+| Shaders that are still loading | Fake glass until they are in. A `GlassApp` waits for them; before any other app widget, [await `precacheGlass`](guide/renderers#load-it-before-the-first-frame) |
 | Resources to spare: iOS 27 can ask apps to scale back | Fake glass until iOS stops asking |
 | A `GlassScope` | Flat fills in the default theme |
 
@@ -195,6 +193,22 @@ of the widths.
 
 **The keyboard** works everywhere: Tab, arrows, Escape and Return do on Windows what they do on an
 iPad. The shortcut for the sidebar, Control-Command-S, is bound on Apple's systems only.
+
+**An app for a desktop** has a few pieces that a phone's does without:
+
+- [`GlassListSelection`](widgets/list-editing#select-with-a-mouse-and-keys) selects rows by click, Shift,
+  Command or Control, the arrows and by typing.
+- [`KeyShortcut`](motion/keyboard#one-shortcut-everywhere) is Command on a Mac and Control elsewhere. A menu
+  item and a bar button show theirs and answer it.
+- [`ScopeCommands`](motion/keyboard#keys-for-a-page) gives a page keys of its own, also while a field has the
+  focus.
+- A submenu opens under a mouse that stays on its row, and a right click selects the row it opens a menu on,
+  except on a Mac, as each system's own lists do.
+
+[Triage](gallery/triage) puts them together in one window.
+
+**A trackpad** swipes with two fingers what a finger swipes: it opens a row's actions, goes back a page,
+drags a sheet, turns a calendar's month and pulls to refresh. Buttons, sliders and switches wait for a click.
 
 **Back** is a swipe on every platform, and on Android also the predictive back gesture, which drags
 the page or the sheet along with the finger.

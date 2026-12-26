@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -6,6 +7,11 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart'
+    show DatePickerCalendarMotionInternal;
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
@@ -81,6 +87,9 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// that changes none of them, such as one with a new [selectableDayPredicate]
 /// that allows the same days, keeps the days it built.
 ///
+/// It has one size, in the middle of a wider place and drawn smaller in a
+/// narrower one (not measured).
+///
 /// Fidelity. Measured on the iOS 27 simulator: the 320 by 332 layout and the
 /// six week month (date picker passport, "Spec - overlay" and "Spec -
 /// calendar"), and the accessibility sizes' header, arrows and one-letter
@@ -153,7 +162,8 @@ class const RawGlassDatePicker({
   /// The first column of the calendar, as a [DateTime] weekday.
   final int firstDayOfWeek = DateTime.sunday,
 
-  /// The day to show as today; null for the current day.
+  /// The day to show as today; null for the current day, which moves on at
+  /// midnight.
   final DateTime? today,
 
   /// The picker's focus node, which has focus while any of its parts does;
@@ -251,7 +261,9 @@ class const RawGlassDatePicker({
 
 class _RawGlassDatePickerState()
     extends State<RawGlassDatePicker>
-    with RestorationMixin<RawGlassDatePicker> {
+    with
+        RestorationMixin<RawGlassDatePicker>,
+        RowActionsClaim<RawGlassDatePicker> {
   late final DatePickerCalendarMotion _motion = DatePickerCalendarMotion(
     clock: MotionClockScope.of(context),
   );
@@ -293,10 +305,9 @@ class _RawGlassDatePickerState()
     onCancel: (t) => _releasePage(t, 0),
   );
   late final List<Interaction> _gridDrag = [_pageDrag];
-  // The month a finger's page drag started from: while the drag and its
-  // settle run, the title shows the month of the nearer page, as UIKit's
-  // calendar does.
-  DateTime? _swipeFrom;
+  // Whether a finger's page drag or its settle runs: the title then shows the
+  // month of the nearer page, as UIKit's calendar does.
+  bool _swiping = false;
   late final MotionSelection<bool> _swipePastHalf = _motion.select(
     (m) => m.page >= 0.5,
   );
@@ -341,15 +352,14 @@ class _RawGlassDatePickerState()
 
   // The days of [month] that can be picked, the first day's bit lowest: what
   // the predicate answers is compared, not the function that answers it.
-  int _offeredIn(DateTime month) {
+  int _offeredIn(List<DateTime> dates) {
     if (!enabled) return 0;
     final bounds = widget._bounds;
     final predicate = widget.selectableDayPredicate;
     var offered = 0;
-    for (var d = 1; d <= _daysIn(month); d++) {
-      final day = DateTime(month.year, month.month, d);
+    for (final (i, day) in dates.indexed) {
       if (bounds.offersDay(day) && (predicate?.call(day) ?? true)) {
-        offered |= 1 << (d - 1);
+        offered |= 1 << i;
       }
     }
     return offered;
@@ -359,6 +369,7 @@ class _RawGlassDatePickerState()
   void initState() {
     super.initState();
     _reported = _month;
+    _followDay();
     _motion.onTurn = _turned;
     _swipePastHalf.addListener(_swipeMoved);
     _swipeDone.addListener(_swipeMoved);
@@ -394,7 +405,18 @@ class _RawGlassDatePickerState()
   void _report() {
     if (_month == _reported) return;
     _reported = _month;
-    widget.onDisplayedMonthChanged?.call(_month);
+    final month = _month;
+    // A turn of the calendar and a pick of its wheels go on after it.
+    tellApp(() => widget.onDisplayedMonthChanged?.call(month));
+  }
+
+  // Shows [month] at once, in place of one that comes in or goes back.
+  void _showMonth(DateTime month) {
+    _month = month;
+    _previousMonth = null;
+    _swiping = false;
+    _motion.showPage(_motion.clock.now);
+    _keepMonth();
   }
 
   void _keepMonth() {
@@ -404,15 +426,14 @@ class _RawGlassDatePickerState()
   @override
   void didUpdateWidget(RawGlassDatePicker oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if ((widget.today == null) != (oldWidget.today == null)) _followDay();
     final value = _shown;
     final month = DateTime(value.year, value.month);
     final before = oldWidget._bounds.clamp(oldWidget.value);
     if (month != _month &&
         (!_sameDay(before, value) || !widget._bounds.offersMonth(_month))) {
-      _month = month;
-      _previousMonth = null;
+      _showMonth(month);
       _reported = _month;
-      _keepMonth();
     }
   }
 
@@ -424,6 +445,10 @@ class _RawGlassDatePickerState()
         : _Layout.standard;
     // What a day builder read from the context changed.
     _forgetGrids();
+    // A month that settled back while a page covered the calendar goes back
+    // now, in the build that shows it again: the motion catches up once the
+    // frame is built.
+    if (followsMotion(context)) _motion.advance(_motion.clock.now);
   }
 
   @override
@@ -439,6 +464,8 @@ class _RawGlassDatePickerState()
 
   @override
   void dispose() {
+    _midnight?.cancel();
+    _wallTime.dispose();
     _cancelDays?.call();
     _cancelFocus?.call();
     _motion.onTurn = null;
@@ -464,7 +491,7 @@ class _RawGlassDatePickerState()
   );
 
   void _dragPage(DragInteractionDetails details) {
-    if (_swipeFrom == null) setState(() => _swipeFrom = _month);
+    if (!_swiping) setState(() => _swiping = true);
     _motion.dragPage(
       details.time,
       -details.translation.dx,
@@ -476,10 +503,10 @@ class _RawGlassDatePickerState()
       _motion.releasePage(t, velocity, width: _Metrics.grid);
 
   void _swipeMoved() {
-    if (_swipeFrom == null || !mounted) return;
+    if (!_swiping || !mounted) return;
     final done = _swipeDone.value;
     setState(() {
-      if (done) _swipeFrom = null;
+      if (done) _swiping = false;
     });
     // A swipe that settles back on its month reports nothing.
     if (done) _report();
@@ -494,7 +521,7 @@ class _RawGlassDatePickerState()
     });
     _keepMonth();
     // A month a finger pulls in reports once its page settles.
-    if (_swipeFrom == null) _report();
+    if (!_swiping) _report();
     return true;
   }
 
@@ -509,9 +536,10 @@ class _RawGlassDatePickerState()
     final onChanged = widget.onChanged;
     if (onChanged == null || !_selectable(day)) return;
     final v = widget.value;
-    onChanged(
-      _bounded(DateTime(day.year, day.month, day.day, v.hour, v.minute)),
+    final next = _bounded(
+      DateTime(day.year, day.month, day.day, v.hour, v.minute),
     );
+    tellApp(() => onChanged(next));
   }
 
   void _pickMonth(DateTime picked) {
@@ -531,13 +559,11 @@ class _RawGlassDatePickerState()
       null => null,
     };
     // A wheel at rest shows its month without a turn.
-    setState(() {
-      _previousMonth = null;
-      _month = DateTime(day.year, day.month);
-    });
-    _keepMonth();
+    setState(() => _showMonth(DateTime(day.year, day.month)));
     _report();
-    if (next != null && next != v) widget.onChanged?.call(next);
+    if (next != null && next != v) {
+      tellApp(() => widget.onChanged?.call(next));
+    }
   }
 
   // The day of [from]'s month nearest to it that can be picked, at its time
@@ -593,11 +619,7 @@ class _RawGlassDatePickerState()
       return;
     }
     // A month further away shows at once, as one the wheels pick does.
-    setState(() {
-      _previousMonth = null;
-      _month = DateTime(day.year, day.month);
-    });
-    _keepMonth();
+    setState(() => _showMonth(DateTime(day.year, day.month)));
     _report();
   }
 
@@ -615,7 +637,26 @@ class _RawGlassDatePickerState()
     return _month;
   }
 
-  DateTime get _today => dateOnly(widget.today ?? DateTime.now());
+  DateTime get _today => dateOnly(widget.today ?? _wallTime.now);
+
+  late final _wallTime = WallTime(onResumed: _dayMayPass);
+  Timer? _midnight;
+
+  // Builds the calendar again when the day it shows as today ends.
+  void _followDay() {
+    _midnight?.cancel();
+    _midnight = null;
+    if (widget.today != null) return;
+    final now = _wallTime.now;
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(next.difference(now), _dayMayPass);
+  }
+
+  // The device may have slept past midnight, and its time may have been set.
+  void _dayMayPass() {
+    _followDay();
+    if (widget.today == null) setState(() {});
+  }
 
   List<Interaction> _pressOf(DateTime day) => _presses.putIfAbsent(
     day,
@@ -662,6 +703,7 @@ class _RawGlassDatePickerState()
   Widget _monthGrid(
     BuildContext context,
     DateTime month, {
+    required List<DateTime> dates,
     required bool live,
     required int offered,
   }) {
@@ -675,7 +717,13 @@ class _RawGlassDatePickerState()
     );
     final kept = live ? _liveGrid : _stillGrid;
     if (kept != null && kept.key == key) return kept.grid;
-    final grid = _buildGrid(context, month, live: live, offered: offered);
+    final grid = _buildGrid(
+      context,
+      month,
+      dates: dates,
+      live: live,
+      offered: offered,
+    );
     if (live) {
       _liveGrid = (key: key, grid: grid);
     } else {
@@ -687,16 +735,17 @@ class _RawGlassDatePickerState()
   Widget _buildGrid(
     BuildContext context,
     DateTime month, {
+    required List<DateTime> dates,
     required bool live,
     required int offered,
   }) {
     final lead = _leadOf(month);
-    final days = _daysIn(month);
+    final days = dates.length;
     final weeks = _weeksOf(month);
     final row = _rowOf(month);
     final value = _shown;
     final today = _today;
-    DateTime at(int day) => DateTime(month.year, month.month, day);
+    DateTime at(int day) => dates[day - 1];
     // Its own layer: a page turn moves the recorded grid instead of
     // painting every day again on each frame.
     return RepaintBoundary(
@@ -715,8 +764,8 @@ class _RawGlassDatePickerState()
                         GlassDatePickerDayDetails(
                           date: at(day),
                           size: Size(_Metrics.cell, row),
-                          selected: _sameDay(at(day), value),
-                          today: _sameDay(at(day), today),
+                          isSelected: _sameDay(at(day), value),
+                          isToday: _sameDay(at(day), today),
                           enabled: _offers(offered, day),
                           statesListenable: live
                               ? _zones.states(at(day))
@@ -751,11 +800,8 @@ class _RawGlassDatePickerState()
         if (mounted) _zones.requestFocus(focus);
       });
     }
-    final days = [
-      for (var d = 1; d <= _daysIn(month); d++)
-        DateTime(month.year, month.month, d),
-    ];
-    final offered = _offeredIn(month);
+    final days = _datesIn(month);
+    final offered = _offeredIn(days);
     final loc = GlassLocalizations.of(context);
     return InputZones<DateTime>(
       zones: [
@@ -770,6 +816,8 @@ class _RawGlassDatePickerState()
               label: loc.dayLabel(day, today: _sameDay(day, today)),
               button: true,
               selected: _sameDay(day, value),
+              onLongPress: onRowLongPress,
+              customSemanticsActions: rowActions,
             ),
           ),
       ],
@@ -781,7 +829,13 @@ class _RawGlassDatePickerState()
       current: _entry(),
       focusNode: _daysFocus,
       onEdge: _edge,
-      child: _monthGrid(context, month, live: true, offered: offered),
+      child: _monthGrid(
+        context,
+        month,
+        dates: days,
+        live: true,
+        offered: offered,
+      ),
     );
   }
 
@@ -803,9 +857,9 @@ class _RawGlassDatePickerState()
     final layout = _layout;
     final years = _showsYears;
     final month = _month;
-    final from = _swipeFrom;
+    final previous = _previousMonth;
     final titleText = loc.monthYear(
-      from == null || _motion.page >= 0.5 ? month : from,
+      !_swiping || previous == null || _motion.page >= 0.5 ? month : previous,
     );
     final canPrevious = enabled && _canTurn(-1);
     final canNext = enabled && _canTurn(1);
@@ -833,7 +887,7 @@ class _RawGlassDatePickerState()
       );
     }
 
-    final previous = _previousMonth;
+    final previousDates = previous == null ? null : _datesIn(previous);
     final previousGrid = previous == null
         ? null
         : ExcludeSemantics(
@@ -841,8 +895,9 @@ class _RawGlassDatePickerState()
               child: _monthGrid(
                 context,
                 previous,
+                dates: previousDates!,
                 live: false,
-                offered: _offeredIn(previous),
+                offered: _offeredIn(previousDates),
               ),
             ),
           );
@@ -1021,34 +1076,37 @@ class _RawGlassDatePickerState()
         statesController: widget.statesController,
         parts: _parts,
         states: _partStates,
-        child: SizedBox.fromSize(
-          size: DatePickerCalendarMotion.calendarSize,
-          child: Stack(
-            children: [
-              Positioned.fill(child: calendar),
-              PositionedDirectional(
-                start: _Metrics.wheelsStart,
-                top: _Metrics.wheelsTop,
-                width: _Metrics.wheelsWidth,
-                height: _Metrics.wheelsHeight,
-                child: ListenableBuilder(
-                  listenable: _yearsVisible,
-                  builder: (context, child) {
-                    if (!years && !_yearsVisible.value) {
-                      return const SizedBox.shrink();
-                    }
-                    return IgnorePointer(
-                      ignoring: !years,
-                      child: ExcludeSemantics(
-                        excluding: !years,
-                        child: _faded(_wheelsOpacity, child!),
-                      ),
-                    );
-                  },
-                  child: wheels,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox.fromSize(
+            size: DatePickerCalendarMotion.calendarSize,
+            child: Stack(
+              children: [
+                Positioned.fill(child: calendar),
+                PositionedDirectional(
+                  start: _Metrics.wheelsStart,
+                  top: _Metrics.wheelsTop,
+                  width: _Metrics.wheelsWidth,
+                  height: _Metrics.wheelsHeight,
+                  child: ListenableBuilder(
+                    listenable: _yearsVisible,
+                    builder: (context, child) {
+                      if (!years && !_yearsVisible.value) {
+                        return const SizedBox.shrink();
+                      }
+                      return IgnorePointer(
+                        ignoring: !years,
+                        child: ExcludeSemantics(
+                          excluding: !years,
+                          child: _faded(_wheelsOpacity, child!),
+                        ),
+                      );
+                    },
+                    child: wheels,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1069,8 +1127,7 @@ class _RawGlassDatePickerState()
 
   bool get _dayHovered {
     final month = _month;
-    for (var d = 1; d <= _daysIn(month); d++) {
-      final day = DateTime(month.year, month.month, d);
+    for (final day in _datesIn(month)) {
       if (_zones.states(day).value.contains(WidgetState.hovered)) return true;
     }
     return false;
@@ -1090,9 +1147,9 @@ class _RawGlassDatePickerState()
       clipBehavior: Clip.none,
       children: [
         if (previousGrid != null && previous != null && turning)
-          Positioned(
+          PositionedDirectional(
             key: ValueKey<DateTime>(previous),
-            left: _Metrics.reach,
+            start: _Metrics.reach,
             top: 0,
             width: _Metrics.grid,
             child: MotionTransition(
@@ -1102,9 +1159,11 @@ class _RawGlassDatePickerState()
               child: previousGrid,
             ),
           ),
-        Positioned(
+        // From the start, as the weekdays over it: the area is a hair wider
+        // than the grid.
+        PositionedDirectional(
           key: ValueKey<DateTime>(month),
-          left: 0,
+          start: 0,
           top: 0,
           width: _Metrics.grid + 2 * _Metrics.reach,
           child: MotionTransition(

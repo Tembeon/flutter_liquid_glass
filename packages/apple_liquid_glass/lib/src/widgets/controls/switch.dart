@@ -24,7 +24,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/switch.style.g.dart';
 ///  * [GlassSwitch], the switch it styles.
 ///  * [GlassSwitchMetrics], its geometry.
 @immutable
-class const GlassSwitchStyle({
+final class const GlassSwitchStyle({
   /// The fill of the resting thumb (UIKit `thumbTintColor`).
   final WidgetStateProperty<Color?>? thumbColor,
 
@@ -61,6 +61,9 @@ class const GlassSwitchStyle({
   /// Builds the switch's look in place of the default one; the switch then
   /// ignores the colors, and [metrics] still sizes it.
   ///
+  /// It may keep the default one's [GlassSwitchTrack], [GlassSwitchThumb] and
+  /// [GlassSwitchLabels].
+  ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSwitchBuilder? builder,
 }) extends GlassStyle<GlassSwitchStyle> with _$GlassSwitchStyle {
@@ -81,8 +84,7 @@ const _thumbLens = GlassLens.switchThumb();
 /// [onChanged]; a switch whose [value] does not follow returns to it. A
 /// null [onChanged] disables the switch. [style], usually built with
 /// [styleFrom], changes the thumb and track colors, and its metrics the
-/// switch's size. A switch often stands as the `trailing` control of a
-/// `GlassListRow`.
+/// switch's size. In a list, `GlassSwitchRow` is the row with its switch.
 ///
 /// ```dart
 /// GlassSwitch(
@@ -112,9 +114,9 @@ const _thumbLens = GlassLens.switchThumb();
 ///
 /// See also:
 ///
-///  * [RawGlassSwitch], the core it is built on.
+///  * [RawGlassSwitch], the core it is built on, in `raw.dart`.
 ///  * [GlassSwitchStyle], its look.
-///  * `GlassListRow`, whose trailing control it often is.
+///  * `GlassSwitchRow`, a list row with a switch at its end.
 ///  * `CupertinoSwitch`, Flutter's iOS switch.
 class const GlassSwitch({
   /// Whether the switch is on.
@@ -232,6 +234,39 @@ class const GlassSwitch({
     );
     return dimmedWhenDisabled(states, body);
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<bool>('value', value))
+      ..add(ObjectFlagProperty<ValueChanged<bool>>.has('onChanged', onChanged))
+      ..add(
+        DiagnosticsProperty<GlassSwitchStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('autofocus', autofocus, defaultValue: false),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 /// The marks On/Off Labels draws on a glass switch's track, a part of its
@@ -297,7 +332,7 @@ class _OnOffLabels({
   required final Color bar,
   required final Color ring,
 }) extends CustomPainter {
-  this : super(repaint: progress);
+  this : super(repaint: progress.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -401,7 +436,7 @@ class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     role: GlassRole.track,
-    states: widget.details.statesListenable,
+    statesListenable: widget.details.statesListenable,
     focusColor: widget.focusColor,
     hoverColor: widget.hoverColor,
     frame: _frame,

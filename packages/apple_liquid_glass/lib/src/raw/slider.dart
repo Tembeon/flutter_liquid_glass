@@ -6,7 +6,11 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
-import 'package:apple_liquid_glass/src/raw/mirror.dart';
+import 'package:apple_liquid_glass/src/foundation/mirror.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart'
+    show SliderMotionSteps;
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -81,13 +85,15 @@ final class const GlassSliderDetails({
 /// does nothing, except on a slider that shows no thumb, whose whole track is
 /// the handle and grows under the finger. With [ticks] the value snaps to
 /// evenly spaced stops through UIKit's detent curve. A finger takes the thumb
-/// within a 44 point tall area around the slider (34 points tall, [metrics]),
-/// where the slider's parent leaves that room. The value commands of the arrow
-/// keys (mirrored in right-to-left), Home and End, and the accessibility
-/// increase and decrease step it, a continuous slider by a tenth of the range
-/// (not measured) and a stepped one to the next stop on that side, or take it
-/// to [min] and [max]; it has no larger step, so Page Up and Page Down do
-/// nothing, and neither do Space and Enter, as on Flutter's `Slider`. Under
+/// within a 48 point tall area around the slider (34 points tall, [metrics]),
+/// and a track without a thumb within a 44 point one, where the slider's
+/// parent leaves that room. The value commands of the arrow keys (mirrored in
+/// right-to-left), Home and End, and the accessibility increase and decrease
+/// step it, a continuous slider by a tenth of the range (not measured) and a
+/// stepped one to the next stop on that side, or take it to [min] and [max],
+/// all of them within [enabledMin] and [enabledMax];
+/// it has no larger step, so Page Up and Page Down do nothing, and neither do
+/// Space and Enter, as on Flutter's `Slider`. Under
 /// Reduce Motion the thumb never lifts, as UIKit's does, and never stretches
 /// (an approximation, not measured); the track still stretches past an end. In
 /// a right-to-left context the value grows to the left. Without a bounded width
@@ -151,12 +157,13 @@ class const RawGlassSlider({
   required final GlassSliderBuilder builder,
 
   /// Called with the value when a finger touches the thumb, and before each
-  /// key or accessibility step; [onChangeEnd] follows unless the
-  /// slider is removed first.
+  /// key or accessibility step; [onChangeEnd] follows.
   final ValueChanged<double>? onChangeStart,
 
   /// Called with the final value when the touch, its drag and its glide
-  /// end, and after each key or accessibility step.
+  /// end, and after each key or accessibility step. They end too as the frame
+  /// that disables or removes the slider does: a state that went with it is no
+  /// longer mounted then.
   final ValueChanged<double>? onChangeEnd,
 
   /// The value at the track's start.
@@ -186,17 +193,18 @@ class const RawGlassSlider({
 
   /// Whether the value snaps to [ticks]; false, UIKit's
   /// `allowsTickValuesOnly = false`, lets it track the finger freely and takes
-  /// a tick only within 0.05 of the track from it.
+  /// a tick only within 0.05 of the track from it, where the thumb eases onto
+  /// the tick and off it.
   ///
-  /// Measured (slider passport, "Spec").
+  /// Not measured (slider passport, "Spec").
   final bool snapsToTicks = true,
 
-  /// The least a drag can take the value to, between [min] and [max], as
+  /// The least the user can take the value to, between [min] and [max], as
   /// the lower end of UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
   /// null leaves [min]. Nothing is drawn for it.
   final double? enabledMin,
 
-  /// The most a drag can take the value to, between [min] and [max], as
+  /// The most the user can take the value to, between [min] and [max], as
   /// the upper end of UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
   /// null leaves [max]. Nothing is drawn for it.
   final double? enabledMax,
@@ -243,9 +251,19 @@ class const RawGlassSlider({
   super.key,
 }) extends StatefulWidget {
   /// Creates a slider showing [value] between [min] and [max].
-  this : assert(min < max, 'min must be less than max');
+  this
+    : assert(
+        min < max,
+        'A slider goes from min up to max, and got min: $min and max: $max.',
+      );
 
   static const double _keyboardStep = 0.1;
+
+  // UIKit grows the thumb to this for a finger; how far a track without one
+  // reaches is not measured.
+  static const PressReach _thumbReach = PressReach(
+    minimumHit: Size.square(SliderMotion.minThumbHitSize),
+  );
 
   @override
   State<RawGlassSlider> createState() => _RawGlassSliderState();
@@ -327,6 +345,7 @@ class _RawGlassSliderState()
     with
         ControlStates<RawGlassSlider>,
         ControlledValue<RawGlassSlider>,
+        RowActionsClaim<RawGlassSlider>,
         RawTooltipClaim<RawGlassSlider> {
   late final SliderMotion _motion = _bound(
     SliderMotion(
@@ -356,10 +375,27 @@ class _RawGlassSliderState()
   Object? _visualKey;
   Set<WidgetState>? _visualStates;
   double? _reported;
+
+  // The value the app heard last, which its next build brings back.
+  double get _value => _reported ?? widget.value;
+
   // Where the widget's value sat, 0 to 1, when the slider last returned
   // to it.
-  late double _given = _unit(widget.value);
+  late double _given;
   bool _changing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _given = _unit(widget.value);
+  }
+
+  // A glide has no finger left to end it; a finger's touch ends by itself.
+  @override
+  void dispose() {
+    if (!_input.pressed) _end(_value);
+    super.dispose();
+  }
 
   @override
   WidgetStatesController? get statesController => widget.statesController;
@@ -402,9 +438,15 @@ class _RawGlassSliderState()
     super.didUpdateWidget(oldWidget);
     _motion.ticks = widget.ticks;
     _bound(_motion);
-    if (oldWidget.min != widget.min || oldWidget.max != widget.max) {
+    if (oldWidget.min != widget.min ||
+        oldWidget.max != widget.max ||
+        oldWidget.ticks != widget.ticks ||
+        oldWidget.snapsToTicks != widget.snapsToTicks) {
       _reported = null;
+      // A glide that new ticks cut short says no end of its own.
+      if (_changing && !_input.pressed) _endUnlessGliding();
     }
+    _standDisabled();
     if (_neutral != _frames.neutral) {
       _frames = _SliderFrames(
         _motion,
@@ -412,6 +454,15 @@ class _RawGlassSliderState()
         neutral: _neutral,
       );
     }
+  }
+
+  // A slider disabled while its thumb glides tells its app no more: the thumb
+  // stands on the app's value, as a wheel disabled in a turn goes back to it.
+  void _standDisabled() {
+    if (widget.onChanged != null || !_motion.isGliding) return;
+    _motion.setValue(_motion.clock.now, _unit(widget.value));
+    _reported = widget.value;
+    if (_changing) _endUnlessGliding();
   }
 
   double? get _neutral => switch (widget.neutralValue) {
@@ -429,9 +480,14 @@ class _RawGlassSliderState()
       // with SliderChangeEnded, which does, and the slider does not
       // rebuild on every value an app that does not follow ignores.
       case SliderChanged(:final value):
-        runOutsideBuild(() => widget.onChanged?.call(_reported = _out(value)));
+        runOutsideBuild(() {
+          final now = _out(value);
+          // What a disabled slider does not tell, the app's value is not.
+          _reported = widget.onChanged == null ? null : now;
+          tellApp(() => widget.onChanged?.call(now));
+        });
       case SliderChangeEnded(:final value):
-        notifyChanged(() => _end(_out(value)));
+        _ended(_out(value));
       case SliderFelt(:final detent):
         (detent ? MotionHaptic.selection : MotionHaptic.lightImpact).play(
           context,
@@ -442,39 +498,48 @@ class _RawGlassSliderState()
   void _start() {
     if (_changing) return;
     _changing = true;
-    widget.onChangeStart?.call(widget.value);
+    final value = _value;
+    tellApp(() => widget.onChangeStart?.call(value));
   }
+
+  // Gone, the slider has no value to return to, and ends its change alone.
+  void _ended(double value) =>
+      mounted ? notifyChanged(() => _end(value)) : _end(value);
 
   void _end(double value) {
     if (!_changing) return;
     _changing = false;
-    widget.onChangeEnd?.call(value);
+    tellApp(() => widget.onChangeEnd?.call(value));
   }
 
   // A touch that never dragged, or left nothing to glide, raises no
   // SliderChangeEnded; it still ends the change it started.
   void _endUnlessGliding() {
+    _standDisabled();
     if (_drivenBy(_motion)) return;
-    notifyChanged(() => _end(widget.value));
+    _ended(_value);
   }
 
   double _stepFrom(double from, int delta) {
+    final to = _motion.reachable(_nextFrom(from, delta));
+    // A value set outside the enabled bounds steps back to them only.
+    return (to - from) * delta > 0 ? to : from;
+  }
+
+  double _nextFrom(double from, int delta) {
     final ticks = widget.ticks;
     if (ticks < 2) {
       final step = switch (widget.adjustmentStep) {
         final step? when step > 0 => step / (widget.max - widget.min),
         _ => RawGlassSlider._keyboardStep,
       };
-      return (from + delta * step).clamp(_enabledMin, _enabledMax);
+      return from + delta * step;
     }
     final steps = ticks - 1;
     final at = from * steps;
     // A stop the parent rounded sits a hair off it and still counts as it.
     final base = delta > 0 ? (at + 1e-6).floor() : (at - 1e-6).ceil();
-    return ((base + delta).clamp(0, steps) / steps).clamp(
-      _enabledMin,
-      _enabledMax,
-    );
+    return (base + delta) / steps;
   }
 
   double get _enabledMin => switch (widget.enabledMin) {
@@ -496,14 +561,14 @@ class _RawGlassSliderState()
     final unit = switch (command) {
       ValueCommand.increase => _stepFrom(from, 1),
       ValueCommand.decrease => _stepFrom(from, -1),
-      ValueCommand.toMinimum => _enabledMin,
-      ValueCommand.toMaximum => _enabledMax,
+      ValueCommand.toMinimum => _motion.reachable(0),
+      ValueCommand.toMaximum => _motion.reachable(1),
       ValueCommand.increaseLarge || ValueCommand.decreaseLarge => from,
     };
     if (unit == from) return;
     final value = _out(unit);
     _start();
-    widget.onChanged?.call(value);
+    tellApp(() => widget.onChanged?.call(value));
     _end(value);
   }
 
@@ -574,8 +639,12 @@ class _RawGlassSliderState()
           value: percent(value),
           increasedValue: percent(_stepFrom(value, 1)),
           decreasedValue: percent(_stepFrom(value, -1)),
+          onLongPress: onRowLongPress,
+          customSemanticsActions: rowActions,
         ),
-        reach: glassTargetReach,
+        reach: widget.showsThumb
+            ? RawGlassSlider._thumbReach
+            : glassTargetReach,
         // The ticks of the first frame need the width at build; the motion
         // hears it from MotionMeasure after layout, where it may change.
         child: LayoutBuilder(
@@ -626,14 +695,17 @@ final class _SliderFrames(
     final height = _trackHeight(motion);
     final neutral = this.neutral;
     if (neutral != null) {
-      // From the thumb's center at the neutral value to its center now.
+      // From where the fill of the neutral value ends to where it ends now:
+      // under the thumb's center, or at the value's share of a track
+      // without a thumb.
       final width = motion.width;
+      final length = ends.right - ends.left;
       double at(double u) => width <= 0
           ? ends.left
           : ends.left +
-                motion.metrics.thumbCenterAt(width, u) *
-                    (ends.right - ends.left) /
-                    width;
+                (motion.showsThumb
+                    ? motion.metrics.thumbCenterAt(width, u) * length / width
+                    : u * length);
       final from = at(neutral);
       final to = at(motion.position);
       return GlassFrame(
@@ -656,18 +728,11 @@ final class _SliderFrames(
   });
 
   late final MotionSelection<GlassFrame> thumb = _motion.select((motion) {
-    final t = motion.now;
-    final lens = motion.lens;
-    final size = lens.size(t);
-    return GlassFrame(
-      rect: _shown(
-        Rect.fromCenter(
-          center: Offset(motion.thumbCenter + lens.shift(t), _y),
-          width: size.width * lens.scaleX(t),
-          height: size.height * lens.scaleY(t),
-        ),
-      ),
-      lift: lens.progress(t).clamp(0.0, 1.0),
+    final x = motion.thumbCenter;
+    return motion.lens.frameAt(
+      motion.now,
+      Offset(mirrored ? motion.width - x : x, _y),
+      mirrored: mirrored,
     );
   });
 

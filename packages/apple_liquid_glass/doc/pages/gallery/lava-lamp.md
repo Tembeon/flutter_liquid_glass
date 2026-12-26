@@ -14,8 +14,8 @@ over instead of coming to rest.
 
 The page draws none of the drops. Each is a `GlassSurface.live` in one `GlassGroup`, which blends
 their shapes and their colors and reads the light behind them once for all of them. Nine panes of
-their own would each read it again. The buttons in the bar add drops, up to twelve, and take them
-away.
+their own would each read it again. The buttons at the bottom add drops, up to twelve, and take
+them away.
 
 ## Worth taking
 
@@ -102,7 +102,11 @@ class _LavaPageState() extends State<LavaPage> {
 
   void _add() => setState(_lamp.add);
 
-  void _take() => setState(_lamp.take);
+  void _take() => setState(
+    () => _lamp.take(() {
+      if (mounted) setState(() {});
+    }),
+  );
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion(
@@ -136,8 +140,8 @@ class _LavaPageState() extends State<LavaPage> {
                   child: _jarOf(),
                 ),
                 Positioned(
-                  left: 16,
-                  right: 16,
+                  left: padding.left + 16,
+                  right: padding.right + 16,
                   bottom: padding.bottom + 12,
                   child: _controls(),
                 ),
@@ -191,13 +195,13 @@ class _LavaPageState() extends State<LavaPage> {
   Widget _controls() => Row(
     children: [
       GlassButton(
-        onPressed: _lamp.drops.length > _Lamp.fewest ? _take : null,
+        onPressed: _lamp.count > _Lamp.fewest ? _take : null,
         semanticLabel: 'Take a drop',
         child: const Icon(CupertinoIcons.minus),
       ),
       const SizedBox(width: 10),
       GlassButton(
-        onPressed: _lamp.drops.length < _Lamp.most ? _add : null,
+        onPressed: _lamp.count < _Lamp.most ? _add : null,
         semanticLabel: 'Add a drop',
         child: const Icon(CupertinoIcons.plus),
       ),
@@ -209,7 +213,7 @@ class _LavaPageState() extends State<LavaPage> {
             GlassSegment(value: _Palette.ocean, label: Text('Ocean')),
             GlassSegment(value: _Palette.aurora, label: Text('Aurora')),
           ],
-          groupValue: _palette,
+          value: _palette,
           onChanged: (palette) => setState(() => _palette = palette),
         ),
       ),
@@ -230,7 +234,11 @@ final class _Lamp() extends Motion {
   late final _loop = _Convection(this);
   final _random = math.Random(11);
   final drops = <_Drop>[];
+
+  /// How many drops there are, without those that shrink away.
+  int get count => drops.where((drop) => !drop.goes).length;
   Size _jar = Size.zero;
+  int _made = 0;
 
   /// Where a finger stirs, in the jar.
   Offset? finger;
@@ -256,11 +264,18 @@ final class _Lamp() extends Motion {
   }
 
   void add() {
-    if (drops.length < most) drops.add(_spawn());
+    if (count == most) return;
+    drops.add(_spawn()..comes());
   }
 
-  void take() {
-    if (drops.length > fewest) drops.removeLast();
+  /// Takes the last drop: it shrinks away, and [gone] is called once it has.
+  void take(VoidCallback gone) {
+    if (count == fewest) return;
+    final drop = drops.lastWhere((drop) => !drop.goes);
+    drop.leaves(() {
+      drops.remove(drop);
+      gone();
+    });
   }
 
   _Drop _spawn({bool anywhere = false}) {
@@ -268,7 +283,7 @@ final class _Lamp() extends Motion {
     return _Drop(
       this,
       radius: radius,
-      color: drops.length,
+      color: _made++,
       position: Offset(
         radius + _random.nextDouble() * (_jar.width - 2 * radius),
         anywhere
@@ -317,7 +332,11 @@ final class _Lamp() extends Motion {
         at.dx.clamp(r, math.max(r, _jar.width - r)),
         at.dy.clamp(r, math.max(r, _jar.height - r)),
       );
-      drop.position = at;
+      drop
+        ..position = at
+        ..stretch +=
+            (math.min(drop.velocity.dy.abs() / 420, 0.16) - drop.stretch) *
+            (1 - math.exp(-8 * dt));
     }
   }
 }
@@ -345,14 +364,39 @@ final class _Drop(
     selection = lamp.select((_) => _frame);
   }
 
+  /// How much of its size it has: one that comes grows to it, and one that is
+  /// taken shrinks away.
+  final grown = MotionValue<double>(1);
+
+  /// Whether it is taken.
+  bool goes = false;
+
+  void comes() {
+    withoutAnimation(() => grown.target = 0);
+    withSpring(Spring.smooth, () => grown.target = 1);
+  }
+
+  void leaves(VoidCallback gone) {
+    goes = true;
+    withAnimation(
+      const Spring(duration: 0.35),
+      () => grown.target = 0,
+      onComplete: (_) => gone(),
+    );
+  }
+
   late final MotionSelection<GlassFrame> selection;
   Offset velocity = Offset.zero;
-  // A moving drop draws out along its way.
+  // A moving drop draws out along its way, and is round again by and by where
+  // it runs against an end of the jar.
+  double stretch = 0;
   GlassFrame get _frame {
-    final stretch = math.min(velocity.dy.abs() / 420, 0.16);
     return GlassFrame(
       shape: const LiquidOval(),
-      rect: Rect.fromCircle(center: position, radius: radius),
+      rect: Rect.fromCircle(
+        center: position,
+        radius: radius * grown.value.clamp(0.0, 1.2),
+      ),
       scaleX: 1 - stretch * 0.5,
       scaleY: 1 + stretch,
     );

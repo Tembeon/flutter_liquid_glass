@@ -102,6 +102,43 @@ final class _SelectorFrames(
     equals: listEquals,
   );
 
+  final Map<Object, MotionSelection<double>> _lensShares = {};
+
+  /// How much of the lens lies over the item of [key] along the row: the two
+  /// items its middle lies between share it, so the shares of a row come to 1.
+  ///
+  /// The same selection while [key] is an item.
+  MotionSelection<double> lensShareOf(Object key) => _lensShares[key] ??= () {
+    // How far from the middle of the item, in the way to the next one.
+    double awayAt(SelectorMotion motion, double x) {
+      final own = motion.drawn(key)?.$1.center.dx;
+      if (own == null) return 1;
+      final away = x - own;
+      var next = double.infinity;
+      for (final id in motion.items.ids) {
+        final other = motion.drawn(id);
+        if (id == key || other == null || !motion.isItem(id)) continue;
+        final apart = (other.$1.center.dx - own) * away.sign;
+        if (apart > 0) next = math.min(next, apart);
+      }
+      return away.abs() / next;
+    }
+
+    final share = _motion.select((motion) {
+      final lens = motion.lens;
+      if (lens == null) return 0.0;
+      final x = mirrored ? motion.size.width - lens.center : lens.center;
+      return (1 - awayAt(motion, x)).clamp(0.0, 1.0);
+    });
+    return MotionSelection(
+      clock: share.clock,
+      () => share.value * lens.value.drawnOpacity,
+    );
+  }();
+
+  /// Lets go of what it kept for the item of [key], which is gone.
+  void forget(Object key) => _lensShares.remove(key);
+
   late final MotionSelection<List<double>> dim = _motion.select(
     (motion) => [
       for (var i = 0; i < motion.items.ids.length; i++)

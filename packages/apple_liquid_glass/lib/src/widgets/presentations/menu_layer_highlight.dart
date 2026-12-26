@@ -28,6 +28,10 @@ class MenuLayerHighlight(
 
   final _slides = <int, _HighlightSlide>{};
 
+  // What the cards that go back into their rows beside the open one wear: no
+  // highlight.
+  late final _none = _HighlightSlide(_layer.motion.clock);
+
   /// Aims the highlight of every card at the row it shows on now: one that
   /// changes rows starts sliding from one to the other on the tuning's
   /// `highlightSpring`, and one that appears or whose row is laid out again
@@ -46,15 +50,17 @@ class MenuLayerHighlight(
     }
   }
 
-  _HighlightSlide _slideOf(int card) =>
-      _slides[card] ??= _HighlightSlide(_layer.motion.clock);
+  _HighlightSlide _slideOf(int? card) => card == null
+      ? _none
+      : _slides[card] ??= _HighlightSlide(_layer.motion.clock);
 
   /// The highlight of [card], which tells its rows whether it shows on them
   /// as it moves.
   ///
   /// A card keeps its highlight until it goes; a card opened in its place
-  /// gets another.
-  MenuCardHighlight cardOf(int card) => _slideOf(card);
+  /// gets another, and one that is no card of the menu's any more, null, has
+  /// none.
+  MenuCardHighlight cardOf(int? card) => _slideOf(card);
 
   /// The target of [card] the highlight shows on now: the focused row of
   /// the top card while the keyboard or the mouse is in use, else the row
@@ -84,7 +90,7 @@ class MenuLayerHighlight(
   /// The highlight of [card], laid out as [layout], filling the card's
   /// content: [style]'s builder, or [GlassMenuHighlight], given where the
   /// highlight shows as it moves, so a row changing hands rebuilds nothing.
-  Widget of(MenuLayout layout, GlassMenuStyle style, int card) {
+  Widget of(MenuLayout layout, GlassMenuStyle style, int? card) {
     final details = GlassMenuHighlightDetails(
       rrect: _slideOf(card),
       style: style,

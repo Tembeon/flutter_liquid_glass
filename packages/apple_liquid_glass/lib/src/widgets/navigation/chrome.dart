@@ -203,6 +203,11 @@ final class GlassTabBarHiding({
   /// How far the bar shows, from 0 hidden to 1.
   final MotionValue<double> shown;
 
+  /// Whether the bar itself is in front, as the `TickerMode` around it says:
+  /// where it is, a page below it that a `TickerMode` mutes is in a tab out of
+  /// sight, and where it is not, the page may only be covered with it.
+  bool inFront = true;
+
   /// The place of the bar, which the bar and the pages that hide it take in
   /// turns.
   late final SlotTurns turns = SlotTurns(clock: shown.clock, shown: shown);
@@ -257,7 +262,7 @@ class const TabBarPlace({
       !identical(turns, oldWidget.turns);
 }
 
-/// The scroll view the bars of a chrome follow, the latest onstage
+/// The scroll view the bars of a chrome follow, the latest shown
 /// [GlassContentScroll] to claim it, and what a tap on the status bar does
 /// to it.
 @internal
@@ -265,20 +270,40 @@ final class FollowedScroll() extends ValueNotifier<MotionScroll?> {
   /// Creates a follower of no scroll view.
   this : super(null);
 
+  // The claims of the scroll views that show, the latest last.
+  final _shown = <MotionScroll, VoidCallback>{};
   VoidCallback? _toTop;
 
   /// Follows [scroll], which [toTop] sends to its top on a tap on the status
   /// bar.
   void follow(MotionScroll scroll, VoidCallback toTop) {
-    _toTop = toTop;
-    value = scroll;
+    _shown.remove(scroll);
+    _shown[scroll] = toTop;
+    _lead(scroll, toTop);
   }
 
-  /// Follows nothing, if it follows [scroll].
+  /// Leaves [scroll], which no longer shows, for the latest one that does; with
+  /// none it stays, as a covered page keeps its bars.
+  void hide(MotionScroll scroll) {
+    _shown.remove(scroll);
+    if (identical(value, scroll) && _shown.isNotEmpty) _leadLatest();
+  }
+
+  /// Leaves [scroll], which is gone, for the latest one that shows, or for
+  /// none.
   void release(MotionScroll scroll) {
-    if (!identical(value, scroll)) return;
-    _toTop = null;
-    value = null;
+    _shown.remove(scroll);
+    if (identical(value, scroll)) _leadLatest();
+  }
+
+  void _leadLatest() {
+    final latest = _shown.entries.lastOrNull;
+    _lead(latest?.key, latest?.value);
+  }
+
+  void _lead(MotionScroll? scroll, VoidCallback? toTop) {
+    _toTop = toTop;
+    value = scroll;
   }
 
   /// Sends the followed scroll view to its top.

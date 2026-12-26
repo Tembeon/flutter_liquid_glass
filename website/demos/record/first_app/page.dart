@@ -6,6 +6,6 @@ final script = Script(
   seconds: 3,
   still: 1.4,
   steps: [
-    Drag(0.5, 2, find.byType(GlassButton), by: const Offset(18, 24), lift: 0.6),
+    Drag(0.5, 2, find.byType(GlassButton), by: const Offset(70, 50), lift: 0.6),
   ],
 );

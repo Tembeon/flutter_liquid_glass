@@ -59,16 +59,95 @@ class const GlassNestedPop({
   }
 }
 
+/// The stack of pages of a tab or of a column, inside a page of the app's
+/// navigator: the system back goes to it while it is [active] and its tab
+/// shows ([GlassNestedPop]).
+///
+/// An app names its routes once, on its own navigator: a named route pushed
+/// here is asked for by the factories of the navigator around. An app's factory
+/// follows its routes by itself.
+@internal
+class const GlassNestedNavigator({
+  /// The key of the navigator.
+  required final GlobalKey<NavigatorState> navigator,
+
+  /// The pages of the stack.
+  required final List<Page<Object?>> pages,
+
+  /// Called with each page that has left the stack.
+  required final DidRemovePageCallback onDidRemovePage,
+
+  /// What the stack is restored under, or null.
+  final String? restorationScopeId,
+
+  /// How changed pages come and go.
+  final TransitionDelegate<Object?> transitionDelegate =
+      const DefaultTransitionDelegate<Object?>(),
+
+  /// Whether the back goes to the stack while its tab shows.
+  final bool active = true,
+  super.key,
+}) extends StatelessWidget {
+  /// Shows [pages] in a navigator of their own.
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    final around = Navigator.maybeOf(context)?.widget;
+    return GlassNestedPop(
+      navigator: navigator,
+      active: active,
+      child: Navigator(
+        key: navigator,
+        restorationScopeId: restorationScopeId,
+        onGenerateRoute: around?.onGenerateRoute,
+        onUnknownRoute: around?.onUnknownRoute,
+        pages: pages,
+        transitionDelegate: transitionDelegate,
+        onDidRemovePage: onDidRemovePage,
+      ),
+    );
+  }
+}
+
+/// What each route of a stack has by the place of its page, such as how deep it
+/// stands or the key of its state.
+///
+/// A route on its way out keeps what it had until it is gone, whatever page a
+/// new route shows.
+@internal
+final class RoutePlaces<T extends Object>() {
+  final Expando<T> _kept = Expando();
+
+  /// What the route around [context], which shows [page], has: [place] of the
+  /// index of the page in [pages], or what it had there; null for a route that
+  /// was never in the stack.
+  T? of(
+    BuildContext context,
+    List<Page<Object?>> pages,
+    Page<Object?> page,
+    T Function(int at) place,
+  ) {
+    final route = ModalRoute.of(context);
+    if (route == null) return null;
+    final at = route.isActive ? pages.indexOf(page) : -1;
+    return at < 0 ? _kept[route] : _kept[route] = place(at);
+  }
+}
+
 /// A subtree that its [GlobalKey] moves from one navigator to another,
 /// keeping its state, from where it shows to under a page: the primary
 /// column of a split view collapsing under the secondary, the root of a
-/// list tab under the page open beside it.
+/// list tab under the page open beside it, the bars of a navigator moving
+/// into the page it pushed; or that moves while a tab left behind hides it,
+/// as the secondary column and its pages do; or from one layout to another, as
+/// the tabs of a scaffold do where the window narrows past its sidebar.
 ///
 /// It starts its semantics afresh in each new place. A semantics node that
 /// moves keeps its old parent until its new one reads it again, and a page
-/// covered by the page above is not read: the next layout under it then
-/// sends the framework's geometry pass into the tree it left, which
-/// asserts. Cleared, the subtree waits as any blocked branch does, and it
+/// covered by the page above, or a hidden tab, is not read: the next layout
+/// under it then sends the framework's geometry pass into the tree it left,
+/// which asserts. Cleared, the subtree waits as any blocked branch does, and it
 /// asks to be read again: where an ancestor moved it, as a change of
 /// appearance rebuilding the presentation around it does, the parents in
 /// between keep their semantics and the read of the new place stops above
@@ -98,4 +177,66 @@ class _RenderMovableSubtree() extends RenderProxyBox {
     }
     _placed = true;
   }
+}
+
+/// A subtree kept while it does not show, [hidden] as what excludes its
+/// semantics does: a tab's under an [Offstage] while its scaffold shows
+/// another, a split view's primary column under an [ExcludeSemantics].
+///
+/// It lets its semantics go as it hides. The framework does not read what is
+/// excluded, but keeps its nodes: where the subtree builds and lays out again
+/// out of sight, as search results do once the search has closed, some of
+/// them lose the geometry the next read asks for, which throws. Cleared, the
+/// subtree waits as any blocked branch does, and is read whole as it shows.
+@internal
+class const GlassHiddenSubtree({
+  /// Whether the subtree is out of sight.
+  required final bool hidden,
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Creates a subtree that is not read while it is [hidden].
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderHiddenSubtree(hidden);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderHiddenSubtree).hidden = hidden;
+}
+
+class _RenderHiddenSubtree(var bool _hidden) extends RenderProxyBox {
+  bool get hidden => _hidden;
+  set hidden(bool value) {
+    if (value == _hidden) return;
+    _hidden = value;
+    if (!value || owner?.semanticsOwner == null) return;
+    clearSemantics();
+    markNeedsSemanticsUpdate();
+  }
+}
+
+/// The columns that stand beside the one around [child] and lead to its pages,
+/// as the list of a split view does: a page that opens leaves the focus with
+/// the one that has it, so that the arrows go on in a list whose details show
+/// beside it.
+@internal
+class const GlassColumnsBeside({
+  /// The focus of each such column, those of the split views around included.
+  required final List<FocusNode> columns,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the navigators below which [columns] stand beside them.
+  this;
+
+  /// The columns beside the one [context] stands in, without a dependency.
+  static List<FocusNode> of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<GlassColumnsBeside>()?.columns ??
+      const [];
+
+  @override
+  bool updateShouldNotify(GlassColumnsBeside oldWidget) => false;
 }

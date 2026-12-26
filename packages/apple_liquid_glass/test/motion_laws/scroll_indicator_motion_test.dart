@@ -193,4 +193,102 @@ void main() {
     motion.advance(1.6);
     expect(motion.thickness, closeTo(3, 0.05));
   });
+
+  test('right to left mirrors the indicators, whatever lies at their ends, '
+      'and a grabbed thumb goes with the finger', () {
+    const box = Size(402, 700);
+    const insets = EdgeInsets.fromLTRB(5, 60, 30, 34);
+    const corners = BorderRadius.only(
+      topLeft: Radius.circular(70),
+      topRight: Radius.circular(62),
+      bottomLeft: Radius.circular(40),
+      bottomRight: Radius.circular(20),
+    );
+    final mirroredInsets = insets.flipped.copyWith(
+      top: insets.top,
+      bottom: insets.bottom,
+    );
+    final mirroredCorners = BorderRadius.only(
+      topLeft: corners.topRight,
+      topRight: corners.topLeft,
+      bottomLeft: corners.bottomRight,
+      bottomRight: corners.bottomLeft,
+    );
+    for (final axis in Axis.values) {
+      for (final crossShown in [false, true]) {
+        for (final offset in [-40.0, 0.0, 300.0, 1000.0, 2000.0, 2050.0]) {
+          Rect? thumb(double offset, {required bool rtl}) =>
+              ScrollIndicatorMotion.thumbRect(
+                box: box,
+                axis: axis,
+                offset: offset,
+                range: 2000,
+                thickness: 3,
+                insets: rtl ? mirroredInsets : insets,
+                corners: rtl ? mirroredCorners : corners,
+                reversed: rtl && axis == Axis.horizontal,
+                textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                crossShown: crossShown,
+              );
+          final ltr = thumb(offset, rtl: false)!;
+          final reason = '$axis at $offset, both shown: $crossShown';
+          expect(
+            thumb(offset, rtl: true),
+            rectMoreOrLessEquals(
+              Rect.fromLTRB(
+                box.width - ltr.right,
+                ltr.top,
+                box.width - ltr.left,
+                ltr.bottom,
+              ),
+              epsilon: 1e-9,
+            ),
+            reason: reason,
+          );
+
+          if (offset < 0 || offset > 1000) continue;
+          for (final rtl in [false, true]) {
+            final ratio = ScrollIndicatorMotion.scrubRatio(
+              box: box,
+              axis: axis,
+              range: 2000,
+              insets: rtl ? mirroredInsets : insets,
+              corners: rtl ? mirroredCorners : corners,
+              textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+            );
+            final moved =
+                thumb(offset + 10 * ratio, rtl: rtl)!.center -
+                thumb(offset, rtl: rtl)!.center;
+            expect(moved.distance, closeTo(10, 1e-9), reason: reason);
+          }
+        }
+      }
+    }
+  });
+
+  test('a thumb with no room to travel takes no scrub, content that fits '
+      'none at all', () {
+    double ratio({required double range, required double height}) =>
+        ScrollIndicatorMotion.scrubRatio(
+          box: Size(100, height),
+          axis: Axis.vertical,
+          range: range,
+        );
+    expect(ratio(range: 0, height: 700), 0);
+    expect(ratio(range: 5000, height: 40), 0);
+    expect(ratio(range: 5000, height: 700), greaterThan(1));
+  });
+
+  test('told without animation, the indicator is there and gone at once', () {
+    final motion = ScrollIndicatorMotion()
+      ..show(0, animated: false)
+      ..setExpanded(0, expanded: true, animated: false);
+    expect((motion.opacity, motion.expansion), (1.0, 1.0));
+    expect(motion.isSettled, isTrue);
+    motion
+      ..setExpanded(1, expanded: false, animated: false)
+      ..hide(1, animated: false);
+    expect((motion.opacity, motion.expansion), (0.0, 0.0));
+    expect(motion.isSettled, isTrue);
+  });
 }

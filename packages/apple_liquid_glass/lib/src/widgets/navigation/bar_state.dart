@@ -1,5 +1,17 @@
 part of 'bar.dart';
 
+// What takes the bar from where it stands to where it stands next
+// ([_Bar._go]).
+sealed class _Step() {}
+
+// The bar is [by] wider, and its items stand [inwards] further in from its
+// sides: every capsule goes with its end of the bar at once, and a change in
+// the same layout starts from there.
+final class _Widened(final double by, final double inwards) extends _Step {}
+
+// The capsules of the shown layout go [by] at once, on their way.
+final class _Carried(final Offset by) extends _Step {}
+
 // A change of the bar waiting for the layout it heads to.
 final class _Change(
   // The page whose layout the bar heads to; null is an empty bar.
@@ -12,40 +24,7 @@ final class _Change(
   // The page's search turned: what comes in place comes from where it
   // would stand in the configuration the search leaves.
   final bool searchTurn = false,
-}) {}
-
-// A page's toolbar search as its bar lays it out.
-final class _PageSearch() {
-  // The page's lift its navigation bar rises out of the search's way by
-  // (PageLift.searchingOf), or null.
-  ValueNotifier<double>? searching;
-
-  // What assistive technology reads for the close button, or null for the
-  // localized "Close".
-  String? closeLabel;
-
-  // Ends the search, as the close button does; the field's slot sets it.
-  VoidCallback? end;
-
-  // The search item's controller, which says whether the search is open
-  // while no slot hosts the field.
-  GlassSearchController? controller;
-
-  // The State of the field's slot while one is built: its motion then says
-  // where the search stands.
-  State? slot;
-
-  // Whether the bar lays the page out focused: the field and its close
-  // button above the keyboard, the other items gone.
-  bool focused = false;
-
-  // How high the keyboard stands under the focused layout.
-  double keyboard = 0;
-
-  // Whether the field stands away from its rest, or is on its way: from
-  // the turn to the focus until it has come back.
-  bool away = false;
-}
+}) extends _Step {}
 
 // What a page's bar has no room for (_Bar._overflows).
 typedef _Overflow = ({
@@ -141,7 +120,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // Only the navigation bar fades for a stacked search.
   ValueListenable<double>? get fade =>
-      kind == GlassBarKind.navigation ? host._fade : null;
+      kind == GlassBarKind.navigation ? host._stand.opacity : null;
 
   late final MotionSelection<Object?> _steps = motion.select<Object?>(
     (_) => null,
@@ -171,13 +150,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         );
   }
 
-  final Map<(String, TextStyle?, bool), double> _backTitleWidths = {};
+  final Map<(String?, TextStyle?, bool, {bool built}), double> _backWidths = {};
 
-  // A back title is as wide as its page's bar draws it.
-  static (String, TextStyle?, bool) _backTitleIn(
+  // A back button is as wide as its page's bar draws it: by its title, and by
+  // what the app builds of it.
+  static (String?, TextStyle?, bool, {bool built}) _backIn(
     GlassBarLook? look,
-    String title,
-  ) => (title, look?.itemStyle?.textStyle, look?.traits.boldText ?? false);
+    String? title,
+  ) => (
+    title,
+    look?.itemStyle?.textStyle,
+    look?.traits.boldText ?? false,
+    built: look?.itemBuilder != null,
+  );
 
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
@@ -189,6 +174,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   final Set<Object> bare = {};
   Set<Object> built = const {};
   Set<Object> measuredIds = const {};
+
+  // The items that take input: those of the pages it measures but one whose
+  // bar only slides out of the way.
+  Set<Object> reachableIds = const {};
   double width = 0;
   bool rtl = false;
   Element? view;
@@ -209,7 +198,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     for (final change in changes.reversed) {
       if (_lookOf(change.page) case final look?) return look;
     }
-    final slide = _navigation ? host._slideRule : null;
+    final slide = _navigation ? host._stand.rule : null;
     return _lookOf(slide?.shows ?? host._shown) ?? _worn;
   }
 
@@ -248,7 +237,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // title with a menu truncates to.
   final Map<GlassPageBarLink, _Overflow> _overflows = {};
 
-  BarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
+  // The capsule [item] stands in, or stood in as it left it for good under a
+  // menu that still closes into it.
+  BarCapsuleFrame? _capsuleOf(Object item) {
+    if (motion.capsuleOf(item) case final capsule?) return capsule;
+    final left = _leftOf[item];
+    return left == null
+        ? null
+        : motion.capsules
+              .where((each) => each.id == left && !each.leaving)
+              .firstOrNull;
+  }
+
+  // The items of the capsules a presentation holds, which it draws: the view
+  // builds again to give it one that joined them.
+  Set<Object> _heldAlong = const {};
+
+  // The capsules items left for good while a menu held them, by the item.
+  final Map<Object, Object> _leftOf = {};
 
   // The items a presentation has taken over, whose capsules hide: those
   // whose zone's source an open menu holds, or whose zoom source a page or
@@ -258,34 +264,47 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   Set<Object> _heldItemsNow() {
     final zones = this.zones;
     if (zones == null) return const {};
+    final standing = {for (final frame in motion.items) frame.id};
     return {
-      for (final frame in motion.items)
-        if (zones.isSourceHidden(frame.id) ||
-            (_inputs[frame.id]?.zoomHeld ?? false))
-          frame.id,
+      for (final item in standing)
+        if (zones.isSourceHidden(item) || (_inputs[item]?.zoomHeld ?? false))
+          item,
+      for (final item in _heldItems.difference(standing))
+        if (zones.isSourceHidden(item) && _capsuleOf(item) != null) item,
     };
   }
 
   // A presentation took or let go of an item's zone or zoom source: the
   // capsule hides or shows in the same frame, and leaves at once if a
-  // change of layout takes it out in that frame.
+  // change of layout takes it out in that frame. The view builds again to
+  // say whether the item's menu is open.
   void _heldChanged() {
     final held = _heldItemsNow();
     if (setEquals(held, _heldItems)) return;
     _heldItems = held;
-    islands.leavesAtOnce = {
-      for (final capsule in islandLayout)
-        if (capsule.items.any((item) => held.contains(item.id)))
-          for (final item in capsule.items)
-            islandIdentityOf(capsule, item.id).$1,
-    };
+    motion.endHandOver();
+    _leaveAtOnce();
     if (items != null) publish();
     _islandsCut();
+    rebuild();
+  }
+
+  // The glass a presentation draws leaves at once, and with it that of [gone].
+  void _leaveAtOnce({List<GlassBarCapsuleLayout> gone = const []}) {
+    islands.leavesAtOnce = {
+      for (final capsule in islandLayout)
+        if (_isHeld(capsule))
+          for (final item in capsule.items)
+            islandIdentityOf(capsule, item.id).$1,
+      for (final capsule in gone)
+        for (final item in capsule.items) _ownIdentityOf(capsule, item.id),
+    };
   }
 
   // The key of [item] where it stands alone in its capsule of the islands'
   // layout: its island takes the key's identity in the host's namespace.
   LocalKey? _loneKeyOf(Object item) {
+    if (host._shown?._coveredByForeign ?? false) return null;
     final key = _explicitKeyOf(item);
     if (key == null) return null;
     return _placeOf(item)?.items.length == 1 ? key : null;
@@ -304,51 +323,106 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// a keyed item alone in its capsule takes its key's in the host's
   /// namespace, so glass of a page under the same id flies into it and out
   /// of it; any other takes one of the bar's own, new with each
-  /// [islandsEpoch], in its container's.
+  /// [epochOf], in its container's, as does every item under a page that is
+  /// not a glass page: the page that comes over that takes the keys.
   (Object, MotionNamespace?) islandIdentityOf(
     GlassBarCapsuleLayout capsule,
     Object item,
   ) => switch (_loneKeyOf(item)) {
     final ValueKey<Object?> key => (key.value ?? key, host.namespace),
     final key? => (key, host.namespace),
-    null => ((islandsEpoch, capsule.segment, item), null),
+    null => (_ownIdentityOf(capsule, item), null),
   };
+
+  Object _ownIdentityOf(GlassBarCapsuleLayout capsule, Object item) =>
+      (epochOf(item), capsule.segment, item);
 
   /// Whether [item]'s identity draws elsewhere: glass of a page holds the
   /// key of an item alone in its capsule, whose island draws none, and its
   /// glyph hides with it.
   bool identityElsewhere(Object item) =>
-      _loneKeyOf(item) != null && _inputs[item]?.island.bodyRect() == null;
+      _loneKeyOf(item) != null && (_inputs[item]?.island.isElsewhere ?? true);
 
   /// Whether a presentation has taken over the capsule [item] stands in: a
   /// menu of one of its items, or a page or sheet zoomed out of one, which
   /// draws the capsule itself while it holds it.
   bool inHeldCapsule(Object item) {
     if (_heldItems.isEmpty) return false;
-    if (_placeOf(item) case final place?) {
-      return place.items.any((each) => _heldItems.contains(each.id));
-    }
-    // An item on its way out hides with a held item that leaves the same
-    // capsule: the capsule a page pushed out of the item takes with it.
+    if (_placeOf(item) case final place?) return _isHeld(place);
+    // An item on its way out goes with the capsule it leaves.
     final capsule = _capsuleOf(item)?.id;
     return capsule != null &&
-        _heldItems.any(
-          (held) => _placeOf(held) == null && _capsuleOf(held)?.id == capsule,
-        );
+        _heldItems.any((held) => _capsuleOf(held)?.id == capsule);
   }
 
-  /// The glass of [item]'s capsule, as the bar's islands draw it.
+  /// How much of [item] the bar draws itself: none while a presentation holds
+  /// its capsule, and a part of it while it goes over to a menu whose capsule
+  /// it came into, or comes back from one.
+  double shareOf(Object item) =>
+      motion.handedOf(item) ?? (inHeldCapsule(item) ? 0 : 1);
+
+  // A change at [time] took items into the capsule a menu holds, or out of it.
+  void _handOver(double time) {
+    if (!_heldItems.any(menuShows)) return;
+    for (final item in itemFrames.keys) {
+      final held = inHeldCapsule(item);
+      if (held != _heldAlong.contains(item)) {
+        motion.handOver(time, item, toBar: !held);
+      }
+    }
+  }
+
+  /// The items the look of [item]'s capsule draws, with their centers in it:
+  /// those of the capsule ([capsuleItems]), and in a menu's those that go over
+  /// to the bar.
+  List<(Object, Offset)> lookItems(Object item) {
+    final items = capsuleItems(item);
+    final capsule = _capsuleOf(item);
+    if (capsule == null || !menuShows(item)) return items;
+    final origin = capsule.rect.topLeft + Offset(0, rowTop);
+    return [
+      ...items,
+      for (final id in motion.handed)
+        if (itemFrames[id] case final frame?
+            when !items.any((each) => each.$1 == id))
+          (id, frame.center - origin),
+    ];
+  }
+
+  // Whether a presentation draws [capsule] in the bar's place: one that holds
+  // an item in it, or a menu of an item that has left it since, as one whose
+  // row puts the bar in another mode. The menu closes into the capsule that
+  // stays.
+  bool _isHeld(GlassBarCapsuleLayout capsule) =>
+      capsule.items.any((each) => _heldItems.contains(each.id)) ||
+      _heldItems.any(
+        (held) =>
+            (zones?.isSourceHidden(held) ?? false) &&
+            _placeOf(held) == null &&
+            _capsuleOf(held)?.id == capsule.id,
+      );
+
+  /// The glass of [item]'s capsule, as the bar's islands draw it: one on its
+  /// way out keeps what it stood in.
   Glass capsuleGlassOf(BuildContext context, Object item) =>
-      switch (_placeOf(item)) {
-        final place? => glassOf(context, place.id, item),
-        null => look?.glass ?? const Glass.regular(),
-      };
+      _glassOf(context, item, switch ((_placeOf(item), buttons[item])) {
+        (final place?, _) => prominent[place.id],
+        (
+          null,
+          final button? && _Button(item: GlassBarButton(prominent: true)),
+        ) =>
+          _actionOf(button).enabled,
+        _ => null,
+      });
 
   /// The glass of the capsule [capsule], where [item] stands in it: the
   /// bar's, tinted where the capsule is prominent.
-  Glass glassOf(BuildContext context, Object capsule, Object item) {
+  Glass glassOf(BuildContext context, Object capsule, Object item) =>
+      _glassOf(context, item, prominent[capsule]);
+
+  Glass _glassOf(BuildContext context, Object item, bool? prominent) {
     final glass = look?.glass ?? const Glass.regular();
-    return switch (prominent[capsule]) {
+    return switch (prominent) {
       true => glass.withTint(prominentTintOf(context, buttons[item]?.item)),
       false => glass.withTint(look?.disabledTint),
       null => glass,
@@ -358,13 +432,38 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// Whether the menu of [item] shows.
   bool menuShows(Object item) => zones?.isSourceHidden(item) ?? false;
 
+  // Where each item stood from the middle of its capsule as its menu last
+  // took the capsule ([menuSource]).
+  final Map<Object, Offset> _takenAt = {};
+
+  /// Where in the capsule of [item] the middle of the look lies that the
+  /// item's menu draws of it. The menu keeps the capsule it took, and carries
+  /// it along with the item, until it closes into the one that is there by
+  /// then: an item that changed capsules under the menu, or whose capsule
+  /// took or lost another, stays where it stands in the look.
+  Offset menuLookMiddle(Object item, BarCapsuleFrame capsule) {
+    final middle = capsule.rect.size.center(Offset.zero);
+    final frame = itemFrames[item];
+    final taken = _takenAt[item];
+    if (frame == null || taken == null) return middle;
+    return frame.center - capsule.rect.topLeft - taken;
+  }
+
   /// What a menu of [item] grows out of, in [overlay]'s coordinates: the
-  /// item's zone where the bar paints it, and the capsule around it.
+  /// item's zone where the bar paints it, and the capsule around it. The
+  /// menu takes it ([menuLookMiddle]).
   MenuSource? menuSource(Object item, RenderBox overlay) {
     final capsule = _capsuleOf(item);
     final zone = zoneRectOf(item);
-    final global = _globalOf(item);
-    if (capsule == null || zone == null || global == null) return null;
+    if (capsule == null || zone == null) return null;
+    // An item on its way out may show too little to say where it is.
+    final global =
+        _globalOf(item) ??
+        capsuleItems(item)
+            .map((each) => _globalOf(each.$1))
+            .nonNulls
+            .firstOrNull;
+    if (global == null) return null;
     Rect place(Rect rect) {
       final placed = global(rect);
       return Rect.fromPoints(
@@ -373,11 +472,21 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       );
     }
 
+    if (itemFrames[item] case final frame?) {
+      _takenAt[item] = frame.center - capsule.rect.center;
+    }
     return MenuCapsuleSource(
       capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
       height: metrics.buttonHeight,
-      alone: capsuleItems(item).length < 2,
+      alone:
+          capsuleItems(item)
+              .where(
+                (each) =>
+                    capsule.leaving || !(itemFrames[each.$1]?.leaving ?? true),
+              )
+              .length <
+          2,
     );
   }
 
@@ -460,11 +569,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   _ItemInput inputOf(Object item) =>
       _inputs.putIfAbsent(item, () => _ItemInput(item));
 
-  /// The band that owned [zones] goes: the bar's zones go with it.
-  void letGo(InputZonesController<Object> zones) {
+  /// The band that owned [zones] goes, or shows another bar unless it
+  /// [leaves]: the bar's zones go with it.
+  void letGo(InputZonesController<Object> zones, {bool leaves = true}) {
     if (identical(this.zones, zones)) this.zones = null;
     for (final input in _inputs.values) {
-      if (identical(input._zones, zones)) input.detach();
+      if (identical(input._zones, zones)) input.detach(leaves: leaves);
     }
   }
 
@@ -478,22 +588,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     });
   }
 
-  /// The items of [item]'s capsule, [item] included, with their frames in it.
-  List<(Object, Rect)> capsuleItems(Object item) {
+  /// The items of [item]'s capsule, [item] included, with their centers in it,
+  /// those on their way out of it too.
+  List<(Object, Offset)> capsuleItems(Object item) {
     final capsule = _capsuleOf(item);
     if (capsule == null) return const [];
     final origin = capsule.rect.topLeft + Offset(0, rowTop);
     return [
       for (final MapEntry(key: id, value: frame) in itemFrames.entries)
-        if (_capsuleOf(id)?.id == capsule.id)
-          (
-            id,
-            Rect.fromCenter(
-              center: frame.center - origin,
-              width: frame.size.width,
-              height: frame.size.height,
-            ),
-          ),
+        if (_capsuleOf(id)?.id == capsule.id) (id, frame.center - origin),
     ];
   }
 
@@ -502,14 +605,94 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// How the pressed capsule moves [item] with it, in the bar's
   /// coordinates, or null when [item] is not in it: as the capsule's pressed
-  /// body carries what lies on it.
-  Matrix4? liftOf(Object item) {
+  /// body carries what lies on it. An item the latest change took from that
+  /// body goes home from where it was drawn.
+  Matrix4? liftOf(Object item) => _liftIn(item, islandSlices);
+
+  // [liftOf] an item whose capsule was cut into [slices].
+  Matrix4? _liftIn(Object item, Map<Object, Rect> slices) {
+    final left = motion.lostLift.left;
+    final lift = left == 0 ? null : _lifts[item];
+    if (lift != null && _liftsAt != null) return lift;
+    final glass = _glassLiftIn(item, slices);
+    if (lift == null) return glass;
+    return lift.scaledByDouble(left, left, left, left)
+      ..add(glass ?? Matrix4.identity());
+  }
+
+  Matrix4? _glassLiftIn(Object item, Map<Object, Rect> slices) {
     final lift = _inputs[item]?.island.lift.value;
-    final slice = islandSlices[item]?.shift(Offset(0, rowTop));
+    final slice = slices[item]?.shift(Offset(0, rowTop));
     if (lift == null || slice == null) return null;
     return Matrix4.translationValues(slice.left, slice.top, 0)
       ..multiply(lift)
       ..translateByDouble(-slice.left, -slice.top, 0, 1);
+  }
+
+  // How a press lifted each item as the latest change came at [_liftsAt], and
+  // from the next frame on, with that null, how much of it the glass took from
+  // the item: a capsule that comes apart hands its press on to one of its
+  // parts, or to none.
+  Map<Object, Matrix4> _lifts = const {};
+  double? _liftsAt;
+
+  // The items stood in [slices] before the change at [time]. One that is not
+  // [animated] puts what it moves in its place at once, lift and all.
+  void _keepLifts(
+    double time,
+    Map<Object, Rect> slices, {
+    required bool animated,
+  }) {
+    final lifts = {
+      for (final item in itemFrames.keys)
+        if (animated || slices[item] == islandSlices[item])
+          if (_liftIn(item, slices) case final lift?) item: lift,
+    };
+    _lifts = lifts;
+    if (lifts.isEmpty) return;
+    _liftsAt = time;
+    final still = Matrix4.identity();
+    motion.lostLift.lose(
+      time,
+      slices.values.firstOrNull?.size,
+      reach: _reachOf({
+        for (final MapEntry(key: item, value: lift) in lifts.entries)
+          item: lift - still,
+      }),
+    );
+  }
+
+  void _loseLifts() {
+    if (_liftsAt == null || host._now <= _liftsAt!) return;
+    _liftsAt = null;
+    _lifts = {
+      for (final MapEntry(key: item, value: lift) in _lifts.entries)
+        item: lift - (_glassLiftIn(item, islandSlices) ?? Matrix4.identity()),
+    };
+    // The press is still on what lifts them all.
+    if (_reachOf(_lifts) >= MotionRest.length) return;
+    _lifts = const {};
+    motion.lostLift.keep(host._now);
+  }
+
+  // How far, in pixels, [lifts] move what they lift, added to where it stands.
+  double _reachOf(Map<Object, Matrix4> lifts) {
+    var most = 0.0;
+    for (final MapEntry(key: item, value: lift) in lifts.entries) {
+      final frame = itemFrames[item];
+      if (frame == null) continue;
+      final Matrix4(:storage) = lift;
+      final half = frame.drawn.center(Offset.zero);
+      for (final Offset(:dx, :dy) in [
+        frame.center - half,
+        frame.center + half,
+      ]) {
+        final x = storage[0] * dx + storage[12];
+        final y = storage[5] * dy + storage[13];
+        most = math.max(most, math.max(x.abs(), y.abs()));
+      }
+    }
+    return most;
   }
 
   /// The bar's capsules and buttons: those of its [look], or iOS's before
@@ -605,11 +788,29 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     view.markNeedsBuild();
   }
 
+  // What a page's bar put off to the coming resolve phase.
+  List<VoidCallback> _inResolve = const [];
+
+  /// Runs [callback] in the items' resolve phase of this frame, or at once
+  /// where the bar draws none: what a build switches there draws in the frame
+  /// that builds it, where a motion told in the build draws in the next.
+  void runInResolve(VoidCallback callback) {
+    final items = _items;
+    if (items == null || !items.attached) return callback();
+    _inResolve = [..._inResolve, callback];
+    items.scheduleResolve();
+  }
+
   /// The items' resolve phase: withdrawals still waiting apply, the pages
   /// take their title rooms, and the view builds again if a change asked
   /// for it during the frame.
   void resolve() {
     host._drainWithdrawals();
+    final resolved = _inResolve;
+    _inResolve = const [];
+    for (final callback in resolved) {
+      callback();
+    }
     giveRooms();
     if (_islandsDirty) {
       _islandsDirty = false;
@@ -627,16 +828,22 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // layout) share them, and so do the frames between two declarations.
   final _madeOf = Expando<_Made>();
 
-  /// The title rooms the latest layout computed, which the pages take in
-  /// the frame's resolve phase ([giveRooms]).
-  List<(GlassPageBarLink, GlassTitleRoom)> pendingRooms = const [];
+  /// The title rooms the latest layout computed, each with the change that
+  /// moves the title there or none, which the pages take in the frame's
+  /// resolve phase ([giveRooms]).
+  List<(GlassPageBarLink, GlassTitleRoom, BarTransition?)> pendingRooms =
+      const [];
 
   /// Gives the pages the title rooms the latest layout computed.
   void giveRooms() {
+    for (final page in host._pages) {
+      page.inlineTitle._go();
+    }
     final rooms = pendingRooms;
     pendingRooms = const [];
-    for (final (page, room) in rooms) {
-      if (host._pages.contains(page)) page.titleRoom.value = room;
+    for (final (page, room, moves) in rooms) {
+      if (!host._pages.contains(page)) continue;
+      page.inlineTitle._give(room, on: moves);
     }
   }
 
@@ -649,13 +856,18 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     required double sideInset,
     double bottomInset = 0,
   }) {
-    final resized =
+    final sized =
         width != this.width ||
         rtl != this.rtl ||
         sideInset != this.sideInset ||
-        bottomInset != this.bottomInset ||
-        _restyled;
-    final wider = this.width == 0 || rtl != this.rtl ? 0.0 : width - this.width;
+        bottomInset != this.bottomInset;
+    final resized = sized || _restyled;
+    // A bar that had no width, as that of a child its arrangement hid, showed
+    // nothing: whatever changed meanwhile or with it stands as it shows.
+    final hidden = this.width == 0;
+    final turned = hidden || rtl != this.rtl;
+    final wider = turned ? 0.0 : width - this.width;
+    final inwards = turned ? 0.0 : sideInset - this.sideInset;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;
@@ -663,13 +875,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _restyled = false;
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
-      if (buttons[_backId]?.back?.shown case final shown?) {
-        _backTitleWidths[_backTitleIn(look, shown)] = backWidth;
+      final shown = buttons[_backId]?.back?.shown;
+      if (shown != null || look?.itemBuilder != null) {
+        _backWidths[_backIn(look, shown)] = backWidth;
       }
     }
     final stood = host._shown?._layouts[kind];
     final pages = host._measured(this).toList();
-    final rooms = <(GlassPageBarLink, GlassTitleRoom)>[];
+    final rooms = <(GlassPageBarLink, GlassTitleRoom, BarTransition?)>[];
     prominent.clear();
     bare.clear();
     var overflowChanged = false;
@@ -689,6 +902,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         _overflows.remove(page);
       } else {
         _overflows[page] = after;
+        // The motion draws the button from this layout on, also where the
+        // bar goes on to another page in it and no build declares it again.
+        if (after.more) {
+          buttons.putIfAbsent(_moreIdOf(page), () => _moreButton(page));
+        }
       }
       if (!listEquals(before?.items, after?.items) ||
           before?.titleFolds != after?.titleFolds) {
@@ -722,10 +940,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(_overflows[page], layout);
-        if (page.titleRoom.value != room) rooms.add((page, room));
+        if (page.inlineTitle.room.value != room) {
+          final spec = resized
+              ? null
+              : changes
+                        .where((change) => identical(change.page, page))
+                        .lastOrNull
+                        ?.spec ??
+                    (motion.isSettled ? null : motion.spec);
+          rooms.add((page, room, spec));
+        }
       }
     }
     _overflows.removeWhere((page, _) => !pages.contains(page));
+    if (resized) {
+      // A page the bar measures no more has its layout anew once a finger drags
+      // the page over it away, and none leans toward the one of another width.
+      for (final page in host._pages) {
+        if (!pages.contains(page)) page._layouts.remove(kind);
+      }
+    }
     // The overflow buttons' menus list what the layout put in them.
     if (overflowChanged) rebuild();
     // The titles are laid out in their pages, which this layout must not
@@ -733,110 +967,186 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // out again in this frame.
     pendingRooms = rooms;
     _worn = look;
-    if (wider != 0) _widened(wider);
-    final pending = List.of(changes);
-    changes.clear();
-    final slide = _navigation ? host._slideRule : null;
-    if (slide != null || _slid) {
-      // A sliding bar stands on the layout of the page that has one, and
-      // on the shown page's once it stops.
-      _slid = slide != null;
-      final layout = (slide?.shows ?? host._shown)?._layouts[kind] ?? const [];
-      motion.setLayout(host._now, layout, animated: false);
-      _islandsHeadTo(layout, null, host._now);
+    if (wider != 0 || inwards != 0) _go(_Widened(wider, inwards));
+    final waiting = _pending();
+    final pending = hidden && waiting.isNotEmpty
+        ? [_Change(waiting.last.page, host._now, null)]
+        : waiting;
+    final stand = _navigation ? host._stand : null;
+    final slides = stand?.rule != null;
+    if (stand != null && (slides || _slid)) {
+      // A sliding bar stands on the layout of the page that has one, and on the
+      // shown page's once it stops: at once where none was in the window or the
+      // app put another page there, on the change under way where one goes on.
+      _slid = slides;
+      final page = stand.page;
+      if (resized || !stand.seen) {
+        _go(_Change(page, host._now, null));
+      } else if (!listEquals(page?._layouts[kind] ?? const [], islandLayout)) {
+        final change = waiting
+            .where(
+              (change) =>
+                  identical(change.page, page) ||
+                  identical(change.page, _stands),
+            )
+            .lastOrNull;
+        final spec = change == null && identical(page, _stands)
+            ? BarTransition.standard
+            : change?.spec;
+        _go(_Change(page, host._now, spec));
+      }
+      stand.laidOut();
       publish();
       return;
     }
-    for (final change in pending) {
-      final page = change.page;
-      final target = page?._layouts[kind] ?? const <GlassBarCapsuleLayout>[];
-      if (change.fromEmpty) {
-        motion.setLayout(change.time, const [], animated: false);
-      }
-      final from = change.searchTurn && page != null
-          ? _searchOrigins(page)
-          : const <GlassBarCapsuleLayout>[];
-      motion.setLayout(
-        change.time,
-        target,
-        animated: change.spec != null,
-        transition: change.spec,
-        from: from,
-      );
-      _islandsHeadTo(
-        target,
-        change.fromEmpty ? null : change.spec,
-        change.time,
-        from: from,
-      );
-    }
+    pending.forEach(_go);
     final layout = host._shown?._layouts[kind] ?? const [];
     final moved = stood != null && !listEquals(stood, layout);
-    if (pending.isEmpty && (resized || moved)) {
+    if (pending.isEmpty && resized && !motion.isSettled && _headsTo(layout)) {
+      // Another look, or a width that moves nothing but with the bar's end,
+      // as a split view's column has in every frame of its way, leaves a
+      // change under way alone.
+      _rebuildIslands();
+    } else if (pending.isEmpty && (resized || moved)) {
       // An item that changes its width during a change heads to its new place
       // on the change's own springs, as all the others go on to theirs.
       final spec = resized || motion.isSettled ? null : motion.spec;
-      motion.setLayout(
-        host._now,
-        layout,
-        animated: spec != null,
-        transition: spec,
-      );
-      _islandsHeadTo(layout, spec, host._now);
+      _go(_Change(host._shown, host._now, spec));
     }
     if (_navigation && host._swiped != null) host._drift();
     _raised();
+    stand?.laidOut();
     publish();
   }
 
-  // The bar is [by] wider: every capsule goes with its end of the bar at once,
-  // its items and its glass, and a change in the same layout starts from
-  // there.
-  void _widened(double by) {
-    motion.shiftSegments(host._now, (segment) => _withEnd(segment, by));
-    islandLayout = [
-      for (final capsule in islandLayout)
-        _movedBy(capsule, _withEnd(capsule.segment, by)),
-    ];
-    islandSlices = _slicesIn(islandLayout);
-    _islandsWidened += by;
+  // Whether the bar stands in [layout], or is on its way there.
+  bool _headsTo(List<GlassBarCapsuleLayout> layout) {
+    bool there(Rect a, Rect b) =>
+        (a.topLeft - b.topLeft).distance +
+            (a.bottomRight - b.bottomRight).distance <
+        0.01;
+    if (layout.length != islandLayout.length) return false;
+    for (final (i, capsule) in layout.indexed) {
+      final stands = islandLayout[i];
+      if (capsule.id != stands.id ||
+          capsule.items.length != stands.items.length ||
+          !there(capsule.rect, stands.rect)) {
+        return false;
+      }
+      for (final (k, item) in capsule.items.indexed) {
+        if (item.id != stands.items[k].id ||
+            !there(item.rect, stands.items[k].rect)) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
-  // How far a capsule of [segment] goes as the bar gets [by] wider.
-  Offset _withEnd(Object? segment, double by) => Offset(
-    by *
-        switch (segment) {
-          GlassBarSegment.leading => rtl ? 1 : 0,
-          GlassBarSegment.trailing => rtl ? 0 : 1,
-          _ => 0.5,
-        },
+  // The waiting changes, one for a page that several animate to: they head to
+  // one layout, so the second would find nothing left to move and cut the
+  // glass the first moves. The search's turn is the one that says where the
+  // items come from.
+  List<_Change> _pending() {
+    final pending = <_Change>[];
+    for (final change in changes) {
+      final last = pending.lastOrNull;
+      if (last == null ||
+          last.spec == null ||
+          change.spec == null ||
+          !identical(last.page, change.page)) {
+        pending.add(change);
+      } else if (change.searchTurn && !last.searchTurn && !last.fromEmpty) {
+        pending.last = change;
+      }
+    }
+    changes.clear();
+    return pending;
+  }
+
+  // Takes the bar's items and the glass under them on [step] together: the
+  // only writer of where the bar stands, its motion's layout and the
+  // islands'.
+  void _go(_Step step) {
+    if (step case _Change(:final page)) {
+      _stands = page;
+      // The glass sets out for where the capsules lean in the new layout.
+      _leaned = const {};
+    }
+    final layout = switch (step) {
+      _Change(:final page) => page?._layouts[kind] ?? const [],
+      _Widened(:final by, :final inwards) => [
+        for (final capsule in islandLayout)
+          _movedBy(capsule, _withEnd(capsule.segment, by, inwards)),
+      ],
+      _Carried(:final by) => [
+        for (final capsule in islandLayout) _movedBy(capsule, by),
+      ],
+    };
+    final before = islandLayout;
+    final slicesBefore = islandSlices;
+    islandLayout = layout;
+    islandSlices = {
+      for (final capsule in layout)
+        for (final (item, slice) in _slicesOf(capsule)) item: slice,
+    };
+    switch (step) {
+      case _Change():
+        _change(step, layout, before, slicesBefore);
+      case _Widened(:final by, :final inwards):
+        motion.shiftSegments(
+          host._now,
+          (segment) => _withEnd(segment, by, inwards),
+        );
+        _islandsWidened += by;
+        _islandsInwards += inwards;
+        _rebuildIslands();
+      case _Carried(:final by):
+        motion.shiftItems(host._now, islandSlices.keys, by);
+        islandsCarry += by;
+        _rebuildIslands();
+    }
+  }
+
+  // The page whose layout the bar heads to or stands on.
+  GlassPageBarLink? _stands;
+
+  // How far a capsule of [segment] goes as the bar gets [by] wider and its
+  // items stand [inwards] further in from its sides.
+  Offset _withEnd(Object? segment, double by, double inwards) => Offset(
+    switch ((segment, rtl)) {
+      (GlassBarSegment.leading, false) ||
+      (GlassBarSegment.trailing, true) => inwards,
+      (GlassBarSegment.trailing, false) ||
+      (GlassBarSegment.leading, true) => by - inwards,
+      _ => by / 2,
+    },
     0,
   );
 
-  // How much wider the bar got since its islands were last built.
+  // How much wider the bar got since its islands were last built, and how much
+  // further in its items stand.
   double _islandsWidened = 0;
+  double _islandsInwards = 0;
 
   /// Carries the glass with the ends of the bar, in the build of the islands
   /// after the bar got wider.
   void carryWidened() {
-    final by = _islandsWidened;
-    if (by == 0) return;
-    _islandsWidened = 0;
+    final (by, inwards) = (_islandsWidened, _islandsInwards);
+    if (by == 0 && inwards == 0) return;
+    _islandsWidened = _islandsInwards = 0;
     islands.carryUnions(
-      (union) =>
-          union is _CapsuleUnion ? _withEnd(union.segment, by) : Offset.zero,
+      (union) => union is _CapsuleUnion
+          ? _withEnd(union.segment, by, inwards)
+          : Offset.zero,
     );
   }
 
-  // Each item's slice of its capsule in [layout].
-  static Map<Object, Rect> _slicesIn(List<GlassBarCapsuleLayout> layout) => {
-    for (final capsule in layout)
-      for (final (item, slice) in _slicesOf(capsule)) item: slice,
-  };
-
   /// Runs the changes of the bar's islands on the bar's transitions, and
   /// nothing else of the frame on them.
-  final islands = GlassContainerController()..ownWidth();
+  final islands = GlassContainerController()
+    ..ownWidth()
+    ..turnUnions();
 
   /// How far the islands' places moved since they were last built, all of
   /// them alike: their build carries their glass that far
@@ -872,12 +1182,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// stands, in the bar's coordinates.
   Map<Object, Rect> islandSlices = const {};
 
-  final Set<_RenderLean> _leans = {};
+  final Set<_RenderLean> _leanBoxes = {};
 
   /// How [item]'s island leans with its capsule toward the page below while
   /// a finger drags its page, in the island's coordinates: null while the
   /// capsule stands where it is laid out.
   Matrix4? leanOf(Object item) {
+    // Asked of every island in every frame, mostly with no finger on a page.
+    if (!motion.isDrifting) return null;
     final slice = islandSlices[item];
     if (slice == null) return null;
     for (final capsule in islandLayout) {
@@ -896,55 +1208,135 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return null;
   }
 
-  // The capsules lean further, or go home as the finger lifts: each island
-  // paints where it leans, and its container, which reads where its
-  // islands are painted every frame, cuts a lean that follows the finger
-  // and slides the islands home on its spring, unless the change the lift
-  // commits asks for its own.
-  void _leaned({required bool follows}) {
-    if (follows) {
+  // How far each capsule's glass leaned when it was last told of it.
+  Map<Object, Offset> _leaned = const {};
+
+  // The capsules lean further with the finger. Each island paints where it
+  // leans, and its container, which reads where its islands are painted every
+  // frame, takes the glass there at once; glass still on its way in a change of
+  // the bar goes on, as much further as its capsule leans.
+  void _leans() {
+    final was = _leaned;
+    _leaned = {
+      for (final capsule in islandLayout)
+        if (capsule.items.firstOrNull case final item?)
+          capsule.id:
+              motion.leaning(item.id, capsule.rect).center -
+              capsule.rect.center,
+    };
+    if (motion.isSettled) {
       islands.cut();
     } else {
-      islands.animate();
+      final leaned = _leaned;
+      islands.carryUnions(
+        (union) => switch (union) {
+          _CapsuleUnion(:final id) => switch ((was[id], leaned[id])) {
+            (final before?, final now?) => now - before,
+            _ => Offset.zero,
+          },
+          _ => Offset.zero,
+        },
+      );
     }
-    for (final lean in _leans) {
+    _paintLeans();
+  }
+
+  // The finger let go: the container slides the islands home on its spring,
+  // unless the change the lift commits asks for its own.
+  void _leansNoMore() {
+    _leaned = const {};
+    islands.animate();
+    _paintLeans();
+  }
+
+  void _paintLeans() {
+    for (final lean in _leanBoxes) {
       lean.markNeedsPaint();
     }
   }
 
   /// The islands' generation: a change in place gives the bar new islands,
   /// so every island goes and every one comes, the ones of items both
-  /// layouts have included, and no glass moves between them.
+  /// layouts have included, and no glass moves between them. The islands of
+  /// a capsule it changes nothing in keep theirs ([epochOf]).
   int islandsEpoch = 0;
 
-  // The islands head to [layout] on the change [spec] times from [time],
-  // or at once with none. A change that moves no island cuts what it does
-  // change, a capsule's tint as its button turns on or off, as the bar's
-  // capsules did. One that no item survives starts when a group that comes
-  // or goes in place does, the others when a capsule's frame moves (bars
-  // passport, "Spec - per-segment transitions").
-  void _islandsHeadTo(
+  // The generation of the islands a cross-fade left as they stood.
+  Map<Object, int> _standingEpochs = const {};
+
+  /// The generation of [item]'s island.
+  int epochOf(Object item) => _standingEpochs[item] ?? islandsEpoch;
+
+  /// The generation of [capsule]'s glass: of the item in it that stood longest,
+  /// whose glass one that joins it later shares.
+  int epochIn(GlassBarCapsuleLayout capsule) => capsule.items.fold(
+    islandsEpoch,
+    (epoch, item) => math.min(epoch, epochOf(item.id)),
+  );
+
+  // The items and the islands head to [layout] on [change], or stand there at
+  // once with no spec; the islands stood in [before], at [slicesBefore]. A
+  // change that moves no island cuts what it does change, a capsule's tint
+  // as its button turns on or off, as the bar's capsules did. One that no
+  // item survives starts when a group that comes or goes in place does, the
+  // others when a capsule's frame moves (bars passport, "Spec - per-segment
+  // transitions").
+  void _change(
+    _Change change,
     List<GlassBarCapsuleLayout> layout,
-    BarTransition? spec,
-    double time, {
-    List<GlassBarCapsuleLayout> from = const [],
-  }) {
-    final was = {for (final capsule in islandLayout) capsule.id};
-    final slices = _slicesIn(layout);
+    List<GlassBarCapsuleLayout> before,
+    Map<Object, Rect> slicesBefore,
+  ) {
+    final _Change(:page, :time, :fromEmpty) = change;
+    final from = change.searchTurn && page != null
+        ? _searchOrigins(page)
+        : const <GlassBarCapsuleLayout>[];
+    motion.inOwnLook = look?.itemStyle?.transition != null;
+    _keepLifts(time, slicesBefore, animated: change.spec != null);
+    if (fromEmpty) motion.setLayout(time, const [], animated: false);
+    motion.setLayout(
+      time,
+      layout,
+      animated: change.spec != null,
+      transition: change.spec,
+      from: from,
+      leans: _navigation && host._swiped != null,
+    );
+    final spec = change.spec;
+    if (spec != null) _handOver(time);
+    if (fromEmpty && spec != null) {
+      // What the bar shows comes in anew: the glass of a page that one which
+      // is not a glass page covers stood under that.
+      _leaveAtOnce(gone: before);
+      // After the frame: a flag reset, the glass that stood under the page left
+      // in the frame's build.
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _leaveAtOnce(),
+        debugLabel: 'GlassBar.uncovered',
+      );
+      islandsEpoch++;
+      _standingEpochs = const {};
+    }
     final moves =
-        !mapEquals(slices, islandSlices) ||
+        fromEmpty ||
+        !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],
-          [for (final capsule in islandLayout) capsule.id],
+          [for (final capsule in before) capsule.id],
         );
-    final survives = islandSlices.keys.any(slices.containsKey);
-    islandLayout = layout;
-    islandSlices = slices;
     if (spec == null || !moves && !spec.inPlace) {
       _islandsCut();
       return;
     }
-    if (spec.inPlace) islandsEpoch++;
+    if (spec.inPlace) {
+      final stand = motion.standing;
+      final before = {for (final item in stand) item: epochOf(item)};
+      islandsEpoch++;
+      _standingEpochs = before;
+    }
+    final was = {for (final capsule in before) capsule.id};
+    final survives =
+        !fromEmpty && slicesBefore.keys.any(islandSlices.containsKey);
     // A capsule that comes in comes from its place in [from], as its items
     // do ([BarItemMotion.setLayout]).
     final row = Offset(0, rowTop);
@@ -960,9 +1352,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         variant: spec.glassVariant,
         matches: !spec.inPlace && spec.grows,
         cutsUnmatchedInserts: spec.appearsAtOnce,
-        delay: math.max(
-          0,
-          time + (survives ? spec.frameDelay : spec.segmentDelay) - host._now,
+        delay: Duration(
+          microseconds:
+              ((time +
+                          (survives ? spec.frameDelay : spec.segmentDelay) -
+                          host._now) *
+                      Duration.microsecondsPerSecond)
+                  .round(),
         ),
       ),
       animation: spec.inPlace ? spec.frameAnimation : null,
@@ -993,9 +1389,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }) {
     final search = page._search;
     if (search == null || search.focused == focused) return;
-    search.focused = focused;
-    search.keyboard = keyboard;
-    if (focused) search.away = true;
+    search.stand = focused
+        ? _SearchFocused(keyboard)
+        : const _SearchReturning();
     _raised();
     if (identical(page, host._shown)) {
       enqueue(
@@ -1010,46 +1406,48 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// the field and its close button move with it at once, on their way.
   void searchKeyboard(GlassPageBarLink page, double keyboard) {
     final search = page._search;
-    if (search == null || !search.focused || search.keyboard == keyboard) {
-      return;
+    if (search == null) return;
+    if (search.stand
+        case _SearchFocused(
+          keyboard: final was,
+        )
+        when was != keyboard) {
+      search.stand = _SearchFocused(keyboard);
+      if (page._layouts[kind] == null ||
+          _items == null ||
+          changes.isNotEmpty ||
+          !identical(page, host._shown)) {
+        rebuild();
+        return;
+      }
+      _go(_Carried(Offset(0, was - keyboard)));
+      page._layouts[kind] = islandLayout;
+      publish();
     }
-    final offset = Offset(0, search.keyboard - keyboard);
-    search.keyboard = keyboard;
-    final layout = page._layouts[kind];
-    if (layout == null ||
-        _items == null ||
-        changes.isNotEmpty ||
-        !identical(page, host._shown)) {
-      rebuild();
-      return;
-    }
-    final moved = [for (final capsule in layout) _movedBy(capsule, offset)];
-    page._layouts[kind] = moved;
-    motion.shiftItems(host._now, [
-      for (final capsule in layout)
-        for (final item in capsule.items) item.id,
-    ], offset);
-    islandsCarry += offset;
-    islandLayout = moved;
-    islandSlices = _slicesIn(moved);
-    _rebuildIslands();
-    publish();
   }
 
   /// [page]'s search, while no slot hosts its field, stands as its
-  /// controller has it: open, focused over no keyboard; closed, at rest.
-  /// The bar reads it before it builds the page's items, so a field built
-  /// again (its page shown again after a push, its tab chosen again) starts
-  /// where its search stands, with no turn, and whatever change heads to
-  /// the page heads to that layout.
+  /// controller has it: open, focused over the keyboard there is, which another
+  /// page may have had up; closed, at rest.
+  /// The bar reads it as the page declares its toolbar, which it may lay out
+  /// before its view builds, and before it builds the page's items. So a
+  /// field built again (its page shown again after a push, its tab chosen
+  /// again) starts where its search stands, with no turn, and whatever change
+  /// heads to the page heads to that layout.
   void standAsControlled(GlassPageBarLink page) {
     final search = _navigation ? null : page._search;
     if (search == null || search.slot != null) return;
     final open = search.controller?.isOpen ?? false;
     search
-      ..focused = open
-      ..away = open
-      ..keyboard = 0;
+      ..stand = open ? _SearchFocused(_keyboardHeight) : const _SearchAtRest()
+      ..lift = open ? 1 : 0;
+  }
+
+  double get _keyboardHeight {
+    final view = this.view;
+    if (view == null || !view.mounted) return 0;
+    final media = view.getInheritedWidgetOfExactType<MediaQuery>();
+    return media?.data.viewInsets.bottom ?? 0;
   }
 
   /// [page]'s search field left the bar, its search closed: the page
@@ -1058,11 +1456,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final search = page._search;
     if (search == null) return;
     search.end = null;
-    if (!search.focused && !search.away) return;
-    search
-      ..focused = false
-      ..away = false
-      ..keyboard = 0;
+    if (search.stand is _SearchAtRest) return;
+    search.stand = const _SearchAtRest();
     _raised();
     if (identical(page, host._shown)) {
       enqueue(_Change(page, host._now, null));
@@ -1074,8 +1469,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// [page]'s search field is back where it rests.
   void searchReturned(GlassPageBarLink page) {
     final search = page._search;
-    if (search == null || search.focused || !search.away) return;
-    search.away = false;
+    if (search?.stand is! _SearchReturning) return;
+    search!.stand = const _SearchAtRest();
     _raised();
   }
 
@@ -1084,7 +1479,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   void _raised() {
     final away = host
         ._measured(this)
-        .any((page) => page._search?.away ?? false);
+        .any(
+          (page) => switch (page._search?.stand) {
+            null || _SearchAtRest() => false,
+            _SearchFocused() || _SearchReturning() => true,
+          },
+        );
     final raise = away
         ? math.max<double>(0, reach - metrics.capsuleHeight - bottomInset)
         : 0.0;
@@ -1145,13 +1545,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
     final search = _navigation ? null : page._search;
-    final focused = search?.focused ?? false;
-    final side = inset ?? (focused ? _focusedInset : sideInset);
-    final rowTop =
-        top ??
-        (focused
-            ? bottomInset - search!.keyboard - SearchTuning.keyboardGap
-            : 0.0);
+    final (standsIn, standsAt) = switch (search?.stand) {
+      _SearchFocused(:final keyboard) => (
+        _focusedInset,
+        bottomInset - keyboard - SearchTuning.keyboardGap,
+      ),
+      null || _SearchAtRest() || _SearchReturning() => (sideInset, 0.0),
+    };
+    final side = inset ?? standsIn;
+    final rowTop = top ?? standsAt;
     // A title item's capsule is as wide as [title] at least.
     var title = metrics.titleItemMinWidth;
     List<GlassBarCapsuleSpec> specs(List<List<(Object, _Button)>> run) => [
@@ -1178,13 +1580,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         else
           GlassBarCapsuleSpec(spaceBefore: gaps[capsule.first.$1] ?? 0, [
             for (final (id, button) in capsule)
-              GlassBarButtonSpec(
-                id,
-                button.kind == GlassBarButtonKind.back
-                    ? _backLabelWidth(page, widths[id] ?? 0, button.back!)
-                    : widths[id] ?? 0,
-                button.kind,
-              ),
+              if (button.back case final back?)
+                _backSpec(page, id, back)
+              else
+                GlassBarButtonSpec(id, widths[id] ?? 0, button.kind),
           ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
@@ -1259,7 +1658,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           : !declaration.titled
           ? 0.0
           : titleMenu
-          ? page.titleBox?.getMaxIntrinsicWidth(double.infinity) ?? 0
+          ? page.inlineTitle.box?.getMaxIntrinsicWidth(double.infinity) ?? 0
           : glassBarTitleMinWidth;
       final overflow = overflowGlassNavigationBar(
         fixed: specs(sides.fixed),
@@ -1334,22 +1733,30 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     );
   }
 
-  double _backLabelWidth(GlassPageBarLink page, double built, _Back back) {
+  // The back button of [page]: its chevron and its title, or what the app
+  // builds in their place, which fills its capsule as a field does.
+  GlassBarButtonSpec _backSpec(GlassPageBarLink page, Object id, _Back back) {
+    final look = _lookOf(page);
     final shown = back.shown;
-    if (shown == null) return 0;
-    final width = _backTitleWidths[_backTitleIn(_lookOf(page), shown)] ?? built;
-    return math.max(
-      0,
-      width -
-          metrics.backChevronInset -
-          metrics.backChevronWidth -
-          metrics.backChevronGap -
-          metrics.backTrailingPadding,
+    final width = _backWidths[_backIn(look, shown)] ?? widths[id] ?? 0;
+    if (look?.itemBuilder != null) {
+      return GlassBarButtonSpec(id, width, GlassBarButtonKind.field);
+    }
+    final title = shown == null
+        ? 0.0
+        : width -
+              metrics.backChevronInset -
+              metrics.backChevronWidth -
+              metrics.backChevronGap -
+              metrics.backTrailingPadding;
+    return GlassBarButtonSpec(
+      id,
+      math.max(0, title),
+      GlassBarButtonKind.back,
     );
   }
 
-  /// The space between an inline title and the capsules beside it
-  /// (`titleControlPadding`).
+  /// The space between an inline title and the capsules beside it.
   static const double _titleControlPadding = 12;
 
   // The room of a page's title in [layout]: none once the bar has
@@ -1387,15 +1794,52 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   void publish() {
-    _heldItems = _heldItemsNow();
-    itemFrames.clear();
-    final row = Offset(0, rowTop);
-    for (final frame in motion.items) {
-      itemFrames[frame.id] = row == Offset.zero ? frame : frame.movedBy(row);
+    _loseLifts();
+    for (final held in _heldItems) {
+      if (motion.capsuleOf(held)?.id case final capsule?) {
+        _leftOf[held] = capsule;
+      }
     }
+    final held = _heldItemsNow();
+    // What a menu held is gone with its capsule, and what stays shows again.
+    final letGo = !held.containsAll(_heldItems);
+    if (letGo) motion.endHandOver();
+    _heldItems = held;
+    _leftOf.removeWhere((item, _) => !held.contains(item));
+    // An item that left for good under its menu keeps its last frame there.
+    itemFrames.removeWhere((item, _) => !held.contains(item));
+    final row = Offset(0, rowTop);
+    final transition = look?.itemStyle?.transition;
+    for (final moved in motion.items) {
+      final frame = row == Offset.zero ? moved : moved.movedBy(row);
+      itemFrames[frame.id] = transition == null
+          ? frame
+          : frame.wearing(
+              (progress, {required incoming}) => transition
+                  .wornAt(
+                    progress,
+                    direction: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    incoming: incoming,
+                  )
+                  .wornUnder(motion.traits),
+            );
+    }
+    _takenAt.removeWhere((item, _) => !itemFrames.containsKey(item));
     items?.moved();
     frames.notify();
-    final ids = {for (final f in motion.items) f.id};
+    if (letGo) {
+      _leaveAtOnce();
+      _islandsCut();
+    }
+    final along = {
+      for (final item in held)
+        for (final (id, _) in capsuleItems(item)) id,
+    };
+    if (!setEquals(along, _heldAlong)) {
+      _heldAlong = along;
+      if (held.isNotEmpty) rebuild();
+    }
+    final ids = {for (final f in motion.items) f.id, ...held};
     // A new item joins the roster; one that has left drops from it.
     if (!built.containsAll(ids) ||
         built.difference(ids).difference(measuredIds).isNotEmpty) {
@@ -1440,6 +1884,6 @@ final class _Made(
   final Map<Object, double> gaps, {
   // A toolbar's runs while its search is focused: its field in its run,
   // and the close button at the end of the last run; null without a
-  // search.
+  // search, and for a navigation bar, whose items the search leaves.
   final List<List<List<(Object, _Button)>>>? focused,
 });

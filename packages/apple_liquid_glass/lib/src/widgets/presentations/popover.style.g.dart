@@ -2,7 +2,7 @@
 
 part of 'popover.dart';
 
-mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
+base mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
   GlassPopoverStyle get _self => this as GlassPopoverStyle;
 
   @override
@@ -12,7 +12,10 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return GlassPopoverStyle(
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      dimmingColor: self.dimmingColor ?? other.dimmingColor,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
       margin: self.margin ?? other.margin,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
     );
   }
 
@@ -20,13 +23,19 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
   GlassPopoverStyle copyWith({
     TextStyle? textStyle,
     Color? backgroundColor,
-    EdgeInsets? margin,
+    Color? dimmingColor,
+    GlassPresentationMotionStyle? motion,
+    EdgeInsetsGeometry? margin,
+    GlassPopoverBackgroundBuilder? backgroundBuilder,
   }) {
     final self = _self;
     return GlassPopoverStyle(
       textStyle: textStyle ?? self.textStyle,
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      dimmingColor: dimmingColor ?? self.dimmingColor,
+      motion: motion ?? self.motion,
       margin: margin ?? self.margin,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
     );
   }
 
@@ -35,21 +44,26 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassPopoverStyle(
-      textStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.textStyle,
-        other.textStyle,
-        t,
-      ),
+      textStyle: GlassStyle.lerpTextStyle(self.textStyle, other.textStyle, t),
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,
         t,
       ),
-      margin: GlassStyle.lerpNullable(EdgeInsets.lerp)(
+      dimmingColor: GlassDynamicColor.lerp(
+        self.dimmingColor,
+        other.dimmingColor,
+        t,
+      ),
+      motion: GlassPresentationMotionStyle.lerp(self.motion, other.motion, t),
+      margin: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
         self.margin,
         other.margin,
         t,
       ),
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
     );
   }
 
@@ -60,13 +74,23 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
     return other is GlassPopoverStyle &&
         other.textStyle == self.textStyle &&
         other.backgroundColor == self.backgroundColor &&
-        other.margin == self.margin;
+        other.dimmingColor == self.dimmingColor &&
+        other.motion == self.motion &&
+        other.margin == self.margin &&
+        other.backgroundBuilder == self.backgroundBuilder;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.textStyle, self.backgroundColor, self.margin);
+    return Object.hash(
+      self.textStyle,
+      self.backgroundColor,
+      self.dimmingColor,
+      self.motion,
+      self.margin,
+      self.backgroundBuilder,
+    );
   }
 
   @override
@@ -88,10 +112,30 @@ mixin _$GlassPopoverStyle on GlassStyle<GlassPopoverStyle> {
       ),
     );
     properties.add(
-      DiagnosticsProperty<EdgeInsets>(
+      DiagnosticsProperty<Color>(
+        'dimmingColor',
+        self.dimmingColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassPresentationMotionStyle>(
+        'motion',
+        self.motion,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<EdgeInsetsGeometry>(
         'margin',
         self.margin,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassPopoverBackgroundBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
   }

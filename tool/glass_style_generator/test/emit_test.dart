@@ -23,7 +23,7 @@ void main() {
         'a text style',
         const TextStyleRule(),
         'b?.merge(a) ?? a',
-        'GlassStyle.lerpNullable(TextStyle.lerp)(a, b, t)',
+        'GlassStyle.lerpTextStyle(a, b, t)',
       ),
       (
         'a double',
@@ -61,7 +61,7 @@ void main() {
         const StatesRule(TextStyleRule(), 'TextStyle?'),
         'GlassStyle.mergeStates(a, b, merge: GlassStyle.mergeTextStyles)',
         'WidgetStateProperty.lerp<TextStyle?>(a, b, t, '
-            'GlassStyle.lerpNullable(TextStyle.lerp))',
+            'GlassStyle.lerpTextStyle)',
       ),
       ('anything else', const SnapRule(), 'a ?? b', 't < 0.5 ? a : b'),
     ]) {
@@ -94,7 +94,7 @@ void main() {
     ]);
     parseString(content: code);
     final flat = _flat(code);
-    expect(flat, contains(r'mixin _$FooStyle on GlassStyle<FooStyle>'));
+    expect(flat, contains(r'base mixin _$FooStyle on GlassStyle<FooStyle>'));
     expect(
       flat,
       contains(

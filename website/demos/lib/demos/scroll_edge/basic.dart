@@ -20,7 +20,7 @@ class const TravelDiary(final GlassScrollEdgeEffect effect, {super.key})
     navigationBar: GlassNavigationBar(
       title: Text(effect == GlassScrollEdgeEffect.hard ? 'Hard' : 'Soft'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.share),
           semanticLabel: 'Share',
           onPressed: () {},

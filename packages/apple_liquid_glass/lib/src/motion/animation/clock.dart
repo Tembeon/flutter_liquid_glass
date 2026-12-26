@@ -21,6 +21,10 @@ abstract interface class MotionStepped() {
   /// The time before which it does not move, or null when it moves now.
   double? get wakeTime;
 
+  /// Whether it moves on for as long as it shows, with nothing else of it on
+  /// its way.
+  bool get isEndless;
+
   /// Tells its render followers where it is, and its other followers too
   /// when [widgets]: in the resolve phase only render followers hear.
   void publish({required bool widgets});
@@ -48,14 +52,13 @@ void guardMotion(VoidCallback body, String context) {
   try {
     body();
   } on Object catch (exception, stack) {
-    reportMotionError(exception, stack, context);
+    _reportMotionError(exception, stack, context);
   }
 }
 
-/// Reports [exception], thrown at [stack], as the error of [context] in
-/// apple_liquid_glass.
-@internal
-void reportMotionError(Object exception, StackTrace stack, String context) =>
+// Reports [exception], thrown at [stack], as the error of [context] in
+// apple_liquid_glass.
+void _reportMotionError(Object exception, StackTrace stack, String context) =>
     FlutterError.reportError(
       FlutterErrorDetails(
         exception: exception,
@@ -64,6 +67,15 @@ void reportMotionError(Object exception, StackTrace stack, String context) =>
         context: ErrorDescription(context),
       ),
     );
+
+/// Makes the stopwatch the binding's clock counts a wait with where the
+/// engine clock does not follow the frames.
+///
+/// The widgets library, which reaches Flutter's gesture binding, puts that
+/// binding's here (`SamplingClock.stopwatch`): a test fakes it, as it fakes the
+/// frames. Until it has, a doze counts real time and a sleep none.
+@internal
+Stopwatch Function()? waitStopwatch;
 
 /// Owns motion time and the frame: the one ordered step in which every
 /// value of the app advances.
@@ -119,6 +131,22 @@ sealed class MotionClock() {
   /// in debug builds.
   static Duration Function()? debugPointerClockOffset;
 
+  /// Whether motion without an end (`MotionPart.isEndless`) counts as resting
+  /// in debug builds: it asks for no frames, though it moves on in those that
+  /// something else asks for, and [isSettled] leaves it out.
+  ///
+  /// A test turns it on while it waits for the rest of a screen, and off
+  /// again after.
+  static bool get debugEndlessRests => _endlessRests;
+  static bool _endlessRests = false;
+  static set debugEndlessRests(bool value) {
+    if (!kDebugMode || value == _endlessRests) return;
+    _endlessRests = value;
+    final clock = _instance;
+    if (clock == null || clock._stepped.isEmpty) return;
+    value ? clock._idleCheck() : clock._wake();
+  }
+
   /// Drops [instance] in debug builds, so the next read creates a fresh
   /// frame clock: for tests.
   static void debugReset() {
@@ -142,7 +170,10 @@ sealed class MotionClock() {
   /// the end of a toast's stay, does not count.
   ///
   /// A test waits for it before it takes the motion for settled.
-  bool get isSettled => _stepped.isEmpty && !_owesPublish;
+  bool get isSettled => _stepped.every(_restsEndless) && !_owesPublish;
+
+  static bool _restsEndless(MotionStepped value) =>
+      _endlessRests && value.isEndless;
 
   bool get _owesPublish =>
       _dirty.isNotEmpty || _owed.isNotEmpty || _owedDerived.isNotEmpty;
@@ -199,6 +230,9 @@ sealed class MotionClock() {
       _inputTime = saved;
     }
   }
+
+  // The time of an input that happens now.
+  double _heardNow() => now;
 
   /// The display's frame period in seconds, or null before steady frames.
   double? get framePeriod;
@@ -273,7 +307,19 @@ sealed class MotionClock() {
     }
   }
 
+  void _stepShown(MotionStepped value) {
+    _startStepping(value);
+    if (_inFrame || _resolving || !_drawsFrame) return;
+    _resolved.add(value);
+    _resolveClocks.add(this);
+  }
+
+  // Whether a frame is built, laid out or painted now, past the clock's own
+  // step in it.
+  bool get _drawsFrame => false;
+
   void _stopStepping(MotionStepped value) {
+    _resolved.remove(value);
     if (_stepped.remove(value)) _idleCheck();
   }
 
@@ -340,14 +386,16 @@ sealed class MotionClock() {
       _owedDerived.clear();
     }
     while (_dirty.isNotEmpty) {
-      final derived = _dirty.first;
-      _dirty.remove(derived);
-      try {
-        derived.recompute(widgets: widgets);
-      } on Object catch (exception, stack) {
-        reportMotionError(exception, stack, 'while recomputing a value');
+      for (final derived in _dirty.toList()) {
+        // One before it may have forgotten it.
+        if (!_dirty.remove(derived)) continue;
+        try {
+          derived.recompute(widgets: widgets);
+        } on Object catch (exception, stack) {
+          _reportMotionError(exception, stack, 'while recomputing a value');
+        }
+        if (!widgets && derived.hasWidgetFollowers) _owedDerived.add(derived);
       }
-      if (!widgets && derived.hasWidgetFollowers) _owedDerived.add(derived);
     }
   }
 
@@ -430,7 +478,7 @@ sealed class MotionClock() {
     try {
       return value.stepTo(time);
     } on Object catch (exception, stack) {
-      reportMotionError(exception, stack, 'while stepping a motion value');
+      _reportMotionError(exception, stack, 'while stepping a motion value');
       return true;
     }
   }
@@ -460,6 +508,7 @@ sealed class MotionClock() {
     if (_owesPublish) return null;
     var wake = _timeline.nextDue ?? double.infinity;
     for (final value in _stepped) {
+      if (_restsEndless(value)) continue;
       final at = value.wakeTime;
       if (at == null) return null;
       if (at < wake) wake = at;
@@ -480,6 +529,11 @@ extension MotionClockInternal on MotionClock {
   /// Steps and publishes [value] every frame until it rests.
   void startStepping(MotionStepped value) => _startStepping(value);
 
+  /// Steps [value] from now on, as [startStepping] does, for one the build of
+  /// this frame shows again: its render followers draw where it is in this
+  /// frame already.
+  void stepShown(MotionStepped value) => _stepShown(value);
+
   /// Stops stepping [value].
   void stopStepping(MotionStepped value) => _stopStepping(value);
 
@@ -490,16 +544,9 @@ extension MotionClockInternal on MotionClock {
   /// hear it.
   void forget(MotionDerived derived) => _forget(derived);
 
-  /// Runs [callback] now, or in the coming publish phase when the framework is
-  /// building, laying out or painting.
-  void runOutsideBuild(VoidCallback callback) {
-    if (SchedulerBinding.instance.schedulerPhase !=
-        SchedulerPhase.persistentCallbacks) {
-      callback();
-      return;
-    }
-    schedulePublish(callback);
-  }
+  /// Runs [body] as `input` that is heard as it happens and carries no time
+  /// stamp of its own, such as a message of Android's back gesture.
+  void inputNow(VoidCallback body) => input(_heardNow(), body);
 }
 
 /// Runs [steps] in the frame's resolve phase, after layout and before
@@ -510,15 +557,23 @@ void runResolvePhase(Iterable<VoidCallback> steps, String context) =>
     MotionClock._resolve(steps, context);
 
 /// Calls [listeners] as they are when it starts, each under [guardMotion]
-/// with [context], so a listener that adds or removes one changes only the
-/// next call.
+/// with [context], but for those one before them removed: as a
+/// `ChangeNotifier` does, it calls no listener that let go, which may have
+/// been disposed with what it tells. One added meanwhile hears the next call.
 @internal
 void notifyGuarded(List<VoidCallback> listeners, String context) {
   if (listeners.isEmpty) return;
-  for (final listener in List<VoidCallback>.of(listeners)) {
-    guardMotion(listener, context);
+  if (listeners.length == 1) return guardMotion(listeners.single, context);
+  final told = List<VoidCallback>.of(listeners);
+  for (var i = 0; i < told.length; i++) {
+    if (_stillAt(i, told[i], listeners)) guardMotion(told[i], context);
   }
 }
+
+// In its place where no listener went, which costs no search.
+bool _stillAt(int index, Object listener, List<Object> listeners) =>
+    (index < listeners.length && identical(listeners[index], listener)) ||
+    listeners.contains(listener);
 
 /// [notifyGuarded] for listeners that take [value].
 @internal
@@ -528,8 +583,11 @@ void notifyGuardedWith<T>(
   String context,
 ) {
   if (listeners.isEmpty) return;
-  for (final listener in List<void Function(T)>.of(listeners)) {
-    guardMotion(() => listener(value), context);
+  final told = List<void Function(T)>.of(listeners);
+  for (var i = 0; i < told.length; i++) {
+    if (_stillAt(i, told[i], listeners)) {
+      guardMotion(() => told[i](value), context);
+    }
   }
 }
 
@@ -554,6 +612,9 @@ abstract base class ClockPublisher(final String _context)
 
   @override
   bool get hasWidgetFollowers => _listeners.isNotEmpty;
+
+  @override
+  bool get isEndless => false;
 
   /// Adds a listener that hears the publish phase.
   void addListener(VoidCallback listener) => _listeners.add(listener);
@@ -584,6 +645,13 @@ abstract base class ClockPublisher(final String _context)
     }
     _clock = clock;
     clock._startStepping(this);
+  }
+
+  /// Steps the value on [clock] once the build shows it again, its render
+  /// followers from this frame on.
+  void showOn(MotionClock clock) {
+    stepOn(clock);
+    clock.stepShown(this);
   }
 
   /// Stops stepping the value.
@@ -673,6 +741,7 @@ final class _BindingClock() extends MotionClock {
     pointerClockOffset: _pointerClockOffset,
     dilation: () => timeDilation,
     frameRate: () => frameRate,
+    stopwatch: () => waitStopwatch?.call(),
   );
   bool _running = false;
   bool _phasesQueued = false;
@@ -698,6 +767,11 @@ final class _BindingClock() extends MotionClock {
           : scheduler.currentFrameTimeStamp,
     );
   }
+
+  @override
+  bool get _drawsFrame =>
+      SchedulerBinding.instance.schedulerPhase ==
+      SchedulerPhase.persistentCallbacks;
 
   @override
   double? get framePeriod => _frames.period;
@@ -729,6 +803,9 @@ final class _BindingClock() extends MotionClock {
   double stamp(Duration timeStamp) => _frames.stamp(timeStamp);
 
   @override
+  double _heardNow() => stamp(_engineNow() - _pointerClockOffset());
+
+  @override
   void _wake() {
     _endDozeTimer();
     final scheduler = SchedulerBinding.instance;
@@ -743,6 +820,11 @@ final class _BindingClock() extends MotionClock {
       return;
     }
     _running = true;
+    _frames.wake(
+      frameStamp: phase == SchedulerPhase.idle
+          ? null
+          : scheduler.currentFrameTimeStamp,
+    );
     // As a Ticker started inside a frame does, count from that frame, so
     // the next frame already moves by a frame.
     _frames.origin =
@@ -871,7 +953,7 @@ final class _BindingClock() extends MotionClock {
     } on Object catch (exception, stack) {
       // A clock that stopped here would stay awake with no frame asked
       // for, and nothing on it would move again.
-      reportMotionError(exception, stack, 'while running a frame');
+      _reportMotionError(exception, stack, 'while running a frame');
       _phasesRan = true;
       _request();
     }

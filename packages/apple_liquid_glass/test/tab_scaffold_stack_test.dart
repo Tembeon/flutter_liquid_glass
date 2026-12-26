@@ -239,6 +239,63 @@ const _phone = Size(402, 874);
 const _iPadPro11 = Size(834, 1210);
 
 void main() {
+  testWidgets('of any count of pages an app gives a tab at once the top one '
+      'has its bars', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final pages = ValueNotifier(<String>[]);
+    addTearDown(pages.dispose);
+    var pressed = <String>[];
+    Widget page(String name) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(name)),
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem(
+            label: Text('Reply to $name'),
+            onPressed: () => pressed.add(name),
+          ),
+        ],
+      ),
+      child: const SizedBox.expand(),
+    );
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: pages,
+          builder: (context, names, _) => GlassTabScaffold(
+            tabs: [
+              GlassTab(
+                id: 'mail',
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('Mail'),
+                builder: (context) => page('Mail'),
+                pages: [
+                  for (final name in names)
+                    GlassPage<void>(key: ValueKey(name), child: page(name)),
+                ],
+                onDidRemovePage: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    for (final names in [
+      ['Folder', 'Thread', 'Letter'],
+      ['Folder'],
+      ['Folder', 'a', 'b', 'c', 'd'],
+      <String>[],
+    ]) {
+      pressed = [];
+      pages.value = names;
+      await tester.settleMotion();
+      final top = names.lastOrNull ?? 'Mail';
+      tester.semantics.tap(find.semantics.byLabel('Reply to $top'));
+      await tester.settleMotion();
+      expect(pressed, [top], reason: '$names');
+    }
+  });
+
   group('GlassTabController', () {
     test('pushes, pops and sets the pages of each tab apart', () {
       final controller = GlassTabController();
@@ -618,6 +675,42 @@ void main() {
     expect(find.text('Plain 0'), findsOneWidget);
   });
 
+  for (final (name, window) in [('phone', _phone), ('iPad', _iPadPro11)]) {
+    testWidgets('selecting the selected tab again takes off what a page pushed '
+        'on its navigator, $name', (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, window);
+      await tester.tap(find.text('route List'));
+      await tester.settleMotion();
+      expect(find.text('List.routed 0'), findsOneWidget);
+      await tester.selectGlassTab('Mail');
+      expect(find.text('List.routed 0'), findsNothing);
+      expect(find.text('List 0'), findsOneWidget);
+
+      await tester.tap(find.text('open A'));
+      await tester.settleMotion();
+      expect(find.text('A 0'), findsOneWidget);
+      await tester.selectGlassTab('Mail');
+      expect(controller.pagesOf('mail'), isEmpty);
+      expect(find.text('List 0'), findsOneWidget);
+
+      // With a page the controller pushed above that route, both go at once.
+      await tester.tap(find.text('route List'));
+      await tester.settleMotion();
+      controller.push(
+        'mail',
+        const GlassPage(title: 'Above', child: Text('Above body')),
+      );
+      await tester.settleMotion();
+      expect(find.text('Above body'), findsOneWidget);
+      await tester.selectGlassTab('Mail');
+      expect(find.text('Above body'), findsNothing);
+      expect(find.text('List.routed 0'), findsNothing);
+      expect(find.text('List 0'), findsOneWidget);
+    });
+  }
+
   testWidgets('selecting the selected tab again pops it to its root', (
     tester,
   ) async {
@@ -823,6 +916,76 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Zoomed 0'), findsOneWidget);
     expect(tester.getRect(page), Offset.zero & _phone);
+  });
+
+  testWidgets('cards stay in the list while the pages they open stand beside '
+      'it, and hide under one that covers it', (tester) async {
+    final cards = [MotionSource(), MotionSource()];
+    Future<void> show(Size window) async {
+      tester.view
+        ..physicalSize = window
+        ..devicePixelRatio = 1;
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: ValueKey(window),
+          home: GlassTabScaffold(
+            tabs: [
+              GlassTab(
+                id: 'a',
+                icon: const SizedBox(),
+                label: const Text('A'),
+                detailPlaceholderBuilder: (_) => const Text('Nothing open'),
+                builder: (_) => GlassPageScaffold(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final (i, card) in cards.indexed)
+                        GlassZoomSource(
+                          source: card,
+                          child: SizedBox.square(
+                            dimension: 100,
+                            child: Text('card $i'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              GlassTab(
+                id: 'b',
+                icon: const SizedBox(),
+                label: const Text('B'),
+                builder: (_) => _page('B'),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    Future<void> open(int i) async {
+      GlassTabStack.of(
+        tester.element(find.text('card $i')),
+      ).push(GlassPage(source: cards[i], child: _page('Open $i')));
+      await tester.settleMotion();
+      expect(find.text('Open $i 0'), findsOneWidget);
+    }
+
+    addTearDown(tester.view.reset);
+    const wide = Size(1366, 1024);
+    await show(wide);
+    for (final i in [0, 1]) {
+      await open(i);
+      expect([for (final card in cards) card.isHidden], [false, false]);
+    }
+    await show(_phone);
+    await open(0);
+    expect(cards.first.isHidden, isTrue);
+    tester.view.physicalSize = wide;
+    await tester.settleMotion();
+    expect(find.text('Open 0 0'), findsOneWidget);
+    expect(cards.first.isHidden, isFalse, reason: 'in a window made wide');
   });
 
   group("an app's own pages", () {

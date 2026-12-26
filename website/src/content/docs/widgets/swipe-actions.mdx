@@ -23,8 +23,7 @@ edge of the row, and a full swipe runs it.
 - `trailing` shows on a swipe to the left. Delete, archive and flag live here.
 - `leading` shows on a swipe to the right. It suits a toggle, such as read and unread.
 
-`trailing` is required: a row with leading actions alone passes `trailing: const []`. In a
-right-to-left language the sides swap.
+Give either or both. In a right-to-left language the sides swap.
 
 A `GlassSwipeAction` has a `title`, which a screen reader reads even when `showsTitle` hides it, and
 an `onPressed`. `destructive` makes it red and asks for a longer full swipe. A row with no actions on
@@ -37,19 +36,15 @@ tap on the open row, a touch elsewhere or a scroll closes it.
 Every [list section](/widgets/list/) keeps one of its rows open at a time. Rows that stand elsewhere
 get the same from a `SwipeGroup` around them.
 
-<Aside type="caution" title="On a card, add a RepaintBoundary">
-  While the row moves by itself, as it opens after a release or springs back, it is drawn past the
-  edges of its card today. A `RepaintBoundary` around the row, inside `GlassSwipeActions`, keeps it on
-  the card, as in the inbox above. In a list as wide as the screen there is nothing to see.
-</Aside>
-
 ## Decide what a full swipe does
 
 A finger that keeps going past the buttons stretches the first action over the others. The phone
 ticks, and letting go now runs it. Pulled back, it ticks again, and letting go opens or closes the row
 as usual.
 
-A full swipe is a pull over about half of the row, and over most of it for a destructive action.
+A full swipe is a pull over about half of the row, and over most of it for a destructive action. A finger
+that started in the middle of the row cannot go that far: a destructive action also runs once the finger
+comes near the far edge of the list, and the row goes the rest of the way by itself.
 
 <Demo
   id="swipe_actions/full_swipe"
@@ -58,9 +53,25 @@ A full swipe is a pull over about half of the row, and over most of it for a des
 />
 
 A `destructive` action on the trailing side sweeps the row away, because your app is about to remove
-it. Take its id out of the section's `ids` inside `withSpring`, and the rows below close the gap. After
-any other action, a flag for one, the row springs home by itself, and so it does after every action on
-the leading side.
+it. Take its id out of the section's `ids` inside `withSpring`: the button stretches over the row while the
+rows below close the gap, after a full swipe and after a tap on the button alike. After any other action, a
+flag for one, the row springs home by itself, and so it does after every action on the leading side.
+
+`destructive` is about the row and not about the color. An archive takes the row away as well, so it is
+destructive with a `backgroundColor` of its own:
+
+```dart
+GlassSwipeAction(
+  title: 'Archive',
+  destructive: true,
+  backgroundColor: GlassColors.systemIndigo,
+  onPressed: () => withSpring(Spring.smooth, () => setState(() => letters.remove(letter))),
+)
+```
+
+Do that in `onPressed` itself. A tapped row starts to close as its action runs, so the button does not
+stretch over one that your app takes out later, when a server has answered. To wait for the server, do it in
+`confirm`, which holds the row where it is.
 
 A quick flick only opens the row, however fast it is: the full swipe is reached by a finger that
 stays down. Set `trailingFullSwipe` or `leadingFullSwipe` to false for a side whose first action
@@ -68,8 +79,9 @@ should always take a tap.
 
 ## Ask before it happens
 
-`confirm` runs before `onPressed` and answers with a `Future<bool>`. The row waits as the finger left
-it, and takes no touch meanwhile.
+`confirm` runs before `onPressed` and answers with a `Future<bool>`. An open row stays
+open while it waits, and one that a trailing `destructive` action swept away stays away. After any other
+full swipe the row springs home at once. Until the answer comes it takes no swipe and runs no other action.
 
 <Demo
   id="swipe_actions/confirm"
@@ -79,6 +91,22 @@ it, and takes no touch meanwhile.
 
 True runs the action. False closes the row, and so does an error, which goes to
 `FlutterError.reportError`.
+
+### Ask with a menu
+
+A menu can grow out of the button itself. `confirm` holds the row while it is open:
+
+<Demo
+  id="swipe_actions/menu"
+  region="look"
+  alt="A letter is swiped left and shows Snooze. A tap on the button grows it into a glass menu with This evening, Tomorrow and Next week. Tomorrow is tapped, the menu flows back into the button and the letter leaves the list."
+/>
+
+The [builder](#make-it-yours) puts a `GlassMenuAnchor` around the stock button, and `confirm` opens it and answers
+once it has closed. In a row with several actions, do that for the one whose `details.action` it is.
+
+There is a button only while the row is open. A screen reader runs an action on a closed row, so there the same
+question comes as an [action sheet](/widgets/alert/#offer-choices-from-a-button), which needs no more than the row.
 
 ## Give an action an icon
 
@@ -97,8 +125,8 @@ The buttons of a side share one shape:
 - When every action shows an icon and a title and the row is tall enough, as one with a subtitle is,
   the titles go under the icons.
 
-They share one width too, while the row has room for that. In a narrow row each takes its own, and
-then an action with an icon drops its title.
+They share one width too, while the row has room for that. In a narrower row each takes its own, and
+where even that is too wide, an action with an icon drops its title.
 
 `backgroundColor` gives an action its own fill. Its label turns black or white, whichever reads on
 that color, unless you set `foregroundColor`.
@@ -164,10 +192,50 @@ A `builder` is a `GlassSwipeActionBuilder` and draws each action. It gets a
 
 <Fields of="GlassSwipeActionDetails" />
 
-Your widget fills the room of the action, and its natural width decides how wide the side opens. The
-row handles the tap, so don't put a button inside. `fullSwiped`, `compact` and `states` change without
-a rebuild: listen to them. To keep the stock button for some actions, return a
-`GlassSwipeActionButton` with the same details.
+Your widget fills the room of the action, and its natural width decides how wide the side opens. The row scales
+it in and fades it as the side opens. The row handles the tap, so don't put a button inside. `shown`,
+`fullSwiped`, `compact` and `statesListenable` change without a rebuild: listen to them. To keep the stock button
+for some actions, return a `GlassSwipeActionButton` with the same details.
+
+### Change how they come in
+
+Under a finger the actions scale in one after another, each as the row uncovers its place. When a flick or your
+code opens the row, all of them scale in at once, as on iOS. `motion` has the springs for that, and a
+`stagger` lets each set out a little after the one before:
+
+```dart
+const GlassSwipeActionsStyle(
+  motion: GlassSwipeActionsMotionStyle(
+    spring: Spring(duration: 0.4, bounce: 0.2),
+    actionSpring: Spring.bouncy,
+    stagger: Duration(milliseconds: 50),
+  ),
+)
+```
+
+`spring` moves the row once the finger lets go, `actionSpring` the actions, under the finger too. The way the row
+follows a finger and where a full swipe takes over stay as they are, and under Reduce Motion so do the springs.
+
+For more than a scale, a builder follows `details.shown`: 0 while the action is away, 1 once all of it is there,
+and past 1 on the swing of a bouncy spring. These actions are round and roll in:
+
+```dart
+Widget rolling(BuildContext context, GlassSwipeActionDetails details) =>
+    MotionTransition(
+      rotation: MotionSelection(() => 3 * (details.shown.value - 1)),
+      child: Center(
+        child: Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: details.action.backgroundColor,
+            shape: BoxShape.circle,
+          ),
+          child: details.action.icon,
+        ),
+      ),
+    );
+```
 
 `RawGlassSwipeActions` is the swipe without a look. Its `swipedColor` and `revealColor` paint nothing
 until you set them, so it can stand over a photo, as the albums do.

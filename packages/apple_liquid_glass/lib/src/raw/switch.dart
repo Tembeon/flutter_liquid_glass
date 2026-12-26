@@ -4,6 +4,9 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -196,6 +199,7 @@ class _RawGlassSwitchState()
     with
         ControlStates<RawGlassSwitch>,
         ControlledValue<RawGlassSwitch>,
+        RowActionsClaim<RawGlassSwitch>,
         RawTooltipClaim<RawGlassSwitch> {
   late final SwitchMotion _motion = SwitchMotion(
     value: widget.value,
@@ -205,7 +209,7 @@ class _RawGlassSwitchState()
   );
   late final _SwitchInput _input = _SwitchInput(
     motion: _motion,
-    toggle: () => widget.onChanged?.call(!widget.value),
+    toggle: () => tellApp(() => widget.onChanged?.call(!widget.value)),
   );
   late final List<Interaction> _interactions = [_input];
   bool _mirrored = false;
@@ -219,23 +223,13 @@ class _RawGlassSwitchState()
 
   MotionSelection<GlassFrame> _thumbOf({required bool mirrored}) =>
       _motion.select((motion) {
-        final t = motion.now;
-        final lens = motion.lens;
-        final size = lens.size(t);
         final metrics = motion.metrics;
-        var x =
-            metrics.inset +
-            metrics.thumbSize.width / 2 +
-            motion.thumb +
-            lens.shift(t);
-        if (mirrored) x = metrics.trackSize.width - x;
-        return GlassFrame(
-          rect: Rect.fromCenter(
-            center: Offset(x, metrics.trackSize.height / 2),
-            width: size.width * lens.scaleX(t),
-            height: size.height * lens.scaleY(t),
-          ),
-          lift: lens.progress(t).clamp(0.0, 1.0),
+        final Size(:width, :height) = metrics.trackSize;
+        final x = metrics.inset + metrics.thumbSize.width / 2 + motion.thumb;
+        return motion.lens.frameAt(
+          motion.now,
+          Offset(mirrored ? width - x : x, height / 2),
+          mirrored: mirrored,
         );
       });
 
@@ -264,7 +258,7 @@ class _RawGlassSwitchState()
     switch (event) {
       case SwitchChanged(:final on):
         notifyChanged(() {
-          if (on != widget.value) widget.onChanged?.call(on);
+          if (on != widget.value) tellApp(() => widget.onChanged?.call(on));
         });
       case SwitchShown():
         MotionHaptic.lightImpact.play(context);
@@ -284,7 +278,7 @@ class _RawGlassSwitchState()
   Widget buildControl(BuildContext context) {
     return MotionScope(
       motion: _motion,
-      child: _Centered(
+      child: CenteredControl(
         child: InputRegion(
           interactions: _interactions,
           enabled: widget.onChanged != null,
@@ -296,6 +290,8 @@ class _RawGlassSwitchState()
             label: widget.semanticLabel,
             tooltip: tooltip,
             toggled: widget.value,
+            onLongPress: onRowLongPress,
+            customSemanticsActions: rowActions,
           ),
           reach: glassTargetReach,
           child: SizedBox.fromSize(
@@ -316,26 +312,6 @@ class _RawGlassSwitchState()
         ),
       ),
     );
-  }
-}
-
-/// Centres the switch in a larger box, and lets through the pointers its
-/// input region takes outside the switch's own box.
-class const _Centered({required super.child})
-    extends SingleChildRenderObjectWidget {
-  @override
-  RenderPositionedBox createRenderObject(BuildContext context) =>
-      _RenderCentered();
-}
-
-class _RenderCentered() extends RenderPositionedBox {
-  this : super(widthFactor: 1, heightFactor: 1);
-
-  @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) {
-    if (!hitTestChildren(result, position: position)) return false;
-    result.add(BoxHitTestEntry(this, position));
-    return true;
   }
 }
 

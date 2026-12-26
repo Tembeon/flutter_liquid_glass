@@ -22,6 +22,7 @@ class const RidePage({super.key}) extends StatelessWidget {
 class const BoardingPass({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('Boarding pass'),
       trailing: [

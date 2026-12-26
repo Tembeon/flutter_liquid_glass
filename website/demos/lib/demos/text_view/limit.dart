@@ -20,23 +20,37 @@ class _PostcardTextState() extends State<PostcardText> {
 
   @override
   // #docregion look
-  Widget build(BuildContext context) => SizedBox(
-    height: 130,
-    child: ListenableBuilder(
-      listenable: _text,
-      builder: (context, _) => GlassTextField(
-        controller: _text,
-        placeholder: 'Write to Ana...',
-        helperText: '${_limit - _text.text.characters.length} characters left',
-        maxLength: _limit,
-        maxLines: null,
-        expands: true,
-        keyboardType: TextInputType.multiline,
-        style: GlassTextField.styleFrom(
-          borderStyle: GlassTextFieldBorderStyle.roundedRect,
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.end,
+    spacing: 6,
+    children: [
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: GlassDynamicColor.resolve(
+            GlassColors.tertiarySystemFill,
+            context,
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: SizedBox(
+          height: 110,
+          child: GlassTextView(
+            controller: _text,
+            placeholder: 'Write to Ana...',
+            maxLength: _limit,
+            style: const GlassTextViewStyle(padding: EdgeInsets.all(14)),
+          ),
         ),
       ),
-    ),
+      ValueListenableBuilder(
+        valueListenable: _text,
+        builder: (context, value, _) => GlassDefaultTextStyle(
+          role: GlassTextRole.footnote,
+          child: Text('${_limit - value.text.characters.length} left'),
+        ),
+      ),
+    ],
   );
   // #enddocregion look
 }

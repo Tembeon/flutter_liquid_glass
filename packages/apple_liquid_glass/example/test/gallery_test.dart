@@ -1,6 +1,7 @@
 import 'dart:ui' show FrameTiming;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
@@ -48,6 +49,16 @@ void galleryTests({bool onDevice = false}) {
     await openComponent(tester, 'Button');
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(find.text('Choose a component'), findsNothing);
+    List<String?> selected() => [
+      for (final row in tester.widgetList<GlassListRow>(
+        find.descendant(
+          of: find.byType(ComponentsPage),
+          matching: find.byType(GlassListRow),
+        ),
+      ))
+        if (row.isSelected) (row.title! as Text).data,
+    ];
+    expect(selected(), ['Button']);
     final page = tester.getRect(componentPage);
     expect(page.left, greaterThanOrEqualTo(catalog.right));
     expect(page.right, 1032);
@@ -60,6 +71,7 @@ void galleryTests({bool onDevice = false}) {
     await frames(tester, 90);
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(componentName(tester), 'GlassStepper');
+    expect(selected(), ['Stepper']);
     expect(
       tester.getRect(componentPage).left,
       greaterThanOrEqualTo(catalog.right),
@@ -83,7 +95,7 @@ void galleryTests({bool onDevice = false}) {
     await launchGallery(tester, iPad: true, landscape: true);
     expect(
       tester.getRect(find.textContaining('Open one to try it')).left,
-      greaterThanOrEqualTo(280 + 20),
+      greaterThanOrEqualTo(280 + 16),
     );
     await tester.tap(find.text('Glass').last);
     await frames(tester);
@@ -165,6 +177,57 @@ void galleryTests({bool onDevice = false}) {
       expect(find.text(title), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Undo in a toast that outlives its page does nothing', (
+    tester,
+  ) async {
+    await launchGallery(tester);
+    await openComponent(tester, 'Toast');
+    await bringOnPage(tester, find.text('Archive'));
+    await tester.tap(find.text('Archive'));
+    await frames(tester, 30);
+    await closeComponent(tester);
+    expect(find.text('Undo'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await frames(tester, 30);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a page keeps within a narrow window and large text', (
+    tester,
+  ) async {
+    await launchGallery(tester);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    void lay(Size size, double text) {
+      tester.view.physicalSize = size * tester.view.devicePixelRatio;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+    }
+
+    await openComponent(tester, 'Switch');
+    lay(const Size(402, 874), 2);
+    await frames(tester, 30);
+    expect(tester.takeException(), isNull, reason: 'the cards of its levels');
+    lay(const Size(402, 874), 1);
+    await closeComponent(tester);
+
+    lay(const Size(240, 874), 1);
+    await tester.tapAt(centerOf(tester, find.bySemanticsLabel('Settings')));
+    await frames(tester, 90);
+    expect(tester.takeException(), isNull, reason: 'the accents to choose');
+    Navigator.of(tester.element(find.text('Accent'))).pop();
+    await frames(tester, 90);
+
+    await tester.tapAt(tester.getCenter(find.glassTab('glass')));
+    await frames(tester, 30);
+    final scroll = scrollOf(GlassGalleryPage).first;
+    await tester.scrollUntilVisible(
+      find.text('Clear, regular, tinted'),
+      200,
+      scrollable: scroll,
+    );
+    await frames(tester, 20);
+    expect(tester.takeException(), isNull, reason: 'the tints to choose');
   });
 
   testWidgets('every component of the catalog opens its page: the '

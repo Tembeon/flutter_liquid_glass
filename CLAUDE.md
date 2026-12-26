@@ -9,14 +9,15 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
 **Packages:**
 - `liquid_glass_renderer`: Core package for rendering liquid glass effects with custom shaders
 - `apple_liquid_glass`: iOS 27-style controls, bars and presentations drawn on the renderer
-  (libraries foundation < motion_laws < surfaces < liquid < raw < widgets on its motion libraries, held by
+  (libraries foundation < motion_laws < surfaces < liquid < raw < widgets < app on its motion libraries, held by
   `test/layer_rules_test.dart`); without a `GlassScope` it draws flat glass, and the adaptive
   renderer draws fake glass where full glass is unavailable. Its `GlassPlatformScope` reads
   UIKit, AppKit and Win32 through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in
   `src/` compiled by `hook/build.dart`, Windows' system libraries loaded by name): the window on
   iOS, and the accessibility settings Flutter does not report on iOS, macOS and Windows. Its edit
-  menu is the system's: UIKit's through Flutter's `SystemContextMenu`, Android's floating toolbar
-  through jni (jnigen bindings from `tool/jnigen.dart`, `foundation/edit_menu_android.dart`).
+  menu is the system's (`foundation/edit_menu_*.dart`): UIKit's through Flutter's `SystemContextMenu`,
+  or through FFI over text no input holds; an `NSMenu`, a Win32 menu and a `GtkMenu` through FFI;
+  Android's floating toolbar through jni (jnigen bindings from `tool/jnigen.dart`).
   The motion libraries the widgets build on (springs, one clock, input regions,
   presentations) are its bottom namespace, part of the package and of no other:
   `package:apple_liquid_glass/motion.dart` and `motion/{animation,input,widgets,presentation,testing}.dart`,
@@ -24,9 +25,12 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   the measured laws on them are
   `motion_laws.dart` (`lib/src/motion_laws/`, tests in `test/motion_laws/`). The layer rules
   keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
-  their own bans), and the glass libraries reach them only through their public library
-  files, so the widgets build on the API an app's own controls do
+  their own bans; below them `motion/app_calls`, a source-only library with the one door to an
+  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over), and the
+  glass libraries reach them only through their public library files, so the widgets build on
+  the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
+- `apple_liquid_glass_lints`: rules about `apple_liquid_glass` for the analyzer, a prototype that is not published
 
 **Platform Support:**
 - Liquid glass: iOS, Android, macOS, Windows, Linux (Impeller and Flutter GPU)
@@ -71,6 +75,9 @@ melos run test-without-goldens
 
 # Run the renderer's tests with no composer installed
 melos run test-without-composer
+
+# Run what only Skia or a missing Flutter GPU shows, and the test kit as apps run it
+melos run test-without-impeller
 
 # Run what CI runs for this change: the packages changed since the branch's
 # upstream (or CHANGED_BASE) and the packages that depend on them
@@ -117,7 +124,8 @@ So a change to the public API fails `npm run check` until the pages follow it.
 The pages also ship inside `apple_liquid_glass` (`doc/index.md`, `doc/pages/`, written by
 `npm run package-docs`, never by hand), where `dart run apple_liquid_glass:docs` searches and shows
 them to an app's developer or agent; the API it shows it reads from the installed sources
-(`lib/src/docs/`). `website/README.md`
+(`lib/src/docs/`, where `dart run apple_liquid_glass:doctor`, which checks an app's setup, is too).
+`website/README.md`
 says how a page is written, `website/demos/README.md` how a demo is.
 
 ## Architecture
@@ -165,7 +173,12 @@ One frame of glass:
    view's owner, flushed after the view's paint and before any scene is built, where it
    asks its planner to plan. The composer lowers the view's layers into a `GlassForm`
    (`glass_form*.dart`; `_nodeOf` lists the layer types it can copy past), asks every site
-   (`SiteFacts`) what it needs, and compiles the plan.
+   (`SiteFacts`) what it needs, and compiles the plan. What glass that reads its backdrop asks
+   of the layers around it (does one clip, fade, draw in a pass of its own, read the backdrop)
+   is one row a type in `layerDraws` (`rendering/layer_draws.dart`), the types
+   `LiquidGlassUnderlay.registerLayer` teaches included. A new layer type goes in both, and
+   `test/src/plan/layer_draws_test.dart` holds them together; elsewhere the `layer-type` ban
+   keeps code from asking a layer for its type.
 3. **Plan** (`lib/src/plan/compile.dart`, beside its vocabulary in `lib/src/plan/`): `compilePlan`
    is a pure function of the sites' answers. It decides each read's source (`SceneRead`: the
    copy's layers replayed inside the read's filter; `ImageRead`: a held image;
@@ -203,7 +216,7 @@ One frame of glass:
 
 ### Key Components
 
-- **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle
+- **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle, and `LiquidPathShape` for any path (`liquid_path_shape.dart`): its field is measured once a size (`PathShapeBody`), wide enough around the outline for its group's blend, and its row among the shapes' (`ShapeSet.fields`, `PathLane`) says how to read it, so it tiles (`_PathBounds`), fuses and wears its look as every other shape. Only the strips a path reaches take the pipeline that samples fields (`tile_paths_fragment.glsl`), from one texture that holds all of a layer's (`_PathTexture`); no final shader knows of it
 - **Settings** (`lib/src/painting/liquid_glass_settings.dart`): the glass of a layer, one value; the optics it resolves to are `GlassOptics` (`glass_optics.dart`, with the blur laws)
 - **Theme** (`lib/src/widgets/liquid_glass_theme.dart`, `lib/src/painting/liquid_glass_theme_data.dart`): the system state and the fake-glass policy, the one owner of both
 - **Fake glass** (`lib/src/rendering/consolidated_fake_glass_layer.dart`): backdrop filters instead of the glass shader
@@ -282,8 +295,8 @@ screen.
 - Every package's host tests, the accessibility matrix and the motion libraries' tests (with their own
   `flutter_test_config.dart`) run in tier 2 when their package changed; goldens and
   `macos_pixels` tests in tier 4; the renderer without the composer in tiers 3 and 4.
-- `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio), which no
-  runner has: the Mali register counts are checked here, after a shader change.
+- `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio): tier 3 downloads
+  it and counts the Mali registers each night; run it here after a shader change, not to wait for that.
 - The renderer's device tests above (Metal) run nightly in tier 3 on the `xcode-27`
   runner, and by hand here after a change to how glass reads its backdrop. Pixel and iPhone
   checks are never CI's.
@@ -296,8 +309,8 @@ screen.
 
 ## CI/CD Workflows
 
-- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**). Its header holds the table of tiers
-- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES gallery tour, the renderer's macOS device tests
+- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**), the largest packages in shards of their files (`TEST_SHARD`, `tool/ci/test.sh`). Its header holds the table of tiers
+- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES gallery tour, the renderer's macOS device tests
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests on the `xcode-27` runner
 - **docs.yaml**: `npm run check` of the documentation site, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")
 - **version.yaml**: Automated versioning with melos

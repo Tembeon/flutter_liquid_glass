@@ -6,6 +6,7 @@ final Finder _pin = find.byIcon(CupertinoIcons.location_solid);
 
 final script = Script(
   seconds: 6,
+  fade: 0.4,
   before: (tester) => tester.pump(const Duration(seconds: 1)),
   steps: [
     Drag(0.6, 1.4, _pin, by: const Offset(150, 150)),

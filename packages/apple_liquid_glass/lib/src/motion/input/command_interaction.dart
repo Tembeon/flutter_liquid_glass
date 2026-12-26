@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -40,8 +41,8 @@ final class CommandInteraction({
   this
     : assert(
         onActivate != null || onAdjust != null || onDismiss != null,
-        'A CommandInteraction answers an activation, a value command, a '
-        'dismissal or several of them.',
+        'A CommandInteraction needs onActivate, onAdjust or onDismiss: '
+        'with none of them it answers nothing.',
       ),
       takes = {
         if (onActivate != null) InputKind.activation,
@@ -56,12 +57,12 @@ final class CommandInteraction({
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case ActivateInput() when onActivate != null:
-        onActivate!(input);
+        tellApp(() => onActivate!(input));
         return InteractionUpdate.activated(input);
       case AdjustInput() when onAdjust != null:
-        onAdjust!(input);
+        tellApp(() => onAdjust!(input));
       case DismissInput() when onDismiss != null:
-        onDismiss!(input);
+        tellApp(() => onDismiss!(input));
       default:
     }
     return InteractionUpdate.none;

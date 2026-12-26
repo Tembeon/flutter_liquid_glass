@@ -18,14 +18,57 @@ class DutchGlassDelegate extends LocalizationsDelegate<GlassLocalizations> {
   bool shouldReload(DutchGlassDelegate old) => false;
 }
 
+class DateSymbols {
+  int FIRSTDAYOFWEEK = 0;
+}
+
 class DateFormat {
-  DateFormat.MMMM(String locale);
+  DateFormat(String pattern, String locale);
+  DateFormat.E(String locale);
+  DateFormat.LLLL(String locale);
+  DateFormat.y(String locale);
   DateFormat.yMMMM(String locale);
   DateFormat.yMMMd(String locale);
+  DateFormat.yMd(String locale);
+  DateSymbols get dateSymbols => DateSymbols();
   String format(DateTime date) => '';
+  static bool localeExists(String? locale) => true;
 }
 
 class NumberFormat {
+  NumberFormat(String pattern, String locale);
   NumberFormat.decimalPattern(String locale);
   String format(num number) => '';
+}
+
+class Intl {
+  static String? verifiedLocale(
+    String? locale,
+    bool Function(String) localeExists, {
+    String? Function(String)? onFailure,
+  }) => locale;
+}
+
+Future<void> initializeDateFormatting() async {}
+
+class IntlGlassDelegate extends LocalizationsDelegate<GlassLocalizations> {
+  const IntlGlassDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<GlassLocalizations> load(Locale locale) async => const DefaultGlassLocalizations();
+
+  @override
+  bool shouldReload(IntlGlassDelegate old) => false;
+}
+
+final class IntlGlassLocalizations extends DefaultGlassLocalizations {
+  const IntlGlassLocalizations(String locale);
+}
+
+abstract final class GlobalWidgetsLocalizations {
+  static const LocalizationsDelegate<WidgetsLocalizations> delegate =
+      DefaultWidgetsLocalizations.delegate;
 }

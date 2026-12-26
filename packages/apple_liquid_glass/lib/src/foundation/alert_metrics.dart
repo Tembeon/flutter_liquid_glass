@@ -78,7 +78,15 @@ final class const GlassAlertMetrics({
   /// last button, 16 by default.
   final double buttonInset = 16,
 
-  /// The height of a button, 48 by default.
+  /// The height of a button at the default text size, 48 by default.
+  ///
+  /// It grows with the text size setting, to one and a half times that, 72 by
+  /// default, at the third accessibility size; the button is a capsule until
+  /// its corners reach a radius of 32.
+  ///
+  /// Measured on the iOS 27.2 simulator at those two sizes. NEAR: between them
+  /// it goes linearly; and iOS adds space around the title and the message at
+  /// the accessibility sizes, measured at the third alone and not reproduced.
   final double buttonHeight = 48,
 
   /// The space between two buttons, 8 by default.

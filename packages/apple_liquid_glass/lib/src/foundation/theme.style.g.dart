@@ -15,6 +15,9 @@ mixin _$GlassColorScheme on Diagnosticable {
       secondaryLabel: self.secondaryLabel ?? other.secondaryLabel,
       tertiaryLabel: self.tertiaryLabel ?? other.tertiaryLabel,
       quaternaryLabel: self.quaternaryLabel ?? other.quaternaryLabel,
+      destructive: self.destructive ?? other.destructive,
+      background: self.background ?? other.background,
+      dimming: self.dimming ?? other.dimming,
     );
   }
 
@@ -24,6 +27,9 @@ mixin _$GlassColorScheme on Diagnosticable {
     Color? secondaryLabel,
     Color? tertiaryLabel,
     Color? quaternaryLabel,
+    Color? destructive,
+    Color? background,
+    Color? dimming,
   }) {
     final self = _self;
     return GlassColorScheme(
@@ -31,6 +37,9 @@ mixin _$GlassColorScheme on Diagnosticable {
       secondaryLabel: secondaryLabel ?? self.secondaryLabel,
       tertiaryLabel: tertiaryLabel ?? self.tertiaryLabel,
       quaternaryLabel: quaternaryLabel ?? self.quaternaryLabel,
+      destructive: destructive ?? self.destructive,
+      background: background ?? self.background,
+      dimming: dimming ?? self.dimming,
     );
   }
 
@@ -42,7 +51,10 @@ mixin _$GlassColorScheme on Diagnosticable {
         other.label == self.label &&
         other.secondaryLabel == self.secondaryLabel &&
         other.tertiaryLabel == self.tertiaryLabel &&
-        other.quaternaryLabel == self.quaternaryLabel;
+        other.quaternaryLabel == self.quaternaryLabel &&
+        other.destructive == self.destructive &&
+        other.background == self.background &&
+        other.dimming == self.dimming;
   }
 
   @override
@@ -53,6 +65,9 @@ mixin _$GlassColorScheme on Diagnosticable {
       self.secondaryLabel,
       self.tertiaryLabel,
       self.quaternaryLabel,
+      self.destructive,
+      self.background,
+      self.dimming,
     );
   }
 
@@ -84,6 +99,23 @@ mixin _$GlassColorScheme on Diagnosticable {
         defaultValue: null,
       ),
     );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'destructive',
+        self.destructive,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'background',
+        self.background,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>('dimming', self.dimming, defaultValue: null),
+    );
   }
 }
 
@@ -107,5 +139,8 @@ GlassColorScheme? _$lerpGlassColorScheme(
       b.quaternaryLabel,
       t,
     ),
+    destructive: GlassDynamicColor.lerp(a.destructive, b.destructive, t),
+    background: GlassDynamicColor.lerp(a.background, b.background, t),
+    dimming: GlassDynamicColor.lerp(a.dimming, b.dimming, t),
   );
 }

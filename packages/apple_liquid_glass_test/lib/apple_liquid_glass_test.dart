@@ -8,10 +8,16 @@
 ///   `GlassTester.pumpMotionFrames` pumps a count of frames, for motion
 ///   read mid-flight; `GlassTester.expectGlassGolden` compares what the
 ///   view shows of a widget with a golden file once the glass has loaded
-///   and the motion rested.
+///   and the motion rested; `GlassTester.scrollGlassTo` brings a control
+///   clear of the bars, and `GlassTester.glassPointer` hands the actions a
+///   mouse.
+/// - `setUpGlassGoldens`: the fonts, window, locale and clock of a file of
+///   goldens, in one line.
 /// - `GlassFrameWorkTester`: checks that a screen left alone stops drawing
 ///   (`GlassFrameWorkTester.expectFramesRest`) and counts what a gesture's
 ///   frames build and paint, as a `GlassFrameWork`.
+/// - `GlassCostTester.watchGlassCost`: counts the passes and reads the glass
+///   of a gesture's frames takes of the GPU, as a `GlassCost`.
 /// - `GlassFinders` and `GlassSemanticsFinders`: finders for what the
 ///   widgets draw and read to assistive technology.
 /// - `MotionClockTester`: frames of a `ManualMotionClock` a tree moves on,
@@ -60,8 +66,11 @@ export 'package:apple_liquid_glass/motion/testing.dart'
 export 'src/accessibility.dart'
     show GlassAccessibilitySetting, GlassAccessibilitySettings;
 export 'src/app.dart' show GlassTestApp;
+export 'src/continuity.dart' show GlassContinuityProbe, GlassJump;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/frame_work.dart' show GlassFrameWork, GlassFrameWorkTester;
+export 'src/glass_cost.dart' show GlassCost, GlassCostTester;
+export 'src/goldens.dart' show setUpGlassGoldens;
 export 'src/island_probe.dart'
     show
         GlassContainerBody,

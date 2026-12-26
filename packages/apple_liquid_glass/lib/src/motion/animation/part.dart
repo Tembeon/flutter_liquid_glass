@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/traits.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
 /// Checks, in debug builds, each change of a motion part before its owner
 /// hears it, and throws to refuse one.
@@ -30,6 +30,10 @@ abstract base class MotionPart() {
   this;
 
   Motion? _owner;
+
+  // Tells the part's own listeners where it is once its motion is no longer
+  // muted; null for a part that never had one.
+  VoidCallback? _publishAgain;
 
   /// Tells the owning motion that the part changed, so its root wakes on
   /// the clock; a part calls it after every command that moves it.
@@ -71,6 +75,16 @@ abstract base class MotionPart() {
   /// later.
   bool restsAt(double t, [double? tolerance]);
 
+  /// Whether the part moves on for as long as it shows, as a placeholder that
+  /// pulses or an indicator that turns does, and nothing else of it is on its
+  /// way.
+  ///
+  /// Nothing waits for such a motion on a device, so the actions of a test do
+  /// not either. True by itself for a run that repeats forever, whose
+  /// [restTime] is infinite. A part of your own that runs without an end, such
+  /// as a `MotionLoop` that never sleeps, says so here.
+  bool get isEndless => restTime() == double.infinity;
+
   /// Declares the part at rest from [t], which is no earlier than [restTime]:
   /// reads at or after [t] answer where it comes to rest, with no velocity.
   ///
@@ -102,6 +116,23 @@ abstract base class MotionPart() {
 @internal
 extension MotionPartInternal on MotionPart {
   Motion? get owner => _owner;
+
+  /// Whether a scope mutes the motion that owns the part: its clock steps
+  /// neither, though a listener hears where a command puts it.
+  bool get muted => _owner?.muted ?? false;
+
+  /// What tells the part's own listeners, which hear nothing of it on its way
+  /// while it is [muted], where it is once it no longer is.
+  set onUnmuted(VoidCallback publish) => _publishAgain = publish;
+
+  /// Runs [onUnmuted] of the part and of those it is made of.
+  void unmuted() {
+    _publishAgain?.call();
+    for (final part in subparts) {
+      part.unmuted();
+    }
+  }
+
   set owner(Motion? value) {
     _owner = value;
     for (final part in subparts) {

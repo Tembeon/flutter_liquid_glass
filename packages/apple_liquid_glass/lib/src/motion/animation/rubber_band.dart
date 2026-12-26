@@ -35,7 +35,8 @@ final class const RubberBand(
 }) {
   /// Creates a band from [min] to [max] that resists over [dimension]
   /// pixels past either end.
-  this : assert(min <= max, 'a band runs from min to max');
+  this
+    : assert(min <= max, 'RubberBand: min, $min, must not be above max, $max.');
 
   /// UIKit's standard rubber-band slope at the edge.
   ///
@@ -67,6 +68,23 @@ final class const RubberBand(
     if (shown < min) return min - _unresist(min - shown);
     if (shown > max) return max + _unresist(shown - max);
     return shown;
+  }
+
+  /// How far [apply] moves for each point [raw] moves: 1 inside
+  /// `[min, max]`, [coefficient] at an end and less the further past it.
+  ///
+  /// A finger that lets go of a value out on the band leaves it moving at the
+  /// finger's speed times this:
+  ///
+  /// ```dart
+  /// final band = RubberBand(0, travel, dimension: 12);
+  /// knob.setVelocity(t, velocity * band.slopeAt(grab + finger));
+  /// ```
+  double slopeAt(double raw) {
+    final over = math.max(min - raw, raw - max);
+    if (over <= 0) return 1;
+    final held = dimension + coefficient * over;
+    return dimension * dimension * coefficient / (held * held);
   }
 
   double _resist(double over) =>

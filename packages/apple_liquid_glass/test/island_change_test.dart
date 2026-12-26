@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -109,7 +108,9 @@ Future<void> _delays(
     tester,
     (change) => withGlassContainerAnimation(
       change,
-      change: const GlassContainerChange(delay: 0.05),
+      change: const GlassContainerChange(
+        delay: Duration(milliseconds: 50),
+      ),
     ),
     row: row,
     next: next,
@@ -214,17 +215,17 @@ void main() {
                 ),
           );
       expect(toolbar.stagger(Offset.zero, container), 0.083);
-      final partner =
-          GlassIslandMotion(shape: LiquidRoundedSuperellipse.capsule)..react(
-            0,
-            box: _boxOf(tester, 'ab').size,
-            anchor: Offset.zero,
-            variant: toolbar,
-          );
+      final partner = GlassIslandMotion(shape: LiquidShape.capsule)
+        ..react(
+          0,
+          box: _boxOf(tester, 'ab').size,
+          anchor: Offset.zero,
+          variant: toolbar,
+        );
       final standard = GlassIslandMotion(
-        shape: LiquidRoundedSuperellipse.capsule,
+        shape: LiquidShape.capsule,
       )..react(0, box: _boxOf(tester, 'ab').size, anchor: Offset.zero);
-      for (var i = 1; i <= 12; i++) {
+      for (var i = 1; i <= 24; i++) {
         await tester.pump(glassPumpStep);
         final t = i * 0.016;
         final p = springProgress(toolbar.spring, t);

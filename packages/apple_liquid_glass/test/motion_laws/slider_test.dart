@@ -352,6 +352,33 @@ const double _rowLag = 1 / 120;
 }
 
 void main() {
+  test('a mouse releases the thumb at its speed, however often it moves', () {
+    double glide(int rate) {
+      final motion = SliderMotion(
+        width: 300,
+        value: 0.2,
+        clock: ManualMotionClock(frameRate: 120),
+      )..advance(0);
+      final x = motion.thumbCenter;
+      motion.pointerDown(0, x);
+      final moves = rate ~/ 10;
+      for (var i = 1; i <= moves; i++) {
+        motion.pointerMove(i / rate, x + 600 * i / rate);
+      }
+      final released = motion.position;
+      motion
+        ..pointerUp(0.1, x + 60)
+        ..advance(3);
+      return (motion.position - released) * 300;
+    }
+
+    final glided = glide(120);
+    expect(glided, greaterThan(50));
+    for (final rate in [500, 1000, 2000, 8000]) {
+      expect(glide(rate), closeTo(glided, 0.6), reason: '$rate moves a second');
+    }
+  });
+
   test('a fling released just short of an end bounces off it, the track '
       'stretching by the release spring past the end', () {
     final motion = SliderMotion(

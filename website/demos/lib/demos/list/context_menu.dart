@@ -57,27 +57,25 @@ class _PlacesPageState() extends State<PlacesPage> {
       ],
       onPrimaryAction: (places) => debugPrint('open ${places.single}'),
       // #enddocregion look
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              style: _style,
-              ids: _places.keys.toList(),
-              children: [
-                for (final MapEntry(key: name, value: (photo, note))
-                    in _places.entries)
-                  GlassListRow(
-                    leading: Thumbnail(photo),
-                    title: Text(name),
-                    subtitle: Text(note),
-                    detail: _starred.contains(name)
-                        ? const Icon(CupertinoIcons.star_fill, size: 17)
-                        : null,
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            style: _style,
+            ids: _places.keys.toList(),
+            children: [
+              for (final MapEntry(key: name, value: (photo, note))
+                  in _places.entries)
+                GlassListRow(
+                  leading: Thumbnail(photo),
+                  title: Text(name),
+                  subtitle: Text(note),
+                  detail: _starred.contains(name)
+                      ? const Icon(CupertinoIcons.star_fill, size: 17)
+                      : null,
+                ),
+            ],
+          ),
+        ],
       ),
     ),
   );

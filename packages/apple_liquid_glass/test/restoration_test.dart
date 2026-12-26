@@ -56,7 +56,7 @@ Route<Object?> _alert(BuildContext context, Object? arguments) =>
     glassAlertRoute(
       context: context,
       title: const Text('Delete the note?'),
-      actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+      actions: const [GlassAlertCancel(child: Text('Cancel'))],
     );
 
 @pragma('vm:entry-point')
@@ -64,7 +64,9 @@ Route<Object?> _actionSheet(BuildContext context, Object? arguments) =>
     glassActionSheetRoute(
       context: context,
       anchor: GlassAnchor.rect(_sourceOf(arguments)),
-      actions: const [GlassAlertAction(child: Text('Copy the note'))],
+      actions: const [
+        GlassAlertAction(value: 'Copy the note', child: Text('Copy the note')),
+      ],
     );
 
 @pragma('vm:entry-point')

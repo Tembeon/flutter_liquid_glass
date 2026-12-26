@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
-  seconds: 5.6,
+  seconds: 7,
   still: 1.4,
   steps: [
     Drag(
@@ -17,8 +17,16 @@ final script = Script(
       2.2,
       4.6,
       find.byType(GlassSlider),
-      by: const Offset(-85, 0),
+      by: const Offset(-152, 0),
       at: const Alignment(0.41, 0),
+      lift: 0.2,
+    ),
+    Drag(
+      4.9,
+      6,
+      find.byType(GlassSlider),
+      by: const Offset(76, 0),
+      at: const Alignment(-0.41, 0),
       lift: 0.2,
     ),
   ],

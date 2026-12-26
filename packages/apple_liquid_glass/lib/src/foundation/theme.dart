@@ -1,6 +1,9 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
+import 'package:apple_liquid_glass/src/foundation/seed.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
@@ -34,6 +37,40 @@ final class const GlassColorScheme({
 
   /// Quaternary text, in place of [GlassColors.quaternaryLabel].
   final Color? quaternaryLabel,
+
+  /// What deletes or went wrong, in place of [GlassColors.systemRed]: a
+  /// destructive action of an alert, a menu or a swiped row, a destructive row
+  /// of a list, the minus of one in editing and a text field's error.
+  ///
+  /// Text on a fill of it is white, or black on one too light for white, by
+  /// the rule of [GlassThemeData.primaryContrastingColor]. A badge keeps its
+  /// red: it says that something is new.
+  final Color? destructive,
+
+  /// The page under everything, in place of [GlassColors.systemBackground],
+  /// and of [GlassColors.systemGroupedBackground] behind a grouped list: the
+  /// ground of pages, tabs and full-screen presentations, the rows of a plain
+  /// list, and what a sheet docks into.
+  ///
+  /// A page's or a sheet's own `backgroundColor` wins over it, except for
+  /// [GlassColors.systemGroupedBackground], which gives way. The cards of a
+  /// grouped list keep their own fill, `GlassListStyle.backgroundColor`.
+  final Color? background,
+
+  /// What lies over the page behind a sheet, an alert, an action sheet, a
+  /// context menu's preview, a page that zooms out of its source and a sidebar
+  /// over its content, at its full strength, alpha included; black at the
+  /// opacity each has on iOS where it is null ([GlassColors.dimmingOpacityOf]
+  /// for the first four, 0.15 and 0.2 for the other two).
+  ///
+  /// ```dart
+  /// const GlassColorScheme(dimming: Color(0x66201040))
+  /// ```
+  ///
+  /// A presentation's own color wins over it, such as
+  /// `GlassSheetStyle.dimmingColor`. A popover and a button's menu dim nothing
+  /// by default and keep to it.
+  final Color? dimming,
 }) with Diagnosticable, _$GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
   this;
@@ -46,10 +83,10 @@ final class const GlassColorScheme({
   ) => _$lerpGlassColorScheme(a, b, t);
 }
 
-/// The text colors at a place: a [GlassColorScheme] over the native colors,
+/// The colors at a place: a [GlassColorScheme] over the native colors,
 /// every one set and resolved for the traits there.
 ///
-/// [GlassTheme.colorsOf] gives it. Backgrounds, fills and separators are not
+/// [GlassTheme.colorsOf] gives it. Fills and separators are not
 /// in it: a component exposes them in its style, as UIKit gives an app no
 /// re-theme of them either.
 @immutable
@@ -68,6 +105,20 @@ final class const GlassResolvedColorScheme({
   /// Quaternary text: [GlassColorScheme.quaternaryLabel], else
   /// [GlassColors.quaternaryLabel].
   required final Color quaternaryLabel,
+
+  /// What deletes or went wrong: [GlassColorScheme.destructive], else
+  /// [GlassColors.systemRed].
+  final Color destructive = GlassColors.systemRed,
+
+  /// The page under everything: [GlassColorScheme.background], else
+  /// [GlassColors.systemBackground]. A grouped list's page is
+  /// [GlassColors.systemGroupedBackground] where the app sets none.
+  final Color background = GlassColors.systemBackground,
+
+  /// The dim over the page under a presentation at its full strength, alpha
+  /// included: [GlassColorScheme.dimming], else black at
+  /// [GlassColors.dimmingOpacityOf].
+  final Color dimming = const Color(0x33000000),
 }) with Diagnosticable {
   /// Creates the colors of a place.
   this;
@@ -78,11 +129,21 @@ final class const GlassResolvedColorScheme({
       other.label == label &&
       other.secondaryLabel == secondaryLabel &&
       other.tertiaryLabel == tertiaryLabel &&
-      other.quaternaryLabel == quaternaryLabel;
+      other.quaternaryLabel == quaternaryLabel &&
+      other.destructive == destructive &&
+      other.background == background &&
+      other.dimming == dimming;
 
   @override
-  int get hashCode =>
-      Object.hash(label, secondaryLabel, tertiaryLabel, quaternaryLabel);
+  int get hashCode => Object.hash(
+    label,
+    secondaryLabel,
+    tertiaryLabel,
+    quaternaryLabel,
+    destructive,
+    background,
+    dimming,
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -91,7 +152,10 @@ final class const GlassResolvedColorScheme({
       ..add(ColorProperty('label', label))
       ..add(ColorProperty('secondaryLabel', secondaryLabel))
       ..add(ColorProperty('tertiaryLabel', tertiaryLabel))
-      ..add(ColorProperty('quaternaryLabel', quaternaryLabel));
+      ..add(ColorProperty('quaternaryLabel', quaternaryLabel))
+      ..add(ColorProperty('destructive', destructive))
+      ..add(ColorProperty('background', background))
+      ..add(ColorProperty('dimming', dimming));
   }
 }
 
@@ -114,7 +178,7 @@ final class const GlassResolvedColorScheme({
 ///
 /// ```dart
 /// @immutable
-/// class TagStyle extends GlassStyle<TagStyle> {
+/// final class TagStyle extends GlassStyle<TagStyle> {
 ///   const TagStyle({this.color, this.radius});
 ///
 ///   final Color? color;
@@ -156,7 +220,7 @@ final class const GlassResolvedColorScheme({
 ///  * [GlassThemeData.styles], where a theme keeps styles.
 ///  * [GlassTheme.styleOf], which reads one and rebuilds when it changes.
 @immutable
-abstract class const GlassStyle<T extends Object>() with Diagnosticable {
+abstract base class const GlassStyle<T extends Object>() with Diagnosticable {
   /// Creates a style.
   this;
 
@@ -225,6 +289,53 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
   /// styles.
   static TextStyle mergeTextStyles(TextStyle over, TextStyle under) =>
       under.merge(over);
+
+  /// The lerp of a text style field at [t], attribute by attribute: colors
+  /// lerp as dynamic colors, numbers and weights as numbers, and an attribute
+  /// null at one end, or one that does not lerp, jumps at the middle, as the
+  /// style does where one end is null.
+  ///
+  /// `TextStyle.lerp` instead reads a dynamic color before it is resolved,
+  /// which throws, and fades a color only one end sets out to nothing.
+  static TextStyle? lerpTextStyle(TextStyle? a, TextStyle? b, double t) {
+    if (a == b) return a;
+    final near = t < 0.5 ? a : b;
+    if (a == null || b == null) return near;
+    double? number(double? a, double? b) => lerpNullable(lerpDouble)(a, b, t);
+    Color? color(Color? a, Color? b) => GlassDynamicColor.lerp(a, b, t);
+    return TextStyle(
+      inherit: near!.inherit,
+      color: near.foreground == null ? color(a.color, b.color) : null,
+      backgroundColor: near.background == null
+          ? color(a.backgroundColor, b.backgroundColor)
+          : null,
+      fontSize: number(a.fontSize, b.fontSize),
+      fontWeight: lerpNullable(FontWeight.lerp)(a.fontWeight, b.fontWeight, t),
+      fontStyle: near.fontStyle,
+      letterSpacing: number(a.letterSpacing, b.letterSpacing),
+      wordSpacing: number(a.wordSpacing, b.wordSpacing),
+      textBaseline: near.textBaseline,
+      height: number(a.height, b.height),
+      leadingDistribution: near.leadingDistribution,
+      locale: near.locale,
+      foreground: near.foreground,
+      background: near.background,
+      shadows: lerpNullable(Shadow.lerpList)(a.shadows, b.shadows, t),
+      fontFeatures: near.fontFeatures,
+      fontVariations: lerpNullable(lerpFontVariations)(
+        a.fontVariations,
+        b.fontVariations,
+        t,
+      ),
+      decoration: near.decoration,
+      decorationColor: color(a.decorationColor, b.decorationColor),
+      decorationStyle: near.decorationStyle,
+      decorationThickness: number(a.decorationThickness, b.decorationThickness),
+      fontFamily: near.fontFamily,
+      fontFamilyFallback: near.fontFamilyFallback,
+      overflow: near.overflow,
+    );
+  }
 
   /// The lerp of a shape field at [t]: [a] and [b] lerp when they lerp
   /// into a shape of their type, and jump at the middle otherwise or when
@@ -309,7 +420,8 @@ final class const GlassThemeData({
   /// measured rule for a prominent glass button's title: black once the
   /// fill's luma passes a threshold, a lower one under Increase Contrast.
   /// Content on any other fill keeps that rule, and a component's own
-  /// foreground color wins over both.
+  /// foreground color wins over both. A filled button without glass keeps
+  /// white on every fill, as UIKit's, but under Increase Contrast.
   final Color? primaryContrastingColor,
 
   /// The font of every label, or null for the system font.
@@ -324,9 +436,109 @@ final class const GlassThemeData({
   /// The looks of the components, one per style type; of two with one
   /// type, the later wins.
   final List<GlassStyle<Object>> styles = const [],
+
+  /// The app's named looks, each a list of styles as [styles] is: a danger
+  /// that a button and a list row wear alike, a quiet row, a second card.
+  ///
+  /// SwiftUI: a `ButtonStyle` of the app's, `.buttonStyle(.danger)`. A
+  /// component wears one as its own style, over the theme's style of its
+  /// type ([GlassTheme.variantOf]):
+  ///
+  /// ```dart
+  /// enum Look { danger, quiet }
+  ///
+  /// final theme = GlassThemeData(
+  ///   variants: {
+  ///     Look.danger: [
+  ///       GlassButton.styleFrom(
+  ///         backgroundColor: GlassColors.systemRed,
+  ///         foregroundColor: const Color(0xFFFFFFFF),
+  ///       ),
+  ///       GlassListSection.styleFrom(foregroundColor: GlassColors.systemRed),
+  ///     ],
+  ///   },
+  /// );
+  ///
+  /// Widget deleteButton(BuildContext context) => GlassButton.filled(
+  ///   style: GlassTheme.variantOf(context, Look.danger),
+  ///   onPressed: () {},
+  ///   child: const Text('Delete'),
+  /// );
+  /// ```
+  ///
+  /// The name is any value with an `==` of its own; an enum of the app's
+  /// catches a misspelt one.
+  final Map<Object, List<GlassStyle<Object>>> variants = const {},
 }) with Diagnosticable {
   /// Creates a theme.
   this;
+
+  /// A theme in a brand's colors, worked out from [seedColor]: the accent,
+  /// the text on it, the text colors and the page, each in light, in dark and
+  /// for Increase Contrast.
+  ///
+  /// Flutter: `ColorScheme.fromSeed`. The accent is [seedColor] itself where it
+  /// reads, and else goes darker in light, lighter in dark, only as far as it
+  /// has to, in its own hue. The text and the page carry a trace of
+  /// [neutralColor], a brand's second color, or of [seedColor] without one; a
+  /// gray gives plain grays. Of a [GlassDynamicColor], such as
+  /// [GlassColors.systemGreen], either takes the light one.
+  ///
+  /// On the page, on a white card and on iOS's dark ones the accent and the
+  /// secondary text keep a contrast of 4.5, and of 7 under Increase Contrast;
+  /// the label of a tinted button keeps 3. A button filled with the accent has
+  /// a white label wherever that keeps 3 too, else a black one, and under
+  /// Increase Contrast whichever stands out more. The red stays iOS's.
+  ///
+  /// ```dart
+  /// final brand = GlassThemeData.fromSeed(
+  ///   seedColor: const Color(0xFF0E5C4F),
+  ///   neutralColor: const Color(0xFFB08D57),
+  ///   colorScheme: const GlassColorScheme(
+  ///     destructive: GlassDynamicColor.withBrightness(
+  ///       color: Color(0xFF9C3B1B),
+  ///       darkColor: Color(0xFFFFB59B),
+  ///     ),
+  ///   ),
+  ///   fontFamily: 'Inter',
+  /// );
+  /// ```
+  ///
+  /// A color of [colorScheme] replaces the derived one, and with a background
+  /// in it the others are worked out for that page. The other
+  /// parameters are the theme's own fields. It computes the colors anew each
+  /// time: keep the theme in a `final`, not in `build`.
+  factory GlassThemeData.fromSeed({
+    required Color seedColor,
+    Color? neutralColor,
+    GlassColorScheme? colorScheme,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    List<GlassStyle<Object>> styles = const [],
+    Map<Object, List<GlassStyle<Object>>> variants = const {},
+  }) {
+    final colors = seedColors(
+      seedColor,
+      neutral: neutralColor ?? seedColor,
+      background: colorScheme?.background,
+    );
+    final derived = GlassColorScheme(
+      label: colors.label,
+      secondaryLabel: colors.secondaryLabel,
+      tertiaryLabel: colors.tertiaryLabel,
+      quaternaryLabel: colors.quaternaryLabel,
+      background: colors.background,
+    );
+    return GlassThemeData(
+      primaryColor: colors.primary,
+      primaryContrastingColor: colors.onPrimary,
+      colorScheme: colorScheme?.merge(derived) ?? derived,
+      fontFamily: fontFamily,
+      textTheme: textTheme,
+      styles: styles,
+      variants: variants,
+    );
+  }
 
   /// The theme between [a] and [b] at [t]: colors and styles interpolate;
   /// the font takes [b]'s at once, and a style only one of the
@@ -341,7 +553,20 @@ final class const GlassThemeData({
   /// Flutter: `ThemeData.extension`.
   T? style<T extends GlassStyle<Object>>() => _style(T) as T?;
 
-  GlassStyle<Object>? _style(Type type) {
+  /// The style of type [T] of the look [name] in [variants], or null when
+  /// there is none.
+  T? variant<T extends GlassStyle<Object>>(Object name) =>
+      _variant(name, T) as T?;
+
+  GlassStyle<Object>? _style(Type type) => _lastOf(styles, type);
+
+  GlassStyle<Object>? _variant(Object name, Type type) =>
+      _lastOf(variants[name] ?? const [], type);
+
+  static GlassStyle<Object>? _lastOf(
+    List<GlassStyle<Object>> styles,
+    Type type,
+  ) {
     for (final style in styles.reversed) {
       if (style._type == type) return style;
     }
@@ -351,6 +576,7 @@ final class const GlassThemeData({
   bool get _setsPlace =>
       fontFamily != null ||
       textTheme?.body != null ||
+      textTheme?.base != null ||
       colorScheme?.label != null;
 
   /// This theme with the fields given replaced.
@@ -361,6 +587,7 @@ final class const GlassThemeData({
     GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>>? styles,
+    Map<Object, List<GlassStyle<Object>>>? variants,
   }) => GlassThemeData(
     primaryColor: primaryColor ?? this.primaryColor,
     primaryContrastingColor:
@@ -369,11 +596,12 @@ final class const GlassThemeData({
     textTheme: textTheme ?? this.textTheme,
     colorScheme: colorScheme ?? this.colorScheme,
     styles: styles ?? this.styles,
+    variants: variants ?? this.variants,
   );
 
   /// This theme over [other]: what this theme leaves null comes from
   /// [other], the text themes and the schemes merge, and each of this
-  /// theme's styles merges over [other]'s of its type.
+  /// theme's styles, a named look's too, merges over [other]'s of its type.
   ///
   /// `ButtonStyle.merge`'s direction, the opposite of `TextTheme.merge`'s:
   /// a nested [GlassTheme] lays its data over the enclosing theme's as
@@ -388,6 +616,16 @@ final class const GlassThemeData({
       textTheme: textTheme?.merge(other.textTheme) ?? other.textTheme,
       colorScheme: colorScheme?.merge(other.colorScheme) ?? other.colorScheme,
       styles: _mergeStyles(over: styles, under: other.styles),
+      variants: variants.isEmpty
+          ? other.variants
+          : {
+              ...other.variants,
+              for (final MapEntry(key: name, value: styles) in variants.entries)
+                name: _mergeStyles(
+                  over: styles,
+                  under: other.variants[name] ?? const [],
+                ),
+            },
     );
   }
 
@@ -418,7 +656,20 @@ final class const GlassThemeData({
       other.textTheme == textTheme &&
       other.colorScheme == colorScheme &&
       (identical(other.styles, styles) ||
-          mapEquals(_byType(other.styles), _byType(styles)));
+          mapEquals(_byType(other.styles), _byType(styles))) &&
+      _sameVariants(other.variants, variants);
+
+  static bool _sameVariants(
+    Map<Object, List<GlassStyle<Object>>> a,
+    Map<Object, List<GlassStyle<Object>>> b,
+  ) =>
+      identical(a, b) ||
+      a.length == b.length &&
+          a.keys.every(
+            (name) =>
+                b.containsKey(name) &&
+                mapEquals(_byType(a[name]!), _byType(b[name]!)),
+          );
 
   @override
   int get hashCode => Object.hash(
@@ -428,6 +679,7 @@ final class const GlassThemeData({
     textTheme,
     colorScheme,
     Object.hashAllUnordered(_byType(styles).values),
+    Object.hashAllUnordered(variants.keys),
   );
 
   @override
@@ -457,7 +709,10 @@ final class const GlassThemeData({
           defaultValue: null,
         ),
       )
-      ..add(IterableProperty<GlassStyle<Object>>('styles', styles));
+      ..add(IterableProperty<GlassStyle<Object>>('styles', styles))
+      ..add(
+        IterableProperty<Object>('variants', variants.keys, ifEmpty: null),
+      );
   }
 }
 
@@ -542,9 +797,9 @@ class const GlassTheme({
   /// role) so it grows on the role's own curve; a [GlassDefaultTextStyle]
   /// of the role does both.
   static TextStyle textStyleOf(BuildContext context, GlassTextRole role) {
-    final style = role.style.merge(
-      _of(context, _GlassThemeAspect.textTheme)?.textTheme?[role],
-    );
+    final theme = _of(context, _GlassThemeAspect.textTheme)?.textTheme;
+    final own = theme?.base?.merge(role.style) ?? role.style;
+    final style = own.merge(theme?[role]);
     if (style.fontFamily != null) return style;
     final family = fontFamilyOf(context);
     return family == null ? style : style.copyWith(fontFamily: family);
@@ -598,36 +853,20 @@ class const GlassTheme({
         : tint;
   }
 
-  /// The text colors at [context]: the app's [GlassColorScheme] over the
+  /// The colors at [context]: the app's [GlassColorScheme] over the
   /// native colors, resolved for the traits there.
   ///
   /// Flutter: `CupertinoTheme.of`, which gives its colors resolved. The
   /// widget at [context] rebuilds when the scheme or the traits change.
-  static GlassResolvedColorScheme colorsOf(BuildContext context) {
-    final scheme = colorSchemeOf(context);
-    final traits = GlassTraits.of(context);
-    Color resolved(Color? color, Color native) =>
-        GlassDynamicColor.resolveWith(color ?? native, traits);
-    return GlassResolvedColorScheme(
-      label: resolved(scheme?.label, GlassColors.label),
-      secondaryLabel: resolved(
-        scheme?.secondaryLabel,
-        GlassColors.secondaryLabel,
-      ),
-      tertiaryLabel: resolved(scheme?.tertiaryLabel, GlassColors.tertiaryLabel),
-      quaternaryLabel: resolved(
-        scheme?.quaternaryLabel,
-        GlassColors.quaternaryLabel,
-      ),
-    );
-  }
+  static GlassResolvedColorScheme colorsOf(BuildContext context) =>
+      _resolvedColors(context, GlassTraitsInternal.appearanceAt(context));
 
   /// The text and glyphs on a fill at [context], read once for every fill it is
   /// asked about: [GlassThemeData.primaryContrastingColor] on the accent, else
   /// white, or black where white would not read, by the rule that property
   /// gives.
   static Color Function(Color fill) contentColorOf(BuildContext context) {
-    final traits = GlassTraits.of(context);
+    final traits = GlassTraitsInternal.appearanceAt(context);
     final contrasting = primaryContrastingColorOf(context);
     final accent = contrasting == null
         ? null
@@ -651,6 +890,19 @@ class const GlassTheme({
   /// another one does.
   static T? styleOf<T extends GlassStyle<Object>>(BuildContext context) =>
       _of(context, T)?.style<T>();
+
+  /// The style of type [T] of the look the theme at [context] names [name]
+  /// ([GlassThemeData.variants]); null when it has none, so a component given
+  /// it draws its plain look.
+  ///
+  /// The type comes from where the style goes:
+  /// `style: GlassTheme.variantOf(context, Look.danger)`. Change one place
+  /// further with [GlassStyle.merge]. The widget at [context] rebuilds when
+  /// this look's style changes, and not when another does.
+  static T? variantOf<T extends GlassStyle<Object>>(
+    BuildContext context,
+    Object name,
+  ) => _of(context, _Variant(name, T))?.variant<T>(name);
 
   /// The look of a component at [context]: its [own] style over the theme's
   /// style of its type over its [defaults], field by field and state by
@@ -701,13 +953,81 @@ class const GlassTheme({
   }
 }
 
+// The colors at [context] for [traits], which may not be those there. With
+// [fixed] the colors are plain: a widget that reads a dynamic one
+// resolves it anew for the traits around it.
+GlassResolvedColorScheme _resolvedColors(
+  BuildContext context,
+  GlassTraits traits, {
+  bool fixed = false,
+}) {
+  final scheme = GlassTheme.colorSchemeOf(context);
+  Color resolved(Color? color, Color native) {
+    final drawn = GlassDynamicColor.resolveWith(color ?? native, traits);
+    return fixed
+        ? Color.from(
+            alpha: drawn.a,
+            red: drawn.r,
+            green: drawn.g,
+            blue: drawn.b,
+            colorSpace: drawn.colorSpace,
+          )
+        : drawn;
+  }
+
+  return GlassResolvedColorScheme(
+    label: resolved(scheme?.label, GlassColors.label),
+    secondaryLabel: resolved(
+      scheme?.secondaryLabel,
+      GlassColors.secondaryLabel,
+    ),
+    tertiaryLabel: resolved(scheme?.tertiaryLabel, GlassColors.tertiaryLabel),
+    quaternaryLabel: resolved(
+      scheme?.quaternaryLabel,
+      GlassColors.quaternaryLabel,
+    ),
+    destructive: resolved(scheme?.destructive, GlassColors.systemRed),
+    background: resolved(scheme?.background, GlassColors.systemBackground),
+    dimming: resolved(
+      scheme?.dimming,
+      const Color(0xFF000000).withValues(
+        alpha: GlassColors.dimmingOpacityOf(traits.brightness),
+      ),
+    ),
+  );
+}
+
+/// Package-internal members of [GlassTheme].
+@internal
+extension GlassThemeInternal on GlassTheme {
+  /// The colors at [context] ([GlassTheme.colorsOf]) for what stands on a
+  /// ground that is dark whatever the appearance there.
+  static GlassResolvedColorScheme colorsOnDarkAt(BuildContext context) {
+    final traits = GlassTraitsInternal.appearanceAt(context);
+    return _resolvedColors(
+      context,
+      GlassTraits(
+        brightness: Brightness.dark,
+        interfaceLevel: traits.interfaceLevel,
+        highContrast: traits.highContrast,
+      ),
+      fixed: true,
+    );
+  }
+}
+
 class _GlassThemeState() extends State<GlassTheme> {
+  // A label, a body style or a font that comes or goes adds or takes away the
+  // place's text around the child, which keeps its state by the key.
+  final _child = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final outer = context
         .dependOnInheritedWidgetOfExactType<_GlassThemeCapture>();
     final data = widget.data;
     final merged = data.merge(outer?.data);
+    final child = KeyedSubtree(key: _child, child: widget.child);
     return _GlassThemeCapture(
       chain: InheritedThemeChain(
         owner: this,
@@ -718,12 +1038,35 @@ class _GlassThemeState() extends State<GlassTheme> {
       child: _GlassThemeScope(
         data: merged,
         child: outer != null && data._setsPlace
-            ? GlassPlaceStyle(child: widget.child)
-            : widget.child,
+            ? GlassPlaceStyle(child: child)
+            : child,
       ),
     );
   }
 }
+
+/// The ground a page or a sheet [given] a color stands on: iOS's gray behind
+/// a grouped list gives way to the app's [GlassColorScheme.background], any
+/// other color holds.
+@internal
+Color glassPageColorOf(BuildContext context, Color given) =>
+    given == GlassColors.systemGroupedBackground
+    ? GlassTheme.colorSchemeOf(context)?.background ?? given
+    : given;
+
+/// The dim over the page under a presentation at [context] at its full
+/// strength, alpha included: [given], the presentation's own color, else the
+/// theme's ([GlassColorScheme.dimming]), else iOS's black for the appearance
+/// there.
+@internal
+Color glassDimmingColorOf(BuildContext context, Color? given) =>
+    GlassDynamicColor.maybeResolve(given, context) ??
+    GlassTheme.colorsOf(context).dimming;
+
+/// The [GlassTextTheme.base] at [context], or null.
+@internal
+TextStyle? glassTextBaseOf(BuildContext context) =>
+    GlassTheme._of(context, _GlassThemeAspect.textTheme)?.textTheme?.base;
 
 enum _GlassThemeAspect(
   /// The field of a theme a dependent on this aspect reads.
@@ -780,18 +1123,49 @@ class const _GlassThemeScope({
       (aspect) => switch (aspect) {
         _GlassThemeAspect(:final read) => read(data) != read(old),
         final Type type => data._style(type) != old._style(type),
+        _Variant(:final name, :final type) =>
+          data._variant(name, type) != old._variant(name, type),
         _ => false,
       },
     );
   }
 }
 
+// The style of [type] in the look [name], as what a dependent reads.
+@immutable
+final class const _Variant(final Object name, final Type type) {
+  @override
+  bool operator ==(Object other) =>
+      other is _Variant && other.name == name && other.type == type;
+
+  @override
+  int get hashCode => Object.hash(name, type);
+}
+
+// The styles between [a] and [b] at [t]: one only one of the two has
+// switches at the middle.
+List<GlassStyle<Object>> _lerpStyles(
+  List<GlassStyle<Object>> a,
+  List<GlassStyle<Object>> b,
+  double t,
+) {
+  final from = GlassThemeData._byType(a);
+  final to = GlassThemeData._byType(b);
+  return [
+    for (final type in {...from.keys, ...to.keys})
+      if (switch ((from[type], to[type])) {
+            (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
+            (final a, final b) => t < 0.5 ? a : b,
+          }
+          case final style?)
+        style,
+  ];
+}
+
 // The theme between [a] and [b] at [t] ([GlassThemeData.lerp]).
 GlassThemeData _lerpTheme(GlassThemeData a, GlassThemeData b, double t) {
   if (t == 0 || a == b) return a;
   if (t == 1) return b;
-  final from = GlassThemeData._byType(a.styles);
-  final to = GlassThemeData._byType(b.styles);
   return GlassThemeData(
     primaryColor: GlassDynamicColor.lerp(a.primaryColor, b.primaryColor, t),
     primaryContrastingColor: GlassDynamicColor.lerp(
@@ -802,14 +1176,14 @@ GlassThemeData _lerpTheme(GlassThemeData a, GlassThemeData b, double t) {
     fontFamily: b.fontFamily,
     textTheme: GlassTextTheme.lerp(a.textTheme, b.textTheme, t),
     colorScheme: GlassColorScheme.lerp(a.colorScheme, b.colorScheme, t),
-    styles: [
-      for (final type in {...from.keys, ...to.keys})
-        if (switch ((from[type], to[type])) {
-              (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
-              (final a, final b) => t < 0.5 ? a : b,
-            }
-            case final style?)
-          style,
-    ],
+    styles: _lerpStyles(a.styles, b.styles, t),
+    variants: {
+      for (final name in {...a.variants.keys, ...b.variants.keys})
+        name: _lerpStyles(
+          a.variants[name] ?? const [],
+          b.variants[name] ?? const [],
+          t,
+        ),
+    },
   );
 }

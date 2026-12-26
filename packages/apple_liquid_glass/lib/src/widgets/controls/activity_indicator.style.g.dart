@@ -2,7 +2,8 @@
 
 part of 'activity_indicator.dart';
 
-mixin _$GlassActivityIndicatorStyle on GlassStyle<GlassActivityIndicatorStyle> {
+base mixin _$GlassActivityIndicatorStyle
+    on GlassStyle<GlassActivityIndicatorStyle> {
   GlassActivityIndicatorStyle get _self => this as GlassActivityIndicatorStyle;
 
   @override

@@ -112,7 +112,7 @@ class _Recorded(
   final double Function() time,
   final Color color,
 ) extends CustomPainter {
-  this : super(repaint: details.thumb);
+  this : super(repaint: details.thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

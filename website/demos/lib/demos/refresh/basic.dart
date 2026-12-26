@@ -21,7 +21,12 @@ class _LettersPageState() extends State<LettersPage> {
   Future<void> _fetch() async {
     await Future<void>.delayed(const Duration(milliseconds: 1500));
     if (!mounted) return;
-    setState(() => _letters = [('Jonah', 'A letter of today'), ..._letters]);
+    withSpring(
+      Spring.smooth,
+      () => setState(
+        () => _letters = [('Jonah', 'A letter of today'), ..._letters],
+      ),
+    );
   }
 
   // #docregion look
@@ -29,26 +34,25 @@ class _LettersPageState() extends State<LettersPage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Letters')),
-    child: GlassContentScroll(
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          GlassSliverRefreshControl(onRefresh: _fetch),
-          SliverSafeArea(
-            top: false,
-            sliver: GlassSliverListSection(
-              itemCount: _letters.length,
-              itemBuilder: (context, i) => GlassListRow(
-                leading: const Icon(CupertinoIcons.envelope_fill),
-                title: Text(_letters[i].$1),
-                subtitle: Text(_letters[i].$2),
-              ),
+    child: CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
+      slivers: [
+        GlassSliverRefreshControl(onRefresh: _fetch),
+        SliverSafeArea(
+          top: false,
+          sliver: GlassSliverListSection(
+            ids: [for (final (from, _) in _letters) from],
+            itemCount: _letters.length,
+            itemBuilder: (context, i) => GlassListRow(
+              leading: const Icon(CupertinoIcons.envelope_fill),
+              title: Text(_letters[i].$1),
+              subtitle: Text(_letters[i].$2),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
   // #enddocregion look

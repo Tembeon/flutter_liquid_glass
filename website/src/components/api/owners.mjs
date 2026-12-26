@@ -59,5 +59,10 @@ export function entryOf(file) {
   return held.get(file);
 }
 
+const named = new Map(guidePages.flatMap((page) => (page.names ?? []).map((name) => [name, page])));
+
+/** The guide page that takes a single name from the page of its file, or null. */
+export const pageOfName = (name) => named.get(name) ?? null;
+
 /** The guide page that explains the names a source file declares, or null. */
 export const pageOf = (file) => entryOf(file)?.page ?? null;

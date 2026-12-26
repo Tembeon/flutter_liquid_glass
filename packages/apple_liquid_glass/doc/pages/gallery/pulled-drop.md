@@ -115,12 +115,16 @@ class _PulledDropState() extends State<PulledDrop> {
               child: GlassSurface(
                 shape: const LiquidOval(),
                 glass: widget.glass,
-                child: const SizedBox.square(
+                child: SizedBox.square(
                   dimension: 112,
                   child: Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: PhotoText('Pull it off', size: 16),
+                      child: PhotoText(
+                        'Pull it off',
+                        size: 16,
+                        glass: widget.glass,
+                      ),
                     ),
                   ),
                 ),

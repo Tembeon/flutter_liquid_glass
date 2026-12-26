@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,7 +164,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('field')));
     await tester.settleMotion();
-    expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+    expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
     expect(tester.getTopLeft(find.text('Row 0')).dy, 222 - 106);
     final close = find.bySemanticsLabel('Close');
     expect(tester.getCenter(close).dx, closeTo(386 - 22, 1));
@@ -188,7 +189,7 @@ void main() {
       await tester.pump();
       search.openView();
       await tester.settleMotion();
-      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
       search.text = 'milk';
       search.closeView();
       await tester.settleMotion();
@@ -204,6 +205,100 @@ void main() {
       expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
     },
   );
+
+  for (final byKey in [true, false]) {
+    testWidgets('a search closed with the focus on its close button, '
+        '${byKey ? 'by its key' : 'from code'}, stays closed', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      final scroll = ScrollController();
+      addTearDown(search.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(home: Builder(builder: (_) => _app(search, scroll))),
+      );
+      await tester.settleMotion();
+      final rest = _field(tester);
+      await tester.tap(find.byKey(const Key('field')));
+      await tester.settleMotion();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.settleMotion();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Close')),
+        isSemantics(label: 'Close', isFocused: true),
+      );
+      if (byKey) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      } else {
+        search.closeView();
+      }
+      await tester.settleMotion();
+      expect(search.isOpen, isFalse);
+      expect(_field(tester), rest);
+    });
+  }
+
+  testWidgets('a screen reader finds the close button only while the search '
+      'is open', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    final scroll = ScrollController();
+    addTearDown(search.dispose);
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(_app(search, scroll));
+    await tester.settleMotion();
+    final close = find.semantics.byLabel('Close');
+    expect(close, findsNothing);
+    search.openView();
+    await tester.settleMotion();
+    expect(close, findsOne);
+    search.closeView();
+    await tester.settleMotion();
+    expect(close, findsNothing);
+  });
+
+  testWidgets('the field folds away wherever the text size stands it', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    final scroll = ScrollController();
+    addTearDown(search.dispose);
+    addTearDown(scroll.dispose);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (var scale = 0.8; scale < 1.4; scale += 0.05) {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) => MediaQuery.fromView(
+            view: View.of(context),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: GlassTestScope(
+                child: GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    largeTitle: const Text('Notes'),
+                    searchField: GlassSearchField(controller: search),
+                  ),
+                  child: GlassContentScroll(
+                    child: ListView(
+                      controller: scroll,
+                      children: const [SizedBox(height: 3000)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var to = 0.0; to < 60; to += 4) {
+        scroll.jumpTo(to);
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'text $scale at $to');
+      }
+    }
+  });
 
   testWidgets('the close button stands at its place from the start and rises '
       'with the field', (tester) async {
@@ -353,10 +448,61 @@ void main() {
     await tester.settleMotion();
     for (final title in [null, 'Notes']) {
       await tester.pumpWidget(_app(search, scroll, largeTitle: title));
-      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
       expect(tester.getTopLeft(find.text('Row 0')).dy, 222 - 106);
       await tester.settleMotion();
-      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 331, 106));
     }
+  });
+
+  testWidgets('a field opened over the open search of the toolbar leaves the '
+      'page where that lifted it, until both have closed', (tester) async {
+    final toolbar = GlassSearchController();
+    final stacked = GlassSearchController();
+    addTearDown(toolbar.dispose);
+    addTearDown(stacked.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Mail'),
+            largeTitle: const Text('Mail'),
+            searchField: GlassSearchField(controller: stacked),
+          ),
+          toolbar: GlassToolbar(
+            items: [
+              const GlassBarSpacer(),
+              GlassBarSearchItem(controller: toolbar),
+            ],
+          ),
+          child: ListView(children: const [Text('row')]),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double row() => tester.getTopLeft(find.text('row')).dy;
+    final rest = row();
+    toolbar.openView();
+    await tester.settleMotion();
+    final lifted = row();
+    expect(lifted, lessThan(rest - 80));
+
+    for (final change in [
+      stacked.openView,
+      stacked.closeView,
+      stacked.openView,
+      toolbar.closeView,
+    ]) {
+      change();
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        // The field's own spring goes past its rest by a point or two.
+        expect(row(), moreOrLessEquals(lifted, epsilon: 3));
+      }
+      await tester.settleMotion();
+    }
+    stacked.closeView();
+    await tester.settleMotion();
+    expect(row(), moreOrLessEquals(rest));
   });
 }

@@ -20,9 +20,9 @@ class const InboxPage({super.key}) extends StatelessWidget {
     // #docregion look
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Inbox'),
-      leading: [GlassBarButton(label: const Text('Edit'), onPressed: () {})],
+      leading: [GlassBarItem(label: const Text('Edit'), onPressed: () {})],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'New message',
           onPressed: () {},
@@ -30,7 +30,9 @@ class const InboxPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #enddocregion look
-    child: GlassContentScroll(
+    child: SafeArea(
+      top: false,
+      bottom: false,
       child: ListView(
         children: [
           for (final (from, subject, sent) in _mail)
@@ -62,27 +64,33 @@ class const MessagePage({
     navigationBar: GlassNavigationBar(
       title: Text(from),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.flag),
           semanticLabel: 'Flag',
           onPressed: () {},
         ),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'New message',
           onPressed: () {},
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.dunes.image, height: 220, fit: BoxFit.cover),
-          Padding(
+    child: ListView(
+      children: [
+        Image(image: Photo.dunes.image, height: 220, fit: BoxFit.cover),
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(subject, style: const TextStyle(fontSize: 22)),
           ),
-          const Padding(
+        ),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               'Come after ten, the door sticks. Bring the tall vase and '
@@ -90,8 +98,8 @@ class const MessagePage({
               style: TextStyle(fontSize: 17, height: 1.45),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

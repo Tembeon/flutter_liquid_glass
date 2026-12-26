@@ -1,64 +1,107 @@
 part of 'date_picker.dart';
 
-String _two(int v) => v.toString().padLeft(2, '0');
-
 /// One of UIKit's picker wheels: a column of rows on a cylinder behind a
 /// band that shows the selected row larger and in full, every other row
 /// smaller, at [_wheelFadedOpacity] and darkened toward the
 /// cylinder's edges. Focused from the keyboard or under a mouse, its
-/// selected row draws the focus ring and the hover wash.
+/// selected row draws the focus ring and the hover wash, [highlightInset]
+/// inside the wheel's sides.
 Widget _wheel({
   required _WheelGeometry geometry,
   required GlassPickerStyle look,
   required int count,
   required String Function(int) text,
   required int value,
-  required ValueChanged<int>? onChanged,
+  required bool enabled,
   required String label,
   required BuildContext context,
   void Function(int row, int laps)? onRowChanged,
   _WheelPart? part,
   bool looping = true,
-  bool animatesValue = false,
+  bool animated = false,
   AlignmentGeometry alignment = Alignment.center,
   EdgeInsetsGeometry padding = EdgeInsets.zero,
+  double highlightInset = 0,
   Object? rowsKey,
 }) {
-  final scale = GlassTextScale.fixed(context);
+  final scale = GlassTextScale.fixed(context).inRow;
   final style = scale.resolve(look.textStyle!);
   return RawGlassWheel(
-    count: count,
+    itemCount: count,
     value: value,
-    onChanged: onChanged,
+    onChanged: enabled ? (_) {} : null,
     onRowChanged: onRowChanged,
     focusNode: part?.focusNode,
     autofocus: part?.autofocus ?? false,
     statesController: part?.statesController,
     looping: looping,
-    animatesValue: animatesValue,
+    animated: animated,
     cylinder: geometry.cylinder,
+    decelerationRate: geometry.decelerationRate,
     magnification: WheelLook.selectedTitleSize / WheelLook.titleSize,
     overAndUnderCenterOpacity: _wheelFadedOpacity,
-    rowsKey: rowsKey == null ? null : (rowsKey, style),
+    rowsKey: rowsKey == null ? null : (rowsKey, style, scale),
     semanticLabel: label,
     rowLabel: text,
-    selectionBuilder: (context, selection) => glassPickerHighlight(
-      look.highlightsAt(context),
-      states: selection.statesListenable,
-      child: const SizedBox.expand(),
+    selectionBuilder: (context, selection) => Padding(
+      padding: EdgeInsets.symmetric(horizontal: highlightInset),
+      child: glassPickerHighlight(
+        look.highlightsAt(context),
+        states: selection.statesListenable,
+        child: const SizedBox.expand(),
+      ),
     ),
     rowBuilder: (context, row) => Padding(
       padding: padding,
-      child: Align(
+      // Not cut to the row: a script with tall lines keeps its middle on the
+      // row's.
+      child: OverflowBox(
         alignment: alignment,
+        minWidth: 0,
+        minHeight: 0,
+        maxHeight: double.infinity,
         child: Text(
           text(row),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           textScaler: scale.scaler,
+          textHeightBehavior: scale.lineBehavior,
           style: style,
         ),
       ),
     ),
   );
+}
+
+/// The state of a compound picker whose value its app keeps: once the wheels
+/// reported one, they show in the next build what the app answered, the same
+/// value, another or none.
+mixin _AnsweredWheels<T extends StatefulWidget> on State<T> {
+  // Whether a value was reported since the last build.
+  bool _asked = false;
+
+  /// Stands the wheels on the widget's value.
+  void _sync();
+
+  /// Builds the wheels where they stand.
+  Widget _buildWheels(BuildContext context);
+
+  /// Reports a value to the app through [report].
+  void _ask(VoidCallback report) {
+    // Before the app hears it: an app that throws took no value.
+    setState(() => _asked = true);
+    tellApp(report);
+  }
+
+  @override
+  @nonVirtual
+  Widget build(BuildContext context) {
+    if (_asked) {
+      _asked = false;
+      _sync();
+    }
+    return _buildWheels(context);
+  }
 }
 
 /// What a compound picker gives one of its wheels: the first takes the
@@ -75,9 +118,11 @@ typedef _WheelPart = ({
 /// [enabled], focused while any wheel has focus, hovered while a pointer is
 /// over any, and dragged while a finger drags one, not through the glide
 /// that follows. A state the app keeps there, such as selected or error,
-/// stays.
+/// stays. Each turn of a wheel that ends calls [onTurnEnd], one that came
+/// back to its row included.
 class const _WheelGroup({
   required final int wheels,
+  required final VoidCallback onTurnEnd,
   required final bool enabled,
   required final FocusNode? focusNode,
   required final bool autofocus,
@@ -105,9 +150,13 @@ class _WheelGroupState() extends State<_WheelGroup> {
     final old = _states;
     _states = _statesFor(widget.wheels);
     _parts = Listenable.merge(_states);
-    for (final states in old) {
-      states.dispose();
-    }
+    // After the frame: a disposal; a wheel that goes writes its states until
+    // it unmounts, as the frame ends.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      for (final states in old) {
+        states.dispose();
+      }
+    });
   }
 
   @override
@@ -127,21 +176,28 @@ class _WheelGroupState() extends State<_WheelGroup> {
     statesController: widget.statesController,
     parts: _parts,
     states: () => {for (final states in _states) ...states.value},
-    child: widget.builder(context, [
-      for (var i = 0; i < _states.length; i++)
-        (
-          focusNode: i == 0 ? _first : null,
-          autofocus: i == 0 && widget.autofocus,
-          statesController: _states[i],
-        ),
-    ]),
+    child: NotificationListener<WheelTurnEnd>(
+      onNotification: (_) {
+        widget.onTurnEnd();
+        return true;
+      },
+      child: widget.builder(context, [
+        for (var i = 0; i < _states.length; i++)
+          (
+            focusNode: i == 0 ? _first : null,
+            autofocus: i == 0 && widget.autofocus,
+            statesController: _states[i],
+          ),
+      ]),
+    ),
   );
 }
 
 /// A wheel's box across the platter, from its left edge.
 typedef _WheelColumn = ({double left, double width});
 
-/// The cylinder and the edge darkening of one of UIKit's picker wheels.
+/// The cylinder, the edge darkening and the deceleration of one of UIKit's
+/// picker wheels.
 @immutable
 class const _WheelGeometry({
   /// The cylinder the rows turn on.
@@ -149,6 +205,9 @@ class const _WheelGeometry({
 
   /// How the rows outside the band fade toward the wheel's top and bottom.
   required final GlassWheelFade fade,
+
+  /// How fast a fling slows down.
+  final ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.normal,
 }) {}
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
@@ -183,12 +242,19 @@ abstract final class _WheelMetrics() {
   static const _WheelColumn minute12 = (left: 110.67 - 30, width: 60);
 
   /// The AM/PM wheel: its labels start 158 points in (156 at the band's
-  /// size), [meridiemStart] into a box wide enough for the band's
-  /// magnified labels.
-  static const _WheelColumn meridiem = (left: 150, width: 56);
+  /// size), [meridiemStart] into a box centred 178 in, as wide as the minute
+  /// wheel leaves it: a language's own halves of the day are longer than
+  /// "AM".
+  static const _WheelColumn meridiem = (
+    left: 110.67 + 30,
+    width: 2 * (178 - 110.67 - 30),
+  );
 
   /// The space before the AM/PM labels in [meridiem].
-  static const double meridiemStart = 158 - 150;
+  static const double meridiemStart = 158 - (110.67 + 30);
+
+  /// The space between the sides of [meridiem] and its highlight, 56 wide.
+  static const double meridiemHighlightInset = 178 - 110.67 - 30 - 28;
 
   /// The width of UIKit's AM/PM wheel. Right to left that wheel swaps
   /// sides, mirrored onto the left, and the hour and minute wheels move this
@@ -207,7 +273,12 @@ abstract final class _WheelMetrics() {
   /// against the platter, native over ours, times the mask that drew ours;
   /// the rows then show 0.33, 0.22 and 0.05 of the band's contrast at 31,
   /// 57 and 72 points out.
+  ///
+  /// NEAR: the deceleration, fast from a drag of 64 points that turned two
+  /// rows. A fling of these wheels is not measured; the wheels of a date
+  /// slow down at the normal rate.
   static const geometry = _WheelGeometry(
+    decelerationRate: ScrollDecelerationRate.fast,
     cylinder: GlassPickerCylinder(height: 172, row: 32),
     fade: GlassWheelFade([
       GlassWheelFadeStop(16, 1),
@@ -233,7 +304,6 @@ abstract final class _WheelMetrics() {
 /// middle, the month names left-aligned at 54 points from the platter's leading
 /// edge in the band (57.95 outside it), the years centered 230 points in.
 abstract final class _MonthYearMetrics() {
-  static const double height = 216;
   static const double band = 34;
 
   /// The center of the month wheel's box, from the wheels' leading edge:
@@ -242,20 +312,29 @@ abstract final class _MonthYearMetrics() {
   /// the center sits where 1 + 2.5 / 21 of that offset lands: 75.13.
   static const double _monthCenter = 75.13;
 
-  /// The month wheel's box, wide enough for the band's "September".
-  static const _WheelColumn monthColumn = (left: _monthCenter - 76, width: 152);
+  /// The month wheel's box, as far from its center as the year wheel's box
+  /// stands: a month's name has 132 points, about UIKit's column of 133.
+  static const _WheelColumn monthColumn = (
+    left: 2 * _monthCenter - _yearLeft,
+    width: 2 * (_yearLeft - _monthCenter),
+  );
 
   /// The space before the month names in [monthColumn].
-  static const double monthStart = 41.95 - (_monthCenter - 76);
+  static const double monthStart = 41.95 - (2 * _monthCenter - _yearLeft);
+
+  /// The space between the sides of [monthColumn] and its highlight, 152 wide.
+  static const double monthHighlightInset = _yearLeft - _monthCenter - 76;
+
+  static const double _yearLeft = 213.9 - 40;
 
   /// The year wheel's box, centered on the years (213.9 points in).
-  static const _WheelColumn yearColumn = (left: 213.9 - 40, width: 80);
+  static const _WheelColumn yearColumn = (left: _yearLeft, width: 80);
 
   /// The cylinder of a 216 point picker, its neighbours 31.4, 58.4, 77.7
   /// and 87.2 points from the middle (the device's 31.3, 58.3, 77.6 and
   /// 87.1); the rows fade as any 216 point picker's.
   static const geometry = _WheelGeometry(
-    cylinder: GlassPickerCylinder(height: height, row: 32),
+    cylinder: GlassPickerCylinder(height: WheelLook.height, row: 32),
     fade: pickerWheelFade,
   );
 }

@@ -57,9 +57,10 @@ Future<int> _end(
   );
   await tester.pumpMotionFrames(10);
   final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
+  final image = await imageNextTask(
+    tester,
     () => render.toImage(pixelRatio: _dpr),
-  ))!;
+  );
   final bytes = (await tester.runAsync(image.toByteData))!;
   final pixels = bytes.buffer.asUint8List();
   final y = (_lens.center.dy * _dpr).round();

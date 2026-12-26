@@ -1,20 +1,27 @@
 part of 'alert.dart';
 
-/// An action's capsule and label. Its zone of the alert's [InputZones]
+/// An action's body and label. Its zone of the alert's [InputZones]
 /// takes its input and speaks for it to assistive technology, so a label
 /// that is plain text is not read twice.
 class const _AlertButton({
-  required final GlassAlertAction action,
+  required final GlassAlertAction<Object> action,
   required final ValueListenable<Set<WidgetState>> states,
   required final GlassHighlight highlight,
   required final TextStyle label,
   required final Color fill,
   required final double height,
+  required final double radius,
   required final double textInset,
+  required final TextHeightBehavior? lines,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _CapsulePainter(states: states, highlight: highlight, fill: fill),
+    painter: _ButtonPainter(
+      states: states,
+      highlight: highlight,
+      fill: fill,
+      radius: radius,
+    ),
     child: SizedBox(
       height: height,
       child: Padding(
@@ -27,6 +34,7 @@ class const _AlertButton({
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
+              textHeightBehavior: lines,
               child: action.child,
             ),
           ),
@@ -36,17 +44,18 @@ class const _AlertButton({
   );
 }
 
-/// An action's capsule: its fill at [_AlertLook.pressedFillOpacity] of
+/// An action's body: its fill at [_AlertLook.pressedFillOpacity] of
 /// itself while pressed, and at [GlassHighlights.hoverDimOf] it
 /// under the pointer, and the focus ring outside it. The hover look is an
 /// approximation by the rule of [GlassHighlights], not measured on the
 /// platform.
-class _CapsulePainter({
+class _ButtonPainter({
   required final ValueListenable<Set<WidgetState>> states,
   required final GlassHighlight highlight,
   required final Color fill,
+  required final double radius,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([states, highlight]));
+  this : super(repaint: Listenable.merge([states.inFrame, highlight.inFrame]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -58,20 +67,21 @@ class _CapsulePainter({
     paint.color = fill.withValues(alpha: fill.a * dim);
     final body = Offset.zero & size;
     canvas.drawRRect(
-      RRect.fromRectAndRadius(body, Radius.circular(size.shortestSide / 2)),
+      RRect.fromRectAndRadius(body, Radius.circular(radius)),
       paint,
     );
     highlight.paint(
       canvas,
-      shape: LiquidRoundedSuperellipse.capsule,
+      shape: LiquidRoundedSuperellipse(radius: radius),
       body: body,
       wash: false,
     );
   }
 
   @override
-  bool shouldRepaint(_CapsulePainter oldDelegate) =>
+  bool shouldRepaint(_ButtonPainter oldDelegate) =>
       oldDelegate.fill != fill ||
+      oldDelegate.radius != radius ||
       oldDelegate.highlight != highlight ||
       oldDelegate.states.value != states.value;
 }
@@ -96,6 +106,19 @@ abstract final class _AlertLook() {
   /// (2.35x) and the message at 36 (2.4x) (alert passport, iOS 27.2
   /// simulator); larger sizes are not measured.
   static const double maxTextScale = 2.4;
+
+  /// The largest corner radius of a button, a capsule up to twice as tall.
+  ///
+  /// Measured on the iOS 27.2 simulator: 72 point buttons at AX3 have it.
+  static const double maxButtonRadius = 32;
+
+  /// How many times taller a button is where body text, its label's role, is
+  /// drawn [bodySize] tall: once at 17, 72 points for 48 at 40.
+  ///
+  /// Measured on the iOS 27.2 simulator at those two sizes; NEAR between and
+  /// past them, on the line through both.
+  static double buttonGrowth(double bodySize) =>
+      1 + math.max(0, (bodySize - 17) / (40 - 17)) * (72 / 48 - 1);
 
   /// The opacity of a pressed button's fill, relative to its normal fill.
   static const double pressedFillOpacity = 0.4;

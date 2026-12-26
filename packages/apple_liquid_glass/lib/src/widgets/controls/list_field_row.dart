@@ -17,6 +17,7 @@ part of 'list.dart';
 ///         controller: email,
 ///         placeholder: 'Email',
 ///         keyboardType: TextInputType.emailAddress,
+///         validator: (text) => text.contains('@') ? null : 'Enter an email.',
 ///       ),
 ///     ),
 ///   ],
@@ -83,5 +84,21 @@ class const GlassTextFieldRow({
       ),
       child: field,
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        DiagnosticsProperty<bool>(
+          'showsSeparator',
+          showsSeparator,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassListStyle>('style', style, defaultValue: null),
+      );
   }
 }

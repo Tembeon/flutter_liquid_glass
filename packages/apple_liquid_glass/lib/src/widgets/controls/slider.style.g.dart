@@ -2,7 +2,7 @@
 
 part of 'slider.dart';
 
-mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
+base mixin _$GlassSliderStyle on GlassStyle<GlassSliderStyle> {
   GlassSliderStyle get _self => this as GlassSliderStyle;
 
   @override

@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -304,6 +304,22 @@ void main() {
       expect(s.shows('Sub one'), isFalse);
       expect(s.chosen, isEmpty);
     });
+  });
+
+  testWidgets('a submenu chosen in a card that goes back before it opens '
+      'stays shut', (tester) async {
+    final s = MenuStage(tester);
+    await s.show(_held(s, _sub(s)));
+    await _open(s);
+    await s.tap(1, s.centerOf('More'), hold: 0.02);
+    await s.runTo(3);
+    await s.tap(3, s.centerOf('Deeper'), hold: 0.02);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await s.runTo(5);
+    expect(s.isOpen, isTrue);
+    expect(s.shows('Deep one'), isFalse);
+    expect(s.shows('Sub one'), isFalse);
+    expect(menuLayerMotion(tester)!.cards, hasLength(1));
   });
 
   testWidgets('a finger resting on a submenu row opens its card '

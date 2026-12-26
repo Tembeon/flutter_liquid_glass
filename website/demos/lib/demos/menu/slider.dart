@@ -40,6 +40,7 @@ class _LampMenuState() extends State<LampMenu> {
             valueListenable: _light,
             builder: (context, light, _) => GlassSlider(
               value: light,
+              animated: true,
               semanticLabel: 'Brightness',
               onChanged: (light) => _light.value = light,
             ),

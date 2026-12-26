@@ -14,16 +14,16 @@ class const CloseDrawing({super.key}) extends StatelessWidget {
     title: const Text('Save the drawing?'),
     message: const Text('You changed it 3 minutes ago.'),
     actions: [
-      GlassAlertAction(
+      GlassAlertCommand(
         isDefaultAction: true,
         onPressed: _save,
         child: const Text('Save'),
       ),
-      GlassAlertAction.destructive(
+      GlassAlertCommand.destructive(
         onPressed: _discard,
         child: const Text('Discard changes'),
       ),
-      const GlassAlertAction.cancel(child: Text('Keep drawing')),
+      const GlassAlertCancel(child: Text('Keep drawing')),
     ],
   );
   // #enddocregion look

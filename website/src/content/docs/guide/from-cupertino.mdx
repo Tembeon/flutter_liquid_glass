@@ -24,8 +24,8 @@ it looks a few years old, which is the reason to swap.
 
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
-| `CupertinoApp` | `WidgetsApp` with a `GlassScope` in its `builder` | You can [keep `CupertinoApp`](/guide/existing-app/) as long as you like. `WidgetsApp` scrolls as each platform does, while `CupertinoApp` bounces everywhere; wrap the app in a `ScrollConfiguration` with `CupertinoScrollBehavior` to keep that |
-| `CupertinoTheme`, `CupertinoThemeData` | `GlassScope.theme`, `GlassThemeData` | It has no `brightness`. Force dark mode with `GlassScope(traits: GlassTraitsOverrideData(brightness: ...))` |
+| `CupertinoApp` | `GlassApp` | You can [keep `CupertinoApp`](/guide/existing-app/) as long as you like. `GlassApp` scrolls as each platform does, while `CupertinoApp` bounces everywhere; `scrollBehavior: const CupertinoScrollBehavior()` keeps that |
+| `CupertinoTheme`, `CupertinoThemeData` | `GlassApp.theme`, `GlassThemeData` | It has no `brightness`. Force dark mode with `GlassApp(traits: GlassTraitsOverrideData(brightness: ...))` |
 | `CupertinoTextThemeData` | `GlassTextTheme` | Named after the text styles of iOS: `body`, `headline`, `largeTitle` and the rest |
 | `CupertinoColors` | `GlassColors` | The same names, but `systemGray` is spelled with an a. The old aliases (`activeBlue`, `destructiveRed`) and plain `white` and `black` are gone |
 | `CupertinoDynamicColor` | `GlassDynamicColor` | Glass widgets do not resolve a `CupertinoDynamicColor`: it keeps its light value in dark mode. Convert the ones you pass to them. Flutter's `Text` and `Icon` need theirs from `GlassDynamicColor.resolve(color, context)`, and assert in a debug build when you forget |
@@ -40,7 +40,7 @@ it looks a few years old, which is the reason to swap.
 | `CupertinoButton.tinted`, `CupertinoButton.filled` | `GlassButton.tinted`, `GlassButton.filled` | These two are flat, as on iOS. The glass ones are `GlassButton` and `GlassButton.prominent` |
 | `CupertinoSwitch` | `GlassSwitch` | Colors move into `GlassSwitch.styleFrom` |
 | `CupertinoSlider` | `GlassSlider` | `divisions: 4` is `ticks: 5`: you count the stops, and they are drawn |
-| `CupertinoSlidingSegmentedControl` | `GlassSegmentedControl` | A list of `GlassSegment` in place of a map, and each can be disabled or named for a screen reader. `isMomentary` is `GlassSegmentedControl.momentary` |
+| `CupertinoSlidingSegmentedControl` | `GlassSegmentedControl` | A list of `GlassSegment` in place of a map, and each can be disabled or named for a screen reader. `groupValue` is `value`, `onValueChanged` is `onChanged`, `isMomentary` is `GlassSegmentedControl.momentary` |
 | `CupertinoSegmentedControl` | `GlassSegmentedControl` | The same. iOS dropped the bordered look long ago |
 | `CupertinoPicker` | `GlassPicker` | One widget holds all the wheels, one `GlassPickerColumn` each. `onChanged` comes when a wheel stops, not for every row it passes |
 | `CupertinoDatePicker` | `GlassTimePicker`, `GlassDatePicker`, `GlassMonthYearPicker`, `GlassCompactDatePicker` | One widget for each mode: wheels for a time, a calendar for a day, wheels for a month, and a label that opens them from a row. No wheels have a day on them |
@@ -54,9 +54,9 @@ it looks a few years old, which is the reason to swap.
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
 | `CupertinoTextField` | `GlassTextField` | It has no border until its style asks for one, and `textCapitalization` starts at sentences and not at none: set it for emails and names of accounts. Adds `labelText`, `helperText` and `errorText` |
-| `CupertinoTextField` with many lines | `GlassTextView` | Scrolls inside itself. `GlassTextField` with `maxLines` grows instead |
+| `CupertinoTextField` with many lines | `GlassTextView` | Scrolls inside itself. A `GlassTextField` with `minLines: 1` and a `maxLines` grows instead |
 | `CupertinoSearchTextField` | `GlassSearchField` | No `onSuffixTap`: its button clears the text. In a navigation bar it goes into `GlassNavigationBar.searchField` |
-| `CupertinoTextFormFieldRow` | `GlassTextFieldRow` | It is not a `FormField`. Wrap it in one, or pass your error to `errorText` |
+| `CupertinoTextFormFieldRow` | `GlassTextFieldRow` | `validator`, `onSaved` and `initialValue` go to the `GlassTextField` in it |
 | `CupertinoTextSelectionToolbar`, `CupertinoTextMagnifier` | None needed | The menu is the system's own. To add items to it, build a `GlassEditMenu` |
 
 ## Lists
@@ -69,21 +69,21 @@ it looks a few years old, which is the reason to swap.
 | `CupertinoFormRow` | `GlassListRow`, `GlassTextFieldRow` | `prefix` is `title` or `leading` |
 | `CupertinoExpansionTile` | `GlassListRow` | With a `GlassListAccessory.outlineDisclosure`, whose arrow turns when the row is `expanded`. You add and remove the rows under it |
 | `CupertinoSliverRefreshControl` | `GlassSliverRefreshControl` | Same place, first in a `CustomScrollView` |
-| `CupertinoScrollbar` | None needed | `GlassContentScroll` puts an indicator on every vertical scroll view in it |
+| `CupertinoScrollbar` | None needed | A page puts an indicator on every vertical scroll view in it |
 
 ## Pages, bars and tabs
 
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
-| `CupertinoPageScaffold` | `GlassPageScaffold` | Put a `GlassContentScroll` around the scroll view, so the bars can follow it |
-| `CupertinoNavigationBar` | `GlassNavigationBar` | `middle` is `title`. `leading` and `trailing` are lists of `GlassBarButton`, and neighbors share a capsule of glass. `backgroundColor` is in its style, as a fill behind the bar. No `border` or `heroTag` |
+| `CupertinoPageScaffold` | `GlassPageScaffold` | The bars follow the page's scroll view by themselves |
+| `CupertinoNavigationBar` | `GlassNavigationBar` | `middle` is `title`. `leading` and `trailing` are lists of `GlassBarItem`, and icons side by side share a capsule of glass. `backgroundColor` is in its style, as a fill behind the bar. No `border` or `heroTag` |
 | `CupertinoNavigationBarBackButton` | None needed | A `GlassNavigationBar` draws one when the page below is glass. Over an old page, [put your own](/guide/existing-app/#move-a-page-at-a-time) in `leading` |
 | `CupertinoSliverNavigationBar` | `GlassNavigationBar` with a `largeTitle` | It is no longer a sliver: it goes into the scaffold, and your `CustomScrollView` loses its first child |
 | `CupertinoTabScaffold`, `CupertinoTabBar` | `GlassTabScaffold`, `GlassTab` | Tabs are known by an `id` and not by an index, and a wide window shows them as a sidebar |
 | `CupertinoTabView` | None needed | Every `GlassTab` has a navigator of its own. Push with `GlassTabStack.of(context).push` |
 | `CupertinoTabController` | `GlassTabController` | `index` is `selectedTab` |
 | `CupertinoPageRoute` | `GlassPageRoute` | The swipe back starts anywhere on the page. `source` makes the page [grow out of a widget](/widgets/page-route/). For `fullscreenDialog`, call `showGlassFullScreen` |
-| `CupertinoPage` | `GlassPage` | Nothing |
+| `CupertinoPage` | `GlassPage` | It has no `maintainState` and no `fullscreenDialog` |
 
 A page changes the most, so here is one of each:
 
@@ -123,24 +123,22 @@ Widget page(BuildContext context) => CupertinoPageScaffold(
 Widget page(BuildContext context) => GlassPageScaffold(
   backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: const GlassNavigationBar(largeTitle: Text('Settings')),
-  child: GlassContentScroll(
-    child: ListView(
-      children: [
-        GlassListSection(
-          children: [
-            GlassListRow(
-              title: const Text('Playback'),
-              detail: const Text('Gapless'),
-              accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => Navigator.push(
-                context,
-                GlassPageRoute<void>(builder: (_) => const Player()),
-              ),
+  child: ListView(
+    children: [
+      GlassListSection(
+        children: [
+          GlassListRow(
+            title: const Text('Playback'),
+            detail: const Text('Gapless'),
+            accessories: const [GlassListAccessory.disclosureIndicator()],
+            onPressed: () => Navigator.push(
+              context,
+              GlassPageRoute<void>(builder: (_) => const Player()),
             ),
-          ],
-        ),
-      ],
-    ),
+          ),
+        ],
+      ),
+    ],
   ),
 );
 ```
@@ -152,33 +150,28 @@ Widget page(BuildContext context) => GlassPageScaffold(
 
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
-| `showCupertinoDialog` with a `CupertinoAlertDialog` | `showGlassAlert` | One call takes the title, the message and the actions. An action closes the alert itself, and the future gives you the one that was chosen |
-| `CupertinoDialogAction` | `GlassAlertAction` | `isDestructiveAction` is `GlassAlertAction.destructive`, and there is a `GlassAlertAction.cancel` |
-| `showCupertinoModalPopup` with a `CupertinoActionSheet` | `showGlassActionSheet` | `cancelButton` is one more action. Pass an `anchor`, and it opens as a popover out of that control, on a phone too |
+| `showCupertinoDialog` with a `CupertinoAlertDialog` | `showGlassAlert` | One call takes the title, the message and the actions. An action closes the alert itself, and the future gives you the `value` of the one that was chosen |
+| `CupertinoDialogAction` | `GlassAlertAction` | `isDestructiveAction` is `GlassAlertAction.destructive`. `value` is what you popped the dialog with. The button that cancels is a `GlassAlertCancel`, and one that only acts a `GlassAlertCommand` |
+| `showCupertinoModalPopup` with a `CupertinoActionSheet` | `showGlassActionSheet` | `cancelButton` is one more action, a `GlassAlertCancel`. Pass an `anchor`, and it opens as a popover out of that control, on a phone too |
 | `showCupertinoModalPopup` with your own widget | `showGlassSheet` | The sheet draws its own ground, so yours can go |
 | `showCupertinoSheet`, `CupertinoSheetRoute` | `showGlassSheet`, `glassSheetRoute` | Rests at the heights in `detents`. `enableDrag: false` is `isDismissible: false` |
 | `CupertinoPopupSurface` | `GlassSurface` | [Glass for content of your own](/glass/surface/) |
-| `CupertinoContextMenu` | `GlassContextMenu` | `actions` are `menuChildren`, and choosing one closes the menu without a `Navigator.pop` |
+| `CupertinoContextMenu` | `GlassContextMenu` | `actions` are `menuChildren`, and choosing one closes the menu without a `Navigator.pop`. For a preview of its own size, `previewBuilder` |
 | `CupertinoMenuAnchor` | `GlassMenuAnchor` | Its button turns into the menu. The title of a `GlassMenuItem` is a string and not a widget |
 | `CupertinoMenuItem` | `GlassMenuItem` | `isDestructiveAction` is `destructive`, `requestCloseOnActivate: false` is `keepsMenuOpen: true` |
 | `CupertinoMenuDivider` | `GlassMenuDivider` | Or put each group in a `GlassMenuSection`, which divides itself from the next |
 
 The alert shows the difference best. In Cupertino every button pops the dialog, and pops the answer
-with it. Here the button closes the alert, and you look at which one it was:
+with it. Here the button closes the alert by itself, and a question with a yes and a no is one call:
 
 ```dart
-Future<bool> askToDelete(BuildContext context) async {
-  final chosen = await showGlassAlert(
-    context: context,
-    title: const Text('Delete the album?'),
-    message: const Text('The songs stay in your library.'),
-    actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(child: Text('Delete')),
-    ],
-  );
-  return chosen?.isDestructive ?? false;
-}
+Future<bool> askToDelete(BuildContext context) => showGlassConfirmation(
+  context: context,
+  title: const Text('Delete the album?'),
+  message: const Text('The songs stay in your library.'),
+  confirmLabel: const Text('Delete'),
+  destructive: true,
+);
 ```
 
 An `onPressed` with a `Navigator.pop` in it, copied from a `CupertinoDialogAction`, is a bug here: it

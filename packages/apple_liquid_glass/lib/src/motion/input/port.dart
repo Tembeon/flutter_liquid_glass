@@ -11,7 +11,9 @@ import 'package:meta/meta.dart';
 ///
 /// The source keeps the touch, so nothing is cancelled when the receiver
 /// appears above the finger. Forwarded inputs keep their stamps and are
-/// mapped into the receiver's coordinates as each one is delivered. While
+/// mapped into the receiver's coordinates, those it has at the hand-off for
+/// the whole touch: a receiver inside glass that flies in would miss what
+/// lies under the finger, so it goes around that glass. While
 /// no receiver is bound they wait, so a menu built a frame after the hold
 /// still hears the touch from the hand-off on; a touch that ends before a
 /// receiver comes is dropped, as its source has ended it.
@@ -110,7 +112,6 @@ final class const PortEvent._({
   final Offset _velocity = Offset.zero,
   final bool _heldStill = false,
   final PointerDeviceKind _kind = PointerDeviceKind.touch,
-  final int _buttons = kPrimaryButton,
   final PointerCancelReason _reason = PointerCancelReason.platform,
 }) {
   /// Whether this is the hand-off: the down that starts the touch in the
@@ -169,9 +170,6 @@ final class const PortEvent._({
 extension PortEventInternal on PortEvent {
   /// What touched.
   PointerDeviceKind get kind => _kind;
-
-  /// The buttons it pressed.
-  int get buttons => _buttons;
 }
 
 /// Forwards what it hears to its port, in global coordinates.
@@ -189,7 +187,6 @@ final class _PortForward(final InputPort port) extends Interaction {
             pointer: input.pointer,
             position: input.globalPosition,
             kind: input.kind,
-            buttons: input.buttons,
           ),
         );
       case PointerMoveInput():

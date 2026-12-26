@@ -11,6 +11,7 @@ library;
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -117,6 +118,53 @@ void main() {
       await finger.up(timeStamp: time);
       await meter.untilRest(tester);
       _table['showGlassSheet drag settle'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
+  testWidgets('a sheet of twelve rows that do not scroll, pulled down from '
+      'medium and let go', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        context: _navigator.currentContext!,
+        detents: const [GlassSheetDetent.medium],
+        builder: (context) => Column(
+          children: [
+            for (var i = 0; i < 12; i++)
+              SizedBox(height: 32, child: Text('Row $i')),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = _meter()..start();
+    try {
+      await meter.pump(tester);
+      _table['showGlassSheet pull rest'] = meter.take();
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(
+        tester.getCenter(find.text('Row 0')),
+        timeStamp: time,
+      );
+      for (var i = 0; i < 15; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(0, 8), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _table['showGlassSheet pull dragging'] = meter.take();
+      for (var i = 0; i < 8; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(Offset.zero, timeStamp: time);
+        await meter.pump(tester);
+      }
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _table['showGlassSheet pull settle'] = meter.take();
+      expect(find.text('Row 0'), findsOneWidget);
     } finally {
       meter.stop();
     }

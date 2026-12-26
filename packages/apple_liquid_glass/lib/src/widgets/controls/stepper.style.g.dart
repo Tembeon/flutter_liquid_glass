@@ -2,7 +2,7 @@
 
 part of 'stepper.dart';
 
-mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
+base mixin _$GlassStepperStyle on GlassStyle<GlassStepperStyle> {
   GlassStepperStyle get _self => this as GlassStepperStyle;
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 
 /// A finger resting on a context menu's view before its menu opens, as
 /// UIKit's `UIContextMenuInteraction` runs it: the view grows by
@@ -57,7 +58,7 @@ final class ContextHoldMotion({super.clock}) extends Motion {
   double? _since;
 
   /// Whether a finger rests on the view.
-  bool get isHeld => _since != null;
+  bool get isHeld => followed(_since != null);
 
   /// The view's growth now, 0 while no finger rests on it.
   double get growth => growthAt(now);

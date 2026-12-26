@@ -3,8 +3,8 @@ title: Scroll indicator
 description: The thin bar that shows where you are in a page. It appears while content scrolls, and a finger that holds it drags the page along.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import Demo from '~/components/Demo.astro';
+import Fields from '~/components/Fields.astro';
 import Values from '~/components/Values.astro';
 import Params from '~/components/Params.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
@@ -16,19 +16,17 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 ## Use it
 
-A page has one already. `GlassContentScroll` puts an indicator over every vertical scroll view inside
+A page has one already. `GlassPageScaffold` puts an indicator over every vertical scroll view inside
 it, and keeps it between the bars and out of the round corners of the display:
 
 ```dart
 GlassPageScaffold(
   navigationBar: const GlassNavigationBar(title: Text('Field notes')),
-  child: GlassContentScroll(
-    child: ListView(children: notes),
-  ),
+  child: ListView(children: notes),
 )
 ```
 
-`GlassContentScroll.showsIndicators` set to false leaves them out. A scroll view nested in the page
+A `GlassContentScroll` around the scroll view with `showsIndicators` set to false leaves them out. A scroll view nested in the page
 gets an indicator in its own box.
 
 Outside a page, wrap a scroll view in a `GlassScrollIndicator` and give both the same controller:
@@ -42,13 +40,7 @@ Outside a page, wrap a scroll view in a `GlassScrollIndicator` and give both the
 `axis` is the direction the content scrolls. `insets` keeps the ends of the track clear of what covers
 them, and `displayCorners` shortens it where the content reaches a round corner of the display.
 
-Two things that `GlassContentScroll` takes care of are yours here:
-
-- **Build it twice.** The indicator looks for the scroll view when it is built, and the first time
-  there is none yet. Until you build it again it misses a flash, and on the first scroll it shows
-  only once that stops. The demo calls `setState` after its first frame, in `initState`.
-- **Turn off Flutter's scrollbar.** On macOS, Windows and Linux Flutter draws one of its own over the
-  same edge.
+On macOS, Windows and Linux Flutter draws a scrollbar of its own over the same edge. Turn it off:
 
 ```dart
 ScrollConfiguration(
@@ -64,7 +56,8 @@ ScrollConfiguration(
 
 The indicator fades in when the content moves and stays for a second after it stops. While it is
 there, a finger that holds it for a tenth of a second takes it: the bar swells from 3 points to 8. Move,
-and it slims down again while the content runs along with the finger.
+and it slims down again while the content runs along with the finger. Let go in mid-move and the page
+runs on; stop first and it stays.
 
 A touch that moves on right away scrolls the page as usual, and so does one on an indicator that is
 still fading. The finger can land 10 points beside the bar and still get it.
@@ -107,19 +100,29 @@ from 0 to 1. The bar takes a gray that stands out against it, and `shade` no lon
 
 It is a `ValueListenable`, so a new value repaints and builds nothing.
 
-<Aside type="tip" title="Its shape is fixed">
-Thickness, margins and times have no style. To draw another bar, read the position from the
-`ScrollController` you already have.
-</Aside>
+## Color it and make it thicker
 
-## Read or draw it yourself
+A `GlassScrollIndicatorStyle` in the theme reaches the indicators of every page and text view. Give one
+indicator its own with `style`:
 
-`RenderGlassScrollIndicator` is the render object behind the widget. A test or a render object of your
-own can ask it where things stand: `RenderGlassScrollIndicator.position` is the scroll position it
-shows, `RenderGlassScrollIndicator.thumb` the bar's rounded rectangle,
-`RenderGlassScrollIndicator.scrubRatio` how far the content moves for one point of the finger, and
-`RenderGlassScrollIndicator.grabbableAt` whether a finger at a point would take it. Its fades and its
-growth are a `ScrollIndicatorMotion`.
+<Demo
+  id="scroll_indicator/style"
+  region="look"
+  alt="A page of field notes scrolls beside a thick orange bar. A finger holds the bar, which swells, and drags the page along."
+/>
+
+<Fields of="GlassScrollIndicatorStyle" />
+
+The bar keeps its margin of 3 points and its round ends. An indicator with a `shade` or a `luma` of its
+own keeps that under the theme's color. The times and the margin have no style: to draw another bar, read
+the position from the `ScrollController` you already have.
+
+## Draw it yourself
+
+A bar of your own reads the position from the `ScrollController` and moves by a `ScrollIndicatorMotion`
+of `motion_laws.dart`: `ScrollIndicatorMotion.thumbRect` is where the bar stands,
+`ScrollIndicatorMotion.scrubRatio` how far the content moves for one point of the finger, and `show`,
+`hide` and `setExpanded` its fades and its growth.
 
 ## Accessibility
 

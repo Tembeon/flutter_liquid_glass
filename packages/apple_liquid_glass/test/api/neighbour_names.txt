@@ -9058,3 +9058,14 @@ ValueAdapter
 ValueNotifierAdapter
 VisibilityEffect
 VisibilityEffectExtensions
+
+# package:intl/intl.dart (intl 0.20.3)
+Bidi
+BidiFormatter
+DateFormat
+Intl
+MicroMoney
+NumberFormat
+NumberParserBase
+TextDirection
+toBeginningOfSentenceCase

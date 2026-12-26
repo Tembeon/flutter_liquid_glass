@@ -1,5 +1,6 @@
 ---
 title: Raw controls
+words: headless, unstyled
 ---
 
 # Raw controls
@@ -219,6 +220,13 @@ control, [a style](guide/customization) is less work.
 
 ## Use it
 
+The cores have an import of their own, beside the main one:
+
+```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+```
+
 A core takes the values and callbacks its glass control takes, and most ask for a `builder` in place
 of a style. The smallest one reads the states and draws a box:
 
@@ -259,7 +267,11 @@ class const TransitSelector({
     semanticLabel: semanticLabel,
     itemLabels: items,
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 16),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 16,
+      ),
     ),
     itemBuilder: (context, item) => Text(
       items[item.index].toUpperCase(),
@@ -282,7 +294,7 @@ class const TransitSelector({
 }
 
 class _Block(final MotionSelection<GlassFrame> lens) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -386,7 +398,7 @@ ways to do that:
 
 | What you draw with | How it listens |
 | --- | --- |
-| A `CustomPainter` | Pass the frame to `super(repaint: ...)` and read `.value` in `paint`. |
+| A `CustomPainter` | Pass the frame's `inFrame` to `super(repaint: ...)` and read `.value` in `paint`. |
 | A widget that moves, scales or fades | Give `MotionTransition` the values. It moves a layer and builds nothing. |
 | Glass | Give the frame to `GlassSurface.live`. |
 | Anything else | A `ValueListenableBuilder` around the smallest part that changes, with the rest as its `child`. |
@@ -420,7 +432,9 @@ Widget _look(BuildContext context, GlassSliderDetails details) {
             painter: _Bars(
               details.thumb,
               color: GlassDynamicColor.resolve(GlassColors.label, context),
-              onPaint: () => _painted.value++,
+              onPaint: () {
+                if (mounted) _painted.value++;
+              },
             ),
           ),
         ),
@@ -453,7 +467,7 @@ class _Bars(
   required final Color color,
   required final VoidCallback onPaint,
 }) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -528,7 +542,7 @@ RawGlassSwitch(
 ```
 
 Now `thumb.rect` travels between the right two places and the drag flips the switch after the same
-share of it. `GlassSliderMetrics`, `GlassStepperMetrics` and `GlassSegmentedMetrics` do this for the
+share of it. `GlassSliderMetrics`, `GlassStepperMetrics` and `GlassSegmentedControlMetrics` do this for the
 other controls. A button takes the size of what you draw.
 
 ## Three complete designs
@@ -581,83 +595,86 @@ class _NightLineState() extends State<NightLine> {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Transit.black,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ColoredBox(
-          color: Transit.yellow,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 34, 18, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('NIGHT\nLINE', style: Transit.type(66, Transit.black)),
-                const Spacer(),
-                ColoredBox(
-                  color: Transit.black,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text('N7', style: Transit.type(52)),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: Transit.yellow,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 34, 18, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('NIGHT\nLINE', style: Transit.type(66, Transit.black)),
+                  const Spacer(),
+                  ColoredBox(
+                    color: Transit.black,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Text('N7', style: Transit.type(52)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        LampSign('${_stops[_stop]} ${_departures[_departure].$1}'),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RollBlind(
-                  rows: _departures,
-                  value: _departure,
-                  semanticLabel: 'Departure',
-                  onChanged: (row) => setState(() => _departure = row),
-                ),
-                LineMap(
-                  stops: _stops,
-                  stop: _stop,
-                  semanticLabel: 'Where to',
-                  onChanged: (stop) => setState(() => _stop = stop),
-                ),
-                Row(
-                  children: [
-                    Text('$_riders', style: Transit.type(58, Transit.white)),
-                    const SizedBox(width: 10),
-                    TransitStepper(
-                      value: _riders,
-                      semanticLabel: 'Riders',
-                      onChanged: (riders) => setState(() => _riders = riders),
-                    ),
-                    const Spacer(),
-                    Text('STEP\nFREE', style: Transit.type(17)),
-                    const SizedBox(width: 10),
-                    TransitSwitch(
-                      value: _stepFree,
-                      semanticLabel: 'Step-free',
-                      onChanged: (on) => setState(() => _stepFree = on),
-                    ),
-                  ],
-                ),
-                TransitSelector(
-                  items: const ['Single', 'Return', 'All night'],
-                  selected: _ticket,
-                  semanticLabel: 'Ticket',
-                  onChanged: (ticket) => setState(() => _ticket = ticket),
-                ),
-                TransitButton(
-                  label: 'Pay ${(_cents / 100).toStringAsFixed(2)}',
-                  onPressed: () {},
-                ),
-              ],
+          LampSign('${_stops[_stop]} ${_departures[_departure].$1}'),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RollBlind(
+                    rows: _departures,
+                    value: _departure,
+                    semanticLabel: 'Departure',
+                    onChanged: (row) => setState(() => _departure = row),
+                  ),
+                  LineMap(
+                    stops: _stops,
+                    stop: _stop,
+                    semanticLabel: 'Where to',
+                    onChanged: (stop) => setState(() => _stop = stop),
+                  ),
+                  Row(
+                    children: [
+                      Text('$_riders', style: Transit.type(58, Transit.white)),
+                      const SizedBox(width: 10),
+                      TransitStepper(
+                        value: _riders,
+                        semanticLabel: 'Riders',
+                        onChanged: (riders) => setState(() => _riders = riders),
+                      ),
+                      const Spacer(),
+                      Text('STEP\nFREE', style: Transit.type(17)),
+                      const SizedBox(width: 10),
+                      TransitSwitch(
+                        value: _stepFree,
+                        semanticLabel: 'Step-free',
+                        onChanged: (on) => setState(() => _stepFree = on),
+                      ),
+                    ],
+                  ),
+                  TransitSelector(
+                    items: const ['Single', 'Return', 'All night'],
+                    selected: _ticket,
+                    semanticLabel: 'Ticket',
+                    onChanged: (ticket) => setState(() => _ticket = ticket),
+                  ),
+                  TransitButton(
+                    label: 'Pay ${(_cents / 100).toStringAsFixed(2)}',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -713,7 +730,7 @@ class _LinePainter(
   final List<Offset> ticks,
   final MotionSelection<GlassFrame> thumb,
 ) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -823,7 +840,8 @@ class const RollBlind({
         ),
       ),
       child: RawGlassWheel(
-        count: rows.length,
+        itemCount: rows.length,
+        looping: true,
         value: value,
         onChanged: onChanged,
         cylinder: _cylinder,
@@ -919,61 +937,64 @@ class _PlannerState() extends State<Planner> {
   Widget build(BuildContext context) => DottedPaper(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: PaperCalendar(
-              value: _day,
-              today: _today,
-              onChanged: (day) => setState(() => _day = day),
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (final task in _tasks)
-            TapedRow(
-              action: 'later',
-              onAction: () => setState(
-                () => _tasks
-                  ..remove(task)
-                  ..add(task),
-              ),
-              child: PaperTask(
-                title: task,
-                done: _done.contains(task),
-                onPressed: () => setState(
-                  () => _done.remove(task) || _done.add(task),
-                ),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: PaperCalendar(
+                value: _day,
+                today: _today,
+                onChanged: (day) => setState(() => _day = day),
               ),
             ),
-          const Spacer(),
-          Row(
-            children: [
-              const Handwriting('water', color: Ink.pencil),
-              const Spacer(),
-              TallyStepper(
-                value: _water,
-                semanticLabel: 'Glasses of water',
-                onChanged: (water) => setState(() => _water = water),
-              ),
-            ],
-          ),
-          const Spacer(flex: 2),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Handwriting('energy', color: Ink.pencil),
-              const SizedBox(width: 12),
-              Expanded(
-                child: PencilSlider(
-                  value: _energy,
-                  semanticLabel: 'Energy',
-                  onChanged: (energy) => setState(() => _energy = energy),
+            const SizedBox(height: 10),
+            for (final task in _tasks)
+              TapedRow(
+                action: 'later',
+                onAction: () => setState(
+                  () => _tasks
+                    ..remove(task)
+                    ..add(task),
+                ),
+                child: PaperTask(
+                  title: task,
+                  done: _done.contains(task),
+                  onPressed: () => setState(
+                    () => _done.remove(task) || _done.add(task),
+                  ),
                 ),
               ),
-            ],
-          ),
-        ],
+            const Spacer(),
+            Row(
+              children: [
+                const Handwriting('water', color: Ink.pencil),
+                const Spacer(),
+                TallyStepper(
+                  value: _water,
+                  semanticLabel: 'Glasses of water',
+                  onChanged: (water) => setState(() => _water = water),
+                ),
+              ],
+            ),
+            const Spacer(flex: 2),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Handwriting('energy', color: Ink.pencil),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: PencilSlider(
+                    value: _energy,
+                    semanticLabel: 'Energy',
+                    onChanged: (energy) => setState(() => _energy = energy),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -1023,7 +1044,7 @@ class const PaperCalendar({
       child: Handwriting(day.label[0], size: 13, color: Ink.pencil),
     ),
     dayBuilder: (context, day) => Drawing(
-      on: day.selected,
+      on: day.isSelected,
       builder: (context, drawn) => CustomPaint(
         painter: _DayInk(day, drawn, isPast: day.date.isBefore(today)),
         child: SizedBox.fromSize(
@@ -1081,7 +1102,7 @@ class _DayInk(
         Ink.pen(Ink.pencil, 1.4),
       );
     }
-    if (day.today) {
+    if (day.isToday) {
       for (final y in const [-3.0, 0.5]) {
         canvas.drawPath(
           Ink.line(
@@ -1128,7 +1149,7 @@ class const PaperTask({
   @override
   Widget build(BuildContext context) => RawGlassListRow(
     onPressed: onPressed,
-    selected: done,
+    isSelected: done,
     builder: (context, details) => CustomPaint(
       painter: _Marker(details.highlight),
       child: Drawing(
@@ -1241,7 +1262,7 @@ class const PencilSlider({
 }
 
 class _Pencil(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1319,7 +1340,7 @@ class _Pencil(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
 Here everything has weight. Light falls from above, keys sink, levers throw a shadow, and lamps glow
 behind dark glass.
 
-*Recording: An orange tape deck with turning reels, a red seven segment counter, a thumbwheel, a knob, four faders, eight drum pads and four piano keys. A finger pushes a fader up, turns the knob, lights two pads and slides from one key to the next, which sinks as the held one rises.*
+*Recording: An orange tape deck with turning reels, a red seven segment counter, a thumbwheel, a knob, four faders, eight drum pads and four transport keys. A finger pushes a fader up, turns the knob, lights two pads and slides from one key to the next, which sinks as the held one rises.*
 
 ```dart
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -1367,76 +1388,83 @@ class _TapeDeckState()
   Widget build(BuildContext context) => DeckCase(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
-      child: Column(
-        spacing: 16,
-        children: [
-          const Expanded(child: SpeakerHoles()),
-          SizedBox(height: 156, child: Reels(turned: _reels, left: 0.7)),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              LampDigits('$_tempo', height: 56, semanticLabel: 'Tempo $_tempo'),
-              ThumbWheel(
-                value: _tempo,
-                first: 60,
-                count: 120,
-                semanticLabel: 'Tempo',
-                onChanged: (tempo) => setState(() => _tempo = tempo),
-              ),
-              Knob(
-                value: _drive,
-                size: 92,
-                semanticLabel: 'Drive',
-                onChanged: (drive) => setState(() => _drive = drive),
-              ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              for (final (i, track) in _tracks.indexed)
-                Column(
-                  spacing: 6,
-                  children: [
-                    RotatedBox(
-                      quarterTurns: 3,
-                      child: SizedBox(
-                        width: 158,
-                        child: Fader(
-                          value: _levels[i],
-                          semanticLabel: track,
-                          onChanged: (level) =>
-                              setState(() => _levels[i] = level),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1,
+        child: Column(
+          spacing: 16,
+          children: [
+            const Expanded(child: SpeakerHoles()),
+            SizedBox(height: 156, child: Reels(turned: _reels, left: 0.7)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                LampDigits(
+                  '$_tempo',
+                  height: 56,
+                  semanticLabel: 'Tempo $_tempo',
+                ),
+                ThumbWheel(
+                  value: _tempo,
+                  first: 60,
+                  count: 120,
+                  semanticLabel: 'Tempo',
+                  onChanged: (tempo) => setState(() => _tempo = tempo),
+                ),
+                Knob(
+                  value: _drive,
+                  size: 92,
+                  semanticLabel: 'Drive',
+                  onChanged: (drive) => setState(() => _drive = drive),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                for (final (i, track) in _tracks.indexed)
+                  Column(
+                    spacing: 6,
+                    children: [
+                      RotatedBox(
+                        quarterTurns: 3,
+                        child: SizedBox(
+                          width: 158,
+                          child: Fader(
+                            value: _levels[i],
+                            semanticLabel: track,
+                            onChanged: (level) =>
+                                setState(() => _levels[i] = level),
+                          ),
                         ),
                       ),
-                    ),
-                    Text(track.toUpperCase(), style: Deck.print(11)),
-                  ],
-                ),
-            ],
-          ),
-          Row(
-            spacing: 7,
-            children: [
-              for (var step = 0; step < 8; step++)
-                Expanded(
-                  child: Pad(
-                    on: _steps.contains(step),
-                    semanticLabel: 'Step ${step + 1}',
-                    onPressed: () => setState(
-                      () => _steps.remove(step) || _steps.add(step),
+                      Text(track.toUpperCase(), style: Deck.print(11)),
+                    ],
+                  ),
+              ],
+            ),
+            Row(
+              spacing: 7,
+              children: [
+                for (var step = 0; step < 8; step++)
+                  Expanded(
+                    child: Pad(
+                      on: _steps.contains(step),
+                      semanticLabel: 'Step ${step + 1}',
+                      onPressed: () => setState(
+                        () => _steps.remove(step) || _steps.add(step),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          DeckKeys(
-            keys: _transport,
-            selected: _key,
-            semanticLabel: 'Tape',
-            onChanged: _press,
-          ),
-        ],
+              ],
+            ),
+            DeckKeys(
+              keys: _transport,
+              selected: _key,
+              semanticLabel: 'Tape',
+              onChanged: _press,
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -1470,7 +1498,11 @@ class const DeckKeys({
     semanticLabel: semanticLabel,
     itemLabels: [for (final key in keys) key.label],
     layout: SegmentedSelectorLayout(
-      metrics: GlassSegmentedMetrics(height: height, inset: 0, padding: 20),
+      metrics: GlassSegmentedControlMetrics(
+        height: height,
+        inset: 0,
+        padding: 20,
+      ),
     ),
     itemBuilder: (context, item) => const SizedBox.shrink(),
     builder: (context, details) => CustomPaint(
@@ -1485,7 +1517,7 @@ class _KeysPainter(
   final MotionSelection<GlassFrame> lens,
   final TextDirection direction,
 ) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   static const _travel = 9.0;
 
@@ -1608,7 +1640,7 @@ class _KnobPainter(
   final MotionSelection<GlassFrame> fill,
   final MotionSelection<GlassFrame> track,
 ) extends CustomPainter {
-  this : super(repaint: Listenable.merge([fill, track]));
+  this : super(repaint: Listenable.merge([fill.inFrame, track.inFrame]));
 
   static const _sweep = 1.5 * math.pi;
 
@@ -1709,7 +1741,7 @@ class const Fader({
 
 class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
     extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1809,9 +1841,8 @@ class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
 | `RawGlassSheet` | [Sheet](widgets/sheet) | Builders for the background, the drag handle and the content |
 | `RawGlassPopover` | [Popover](widgets/popover) | The outline with its arrow, for the glass behind your content |
 
-Every page in the middle column has a raw demo, and explains its details field by field. Alone they
-come from `package:apple_liquid_glass/raw.dart`, for a design system that shouldn't see the glass
-widgets.
+Every page in the middle column has a raw demo, and explains its details field by field. A design
+system that shouldn't see the glass widgets imports `raw.dart` alone.
 
 The last two are not widgets to put on a page. They stand in a route or an overlay that you show, and
 take the motion that opens and closes them: a `SheetMotion` and a `PopoverMotion`. For a sheet of your
@@ -1819,7 +1850,7 @@ own look you rarely need that, since `GlassSheetStyle` takes the same two builde
 
 Menus, alerts, toasts, tooltips, navigation bars and toolbars have no core. A menu's style takes
 builders for its rows, its header and its highlight, an alert's and a tooltip's take one for the
-panel, a toast shows any widget you return, and a bar places any widget you put on it. Two raw pieces
+panel, a toast shows any widget you give it, and a bar places any widget you put on it. Two raw pieces
 connect your controls to them: a [source](widgets/raw-source), so a menu can grow out of a button you
 drew, and a [tooltip scope](widgets/tooltip#write-another-tooltip), so a tooltip can name it.
 

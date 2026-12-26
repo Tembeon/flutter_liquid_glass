@@ -67,7 +67,7 @@ void main() {
     showGlassToast(
       context: tester.element(find.byKey(_page)),
       duration: null,
-      builder: (context, toast) => const GlassToast(title: Text('Copied')),
+      toast: const GlassToast(title: Text('Copied')),
     );
     await reads.pumpFrames(tester, 40);
     expect(find.text('Copied'), findsOneWidget);

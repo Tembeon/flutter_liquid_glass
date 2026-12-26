@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_modal.dart';
@@ -348,6 +350,151 @@ void main() {
     expect(open.single.rect.top, moreOrLessEquals(before.top + 60, epsilon: 1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+  testWidgets('the edit menu of a field that turns read-only or obscured under '
+      'it offers what the field still can', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    Widget app({bool readOnly = false, bool obscured = false}) => GlassTestApp(
+      home: Center(
+        child: GlassTextField(
+          controller: controller,
+          readOnly: readOnly,
+          obscureText: obscured,
+        ),
+      ),
+    );
+    await tester.pumpWidget(app());
+    await _doubleTap(tester);
+    List<String> offered() =>
+        menu.shown.singleWhere((shown) => !shown.closed).labels;
+    expect(offered(), containsAll(['Cut', 'Copy']));
+    await tester.pumpWidget(app(readOnly: true));
+    await tester.settleMotion();
+    expect(offered(), isNot(contains('Cut')));
+    expect(offered(), contains('Copy'));
+    await tester.pumpWidget(app(obscured: true));
+    await tester.settleMotion();
+    expect(offered(), isNot(contains('Copy')));
+    await tester.pumpWidget(app());
+    await tester.settleMotion();
+    expect(offered(), containsAll(['Cut', 'Copy']));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  for (final (name, open) in <(String, Future<void> Function(WidgetTester))>[
+    ('a double tap', _doubleTap),
+    (
+      'a hold',
+      (tester) async {
+        await tester.longPress(find.byType(EditableText));
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(glassPumpStep);
+        }
+      },
+    ),
+  ]) {
+    testWidgets('the edit menu $name opened goes while the page under it '
+        'scrolls, and is back over its text at the end', (tester) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'Hello world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            child: GlassContentScroll(
+              child: ListView(
+                children: [
+                  const SizedBox(height: 300),
+                  GlassTextField(controller: controller),
+                  const SizedBox(height: 1500),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      await open(tester);
+      final first = menu.shown.single;
+      expect(first.closed, isFalse);
+      final finger = await tester.startGesture(const Offset(400, 500));
+      for (var i = 0; i < 5; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(first.closed, isTrue);
+      expect(menu.shown, hasLength(1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      final field = tester.getRect(find.byType(EditableText));
+      expect(field.top, lessThan(first.rect.top - 50));
+      expect(menu.shown.last.closed, isFalse);
+      expect(menu.shown.last.rect.top, moreOrLessEquals(field.top, epsilon: 1));
+    }, variant: const TargetPlatformVariant({.android, .iOS}));
+  }
+
+  testWidgets('the edit menu goes after a field that is moved and not built, '
+      'once it rests', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    final place = ValueNotifier(Offset.zero);
+    addTearDown(place.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: place,
+          builder: (context, offset, child) =>
+              Transform.translate(offset: offset, child: child),
+          child: Center(child: GlassTextField(controller: controller)),
+        ),
+      ),
+    );
+    await _doubleTap(tester);
+    final session = menu.shown.single;
+    final from = session.rect;
+    for (var i = 1; i <= 5; i++) {
+      place.value = Offset(0, -20.0 * i);
+      await tester.pump(glassPumpStep);
+      expect(session.rect, from);
+    }
+    await tester.pumpAndSettle();
+    expect(session.closed, isFalse);
+    expect(session.rect.top, moreOrLessEquals(from.top - 100));
+    expect(menu.shown, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('the edit menu of a field that a list scrolls out of view at '
+      'once goes, and the keys go on selecting', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ListView(
+          controller: scroll,
+          children: [
+            GlassTextField(controller: controller),
+            const SizedBox(height: 4000),
+          ],
+        ),
+      ),
+    );
+    await _doubleTap(tester);
+    expect(menu.shown.single.closed, isFalse);
+    scroll.jumpTo(3000);
+    await tester.pumpAndSettle();
+    expect(menu.shown.single.closed, isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(menu.shown, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('on Android the toolbar goes when the selection does, and '
       "Flutter's menu goes when the system closes the toolbar", (
     tester,
@@ -401,6 +548,25 @@ void main() {
       _showAt(menu, Offset.zero, _logged(log), log);
       await tester.pump(Duration.zero);
       expect(log, ['Copy', 'closed']);
+    });
+
+    testWidgets('an item that throws still tells the field the menu closed, '
+        'and its error goes to the zone', (tester) async {
+      final menu = _FakeModalMenu()..choose = (titles) => 0;
+      final log = <String>[];
+      final errors = <Object>[];
+      runZonedGuarded(
+        () => _showAt(
+          menu,
+          Offset.zero,
+          _logged(log, () => throw StateError('the app')),
+          log,
+        ),
+        (error, _) => errors.add(error),
+      );
+      await tester.pump(Duration.zero);
+      expect(log, ['Cut', 'closed']);
+      expect(errors.single, isStateError);
     });
 
     testWidgets('an item that closes the menu itself, as the field hides its '
@@ -484,6 +650,9 @@ void main() {
         if (call.method == 'Clipboard.setData') {
           copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
         }
+        if (call.method == 'Clipboard.hasStrings') {
+          return <String, Object?>{'value': true};
+        }
         return null;
       },
     );
@@ -514,4 +683,119 @@ void main() {
     final editable = tester.state<EditableTextState>(find.byType(EditableText));
     expect(editable.selectionOverlay?.toolbarIsVisible ?? false, isFalse);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets("a desktop's menu offers Paste for what was copied after the "
+      'field asked the clipboard', (tester) async {
+    final menu = _FakeModalMenu()..choose = (_) => -1;
+    SystemEditMenu.debugInstance = menu;
+    addTearDown(() => SystemEditMenu.debugInstance = null);
+    var copied = false;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method != 'Clipboard.hasStrings') return null;
+        final answer = {'value': copied};
+        // As a real clipboard's, the answer comes after the menu has opened.
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        return answer;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(controller));
+    final word =
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11);
+    await tester.tapAt(word, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(seconds: 1));
+    copied = true;
+    await tester.tapAt(
+      word,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(menu.opened.single.titles, contains('Paste'));
+    await tester.pump(const Duration(seconds: 1));
+  }, variant: TargetPlatformVariant.desktop());
+
+  group('where a secondary click toggles the menu', () {
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    });
+
+    Future<void> click(WidgetTester tester) async {
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pump();
+    }
+
+    testWidgets('a click opens it again once the system closed it', (
+      tester,
+    ) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'Hello world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await click(tester);
+      menu.shown.single.onClosed();
+      await tester.pump();
+      expect(menu.shown.single.closed, isTrue);
+      await click(tester);
+      expect(menu.shown, hasLength(2));
+      expect(menu.shown.last.closed, isFalse);
+    }, variant: desktops);
+
+    testWidgets('it cuts and copies only a selection', (tester) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'Hello world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await click(tester);
+      expect(controller.selection.isCollapsed, isTrue);
+      expect(menu.shown.single.labels, isNot(contains('Cut')));
+      expect(menu.shown.single.labels, isNot(contains('Copy')));
+      menu.shown.single.onClosed();
+      await tester.pump();
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 5,
+      );
+      await tester.pump();
+      await click(tester);
+      expect(menu.shown.last.labels, containsAllInOrder(['Cut', 'Copy']));
+    }, variant: desktops);
+
+    testWidgets('with nothing to do it does not open', (tester) async {
+      final menu = _fakeAndroidMenu();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.hasStrings'
+            ? <String, Object?>{'value': false}
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(controller));
+      await click(tester);
+      expect(menu.shown.where((session) => !session.closed), isEmpty);
+    }, variant: desktops);
+  });
 }

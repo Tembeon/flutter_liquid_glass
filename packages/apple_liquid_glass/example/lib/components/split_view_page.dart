@@ -176,35 +176,31 @@ class _MailState() extends State<_Mail> {
         : null,
     resizable: widget.resizable,
     primaryWidth: widget.half
-        ? const GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400)
-        : const GlassWidthRange(minimum: 220, preferred: 320, maximum: 400),
-    minimumSecondaryWidth: widget.half
+        ? const GlassWidthRange.fraction(0.5, min: 220, max: 400)
+        : const GlassWidthRange(min: 220, preferred: 320, max: 400),
+    minSecondaryWidth: widget.half
         ? 220
-        : GlassSplitView.defaultMinimumSecondaryWidth,
+        : GlassSplitView.defaultMinSecondaryWidth,
     primary: GlassPageScaffold(
       navigationBar: const GlassNavigationBar(
         largeTitle: Text('Mailboxes'),
       ),
-      child: GlassContentScroll(
-        child: ListView(
-          children: [
-            GlassListSection(
-              children: [
-                for (final MapEntry(key: name, value: icon)
-                    in _mailboxes.entries)
-                  GlassListRow(
-                    leading: Icon(icon),
-                    title: Text(name),
-                    accessories: [
-                      if (name == _mailbox)
-                        const GlassListAccessory.checkmark(),
-                    ],
-                    onPressed: () => _choose(name),
-                  ),
-              ],
-            ),
-          ],
-        ),
+      child: ListView(
+        children: [
+          GlassListSection(
+            children: [
+              for (final MapEntry(key: name, value: icon) in _mailboxes.entries)
+                GlassListRow(
+                  leading: Icon(icon),
+                  title: Text(name),
+                  accessories: [
+                    if (name == _mailbox) const GlassListAccessory.checkmark(),
+                  ],
+                  onPressed: () => _choose(name),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     secondary: Navigator(
@@ -220,31 +216,29 @@ class const _Letters({required final String mailbox}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(title: Text(mailbox)),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (var i = 1; i <= 12; i++)
-                GlassListRow(
-                  title: Text('Letter $i'),
-                  subtitle: Text('In $mailbox'),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => Navigator.of(context).push(
-                    GlassPageRoute<void>(
-                      builder: (context) => GlassPageScaffold(
-                        navigationBar: GlassNavigationBar(
-                          title: Text('Letter $i'),
-                        ),
-                        child: const Center(child: Text('Dear reader,')),
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (var i = 1; i <= 12; i++)
+              GlassListRow(
+                title: Text('Letter $i'),
+                subtitle: Text('In $mailbox'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => Navigator.of(context).push(
+                  GlassPageRoute<void>(
+                    builder: (context) => GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(
+                        title: Text('Letter $i'),
                       ),
+                      child: const Center(child: Text('Dear reader,')),
                     ),
                   ),
                 ),
-            ],
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }

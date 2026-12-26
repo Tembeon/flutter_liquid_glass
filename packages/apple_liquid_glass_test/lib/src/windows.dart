@@ -63,26 +63,7 @@ final class const GlassTestWindow(
   /// Lays the view of [tester] and its display out as this window: the
   /// view's size, pixel ratio, padding, view padding and display features,
   /// and the display's size and pixel ratio. They reset at the test's end.
-  void apply(WidgetTester tester) {
-    final ratio = devicePixelRatio;
-    final insets = FakeViewPadding(
-      left: padding.left * ratio,
-      top: padding.top * ratio,
-      right: padding.right * ratio,
-      bottom: padding.bottom * ratio,
-    );
-    tester.view
-      ..devicePixelRatio = ratio
-      ..physicalSize = size * ratio
-      ..padding = insets
-      ..viewPadding = insets
-      ..displayFeatures = displayFeatures;
-    tester.view.display
-      ..devicePixelRatio = ratio
-      ..size = display * ratio;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.view.display.reset);
-  }
+  void apply(WidgetTester tester) => layOutAs(this, tester.view);
 
   @override
   bool operator ==(Object other) =>
@@ -106,6 +87,34 @@ final class const GlassTestWindow(
 
   @override
   String toString() => name;
+}
+
+/// Lays [view] and its display out as [window] until the running test's end.
+void layOutAs(GlassTestWindow window, TestFlutterView view) {
+  final GlassTestWindow(
+    :size,
+    :padding,
+    :display,
+    devicePixelRatio: ratio,
+    :displayFeatures,
+  ) = window;
+  final insets = FakeViewPadding(
+    left: padding.left * ratio,
+    top: padding.top * ratio,
+    right: padding.right * ratio,
+    bottom: padding.bottom * ratio,
+  );
+  view
+    ..devicePixelRatio = ratio
+    ..physicalSize = size * ratio
+    ..padding = insets
+    ..viewPadding = insets
+    ..displayFeatures = displayFeatures;
+  view.display
+    ..devicePixelRatio = ratio
+    ..size = display * ratio;
+  addTearDown(view.reset);
+  addTearDown(view.display.reset);
 }
 
 /// The windows iOS 27.2 gives an app on an iPhone, an iPhone Duo and an

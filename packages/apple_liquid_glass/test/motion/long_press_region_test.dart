@@ -87,4 +87,24 @@ void main() {
     await holdFor(tester, 1);
     expect(heard, ['fail', 'tap']);
   });
+
+  testWidgets(
+    'a hold that a test draws in one frame, as WidgetTester.longPress '
+    'does, is a hold',
+    (tester) async {
+      final heard = <String>[];
+      await tester.pumpWidget(_HeldButton(heard: heard));
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        await tester.longPress(find.byType(_HeldButton));
+        await tester.pumpAndSettle();
+        expect(heard, ['armed', 'start']);
+        heard.clear();
+        await tester.pump(const Duration(seconds: 2));
+      }
+      await tester.tap(find.byType(_HeldButton));
+      await tester.pumpAndSettle();
+      expect(heard, contains('tap'));
+    },
+  );
 }

@@ -538,4 +538,181 @@ void main() {
     expect(motion.seenAt(0.6).page, 1);
     expect(motion.isSettled, isTrue);
   });
+
+  test('a page turn asked for while a dragged page settles follows it, however '
+      'the page comes to rest', () {
+    for (final velocity in [0.0, 299.0, 800.0, 1500.0, 3000.0]) {
+      for (final dragged in [30.0, 100.0, 220.0]) {
+        final motion = DatePickerCalendarMotion();
+        var month = 0;
+        motion
+          ..onTurn = (direction) {
+            month += direction;
+            return true;
+          }
+          ..dragPage(0, dragged, width: 280)
+          ..releasePage(0.1, velocity, width: 280);
+        final swiped = velocity > 300 || dragged > 140 ? 1 : 0;
+        for (final t in [0.12, 0.3, 0.5]) {
+          motion.turnPage(t, 1);
+        }
+        motion.advance(10);
+        expect(month, swiped + 3, reason: '$dragged at $velocity');
+        expect(motion.page, 1);
+        expect(motion.isSettled, isTrue);
+      }
+    }
+  });
+
+  test('a page turn waits for the finger that holds the grid', () {
+    final motion = DatePickerCalendarMotion();
+    final turns = <int>[];
+    motion
+      ..onTurn = (direction) {
+        turns.add(direction);
+        return true;
+      }
+      ..dragPage(0, 100, width: 280)
+      ..releasePage(0.1, 800, width: 280)
+      ..turnPage(0.15, 1)
+      ..dragPage(0.2, 10, width: 280)
+      ..turnPage(0.25, 1)
+      ..dragPage(3, 20, width: 280);
+    expect(turns, [1], reason: 'the finger holds its page');
+    motion
+      ..releasePage(3.1, 800, width: 280)
+      ..advance(10);
+    expect(turns, [1, 1, 1]);
+    expect(motion.page, 1);
+    expect(motion.isSettled, isTrue);
+  });
+
+  group('a finger on a page still settling', () {
+    const width = 280.0;
+
+    // The page a drag of 0.6 of its width leaves settling, or of 0.3, which
+    // goes back, seen 0.05 s after its release at rest speed.
+    (DatePickerCalendarMotion, List<int>, double) settling(double dragged) {
+      final motion = DatePickerCalendarMotion();
+      final turns = <int>[];
+      motion
+        ..onTurn = (direction) {
+          turns.add(direction);
+          return true;
+        }
+        ..dragPage(0, dragged * width, width: width)
+        ..releasePage(0.1, 0, width: width)
+        ..advance(0.15);
+      return (motion, turns, motion.page);
+    }
+
+    for (final dragged in [0.6, 0.3]) {
+      test('takes it where it stands, let go at $dragged', () {
+        final (motion, turns, at) = settling(dragged);
+        expect(at, inExclusiveRange(0.02, 0.98));
+        expect(motion.pageDirection, 1);
+        motion.dragPage(0.15, 0, width: width);
+        expect(motion.page, moreOrLessEquals(at));
+        motion.dragPage(0.16, -5, width: width);
+        expect(motion.page, moreOrLessEquals(at - 5 / width));
+        expect(turns, [1], reason: 'the page it takes has turned in already');
+        motion
+          ..releasePage(0.17, -1000, width: width)
+          ..advance(3);
+        expect(turns, [1, -1]);
+        expect(motion.page, 1);
+        expect(motion.isSettled, isTrue);
+      });
+    }
+
+    test('turns from the month in place once the page is at rest', () {
+      final (motion, turns, _) = settling(0.6);
+      motion
+        ..advance(3)
+        ..dragPage(3, -5, width: width);
+      expect(turns, [1, -1]);
+      expect(motion.pageDirection, -1);
+      expect(motion.page, moreOrLessEquals(5 / width));
+    });
+
+    test('takes one page from rest, however far it goes', () {
+      final motion = DatePickerCalendarMotion();
+      final turns = <int>[];
+      motion
+        ..onTurn = (direction) {
+          turns.add(direction);
+          return true;
+        }
+        ..dragPage(0, 1.2 * width, width: width);
+      expect(turns, [1]);
+      expect(motion.page, 1);
+    });
+
+    test('pulls in the month after it once it is all in', () {
+      final (motion, turns, at) = settling(0.6);
+      motion.dragPage(0.15, (1.25 - at) * width, width: width);
+      expect(turns, [1, 1]);
+      expect(motion.page, moreOrLessEquals(0.25));
+      motion.dragPage(0.16, (0.9 - at) * width, width: width);
+      expect(turns, [1, 1, -1, -1]);
+      expect(motion.pageDirection, -1);
+      expect(motion.page, moreOrLessEquals(0.1));
+    });
+  });
+
+  for (final (name, before, during) in [
+    ('asked for before the drag', [1, 1], <int>[]),
+    ('asked for in the drag', <int>[], [1]),
+  ]) {
+    for (final (release, velocity, after) in [
+      ('turns it', 400.0, [1, 1]),
+      ('lets it go back', 0.0, [1, -1, 1]),
+    ]) {
+      test(
+        'a page turn $name waits for the finger, whose release $release',
+        () {
+          final motion = DatePickerCalendarMotion();
+          final turns = <int>[];
+          motion.onTurn = (direction) {
+            turns.add(direction);
+            return true;
+          };
+          for (final direction in before) {
+            motion.turnPage(0, direction);
+          }
+          motion.dragPage(0.1, 30, width: 300);
+          for (final direction in during) {
+            motion.turnPage(0.2, direction);
+          }
+          expect(motion.seenAt(1).page, closeTo(0.1, 1e-9));
+          expect(turns, [...before.take(1), 1]);
+          motion.releasePage(1, velocity, width: 300);
+          motion.advance(5);
+          expect(turns, [...before.take(1), ...after]);
+          expect(motion.page, 1);
+          expect(motion.isSettled, isTrue);
+        },
+      );
+    }
+  }
+
+  test('a page turn asked for before a drag that ends where it began runs '
+      'once the finger lifts', () {
+    final motion = DatePickerCalendarMotion();
+    final turns = <int>[];
+    motion.onTurn = (direction) {
+      turns.add(direction);
+      return true;
+    };
+    motion
+      ..turnPage(0, 1)
+      ..turnPage(0, 1)
+      ..dragPage(0.1, 30, width: 300)
+      ..dragPage(1, 0, width: 300)
+      ..releasePage(1.1, 0, width: 300)
+      ..advance(5);
+    expect(turns, [1, 1, -1, 1]);
+    expect(motion.page, 1);
+    expect(motion.isSettled, isTrue);
+  });
 }

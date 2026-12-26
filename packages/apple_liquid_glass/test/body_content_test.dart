@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -151,7 +152,7 @@ class const _Content({required final GlassFrame frame, required super.child})
 
 class _RenderContent(var GlassFrame _frame)
     extends RenderProxyBox
-    with RenderGlassBodyContent {
+    with RenderMotionFollowMixin, RenderGlassBodyContent {
   late final _layers = GlassContentLayers(this);
 
   GlassFrame get frame => _frame;

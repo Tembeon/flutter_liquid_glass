@@ -400,7 +400,7 @@ class _ListPageState() extends State<ListPage> {
         'The way rows come',
         'rowAnimation says how a new row enters and an old one leaves.',
         child: GlassSegmentedControl<GlassListRowAnimation>(
-          groupValue: _animation,
+          value: _animation,
           segments: const [
             GlassSegment(
               value: GlassListRowAnimation.automatic,

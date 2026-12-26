@@ -5,7 +5,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 // #docregion strings
-class const DutchGlassLocalizations() extends DefaultGlassLocalizations {
+final class const DutchGlassLocalizations() extends DefaultGlassLocalizations {
   static final _months =
       'januari februari maart april mei juni juli '
               'augustus september oktober november december'
@@ -70,7 +70,7 @@ class _DepartureDayState() extends State<DepartureDay> {
         spacing: 10,
         children: [
           GlassSegmentedControl<Locale>(
-            groupValue: _locale,
+            value: _locale,
             onChanged: (locale) => setState(() => _locale = locale),
             segments: const [
               GlassSegment(value: Locale('en'), label: Text('English')),

@@ -21,7 +21,7 @@ class const RecordButton({super.key}) extends StatelessWidget {
       shortcutColor: Color(0xFFFFA7A0),
       waitDuration: Duration(milliseconds: 250),
       metrics: GlassTooltipMetrics(
-        radius: 14,
+        cornerRadius: 14,
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         gap: 10,
       ),

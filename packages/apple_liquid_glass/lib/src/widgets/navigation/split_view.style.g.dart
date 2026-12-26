@@ -2,7 +2,7 @@
 
 part of 'split_view.dart';
 
-mixin _$GlassSplitViewStyle on GlassStyle<GlassSplitViewStyle> {
+base mixin _$GlassSplitViewStyle on GlassStyle<GlassSplitViewStyle> {
   GlassSplitViewStyle get _self => this as GlassSplitViewStyle;
 
   @override

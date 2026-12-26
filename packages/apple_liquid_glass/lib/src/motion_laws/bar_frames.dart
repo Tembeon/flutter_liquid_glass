@@ -1,10 +1,13 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/motion/animation.dart' show MotionPose;
 import 'package:apple_liquid_glass/src/motion_laws/bar_layout.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 /// Where one item of a bar sits in a [GlassBarCapsuleLayout].
 @immutable
-class const GlassBarItemLayout(
+final class const GlassBarItemLayout(
   /// The identity of the item across layouts.
   final Object id,
 
@@ -31,7 +34,7 @@ class const GlassBarItemLayout(
 /// An app that draws its own bar can stand a `GlassIsland` per item at its
 /// slice of the capsule, with the capsule's [id] as the islands' `union`.
 @immutable
-class const GlassBarCapsuleLayout(
+final class const GlassBarCapsuleLayout(
   /// The identity of the capsule across layouts.
   final Object id,
 
@@ -110,6 +113,20 @@ class const BarCapsuleFrame(
   this;
 }
 
+/// How far an item of a bar is on its way in or out, for a look of its own on
+/// that way ([BarItemFrame.wearing]).
+@internal
+typedef BarItemWay = ({
+  // From 0 gone to 1 there; past them as its spring overshoots.
+  double progress,
+  // Whether the way began with its coming, whichever way it now goes.
+  bool comes,
+  // Its center on the way of its layout, the lean of its capsule included.
+  Offset place,
+  // The swell of its capsule.
+  double swell,
+});
+
 /// An item of a bar in one frame.
 @internal
 @immutable
@@ -139,9 +156,48 @@ class const BarItemFrame(
 
   /// Whether the item is on its way out.
   required final bool leaving,
+
+  /// How far the item is on its way in or out, or null where it goes with its
+  /// capsule alone or shows whole.
+  final BarItemWay? way,
+
+  /// How far the item is turned about its center, in radians.
+  final double rotation = 0,
 }) {
   /// Creates a frame.
   this;
+
+  /// This frame in the look an app gives what comes and goes, [poseAt], in
+  /// place of the bar's own (`BarItemMotion.inOwnLook`): the item stands in
+  /// its place, and its pose does the rest. One that turns back on its way goes
+  /// back in the look it came in.
+  BarItemFrame wearing(
+    MotionPose Function(double progress, {required bool incoming}) poseAt,
+  ) {
+    final way = this.way;
+    if (way == null) return this;
+    final pose = way.comes
+        ? poseAt(way.progress, incoming: true)
+        : poseAt(1 - way.progress, incoming: false);
+    return BarItemFrame(
+      id,
+      center:
+          way.place +
+          pose.offset +
+          Offset(
+            pose.offsetFraction.dx * size.width,
+            pose.offsetFraction.dy * size.height,
+          ),
+      size: size,
+      drawn: drawn,
+      scale: math.max(0, way.swell * pose.scale),
+      presence: pose.opacity.clamp(0.0, 1.0),
+      // The bar draws half of it as the sigma.
+      blur: 2 * pose.blur,
+      leaving: leaving,
+      rotation: pose.rotation,
+    );
+  }
 
   /// This frame with its [center] moved by [offset], for a box whose
   /// origin is not the bar's.
@@ -154,6 +210,16 @@ class const BarItemFrame(
     presence: presence,
     blur: blur,
     leaving: leaving,
+    way: switch (way) {
+      final way? => (
+        progress: way.progress,
+        comes: way.comes,
+        place: way.place + offset,
+        swell: way.swell,
+      ),
+      null => null,
+    },
+    rotation: rotation,
   );
 }
 

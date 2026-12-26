@@ -11,7 +11,7 @@ final script = Script(
       4.1,
       find.byType(GlassSlider),
       at: const Alignment(-0.86, 0),
-      by: const Offset(225, 0),
+      by: const Offset(200, 0),
       curve: const _ThereAndBack(),
     ),
   ],

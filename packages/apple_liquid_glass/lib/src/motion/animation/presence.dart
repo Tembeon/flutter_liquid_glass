@@ -88,6 +88,9 @@ final class Presence({
 
   late final MotionValue<double> _progress;
 
+  // Whether [hold] stopped it on its way.
+  bool _caught = false;
+
   /// The progress as a listenable, 0 hidden to 1 shown (and past either on a
   /// bouncy spring).
   ValueListenable<double> get progressListenable => _progress;
@@ -95,12 +98,14 @@ final class Presence({
   /// Opens at [t], or [delay] seconds later.
   void open(double t, {double delay = 0}) {
     _shown = true;
+    _caught = false;
     _progress.animate(t, 1, animation: openAnimation, delay: delay);
   }
 
   /// Leaves at [t], or [delay] seconds later.
   void leave(double t, {double delay = 0}) {
     _shown = false;
+    _caught = false;
     _progress.animate(t, 0, animation: leaveAnimation, delay: delay);
   }
 
@@ -131,6 +136,7 @@ final class Presence({
   /// `progress > 0.5`.
   void snap(double t, double progress) {
     final shown = progress > 0.5;
+    _caught = false;
     if (shown != _shown) {
       _shown = shown;
       changed();
@@ -140,8 +146,12 @@ final class Presence({
 
   /// Holds the progress at [progress] at [t] without changing whether the
   /// presence is directed toward shown or hidden (for an interactive scrub
-  /// such as predictive back).
-  void hold(double t, double progress) => _progress.snap(t, progress);
+  /// such as predictive back). One caught on its way there still is, until it
+  /// is held at its end.
+  void hold(double t, double progress) {
+    _caught = _caught || !_progress.settledAt(t);
+    _progress.snap(t, progress);
+  }
 
   /// Gives the progress [velocity] at [t], keeping its current value and
   /// target. The progress carries it on the last spring it moved on; before
@@ -162,7 +172,9 @@ final class Presence({
   /// Where the presence stands at [now].
   PresenceStatus get status => PresenceStatus.of(
     shown: _shown,
-    settled: _progress.settledAt(now),
+    settled:
+        _progress.settledAt(now) &&
+        (!_caught || _progress.target == (_shown ? 1 : 0)),
   );
 
   /// Whether the presence is hidden and at rest.

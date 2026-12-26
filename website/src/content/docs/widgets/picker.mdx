@@ -55,12 +55,14 @@ changes, the wheel jumps to `value`, so give the new titles and a `value` among 
 
 ## Read the choice
 
-`onChanged` runs once a turn, when the wheel rests on another row than it began on. Every row that
-passes plays a selection haptic, but calls nothing. A finger that turns the wheel and brings it back,
-or catches a fling and holds it, has chosen nothing yet, so nothing is called.
+A finger turns the wheel, and a tap on a row turns it to that row. `onChanged` runs once a turn, when
+the wheel rests on another row than it began on. Every row that passes plays a selection haptic, but
+calls nothing. A finger that turns the wheel and brings it back, or catches a fling and holds it, has
+chosen nothing yet, so nothing is called.
 
-The wheel jumps back to `value` if you don't take the new row. Refuse a row by leaving `value` as it
-is, or send the wheel elsewhere by setting another one:
+Set the value first, then save it: a picker goes back to the old value if the app has not set the new
+one by the next frame. Refuse a row by leaving `value` as it is, or send the wheel elsewhere by
+setting another one:
 
 ```dart
 GlassPickerColumn(
@@ -71,9 +73,9 @@ GlassPickerColumn(
 )
 ```
 
-A `value` you set while a finger is on the wheel waits until the wheel rests. A tap on a row doesn't
-turn the wheel to it, and a column without `onChanged` doesn't turn at all. It looks the same as the
-others, so say elsewhere on the page why it stands still.
+A `value` you set while a finger is on the wheel waits until the wheel rests. A column without
+`onChanged` doesn't turn at all. It looks the same as the others, so say elsewhere on the page why it
+stands still.
 
 ## Build the rows yourself
 
@@ -138,6 +140,15 @@ GlassScope(
 )
 ```
 
+`bandBuilder` draws the band itself, behind the rows, in the box the capsule would have. It gets the
+capsule as `GlassPickerBandDetails.child`, to keep or leave out:
+
+<Demo
+  id="picker/band"
+  region="look"
+  alt="A wheel of trains between two amber lines where the gray capsule would be, turned by a finger."
+/>
+
 The wheels of date and time pickers take this style too, and `GlassDatePickerStyle.wheels` goes over
 it.
 
@@ -177,21 +188,21 @@ the curve from the two:
 
 ```dart
 RawGlassWheel(
-  count: 100,
+  itemCount: 100,
   value: size,
   onChanged: (row) => setState(() => size = row),
   cylinder: const GlassPickerCylinder(height: 160, row: 40),
-  animatesValue: true,
+  animated: true,
   rowsKey: 'percent',
   rowLabel: (row) => '$row percent',
   rowBuilder: (context, row) => Center(child: Text('$row')),
 )
 ```
 
-- `looping` is on unless you turn it off, the other way around from a picker's column.
+- `looping` repeats the rows past the last one, as in a picker's column.
 - `rowsKey` stands for what the rows show. While it stays equal, a rebuild keeps the rows it has.
   Leave it out only if the rows are cheap or change with every build.
-- `animatesValue` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
+- `animated` turns the wheel to a new `value` in 0.3 seconds instead of jumping.
 - `onRowChanged` runs as each row arrives in the middle, but not for a turn from code. Its second
   argument is 1 when a looping wheel has just gone from the last row on to the first, -1 when it has
   come back, and 0 otherwise. Use it for what follows the wheel while it turns, such as a unit beside it.
@@ -200,7 +211,7 @@ RawGlassWheel(
   focused. The raw wheel draws no focus ring, so show the focus here.
 
 The dial's lens is wider and taller than the row, which an `OverflowBox` allows, and
-`GlassSurface.states` hands it the wheel's states.
+`GlassSurface.statesListenable` hands it the wheel's states.
 
 ## Accessibility
 
@@ -246,7 +257,7 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 It takes these in place of `titles`:
 
-<Params of="GlassPickerColumn.builder" only={['count', 'itemBuilder', 'rowLabel']} />
+<Params of="GlassPickerColumn.builder" only={['itemCount', 'itemBuilder', 'rowLabel']} />
 
 ### RawGlassWheel
 

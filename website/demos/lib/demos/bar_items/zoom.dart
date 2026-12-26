@@ -27,7 +27,7 @@ class _JournalPageState() extends State<JournalPage> {
     toolbar: GlassToolbar(
       items: [
         const GlassBarSpacer.flexible(),
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.square_pencil),
           semanticLabel: 'Write',
           zoomSource: _write,
@@ -42,7 +42,9 @@ class _JournalPageState() extends State<JournalPage> {
 
 class const Entries({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassContentScroll(
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    bottom: false,
     child: ListView(
       children: [
         for (final (photo, day) in const [
@@ -79,19 +81,21 @@ class const EntryPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(title: Text('Monday')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.dunes.image, height: 240, fit: BoxFit.cover),
-          const Padding(
+    child: ListView(
+      children: [
+        Image(image: Photo.dunes.image, height: 240, fit: BoxFit.cover),
+        const SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
             padding: EdgeInsets.all(20),
             child: Text(
               'Up the dune before breakfast. The sand was still cold.',
               style: TextStyle(fontSize: 22, height: 1.4),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

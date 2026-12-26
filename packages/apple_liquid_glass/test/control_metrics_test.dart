@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -184,7 +184,7 @@ void main() {
 
   testWidgets('a segmented control of another size from its style lays out '
       'and moves its lens by those metrics', (tester) async {
-    const big = GlassSegmentedMetrics(height: 44, inset: 4, padding: 12);
+    const big = GlassSegmentedControlMetrics(height: 44, inset: 4, padding: 12);
     MotionSelection<GlassFrame>? lens;
     var selected = 1;
     await tester.pumpWidget(
@@ -196,14 +196,14 @@ void main() {
               GlassSegment(value: 1, label: Text('B')),
               GlassSegment(value: 2, label: Text('C')),
             ],
-            groupValue: selected,
+            value: selected,
             onChanged: (value) => setState(() => selected = value),
             style: GlassSegmentedControl.styleFrom(metrics: big),
           ),
         ),
         theme: GlassThemeData(
           styles: [
-            GlassSegmentedStyle(
+            GlassSegmentedControlStyle(
               builder: (context, details) {
                 lens = details.lens;
                 return details.items();
@@ -301,10 +301,10 @@ void main() {
             GlassSegment(value: 0, label: Text('A')),
             GlassSegment(value: 1, label: Text('B')),
           ],
-          groupValue: 0,
+          value: 0,
           onChanged: (_) {},
           style: GlassSegmentedControl.styleFrom(
-            metrics: const GlassSegmentedMetrics(
+            metrics: const GlassSegmentedControlMetrics(
               height: 44,
               inset: 4,
               padding: 12,
@@ -334,8 +334,8 @@ void main() {
       const Size(120, 40),
     );
     expect(
-      GlassSegmentedMetrics.ios.copyWith(height: 40),
-      const GlassSegmentedMetrics(height: 40, inset: 2, padding: 9.15),
+      GlassSegmentedControlMetrics.ios.copyWith(height: 40),
+      const GlassSegmentedControlMetrics(height: 40, inset: 2, padding: 9.15),
     );
     expect(listEquals([a], [a]), isTrue);
   });

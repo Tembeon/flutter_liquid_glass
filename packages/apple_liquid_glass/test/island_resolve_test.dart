@@ -13,7 +13,7 @@ final class const _Island(
   final String id,
   final Rect rect, {
   final Object? union,
-  final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
+  final LiquidShape shape = LiquidShape.capsule,
   final Glass glass = const Glass.regular(),
   final Widget child = const SizedBox.expand(),
 }) {}
@@ -166,15 +166,18 @@ void main() {
     _scene(tester).change(const [a]);
     await tester.pump();
     expect(_ghosts(tester), hasLength(2));
-    await tester.pumpMotionFrames(40);
-    for (final ghost in _ghosts(tester)) {
+    await tester.pumpMotionFrames(15);
+    final shrunk = _ghosts(tester);
+    expect(shrunk, hasLength(2));
+    for (final ghost in shrunk) {
       expect(
         (ghost.rect!.center - a.rect.center).distance,
         lessThan(10),
       );
-      expect(ghost.rect!.width, lessThan(40));
+      expect(ghost.rect!.width, lessThan(20));
     }
     await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
   });
 
   testWidgets('a partner reacts once to the islands that grow out of it in '
@@ -292,7 +295,7 @@ void main() {
       _Island('far', Rect.fromLTWH(270, 0, 80, 50), union: #u),
     ]);
     expect(three, hasLength(1));
-    expect(three.single.$1.shape, LiquidRoundedSuperellipse.capsule);
+    expect(three.single.$1.shape, LiquidShape.capsule);
     expect(three.single.$1.rect, const Rect.fromLTWH(0, 0, 350, 50));
 
     final rectFirst = await show(const [
@@ -666,11 +669,11 @@ void main() {
     await tester.pumpWidget(const _Scene(islands: [alone, q]));
     await tester.pump();
     await tester.pump();
-    expect(_unions(tester).single.$1.shape, LiquidRoundedSuperellipse.capsule);
+    expect(_unions(tester).single.$1.shape, LiquidShape.capsule);
     _scene(tester).change(const [joined, q]);
     await tester.pumpAndSettle();
     final body = _unions(tester).single.$1;
-    expect(body.shape, LiquidRoundedSuperellipse.capsule);
+    expect(body.shape, LiquidShape.capsule);
     expect(body.rect, const Rect.fromLTWH(0, 0, 170, 50));
   });
 

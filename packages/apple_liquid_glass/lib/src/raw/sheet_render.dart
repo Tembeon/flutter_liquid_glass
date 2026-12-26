@@ -15,7 +15,7 @@ class const _SheetBox({
 class _RenderSheetBox(
   // The view's own notifier, which lives as long as the view.
   final ValueListenable<_Frame> _frame,
-) extends RenderProxyBox {
+) extends RenderProxyBox with RenderMotionFollowMixin {
   double _laidOut = -1;
   Matrix4? _placed;
   final _transform = LayerHandle<TransformLayer>();
@@ -30,22 +30,23 @@ class _RenderSheetBox(
       markNeedsPaint();
     }
     // Where a screen reader finds the sheet follows [applyPaintTransform],
-    // which a move by paint alone leaves stale before Flutter 3.50.
+    // which a move by paint alone leaves stale before Flutter 3.50: once the
+    // sheet stands, on its way under a finger or on a spring.
     if (frame.transform != _placed) {
       _placed = frame.transform;
-      markNeedsSemanticsUpdate();
+      markNeedsSemanticsAtRest();
     }
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _frame.addListener(_changed);
+    _frame.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _frame.removeListener(_changed);
+    _frame.removeRenderListener(_changed);
     super.detach();
   }
 
@@ -142,14 +143,13 @@ class _RenderSheetBox(
             context.paintChild(child, offset);
             // Cut to the body again, not by the layer's clip alone: past a
             // backdrop read in the content Impeller may have dropped it.
-            if (frame.cover > 0) {
+            if (frame.cover.a > 0) {
               context.canvas
                 ..save()
                 ..clipRSuperellipse(frame.body.shift(offset))
                 ..drawRect(
                   offset & child.size,
-                  Paint()
-                    ..color = Color.fromRGBO(0, 0, 0, frame.cover.clamp(0, 1)),
+                  Paint()..color = frame.cover,
                 )
                 ..restore();
             }
@@ -159,84 +159,6 @@ class _RenderSheetBox(
       },
       oldLayer: _transform.layer,
     );
-  }
-}
-
-/// A touch on the sheet as it reaches the sheet, before any gesture in it:
-/// the press that swells the sheet, a tap on its top band, and the stamp a
-/// drag the content's scrollable hands on happens at.
-final class _SheetTouch(final _SheetViewState sheet) extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput():
-        sheet._down(input);
-      case PointerMoveInput():
-        sheet._move(input);
-      case PointerUpInput(:final pointer, :final time):
-        sheet._up(pointer, time, lifted: true);
-      case PointerCancelInput(:final pointer, :final time):
-        sheet._up(pointer, time, lifted: false);
-      default:
-        break;
-    }
-    return InteractionUpdate.none;
-  }
-}
-
-// A touch that lands on the page above the sheet, heard through the
-// sheet's capture: it picks the sheet up once the finger crosses the
-// sheet's top edge, from where the top follows the finger and lets go as a
-// drag on the sheet does.
-final class _ExteriorPan(final _SheetViewState sheet) extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  int? _pointer;
-  bool _picked = false;
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput(:final pointer, :final globalPosition):
-        if (_pointer == null && sheet._exteriorAbove(globalPosition)) {
-          _pointer = pointer;
-          _picked = false;
-        }
-      case PointerMoveInput(:final pointer, :final time, :final globalPosition)
-          when pointer == _pointer:
-        if (!_picked) {
-          final top = sheet._drawnTop;
-          if (top == null || globalPosition.dy < top) break;
-          _picked = sheet._exteriorPick(time, top, globalPosition.dy);
-          if (!_picked) _pointer = null;
-        } else {
-          sheet._exteriorMove(time, globalPosition.dy);
-        }
-      case PointerUpInput(
-            :final pointer,
-            :final time,
-            :final globalVelocity,
-            :final heldStill,
-          )
-          when pointer == _pointer:
-        _pointer = null;
-        if (_picked) {
-          sheet._release(
-            _SheetPull.sheet,
-            time,
-            heldStill ? 0 : globalVelocity.dy,
-          );
-        }
-      case PointerCancelInput(:final pointer, :final time)
-          when pointer == _pointer:
-        _pointer = null;
-        if (_picked) sheet._motion?.dragCancel(time);
-      default:
-        break;
-    }
-    return InteractionUpdate.none;
   }
 }
 
@@ -307,12 +229,12 @@ class _RenderZoomLook(
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _look.addListener(_changed);
+    _look.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _look.removeListener(_changed);
+    _look.removeRenderListener(_changed);
     super.detach();
   }
 
@@ -338,8 +260,10 @@ class _RenderZoomLook(
     transform.multiply(_stretch(_look.value));
   }
 
-  static Matrix4 _stretch(_LookPose? look) {
-    final size = look?.size;
+  // From the size the look is laid out at: the source may show another by now,
+  // and the layout at that one comes with the next frame.
+  Matrix4 _stretch(_LookPose? look) {
+    final size = _laidAt;
     if (look == null || size == null || size.isEmpty) {
       return Matrix4.identity();
     }
@@ -406,12 +330,12 @@ class _RenderShown(
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _fading = _shown.value < 1;
-    _shown.addListener(_changed);
+    _shown.addRenderListener(_changed);
   }
 
   @override
   void detach() {
-    _shown.removeListener(_changed);
+    _shown.removeRenderListener(_changed);
     super.detach();
   }
 

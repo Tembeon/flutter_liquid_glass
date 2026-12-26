@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/painting.dart';
@@ -166,12 +167,12 @@ final class MenuFlex(
 
   /// Whether a finger flexes the menu, or one that touched down is about
   /// to.
-  bool get isTouched => _touch != null || _pending;
+  bool get isTouched => followed(_touch != null || _pending);
 
   /// What the pulse channel last published: its value and its velocity
   /// per second of its own clock.
   ({double value, double velocity}) get pulse =>
-      (value: _pulse.value, velocity: _pulse.velocity);
+      followed((value: _pulse.value, velocity: _pulse.velocity));
 
   /// The scales and drifts of the flex at time [t].
   FlexValues valuesAt(double t) => _channels.valuesAt(t);

@@ -58,7 +58,7 @@ final class const GlassSheetDetentContext({
 ///  * `SheetLayout`, which lists a sheet's detents.
 ///  * `GlassSheet`, the widget that rests at them.
 @immutable
-class GlassSheetDetent {
+final class GlassSheetDetent {
   const GlassSheetDetent._(this._kind, this._value)
     : _resolver = null,
       _identifier = null;
@@ -94,6 +94,11 @@ class GlassSheetDetent {
   /// The sheet lays its content out with a loose height and rests it at
   /// the top; content that scrolls fills the maximum instead. Until the
   /// content has laid out once the detent is the maximum.
+  ///
+  /// Content that takes another height has it at once, and the sheet goes there
+  /// on its spring with the content at its top. What the content centers in
+  /// that height moves at once too, as anywhere: animate the height, with an
+  /// `AnimatedSize` or `MotionSize`, and the sheet follows it.
   static const fitted = GlassSheetDetent._(_DetentKind.fitted, 0);
 
   /// UIKit's medium detent: 0.56 of the maximum in a container taller than

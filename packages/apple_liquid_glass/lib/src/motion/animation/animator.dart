@@ -181,7 +181,8 @@ final class MotionAnimator({
   }) {
     assert(
       delayFactor >= 0 && delayFactor < 1,
-      'delayFactor must be in [0, 1)',
+      'MotionAnimator.addAnimation: delayFactor is the part of the time '
+      'to wait, from 0 up to but not 1, not $delayFactor.',
     );
     // `addAnimation(opacity, 1)` infers T as num: give the int literal the
     // double the value holds, as a double context would.
@@ -216,7 +217,10 @@ final class MotionAnimator({
   /// A resumed animator runs its animation on from where the values are.
   void start({double? at, double delay = 0}) {
     if (_state == MotionAnimatorState.stopped) {
-      throw StateError('A stopped MotionAnimator cannot be started.');
+      throw StateError(
+        'MotionAnimator.start on a stopped animator: finish it first, or '
+        'make another.',
+      );
     }
     final now = at ?? _clock.now;
     if (_state == MotionAnimatorState.inactive) {
@@ -244,7 +248,10 @@ final class MotionAnimator({
   /// Throws [StateError] when [isInterruptible] is false.
   void pause({double? at}) {
     if (!isInterruptible) {
-      throw StateError('A non-interruptible MotionAnimator cannot be paused.');
+      throw StateError(
+        'MotionAnimator.pause on an animator made with isInterruptible: '
+        'false.',
+      );
     }
     if (_state != MotionAnimatorState.active || !_isRunning) return;
     _pauseAt(at ?? _clock.now);
@@ -286,7 +293,10 @@ final class MotionAnimator({
     double? at,
   }) {
     if (_state != MotionAnimatorState.active) {
-      throw StateError('continueWith requires an active MotionAnimator.');
+      throw StateError(
+        'MotionAnimator.continueWith goes on with an animator that runs or '
+        'is paused, and this one is ${_state.name}: start it first.',
+      );
     }
     final now = at ?? _clock.now;
     if (_isRunning) {
@@ -320,7 +330,10 @@ final class MotionAnimator({
   /// Throws [StateError] when [isInterruptible] is false.
   void stop({required bool withoutFinishing, double? at}) {
     if (!isInterruptible) {
-      throw StateError('A non-interruptible MotionAnimator cannot be stopped.');
+      throw StateError(
+        'MotionAnimator.stop on an animator made with isInterruptible: '
+        'false.',
+      );
     }
     final now = at ?? _clock.now;
     if (_isRunning) {
@@ -340,7 +353,8 @@ final class MotionAnimator({
   void finish(MotionAnimatorPosition position, {double? at}) {
     if (_state != MotionAnimatorState.stopped) {
       throw StateError(
-        'finish should only be called on a stopped MotionAnimator.',
+        'MotionAnimator.finish ends a stopped animator, and this one is '
+        '${_state.name}: call stop first.',
       );
     }
     _finishAt(at ?? _clock.now, position);
@@ -401,6 +415,8 @@ final class MotionAnimator({
 
     if (pausesOnCompletion) {
       _state = MotionAnimatorState.active;
+      // What `continueWith` made of the pace held for the portion it ran.
+      _segmentDuration = _durationOf(_running);
       if (scrubsLinearly) _anchorTracks(time);
       return;
     }
@@ -557,7 +573,10 @@ final class _Track<T>(
     final mapped = animation == null ? u : _progressOf(animation, u);
     final destination = forward ? _end : _start;
     for (var i = 0; i < _n; i++) {
-      _scratch[i] = _anchor[i] + (destination[i] - _anchor[i]) * mapped;
+      // Summed, the whole way can round past the end by its last digit.
+      _scratch[i] = mapped == 1
+          ? destination[i]
+          : _anchor[i] + (destination[i] - _anchor[i]) * mapped;
     }
     value.snap(t, value.converter.read(_scratch));
   }
@@ -581,6 +600,9 @@ final class _AnimatorStepper(final MotionAnimator _animator)
       _animator._isRunning && _animator._clock.now < _animator._segmentStartTime
       ? _animator._segmentStartTime
       : null;
+
+  @override
+  bool get isEndless => false;
 
   @override
   bool get hasWidgetFollowers => true;

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -376,7 +377,7 @@ void main() {
       );
       expect(surface().focusColor, isNull);
       expect(surface().hoverColor, isNull);
-      expect(surface().states, isNotNull);
+      expect(surface().statesListenable, isNotNull);
       await tester.pumpWidget(
         _app(
           GlassButton(onPressed: () {}, child: const Text('Go')),

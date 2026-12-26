@@ -8,17 +8,15 @@ class const PlacesPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Places')),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => GridView.count(
-          crossAxisCount: 2,
-          padding: MediaQuery.paddingOf(context) + const EdgeInsets.all(16),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          children: [
-            for (final photo in Photo.values) PlaceCard(photo),
-          ],
-        ),
+    child: Builder(
+      builder: (context) => GridView.count(
+        crossAxisCount: 2,
+        padding: MediaQuery.paddingOf(context) + const EdgeInsets.all(16),
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        children: [
+          for (final photo in Photo.values) PlaceCard(photo),
+        ],
       ),
     ),
   );

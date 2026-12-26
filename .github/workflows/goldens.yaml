@@ -63,6 +63,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the goldens and the macOS pixel tests
         env:
@@ -88,6 +90,8 @@ jobs:
 
       - name: Set up Melos
         uses: bluefireteam/melos-action@v3
+        with:
+          melos-version: 6.3.3
 
       - name: Run the renderer's tests without the composer
         run: melos run test-without-composer

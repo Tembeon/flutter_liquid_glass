@@ -130,4 +130,88 @@ void main() {
     await tester.pump();
     expect(popover.taps, ['Second']);
   });
+
+  group('a menu that code opens under a popover', () {
+    Future<({GlassMenuController page, GlassMenuController popover})> menus(
+      WidgetTester tester, {
+      bool open = false,
+      bool together = false,
+    }) async {
+      GlassTestWindows.iPadPro11.apply(tester);
+      final page = GlassMenuController();
+      final popover = GlassMenuController();
+      final navigator = GlobalKey<NavigatorState>();
+      Widget anchor(String name, GlassMenuController controller) => Center(
+        child: GlassMenuAnchor(
+          controller: controller,
+          menuChildren: [GlassMenuItem(title: '$name row', onPressed: () {})],
+          child: Text(name),
+        ),
+      );
+      await tester.pumpWidget(
+        GlassTestApp(navigatorKey: navigator, home: anchor('Page', page)),
+      );
+      if (open) {
+        page.open();
+        if (!together) await tester.settleMotion();
+      }
+      unawaited(
+        showGlassPopover<void>(
+          context: navigator.currentContext!,
+          anchor: const GlassAnchor.rect(Rect.fromLTWH(380, 200, 40, 40)),
+          builder: (context) => SizedBox(
+            width: 200,
+            height: 200,
+            child: anchor('Popover', popover),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      return (page: page, popover: popover);
+    }
+
+    // Escape closes the menu, and the next one the popover, not the page
+    // under it.
+    Future<void> escapes(WidgetTester tester) async {
+      expect(find.text('Page row'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(find.text('Page row'), findsNothing);
+      expect(find.text('Popover'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(find.text('Popover'), findsNothing);
+      expect(find.text('Page'), findsOneWidget);
+    }
+
+    testWidgets('gives the keys back to it where what had them has gone', (
+      tester,
+    ) async {
+      final menu = await menus(tester);
+      menu.popover.open();
+      await tester.settleMotion();
+      menu.page.open();
+      await tester.settleMotion();
+      menu.popover.close();
+      await tester.settleMotion();
+      await escapes(tester);
+    });
+
+    testWidgets('gives the keys back to it where the menu was opened again as '
+        'it closed', (tester) async {
+      final menu = await menus(tester, open: true);
+      menu.page.close();
+      await tester.pump(glassPumpStep);
+      menu.page.open();
+      await tester.settleMotion();
+      await escapes(tester);
+    });
+
+    testWidgets('gives the keys back to it where both opened in one frame', (
+      tester,
+    ) async {
+      await menus(tester, open: true, together: true);
+      await escapes(tester);
+    });
+  });
 }

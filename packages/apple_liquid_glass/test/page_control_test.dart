@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motion_laws/page_control_motion.dart'
     show PageControlTuning;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -137,6 +138,44 @@ void main() {
     final drawn = tester.getSize(find.byType(GlassPageControl));
     expect(drawn.width, moreOrLessEquals(6 * 12 + 5 * 8 + 28, epsilon: 0.01));
     expect(drawn.height, moreOrLessEquals(12 + 16, epsilon: 0.01));
+  });
+
+  testWidgets('stretched, it keeps its size and its dots stand in the middle, '
+      'where a finger finds them', (tester) async {
+    for (final direction in TextDirection.values) {
+      final picks = <int>[];
+      final alone = GlobalKey();
+      final wide = GlobalKey();
+      Widget dots(Key key) => GlassPageControl(
+        count: 5,
+        page: 2,
+        style: GlassPageControlStyle(
+          builder: (context, details) => SizedBox.expand(key: key),
+        ),
+        onChanged: picks.add,
+      );
+      await tester.pumpWidget(
+        _app(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              dots(alone),
+              SizedBox(width: 400, child: dots(wide)),
+            ],
+          ),
+          direction: direction,
+        ),
+      );
+      final box = tester.getRect(find.byKey(wide));
+      expect(
+        tester.getSize(find.byKey(wide)),
+        tester.getSize(find.byKey(alone)),
+      );
+      expect(box.center.dx, moreOrLessEquals(400));
+      await tester.tapAt(box.center + const Offset(20, 0));
+      await tester.settleMotion();
+      expect(picks, [if (direction == TextDirection.ltr) 3 else 1]);
+    }
   });
 
   testWidgets('a tap on either half steps toward it on the lift', (
@@ -322,6 +361,45 @@ void main() {
     expect(find.byType(RawGlassPageControl), findsNothing);
     expect(find.bySemanticsLabel('Pages'), findsNothing);
     semantics.dispose();
+  });
+
+  testWidgets('hidden for a single page it is as large as it would show, at '
+      'any text size, background and direction', (tester) async {
+    Future<Size> sizeOf(
+      double scale,
+      GlassPageControlBackground background,
+      AxisDirection direction, {
+      required bool hides,
+    }) async {
+      await tester.pumpWidget(
+        _app(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: GlassPageControl(
+              count: 1,
+              page: 0,
+              hidesForSinglePage: hides,
+              backgroundStyle: background,
+              direction: direction,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(GlassPageControl));
+    }
+
+    for (final scale in [1.0, 1.5]) {
+      for (final background in GlassPageControlBackground.values) {
+        for (final direction in [AxisDirection.right, AxisDirection.down]) {
+          expect(
+            await sizeOf(scale, background, direction, hides: true),
+            await sizeOf(scale, background, direction, hides: false),
+            reason: '$scale $background $direction',
+          );
+        }
+      }
+    }
   });
 
   testWidgets('keys and accessibility step; it reads as an adjustable value', (
@@ -603,7 +681,25 @@ void main() {
       ),
     );
     final withProgress = tester.getSize(find.byType(GlassPageControl)).width;
-    expect(withProgress - plain, closeTo(27.33 - 9.67, 1e-9));
+    expect(withProgress - plain, closeTo(27.34 - 9.67, 1e-9));
+  });
+
+  testWidgets('the capsule grows with the dots: 32 wide at the accessibility '
+      'text sizes, five pages 140', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: GlassPageControl(
+            count: 5,
+            page: 0,
+            progress: 0.5,
+            onChanged: null,
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(GlassPageControl)), const Size(140, 28));
   });
 
   testWidgets('minimal drops the platter padding and height', (tester) async {
@@ -932,7 +1028,7 @@ void main() {
   });
 
   testWidgets('a change raised while the framework builds does not throw '
-      'and reaches the app in the next frame', (tester) async {
+      'and reaches the app as the frame ends', (tester) async {
     var page = 2;
     var raise = false;
     late StateSetter rebuild;
@@ -974,9 +1070,8 @@ void main() {
     rebuild(() => raise = true);
     await tester.pump();
     expect(tester.takeException(), isNull);
-    expect(page, 2);
-    await tester.pump(glassPumpStep);
     expect(page, 3);
+    await tester.pump(glassPumpStep);
     expect(motion.page, 3);
   });
 
@@ -1001,7 +1096,7 @@ void main() {
       expect(
         tester.getSize(find.byType(GlassPageControl)).width,
         moreOrLessEquals(
-          progress == null ? 161.33 : 161.33 + 27.33 - 9.67,
+          progress == null ? 161.33 : 161.33 + 27.34 - 9.67,
           epsilon: 0.05,
         ),
       );
@@ -1113,6 +1208,46 @@ void main() {
     expect(picks, [3, 1]);
   });
 
+  testWidgets('a control with a progress stands as wide as it rests from the '
+      'frame its page or its count changes in', (tester) async {
+    Future<double> widthOf(int count, int page) async {
+      await tester.pumpWidget(
+        _app(
+          GlassPageControl(
+            count: count,
+            page: page,
+            progress: 0.5,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(RawGlassPageControl)).width;
+    }
+
+    for (final (from, to) in [
+      ((14, 13), (14, 0)),
+      ((14, 0), (14, 13)),
+      ((5, 4), (3, 2)),
+      ((3, 2), (1, 0)),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      final rests = await widthOf(to.$1, to.$2);
+      await tester.pumpWidget(const SizedBox());
+      await widthOf(from.$1, from.$2);
+      expect(
+        await widthOf(to.$1, to.$2),
+        moreOrLessEquals(rests),
+        reason: '$from to $to',
+      );
+      await tester.settleMotion();
+      expect(
+        tester.getSize(find.byType(RawGlassPageControl)).width,
+        moreOrLessEquals(rests),
+        reason: '$from to $to, at rest',
+      );
+    }
+  });
+
   testWidgets('a progress that comes and goes under a scrubbing finger widens '
       'the current indicator at once and keeps the scrub going', (
     tester,
@@ -1134,7 +1269,7 @@ void main() {
     await tester.pumpWidget(control(0.5));
     expect(
       tester.getSize(find.byType(GlassPageControl)).width,
-      moreOrLessEquals(plain + 27.33 - 9.67, epsilon: 1e-9),
+      moreOrLessEquals(plain + 27.34 - 9.67, epsilon: 1e-9),
     );
     await finger.moveBy(const Offset(21, 0));
     await tester.pump();

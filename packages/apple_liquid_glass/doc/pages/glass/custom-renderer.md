@@ -10,7 +10,7 @@ Every surface in the package is drawn by a renderer you can replace. Change one 
 *Recording: Buttons, a switch, a slider and a segmented control drawn as ink on paper, with dark outlines and hard shadows. A tap on the segmented control turns all of them to glass and back. Pressed buttons still swell, and the switch's thumb still lifts.*
 
 ```dart
-class const InkRenderer() extends GlassRenderer {
+final class const InkRenderer() extends GlassRenderer {
   @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
     final dark = GlassTraits.of(context).brightness == Brightness.dark;
@@ -51,17 +51,7 @@ final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
     }
     return super.buildSurface(
       context,
-      GlassSurfaceDetails(
-        role: details.role,
-        glass: Glass.clear(tint: tint),
-        frame: details.frame,
-        lens: details.lens,
-        states: details.states,
-        focusColor: details.focusColor,
-        hoverColor: details.hoverColor,
-        lensContent: details.lensContent,
-        child: details.child,
-      ),
+      details.copyWith(glass: Glass.clear(tint: tint)),
     );
   }
 
@@ -78,6 +68,8 @@ final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
 buttons with a color of their own alone. The same few lines could make every panel clear, or every
 tint a little weaker.
 
+- **Change a copy.** `GlassSurfaceDetails.copyWith` keeps everything you don't name, such as the states that
+  light the focus ring and what a lens shows of the text under it.
 - **Say `final class`.** `LiquidGlassRenderer` is a `base` class, and Dart wants a class that extends
   one to be `final`, `base` or `sealed`.
 - **Resolve your colors.** The colors in the details are resolved for the place the surface stands
@@ -120,7 +112,7 @@ that draws the body with the child over it:
 - `frame`: `ValueListenable<GlassFrame>`. Its frames; a renderer follows them below build rather than rebuilding per frame.
 - `child`: `Widget`. The content drawn over the body, clipped to it.
 - `lens`: `GlassLens`. What a `GlassRole.lens` body asks of its glass; other roles ignore it.
-- `states`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither focus nor hover; a renderer follows them below build.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither focus nor hover; a renderer follows them below build.
 - `focusColor`: `Color?`. The color of the focus ring, resolved, or null for the renderer's: the package's derive it from the glass's tint, as Cupertino does.
 - `hoverColor`: `Color?`. The color the hover response adds to the body, resolved, or null for the renderer's.
 - `lensContent`: `ValueNotifier<GlassLensContent?>?`. Where a renderer that draws a `GlassRole.lens` body writes how its lens shows the content the control draws over it, or null when the control draws none.
@@ -257,8 +249,8 @@ It goes through the same steps a renderer of yours will:
 
 `GlassRole.lens` is the one role that has to change as it lifts. Text and icons are painted over it by
 the control, and what lies under it should come through, so go from a solid platter to something the
-eye can pass. Ink fades its paper by the lift. `GlassFrame.glassnessAt` gives the moment iOS makes the
-change: all of it in the first quarter of the lift. To bend the selected content too, see
+eye can pass. Ink fades its paper by the lift. The package's own renderers follow
+`GlassFrame.glassnessAt`, which makes the whole change in the first quarter of the lift. To bend the selected content too, see
 [Lenses](glass/lenses#draw-a-lens-in-your-own-renderer).
 
 A `GlassRole.track` is a groove in the page. Fill it, and leave out the shadow.
@@ -278,6 +270,10 @@ Override what your style needs:
 | `GlassRenderer.buildScrollEdge` | content passing under a bar | a fade to the background |
 | `GlassRenderer.buildMagnifier` | a loupe's enlarged page | a backdrop filter |
 | `GlassRenderer.buildBackdropFill` | a fill that recolors what lies under it | its fallback color |
+
+It also answers one question. `GlassRenderer.darkensClearGlass` says whether its clear glass is dark
+whatever lies under it, as iOS's is under Increase Contrast and Reduce Transparency, and a clear button
+then writes in white. By default it is not.
 
 **Highlights.** Nothing calls `buildHighlights` for you. Your `buildSurface` does, around whatever body
 it returns, as ink does. Without that call keyboard users can't see where they are.
@@ -308,7 +304,7 @@ new way. That makes a renderer a good theme setting for the people who use your 
 
 The controls keep their labels, actions and target sizes whatever you draw. Four things are yours:
 
-- **Focus.** Call `buildHighlights`, or draw a ring of your own from `states`.
+- **Focus.** Call `buildHighlights`, or draw a ring of your own from `statesListenable`.
 - **Contrast.** Read `GlassTraits.of` in `buildSurface` and give `highContrast` a stronger edge. Text
   colors come from the theme, so check that they read on your fill in light and in dark.
 - **Reduce Transparency.** If your bodies let the page through, make them solid while
@@ -324,10 +320,8 @@ renderers go wrong, resting, moving and settled:
 testWidgets('a held switch paints under ink', (tester) async {
   await tester.pumpWidget(
     GlassTestApp(
-      home: GlassRendererScope(
-        renderer: const InkRenderer(),
-        child: Center(child: GlassSwitch(value: true, onChanged: (_) {})),
-      ),
+      renderer: const InkRenderer(),
+      home: Center(child: GlassSwitch(value: true, onChanged: (_) {})),
     ),
   );
   final finger = await tester.startGesture(

@@ -5,14 +5,9 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  // Loads the glass, so the first frame draws with it.
-  await precacheGlass();
-  runApp(const NotesApp());
-}
+void main() => runApp(const NotesApp());
 
-/// The app: every route a [GlassPageRoute], under one [GlassScope].
+/// The app: a [GlassApp] with a tab for the notes and one for the archive.
 class const NotesApp({
   super.key,
 
@@ -21,15 +16,9 @@ class const NotesApp({
   final GlassRenderer renderer = const AdaptiveGlassRenderer(),
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
-    color: const Color(0xFFFF9500),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      renderer: renderer,
-      theme: const GlassThemeData(primaryColor: GlassColors.systemOrange),
-      child: GlassToaster(child: child!),
-    ),
+  Widget build(BuildContext context) => GlassApp(
+    renderer: renderer,
+    theme: const GlassThemeData(primaryColor: GlassColors.systemOrange),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(
@@ -73,32 +62,27 @@ class _NotesPageState() extends State<NotesPage> {
           semanticLabel: 'New note',
           onPressed: () => showGlassToast(
             context: context,
-            builder: (context, toast) => const GlassToast(title: Text('Added')),
+            toast: const GlassToast(title: Text('Added')),
           ),
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              for (final note in const ['Groceries', 'Ideas', 'Trip'])
-                GlassListRow(title: Text(note)),
-              GlassListRow(
-                title: const Text('Sync'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _sync,
-                      onChanged: (on) => setState(() => _sync = on),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Center(
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final note in const ['Groceries', 'Ideas', 'Trip'])
+              GlassListRow(title: Text(note)),
+            GlassSwitchRow(
+              title: const Text('Sync'),
+              value: _sync,
+              onChanged: (on) => setState(() => _sync = on),
+            ),
+          ],
+        ),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: GlassButton(
               onPressed: () => showGlassSheet<void>(
                 context: context,
@@ -111,8 +95,8 @@ class _NotesPageState() extends State<NotesPage> {
               child: const Text('Open the sheet'),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

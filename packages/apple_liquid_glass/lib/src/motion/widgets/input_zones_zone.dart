@@ -27,6 +27,9 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   Offset _origin = Offset.zero;
   Size _size = Size.zero;
 
+  // Where the zone lay as each touch it hears landed on it.
+  final _landed = <int, Offset>{};
+
   // Whether the zone was live when the frames last changed.
   bool _described = false;
 
@@ -57,6 +60,9 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     super.initState();
     host._zones[id] = this;
     _syncNode();
+    // A node that comes with its focus has no change of it to tell.
+    if (zone.focusNode?.hasFocus ?? false) _showFocus(true);
+    _awaitsFocus = zone.autofocus && zone.focusable && zone.enabled && !live;
   }
 
   @override
@@ -68,6 +74,8 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
       adjustRange: zone.adjustRange,
     );
     _syncNode();
+    if (oldWidget.zone.focusNode != zone.focusNode) _showFocus(node.hasFocus);
+    _anchor?.zoneGiven();
   }
 
   @override
@@ -84,11 +92,23 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   // be read: the semantics are described inside a layout, where it cannot.
   bool _focusable = false;
 
+  bool get _takesFocus => zone.focusable && takesInput && !host._leaving;
+
   void _syncNode() {
-    _focusable = zone.focusable && takesInput;
+    _focusable = _takesFocus;
     node.canRequestFocus = _focusable;
     node.skipTraversal = target.skipsTraversal;
+    if (_awaitsFocus && _focusable) {
+      _awaitsFocus = false;
+      final focused = FocusManager.instance.primaryFocus;
+      if (node.ancestors.contains(focused)) node.requestFocus();
+    }
   }
+
+  // Whether the zone appeared before it could take the focus it asks for,
+  // as one that fades in with its presentation does: it takes it once it
+  // shows, unless something beside it has taken it since.
+  bool _awaitsFocus = false;
 
   void _publish() {
     host._write(zone, inputStates: target.inputStates, notify: true);
@@ -98,9 +118,13 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   // Whether the next focus is the one the zone takes as it appears.
   late bool _autofocuses = zone.autofocus;
 
-  void _focusChanged(bool focused) {
+  void _showFocus(bool focused) {
     target.hasFocus = focused;
     _controller._focus(host, id, focused: focused);
+  }
+
+  void _focusChanged(bool focused) {
+    _showFocus(focused);
     if (focused) {
       host._lastFocused = id;
       if (!_autofocuses && KeyboardUse.inUse) host._reveal(this);
@@ -109,30 +133,38 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     _anchor?.markNeedsSemanticsUpdate();
   }
 
-  /// [input], given in the host's coordinates, in the zone's: its rect's
-  /// top left is the origin, read at this input.
+  /// [input], given in the host's coordinates, in the zone's: the origin is
+  /// its rect's top left at this input, or for the rest of a touch where that
+  /// was as it landed, so a drag may move its own zone, as it may its region.
   InteractionInput _local(InteractionInput input) {
     if (frame case final frame?) {
       _origin = frame.rect.topLeft;
       _size = frame.rect.size;
     }
-    final local = input.shifted(-_origin);
+    if (input is PointerDownInput) {
+      _landed
+        ..removeWhere((pointer, _) => !host._line.follows(pointer))
+        ..[input.pointer] = _origin;
+    }
+    final landed = input is TouchInput ? _landed[input.pointer] : null;
+    final local = input.shifted(-(landed ?? _origin));
     return switch (local) {
       PointerDownInput() => local.copyWith(
         regionSize: _size,
         reach: host.widget.slides ? _whileHeard : zone.reach,
       ),
       PointerMoveInput() => local.copyWith(
-        regionBox: _inHostBox(local.regionBox),
+        regionBox: _nowIn(local.regionBox),
       ),
       PointerUpInput() => local.copyWith(
-        regionBox: _inHostBox(local.regionBox),
+        regionBox: _nowIn(local.regionBox),
       ),
       _ => local,
     };
   }
 
-  Rect _inHostBox(Rect hostBox) => (hostBox.topLeft + _origin) & _size;
+  // The zone's box now in the coordinates of [hostBox], the host's.
+  Rect _nowIn(Rect hostBox) => (hostBox.topLeft + _origin) & _size;
 
   /// The zone's hit rectangle now, in the host's coordinates.
   Rect get bounds {
@@ -141,26 +173,48 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     return zone.reach.hitRect(frame.rect);
   }
 
+  // The widgets that give the zone its keys and its focus, and what they are
+  // made from. The host builds with every build of its control, a calendar its
+  // 31 days with each of its page's, and none of this changes with it: what
+  // does, the zone's box hears ([_RenderZoneAnchor.zoneGiven]).
+  (_ZoneMade, Widget)? _built;
+
   @override
   Widget build(BuildContext context) {
     if (!zone.focusable) return _ZoneAnchor<T>(state: this);
-    final own = target.shortcuts(
-      Directionality.maybeOf(context) ?? TextDirection.ltr,
-    );
-    return Actions(
+    final made = (
+      // One map as long as the zone takes the same input, by which its keys go
+      // too.
       actions: target.actions,
+      direction: Directionality.maybeOf(context) ?? TextDirection.ltr,
+      order: widget.order,
+      node: node,
+      autofocus: zone.autofocus,
+      types: host.widget.onType != null,
+      navigation: target.navigation,
+    );
+    if (_built case (final last, final built) when last == made) return built;
+    final built = _build(made);
+    _built = (made, built);
+    return built;
+  }
+
+  Widget _build(_ZoneMade made) {
+    final own = target.shortcuts(made.direction);
+    return Actions(
+      actions: made.actions,
       child: Shortcuts(
         includeSemantics: false,
         // The zone's own keys win over the arrows that move between zones.
         shortcuts: own.isEmpty ? _zoneMoves : {..._zoneMoves, ...own},
         child: FocusTraversalOrder(
-          order: NumericFocusOrder(widget.order.toDouble()),
+          order: NumericFocusOrder(made.order.toDouble()),
           child: Focus(
-            focusNode: node,
-            autofocus: zone.autofocus,
+            focusNode: made.node,
+            autofocus: made.autofocus,
             includeSemantics: false,
             onFocusChange: _focusChanged,
-            onKeyEvent: host.widget.onType == null ? null : _typed,
+            onKeyEvent: made.types ? _typed : null,
             child: _ZoneAnchor<T>(state: this),
           ),
         ),
@@ -168,3 +222,14 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     );
   }
 }
+
+/// What the widgets of a zone are made from.
+typedef _ZoneMade = ({
+  Map<Type, Action<Intent>> actions,
+  TextDirection direction,
+  int order,
+  FocusNode node,
+  bool autofocus,
+  bool types,
+  NavigationMode? navigation,
+});

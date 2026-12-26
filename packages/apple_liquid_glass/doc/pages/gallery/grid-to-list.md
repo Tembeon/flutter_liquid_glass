@@ -129,7 +129,7 @@ class _GridListSectionState() extends State<GridListSection> {
               semanticLabel: 'List',
             ),
           ],
-          groupValue: _arrangement,
+          value: _arrangement,
           onChanged: (arrangement) => withSpring(
             Spring.snappy,
             () => setState(() => _arrangement = arrangement),
@@ -142,11 +142,14 @@ class _GridListSectionState() extends State<GridListSection> {
             Positioned.fill(
               child: Image(image: Wallpaper.coast.image, fit: BoxFit.cover),
             ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: LayoutBuilder(
-                builder: (context, constraints) => _arranged(
-                  constraints.maxWidth,
+            // The photo and the footer below go along with the tiles.
+            MotionSize(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _arranged(
+                    constraints.maxWidth,
+                  ),
                 ),
               ),
             ),
@@ -176,20 +179,34 @@ class _GridListSectionState() extends State<GridListSection> {
             child: _Tile(
               frame: _frameOf(ValueKey(title), shape),
               child: grid
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon, size: 30, color: const Color(0xFFFFFFFF)),
-                        const SizedBox(height: 6),
-                        PhotoText(title),
-                      ],
+                  ? MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.6,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          children: [
+                            Icon(
+                              icon,
+                              size: 30,
+                              color: const Color(0xFFFFFFFF),
+                            ),
+                            const SizedBox(height: 6),
+                            PhotoText(title),
+                          ],
+                        ),
+                      ),
                     )
                   : Row(
                       children: [
                         const SizedBox(width: 16),
                         Icon(icon, color: const Color(0xFFFFFFFF)),
                         const SizedBox(width: 12),
-                        PhotoText(title, size: 17),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: PhotoText(title, size: 17),
+                          ),
+                        ),
                       ],
                     ),
             ),
@@ -208,7 +225,8 @@ class const _Tile({
     MotionLayout.adoptItemOf(context);
     return GlassSurface.live(
       frame: frame,
-      glass: const Glass.clear(),
+      // Dimmed, or white text would not read over the surf and the rocks.
+      glass: const Glass.clear(tint: Color(0x59000000)),
       child: child,
     );
   }

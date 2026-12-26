@@ -51,7 +51,7 @@ Widget _page(GlassRenderer renderer, List<GlassBarEntry> items) => MediaQuery(
 
 Future<Uint8List> _capture(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(boundary.toImage))!;
+  final image = await imageNextTask(tester, boundary.toImage);
   final bytes = (await tester.runAsync(image.toByteData))!;
   image.dispose();
   return bytes.buffer.asUint8List();

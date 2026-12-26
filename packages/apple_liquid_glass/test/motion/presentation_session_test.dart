@@ -37,7 +37,7 @@ PresentationSession _session(_Log log, {MotionSource? source}) {
     dismiss: DismissPolicy.allButOutside,
     modal: (_) => false,
     dismissResult: 'cancel',
-    onVeto: log.vetoes.add,
+    onDismissAttempt: log.vetoes.add,
   );
   return PresentationSession(
     presentation: () => presentation,
@@ -69,7 +69,7 @@ void main() {
     session.dispose();
   });
 
-  test('a refused trigger calls onVeto; an allowed one does not', () {
+  test('a refused trigger calls onDismissAttempt; an allowed one does not', () {
     final log = _Log();
     final session = _session(log);
     session.commit(_environment(0));

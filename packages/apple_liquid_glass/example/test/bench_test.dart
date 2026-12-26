@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
-import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/components/slider_page.dart';
@@ -12,18 +11,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/gallery.dart';
 
 // The slider's bench pushed over the catalog on an iPhone 17 Pro in
-// portrait, or an 11 inch iPad Pro for [iPad].
+// portrait, or an 11 inch iPad Pro for [iPad]. The glass is flat: what is held
+// here is where things stand and what is built, the same under any renderer.
 Future<void> _openSlider(WidgetTester tester, {bool iPad = false}) async {
-  final scale = iPad ? 2.0 : 3.0;
-  tester.view.physicalSize =
-      (iPad ? const Size(1032, 1376) : const Size(402, 874)) * scale;
-  tester.view.devicePixelRatio = scale;
-  tester.view.padding = iPad
-      ? const FakeViewPadding(top: 32 * 2, bottom: 20 * 2)
-      : const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(const GalleryApp());
-  await frames(tester, 30);
+  await launchGallery(tester, iPad: iPad);
   GlassTabStack.of(
     tester.element(find.byType(ComponentsPage)),
   ).push(const GlassPage(title: 'Slider', child: SliderPage()));

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -10,13 +12,17 @@ import 'package:flutter_test/flutter_test.dart';
 const _source = Key('source');
 const _blue = Color(0xFF0088FF);
 
-Widget _app({required void Function(BuildContext context) onPresent}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassTestScope(child: child!),
-      home: Column(
+Widget _app({
+  required void Function(BuildContext context) onPresent,
+  Widget? home,
+}) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, child) => GlassTestScope(child: child!),
+  home:
+      home ??
+      Column(
         children: [
           const _Tinted('page'),
           Builder(
@@ -29,7 +35,7 @@ Widget _app({required void Function(BuildContext context) onPresent}) =>
           ),
         ],
       ),
-    );
+);
 
 class const _Tinted(final String label) extends StatelessWidget {
   @override
@@ -219,7 +225,17 @@ void main() {
     final grey = GlassTintAdjustment.dim(_blue.withValues(alpha: 0.5));
     expect(grey.a, moreOrLessEquals(0.4));
     expect([grey.r, grey.g], everyElement(moreOrLessEquals(grey.b)));
-    expect(grey.r, moreOrLessEquals(0.53, epsilon: 0.01));
+    // Measured, as systemRed's is.
+    expect(grey.r, moreOrLessEquals(0.5242, epsilon: 0.0002));
+    expect(
+      GlassTintAdjustment.dim(const Color(0xFFFF383C)).r,
+      moreOrLessEquals(0.5406, epsilon: 0.0002),
+    );
+    expect(
+      GlassTintAdjustment.dim(const Color(0xFFFFFFFF)).r,
+      moreOrLessEquals(1, epsilon: 1e-4),
+    );
+    expect(GlassTintAdjustment.dim(const Color(0xFF000000)).r, 0);
   });
 
   testWidgets("colorsOf gives the scheme's colors over the native ones, "
@@ -255,5 +271,89 @@ void main() {
         isSameColorAs(GlassColors.quaternaryLabel.darkColor),
       ],
     );
+  });
+
+  testWidgets('an alert over a list turns its icons and marks grey without '
+      'building its rows', (tester) async {
+    late BuildContext page;
+    Color? built;
+    Color? icon;
+    await tester.pumpWidget(
+      _app(
+        onPresent: (_) {},
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return ListView(
+              children: [
+                GlassListSection(
+                  children: [
+                    for (var i = 0; i < 6; i++)
+                      GlassListRow(title: Text('$i'), onPressed: () {}),
+                    GlassListRow(
+                      leading: Builder(
+                        builder: (context) {
+                          icon = IconTheme.of(context).color;
+                          return const SizedBox.square(dimension: 20);
+                        },
+                      ),
+                      title: const Text('Picked'),
+                      accessories: const [GlassListAccessory.checkmark()],
+                    ),
+                    GlassListRow(
+                      title: const Text('Own'),
+                      style: GlassListStyle(
+                        builder: (context, details) {
+                          built = details.style.iconColor!.resolve(const {});
+                          return GlassListRowBody(details: details);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    Finder mark() => find
+        .descendant(
+          of: find.ancestor(
+            of: find.text('Picked'),
+            matching: find.byType(GlassListRow),
+          ),
+          matching: find.byType(CustomPaint),
+        )
+        .last;
+    expect(icon, isSameColorAs(_blue));
+    expect(built, isSameColorAs(_blue));
+    expect(tester.renderObject(mark()), paints..path(color: _blue));
+
+    final rows = <String>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      final row = element.findAncestorWidgetOfExactType<GlassListRow>();
+      if (row case GlassListRow(title: Text(:final data?))) rows.add(data);
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    unawaited(
+      showGlassAlert(
+        context: page,
+        title: const Text('Sure?'),
+        actions: const [GlassAlertAction(value: 'OK', child: Text('OK'))],
+      ),
+    );
+    await tester.settleMotion();
+    debugOnRebuildDirtyWidget = null;
+
+    final grey = GlassTheme.tintOf(page);
+    expect(grey, isNot(isSameColorAs(_blue)));
+    expect(icon, isSameColorAs(grey));
+    expect(built, isSameColorAs(grey));
+    expect(tester.renderObject(mark()), paints..path(color: grey));
+    // What draws the keyboard focus of a row, in the tint too.
+    for (var i = 0; i < 6; i++) {
+      expect(rows.where((row) => row == '$i').length, lessThanOrEqualTo(1));
+    }
   });
 }

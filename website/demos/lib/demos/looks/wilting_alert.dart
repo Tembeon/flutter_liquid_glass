@@ -20,8 +20,15 @@ class const HolidayCheck({super.key}) extends StatelessWidget {
         'It lasts four days without water. You are away for 12.',
       ),
       actions: [
-        const GlassAlertAction.destructive(child: Text('Leave it')),
-        const GlassAlertAction(isDefaultAction: true, child: Text('Ask Ida')),
+        const GlassAlertAction.destructive(
+          value: true,
+          child: Text('Leave it'),
+        ),
+        const GlassAlertAction(
+          value: false,
+          isDefaultAction: true,
+          child: Text('Ask Ida'),
+        ),
       ],
     ),
   );

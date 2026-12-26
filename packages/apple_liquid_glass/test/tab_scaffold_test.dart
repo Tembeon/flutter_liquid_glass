@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -761,6 +763,7 @@ void main() {
       for (final (count, direction) in [
         (2, TextDirection.ltr),
         (3, TextDirection.ltr),
+        (2, TextDirection.rtl),
         (3, TextDirection.rtl),
       ]) {
         await tester.pumpWidget(
@@ -790,7 +793,11 @@ void main() {
         } else {
           expect(round.left, 21);
           expect(tabs.right, 402 - 21);
-          expect(tabs.left, round.right + 8);
+          if (count == 3) {
+            expect(tabs.left, round.right + 8);
+          } else {
+            expect(tabs.left, greaterThan(round.right + 8));
+          }
         }
         expect(
           find.ancestor(
@@ -843,6 +850,47 @@ void main() {
       expect(tester.getRect(find.byType(RawGlassSelector)).left, 21);
     });
   });
+
+  for (final (layout, window) in const [
+    ('a tab bar', GlassTestWindows.iPhone),
+    ('a sidebar', GlassTestWindows.iPadFull),
+  ]) {
+    testWidgets('the accessory of $layout reads where it stands, after the '
+        'page', (tester) async {
+      window.apply(tester);
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          GlassTabScaffold(
+            bottomAccessory: const Text('Playing'),
+            tabs: [
+              for (final name in ['One', 'Two'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(name),
+                  builder: (context) => Center(
+                    child: Semantics(
+                      container: true,
+                      child: Text('Page $name'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final node = tester.getSemantics(find.text('Playing'));
+      expect(node.rect.height, lessThan(64));
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(read.indexOf('Playing'), greaterThan(read.indexOf('Page One')));
+      semantics.dispose();
+    });
+  }
 
   testWidgets("the scaffold's bar takes the app's focus node, states "
       'controller and accessory builder', (tester) async {

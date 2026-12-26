@@ -17,58 +17,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
-class _Capturing(final ui.SceneBuilder _builder)
-    extends Fake
-    implements ui.SceneBuilder {
-  @override
-  Object? noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #build) {
-      final scene = _builder.build();
-      if (_Binding.capture) {
-        final size = _Binding.size;
-        _Binding.shots.add(
-          scene.toImage(size.width.toInt(), size.height.toInt()),
-        );
-      }
-      return scene;
-    }
-    final method = switch (invocation.memberName) {
-      #pushTransform => _builder.pushTransform,
-      #pushOffset => _builder.pushOffset,
-      #pushClipRect => _builder.pushClipRect,
-      #pushClipRRect => _builder.pushClipRRect,
-      #pushClipRSuperellipse => _builder.pushClipRSuperellipse,
-      #pushClipPath => _builder.pushClipPath,
-      #pushOpacity => _builder.pushOpacity,
-      #pushColorFilter => _builder.pushColorFilter,
-      #pushImageFilter => _builder.pushImageFilter,
-      #pushBackdropFilter => _builder.pushBackdropFilter,
-      #pushShaderMask => _builder.pushShaderMask,
-      #pop => _builder.pop,
-      #addRetained => _builder.addRetained,
-      #addPicture => _builder.addPicture,
-      #addTexture => _builder.addTexture,
-      #addPerformanceOverlay => _builder.addPerformanceOverlay,
-      #addPlatformView => _builder.addPlatformView,
-      _ => throw UnsupportedError('${invocation.memberName}'),
-    };
-    return Function.apply(
-      method,
-      invocation.positionalArguments,
-      invocation.namedArguments,
-    );
-  }
-}
-
-class _Binding() extends AutomatedTestWidgetsFlutterBinding {
-  static bool capture = false;
-  static Size size = Size.zero;
-  static final shots = <Future<ui.Image>>[];
-
-  @override
-  ui.SceneBuilder createSceneBuilder() =>
-      _Capturing(super.createSceneBuilder());
-}
+import 'support/steady_glass.dart';
 
 // The mean of the sheet's lower part in [image], as display values.
 Future<double> _meanOf(WidgetTester tester, ui.Image image) async {
@@ -88,7 +37,7 @@ Future<double> _meanOf(WidgetTester tester, ui.Image image) async {
 }
 
 void main() {
-  _Binding();
+  final binding = SceneCaptureBinding();
 
   testWidgets('a pressed sheet keeps its haze from frame to frame', (
     tester,
@@ -117,16 +66,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 8));
       await tester.pump(const Duration(milliseconds: 8));
     }
-    _Binding.size = tester.view.physicalSize;
-    _Binding.capture = true;
+    final shots = <Future<ui.Image>>[];
+    final size = tester.view.physicalSize;
+    binding.onScene = (scene) =>
+        shots.add(scene.toImage(size.width.toInt(), size.height.toInt()));
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 8));
     }
-    _Binding.capture = false;
+    binding.onScene = null;
     await gesture.up();
 
     final means = <double>[];
-    for (final pending in _Binding.shots) {
+    for (final pending in shots) {
       final image = (await tester.runAsync(() => pending))!;
       means.add(await _meanOf(tester, image));
       image.dispose();

@@ -1,6 +1,6 @@
 import { api, apiPath, resolveName } from '../../lib/data.mjs';
 import { href } from '../../site.mjs';
-import { pageOf } from './owners.mjs';
+import { pageOf, pageOfName } from './owners.mjs';
 
 export const allSymbols = () => Object.values(api().symbols);
 export const packages = () => {
@@ -41,7 +41,7 @@ export function importOf(symbol) {
   return [main, motion].find((uri) => symbol.libraries.includes(uri)) ?? symbol.home;
 }
 
-export const ownerPage = (symbol) => pageOf(symbol.source.path);
+export const ownerPage = (symbol) => pageOfName(symbol.name) ?? pageOf(symbol.source.path);
 
 const byPage = memo(({ symbols }) => {
   const pages = new Map();

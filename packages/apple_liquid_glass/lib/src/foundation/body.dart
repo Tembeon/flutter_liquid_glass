@@ -11,6 +11,7 @@ export 'package:liquid_glass_renderer/painting.dart'
         LiquidGlassShapeSilhouette,
         LiquidGlassSilhouette,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape;
@@ -114,14 +115,17 @@ final class const GlassBody._(
 
 /// The radii [shape]'s top and bottom corners draw at in a box of [size]:
 /// radii that overflow a side scaled down together, as Flutter scales them
-/// (`scaleRadii`), and an oval's half its short side; none in an empty box.
+/// (`scaleRadii`), and an oval's half its short side; none in an empty box,
+/// and none of a [LiquidPathShape], whose corners are its path's.
 ///
 /// See also:
 ///
 ///  * [GlassBody.radius], the corner radius of a body in its own coordinates.
 ///  * [GlassBody.drawnRadius], the same radius as seen in the box.
 GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size) {
-  if (size.isEmpty) return const GlassCornerRadii(top: 0, bottom: 0);
+  if (size.isEmpty || shape is LiquidPathShape) {
+    return const GlassCornerRadii(top: 0, bottom: 0);
+  }
   final box = Offset.zero & size;
   final drawn = switch (shape) {
     LiquidRoundedSuperellipse(:final borderRadius) =>
@@ -130,7 +134,7 @@ GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size) {
       box,
       Radius.circular(radius),
     ).scaleRadii(),
-    LiquidOval() => null,
+    LiquidOval() || LiquidPathShape() => null,
   };
   if (drawn == null) {
     final half = size.shortestSide / 2;

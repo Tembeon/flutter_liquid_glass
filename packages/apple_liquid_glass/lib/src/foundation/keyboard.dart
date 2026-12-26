@@ -233,6 +233,9 @@ class const GlassKeyboardInsets({
     properties
       ..add(DoubleProperty('height', height))
       ..add(DoubleProperty('restHeight', restHeight));
+    properties.add(
+      DiagnosticsProperty<MediaQueryData>('data', data, defaultValue: null),
+    );
   }
 }
 
@@ -285,8 +288,8 @@ final class const GlassKeyboardReading({
   /// How fast [height] changes, in points a second.
   final double velocity = 0,
 
-  /// The display's frame period, in seconds.
-  final double period = 1 / 60,
+  /// The display's frame period.
+  final Duration period = const Duration(microseconds: 16667),
 
   /// Whether [height] changes.
   final bool moving = false,
@@ -420,7 +423,11 @@ final class GlassKeyboardTracking({
   ) {
     final now = reading.height;
     if (!reading.moving) return now;
-    final ahead = now + reading.velocity * reading.period;
+    final ahead =
+        now +
+        reading.velocity *
+            reading.period.inMicroseconds /
+            Duration.microsecondsPerSecond;
     final rest = keyboard?.restHeight ?? now;
     if (reading.interactive) return ahead.clamp(0, math.max(now, rest));
     return ahead.clamp(math.min(now, rest), math.max(now, rest));

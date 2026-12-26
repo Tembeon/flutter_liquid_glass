@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
 
+#import "glass_engine.h"
 #import "glass_platform.h"
 
 // The Liquid Glass slider of iOS 27 (Settings, Appearance): UIKit exports its
@@ -71,18 +72,20 @@ int glass_reduce_highlighting(void) {
   return -1;
 }
 
+// src/ios/glass_window.m
+extern UIApplication *glass_application(void);
+
 int glass_prefers_reduced_resource_usage(void) {
   if (@available(iOS 27.0, *)) {
-    return UIApplication.sharedApplication.systemPrefersReducedResourceUsage ? 1 : 0;
+    UIApplication *application = glass_application();
+    if (application != nil) return application.systemPrefersReducedResourceUsage ? 1 : 0;
   }
   return -1;
 }
 
-static NSArray<id<NSObject>> *glassSettingsObservers;
+static char glassSettingsObserversKey;
 
-void glass_observe_settings(void (^changed)(void)) {
-  NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-  for (id<NSObject> observer in glassSettingsObservers) [center removeObserver:observer];
+void glass_observe_settings(int64_t engine, void (^changed)(void)) {
   NSMutableArray<NSNotificationName> *names =
       [NSMutableArray arrayWithObject:UIAccessibilityReduceTransparencyStatusDidChangeNotification];
   if (@available(iOS 14.0, *)) {
@@ -101,14 +104,13 @@ void glass_observe_settings(void (^changed)(void)) {
   if (@available(iOS 27.0, *)) {
     [names addObject:UIApplicationSystemPrefersReducedResourceUsageDidChangeNotification];
   }
-  NSMutableArray<id<NSObject>> *observers = [NSMutableArray array];
+  GlassObservers *observers = [[GlassObservers alloc] init];
   for (NSNotificationName name in names) {
-    [observers addObject:[center addObserverForName:name
-                                             object:nil
-                                              queue:NSOperationQueue.mainQueue
-                                         usingBlock:^(NSNotification *note) {
-                                           changed();
-                                         }]];
+    [observers observe:name
+                    of:NSNotificationCenter.defaultCenter
+                  with:^(NSNotification *note) {
+                    changed();
+                  }];
   }
-  glassSettingsObservers = observers;
+  glass_engine_keep(engine, &glassSettingsObserversKey, observers);
 }

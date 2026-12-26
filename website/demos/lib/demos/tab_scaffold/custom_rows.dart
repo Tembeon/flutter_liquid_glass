@@ -32,7 +32,7 @@ class const Expeditions({super.key}) extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: PhotoRow(
           photo: _tabs[index].$3,
-          selected: row.selected,
+          selected: row.isSelected,
           open: row.open,
           title: row.destination.label,
         ),
@@ -67,7 +67,7 @@ class const PhotoRow({
   Widget build(BuildContext context) => Container(
     height: 44 + 52 * open,
     padding: const EdgeInsets.all(12),
-    alignment: Alignment.bottomLeft,
+    alignment: AlignmentDirectional.bottomStart,
     decoration: ShapeDecoration(
       image: DecorationImage(image: photo.image, fit: BoxFit.cover),
       shape: RoundedSuperellipseBorder(

@@ -1,5 +1,6 @@
 ---
 title: Timer
+words: countdown, stopwatch
 ---
 
 # Timer
@@ -50,7 +51,7 @@ class _TimerPageState() extends State<TimerPage> {
     withAnimation(
       TimingCurve.linear(duration: _left.value),
       () => _left.target = 0,
-      completion: (finished) {
+      onComplete: (finished) {
         if (finished && mounted) _ring();
       },
     );
@@ -78,7 +79,7 @@ class _TimerPageState() extends State<TimerPage> {
   void _ring() {
     showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(title: Text('$_name: ready')),
+      toast: GlassToast(title: Text('$_name: ready')),
     );
     _stop();
   }
@@ -94,18 +95,27 @@ class _TimerPageState() extends State<TimerPage> {
           const ColoredBox(color: Color(0x59200A00)),
           SafeArea(
             minimum: const EdgeInsets.all(28),
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-                Dial(
-                  left: _left,
-                  minutes: _minutes,
-                  onDialed: _started ? null : _dial,
-                  child: _digits(),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: LayoutBuilder(
+                builder: (context, room) => Flex(
+                  direction: room.maxHeight < 530
+                      ? Axis.horizontal
+                      : Axis.vertical,
+                  children: [
+                    const Spacer(flex: 3),
+                    Dial(
+                      left: _left,
+                      minutes: _minutes,
+                      onDialed: _started ? null : _dial,
+                      child: _digits(),
+                    ),
+                    const Spacer(flex: 2),
+                    _islands(),
+                    if (room.maxHeight < 530) const Spacer(flex: 3),
+                  ],
                 ),
-                const Spacer(flex: 2),
-                _islands(),
-              ],
+              ),
             ),
           ),
         ],
@@ -455,7 +465,7 @@ void _run() {
   withAnimation(
     TimingCurve.linear(duration: _left.value),
     () => _left.target = 0,
-    completion: (finished) {
+    onComplete: (finished) {
       if (finished && mounted) _ring();
     },
   );
@@ -485,12 +495,8 @@ The sand, the knob and the digits all read `_left`, so none of them can disagree
 `MotionSelection` of whole seconds. While the timer runs it changes once a second, and the digits
 rebuild only then.
 
-`completion` hears `true` when the count got to zero, and the toast shows. A pause or a stop takes the
+`onComplete` hears `true` when the count got to zero, and the toast shows. A pause or a stop takes the
 value over before that, so it hears `false`.
-
-The order in `_run` matters. The last transaction before a frame also animates what the layout moves
-in it, so `_show` comes after the count. The other way round the islands of a six minute timer would
-take six minutes to get to their places.
 
 ### The knob counts turns
 

@@ -22,9 +22,23 @@ const _allowed = {
   'GlassSheetMotionStyle.spring',
   'SheetMotion.SheetMotion',
   'SheetMotion.SheetMotion.presented',
+  // The app's own springs for a swiped row, over the measured law the row
+  // keeps, the core that takes them and the law that moves on them.
+  'GlassSwipeActionsMotionStyle.GlassSwipeActionsMotionStyle',
+  'GlassSwipeActionsMotionStyle.actionSpring',
+  'GlassSwipeActionsMotionStyle.copyWith',
+  'GlassSwipeActionsMotionStyle.spring',
+  'RawGlassSwipeActions.RawGlassSwipeActions',
+  'RawGlassSwipeActions.actionSpring',
+  'RawGlassSwipeActions.spring',
+  'SwipeActionsMotion.actionSpring',
+  'SwipeActionsMotion.spring',
   // The app's own choice of spring for its theme change.
   'GlassScope.GlassScope',
   'GlassScope.themeSpring',
+  'GlassApp.GlassApp',
+  'GlassApp.GlassApp.router',
+  'GlassApp.themeSpring',
   // The spring of the app's own `withSpring` around a change of the items,
   // which the selector reads as its layout spring and hands on.
   'LensMotion.reslot',

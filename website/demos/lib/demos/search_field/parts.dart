@@ -21,7 +21,7 @@ class const RouteSearch({super.key}) extends StatelessWidget {
     );
     return GlassSurface.live(
       frame: details.frame,
-      states: details.statesListenable,
+      statesListenable: details.statesListenable,
       glass: const Glass.clear(),
       child: ListenableBuilder(
         listenable: details.controller,
@@ -42,8 +42,8 @@ class const RouteSearch({super.key}) extends StatelessWidget {
             if (details.controller.text.isNotEmpty)
               GlassClearButton.searchField(
                 onPressed: details.clear,
-                fill: ink,
-                cross: const Color(0xFF5B2A08),
+                backgroundColor: ink,
+                foregroundColor: const Color(0xFF5B2A08),
               ),
             const SizedBox(width: 14),
           ],

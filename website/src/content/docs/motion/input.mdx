@@ -32,6 +32,9 @@ InputRegion(
 )
 ```
 
+`SemanticsProperties` is Flutter's and comes from `package:flutter/semantics.dart`, not from its
+`widgets.dart`.
+
 Keep the list in a `late final` field of your `State`. An interaction remembers the touch it is
 following, as a Flutter `GestureRecognizer` does. If a build does make a new list with the same kinds
 in the same order, the region takes it over once no touch is under way. Any other list ends the touch at
@@ -95,8 +98,10 @@ finger decides. Neither side knows about the other. This is how the common pairs
 | A press with the `content` role in a scroll view | The same wait, but the scroll view can still take the finger later and the press is cancelled. |
 | A drag across the scroll direction | The drag, once the finger has gone 10 points along its axis. |
 | A drag along the scroll direction | The scroll view. The drag starts at 10 points and is cancelled at 18, where Flutter's scroll view takes the finger. |
+| A drag along the axis of a scroll view inside its region | The scroll view, where the finger lands on it. Beside it the drag starts at 10 points. A [`ScrollHandoffController`](/motion/scroll/#let-a-list-pull-what-holds-it) hands the finger back at the content's start. |
 | A button inside a region with a drag | The button, from contact. |
 | The same, and the drag has `contendsWithControls` | The button lights up and a short tap still works. Past Flutter's touch slop, 18 points for a finger by default, the drag takes over. |
+| A drag or a pinch that fills a page, and the page's swipe back | On the page's edge the swipe, unless the finger goes along the edge or a second one lands. Anywhere else the drag. An interaction with the `control` role keeps its finger on the edge too. |
 | A press and a hold in one region | Whichever recognizes first. If one input completes both, the first in the list. |
 | A Flutter `GestureDetector` around a press | The press, because it claims the touch as soon as it hears it. |
 | An interaction with the `observer` role | Everyone else as before. It hears the finger beside them. |
@@ -144,7 +149,7 @@ finger came down, so Flutter would never send it that touch. An `InputPort` carr
 <Demo
   id="motion_input/hand_on"
   region="hold"
-  alt="A finger holds a round glass heart. A bar with five icons opens above it, the finger slides along the icons, each growing as it passes, and lets go on the sun, which becomes the button's icon."
+  alt="A finger holds a round glass heart. A bar with five icons opens above it, the finger slides up to the sun, which grows under it, and lets go there, and the sun becomes the button's icon."
 />
 
 The hold is sequenced with `InputPort.forward`. The bar's `InputZones` names the same port, and so
@@ -193,7 +198,7 @@ An interaction is a class that answers one input at a time. This one recognizes 
 turns back four times, to erase a sketch:
 
 ```dart
-class RubInteraction({required final VoidCallback onRub}) extends Interaction {
+final class RubInteraction({required final VoidCallback onRub}) extends Interaction {
   double? _turn;
   var _direction = 0.0;
   var _turns = 0;
@@ -250,11 +255,21 @@ A control that follows a finger along one axis names it in `Interaction.dragAxes
 that goes the other way, it then hears the touch after 10 points of travel and doesn't wait out the
 0.15 s.
 
+A gesture of your own that fills a page should leave the page's edge to the swipe back. Before it
+recognizes, it asks `PointerDownInput.waitsForGestureAround` of the down it was given, and waits while that
+is true. `Interaction.goesBeforeDrags` is the other side, for a page of your own.
+
 ### What it can hear
 
-`Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone.
+`Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone. A
+two-finger pan of a trackpad arrives as a touch whose `PointerDownInput.isTrackpadPan` is true, and only
+where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to follow it along.
 
 <Values of="InputKind" />
+
+For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch` together. With the first alone a
+second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
+`TouchInput.pointer`, so keep them in a map.
 
 Each input is a value with a `time` in seconds and a source, an `InputSource`. Leave a `default` in
 your switch, since kinds may be added.
@@ -264,6 +279,21 @@ your switch, since kinds may be added.
 `PointerDownInput` knows the most. `PointerDownInput.contactTime` is when the finger touched, even if
 the region waited for a scroll view before it passed the touch on. Its `ReadingMirror` flips a touch in a
 right-to-left layout, so one gesture serves both directions.
+
+### What a trackpad does where
+
+Flutter hears the start and the end of a two-finger pan in an app. A browser tells it of a wheel that
+turns, with no word of fingers that lift, so on the web nothing can be swiped that way: a list would lose
+its scroll to a row, or a row would delete on a guess. On Windows it depends on the trackpad's driver.
+
+| Two fingers over | In an app | On the web, or with a mouse wheel |
+| --- | --- | --- |
+| A list | Scrolls | Scrolls |
+| A row with actions, a page, a toast, a calendar's months | Swipes it | Nothing. Drag it with the button held |
+| A sheet | Moves it, or scrolls its list | Scrolls its list. Drag the sheet with the button held |
+| A `GlassPageView` | Turns the page | Turns a page a step, sideways or with Shift held |
+| A `GlassSliverRefreshControl` | Refreshes | Nothing. Give the page a reload button |
+| Your own `DragInteraction` | Drags | Nothing. The button held drags |
 
 A `PointerCancelInput` says why the touch ended:
 

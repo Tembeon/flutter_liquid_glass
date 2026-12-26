@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -23,11 +24,24 @@ final class const DragInteractionDetails({
 
   /// The finger's velocity at the release, in logical pixels per second;
   /// zero before it.
+  ///
+  /// It is the speed of the finger's last moves also when the finger rested
+  /// before it lifted, as UIKit's pan reports it. Where a rest means "leave it
+  /// here", take zero while [heldStill].
   required final Offset velocity,
 
   /// Whether the finger stayed still before the release
   /// ([PointerUpInput.heldStill]); false before it.
   final bool heldStill = false,
+
+  /// Where the finger touched, before the slop, in the coordinates the drag
+  /// measures in: the region's, or global ones ([DragInteraction.global]),
+  /// mirrored where the travel is ([DragInteraction.followsTextDirection]).
+  final Offset startPosition = Offset.zero,
+
+  /// Where the finger is, in the coordinates of [startPosition]: off the
+  /// drag's axis too.
+  final Offset position = Offset.zero,
 }) {
   /// Describes a drag at [time].
   this;
@@ -40,19 +54,25 @@ final class const DragInteractionDetails({
 ///
 /// Travel counts from past the slop. The drag holds the touch once it
 /// starts, unless a scroll view around the region scrolls along its
-/// [axis]. With [followsTextDirection], a right-to-left touch is heard
-/// mirrored, so the travel follows the reading direction. Feed the travel
-/// to a `RubberBand` and a release to a `Projection`.
+/// [axis]. A scroll view inside the region that scrolls along the [axis]
+/// takes the touches that land on it first, and `ScrollHandoffController.drag`
+/// hands them back at the content's start. With [followsTextDirection], a
+/// right-to-left touch is heard mirrored, so the travel follows the reading
+/// direction. Feed the travel to a `RubberBand` and a release to a
+/// `Projection`.
 ///
 /// A drag that scales the box its region lies in, as a sheet does under the
 /// finger, measures in [global] coordinates.
+///
+/// Two fingers on a trackpad drag as a finger on the screen does, from where
+/// the mouse pointer is, unless [trackpadPans] is false.
 ///
 /// See also:
 ///
 ///  * [DragInteractionDetails], what its callbacks hear.
 ///  * `FollowInteraction`, which hears a pointer without claiming it.
 ///  * `PanVelocityTracker`, the velocity a lift reports.
-class DragInteraction({
+base class DragInteraction({
   super.role,
 
   /// The axis the drag follows, or null for any direction.
@@ -83,6 +103,14 @@ class DragInteraction({
   /// positions only.
   final bool followsTextDirection = false,
 
+  /// Whether a two-finger pan of a trackpad drags too
+  /// ([InputKind.trackpadPan]), as it moves a sheet or swipes a row. A
+  /// thumb, a knob or a handle, which the mouse grabs, takes none.
+  ///
+  /// UIKit: `UIPanGestureRecognizer.allowedScrollTypesMask`. Flutter:
+  /// `GestureRecognizer.supportedDevices`.
+  final bool trackpadPans = true,
+
   /// Called when the drag starts.
   final ValueChanged<DragInteractionDetails>? onStart,
 
@@ -93,6 +121,9 @@ class DragInteraction({
   final ValueChanged<DragInteractionDetails>? onEnd,
 
   /// Called when a started drag ends without a release, with the time.
+  ///
+  /// It is called too as the region leaves the tree under the finger, when its
+  /// `BuildContext` can no longer look anything up: only send the value home.
   final void Function(double t)? onCancel,
 }) extends Interaction {
   /// Creates a drag along [axis], or free when [axis] is null, past
@@ -105,6 +136,15 @@ class DragInteraction({
   bool _started = false;
   bool _accepted = false;
   Set<Axis> _scrollAxes = const {};
+  // Whether a scroll view under the finger scrolls along the axis.
+  bool _yields = false;
+  // The touch, while a gesture around may go before a drag of its kind.
+  PointerDownInput? _waits;
+
+  @override
+  Set<InputKind> get takes => trackpadPans
+      ? const {InputKind.pointer, InputKind.trackpadPan}
+      : const {InputKind.pointer};
 
   @override
   bool get dragged => _started;
@@ -122,7 +162,7 @@ class DragInteraction({
 
   double get _slop {
     if (_startSlop case final started?) return started;
-    return _accepted || !contendsWithControls
+    return _accepted || !(contendsWithControls || _yields)
         ? slop
         : math.max(slop, _arenaSlop);
   }
@@ -154,6 +194,12 @@ class DragInteraction({
         _startSlop = null;
         _arenaSlop = input.arenaSlop;
         _scrollAxes = input.scrollAxes;
+        _waits = role == .gesture && axis != Axis.vertical ? input : null;
+        // A touch that a gesture before this one held is the region's already.
+        _yields =
+            input.time == input.contactTime &&
+            axis != null &&
+            input.innerScrollAxes.contains(axis);
         _mirror = followsTextDirection
             ? input.readingMirror
             : ReadingMirror.none;
@@ -171,16 +217,23 @@ class DragInteraction({
           time: input.time,
           translation: travel,
           velocity: Offset.zero,
+          startPosition: _origin,
+          position: at,
         );
         if (!_started) {
           if (travel == Offset.zero) return InteractionUpdate.none;
+          if (_waits?.waitsForGestureAround ?? false) {
+            // Let go later, it starts from where the finger is then.
+            _startSlop = _along(at - _origin).distance;
+            return InteractionUpdate.none;
+          }
           _started = true;
           _startSlop = _slop;
-          onStart?.call(details);
+          tellApp(() => onStart?.call(details));
           final holds = axis == null || !_scrollAxes.contains(axis);
           return InteractionUpdate(verdict: holds ? .recognized : .none);
         }
-        onUpdate?.call(details);
+        tellApp(() => onUpdate?.call(details));
         return InteractionUpdate.none;
       case PointerUpInput() when input.pointer == _pointer:
         final started = _started;
@@ -188,20 +241,22 @@ class DragInteraction({
         _started = false;
         if (!started) return const InteractionUpdate(fails: true);
         final local = _mirror.map(input);
-        onEnd?.call(
-          DragInteractionDetails(
-            time: input.time,
-            translation: _travel(_at(local.position, local.globalPosition)),
-            velocity: _along(global ? local.globalVelocity : local.velocity),
-            heldStill: input.heldStill,
-          ),
+        final at = _at(local.position, local.globalPosition);
+        final details = DragInteractionDetails(
+          time: input.time,
+          translation: _travel(at),
+          velocity: _along(global ? local.globalVelocity : local.velocity),
+          heldStill: input.heldStill,
+          startPosition: _origin,
+          position: at,
         );
+        tellApp(() => onEnd?.call(details));
         return InteractionUpdate.none;
       case PointerCancelInput() when input.pointer == _pointer:
         final started = _started;
         _pointer = null;
         _started = false;
-        if (started) onCancel?.call(input.time);
+        if (started) tellApp(() => onCancel?.call(input.time));
         return const InteractionUpdate(fails: true);
       default:
         return InteractionUpdate.none;

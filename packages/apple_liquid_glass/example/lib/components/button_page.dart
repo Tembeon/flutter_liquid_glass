@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/stage.dart';
@@ -144,7 +145,7 @@ class _ButtonPageState() extends State<ButtonPage> {
       part: _Part.body,
       child: GlassSurface.live(
         frame: details.body,
-        states: details.statesListenable,
+        statesListenable: details.statesListenable,
         glass: glass,
         child: XrayPart(
           part: _Part.label,
@@ -226,8 +227,7 @@ class _ButtonPageState() extends State<ButtonPage> {
       withSpring(Spring.smooth, () => _tank.target = 0);
       showGlassToast(
         context: context,
-        builder: (context, toast) =>
-            const GlassToast(title: Text('The pot is empty')),
+        toast: const GlassToast(title: Text('The pot is empty')),
       );
     },
     child: const Icon(CupertinoIcons.trash),
@@ -365,11 +365,11 @@ class _ButtonPageState() extends State<ButtonPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              for (final gray in const [false, true])
+              for (final filled in const [false, true])
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: _roomButton(gray: gray),
+                    child: _roomButton(filled: filled),
                   ),
                 ),
             ],
@@ -467,15 +467,15 @@ class _ButtonPageState() extends State<ButtonPage> {
     ),
   );
 
-  Widget _roomButton({required bool gray}) => GlassPopUpButton<String>(
+  Widget _roomButton({required bool filled}) => GlassPopUpButton<String>(
     value: _place,
     menuChildren: const [
       GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
       GlassPopUpItem(value: 'Bedroom', title: 'Bedroom'),
       GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
     ],
-    builder: gray
-        ? (context, details) => GlassButton.gray(
+    builder: filled
+        ? (context, details) => GlassButton.filled(
             onPressed: details.onPressed,
             child: details.label,
           )

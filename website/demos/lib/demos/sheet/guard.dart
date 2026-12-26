@@ -15,17 +15,15 @@ class const NotesPage({super.key}) extends StatelessWidget {
   );
 
   Future<void> _askToDiscard(BuildContext context) async {
-    final chosen = await showGlassAlert(
+    final agreed = await showGlassConfirmation(
       context: context,
       title: const Text('Discard this note?'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Keep')),
-        GlassAlertAction.destructive(child: Text('Discard')),
-      ],
+      confirmLabel: const Text('Discard'),
+      cancelLabel: const Text('Keep'),
+      destructive: true,
     );
-    if (chosen?.isDestructive ?? false) {
-      if (context.mounted) Navigator.of(context).pop();
-    }
+    if (!agreed || !context.mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
   }
   // #enddocregion look
 
@@ -56,10 +54,14 @@ class const NoteDraft({super.key}) extends StatelessWidget {
       children: const [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Text(
-            'The ferns by the north window have three new leaves. Move the '
-            'smallest pot out of the draught before the weekend.\n\n'
-            'Buy: clay pots, 2 bags of bark, a mister that works.',
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Text(
+              'The ferns by the north window have three new leaves. Move the '
+              'smallest pot out of the draught before the weekend.\n\n'
+              'Buy: clay pots, 2 bags of bark, a mister that works.',
+            ),
           ),
         ),
       ],

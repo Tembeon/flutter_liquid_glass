@@ -46,7 +46,13 @@ final _tank = GlassSheetStyle(
 );
 
 class _Waves(final GlassSheetBackgroundDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.frame, details.fill]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.frame.inFrame,
+          details.fill.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -45,8 +45,12 @@ abstract base class MotionLoop({
   /// [frameRate] is null, and at most [maxFrames] frames per advance.
   this
     : _fixedRate = frameRate,
-      assert(frameRate == null || frameRate > 0, 'a loop ticks forward'),
-      assert(maxFrames > 0, 'a loop steps');
+      assert(
+        frameRate == null || frameRate > 0,
+        'MotionLoop.frameRate is in frames a second, above 0, not '
+        '$frameRate.',
+      ),
+      assert(maxFrames > 0, 'MotionLoop.maxFrames is above 0, not $maxFrames.');
 
   final double? _fixedRate;
   double? _wokenRate;

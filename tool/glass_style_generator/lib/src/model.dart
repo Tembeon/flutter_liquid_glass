@@ -83,8 +83,8 @@ final class ColorRule extends ValueRule {
   String get lerpFunction => 'GlassDynamicColor.lerp';
 }
 
-/// A `TextStyle`: the other's style merges under this one's, attribute by
-/// attribute.
+/// A `TextStyle`: the other's style merges under this one's, and the two
+/// lerp, attribute by attribute.
 final class TextStyleRule extends ValueRule {
   /// The rule of a `TextStyle`.
   const TextStyleRule();
@@ -96,7 +96,7 @@ final class TextStyleRule extends ValueRule {
   String get stateMerge => 'GlassStyle.mergeTextStyles';
 
   @override
-  String get lerpFunction => 'GlassStyle.lerpNullable(TextStyle.lerp)';
+  String get lerpFunction => 'GlassStyle.lerpTextStyle';
 }
 
 /// A `double`.

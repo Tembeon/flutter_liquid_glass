@@ -35,22 +35,14 @@ import 'package:flutter/widgets.dart';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const GreenhouseApp());
-}
+void main() => runApp(const GreenhouseApp());
 
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => const GlassApp(
     title: 'Greenhouse',
-    color: const Color(0xFF34C759),
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: child!),
-    home: const DevicesPage(),
+    home: DevicesPage(),
   );
 }
 
@@ -69,14 +61,15 @@ class const DevicesPage({super.key}) extends StatelessWidget {
 }
 ```
 
-There is no `MaterialApp` here: `WidgetsApp` is Flutter's own, and the glass widgets need nothing
-more. Three lines do the work:
+`GlassApp` takes the place of a `MaterialApp`. It does three things for the pages in it:
 
-- `precacheGlass` loads the shaders, so the first frame already shows real glass.
-- `GlassScope` stands in `builder`, above the navigator. Pages, sheets and menus are all pushed below
-  it, and take their theme, renderer and accessibility settings from it.
-- `pageRouteBuilder` says what kind of route `home` is, and `WidgetsApp` does not start without one.
-  A `GlassPageRoute` slides in as pages do on iOS and can be swiped away.
+- It loads the shaders before it shows a frame, so the first one already has real glass.
+- It puts a `GlassScope` above the navigator. Pages, sheets and menus are all pushed below it, and
+  take their theme, renderer and accessibility settings from it.
+- Its pages are `GlassPageRoute`s, which slide in as pages do on iOS and can be swiped away.
+
+[The scope's page](guide/scope#what-glassapp-puts-together) has the same written out, for an app
+that wants to do it itself.
 
 `GlassPageScaffold` is the page: a background, a bar at the top and your content under it. A
 `largeTitle` is the big one that stands below the bar until the page scrolls.
@@ -107,6 +100,24 @@ class OldBedName extends StatelessWidget {
 ```
 
 Write whichever you like: the package takes both.
+
+Where a parameter names the type, a dot stands for it, as in Swift. Many of the package's choices are
+values of a class of their own, and they shrink the most:
+
+```dart
+showGlassSheet<void>(
+  context: context,
+  detents: const [.medium, .large],
+  builder: (context) => GlassListRow(
+    title: const Text('Basil'),
+    accessories: const [.disclosureIndicator()],
+  ),
+);
+```
+
+These are `GlassSheetDetent.medium` and `GlassListAccessory.disclosureIndicator`. Type the dot and your
+editor lists what fits there. The samples on this site write the names out, so that each one links to its
+page.
 
 ## 2. A list with switches
 
@@ -147,58 +158,49 @@ class _DevicesPageState() extends State<DevicesPage> {
     ),
   ];
 
-  Widget _row(Device device) => GlassListRow(
+  Widget _row(Device device) => GlassSwitchRow(
     leading: Icon(
       device.icon,
       color: GlassDynamicColor.resolve(device.color, context),
     ),
     title: Text(device.name),
-    accessories: [
-      GlassListAccessory.custom(
-        GlassSwitch(
-          value: device.on,
-          onChanged: (on) => setState(() => device.on = on),
-        ),
-      ),
-    ],
+    value: device.on,
+    onChanged: (on) => setState(() => device.on = on),
   );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Devices')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Water'),
-            children: [for (final device in _water) _row(device)],
-          ),
-          GlassListSection(
-            header: const Text('Climate'),
-            footer: const Text('The vents close when it rains.'),
-            children: [for (final device in _climate) _row(device)],
-          ),
-        ],
-      ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Water'),
+          children: [for (final device in _water) _row(device)],
+        ),
+        GlassListSection(
+          header: const Text('Climate'),
+          footer: const Text('The vents close when it rains.'),
+          children: [for (final device in _climate) _row(device)],
+        ),
+      ],
     ),
   );
 }
 ```
 
 `GlassListSection` is a card of rows with a header above it and a footer below, and `GlassListRow`
-puts each part in its place. A control goes into the row's `accessories`, where the row centers it
-and keeps its text clear of it.
+puts each part in its place. `GlassSwitchRow` is one with a switch at its end. Any other control goes into
+a row's `accessories`, where the row centers it and keeps its text clear of it.
 
-`GlassContentScroll` around the list tells the page's bars how far it has scrolled. That is what
-folds the large title into the bar and blurs the rows that pass under it. Give one to every page that
-scrolls.
+The page's bars follow the list by themselves: the large title folds into the bar as it scrolls, and
+the rows that pass under the bar blur.
 
 `GlassColors.systemBlue` is a light and a dark color in one. The glass widgets pick the right one
 themselves, but `Icon` and `Text` are Flutter's and cannot, so they get theirs from
 `GlassDynamicColor.resolve`. Without it a debug build stops at an assertion.
 
-A `GlassSwitch` keeps no state. It shows `value`, asks for a new one through `onChanged`, and slides
+The switch keeps no state. It shows `value`, asks for a new one through `onChanged`, and slides
 back when you do not give it, as Flutter's own does.
 
 ## 3. Tabs
@@ -211,13 +213,9 @@ page stays as it is.
 ```dart
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => GlassApp(
     title: 'Greenhouse',
-    color: const Color(0xFF34C759),
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: child!),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(
@@ -257,25 +255,23 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Beds')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            children: [
-              for (final bed in planted)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          children: [
+            for (final bed in planted)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -301,29 +297,27 @@ class const BedsPage({super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: const GlassNavigationBar(largeTitle: Text('Beds')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            children: [
-              for (final bed in planted)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => GlassTabStack.of(context).push(
-                    GlassPage(title: bed.name, child: BedPage(bed)),
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          children: [
+            for (final bed in planted)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => GlassTabStack.of(context).push(
+                  GlassPage(title: bed.name, child: BedPage(bed)),
+                ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -333,35 +327,36 @@ class const BedPage(final Bed bed, {super.key}) extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(title: Text(bed.name)),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil'),
-            children: [
-              GlassListRow(
-                title: const Text('Moisture'),
-                detail: Text('${bed.moisture}%'),
-              ),
-              const GlassListRow(
-                title: Text('Last watered'),
-                detail: Text('Yesterday'),
-              ),
-            ],
-          ),
-          Padding(
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil'),
+          children: [
+            GlassListRow(
+              title: const Text('Moisture'),
+              detail: Text('${bed.moisture}%'),
+            ),
+            const GlassListRow(
+              title: Text('Last watered'),
+              detail: Text('Yesterday'),
+            ),
+          ],
+        ),
+        SafeArea(
+          top: false,
+          bottom: false,
+          child: Padding(
             padding: const EdgeInsets.all(GlassListSection.margin),
             child: GlassButton.prominent(
               onPressed: () => showGlassToast(
                 context: context,
-                builder: (context, toast) =>
-                    GlassToast(title: Text('${bed.name} watered')),
+                toast: GlassToast(title: Text('${bed.name} watered')),
               ),
               child: const Text('Water now'),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }
@@ -372,16 +367,8 @@ an iPad the same call can put the page [beside the list](widgets/tab-scaffold). 
 `GlassPage`, a description of it that the tab turns into a route. Its back button is there by itself:
 a chevron, which a screen reader calls by the title of the page below.
 
-A toast is a short message that goes away by itself. It needs a `GlassToaster` to show in, and
-without one `showGlassToast` throws. The toaster goes under the scope and above the navigator, so
-that a toast outlives the page that asked for it:
-
-```dart {2}
-Widget scoped(BuildContext context, Widget? child) =>
-    GlassScope(child: GlassToaster(child: child!));
-```
-
-Give your `WidgetsApp` this `builder` in place of the one from the first step.
+A toast is a short message that goes away by itself. `GlassApp` shows it above the navigator, so it
+outlives the page that asked for it.
 
 ## 5. A sheet that adds a bed
 
@@ -416,7 +403,7 @@ class _BedsPageState() extends State<BedsPage> {
     navigationBar: GlassNavigationBar(
       largeTitle: const Text('Beds'),
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.add),
           semanticLabel: 'New bed',
           zoomSource: _add,
@@ -424,30 +411,28 @@ class _BedsPageState() extends State<BedsPage> {
         ),
       ],
     ),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            header: const Text('Soil moisture'),
-            ids: _beds,
-            children: [
-              for (final bed in _beds)
-                GlassListRow(
-                  leading: Icon(
-                    CupertinoIcons.circle_fill,
-                    color: GlassDynamicColor.resolve(bed.color, context),
-                  ),
-                  title: Text(bed.name),
-                  detail: Text('${bed.moisture}%'),
-                  accessories: const [GlassListAccessory.disclosureIndicator()],
-                  onPressed: () => GlassTabStack.of(context).push(
-                    GlassPage(title: bed.name, child: BedPage(bed)),
-                  ),
+    child: ListView(
+      children: [
+        GlassListSection(
+          header: const Text('Soil moisture'),
+          ids: _beds,
+          children: [
+            for (final bed in _beds)
+              GlassListRow(
+                leading: Icon(
+                  CupertinoIcons.circle_fill,
+                  color: GlassDynamicColor.resolve(bed.color, context),
                 ),
-            ],
-          ),
-        ],
-      ),
+                title: Text(bed.name),
+                detail: Text('${bed.moisture}%'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => GlassTabStack.of(context).push(
+                  GlassPage(title: bed.name, child: BedPage(bed)),
+                ),
+              ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -473,17 +458,18 @@ class _NewBedSheetState() extends State<NewBedSheet> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('New bed'),
       leading: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.xmark),
           semanticLabel: 'Cancel',
           onPressed: () => Navigator.pop(context),
         ),
       ],
       trailing: [
-        GlassBarButton.prominent(
+        GlassBarItem.prominent(
           icon: const Icon(CupertinoIcons.check_mark),
           semanticLabel: 'Plant',
           onPressed: _done,
@@ -523,8 +509,7 @@ things are new:
   changes at once.
 
 The sheet's own bar is the same `GlassNavigationBar`, and the prominent button is the check mark
-people know from iOS 27 for "done". A form of one row has nowhere to scroll, so this list goes without
-a `GlassContentScroll`.
+people know from iOS 27 for "done".
 
 ## 6. A theme of its own
 
@@ -553,6 +538,7 @@ final greenhouseTheme = GlassThemeData(
       color: Color(0xFF232B1C),
       darkColor: Color(0xFFF0F3E8),
     ),
+    background: paper,
   ),
   styles: [
     GlassNavigationBar.styleFrom(foregroundColor: moss),
@@ -563,16 +549,10 @@ final greenhouseTheme = GlassThemeData(
 
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => GlassApp(
     title: 'Greenhouse',
-    color: moss.color,
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      theme: greenhouseTheme,
-      child: GlassToaster(child: child!),
-    ),
+    theme: greenhouseTheme,
     home: GlassTabScaffold(
       tabs: [
         GlassTab(
@@ -595,17 +575,14 @@ class const GreenhouseApp({super.key}) extends StatelessWidget {
 
 - `primaryColor` is the accent: buttons, the selected tab, the cursor in a text field.
 - `colorScheme` replaces colors of the system wherever the widgets use them. `label` is the color of
-  text.
+  text, `background` what every page stands on. Your pages keep their
+  `GlassColors.systemGroupedBackground`: it gives way to a `background` of yours.
 - `styles` holds one entry for each kind of widget you want to change, made by that widget's
   `styleFrom`, and says only what differs from iOS. The switch needs one, since on iOS it is green
   whatever the accent is.
 
 `moss` is a light and a dark color again, this time of your own, so dark mode is done too: the
 recording follows the theme of this site.
-
-The background of a page is not part of the theme. Pass `paper` as the `backgroundColor` of the
-devices page, the beds page and the page of one bed, in place of
-`GlassColors.systemGroupedBackground`.
 
 ## Where to go from here
 

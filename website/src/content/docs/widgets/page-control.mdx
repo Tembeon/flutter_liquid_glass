@@ -91,14 +91,14 @@ full, and `resume` asks again.
 
 ```dart
 final timer = GlassPageControlTimer(
-  duration: 5,
+  duration: const Duration(seconds: 5),
   shouldAdvanceToPage: (page) => isLoaded(page),
 );
 ```
 
 The timer tells its listeners when it starts and stops, for a play button that reads
 `GlassPageControlTimer.isRunning`. It doesn't tell them as the page fills;
-`GlassPageControlTimer.progress` says how far it is when you ask. `duration` is in seconds. Change it
+`GlassPageControlTimer.progress` says how far it is when you ask. Change `duration`
 while a page runs, and it counts from the next.
 
 The capsule fills by a third of a point at a time, one pixel of an iPhone, so a page of 5 seconds takes
@@ -150,10 +150,8 @@ it within 44.
 ## Leave it out for one page
 
 One page still shows one dot. With `hidesForSinglePage` the control then draws nothing, takes no
-touch and isn't read. It keeps the room of one dot on its platter, 37.67 x 25.67 points, so what
-stands below it doesn't move when a second page arrives. That room is for the default text size: at
-another one, or with `minimal`, the height does change. Give the control a box of a fixed height
-there.
+touch and isn't read. It keeps the room of the one dot, so what stands below it doesn't move when a
+second page arrives.
 
 `GlassPageControl.sizeFor` gives the size for a number of pages, for a layout that needs it before
 the control is built. It is the size of a control across the screen, without a progress and not
@@ -178,8 +176,7 @@ final size = GlassPageControl.sizeFor(count, GlassTextScale.of(context));
   it.
 - `platterColor` is the platter.
 
-What you leave out comes from the theme, then from iOS: `GlassPageControl.defaultPageIndicatorColor`,
-`GlassPageControl.defaultPlatterColor` and `GlassPageControl.defaultPlatterIndicatorColor`. In the
+What you leave out comes from the theme, then from iOS. In the
 style itself the four are `WidgetStateProperty` values and can answer for each state: `pressed` while
 a finger holds the control, `dragged` while it scrubs, `hovered`, `focused` and `disabled`.
 

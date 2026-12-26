@@ -21,45 +21,51 @@ class _RecordingsPageState() extends State<RecordingsPage> {
   ];
 
   var _selecting = false;
-  final _picked = <String>{};
+  final _picked = GlassListSelectionController<String>();
+
+  @override
+  void dispose() {
+    _picked.dispose();
+    super.dispose();
+  }
 
   // #docregion look
   GlassNavigationBar get _bar => GlassNavigationBar(
     largeTitle: const Text('Recordings'),
     trailing: [
       if (_selecting)
-        GlassBarButton.prominent(label: const Text('Done'), onPressed: _toggle)
+        GlassBarItem.prominent(label: const Text('Done'), onPressed: _toggle)
       else
-        GlassBarButton(label: const Text('Select'), onPressed: _toggle),
+        GlassBarItem(label: const Text('Select'), onPressed: _toggle),
     ],
   );
 
   GlassToolbar get _toolbar => GlassToolbar(
     items: _selecting
         ? [
-            GlassBarButton(
+            GlassBarItem(
               icon: const Icon(CupertinoIcons.share),
               semanticLabel: 'Share',
-              onPressed: _picked.isEmpty ? null : () {},
+              onPressed: _picked.value.isEmpty ? null : () {},
             ),
             const GlassBarSpacer.flexible(),
             GlassBarItem.custom(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text('${_picked.length} selected'),
+                child: Text('${_picked.value.length} selected'),
               ),
             ),
             const GlassBarSpacer.flexible(),
-            GlassBarButton(
+            GlassBarItem(
               icon: const Icon(CupertinoIcons.trash),
               semanticLabel: 'Delete',
               tint: GlassColors.systemRed,
-              onPressed: _picked.isEmpty ? null : () {},
+              onPressed: _picked.value.isEmpty ? null : () {},
             ),
           ]
         : [
             const GlassBarSpacer.flexible(),
-            GlassBarButton.prominent(
+            GlassBarItem.prominent(
               icon: const Icon(CupertinoIcons.mic_fill),
               semanticLabel: 'Record',
               onPressed: () {},
@@ -74,31 +80,28 @@ class _RecordingsPageState() extends State<RecordingsPage> {
   });
   // #enddocregion look
 
-  void _pick(String name) => setState(() {
-    if (!_picked.remove(name)) _picked.add(name);
-  });
-
   @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: GlassColors.systemGroupedBackground,
-    navigationBar: _bar,
-    toolbar: _toolbar,
-    child: GlassContentScroll(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _picked,
+    builder: (context, list) => GlassPageScaffold(
+      backgroundColor: GlassColors.systemGroupedBackground,
+      navigationBar: _bar,
+      toolbar: _toolbar,
+      child: list!,
+    ),
+    child: GlassListEditing<String>(
+      editing: _selecting,
+      selection: _picked,
       child: ListView(
         children: [
-          for (final (name, length) in _recordings)
-            GlassListRow(
-              leading: _selecting
-                  ? Icon(
-                      _picked.contains(name)
-                          ? CupertinoIcons.checkmark_circle_fill
-                          : CupertinoIcons.circle,
-                    )
-                  : null,
-              title: Text(name),
-              detail: Text(length),
-              onPressed: _selecting ? () => _pick(name) : null,
-            ),
+          GlassListSection(
+            layout: GlassListLayout.plain,
+            ids: [for (final (name, _) in _recordings) name],
+            children: [
+              for (final (name, length) in _recordings)
+                GlassListRow(title: Text(name), detail: Text(length)),
+            ],
+          ),
         ],
       ),
     ),

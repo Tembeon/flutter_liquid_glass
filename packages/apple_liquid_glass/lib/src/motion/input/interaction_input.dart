@@ -12,7 +12,7 @@ import 'package:flutter/painting.dart';
 ///
 /// Input hosts are the only producers of inputs, so an app cannot add one.
 /// The type is not sealed: a switch over it ends in a default, and a later
-/// kind of input (a pinch, a pen's pressure) does not break it.
+/// kind of input (a pen's pressure) does not break it.
 ///
 /// See also:
 ///
@@ -51,7 +51,8 @@ sealed class const TouchInput({
   this;
 }
 
-/// A pointer touched the region.
+/// A pointer touched the region, or two fingers on a trackpad began to pan
+/// over it ([isTrackpadPan]).
 ///
 /// See also:
 ///
@@ -83,6 +84,8 @@ final class const PointerDownInput({
   /// The axes of the scroll views around the region.
   final Set<Axis> scrollAxes = const {},
 
+  final ValueGetter<Set<Axis>>? _innerScrollAxes,
+
   /// Whether an interaction around the region takes touches from the controls
   /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
   /// claims of a control then do not hold the touch, so the pan takes it once
@@ -92,6 +95,7 @@ final class const PointerDownInput({
   /// A control that recognizes its gesture first, as a slider's pan along its
   /// track does, holds the touch all the same.
   final bool contested = false,
+  final ValueGetter<bool>? _waitsForGestureAround,
 
   /// The device's gesture settings where the region sits, or null where
   /// the platform gives none.
@@ -104,6 +108,29 @@ final class const PointerDownInput({
 }) extends TouchInput {
   /// Creates a down input.
   this : contactTime = contactTime ?? time;
+
+  /// The axes of the scroll views inside the region, under the pointer, that
+  /// scroll with its [kind]; none when the input did not say.
+  ///
+  /// An input host looks for them each time this is read, so an interaction
+  /// that wants them reads them once, as it hears the down.
+  Set<Axis> get innerScrollAxes => _innerScrollAxes?.call() ?? const {};
+
+  /// Whether a gesture around the region goes before its drags in this touch
+  /// for now ([Interaction.goesBeforeDrags]), as a page's swipe back does for a
+  /// finger on the page's edge; false when the input did not say.
+  ///
+  /// It is asked anew each time this is read: an interaction that drags keeps
+  /// the down, and does not start while this is true.
+  bool get waitsForGestureAround => _waitsForGestureAround?.call() ?? false;
+
+  /// Whether this is no touch but a two-finger pan of a trackpad: it begins
+  /// where the mouse pointer is, presses no button, moves by what the fingers
+  /// pan and lifts with them.
+  ///
+  /// UIKit: a scroll event of the type `UIScrollType.continuous`. Flutter:
+  /// `PointerPanZoomStartEvent`.
+  bool get isTrackpadPan => kind == PointerDeviceKind.trackpad;
 
   /// Where it touched, in global coordinates; [position] when the input
   /// did not say, as a replay recorded in the region's coordinates.
@@ -166,6 +193,7 @@ final class const ReadingMirror._(final double? _width) {
       PointerMoveInput() => input.copyWith(
         position: at(input.position),
         regionBox: box(input.regionBox),
+        rotation: -input.rotation,
       ),
       PointerUpInput() => input.copyWith(
         position: at(input.position),
@@ -207,6 +235,14 @@ final class const PointerMoveInput({
   /// [position]: those of the region at the touch-down.
   required final Rect regionBox,
   final Offset? _globalPosition,
+
+  /// How many times as far apart two fingers on a trackpad stand as when
+  /// they began ([PointerDownInput.isTrackpadPan]); 1 for any other pointer.
+  final double scale = 1,
+
+  /// How far two fingers on a trackpad have turned since they began, in
+  /// radians, clockwise when positive; 0 for any other pointer.
+  final double rotation = 0,
 }) extends TouchInput {
   /// Creates a move input.
   this;
@@ -342,7 +378,8 @@ final class const PointerHoverInput({
   );
 }
 
-/// A scroll wheel or a trackpad scrolled over the region.
+/// A scroll wheel scrolled over the region, or a trackpad where the platform
+/// reports its scrolls as a wheel's, as the web does.
 ///
 /// It reaches a region's interactions only when one of them
 /// takes [InputKind.wheel]; the region then keeps the scroll from the
@@ -361,6 +398,7 @@ final class const PointerScrollInput({
   /// How far the content would scroll, in logical pixels: positive `dy`
   /// scrolls down, toward the end.
   required final Offset scrollDelta,
+  final Offset? _globalPosition,
 
   /// What scrolled.
   final PointerDeviceKind kind = PointerDeviceKind.mouse,
@@ -368,11 +406,61 @@ final class const PointerScrollInput({
   /// Creates a scroll input.
   this;
 
+  /// Where the pointer is, in global coordinates; [position] when the input
+  /// did not say.
+  Offset get globalPosition => _globalPosition ?? position;
+
   @override
   InteractionInput _shifted(Offset offset) => PointerScrollInput(
     time: time,
     position: position + offset,
     scrollDelta: scrollDelta,
+    globalPosition: globalPosition,
+    kind: kind,
+  );
+}
+
+/// The scroll wheel turned over the region while Control was held, Command
+/// on Apple platforms too, or a trackpad pinched where the platform reports
+/// it as such a wheel's, as the web does.
+///
+/// It reaches a region's interactions only when one of them takes
+/// [InputKind.pinch]; the region then keeps it from the scroll views around
+/// it. It has no beginning and no end: each says how much it alone scales.
+///
+/// UIKit: a transform event (`UIEvent.EventType.transform`). Flutter:
+/// `PointerScaleEvent`.
+///
+/// See also:
+///
+///  * `PinchInteraction`, which makes one gesture of a run of them.
+///  * [PointerScrollInput], a wheel without the key.
+final class const PointerScaleInput({
+  required super.time,
+
+  /// Where the pointer is, in the region's coordinates.
+  required final Offset position,
+
+  /// How many times larger the content under the pointer would become.
+  required final double scale,
+  final Offset? _globalPosition,
+
+  /// What scaled.
+  final PointerDeviceKind kind = PointerDeviceKind.mouse,
+}) extends InteractionInput {
+  /// Creates a scale input.
+  this;
+
+  /// Where the pointer is, in global coordinates; [position] when the input
+  /// did not say.
+  Offset get globalPosition => _globalPosition ?? position;
+
+  @override
+  InteractionInput _shifted(Offset offset) => PointerScaleInput(
+    time: time,
+    position: position + offset,
+    scale: scale,
+    globalPosition: globalPosition,
     kind: kind,
   );
 }
@@ -560,7 +648,9 @@ extension PointerDownInputInternal on PointerDownInput {
     kind: kind,
     buttons: buttons,
     scrollAxes: scrollAxes ?? this.scrollAxes,
+    innerScrollAxes: _innerScrollAxes,
     contested: contested,
+    waitsForGestureAround: _waitsForGestureAround,
     gestureSettings: gestureSettings,
     textDirection: textDirection,
   );
@@ -575,13 +665,23 @@ extension PointerMoveInputInternal on PointerMoveInput {
     double? time,
     Offset? position,
     Rect? regionBox,
+    double? rotation,
   }) => PointerMoveInput(
     time: time ?? this.time,
     pointer: pointer,
     position: position ?? this.position,
     regionBox: regionBox ?? this.regionBox,
     globalPosition: globalPosition,
+    scale: scale,
+    rotation: rotation ?? this.rotation,
   );
+
+  /// Whether two fingers on a trackpad pinch rather than pan: they stand a
+  /// twentieth closer or farther apart than they began, the change at which
+  /// Flutter's scale recognizer takes them.
+  bool get pinches => scale > _pinchScale || scale < 1 / _pinchScale;
+
+  static const double _pinchScale = 1.05;
 }
 
 /// Package-internal copies of a [PointerUpInput].

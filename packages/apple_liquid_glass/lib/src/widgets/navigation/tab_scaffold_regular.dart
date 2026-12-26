@@ -52,6 +52,10 @@ abstract final class _Regular() {
   static const double accessoryInset = 20;
   static const double accessoryPadding = 20;
 
+  // What an accessory that fills its room leaves at each side: not measured,
+  // as far as it stands above the bottom.
+  static const double accessoryMargin = accessoryInset;
+
   static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
 }
 
@@ -121,9 +125,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
     acrossRest: () => _restOver(_acrossSpan),
     downRest: () => _restOver(_downSpan),
   );
-  MotionValue<double> get _across => _motion.across;
-  MotionValue<double> get _down => _motion.down;
-  MotionValue<double> get _side => _motion.side;
+  MotionValue<double> get _across => _motion.acrossValue;
+  MotionValue<double> get _down => _motion.downValue;
+  MotionValue<double> get _side => _motion.sideValue;
   late MotionSelection<GlassFrame> _frame;
   late final _buttonOpacity = MotionSelection(
     () => 1 - _shareOf(_across),
@@ -466,20 +470,23 @@ class _RegularChromeState() extends State<_RegularChrome> {
           margin: widget.margin,
           edge: true,
         ),
-        child: GlassColumnDivider(
-          range: AdjustRange.of(
-            _formWidth,
-            min: _forms.first.min,
-            max: widget.maxSidebarWidth,
+        child: _read(
+          3,
+          GlassColumnDivider(
+            range: AdjustRange.of(
+              _formWidth,
+              min: _forms.first.min,
+              max: widget.maxSidebarWidth,
+            ),
+            value: value(_formWidth),
+            increasedValue: value(_stepped(step).width),
+            decreasedValue: value(_stepped(-step).width),
+            onDragStart: _dragStarted,
+            onDragUpdate: _dragged,
+            onDragEnd: _released,
+            onStep: _step,
+            onReset: widget.onSidebarReset,
           ),
-          value: value(_formWidth),
-          increasedValue: value(_stepped(step).width),
-          decreasedValue: value(_stepped(-step).width),
-          onDragStart: _dragStarted,
-          onDragUpdate: _dragged,
-          onDragEnd: _released,
-          onStep: _step,
-          onReset: widget.onSidebarReset,
         ),
       ),
     );
@@ -589,24 +596,34 @@ class _RegularChromeState() extends State<_RegularChrome> {
                   windowControls: placed
                       ? null
                       : _buttonReserve(button, rtl: rtl),
-                  child: widget.child,
+                  child: _read(2, widget.child),
                 ),
               ),
             ),
             if (over)
               Positioned.fill(
                 key: const ValueKey('dimming'),
-                child: _leaving(
-                  !shown || rail,
-                  MotionTransition(
-                    opacity: _dimming,
-                    child: InputRegion(
-                      interactions: [_dismiss],
-                      semantics: SemanticsProperties(
-                        label: GlassLocalizations.of(context).hideSidebarLabel,
-                        button: true,
+                child: _read(
+                  1,
+                  _leaving(
+                    !shown || rail,
+                    MotionTransition(
+                      opacity: _dimming,
+                      child: InputRegion(
+                        interactions: [_dismiss],
+                        semantics: SemanticsProperties(
+                          label: GlassLocalizations.of(context)
+                              .hideSidebarLabel,
+                          button: true,
+                        ),
+                        child: ColoredBox(
+                          color: GlassDynamicColor.resolve(
+                            GlassTheme.colorSchemeOf(context)?.dimming ??
+                                _Regular.dimming,
+                            context,
+                          ),
+                        ),
                       ),
-                      child: const ColoredBox(color: _Regular.dimming),
                     ),
                   ),
                 ),
@@ -623,7 +640,14 @@ class _RegularChromeState() extends State<_RegularChrome> {
                 height: _Regular.accessoryHeight,
                 child: CustomSingleChildLayout(
                   delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
-                  child: Center(child: _RegularAccessory(child: accessory)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _Regular.accessoryMargin,
+                    ),
+                    child: Center(
+                      child: _read(4, _RegularAccessory(child: accessory)),
+                    ),
+                  ),
                 ),
               ),
             Positioned.fill(
@@ -655,60 +679,63 @@ class _RegularChromeState() extends State<_RegularChrome> {
               child: ClipRect(
                 clipper: _FrameClip(_frame),
                 clipBehavior: _morphed && _sized ? Clip.none : Clip.hardEdge,
-                child: Stack(
-                  children: [
-                    if (withButton)
-                      Positioned.fromRect(
-                        key: const ValueKey('button'),
-                        rect: button,
-                        child: MotionTransition(
-                          opacity: _buttonOpacity,
-                          child: _leaving(
-                            shown,
-                            _SidebarButton(
-                              onPressed: () => widget.onSidebar(true),
-                              look: widget.look,
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (withSidebar)
-                      Positioned.fill(
-                        key: const ValueKey('sidebar'),
-                        child: CustomSingleChildLayout(
-                          delegate: _SideLayout(
-                            _side,
-                            rtl: rtl,
-                            margin: widget.margin,
-                          ),
+                child: _read(
+                  0,
+                  Stack(
+                    children: [
+                      if (withButton)
+                        Positioned.fromRect(
+                          key: const ValueKey('button'),
+                          rect: button,
                           child: MotionTransition(
-                            opacity: _sidebarOpacity,
+                            opacity: _buttonOpacity,
                             child: _leaving(
-                              !shown,
-                              GlassTabSidebar(
-                                destinations: widget.items,
-                                selectedIndex: widget.selected,
-                                onDestinationSelected: widget.onSelected,
-                                quietSelection: widget.quiet,
-                                style: widget.sidebarStyle,
-                                header: widget.header,
-                                footer: widget.footer,
-                                topBackground: widget.topBackground,
-                                rowBuilder: widget.rowBuilder,
-                                action: action,
-                                onToggle: widget.toggle?.onPressed,
-                                toggleSemanticLabel:
-                                    widget.toggle?.semanticLabel,
-                                railWidth: widget.railWidth,
-                                minimumWidth: widget.minSidebarWidth,
-                                panel: null,
-                                besideContent: beside,
+                              shown,
+                              _SidebarButton(
+                                onPressed: () => widget.onSidebar(true),
+                                look: widget.look,
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                      if (withSidebar)
+                        Positioned.fill(
+                          key: const ValueKey('sidebar'),
+                          child: CustomSingleChildLayout(
+                            delegate: _SideLayout(
+                              _side,
+                              rtl: rtl,
+                              margin: widget.margin,
+                            ),
+                            child: MotionTransition(
+                              opacity: _sidebarOpacity,
+                              child: _leaving(
+                                !shown,
+                                GlassTabSidebar(
+                                  destinations: widget.items,
+                                  selectedIndex: widget.selected,
+                                  onDestinationSelected: widget.onSelected,
+                                  quietSelection: widget.quiet,
+                                  style: widget.sidebarStyle,
+                                  header: widget.header,
+                                  footer: widget.footer,
+                                  topBackground: widget.topBackground,
+                                  rowBuilder: widget.rowBuilder,
+                                  action: action,
+                                  onToggle: widget.toggle?.onPressed,
+                                  toggleSemanticLabel:
+                                      widget.toggle?.semanticLabel,
+                                  railWidth: widget.railWidth,
+                                  minWidth: widget.minSidebarWidth,
+                                  panel: null,
+                                  besideContent: beside,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -719,3 +746,14 @@ class _RegularChromeState() extends State<_RegularChrome> {
     );
   }
 }
+
+// A part of the chrome in its place in the reading order: the side, what
+// covers the content while the side lies over it, the content, the edge
+// between them, the accessory. They lie over one another, so where they stand
+// gives them no order.
+Widget _read(double order, Widget child) => Semantics(
+  container: true,
+  explicitChildNodes: true,
+  sortKey: OrdinalSortKey(order),
+  child: child,
+);

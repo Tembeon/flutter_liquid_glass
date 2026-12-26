@@ -40,6 +40,7 @@ final class const GlassDateBounds._(
 
   /// Whether any moment of [day] is offered.
   bool offersDay(DateTime day) {
+    if (minimum == null && maximum == null) return true;
     final date = dateOnly(day);
     return !(minimum != null && date.isBefore(dateOnly(minimum!))) &&
         !(maximum != null && date.isAfter(dateOnly(maximum!)));
@@ -94,6 +95,14 @@ DateTime dateOnly(DateTime moment) =>
 
 DateTime _monthOf(DateTime moment) => DateTime(moment.year, moment.month);
 
+/// How wide a day's disc is at the accessibility text sizes, which draw the
+/// day numbers larger: wider than the day's cell, so the calendar clips its
+/// pages as far out.
+///
+/// Measured on the iOS 27.2 simulator at AX3 (calendar passport, "Geometry").
+@internal
+const double accessibleDayDisc = 44;
+
 /// What a [GlassDatePickerDayBuilder] builds one day of the month from.
 ///
 /// See also:
@@ -110,10 +119,10 @@ final class const GlassDatePickerDayDetails({
   required final Size size,
 
   /// Whether the day is the picked one.
-  required final bool selected,
+  required final bool isSelected,
 
   /// Whether the day is today.
-  required final bool today,
+  required final bool isToday,
 
   /// Whether the day can be picked: the picker is enabled, the day lies
   /// between its minimum and maximum dates, and its selectable-day predicate,

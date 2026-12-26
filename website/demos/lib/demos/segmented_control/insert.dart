@@ -35,7 +35,7 @@ class _RoomsState() extends State<Rooms> {
             for (final room in _rooms)
               GlassSegment(value: room, label: Text(room)),
           ],
-          groupValue: _room,
+          value: _room,
           onChanged: (room) => setState(() => _room = room),
           semanticLabel: 'Room',
         ),

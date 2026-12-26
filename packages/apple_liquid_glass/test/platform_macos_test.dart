@@ -48,13 +48,13 @@ void main() {
     }
   });
 
-  test('the settings are observed through a block, which a second call '
-      'replaces', () {
-    glass_observe_settings(
-      ObjCBlock_ffiVoid.listener(() {}, keepIsolateAlive: false),
-    );
-    glass_observe_settings(
-      ObjCBlock_ffiVoid.listener(() {}, keepIsolateAlive: false),
-    );
+  test('the settings are observed through a block an engine, which a second '
+      'call for the engine replaces', () {
+    for (final engine in [1, 1, 2]) {
+      glass_observe_settings(
+        engine,
+        ObjCBlock_ffiVoid.listener(() {}, keepIsolateAlive: false),
+      );
+    }
   });
 }

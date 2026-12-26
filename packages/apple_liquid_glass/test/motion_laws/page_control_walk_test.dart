@@ -208,15 +208,15 @@ void main() {
     final motion = PageControlMotion(count: 5, page: 2);
     final plain = motion.contentWidth;
     motion.showsProgress = true;
-    expect(motion.width(2), PageControlTuning.progressIndicatorWidth);
+    expect(motion.width(2), PageControlTuning.progressWidthFor(9.67));
     expect(
       motion.contentWidth,
-      moreOrLessEquals(plain + 27.33 - 9.67, epsilon: 1e-9),
+      moreOrLessEquals(plain + 27.34 - 9.67, epsilon: 1e-9),
     );
     motion
       ..setPage(1, 3)
       ..advance(1.05);
-    expect(motion.width(3), inExclusiveRange(9.67, 27.33));
+    expect(motion.width(3), inExclusiveRange(9.67, 27.34));
     expect(motion.fillOpacity(2), inExclusiveRange(0, 1));
     motion.showsProgress = false;
     for (var i = 0; i < 5; i++) {

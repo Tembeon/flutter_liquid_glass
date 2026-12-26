@@ -42,18 +42,16 @@ class _AlbumPageState() extends State<AlbumPage> {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: const GlassNavigationBar(largeTitle: Text('Album')),
-    child: GlassContentScroll(
-      child: Builder(
-        builder: (context) => GridView.count(
-          crossAxisCount: 2,
-          childAspectRatio: 0.82,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          padding: MediaQuery.paddingOf(
-            context,
-          ).add(const EdgeInsets.symmetric(horizontal: 16)),
-          children: [for (final photo in _sources.keys) _thumbnail(photo)],
-        ),
+    child: Builder(
+      builder: (context) => GridView.count(
+        crossAxisCount: 2,
+        childAspectRatio: 0.82,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        padding: MediaQuery.paddingOf(
+          context,
+        ).add(const EdgeInsets.symmetric(horizontal: 16)),
+        children: [for (final photo in _sources.keys) _thumbnail(photo)],
       ),
     ),
   );

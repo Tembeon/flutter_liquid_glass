@@ -88,6 +88,11 @@ final class const GlassTraits({
   /// from 0 (Clear) to 1 (Tinted): the liquid renderer's glass takes its
   /// wash and blur from it (`LiquidGlassThemeData.sliderPosition`).
   ///
+  /// It is 0 where nothing reports the slider: off iOS 27, in tests, and on an
+  /// iPhone in an app that opted out. An iPhone whose user never moved the
+  /// slider reports 0.5, so what is seen elsewhere is clearer than glass on
+  /// such a phone; `GlassTraitsOverride` sets another position.
+  ///
   /// iOS tells the slider only through symbols UIKit does not declare. An app
   /// that would rather not name them in its binary, as App Review may ask,
   /// opts out in its own pubspec:
@@ -143,15 +148,8 @@ final class const GlassTraits({
       glassSliderPosition: (settings.glassSliderPosition ?? 0).clamp(0.0, 1.0),
       prefersReducedResourceUsage:
           settings.prefersReducedResourceUsage ?? false,
-      viewPixelRatio: _viewPixelRatioOf(context),
+      viewPixelRatio: GlassTraitsInternal.viewPixelRatioAt(context),
     );
-  }
-
-  // The view's own ratio, read again when the view's metrics change, which
-  // the nearest MediaQuery reports.
-  static double _viewPixelRatioOf(BuildContext context) {
-    MediaQuery.maybeDevicePixelRatioOf(context);
-    return View.maybeOf(context)?.devicePixelRatio ?? 1;
   }
 
   @override
@@ -199,6 +197,37 @@ final class const GlassTraits({
       'glassSliderPosition: $glassSliderPosition, '
       'prefersReducedResourceUsage: $prefersReducedResourceUsage, '
       'viewPixelRatio: $viewPixelRatio)';
+}
+
+/// Parts of the traits of a place, for what reads no more of them: the widget
+/// there rebuilds with those parts alone, and looks up only them. A row of a
+/// list resolves its colors a dozen times.
+@internal
+extension GlassTraitsInternal on GlassTraits {
+  /// The traits at [context] that a dynamic color resolves against, its
+  /// brightness, contrast and interface level; the others are the defaults.
+  static GlassTraits appearanceAt(BuildContext context) => GlassTraits(
+    brightness:
+        MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light,
+    interfaceLevel:
+        context
+            .dependOnInheritedWidgetOfExactType<_GlassTraitsScope>()
+            ?.interfaceLevel ??
+        GlassInterfaceLevel.base,
+    highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
+  );
+
+  /// [GlassTraits.boldText] at [context].
+  static bool boldTextAt(BuildContext context) =>
+      MediaQuery.maybeBoldTextOf(context) ?? false;
+
+  /// [GlassTraits.viewPixelRatio] at [context]: the view's own ratio, read
+  /// again when the view's metrics change, which the nearest MediaQuery
+  /// reports.
+  static double viewPixelRatioAt(BuildContext context) {
+    MediaQuery.maybeDevicePixelRatioOf(context);
+    return View.maybeOf(context)?.devicePixelRatio ?? 1;
+  }
 }
 
 /// The traits a [GlassTraitsOverride] sets for its subtree; a null field
@@ -430,7 +459,7 @@ final class const GlassTraitsOverrideData({
 /// it, and so does this door: brightness, contrast, Bold Text and On/Off
 /// Labels go to `MediaQuery`, so Flutter's own widgets and an app's
 /// `liquid_glass_renderer` glass follow them; Reduce Motion and Prefer
-/// Cross-Fade go to `MotionTraitsOverride`; the Liquid Glass
+/// Cross-Fade go to `MotionTraitsOverride`; Reduce Motion, the Liquid Glass
 /// slider, Reduce Transparency and the system's wish for less resource use
 /// go to the renderer's `LiquidGlassTheme` too, below a `GlassScope`; the
 /// interface level and the settings Flutter does not report stay here. A

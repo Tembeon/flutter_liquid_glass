@@ -112,8 +112,8 @@ class _DatePickerPageState() extends State<DatePickerPage> {
               day: GlassDatePickerDayDetails(
                 date: DateTime(2026, 6, date),
                 size: const Size(36, 44),
-                selected: index == 1,
-                today: false,
+                isSelected: index == 1,
+                isToday: false,
                 enabled: true,
                 statesListenable: const AlwaysStoppedAnimation({}),
               ),

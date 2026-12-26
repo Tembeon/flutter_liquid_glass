@@ -8,7 +8,7 @@ import 'fixtures/frames.dart';
 
 /// Writes down what it hears, in global coordinates, as a context menu's
 /// hold does with the touches on its anchor.
-class _Observer() extends Interaction {
+final class _Observer() extends Interaction {
   this : super(role: InteractionRole.observer);
 
   final List<String> heard = [];

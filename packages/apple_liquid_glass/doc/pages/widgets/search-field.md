@@ -1,6 +1,6 @@
 ---
 title: Search field
-words: SearchBar, SearchAnchor, CupertinoSearchTextField
+words: SearchBar, SearchAnchor, CupertinoSearchTextField, SearchTextField, SearchDelegate
 names: GlassCloseIcon, GlassSearchController, GlassSearchField, GlassSearchFieldBuilder, GlassSearchFieldDetails, GlassSearchFieldHost, GlassSearchFieldStyle, GlassSearchIcon, GlassSearchScope, RawGlassSearchField
 ---
 
@@ -140,15 +140,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
       placeholder: 'Name, country or month',
     ),
   ),
-  child: GlassContentScroll(
-    child: ListenableBuilder(
-      listenable: _query,
-      builder: (context, _) => ListView(
-        children: [
-          for (final place in Place.values)
-            if (place.matches(_query.text)) PlaceCard(place),
-        ],
-      ),
+  child: ListenableBuilder(
+    listenable: _query,
+    builder: (context, _) => ListView(
+      children: [
+        for (final place in Place.values)
+          if (place.matches(_query.text)) PlaceCard(place),
+      ],
     ),
   ),
 );
@@ -190,15 +188,13 @@ Widget build(BuildContext context) => GlassPageScaffold(
       ),
     ],
   ),
-  child: GlassContentScroll(
-    child: ListenableBuilder(
-      listenable: _search,
-      builder: (context, _) => ListView(
-        children: [
-          for (final place in Place.values)
-            if (place.matches(_search.text)) PlaceCard(place),
-        ],
-      ),
+  child: ListenableBuilder(
+    listenable: _search,
+    builder: (context, _) => ListView(
+      children: [
+        for (final place in Place.values)
+          if (place.matches(_search.text)) PlaceCard(place),
+      ],
     ),
   ),
 );
@@ -252,6 +248,19 @@ the tabs back.
 
 The page of results needs no wiring to the bar. It asks for `GlassSearchController.of(context).text`
 in its `build`, and rebuilds as the query changes.
+
+A result opens with a plain `Navigator.push`. The page covers the tabs, and Back returns to the results where they
+were scrolled, with the query still in the field:
+
+```dart
+void open(BuildContext context, String place) => Navigator.push(
+  context,
+  GlassPageRoute<void>(builder: (context) => PlacePage(place)),
+);
+```
+
+`GlassTabStack.of` finds nothing there, since the results stand beside the tabs and not in one. To open a result
+inside a tab, close the search and use the [scaffold's controller](widgets/tab-scaffold#open-a-page-from-outside).
 
 ## Open and close it yourself
 
@@ -328,7 +337,7 @@ static Widget _lens(BuildContext context, GlassSearchFieldDetails details) {
   );
   return GlassSurface.live(
     frame: details.frame,
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     glass: const Glass.clear(),
     child: ListenableBuilder(
       listenable: details.controller,
@@ -349,8 +358,8 @@ static Widget _lens(BuildContext context, GlassSearchFieldDetails details) {
           if (details.controller.text.isNotEmpty)
             GlassClearButton.searchField(
               onPressed: details.clear,
-              fill: ink,
-              cross: const Color(0xFF5B2A08),
+              backgroundColor: ink,
+              foregroundColor: const Color(0xFF5B2A08),
             ),
           const SizedBox(width: 14),
         ],
@@ -445,8 +454,10 @@ a look of your own.
 
 - **Screen reader.** The field is named by `semanticLabel`, or by the localized "Search". The clear
   button says "Clear text" unless you set `clearSemanticLabel`.
-- **Text size.** Text stops growing at 1.5 times, and the field stays as tall as it is: 48 points on
-  its own, 44 under a navigation bar's title.
+- **Text size.** On a page the text, the magnifier and the field grow with the reader's text size: 44
+  points tall by default, 96 at the third of the accessibility sizes. In a bar text stops growing at
+  1.5 times, and the field stays as tall as it is: 48 points in a toolbar or a tab bar, 44 under a
+  navigation bar's title.
 - **Keys.** Tab reaches the field, then the clear button. In any of the three bars Escape does what
   the close button does.
 - **Focus.** The field draws no ring, as on iOS: the cursor shows where you are. `focusColor` rings
@@ -497,10 +508,17 @@ testWidgets('search finds a lake', (tester) async {
 - `smartQuotesType`: `SmartQuotesType?`. Whether the keyboard turns straight quotes into curly ones, or null for yes.
 - `spellCheckConfiguration`: `SpellCheckConfiguration?`. How the field checks its spelling, or null for none.
 - `undoController`: `UndoHistoryController?`. The undo and redo history of the query, or null for the field's own.
+- `maxLengthEnforcement`: `MaxLengthEnforcement?`. How `maxLength` holds what an input method composes, or null for the platform's way: most let the composing run over and cut it as it ends.
+- `contentInsertionConfiguration`: `ContentInsertionConfiguration?`. Takes the pictures the user puts in from the keyboard on Android, as a chat does, or null for a field of text alone.
+- `enableIMEPersonalizedLearning`: `bool`, by default `true`. Whether the keyboard may learn from what is typed; false for what it should not suggest later, on Android.
+- `hintLocales`: `List<Locale>?`. The languages the keyboard should offer first, or null for the user's.
+- `enableInteractiveSelection`: `bool`, by default `true`. Whether a gesture or a key selects text and an edit menu shows for it; false leaves the caret and typing.
+- `showCursor`: `bool?`. Whether the caret shows while the field has the focus, or null for yes unless it is `readOnly`: an app with a keypad of its own shows it in a read-only field.
+- `scrollPadding`: `EdgeInsets`, by default `const EdgeInsets.all(20)`. The room around the caret that a scroll view brings into view with it.
 - `scrollController`: `ScrollController?`. The controller of the query's own scroll, or null for its own; the field never disposes a given one.
 - `selectionControls`: `TextSelectionControls?`. The handles of a selection, or null for UIKit's on a touch platform and none elsewhere.
 - `cursorWidth`: `double`, by default `2`. The width of the cursor.
-- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for square ones.
+- `cursorRadius`: `Radius?`. The radius of the cursor's corners, or null for iOS's 1 point; [`Radius.zero`](https://api.flutter.dev/flutter/dart-ui/Radius/zero-constant.html) squares them.
 - `mouseCursor`: `MouseCursor?`. The cursor over the field, or null for the text cursor, and the arrow while it is disabled.
 - `style`: `GlassSearchFieldStyle?`. The look, over the theme's and the field's defaults.
 - `semanticLabel`: `String?`. What accessibility reads for the field; the localized "Search" when null.

@@ -8,7 +8,7 @@ class const MiniPlayer({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassSurface(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 22, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 22, 8),
       child: Row(
         spacing: 12,
         children: [

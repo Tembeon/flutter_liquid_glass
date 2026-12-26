@@ -111,7 +111,7 @@ void main() {
   group('layout (device view tree)', () {
     test('the measured metrics match layout.json', () {
       final layout = _layout;
-      const m = GlassMenuMetrics.standard;
+      const m = GlassMenuMetrics.ios;
       expect(m.width, layout['menu_width']);
       expect(m.rowHeight, layout['row_height']);
       expect(m.subtitleRowHeight, layout['row_height_with_subtitle']);
@@ -125,14 +125,14 @@ void main() {
     });
 
     test('titles of the default size keep the measured metrics', () {
-      const m = GlassMenuMetrics.standard;
+      const m = GlassMenuMetrics.ios;
       expect(m.scaled(titleSize: 17, availableWidth: 402), same(m));
       expect(m.scaled(titleSize: 14, availableWidth: 402), same(m));
     });
 
     test('at the third accessibility text size the menu is 370 wide on a '
         'phone, its rows 96.67 tall and a plain title 314 wide', () {
-      final m = GlassMenuMetrics.standard.scaled(
+      final m = GlassMenuMetrics.ios.scaled(
         titleSize: 40,
         availableWidth: 402,
       );
@@ -152,15 +152,103 @@ void main() {
       }
     });
 
+    test('a title beside a glyph starts at 64, and at 78 where titles are 23 '
+        'tall, linearly between', () {
+      const m = GlassMenuMetrics.ios;
+      double start(double titleSize) =>
+          m.scaled(titleSize: titleSize, availableWidth: 402).titleStart;
+      expect(start(17), 64);
+      expect(start(20), closeTo(71, 1e-9));
+      expect(start(23), closeTo(78, 1e-9));
+    });
+
     test('the menu keeps 250 below the accessibility sizes and takes the '
-        'space less 16 a side at them, never narrower than 250', () {
-      const m = GlassMenuMetrics.standard;
+        'space less 16 a side at them, and narrows to that space where it is '
+        'wider', () {
+      const m = GlassMenuMetrics.ios;
       expect(m.scaled(titleSize: 19, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 23, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 28, availableWidth: 402).width, 370);
       expect(m.scaled(titleSize: 53, availableWidth: 402).width, 370);
       expect(m.scaled(titleSize: 53, availableWidth: 1200).width, 1168);
-      expect(m.scaled(titleSize: 53, availableWidth: 200).width, 250);
+      for (final titleSize in [14.0, 17.0, 23.0, 53.0]) {
+        double width(double room) =>
+            m.scaled(titleSize: titleSize, availableWidth: room).width;
+        expect(width(200), 168, reason: '$titleSize');
+        expect(width(100), 160, reason: '$titleSize');
+      }
+      expect(m.scaled(titleSize: 17, availableWidth: 282), same(m));
+    });
+
+    test('a narrow menu keeps every element inside it', () {
+      for (final titleSize in [17.0, 23.0, 40.0]) {
+        for (final room in [160.0, 200.0, 260.0]) {
+          final metrics = GlassMenuMetrics.ios.scaled(
+            titleSize: titleSize,
+            availableWidth: room,
+          );
+          for (final kind in GlassMenuElementSize.values) {
+            for (final palette in [false, true]) {
+              final layout = MenuLayout.build(
+                menuSpecs([
+                  GlassMenuSection(
+                    elementSize: kind,
+                    palette: palette,
+                    children: const [
+                      GlassMenuItem(title: 'A', state: GlassMenuItemState.on),
+                      GlassMenuItem(title: 'B', icon: SizedBox()),
+                      GlassMenuItem(title: 'C'),
+                      GlassMenuItem(title: 'D'),
+                      GlassMenuItem(title: 'E'),
+                    ],
+                  ),
+                  const GlassMenuDivider(),
+                  const GlassMenuItem(title: 'F'),
+                ], loadingLabel: 'Loading...'),
+                metrics: metrics,
+              );
+              for (final element in layout.elements) {
+                final reason = '$titleSize $room $kind $palette $element';
+                expect(
+                  element.rect.left,
+                  greaterThanOrEqualTo(0),
+                  reason: reason,
+                );
+                expect(
+                  element.rect.right,
+                  lessThanOrEqualTo(layout.width + 1e-6),
+                  reason: reason,
+                );
+                expect(
+                  element.titleEnd - element.titleStart,
+                  greaterThanOrEqualTo(0),
+                  reason: reason,
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('while a group loads its titles stand beside the icons it may bring, '
+        'and at the accessibility sizes, which show none, at the start', () {
+      double start(double titleSize) => MenuLayout.build(
+        menuSpecs(
+          [
+            const GlassMenuItem(title: 'Plain', icon: SizedBox()),
+            GlassMenuDeferred(() async => const <GlassMenuEntry>[]),
+          ],
+          loadingLabel: 'Loading...',
+          showsIcons: titleSize < 24,
+        ),
+        metrics: GlassMenuMetrics.ios.scaled(
+          titleSize: titleSize,
+          availableWidth: 402,
+        ),
+      ).elements.first.titleStart;
+      expect(start(17), 64);
+      expect(start(40), 28);
     });
 
     test('a header, a selection column, its gaps and a subtitle row lay out as '
@@ -458,6 +546,75 @@ void main() {
       }
     });
 
+    group('a loading or free-form row in a section of cells', () {
+      const share = GlassMenuItem(title: 'Share', icon: Icon(IconData(1)));
+      final more = GlassMenuDeferred(() async => const [share]);
+      final slider = GlassMenuWidget(
+        height: 50,
+        builder: (_) => const SizedBox(),
+      );
+      MenuLayout section(
+        List<GlassMenuEntry> children, {
+        GlassMenuElementSize size = .large,
+        bool palette = false,
+        List<GlassMenuEntry>? answer,
+      }) => MenuLayout.build(
+        menuSpecs(
+          [
+            GlassMenuSection(
+              elementSize: size,
+              palette: palette,
+              children: children,
+            ),
+            const GlassMenuItem(title: 'Delete'),
+          ],
+          loadingLabel: 'Loading...',
+          resolve: (_) => answer,
+        ),
+      );
+      double near(double value) => (value * 100).roundToDouble() / 100;
+      List<(MenuPlacedKind, double, double)> rows(MenuLayout layout) => [
+        for (final element in layout.elements)
+          (element.kind, near(element.rect.top), near(element.rect.height)),
+      ];
+
+      for (final (size, palette, kind, top, cell) in [
+        (GlassMenuElementSize.small, false, MenuPlacedKind.small, 0.0, 51.67),
+        (GlassMenuElementSize.medium, false, MenuPlacedKind.medium, 0.0, 77.0),
+        (GlassMenuElementSize.large, true, MenuPlacedKind.palette, 10.0, 54.0),
+      ]) {
+        test('stands under the ${kind.name} cells', () {
+          final layout = section(
+            [more, share, slider],
+            size: size,
+            palette: palette,
+          );
+          final under = top + cell;
+          expect(rows(layout), [
+            (kind, top, cell),
+            (MenuPlacedKind.loading, near(under), 42.0),
+            (MenuPlacedKind.widget, near(under + 42), 50.0),
+            (MenuPlacedKind.separator, near(under + 102), 1.0),
+            (MenuPlacedKind.row, near(under + 113), 42.0),
+          ]);
+          expect(near(layout.height), near(under + 165));
+        });
+
+        test('stands alone as in a list until ${kind.name} cells come', () {
+          expect(
+            rows(section([more], size: size, palette: palette)),
+            rows(section([more])),
+          );
+          expect(
+            rows(
+              section([more], size: size, palette: palette, answer: [share]),
+            ),
+            rows(section([share], size: size, palette: palette)),
+          );
+        });
+      }
+    });
+
     test('a loading deferred group is one 42 pt row', () {
       final layout = MenuLayout.build(
         menuSpecs(
@@ -520,7 +677,7 @@ void main() {
           menuSpecs(const [
             GlassMenuItem(title: 'A 5'),
           ], loadingLabel: 'Loading...'),
-          metrics: GlassMenuMetrics.standard.scaled(
+          metrics: GlassMenuMetrics.ios.scaled(
             titleSize: titleSize,
             availableWidth: 402,
           ),

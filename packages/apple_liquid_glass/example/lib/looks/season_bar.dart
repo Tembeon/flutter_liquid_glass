@@ -80,12 +80,12 @@ Color _seasonOf(
 
 // The season under a lifted lens, which is clear glass and wears no tint of
 // its own: the lens bends the color's edge as it bends the tabs.
-class const _SeasonPainter({
+class _SeasonPainter({
   required final ValueListenable<GlassFrame> lens,
   required final List<Color> seasons,
   required final TextDirection direction,
 }) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

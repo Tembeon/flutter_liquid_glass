@@ -42,7 +42,7 @@ class _TimerPageState() extends State<TimerPage> {
     withAnimation(
       TimingCurve.linear(duration: _left.value),
       () => _left.target = 0,
-      completion: (finished) {
+      onComplete: (finished) {
         if (finished && mounted) _ring();
       },
     );
@@ -71,7 +71,7 @@ class _TimerPageState() extends State<TimerPage> {
   void _ring() {
     showGlassToast(
       context: context,
-      builder: (context, toast) => GlassToast(title: Text('$_name: ready')),
+      toast: GlassToast(title: Text('$_name: ready')),
     );
     _stop();
   }
@@ -87,18 +87,27 @@ class _TimerPageState() extends State<TimerPage> {
           const ColoredBox(color: Color(0x59200A00)),
           SafeArea(
             minimum: const EdgeInsets.all(28),
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
-                Dial(
-                  left: _left,
-                  minutes: _minutes,
-                  onDialed: _started ? null : _dial,
-                  child: _digits(),
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.2,
+              child: LayoutBuilder(
+                builder: (context, room) => Flex(
+                  direction: room.maxHeight < 530
+                      ? Axis.horizontal
+                      : Axis.vertical,
+                  children: [
+                    const Spacer(flex: 3),
+                    Dial(
+                      left: _left,
+                      minutes: _minutes,
+                      onDialed: _started ? null : _dial,
+                      child: _digits(),
+                    ),
+                    const Spacer(flex: 2),
+                    _islands(),
+                    if (room.maxHeight < 530) const Spacer(flex: 3),
+                  ],
                 ),
-                const Spacer(flex: 2),
-                _islands(),
-              ],
+              ),
             ),
           ),
         ],

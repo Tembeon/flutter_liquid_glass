@@ -55,11 +55,17 @@ final class CaretBlinkMotion({var bool _visible = false, super.clock})
   );
 
   /// Whether the caret is currently shown and blinking.
-  bool get isVisible => _visible;
+  bool get isVisible {
+    final _ = now;
+    return _visible;
+  }
 
   /// The caret opacity at [now]: `0` when hidden, otherwise along
   /// [blinkKeyframes].
-  double get opacity => _visible ? _blink.valueAt(now) : 0;
+  double get opacity {
+    final _ = now;
+    return _visible ? _blink.valueAt(now) : 0;
+  }
 
   /// The caret opacity at an explicit time [t].
   double opacityAt(double t) => _visible ? _blink.valueAt(t) : 0;

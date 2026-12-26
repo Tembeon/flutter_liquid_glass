@@ -79,15 +79,8 @@ This comes before everything else on the page. Without [the composer](renderer/c
 the screen, and one such read takes the whole frame offscreen. On a Pixel 6a a list scrolling under glass took
 44 to 60 % less GPU time with it, and [other scenes](renderer/composer#turn-it-on) between 43 and 70 %.
 
-```dart
-void main() {
-  installLiquidGlassComposer();
-  runApp(const MyApp());
-}
-```
-
-Then look for glass that still reads the screen: glass that is turned, that lies over a platform view, or that
-lies over or inside a plain `BackdropFilter`. A debug build names it in the log. For that same list, turning
+Then look for glass that still reads the screen: glass whose layer is turned, that lies over a platform view, or
+that lies over or inside a plain `BackdropFilter`. A debug build names it in the log. For that same list, turning
 one button by a tenth of a radian added a pass over all 3.2 million pixels of the screen, in every frame.
 
 ## Size a layer to its glass
@@ -98,8 +91,11 @@ layers took twice the passes and a sixth of the pixels.
 
 - Shapes side by side go on one layer.
 - Shapes far apart get a layer each. The composer joins those that are close enough for it to pay.
-- Rows of a list have a layer each, and share a read where nothing in a row paints under its glass. A
-  `CustomPaint` or a render object of your own in the row can
+- Shapes that have to share a layer and may lie far apart, as drops that flow into each other do, are shaded one
+  by one with the composer, and the copy leaves out what lies between them. Its blur still covers the whole
+  rectangle.
+- Rows of a list have a layer each, and share a read where nothing in a row paints under its glass and the glass
+  of two rows doesn't touch. A `CustomPaint` or a render object of your own in the row can
   [keep them apart](renderer/composer#let-list-rows-share-a-read).
 
 ## Keep the page still
@@ -167,10 +163,8 @@ yourself needs a `LiquidGlassGroundLayer` there too.
 
 ## Prepare the first frame
 
-The first glass on screen needs its shaders loaded and their GPU pipelines made. `precacheLiquidGlass` before
-`runApp` does the loading. With `warmUp: true` it also draws every shader once offscreen, so that the pipelines
-exist. The system caches them on disk, so this helps the first launch after an install and costs a little on
-every other. Turn it on if a mid-range Android phone stutters there.
+The first glass on screen needs its shaders loaded and their GPU pipelines made. `precacheLiquidGlass` does the
+first, and with `warmUp: true` [both](renderer/overview#load-the-shaders-first).
 
 ## Measure on a phone
 

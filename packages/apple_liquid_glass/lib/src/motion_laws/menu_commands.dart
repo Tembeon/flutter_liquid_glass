@@ -21,6 +21,21 @@ extension _MenuCommands on MenuMotion {
     return index < targets.length ? targets[index] : null;
   }
 
+  int? _indexOf(MenuLayout layout, MenuTarget target, int index) {
+    final targets = layout.targets;
+    bool same(MenuTarget now) =>
+        now.kind == target.kind && _sameEntry(target.entry, now.entry);
+    if (index < targets.length && same(targets[index])) return index;
+    final found = targets.indexWhere(same);
+    return found < 0 ? null : found;
+  }
+
+  // Where the row chosen as [target], target [index] of card [card], stands
+  // once its time comes: the rows may have changed meanwhile.
+  int? _chosenAt(int card, int index, MenuTarget target) => card > _stack.length
+      ? null
+      : _indexOf(_stack.layoutOf(card), target, index);
+
   double get _tapOpenDelay => _source is MenuCapsuleSource
       ? _tuning.tapOpenDelay + MenuTuning.barItemTapLag
       : _tuning.tapOpenDelay;
@@ -38,17 +53,24 @@ extension _MenuCommands on MenuMotion {
     final target = _targetOf(0, row);
     if (row != null && target != null && target.kind == MenuTargetKind.action) {
       _setHighlight(row, 0);
-      at(t + _tuning.actionDelay, (double s) => _activate(s, 0, row));
+      at(t + _tuning.actionDelay, (double s) => _activate(s, 0, row, target));
       _closeAt(t + _tuning.earlyCloseDelay);
     } else if (!_onMenu(release.position)) {
       _closeAt(t + _tuning.earlyCloseDelay);
     }
   }
 
-  void _activate(double t, int card, int index) {
-    final target = _targetOf(card, index);
-    if (target == null) return;
-    _emit(MenuActivated(t, target, card: card, index: index));
+  // The row chosen acts, as it is now or, gone since, as it was.
+  void _activate(double t, int card, int index, MenuTarget target) {
+    final now = _chosenAt(card, index, target);
+    _emit(
+      MenuActivated(
+        t,
+        now == null ? target : _targetOf(card, now)!,
+        card: card,
+        index: now ?? index,
+      ),
+    );
   }
 
   void _select(double t, int card, int index) {
@@ -62,7 +84,10 @@ extension _MenuCommands on MenuMotion {
             : _tuning.deeperSubmenuDelay;
         at(
           t + delay,
-          (double s) => _openCard(s, card, index),
+          (double s) {
+            final now = _chosenAt(card, index, target);
+            if (now != null) _openCard(s, card, now);
+          },
           slot: MenuMotion._cardSlot,
         );
       case MenuTargetKind.back:
@@ -77,7 +102,7 @@ extension _MenuCommands on MenuMotion {
           _setHighlight(null, card);
           at(
             t + _tuning.keptActionDelay,
-            (double s) => _activate(s, card, index),
+            (double s) => _activate(s, card, index, target),
           );
           return;
         }
@@ -85,7 +110,7 @@ extension _MenuCommands on MenuMotion {
         final delay = card == 0
             ? _tuning.actionDelay
             : _tuning.submenuActionDelay;
-        at(t + delay, (double s) => _activate(s, card, index));
+        at(t + delay, (double s) => _activate(s, card, index, target));
         _closeAt(
           t + (card == 0 ? _tuning.dismissDelay : _tuning.submenuCloseDelay),
         );
@@ -96,7 +121,14 @@ extension _MenuCommands on MenuMotion {
     if (_phase != _Phase.opening) return;
     final source = _targetOf(card, index);
     if (source == null || source.kind != MenuTargetKind.submenu) return;
+    final first = _stack.isEmpty;
     if (!_stack.open(t, card, index, source)) return;
+    // Out of a menu that still fades in, the card comes as its row was: one
+    // with the menu's content, it fades in the rest of the way.
+    final shown = _contentOpacityAt(t);
+    if (first && shown < 1) {
+      _cardFade = Ramp(from: shown, start: _cardFadeProgress(t));
+    }
     _frameMemo = null;
     _setHighlight(null, card + 1);
   }
@@ -105,6 +137,8 @@ extension _MenuCommands on MenuMotion {
     if (_phase != _Phase.opening) return;
     final under = _stack.back(t);
     if (under == null) return;
+    // One chosen in the card goes back with it.
+    _dropChosenCard();
     _frameMemo = null;
     _setHighlight(null, under);
   }

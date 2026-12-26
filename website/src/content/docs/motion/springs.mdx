@@ -25,6 +25,8 @@ Two numbers describe a spring:
 
 - `duration` is how long the movement feels, in seconds. It is no deadline: without a bounce the
   value has 1.4 % of its way left at that moment, and takes about half as long again for the rest.
+  A debug build refuses one longer than a minute: `Spring(duration: 300)`, meant in milliseconds, is
+  `Spring(duration: 0.3)`.
 - `bounce` is how far it swings past. At 0 it arrives without passing the target. At 0.3 it overshoots
   by 4.6 % of the way, near 1 it swings for a long time, and at 1 it never stops. Below 0 it slows
   down early and creeps in.
@@ -56,9 +58,9 @@ The first four are SwiftUI's, and within 5 % in duration and 0.04 in damping rat
 see, often sooner.
 
 `Spring.keyboard` has the numbers of UIKit's keyboard, as measured: mass 3, stiffness 1000, damping 500.
-They make a very stiff brake. A `MotionValue` on it still has a third of its way to go after half a
-second, whatever `settlingDuration` says for a bounce below 0. To keep something at the keyboard's
-edge, read `GlassKeyboard.heightOf`, which is its height in each frame.
+They make a very stiff brake: a `MotionValue` on it still has a third of its way to go after half a
+second, where `settlingDuration`, too short for any bounce below 0, has it at rest. To keep something at
+the keyboard's edge, read `GlassKeyboard.heightOf`, which is its height in each frame.
 
 ## Turn it around halfway
 
@@ -114,6 +116,9 @@ others are getters: `response`, `dampingRatio`, `stiffness`, `damping`, `settlin
 `description` is Flutter's `SpringDescription` of it, for a `SpringSimulation`, and `Spring.lerp`
 blends two springs.
 
+A spring of no duration, `Spring(duration: 0)`, is `Spring.immediate`: the value jumps. A bounce outside -1 to 1
+or a negative damping ratio is an error in a debug build.
+
 ## Use a curve
 
 A `TimingCurve` takes a fixed time, 0.35 seconds unless you say so. That suits a fade, a color or a
@@ -128,8 +133,7 @@ withAnimation(
 
 It takes any Flutter `Curve` through `curve`, and has names for the common ones: `easeInOut`, which
 is the default, `easeIn`, `easeOut`, `ease`, `linear` and `sineInOut`. The last is the curve of an
-animated scroll in UIKit and takes 0.3 seconds. Two curves of UIKit are constants to pass as `curve`:
-`TimingCurve.uikitSharpEaseInOut` and `TimingCurve.uikitSineInOut`.
+animated scroll in UIKit and takes 0.3 seconds: `TimingCurve.uikitSineInOut`, to pass as a `curve` elsewhere.
 
 A curve that takes over a moving value starts from where the value is and drops its speed.
 
@@ -161,11 +165,14 @@ may have a `curve` of its own.
 
 A `KeyframeValue` is a `ValueListenable`, so any transition takes it. It has the controls of a
 player: `play` starts over, `pause`, `resume`, `seek` and `reset` do what they say, and
-`isPlaying` tells whether it runs. All of them take a time in seconds, usually `clock.now`. A sequence
-of discrete steps costs no frames between them; the clock sleeps until the next step.
+`isPlaying` tells whether it runs. The commands take a time in seconds, usually `clock.now`. Between
+discrete steps more than two frames apart the clock sleeps.
 
 Make one that waits for a tap with `playing: false`, as above. Otherwise it counts from `startTime`,
 second 0 of the clock, and a sequence that plays once is over before anybody sees it.
+
+To play keyframes when something in your state changes there is
+[`MotionReaction.keyframes`](/motion/transitions/#answer-a-change-with-a-movement), which needs no player to keep.
 
 `MotionKeyframes.valueAt` reads the path without playing it.
 

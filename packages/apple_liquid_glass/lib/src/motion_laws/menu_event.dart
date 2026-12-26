@@ -6,8 +6,8 @@ import 'package:apple_liquid_glass/src/motion_laws/menu_placed.dart';
 ///
 /// See also:
 ///
-///  * `MenuMotion.drainEvents`, which hands them out.
-sealed class const MenuEvent(
+///  * `MenuMotion.onEvent`, which hears them.
+abstract final class const MenuEvent(
   /// The motion time of the reaction that raised the event, in seconds.
   final double time,
 ) {}

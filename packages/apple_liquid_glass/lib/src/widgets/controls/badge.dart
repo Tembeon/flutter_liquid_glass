@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -15,7 +17,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/badge.style.g.dart';
 ///  * [GlassBadge], the widget it styles.
 ///  * [GlassThemeData.styles], where a theme keeps one.
 @immutable
-class const GlassBadgeStyle({
+final class const GlassBadgeStyle({
   /// The fill of the badge; [GlassColors.systemRed] by default.
   final Color? backgroundColor,
 
@@ -27,6 +29,8 @@ class const GlassBadgeStyle({
   /// The text: 12 points, medium, by default.
   ///
   /// The badge sizes its capsule to it.
+  ///
+  /// Its color does nothing: [foregroundColor] colors the text.
   ///
   /// Measured (bars passport, "API gaps").
   final TextStyle? textStyle,
@@ -143,7 +147,7 @@ class GlassBadge extends StatelessWidget {
       );
       return label == null ? dot : Semantics(label: label, child: dot);
     }
-    final scale = GlassTextScale.fixed(context);
+    final scale = GlassTextScale.fixed(context).inRow;
     final drawn = scale.resolve(
       look.textStyle!.copyWith(
         color: GlassDynamicColor.resolve(
@@ -155,7 +159,7 @@ class GlassBadge extends StatelessWidget {
     final line = scale
         .measure(
           label,
-          drawn,
+          DefaultTextStyle.of(context).style.merge(drawn),
           textDirection: Directionality.of(context),
           maxLines: 1,
         )
@@ -187,4 +191,31 @@ class GlassBadge extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('count', count, defaultValue: null))
+      ..add(StringProperty('text', text, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassBadgeStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      );
+  }
 }
+
+/// What a control that draws [badge] in a node of its own reads for it as
+/// that node's value: what a [GlassBadge] counts, also one that a motion widget
+/// moves, nothing for another mark.
+@internal
+String? badgeValueOf(Widget? badge, BuildContext context) => switch (badge) {
+  GlassBadge() => badge.semanticsValue(context),
+  MotionReaction<Object?>(:final child) ||
+  MotionPosed(:final child) ||
+  MotionTransition(:final child) => badgeValueOf(child, context),
+  _ => null,
+};

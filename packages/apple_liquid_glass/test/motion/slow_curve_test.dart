@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,5 +114,27 @@ void main() {
     await framesDrawn(tester, count: 70);
     expect(heard.last, 2);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a curve that waits draws all of its frames, though a later '
+      'change waits behind it', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final value = MotionValue<double>(0, converter: MotionConverter.length);
+    final now = value.clock.now;
+    var highest = 0.0;
+    value
+      ..addListener(() => highest = math.max(highest, value.value))
+      ..animate(
+        now,
+        100,
+        animation: const TimingCurve.linear(duration: 0.2),
+        delay: 0.3,
+      )
+      ..retarget(now, 0, delay: 0.9);
+    final frames = await framesDrawn(tester, count: 40);
+    expect(frames, greaterThan(12));
+    expect(highest, 100);
+    await framesDrawn(tester, count: 100);
+    expect(value.value, 0);
   });
 }

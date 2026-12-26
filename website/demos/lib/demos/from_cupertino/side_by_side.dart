@@ -41,7 +41,7 @@ class _BeforeAndAfterState() extends State<BeforeAndAfter> {
           GlassSwitch(value: _on, onChanged: _toggle),
           GlassSlider(value: _volume, onChanged: _turn),
           GlassSegmentedControl(
-            groupValue: _view,
+            value: _view,
             onChanged: _show,
             segments: const [
               GlassSegment(value: 'List', label: Text('List')),

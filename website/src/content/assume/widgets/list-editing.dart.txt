@@ -10,3 +10,13 @@ class QueuePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
 }
+
+final letters = ['Ada Holm', 'Bo Lind'];
+
+const Widget letterList = SizedBox();
+
+void openLetter(String letter) {}
+
+class const NextLetterIntent() extends Intent {}
+
+class const PreviousLetterIntent() extends Intent {}

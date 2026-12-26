@@ -5,7 +5,7 @@ import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
 // #docregion look
-class const DutchGlass() extends DefaultGlassLocalizations {
+final class const DutchGlass() extends DefaultGlassLocalizations {
   static const _months = [
     ...['januari', 'februari', 'maart', 'april', 'mei', 'juni'],
     ...['juli', 'augustus', 'september', 'oktober', 'november', 'december'],

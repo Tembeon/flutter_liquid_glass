@@ -32,19 +32,24 @@ class const ChatPage({super.key}) extends StatelessWidget {
                 fit: BoxFit.cover,
               ),
             ),
-            const Flexible(child: Text('Mira', maxLines: 1)),
+            Flexible(
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.4,
+                child: const Text('Mira', maxLines: 1),
+              ),
+            ),
           ],
         ),
       ),
       leading: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const GlassBackChevron(),
           semanticLabel: 'Back',
           onPressed: () {},
         ),
       ],
       trailing: [
-        GlassBarButton(
+        GlassBarItem(
           icon: const Icon(CupertinoIcons.video_camera),
           semanticLabel: 'Call',
           onPressed: () {},
@@ -52,19 +57,26 @@ class const ChatPage({super.key}) extends StatelessWidget {
       ],
     ),
     // #enddocregion look
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          Image(image: Photo.coast.image, height: 190, fit: BoxFit.cover),
-          for (final (text, mine) in _messages)
-            Align(
-              alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+    child: ListView(
+      children: [
+        Image(image: Photo.coast.image, height: 190, fit: BoxFit.cover),
+        for (final (text, mine) in _messages)
+          SafeArea(
+            top: false,
+            bottom: false,
+            child: Align(
+              alignment: mine
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
               child: Container(
                 margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
                 decoration: BoxDecoration(
                   color: mine
-                      ? const Color(0xFF0A84FF)
+                      ? GlassDynamicColor.resolve(
+                          GlassColors.systemBlue,
+                          context,
+                        )
                       : const Color(0x33808080),
                   borderRadius: BorderRadius.circular(19),
                 ),
@@ -76,8 +88,8 @@ class const ChatPage({super.key}) extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }

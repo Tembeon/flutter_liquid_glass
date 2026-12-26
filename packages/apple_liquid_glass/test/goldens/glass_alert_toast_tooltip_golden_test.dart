@@ -175,17 +175,25 @@ GoldenCell _alert(
           title: const Text('Save the draft?'),
           message: const Text('It stays in Drafts.'),
           actions: const [
-            GlassAlertAction(isDefaultAction: true, child: Text('Save')),
-            GlassAlertAction.cancel(child: Text('Cancel')),
+            GlassAlertAction(
+              value: 'Save',
+              isDefaultAction: true,
+              child: Text('Save'),
+            ),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ),
         _Alert.threeActions => showGlassAlert(
           context: context,
           title: const Text('Close the draft?'),
           actions: const [
-            GlassAlertAction(isDefaultAction: true, child: Text('Save')),
-            GlassAlertAction(child: Text('Discard')),
-            GlassAlertAction.cancel(child: Text('Cancel')),
+            GlassAlertAction(
+              value: 'Save',
+              isDefaultAction: true,
+              child: Text('Save'),
+            ),
+            GlassAlertAction(value: 'Discard', child: Text('Discard')),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ),
         _Alert.destructive || _Alert.held => showGlassAlert(
@@ -193,17 +201,23 @@ GoldenCell _alert(
           title: const Text('Delete the note?'),
           message: const Text('It cannot be restored.'),
           actions: const [
-            GlassAlertAction.destructive(child: Text('Delete')),
-            GlassAlertAction.cancel(child: Text('Cancel')),
+            GlassAlertAction.destructive(
+              value: 'Delete',
+              child: Text('Delete'),
+            ),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ),
         _Alert.actionSheet => showGlassActionSheet(
           context: context,
           title: const Text('The photo'),
           actions: const [
-            GlassAlertAction(child: Text('Duplicate')),
-            GlassAlertAction.destructive(child: Text('Delete')),
-            GlassAlertAction.cancel(child: Text('Cancel')),
+            GlassAlertAction(value: 'Duplicate', child: Text('Duplicate')),
+            GlassAlertAction.destructive(
+              value: 'Delete',
+              child: Text('Delete'),
+            ),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ),
         _Alert.popover => showGlassActionSheet(
@@ -211,9 +225,12 @@ GoldenCell _alert(
           anchor: GlassAnchor.context(tester.element(find.byKey(_anchor))),
           title: const Text('The photo'),
           actions: const [
-            GlassAlertAction(child: Text('Duplicate')),
-            GlassAlertAction.destructive(child: Text('Delete')),
-            GlassAlertAction.cancel(child: Text('Cancel')),
+            GlassAlertAction(value: 'Duplicate', child: Text('Duplicate')),
+            GlassAlertAction.destructive(
+              value: 'Delete',
+              child: Text('Delete'),
+            ),
+            GlassAlertCancel(child: Text('Cancel')),
           ],
         ),
       });
@@ -290,7 +307,7 @@ GoldenCell _toast(
       showGlassToast(
         context: tester.element(find.byKey(_page)),
         duration: null,
-        builder: (context, toast) => switch (kind) {
+        toast: switch (kind) {
           _Toast.title => const GlassToast(title: Text('Copied')),
           _Toast.subtitle => const GlassToast(
             icon: _Checkmark(),

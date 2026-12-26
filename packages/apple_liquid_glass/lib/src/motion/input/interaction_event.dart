@@ -145,10 +145,38 @@ final class const InteractionUpdate({
   InteractionUpdate then(InteractionUpdate other) {
     if (identical(other, none)) return this;
     if (identical(this, none)) return other;
-    return InteractionUpdate(
-      verdict: verdict.index >= other.verdict.index ? verdict : other.verdict,
-      fails: fails || other.fails,
-      events: [...events, ...other.events],
-    );
+    final further = verdict.index >= other.verdict.index
+        ? verdict
+        : other.verdict;
+    final all = [...events, ...other.events];
+    final failed = fails || other.fails;
+    return switch ((this, other)) {
+      (InteractionRestart(:final recognized), _) ||
+      (_, InteractionRestart(:final recognized)) => InteractionRestart(
+        recognized: recognized,
+        verdict: further,
+        fails: failed,
+        events: all,
+      ),
+      _ => InteractionUpdate(verdict: further, fails: failed, events: all),
+    };
   }
+}
+
+/// The answer of an interaction that counts touches and is done with the
+/// earlier ones while it goes on with the one under way, as a double tap is
+/// whose second tap lands far from the first.
+///
+/// An interaction that waits for it (`Interaction.exclusively`) takes the
+/// earlier touches then, unless they were [recognized].
+@internal
+final class const InteractionRestart({
+  /// Whether the earlier touches made a gesture.
+  final bool recognized = false,
+  super.verdict,
+  super.fails,
+  super.events,
+}) extends InteractionUpdate {
+  /// Describes an update that lets go of the earlier touches.
+  this;
 }

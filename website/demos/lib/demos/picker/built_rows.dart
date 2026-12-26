@@ -26,7 +26,7 @@ class _TransportPickerState() extends State<TransportPicker> {
     columns: [
       // #docregion look
       GlassPickerColumn.builder(
-        count: Transport.values.length,
+        itemCount: Transport.values.length,
         value: _by.index,
         onChanged: (row) => setState(() => _by = Transport.values[row]),
         semanticLabel: 'Transport',

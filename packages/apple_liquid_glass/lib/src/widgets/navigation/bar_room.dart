@@ -1,9 +1,12 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
+    show isOfSamePresentation;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -30,12 +33,24 @@ class const GlassBarInset({
 
   /// The covered parts of the left and right sides around [context], 0 for
   /// none.
+  ///
+  /// What covers the container a presentation was shown in covers the
+  /// presentation only where its own safe area says so.
   static BarSides of(BuildContext context) {
     final inset = context.dependOnInheritedWidgetOfExactType<GlassBarInset>();
     if (inset == null) return (left: 0, right: 0);
-    return context.isRightToLeft
+    final (:left, :right) = context.isRightToLeft
         ? (left: inset.trailing, right: inset.leading)
         : (left: inset.leading, right: inset.trailing);
+    if (left == 0 && right == 0 ||
+        isOfSamePresentation<GlassBarInset>(context)) {
+      return (left: left, right: right);
+    }
+    final safe = MediaQuery.paddingOf(context);
+    return (
+      left: math.min(left, safe.left),
+      right: math.min(right, safe.right),
+    );
   }
 
   @override
@@ -231,7 +246,7 @@ abstract final class BarRoom() {
   /// The space between the sides of the box of [context] and a navigation bar's
   /// large title and stacked search field, and an iPhone's outer items.
   ///
-  /// On a phone, 20 in a box wider than 402 points without a safe area at both
+  /// On a phone, 20 in a box from 414 points without a safe area at both
   /// its sides, as the 440 point iPhone Pro Max gives, and 16 otherwise: the
   /// 402 point iPhone 16 Pro, a sheet as narrow, and an iPhone in landscape,
   /// whose side safe areas take over. On iPhone Duo 20, a 320 point column's
@@ -243,18 +258,25 @@ abstract final class BarRoom() {
   static double navigationMarginOf(BuildContext context) {
     if (navigationSizeOf(context) == NavigationBarSize.tall) return 20;
     final padding = MediaQuery.paddingOf(context);
-    final phone =
-        GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
-    return phone && (padding.left <= 0 || padding.right <= 0)
-        ? GlassEnvironment.phoneLayoutMargin(MediaQuery.sizeOf(context).width)
-        : GlassEnvironment.compactPhoneMargin;
+    if (GlassEnvironment.of(context).formFactor != GlassFormFactor.phone) {
+      return 16;
+    }
+    // A column of a split view gives a side's safe area up, or takes it, along
+    // the way of the column beside it: the margin goes with the part of the
+    // safe area that bars may cover.
+    return lerpDouble(
+      GlassEnvironment.phoneLayoutMargin(MediaQuery.sizeOf(context).width),
+      16,
+      math.min(1, math.min(padding.left, padding.right) / safeAreaReach),
+    )!;
   }
 
   /// The top of the navigation row in the box of [context]: below the top
-  /// padding, or [statusRowTop] on a phone where nothing runs across the
-  /// top: no padding there with a side inset (landscape, the Duo's
-  /// column), or a top padding that only the status cluster's occlusion
-  /// takes (the Duo without its column).
+  /// padding, a little under the edge of a desktop's window without one
+  /// ([GlassWindowControls.rowCenterOf]), or [statusRowTop] on a phone where
+  /// nothing runs across the top: no padding there with a side inset
+  /// (landscape, the Duo's column), or a top padding that only the status
+  /// cluster's occlusion takes (the Duo without its column).
   static double rowTopOf(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final least = context
@@ -262,7 +284,9 @@ abstract final class BarRoom() {
         ?.rowTop;
     if (least != null) return math.max(padding.top, least);
     final environment = GlassEnvironment.of(context);
-    if (environment.formFactor != GlassFormFactor.phone) return padding.top;
+    if (environment.formFactor != GlassFormFactor.phone) {
+      return GlassWindowControlsInternal.rowTopOf(context);
+    }
     if (padding.top <= 0 && (padding.left > 0 || padding.right > 0)) {
       return statusRowTop;
     }
@@ -314,9 +338,7 @@ abstract final class BarRoom() {
     required double top,
     required double height,
   }) {
-    final line = GlassEnvironment.of(
-      context,
-    ).windowControls.lineBelow(MediaQuery.paddingOf(context).top);
+    final line = GlassEnvironment.of(context).windowControls.lineIn(context);
     return line >= top && line <= top + height;
   }
 

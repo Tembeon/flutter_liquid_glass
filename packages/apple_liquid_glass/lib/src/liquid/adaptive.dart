@@ -62,6 +62,12 @@ final class const AdaptiveGlassRenderer({
         builder: (context, renderer) => renderer.buildSurface(context, details),
       );
 
+  /// Whether both of its renderers darken it: which of them draws may change
+  /// at any time.
+  @override
+  bool darkensClearGlass(BuildContext context) =>
+      capable.darkensClearGlass(context) && fallback.darkensClearGlass(context);
+
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
       _Resolve(

@@ -65,15 +65,17 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 ///  * the renderer's own theme (`LiquidGlassTheme`), so that an app's own
 ///    `liquid_glass_renderer` glass draws under the same traits as the
 ///    controls: brightness and contrast through `MediaQuery`, the Liquid
-///    Glass slider, Reduce Transparency and fake glass while the system
-///    prefers that the app reduce its resource usage through the theme
-///    this scope and every [GlassTraitsOverride] below it write;
+///    Glass slider, Reduce Transparency, Reduce Motion and fake glass while
+///    the system prefers that the app reduce its resource usage through the
+///    theme this scope and every [GlassTraitsOverride] below it write;
 ///  * the window's tint, which a presentation that occludes it dims;
 ///  * the default text and icons: the body style in the label color of the
-///    traits.
+///    traits, without the two yellow lines a `MaterialApp` draws under text
+///    that has no `Material` above it.
 ///
 /// An app places itself what shows over its pages: a `GlassToaster` for
-/// its toasts, under this scope, as in the example above.
+/// its toasts, under this scope, as in the example above. A `GlassApp` does
+/// both.
 ///
 /// By default the glass draws with [AdaptiveGlassRenderer]: liquid glass
 /// where the device draws it well, fake glass (blurred and lit, without
@@ -151,7 +153,17 @@ class const GlassScope({
                 GlassTraitsCarrier(
                   carry: carryTraitsToLiquidGlass,
                   child: GlassTintAdjustmentInternal.window(
-                    child: GlassPlaceStyle(child: child),
+                    child: GlassPlaceStyle(
+                      decoration: TextDecoration.none,
+                      // A text puts its edit menu away while what it stands
+                      // in scrolls, and hears of it from here.
+                      child: ScrollNotificationObserver(
+                        child: MotionDragScope(
+                          look: const GlassDragLook(),
+                          child: child,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

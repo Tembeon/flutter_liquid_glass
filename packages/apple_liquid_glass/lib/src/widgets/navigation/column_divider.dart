@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
-import 'package:apple_liquid_glass/src/foundation/after_build.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +12,35 @@ export 'package:apple_liquid_glass/motion/input.dart' show ValueCommand;
 export 'package:apple_liquid_glass/motion/widgets.dart' show AdjustRange;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.dart';
+
+/// Builds what a [GlassColumnDivider] draws in its zone; it runs again only
+/// when the divider's look does, not as a mouse or a hand comes over it.
+typedef GlassColumnDividerBuilder = Widget Function(
+  BuildContext context,
+  GlassColumnDividerDetails details,
+);
+
+/// What a [GlassColumnDividerBuilder] builds a divider from.
+///
+/// The builder is given the whole zone, [GlassColumnDivider.width] wide and as
+/// tall as the column, centered on the column's edge. The divider keeps the
+/// drag, the keys, the cursor and what screen readers hear.
+///
+/// See also:
+///
+///  * [GlassColumnDividerStyle.builder], which takes it.
+@immutable
+final class const GlassColumnDividerDetails({
+  /// The divider's states as they change: hovered, dragged, and focused while
+  /// focus shows.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
+
+  /// The grabber the divider draws by default, in the middle of the zone.
+  required final Widget child,
+}) {
+  /// Describes a divider.
+  this;
+}
 
 /// The look of a [GlassColumnDivider]; a null field leaves it to the theme's
 /// style, then the default.
@@ -25,7 +53,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.d
 ///
 ///  * [GlassColumnDivider], which wears it.
 @immutable
-class const GlassColumnDividerStyle({
+final class const GlassColumnDividerStyle({
   /// The color of the grabber a mouse over the divider shows, resolved for
   /// [WidgetState.hovered]; [GlassColors.tertiaryLabel] by default, and a
   /// transparent color shows none.
@@ -37,6 +65,24 @@ class const GlassColumnDividerStyle({
   /// The size of the grabber: 5 points wide and 36 long by default, the
   /// package's own.
   final Size? grabberSize,
+
+  /// Builds what the divider draws in place of the grabber, which it may keep:
+  /// a line along the columns' edge, or a handle that always shows.
+  ///
+  /// ```dart
+  /// GlassColumnDividerStyle(
+  ///   builder: (context, details) => Stack(
+  ///     alignment: Alignment.center,
+  ///     children: [
+  ///       const SizedBox(width: 1, child: ColoredBox(color: brand)),
+  ///       details.child,
+  ///     ],
+  ///   ),
+  /// )
+  /// ```
+  ///
+  /// Null leaves it to the theme's builder, then the grabber.
+  final GlassColumnDividerBuilder? builder,
 }) extends GlassStyle<GlassColumnDividerStyle> with _$GlassColumnDividerStyle {
   /// Creates a style.
   this;
@@ -154,6 +200,18 @@ class const GlassColumnDivider({
     };
   }
 
+  /// A style from plain values: [grabberColor] is the grabber's under a mouse,
+  /// and a null value keeps the default.
+  static GlassColumnDividerStyle styleFrom({
+    Color? grabberColor,
+    Size? grabberSize,
+    GlassColumnDividerBuilder? builder,
+  }) => GlassColumnDividerStyle(
+    grabberColor: GlassStyle.allOrNull(grabberColor),
+    grabberSize: grabberSize,
+    builder: builder,
+  );
+
   static const _defaults = GlassColumnDividerStyle(
     grabberColor: WidgetStateMapper<Color?>({
       WidgetState.hovered: GlassColors.tertiaryLabel,
@@ -163,6 +221,49 @@ class const GlassColumnDivider({
 
   @override
   State<GlassColumnDivider> createState() => _GlassColumnDividerState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<AdjustRange>('range', range))
+      ..add(StringProperty('value', value))
+      ..add(StringProperty('increasedValue', increasedValue))
+      ..add(StringProperty('decreasedValue', decreasedValue))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDragStart', onDragStart))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onDragUpdate',
+          onDragUpdate,
+        ),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDragEnd', onDragEnd))
+      ..add(
+        ObjectFlagProperty<ValueChanged<ValueCommand>>.has('onStep', onStep),
+      )
+      ..add(ObjectFlagProperty<VoidCallback>.has('onReset', onReset))
+      ..add(
+        DiagnosticsProperty<GlassColumnDividerStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _GlassColumnDividerState() extends State<GlassColumnDivider> {
@@ -172,13 +273,14 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
     axis: Axis.horizontal,
     slop: 1,
     global: true,
+    trackpadPans: false,
     onStart: (details) {
       widget.onDragStart();
       _moved(details);
     },
     onUpdate: _moved,
     onEnd: (details) => widget.onDragEnd(),
-    onCancel: (t) => runAfterBuild(widget.onDragEnd),
+    onCancel: (t) => widget.onDragEnd(),
   );
   late final _steps = CommandInteraction(
     onAdjust: (input) => widget.onStep(input.command),
@@ -215,7 +317,15 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
       widget.style,
       GlassColumnDivider._defaults,
     );
-    final grabber = look.grabberSize!;
+    final shown = Center(
+      child: GlassHighlightPaint(
+        statesListenable: _states,
+        hoverColor:
+            look.grabberColor!.resolve(const {WidgetState.hovered}) ??
+            const Color(0x00000000),
+        child: SizedBox.fromSize(size: look.grabberSize),
+      ),
+    );
     return InputRegion(
       interactions: [_drag, _steps, _reset],
       mouseCursor: SystemMouseCursors.resizeColumn,
@@ -229,30 +339,29 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
         increasedValue: widget.increasedValue,
         decreasedValue: widget.decreasedValue,
       ),
-      child: Center(
-        child: GlassHighlightPaint(
-          states: _states,
-          hoverColor:
-              look.grabberColor!.resolve(const {WidgetState.hovered}) ??
-              const Color(0x00000000),
-          child: SizedBox.fromSize(size: grabber),
+      child: switch (look.builder) {
+        final build? => Builder(
+          builder: (context) => build(
+            context,
+            GlassColumnDividerDetails(statesListenable: _states, child: shown),
+          ),
         ),
-      ),
+        null => shown,
+      },
     );
   }
 }
 
 // A double tap of a pointer alone: a slider takes no Space, Enter or
 // screen reader tap.
-class _PointerTaps({super.onTap}) extends TapInteraction {
+final class _PointerTaps({super.onTap}) extends TapInteraction {
   this : super(count: 2);
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer};
 }
 
-/// The keyboard and screen reader steps of [GlassColumnDivider] and the
-/// split view it resizes.
+/// The keyboard and screen reader steps of [GlassColumnDivider].
 @internal
 abstract final class ColumnDividerTuning() {
   /// How many arrow key presses cross the view a divider stands in, and

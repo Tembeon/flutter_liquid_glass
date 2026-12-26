@@ -92,7 +92,7 @@ Widget build(BuildContext context) => GestureDetector(
   child: LiquidGlassLayer.live(
     frame: _frame,
     child: const LiquidGlass(
-      shape: LiquidRoundedSuperellipse.capsule,
+      shape: LiquidShape.capsule,
       child: SizedBox(width: 280, height: 184),
     ),
   ),

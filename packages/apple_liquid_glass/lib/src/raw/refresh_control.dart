@@ -6,8 +6,10 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/fingers_down.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Called when a refresh control starts to refresh; it refreshes until the
@@ -111,11 +113,22 @@ final class const GlassRefreshSpin({
 /// See also:
 ///
 ///  * [RawGlassSliverRefreshControl], the control it drives.
-class GlassRefreshController() extends ChangeNotifier {
+base class GlassRefreshController() extends ChangeNotifier {
   /// Creates a controller no control has taken yet.
   this;
 
-  _RawGlassSliverRefreshControlState? _control;
+  _RawGlassSliverRefreshControlState? _held;
+
+  // Whether a control has ever taken it: without one, starting a refresh is a
+  // mistake, and with one that has gone it may be a race.
+  bool _debugTaken = false;
+
+  _RawGlassSliverRefreshControlState? get _control => _held;
+
+  set _control(_RawGlassSliverRefreshControlState? control) {
+    _held = control;
+    _debugTaken = true;
+  }
 
   /// Whether the control refreshes: from a pull that starts a refresh, or
   /// [beginRefreshing], until [endRefreshing] or the end of the control's
@@ -126,8 +139,19 @@ class GlassRefreshController() extends ChangeNotifier {
   /// keeps its height in the content's inset and spins, and the content
   /// does not move, so the spinner stays above what shows until the user
   /// scrolls up to it. The control's `onRefresh` does not run and no haptic
-  /// plays. Does nothing while the control refreshes.
-  void beginRefreshing() => _control?._begin();
+  /// plays. Does nothing while the control refreshes, or once it has left the
+  /// tree.
+  void beginRefreshing() {
+    assert(
+      _debugTaken,
+      'GlassRefreshController.beginRefreshing needs a refresh control: give '
+      'the controller to a GlassSliverRefreshControl. In an initState no '
+      'control has taken it yet: wait for the first frame, '
+      'WidgetsBinding.instance.addPostFrameCallback((_) => '
+      'controller.beginRefreshing()).',
+    );
+    _control?._begin();
+  }
 
   /// Ends the refresh, as UIKit's `endRefreshing()` does: the spin stops,
   /// the ticks turn on to the next half turn, and the content scrolls back
@@ -261,7 +285,7 @@ class _RawGlassSliverRefreshControlState()
   late final _reveal = _motion.select((motion) => motion.opacity);
   late final _spin = _motion.select(GlassRefreshSpin._of);
   ScrollPosition? _position;
-  final _finger = _Finger();
+  late final _fingers = FingersDown(lands: _onScrollView, trackpadPans: true);
   InputCapture? _capture;
   bool _revealed = false;
 
@@ -292,9 +316,10 @@ class _RawGlassSliverRefreshControlState()
   void didChangeDependencies() {
     super.didChangeDependencies();
     _position = Scrollable.maybeOf(context)?.position;
+    if (kDebugMode && !_debugAsked) _debugAskPhysics();
     (_capture ??= InputCapture(
       context: context,
-      interactions: [_finger],
+      interactions: [_fingers],
     )).arm();
   }
 
@@ -302,6 +327,40 @@ class _RawGlassSliverRefreshControlState()
   void activate() {
     super.activate();
     widget.controller?._control = this;
+  }
+
+  bool _debugAsked = false;
+
+  // A list that stops at its start, as Flutter's do on every platform but
+  // Apple's, or that is too short to scroll is never pulled: nothing moves,
+  // and nothing says why.
+  void _debugAskPhysics() {
+    _debugAsked = true;
+    // After the frame: the physics answer for a list that is laid out; a
+    // report.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final position = _position;
+      if (!mounted ||
+          widget.onRefresh == null ||
+          position == null ||
+          !position.hasContentDimensions) {
+        return;
+      }
+      final physics = position.physics;
+      final past = position.minScrollExtent - 1;
+      final why = physics.applyBoundaryConditions(position, past) != 0
+          ? 'stops at its start, as one does by default on Android, Windows '
+                'and Linux'
+          : !physics.shouldAcceptUserOffset(position)
+          ? 'does not move while its content is shorter than it is'
+          : null;
+      if (why == null) return;
+      debugPrint(
+        'apple_liquid_glass: a refresh control cannot be pulled, because its '
+        'scroll view $why. Give the scroll view physics: const '
+        'AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()).',
+      );
+    }, debugLabel: 'GlassRefreshControl.debugAskPhysics');
   }
 
   // An inactive control has no render object for the controller to read.
@@ -318,9 +377,21 @@ class _RawGlassSliverRefreshControlState()
   }
 
   // The sliver sits inside the scrollable, below where its scroll
-  // notifications travel, so the finger is heard through a capture.
+  // notifications travel, so the fingers are heard through a capture.
   bool _dragging() =>
-      _finger.down && (_position?.isScrollingNotifier.value ?? false);
+      _fingers.any && (_position?.isScrollingNotifier.value ?? false);
+
+  // One that rests on a bar over the scroll view pulls nothing.
+  bool _onScrollView(PointerDownInput down) {
+    final list = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final result = HitTestResult();
+    RendererBinding.instance.hitTestInView(
+      result,
+      down.globalPosition,
+      View.of(context).viewId,
+    );
+    return result.path.any((entry) => identical(entry.target, list));
+  }
 
   // Called from the sliver's layout: the motion only takes the pull, and
   // the app's refresh runs once the frame is through, outside layout.
@@ -422,37 +493,22 @@ class _RawGlassSliverRefreshControlState()
         child: VisibleTickerMode(
           child: MotionScope(
             motion: _motion,
-            child: widget.builder(
-              context,
-              GlassRefreshDetails(
-                reveal: _reveal,
-                spin: _spin,
-                refreshing: refreshing,
+            // In a box of its own: the control's place in the scroll view
+            // takes no error widget, which is a box, where a sliver goes.
+            child: Builder(
+              builder: (context) => widget.builder(
+                context,
+                GlassRefreshDetails(
+                  reveal: _reveal,
+                  spin: _spin,
+                  refreshing: refreshing,
+                ),
               ),
             ),
           ),
         ),
       ),
     );
-  }
-}
-
-// Whether a finger is down, for the control's capture.
-final class _Finger() extends Interaction {
-  this : super(role: InteractionRole.observer);
-
-  bool down = false;
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput():
-        down = true;
-      case PointerUpInput() || PointerCancelInput():
-        down = false;
-      default:
-    }
-    return InteractionUpdate.none;
   }
 }
 

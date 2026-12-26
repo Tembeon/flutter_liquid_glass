@@ -56,36 +56,57 @@ double _settlingPhase(double z) => isUnderdamped(z)
 @immutable
 final class Spring extends MotionAnimation {
   /// Creates a spring from SwiftUI's perceptual [duration], in seconds, and
-  /// [bounce].
+  /// [bounce], above -1 and at most 1; no duration is no motion, as
+  /// [immediate].
   const Spring({
     double duration = 0.5,
     double this._bounce = 0,
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : _response = duration,
+  }) : assert(
+         _bounce > -1 && _bounce <= 1,
+         'Spring.bounce is above -1 and at most 1, not $_bounce: 0 does not '
+         'swing past, 0.3 does a little.',
+       ),
+       assert(
+         duration <= _longest,
+         'A spring takes seconds, and $duration of them are minutes: for '
+         'milliseconds write ${duration / 1000}.',
+       ),
+       _response = duration,
        _dampingRatio = null,
        _mass = 1,
        _stiffness = null,
        _damping = null,
-       isImmediate = false,
+       isImmediate = duration <= 0,
        super._();
 
   /// Creates a spring from UIKit's [response], the undamped period in
   /// seconds, and [dampingRatio], where 1 is critically damped and below 1
-  /// overshoots.
+  /// overshoots; no response is no motion, as [immediate].
   const Spring.response(
     double response, {
     double this._dampingRatio = 1,
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : _response = response,
+  }) : assert(
+         _dampingRatio >= 0,
+         'Spring.response: dampingRatio is 0 or more, not $_dampingRatio: 1 '
+         'does not swing past.',
+       ),
+       assert(
+         response <= _longest,
+         'A spring takes seconds, and $response of them are minutes: for '
+         'milliseconds write ${response / 1000}.',
+       ),
+       _response = response,
        _bounce = null,
        _mass = 1,
        _stiffness = null,
        _damping = null,
-       isImmediate = false,
+       isImmediate = response <= 0,
        super._();
 
   /// Creates a spring from physical [mass], [stiffness] and [damping].
@@ -99,9 +120,15 @@ final class Spring extends MotionAnimation {
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : assert(mass > 0, 'mass must be positive'),
-       assert(stiffness > 0, 'stiffness must be positive'),
-       assert(damping >= 0, 'damping must be non-negative'),
+  }) : assert(mass > 0, 'Spring.mass: mass is above 0, not $mass.'),
+       assert(
+         stiffness > 0,
+         'Spring.mass: stiffness is above 0, not $stiffness.',
+       ),
+       assert(
+         damping >= 0,
+         'Spring.mass: damping is 0 or more, not $damping.',
+       ),
        _mass = mass,
        _stiffness = stiffness,
        _damping = damping,
@@ -124,7 +151,16 @@ final class Spring extends MotionAnimation {
     double impulse = 0,
     Spring? reduced,
   }) {
-    assert(dampingRatio > 0, 'dampingRatio must be positive');
+    assert(
+      dampingRatio > 0,
+      'Spring.settling: dampingRatio is above 0, not $dampingRatio: a '
+      'spring with none never settles.',
+    );
+    assert(
+      duration <= _longest,
+      'A spring takes seconds, and $duration of them are minutes: for '
+      'milliseconds write ${duration / 1000}.',
+    );
     if (duration <= 0) return immediate;
     final omega = _settlingPhase(dampingRatio) / duration;
     return Spring.response(
@@ -151,7 +187,8 @@ final class Spring extends MotionAnimation {
 
   /// The spring [t] of the way from [a] to [b], in the [Spring.response]
   /// form: its [response], [dampingRatio] and [impulse] move with [t], and
-  /// its [mass] is 1, which moves a value as the ends' masses do.
+  /// its [mass] is 1, which moves a value as the ends' masses do. Past the
+  /// ends, as on a curve that overshoots, the damping ratio stops at 0.
   ///
   /// The [tracking] springs lerp the same way, a missing one standing for
   /// its spring; the [reduced] alternatives lerp as nullable springs, a
@@ -167,7 +204,10 @@ final class Spring extends MotionAnimation {
     final bTracking = b.tracking;
     return Spring.response(
       lerpDouble(a.response, b.response, t)!,
-      dampingRatio: lerpDouble(a.dampingRatio, b.dampingRatio, t)!,
+      dampingRatio: math.max(
+        0,
+        lerpDouble(a.dampingRatio, b.dampingRatio, t)!,
+      ),
       tracking: aTracking == null && bTracking == null
           ? null
           : lerp(aTracking ?? a, bTracking ?? b, t),
@@ -175,6 +215,10 @@ final class Spring extends MotionAnimation {
       reduced: lerp(a.reduced, b.reduced, t),
     );
   }
+
+  /// The longest spring that is meant as one, in seconds: Flutter's own
+  /// animations take a `Duration`, and `Spring(duration: 300)` is an easy slip.
+  static const double _longest = 60;
 
   /// A change that takes no time: the value jumps to its target.
   static const Spring immediate = Spring._immediate();

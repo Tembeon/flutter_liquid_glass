@@ -30,6 +30,42 @@ void main() {
     expect(align.valueAt(0.5), Alignment.center);
   });
 
+  test('a pose moves field by field, rests by what shows, and keeps its '
+      'opacity and blur in range where a spring overshoots', () {
+    const away = MotionPose(
+      offset: Offset(30, -7.5),
+      offsetFraction: Offset(-0.5, 1),
+      scale: 0.3,
+      rotation: 0.4,
+      opacity: 0,
+      blur: 6,
+    );
+    final pose = MotionValue(away);
+    expect(pose.valueAt(0), away);
+    pose.animate(
+      0,
+      MotionPose.identity,
+      animation: const TimingCurve.linear(duration: 1),
+    );
+    expect(pose.valueAt(0.5).offset, const Offset(15, -3.75));
+    expect(pose.valueAt(0.5).offsetFraction, const Offset(-0.25, 0.5));
+    expect(pose.valueAt(0.5).scale, closeTo(0.65, 1e-9));
+    expect(pose.valueAt(1), MotionPose.identity);
+
+    final bouncy = MotionValue(away)
+      ..animate(
+        0,
+        MotionPose.identity,
+        animation: const Spring.response(0.4, dampingRatio: 0.3),
+      );
+    for (var t = 0.0; t < 3; t += 0.01) {
+      final MotionPose(:opacity, :blur) = bouncy.valueAt(t);
+      expect(opacity, inInclusiveRange(0, 1));
+      expect(blur, greaterThanOrEqualTo(0));
+    }
+    expect(bouncy.settledAt(3), isTrue);
+  });
+
   test('a length and an opacity rest at their unit whatever they swing, a '
       'plain double by its swing', () {
     for (final swing in [0.01, 1.0, 300.0]) {
@@ -115,6 +151,64 @@ void main() {
     },
   );
 
+  test('every kind of value reads back what it wrote, each part of it '
+      'moving alone', () {
+    void holds<T>(T Function(List<double>) make, int parts) {
+      final converter = MotionConverter.of<T>();
+      final from = List<double>.filled(parts, 0.5);
+      for (var i = 0; i < parts; i++) {
+        final to = [...from]..[i] = 1;
+        final value = MotionValue<T>(make(from))
+          ..animate(
+            0,
+            make(to),
+            animation: const TimingCurve.linear(duration: 1),
+          );
+        expect(value.valueAt(0.5), make([...from]..[i] = 0.75), reason: '$T');
+        expect(value.valueAt(1), make(to), reason: '$T');
+      }
+      final slots = List<double>.filled(converter.dimensions, 0);
+      final whole = make([for (var i = 0; i < parts; i++) (i + 1) / 16]);
+      converter.write(whole, slots);
+      expect(converter.read(slots), whole);
+    }
+
+    holds<double>((v) => v[0], 1);
+    holds<Offset>((v) => Offset(v[0], v[1]), 2);
+    holds<Size>((v) => Size(v[0], v[1]), 2);
+    holds<Alignment>((v) => Alignment(v[0], v[1]), 2);
+    holds<Radius>((v) => Radius.elliptical(v[0], v[1]), 2);
+    holds<Rect>((v) => Rect.fromLTRB(v[0], v[1], v[2], v[3]), 4);
+    holds<EdgeInsets>((v) => EdgeInsets.fromLTRB(v[0], v[1], v[2], v[3]), 4);
+    holds<Color>(
+      (v) => Color.from(alpha: v[0], red: v[1], green: v[2], blue: v[3]),
+      4,
+    );
+    holds<BorderRadius>(
+      (v) => BorderRadius.only(
+        topLeft: Radius.elliptical(v[0], v[1]),
+        topRight: Radius.elliptical(v[2], v[3]),
+        bottomLeft: Radius.elliptical(v[4], v[5]),
+        bottomRight: Radius.elliptical(v[6], v[7]),
+      ),
+      8,
+    );
+  });
+
+  test('a TextStyle comes to the weight it was sent to, whatever it is', () {
+    for (final weight in [1, 340, 450, 700, 1000]) {
+      final style =
+          MotionValue<TextStyle>(
+            const TextStyle(fontWeight: FontWeight.w400),
+          )..animate(
+            0,
+            TextStyle(fontWeight: FontWeight(weight)),
+            animation: const TimingCurve.linear(duration: 1),
+          );
+      expect(style.valueAt(1).fontWeight, FontWeight(weight));
+    }
+  });
+
   test('a TextStyle reads back every metric it wrote in its own place', () {
     const style = TextStyle(
       fontSize: 17,
@@ -126,14 +220,21 @@ void main() {
       color: Color.from(alpha: 0.75, red: 0.2, green: 0.4, blue: 0.6),
     );
     const converter = TextStyleMotionConverter(
-      TextStyle(fontVariations: [FontVariation('wght', 450)]),
+      TextStyle(
+        fontVariations: [FontVariation('GRAD', 80), FontVariation('wght', 450)],
+      ),
       variationAxes: ['wght'],
     );
     final slots = List<double>.filled(converter.dimensions, 0);
     converter.write(style, slots);
     expect(
       converter.read(slots),
-      style.copyWith(fontVariations: const [FontVariation('wght', 450)]),
+      style.copyWith(
+        fontVariations: const [
+          FontVariation('GRAD', 80),
+          FontVariation('wght', 450),
+        ],
+      ),
     );
   });
 

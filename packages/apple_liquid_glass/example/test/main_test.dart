@@ -39,4 +39,16 @@ void main() {
     expect(find.text('Nothing archived yet'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the button of the short program keeps the margins of the list '
+      'over it at the largest text size', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 53 / 17;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const NotesApp());
+    await tester.settleMotion();
+    final button = tester.getRect(find.byType(GlassButton));
+    expect(button.left, greaterThanOrEqualTo(16));
+    expect(button.right, lessThanOrEqualTo(402 - 16));
+  });
 }

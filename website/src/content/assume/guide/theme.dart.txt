@@ -1,3 +1,6 @@
+const noon = GlassThemeData();
+const dusk = GlassThemeData();
+const evening = true;
 const harvest = GlassThemeData();
 
 class SaunaPage extends StatelessWidget {

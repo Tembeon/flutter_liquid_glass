@@ -1,13 +1,21 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show ClipRRectLayer;
+import 'package:flutter/rendering.dart'
+    show
+        AnnotatedRegionLayer,
+        ClipRRectLayer,
+        Layer,
+        OpacityLayer,
+        RenderProxyBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'motion/fixtures/resolve_rounds.dart';
+import 'support/device_time.dart';
 import 'support/page_zoom.dart';
 
 const _card = Key('card');
@@ -61,6 +69,29 @@ void main() {
 }
 
 void _cases() {
+  testWidgets('right to left a source whose corner is given by its start has '
+      'it on the right', (tester) async {
+    final link = MotionSource();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.rtl,
+        child: Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: const BorderRadiusDirectional.only(
+              topStart: Radius.circular(16),
+            ),
+            child: const SizedBox(width: 160, height: 100),
+          ),
+        ),
+      ),
+    );
+    expect(
+      link.geometry!.borderRadius,
+      const BorderRadius.only(topRight: Radius.circular(16)),
+    );
+  });
+
   testWidgets('the page grows out of the card and fills the screen; the card '
       'hides meanwhile', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -182,6 +213,73 @@ void _cases() {
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
+  });
+
+  testWidgets('a touch cancelled past the threshold returns the page, as a '
+      'sliding page does: a drag, a pinch', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+
+    void returned(String reason) => expect(
+      find.byKey(_page).evaluate().isEmpty
+          ? null
+          : tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+      reason: reason,
+    );
+
+    final drag = await tester.startGesture(const Offset(200, 300));
+    for (var i = 0; i < 30; i++) {
+      await drag.moveBy(const Offset(0, 10));
+      await tester.pump(glassPumpStep);
+    }
+    await drag.cancel();
+    await tester.settleMotion();
+    returned('a drag 290 points down');
+
+    final fingers = [
+      await tester.startGesture(const Offset(150, 400), pointer: 1),
+      await tester.startGesture(const Offset(250, 400), pointer: 2),
+    ];
+    for (var i = 0; i < 10; i++) {
+      await fingers[0].moveBy(const Offset(4, 0));
+      await fingers[1].moveBy(const Offset(-4, 0));
+      await tester.pump(glassPumpStep);
+    }
+    for (final finger in fingers) {
+      await finger.cancel();
+    }
+    await tester.settleMotion();
+    returned('a pinch to a fifth');
+  });
+
+  testWidgets('a drag that lifts on the move after it began projects at the '
+      "finger's speed, the travel before it began counted once", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+    final now = pinDeviceTime(tester);
+
+    // 750 points a second: 8 points past the slop project to 82, short of
+    // 150.
+    final gesture = await tester.createGesture();
+    await gesture.down(const Offset(200, 400), timeStamp: now());
+    for (var i = 1; i <= 3; i++) {
+      await tester.pump(const Duration(milliseconds: 8));
+      await gesture.moveTo(Offset(200, 400 + 6.0 * i), timeStamp: now());
+    }
+    await gesture.up(timeStamp: now());
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsOneWidget);
   });
 
   testWidgets('a drag from the leading edge takes the page with no cones '
@@ -362,6 +460,54 @@ void _cases() {
     );
   });
 
+  testWidgets('a page out of a card that a window turned since makes larger '
+      'lands with its text as large as the card shows it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    const label = Key('label');
+    await tester.pumpWidget(
+      WidgetsApp(
+        navigatorKey: navigator,
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: _renderer, child: child!),
+        // A cell of a grid: as wide as a third of the window, and square.
+        home: Align(
+          child: FractionallySizedBox(
+            widthFactor: 1 / 3,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: GlassZoomSource(
+                source: link,
+                child: const Center(child: Text('Card', key: label)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+    tester.view.physicalSize = tester.view.physicalSize.flipped;
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    var landing = 0.0;
+    for (var i = 0; i < 200; i++) {
+      await tester.pump(glassPumpStep);
+      final shown = find.byKey(label);
+      if (find.byKey(_page).evaluate().isEmpty) break;
+      landing = tester.getRect(shown.last).height;
+    }
+    await tester.settleMotion();
+    expect(
+      landing,
+      moreOrLessEquals(tester.getRect(find.byKey(label)).height, epsilon: 0.2),
+    );
+  });
+
   testWidgets('the page underneath recedes about its center while the page '
       'zooms over it, and comes back as it zooms out', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -484,6 +630,50 @@ void _cases() {
     expect(find.byKey(const Key('new')), findsOneWidget);
   });
 
+  testWidgets('a page out of a glass button looks for its glass as the zoom '
+      'starts and turns, and not in every frame', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    var asked = 0;
+    await tester.pumpWidget(
+      WidgetsApp(
+        navigatorKey: navigator,
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: _renderer, child: child!),
+        home: Center(
+          child: GlassZoomSource(
+            source: link,
+            child: _Asked(
+              onAsked: () => asked++,
+              child: GlassButton(onPressed: () {}, child: const Text('Open')),
+            ),
+          ),
+        ),
+      ),
+    );
+    // What follows the source asks where it is three or four times a frame, and
+    // for the corners of its glass each time.
+    Future<void> zooms(String way) async {
+      await tester.pump(glassPumpStep);
+      for (var i = 0; i < 12; i++) {
+        asked = 0;
+        await tester.pump(glassPumpStep);
+        expect(asked, inInclusiveRange(1, 4), reason: '$way, frame $i');
+      }
+      await tester.settleMotion();
+    }
+
+    await tester.settleMotion();
+    unawaited(navigator.currentState!.push(_route(link)));
+    await zooms('out');
+    navigator.currentState!.pop();
+    await zooms('back');
+  });
+
   testWidgets('a page out of a glass button starts as its capsule and lands '
       'in it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -600,6 +790,175 @@ void _cases() {
     expect(capsules().single, rectMoreOrLessEquals(capsule, epsilon: 0.01));
   });
 
+  testWidgets("a page carries the bar button it grows out of whole, whatever "
+      "the page's own bar shows", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    // How much of the button's glyph shows in each frame, as it goes and as it
+    // comes back.
+    Future<List<double>> shown({required bool withBar}) async {
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      const icon = AnnotatedRegion<String>(
+        value: 'new',
+        child: SizedBox.square(
+          dimension: 22,
+          child: ColoredBox(color: Color(0xFF3478F6)),
+        ),
+      );
+      await tester.pumpWidget(
+        WidgetsApp(
+          key: UniqueKey(),
+          navigatorKey: navigator,
+          color: const Color(0xFF000000),
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) =>
+              GlassScope(renderer: _renderer, child: child!),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Notes'),
+              trailing: [
+                GlassBarItem(
+                  key: const ValueKey('new'),
+                  icon: icon,
+                  semanticLabel: 'New',
+                  zoomSource: link,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      double glyph() {
+        var most = 0.0;
+        for (final region
+            in tester.layers.whereType<AnnotatedRegionLayer<String>>()) {
+          var opacity = 1.0;
+          for (Layer? at = region; at != null; at = at.parent) {
+            if (at is OpacityLayer) opacity *= at.alpha! / 255;
+          }
+          most = math.max(most, opacity);
+        }
+        return most;
+      }
+
+      final frames = <double>[];
+      Future<void> watch() async {
+        for (var frame = 0; frame < 24; frame++) {
+          await tester.pump(glassPumpStep);
+          frames.add(glyph());
+        }
+        await tester.settleMotion();
+      }
+
+      expect(glyph(), 1);
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (_) => withBar
+              ? GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    title: const Text('Note'),
+                    trailing: [
+                      GlassBarItem(
+                        icon: const SizedBox.square(dimension: 22),
+                        semanticLabel: 'Share',
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                  child: const SizedBox.expand(),
+                )
+              : const ColoredBox(color: Color(0xFFFFFFFF)),
+        ),
+      );
+      await watch();
+      navigator.currentState!.pop();
+      await watch();
+      return frames;
+    }
+
+    final alone = await shown(withBar: false);
+    expect(alone.first, greaterThan(0.9));
+    expect(alone.last, greaterThan(0.9));
+    final frames = await shown(withBar: true);
+    for (final (frame, opacity) in frames.indexed) {
+      expect(
+        opacity,
+        moreOrLessEquals(alone[frame], epsilon: 0.02),
+        reason: 'frame $frame',
+      );
+    }
+  });
+
+  testWidgets('a page grows out of a prominent bar button in its tint', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    const tint = Color(0xFF3478F6);
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem.prominent(
+                icon: const SizedBox.square(dimension: 22),
+                semanticLabel: 'New',
+                tint: tint,
+                zoomSource: link,
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    // The tints of the glass that the page carries of the button.
+    Set<Color?> carried() => {
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) => '${widget.runtimeType}' == '_CapsuleLook',
+          ),
+          matching: find.byType(GlassSurface),
+        ),
+      ))
+        surface.glass.tint,
+    };
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: link,
+          builder: (_) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Note')),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(carried(), {tint}, reason: 'frame $frame');
+    }
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pump();
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(carried(), {tint}, reason: 'frame $frame back');
+    }
+    await tester.settleMotion();
+  });
+
   Route<void> listRoute(
     MotionSource link, {
     int rows = 40,
@@ -670,6 +1029,89 @@ void _cases() {
     });
   }
 
+  testWidgets('over a list at its top a cancelled swipe down returns the '
+      'page', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(listRoute(link));
+    await tester.settleMotion();
+    final gesture = await dragDown(tester, 300, 10);
+    await gesture.cancel();
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+  });
+
+  for (final (what, listed) in [('it', false), ('the list under it', true)]) {
+    for (final gone in ['page', 'app', if (listed) 'list']) {
+      testWidgets('a finger holds a zoomed page by $what as the $gone goes', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        final link = MotionSource();
+        final loading = ValueNotifier(false);
+        addTearDown(loading.dispose);
+        await tester.pumpWidget(_app(navigator, link));
+        final route = GlassPageRoute<void>(
+          source: link,
+          builder: (context) => ColoredBox(
+            key: _page,
+            color: const Color(0xFFFFFFFF),
+            child: ValueListenableBuilder(
+              valueListenable: loading,
+              builder: (context, loading, child) => loading || !listed
+                  ? const SizedBox.expand()
+                  : ListView(
+                      children: [
+                        for (var i = 0; i < 40; i++)
+                          SizedBox(height: 44, child: Text('Row $i')),
+                      ],
+                    ),
+            ),
+          ),
+        );
+        unawaited(navigator.currentState!.push(route));
+        await tester.settleMotion();
+        final finger = await tester.startGesture(const Offset(200, 300));
+        for (var i = 0; i < 12; i++) {
+          await finger.moveBy(const Offset(0, 8));
+          await tester.pump(glassPumpStep);
+        }
+        expect(navigator.currentState!.userGestureInProgress, isTrue);
+        switch (gone) {
+          case 'page':
+            navigator.currentState!.removeRoute(route);
+          case 'app':
+            await tester.pumpWidget(const SizedBox());
+          case 'list':
+            loading.value = true;
+        }
+        await tester.pump(glassPumpStep);
+        expect(tester.takeException(), isNull);
+        await finger.up();
+        if (gone == 'app') return;
+        await tester.settleMotion();
+        expect(navigator.currentState!.userGestureInProgress, isFalse);
+        final page = find.byKey(_page);
+        if (gone == 'page') {
+          expect(page, findsNothing);
+          expect(link.isHidden, isFalse);
+        } else {
+          expect(tester.getRect(page), const Rect.fromLTWH(0, 0, 402, 874));
+          expect(route.animation!.status, AnimationStatus.completed);
+          await tester.dragGlassZoomClosed(page);
+          expect(page, findsNothing);
+        }
+      });
+    }
+  }
+
   testWidgets('on a desktop a list keeps a swipe down from its top unless it '
       'is primary, as Flutter hands the primary controller on there', (
     tester,
@@ -729,6 +1171,46 @@ void _cases() {
       await gesture.up();
       await tester.settleMotion();
     }
+    expect(find.byKey(_page), findsOneWidget);
+  });
+
+  testWidgets('a swipe down between the rows of a scrolled list scrolls it '
+      'as one on a row does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: link,
+        builder: (context) => ColoredBox(
+          key: _page,
+          color: const Color(0xFFFFFFFF),
+          child: ListView.separated(
+            itemCount: 40,
+            itemBuilder: (context, i) =>
+                SizedBox(height: 60, child: Text('Row $i')),
+            separatorBuilder: (context, i) => const SizedBox(height: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    listOf(tester).jumpTo(700);
+    await tester.pump();
+    // The finger lands in the middle of a gap of 40.
+    final row = tester.getRect(find.text('Row 10'));
+    listOf(tester).jumpTo(700 + row.bottom - 380);
+    await tester.pump();
+    final from = listOf(tester).pixels;
+    final gesture = await dragDown(tester, 120, 4);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+    expect(listOf(tester).pixels, lessThan(from - 90));
+    await gesture.up();
+    await tester.settleMotion();
     expect(find.byKey(_page), findsOneWidget);
   });
 
@@ -855,4 +1337,50 @@ void _cases() {
     expect(rect.left, greaterThan(0));
     await tester.settleMotion();
   });
+
+  testWidgets('out of a source scrolled below the window the page zooms, and '
+      'the source hides', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        navigatorKey: navigator,
+        home: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 900),
+            child: Center(
+              child: GlassZoomSource(
+                source: link,
+                child: const SizedBox.square(dimension: 100),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    unawaited(navigator.currentState!.push(_route(link)));
+    await tester.pumpMotionFrames(6);
+    expect(link.isHidden, isTrue);
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
+    await tester.settleMotion();
+    expect(link.isHidden, isTrue);
+  });
+}
+
+/// Tells of each time anything asks where [child], or a box in it, is on the
+/// screen.
+class const _Asked({required final VoidCallback onAsked, super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAsked(onAsked);
+}
+
+class _RenderAsked(final VoidCallback onAsked) extends RenderProxyBox {
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {
+    onAsked();
+    super.applyPaintTransform(child, transform);
+  }
 }

@@ -1,5 +1,6 @@
 ---
 title: Stepper
+words: quantity, plus minus, increment, number stepper
 names: GlassStepper, GlassStepperBuilder, GlassStepperDetails, GlassStepperHalf, GlassStepperMetrics, GlassStepperPlatter, GlassStepperSign, GlassStepperStyle, RawGlassStepper
 ---
 
@@ -316,7 +317,7 @@ Widget build(BuildContext context) => RawGlassStepper(
   onChanged: (volume) => setState(() => _volume = volume),
   metrics: GlassStepperMetrics.ios.copyWith(size: const Size(168, 52)),
   builder: (context, details) => GlassSurface(
-    states: details.statesListenable,
+    statesListenable: details.statesListenable,
     child: AnimatedSlide(
       duration: const Duration(milliseconds: 150),
       offset: switch (details.pressed) {
@@ -350,8 +351,8 @@ Widget build(BuildContext context) => RawGlassStepper(
 call the same `GlassStepperBuilder` with a `GlassStepperDetails`:
 
 - `pressed`: `GlassStepperHalf?`. The half a finger holds, or null.
-- `canDecrement`: `bool`. Whether a step down stays at or above the minimum.
-- `canIncrement`: `bool`. Whether a step up stays at or below the maximum.
+- `canDecrement`: `bool`. Whether the minus can step: a step down stays at or above the minimum, or the stepper wraps.
+- `canIncrement`: `bool`. Whether the plus can step: a step up stays at or below the maximum, or the stepper wraps.
 - `states`: `Set<WidgetState>`. The states the stepper is in.
 - `metrics`: `GlassStepperMetrics`. The stepper's geometry: its box is `GlassStepperMetrics.size`.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The stepper's states as they change, or null for a look that shows neither focus nor hover: a builder hands it to the `GlassSurface` of the halves, whose renderer then draws the focus ring and the hover response.
@@ -398,8 +399,8 @@ testWidgets('the minus takes a guest away', (tester) async {
 
 - `value`: `double`. The value.
 - `onChanged`: `ValueChanged<double>?`. Called with the new value when the user steps; null disables the stepper.
-- `onChangeStart`: `ValueChanged<double>?`. Called with the value when a finger comes down on a half that can step.
-- `onChangeEnd`: `ValueChanged<double>?`. Called with the value the touch left when it lifts from a half.
+- `onChangeStart`: `ValueChanged<double>?`. Called with the value when a finger comes down on a half.
+- `onChangeEnd`: `ValueChanged<double>?`. Called with the value the touch left when it ends.
 - `min`: `double`, by default `0`. The lowest value.
 - `max`: `double`, by default `100`. The highest value.
 - `step`: `double`, by default `1`. How much one step changes the value.

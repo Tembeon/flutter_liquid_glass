@@ -7,7 +7,7 @@ class const _AccessoryScope({required super.notifier, required super.child})
 /// changes, without a rebuild.
 class _AccessoryLayout(final ValueListenable<Rect> rect)
     extends SingleChildLayoutDelegate {
-  this : super(relayout: rect);
+  this : super(relayout: rect.inFrame);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -136,6 +136,15 @@ class _AccessoryState() extends State<_Accessory> {
 
   @override
   Widget build(BuildContext context) {
+    // A node where it stands, over the tabs: a plain text would else name
+    // the page around the bar.
+    final content = Semantics(
+      container: true,
+      child: GlassTextScale.of(
+        context,
+        max: _restingTextScale.max,
+      ).apply(widget.child),
+    );
     if (widget.builder case final builder?) {
       return _AccessoryScope(
         notifier: _placement,
@@ -144,7 +153,7 @@ class _AccessoryState() extends State<_Accessory> {
           GlassTabBarAccessoryDetails(
             frame: _frame,
             placement: _placement,
-            child: widget.child,
+            child: content,
           ),
         ),
       );
@@ -179,7 +188,7 @@ class _AccessoryState() extends State<_Accessory> {
                       context,
                       style: widget.look,
                     ).accessoryPadding,
-                    child: widget.child,
+                    child: content,
                   ),
                 ),
               ),

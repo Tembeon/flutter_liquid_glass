@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
@@ -41,7 +43,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// A body whose control is focused from the keyboard draws Flutter's
 /// Cupertino focus ring outside its shape, and a hovered one a pressed
-/// body's wash at half strength over it ([GlassSurfaceDetails.states]).
+/// body's wash at half strength over it
+/// ([GlassSurfaceDetails.statesListenable]).
 ///
 /// It is the renderer of glass with no `GlassRendererScope` above, and it
 /// draws without liquid glass: no shader, no backdrop read.
@@ -135,6 +138,10 @@ final class const FlatGlassLook({
   /// The fill of the body.
   required final Color fill,
 
+  /// The fill of the same body with no tint, from which a tint comes in and
+  /// into which it goes ([fillUnder]), or null where [fill] is it.
+  final Color? untinted,
+
   /// The hairline along the outline, or null for none.
   final Color? rim,
 
@@ -188,6 +195,9 @@ final class const FlatGlassLook({
             tint ?? _platter,
             traits,
           ),
+          untinted: tint == null
+              ? null
+              : GlassDynamicColor.resolveWith(_platter, traits),
           restingShadow: lens.restingShadow,
           liftRim: GlassDynamicColor.resolveWith(_liftRim, traits),
           underGlass: underGlass,
@@ -198,6 +208,9 @@ final class const FlatGlassLook({
             tint ?? GlassColors.systemFill,
             traits,
           ),
+          untinted: tint == null
+              ? null
+              : GlassDynamicColor.resolveWith(GlassColors.systemFill, traits),
         );
       case GlassRole.control || GlassRole.panel || GlassRole.bar:
         final floating = role != GlassRole.bar;
@@ -213,6 +226,7 @@ final class const FlatGlassLook({
             : null;
         return FlatGlassLook(
           fill: backing == null ? fill : Color.alphaBlend(fill, backing),
+          untinted: tint == null ? null : own,
           backing: backing,
           rim: tint != null
               ? _tintedRim
@@ -224,9 +238,12 @@ final class const FlatGlassLook({
     }
   }
 
+  // Nothing blurs what lies under a flat body, so its text has to stay out of
+  // the way of the body's own: black on white under the one fill, white on
+  // black under the other, keep 1.4:1.
   static const _fill = GlassDynamicColor.withBrightness(
     color: Color(0xD9FFFFFF),
-    darkColor: Color(0xB82C2C2E),
+    darkColor: Color(0xEB2C2C2E),
   );
   static const _clear = GlassDynamicColor.withBrightness(
     color: Color(0x40FFFFFF),
@@ -247,6 +264,25 @@ final class const FlatGlassLook({
     darkColor: Color(0x40000000),
   );
 
+  /// The fill under [tint], a frame's ([GlassFrame.tint]), or [fill] with
+  /// none; [from] is the tint the body had before this look, while it turns
+  /// from it.
+  ///
+  /// A tint that comes or goes does so by its alpha, against the whole tint's
+  /// own: the body turns from its untinted fill to the tint, or back, and does
+  /// not thin out with it. One that turns into another is drawn as it is.
+  Color fillUnder(Color? tint, {Color? from}) {
+    if (tint == null) return fill;
+    if (untinted != null && from != null) return tint;
+    final full = untinted == null ? from?.a ?? 1.0 : fill.a;
+    if (tint.a >= full) return tint;
+    return Color.lerp(
+      untinted ?? fill,
+      tint.withValues(alpha: full),
+      tint.a / full,
+    )!;
+  }
+
   /// The share of its opacity a lens's fill keeps at [lift]: all at rest, a
   /// fifth fully lifted.
   static double liftedOpacity(double lift) => 1 - 0.8 * lift.clamp(0.0, 1.0);
@@ -255,6 +291,7 @@ final class const FlatGlassLook({
   bool operator ==(Object other) =>
       other is FlatGlassLook &&
       other.fill == fill &&
+      other.untinted == untinted &&
       other.rim == rim &&
       other.shadow == shadow &&
       other.restingShadow == restingShadow &&
@@ -265,6 +302,7 @@ final class const FlatGlassLook({
   @override
   int get hashCode => Object.hash(
     fill,
+    untinted,
     rim,
     shadow,
     restingShadow,
@@ -370,9 +408,15 @@ class RenderFlatGlass({
   FlatGlassLook get look => _look;
   set look(FlatGlassLook value) {
     if (value == _look) return;
+    if (value.fill != _look.fill) {
+      _turnsFrom = _look.untinted == null ? null : _look.fill;
+    }
     _look = value;
     markNeedsPaint();
   }
+
+  // The tint of the look before this one, until the frames have turned from it.
+  Color? _turnsFrom;
 
   final _clip = LayerHandle<ClipPathLayer>();
   final _blur = LayerHandle<ImageFilterLayer>();
@@ -413,9 +457,14 @@ class RenderFlatGlass({
     final frame = _frame.value;
     final body = GlassBody.of(frame, size);
     final tint = frame.tint;
+    if (tint == null || tint == _look.fill) _turnsFrom = null;
     final lerped = tint == null
         ? _look.fill
-        : Color.lerp(_look.fill, tint, frame.drawnTintAmount)!;
+        : Color.lerp(
+            _look.fill,
+            _look.fillUnder(tint, from: _turnsFrom),
+            frame.drawnTintAmount,
+          )!;
     final backing = _look.backing;
     final color = backing == null ? lerped : Color.alphaBlend(lerped, backing);
     final liftRim = _look.liftRim;
@@ -460,6 +509,7 @@ class RenderFlatGlass({
         ),
         sigma: (resting?.blurSigma ?? _liftBaseBlur) + _liftBlur * lift,
         shift: resting?.offset ?? _liftBaseOffset,
+        spread: resting?.spreadRadius ?? 0,
       );
     }
     final fill = Paint();
@@ -505,17 +555,21 @@ class RenderFlatGlass({
     Color color, {
     required double sigma,
     required Offset shift,
+    double spread = 0,
   }) => body.silhouette.paintShadows(canvas, [
     LiquidGlassShadow(
       color: color,
       offset: shift,
-      blurRadius: (sigma - 0.5) / 0.57735,
+      // A sharp shadow has a sigma of 0, short of any radius's.
+      blurRadius: math.max((sigma - 0.5) / 0.57735, 0),
+      spreadRadius: spread,
     ),
   ]);
 
-  // An outline body strokes its own edge: the rim is too thin for the
-  // stroke's straddle of the edge to show.
-  static Path _rimPath(GlassBody body, double inset) => body.outline != null
+  // An outline body and one of a path stroke their own edge: the rim is too
+  // thin for the stroke's straddle of the edge to show.
+  static Path _rimPath(GlassBody body, double inset) =>
+      body.outline != null || body.shape is LiquidPathShape
       ? body.edge
       : body.shape.getOuterPath(body.bounds.deflate(inset));
 

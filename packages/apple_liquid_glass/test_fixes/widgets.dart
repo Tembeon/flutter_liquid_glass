@@ -184,3 +184,8 @@ double splitDividerWidth() => GlassSplitView.dividerWidth;
 Object? splitColumn(BuildContext context) => GlassSplitView.columnOf(context);
 
 Object? tabLayout(BuildContext context) => GlassTabScaffold.layoutOf(context);
+
+double menuWidth() => GlassMenuMetrics.standard.width;
+
+GlassSegmentedMetrics segmentMetrics(double height) =>
+    GlassSegmentedMetrics(height: height, inset: 2, padding: 10);

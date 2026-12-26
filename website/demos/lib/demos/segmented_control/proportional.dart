@@ -25,14 +25,14 @@ class _MailFilterState() extends State<MailFilter> {
     children: [
       GlassSegmentedControl<String>(
         segments: _segments,
-        groupValue: _filter,
+        value: _filter,
         onChanged: _pick,
       ),
       // #docregion look
       GlassSegmentedControl<String>(
         proportionalWidth: true,
         segments: _segments,
-        groupValue: _filter,
+        value: _filter,
         onChanged: _pick,
       ),
       // #enddocregion look

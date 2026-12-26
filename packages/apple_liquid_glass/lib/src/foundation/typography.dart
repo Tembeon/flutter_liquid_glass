@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -441,10 +442,14 @@ final class const GlassTextScale._(
   /// How text sizes scale.
   final TextScaler scaler,
   final String? _fontFamily,
+  final TextStyle? _base,
   final bool _boldText,
   final bool _unbolds,
   final double _defaultSize,
-) {
+  final TextStyle? _reader,
+  final Locale? _locale, [
+  final bool _inRow = false,
+]) {
   /// The scale at [context], with the text size setting kept between [min]
   /// and [max] times the default setting's body size when they are given.
   ///
@@ -492,9 +497,12 @@ final class const GlassTextScale._(
   }) => GlassTextScale._(
     scaler,
     GlassTheme.fontFamilyOf(context),
-    followsBoldText && GlassTraits.of(context).boldText,
+    glassTextBaseOf(context),
+    followsBoldText && GlassTraitsInternal.boldTextAt(context),
     !followsBoldText,
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
+    readerTextStyleOf(context, followsBoldText: followsBoldText),
+    Localizations.maybeLocaleOf(context),
   );
 
   /// Whether the text size setting is one of the five accessibility sizes,
@@ -512,9 +520,10 @@ final class const GlassTextScale._(
   // a setting's size.
   static const double _sizeTolerance = 1e-3;
 
-  /// [style] as glass widgets draw it at this scale: in the theme's font,
-  /// and, for the system font on Apple platforms, with what CoreText
-  /// applies to it by itself and Flutter does not.
+  /// [style] as glass widgets draw it at this scale: over the theme's
+  /// [GlassTextTheme.base], in the theme's font, and, for the system font on
+  /// Apple platforms, with what CoreText applies to it by itself and Flutter
+  /// does not.
   ///
   /// That is the optical size axis (`opsz`, the drawn point size), SF's
   /// weight axis values (`wght` 510 for medium, 590 for semibold, 860 for
@@ -530,9 +539,10 @@ final class const GlassTextScale._(
   /// styles and Dynamic Type").
   TextStyle resolve(TextStyle style) {
     final family = _fontFamily;
-    final themed = style.fontFamily == null && family != null
-        ? style.copyWith(fontFamily: family)
-        : style;
+    final based = _base?.merge(style) ?? style;
+    final themed = based.fontFamily == null && family != null
+        ? based.copyWith(fontFamily: family)
+        : based;
     if (!_appleSystemFont || !_isSystemFamily(themed.fontFamily)) return themed;
     final drawn = scaler.scale(themed.fontSize ?? _defaultSize);
     final weight = themed.fontWeight ?? FontWeight.w400;
@@ -545,6 +555,32 @@ final class const GlassTextScale._(
             FontVariation('opsz', drawn),
             if (wght != null) FontVariation('wght', wght),
           ],
+    );
+  }
+
+  /// The height a line of [style] is drawn at where the reader set a line
+  /// height of their own, which stands in place of every style's; null where
+  /// they set none.
+  double? readerLineHeight(TextStyle style) => switch (_reader?.height) {
+    final height? when !_inRow =>
+      height * scaler.scale(style.fontSize ?? _defaultSize),
+    _ => null,
+  };
+
+  // [span] as a [Text] draws it, which lays the reader's spacing over the
+  // styles inside it too, but not their weight.
+  InlineSpan _spaced(InlineSpan span) {
+    final reader = _reader;
+    if (reader == null || span is! TextSpan) return span;
+    final spacing = TextStyle(
+      height: reader.height,
+      letterSpacing: reader.letterSpacing,
+      wordSpacing: reader.wordSpacing,
+    );
+    return TextSpan(
+      text: span.text,
+      style: span.style?.merge(spacing) ?? spacing,
+      children: span.children?.map(_spaced).toList(),
     );
   }
 
@@ -581,10 +617,16 @@ final class const GlassTextScale._(
       'measureSpan lays out text alone, not a PlaceholderSpan.',
     );
     final painter = TextPainter(
-      text: TextSpan(style: resolve(style), children: [span]),
+      text: TextSpan(
+        style: resolve(style).merge(_reader),
+        children: [_spaced(span)],
+      ),
       textDirection: textDirection,
       textScaler: scaler,
       maxLines: maxLines,
+      // As a Text draws: the language picks a script's font and its forms.
+      locale: _locale,
+      textHeightBehavior: lineBehavior,
     )..layout(maxWidth: maxWidth);
     final measured = GlassTextMeasure(
       size: painter.size,
@@ -596,31 +638,101 @@ final class const GlassTextScale._(
 
   /// [child] with its text drawn at this scale, and without Bold Text when
   /// the scale does not follow it.
-  Widget apply(Widget child) =>
-      _Scaled(scaler: scaler, unbolds: _unbolds, child: child);
+  Widget apply(Widget child) => _Scaled(
+    scaler: scaler,
+    unbolds: _unbolds,
+    lines: _inRow ? (lineBehavior,) : null,
+    child: child,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is GlassTextScale &&
       other.scaler == scaler &&
       other._fontFamily == _fontFamily &&
+      other._base == _base &&
       other._boldText == _boldText &&
       other._unbolds == _unbolds &&
-      other._defaultSize == _defaultSize;
+      other._defaultSize == _defaultSize &&
+      other._reader == _reader &&
+      other._locale == _locale &&
+      other._inRow == _inRow;
 
   @override
-  int get hashCode =>
-      Object.hash(scaler, _fontFamily, _boldText, _unbolds, _defaultSize);
+  int get hashCode => Object.hash(
+    scaler,
+    _fontFamily,
+    _base,
+    _boldText,
+    _unbolds,
+    _defaultSize,
+    _reader,
+    _locale,
+    _inRow,
+  );
 
   @override
   String toString() =>
       'GlassTextScale(scaler: $scaler, fontFamily: $_fontFamily, '
-      'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize)';
+      'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize, '
+      'reader: $_reader, locale: $_locale, inRow: $_inRow)';
+}
+
+/// What a control of a height of its own asks of a scale.
+@internal
+extension GlassTextScaleInternal on GlassTextScale {
+  /// This scale for a line in a row that is no taller for its text, as a
+  /// wheel's or a bar's: the line height the reader sets spaces lines from one
+  /// another, so the first line stands above, and the last below, only as far
+  /// as the font has them. A line of three times its size would lie past the
+  /// bottom of such a row.
+  GlassTextScale get inRow => GlassTextScale._(
+    scaler,
+    _fontFamily,
+    _base,
+    _boldText,
+    _unbolds,
+    _defaultSize,
+    _reader,
+    _locale,
+    true,
+  );
+
+  /// How a [Text] at this scale takes its line height, for one drawn without
+  /// [GlassTextScale.apply]; null as Flutter does.
+  TextHeightBehavior? get lineBehavior => _inRow && _reader?.height != null
+      ? const TextHeightBehavior(
+          applyHeightToFirstAscent: false,
+          applyHeightToLastDescent: false,
+        )
+      : null;
+
+  /// The strut of text that is typed at this scale in [style], which Flutter
+  /// forces to the reader's line height whatever [lineBehavior] says: small
+  /// enough for a line as tall as [style]'s own; null as Flutter's.
+  StrutStyle? strutOf(TextStyle style) => switch (_reader?.height) {
+    final height? when _inRow && height > 0 => StrutStyle.fromTextStyle(
+      style,
+      fontSize:
+          (style.fontSize ?? _defaultSize) *
+          (style.height ?? _naturalHeight) /
+          height,
+      forceStrutHeight: true,
+    ),
+    _ => null,
+  };
+
+  // About a line of the system fonts, for a style that names no height.
+  static const double _naturalHeight = 1.2;
 }
 
 class const _Scaled({
   required final TextScaler scaler,
   required final bool unbolds,
+
+  // How the lines of a row take their line height, null as around it; null for
+  // text in no row.
+  required final (TextHeightBehavior?,)? lines,
   required final Widget child,
 }) extends StatelessWidget {
   @override
@@ -628,7 +740,16 @@ class const _Scaled({
     data: MediaQuery.of(
       context,
     ).copyWith(textScaler: scaler, boldText: unbolds ? false : null),
-    child: child,
+    child: switch (lines) {
+      (final behavior,) => DefaultTextHeightBehavior(
+        textHeightBehavior:
+            behavior ??
+            DefaultTextHeightBehavior.maybeOf(context) ??
+            const TextHeightBehavior(),
+        child: child,
+      ),
+      null => child,
+    },
   );
 }
 
@@ -749,6 +870,9 @@ final class const GlassTextTheme({
   final TextStyle? extraLargeTitle2,
 
   /// The large title.
+  ///
+  /// The large title of a navigation bar has a font of its own and does not
+  /// follow it: that one is `GlassNavigationBarStyle.largeTitleTextStyle`.
   final TextStyle? largeTitle,
 
   /// The first level title.
@@ -780,6 +904,21 @@ final class const GlassTextTheme({
 
   /// Small captions.
   final TextStyle? caption2,
+
+  /// What every text of the package has in common: the features of its font,
+  /// such as figures of one width, a fallback font, the space between letters
+  /// or lines.
+  ///
+  /// It lies under each role and under the text a component sizes by itself,
+  /// such as a tab's title or a badge's count, so what they set wins: a size
+  /// or a weight belongs in a role, and a color in [GlassColorScheme].
+  ///
+  /// ```dart
+  /// const GlassTextTheme(
+  ///   base: TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+  /// )
+  /// ```
+  final TextStyle? base,
 }) with Diagnosticable, _$GlassTextTheme {
   /// Creates a text theme; every role defaults to the system's.
   this;
@@ -791,7 +930,7 @@ final class const GlassTextTheme({
     double t,
   ) => _$lerpGlassTextTheme(a, b, t);
 
-  /// The override of [role], or null for the system's.
+  /// The override of [role], or null for the system's; [base] is not in it.
   TextStyle? operator [](GlassTextRole role) => switch (role) {
     GlassTextRole.extraLargeTitle => extraLargeTitle,
     GlassTextRole.extraLargeTitle2 => extraLargeTitle2,

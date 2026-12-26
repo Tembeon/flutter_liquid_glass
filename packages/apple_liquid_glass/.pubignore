@@ -28,14 +28,21 @@ pubspec_overrides.yaml
 .flutter-plugins
 .flutter-plugins-dependencies
 
-# The README animations and the tool that records them. pub.dev shows the
-# README images from the repository.
+# The README animations and the tools of the example, one of which records
+# them. pub.dev shows the README images from the repository.
 doc/readme/
-example/tool/readme/
+example/tool/
+
+# The tests run in the repository alone: they need its tool/ packages, and
+# their recordings and goldens outweigh the library.
+/test/
+/dart_test.yaml
+example/test/
+example/dart_test.yaml
+example/integration_test/
+
+# What generates the bindings and packs the tests' recordings.
+/tool/
 
 # The dart fix goldens: old API on purpose, checked in the repository only.
 test_fixes/
-
-# The golden grids' images and their failure diffs: the repository's, as the renderer's are.
-test/goldens/goldens/
-test/goldens/failures/

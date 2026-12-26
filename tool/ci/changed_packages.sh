@@ -14,6 +14,10 @@
 # `melos run test:changed` and `analyze:changed`.
 set -euo pipefail
 
+# The packages whose tests take a runner over ten minutes, and the jobs that
+# share their files (test.sh).
+shards='{"apple_liquid_glass": 3, "apple_liquid_glass_example": 2, "liquid_glass_renderer": 2}'
+
 print=""
 if [ "${1:-}" = --print ]; then
   print=$2
@@ -64,6 +68,10 @@ done | jq -sc .)
 
 packages=$(jq -r 'map(.name) | join(",")' <<<"$picked")
 tests=$(jq -c 'map(select(.test) | .name)' <<<"$picked")
+test_jobs=$(jq -c --argjson shards "$shards" '[.[] | . as $package | ($shards[.] // 1) as $count |
+  if $count == 1 then {name: $package, package: $package, shard: ""}
+  else range(1; $count + 1) | "\(.)/\($count)" |
+    {name: "\($package) \(.)", package: $package, shard: .} end]' <<<"$tests")
 pixels=$(jq -c 'map(select(.test and .pixels) | .name)' <<<"$picked")
 fix_data=$(jq -r 'any(.fixes)' <<<"$picked")
 codegen=$(jq -r --argjson b "$builders" 'any(.name as $n | $b | index($n))' <<<"$picked")
@@ -79,6 +87,7 @@ esac
 {
   echo "packages=$packages"
   echo "tests=$tests"
+  echo "test_jobs=$test_jobs"
   echo "pixels=$pixels"
   echo "fix_data=$fix_data"
   echo "codegen=$codegen"

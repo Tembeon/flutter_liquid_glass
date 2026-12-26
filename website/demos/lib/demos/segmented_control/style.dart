@@ -19,10 +19,10 @@ class _DeliveryState() extends State<Delivery> {
       GlassSegment(value: 'Courier', label: Text('Courier')),
       GlassSegment(value: 'Post', label: Text('Post')),
     ],
-    groupValue: _how,
+    value: _how,
     onChanged: (how) => setState(() => _how = how),
     semanticLabel: 'Delivery',
-    style: const GlassSegmentedStyle(
+    style: const GlassSegmentedControlStyle(
       backgroundColor: WidgetStatePropertyAll(Color(0xFF0F4A32)),
       thumbColor: WidgetStatePropertyAll(Color(0xFF23895A)),
       foregroundColor: WidgetStateMapper({

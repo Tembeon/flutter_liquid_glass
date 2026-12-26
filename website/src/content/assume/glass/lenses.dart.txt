@@ -1,3 +1,0 @@
-final place = MotionValue(const Offset(120, 120));
-
-final frame = MotionSelection(() => const GlassFrame(lift: 1));

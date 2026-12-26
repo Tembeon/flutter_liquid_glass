@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/stage.dart';
@@ -77,9 +78,15 @@ class _SheetPageState() extends State<SheetPage> {
 
   @override
   void dispose() {
+    if (!_open) _disposeControllers();
+    super.dispose();
+  }
+
+  // The page may go from under its sheet, which leaves it live: the sheet has
+  // its controllers until it goes too.
+  void _disposeControllers() {
     _sheet.dispose();
     _plantSearch.dispose();
-    super.dispose();
   }
 
   void _reset() => setState(() {
@@ -95,7 +102,8 @@ class _SheetPageState() extends State<SheetPage> {
     if (_open) return;
     setState(() => _open = true);
     await _present(level);
-    if (mounted) setState(() => _open = false);
+    if (!mounted) return _disposeControllers();
+    setState(() => _open = false);
   }
 
   Future<void> _present(_Level level) => showGlassSheet<void>(
@@ -138,6 +146,9 @@ class _SheetPageState() extends State<SheetPage> {
     },
   );
 
+  bool _mayRaise(bool atMedium) =>
+      _open && _undimmed && _detents == _Detents.both && atMedium;
+
   @override
   Widget build(BuildContext context) => BenchPage<_Level>(
     name: 'showGlassSheet',
@@ -172,14 +183,26 @@ class _SheetPageState() extends State<SheetPage> {
                 onPressed: () => unawaited(_show(level)),
                 child: const Text('Open the sheet'),
               ),
-              if (_open && _undimmed && _detents == _Detents.both && atMedium)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: GlassButton(
-                    onPressed: () => _sheet.animateTo(GlassSheetDetent.large),
-                    child: const Text('Raise it from here'),
-                  ),
+              // Its room is there all along, or the button above would move.
+              MotionContentTransition(
+                transition: const ContentTransition.fade(),
+                child: IndexedStack(
+                  key: ValueKey(_mayRaise(atMedium)),
+                  index: _mayRaise(atMedium) ? 0 : 1,
+                  alignment: Alignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: GlassButton(
+                        onPressed: () =>
+                            _sheet.animateTo(GlassSheetDetent.large),
+                        child: const Text('Raise it from here'),
+                      ),
+                    ),
+                    const SizedBox(),
+                  ],
                 ),
+              ),
             ],
           ),
         );

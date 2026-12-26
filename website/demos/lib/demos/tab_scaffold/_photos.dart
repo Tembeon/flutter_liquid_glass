@@ -2,15 +2,18 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
-/// A page of photos in as many columns as fit.
+/// A page of photos, two beside each other on a phone and four in a window:
+/// they keep their columns as a sidebar comes and goes.
 class const PhotoGrid(final String title, {final int from = 0, super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(largeTitle: Text(title)),
-    child: GlassContentScroll(
-      child: GridView.extent(
-        maxCrossAxisExtent: 230,
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: GridView.count(
+        crossAxisCount: MediaQuery.sizeOf(context).width < 668 ? 2 : 4,
         mainAxisSpacing: 3,
         crossAxisSpacing: 3,
         children: [

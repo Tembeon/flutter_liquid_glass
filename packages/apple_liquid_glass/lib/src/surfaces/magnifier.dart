@@ -1,10 +1,12 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/clip.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassFrame;
@@ -43,8 +45,8 @@ final class const GlassMagnifierDetails({
   /// color matrix reads what it is given at the nearest pixel
   /// (flutter/flutter#196725), which would step every edge the matrix
   /// enlarged.
-  ImageFilter get filter => ImageFilter.compose(
-    outer: ImageFilter.matrix(
+  ui.ImageFilter get filter => ui.ImageFilter.compose(
+    outer: ui.ImageFilter.matrix(
       lens.value.storage,
       filterQuality: FilterQuality.high,
     ),
@@ -89,6 +91,10 @@ final class const GlassMagnifierDetails({
 /// What lies under [frame]'s body magnified as [lens] maps it, drawn by the
 /// renderer above (`GlassRenderer.buildMagnifier`).
 ///
+/// It shows what is painted before it: lay it over the page and under the
+/// glass. [frame] and [lens] are asked before the first layout, so neither may
+/// take the size or the place of a render box then.
+///
 /// See also:
 ///
 ///  * [GlassMagnifierDetails], what it hands the renderer.
@@ -98,7 +104,8 @@ class const GlassMagnifier({
   /// The frames of the body.
   required final MotionSelection<GlassFrame> frame,
 
-  /// The magnification, in the coordinates of the view.
+  /// The magnification, in the coordinates of the view: a point of the page
+  /// goes where it shows in the magnifier.
   required final MotionSelection<Matrix4> lens,
 
   /// Where the box [frame]'s frames are laid out in lies in the view, which
@@ -117,11 +124,26 @@ class const GlassMagnifier({
         context,
         GlassMagnifierDetails(frame: frame, lens: lens, origin: origin),
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<MotionSelection<GlassFrame>>('frame', frame))
+      ..add(DiagnosticsProperty<MotionSelection<Matrix4>>('lens', lens))
+      ..add(
+        DiagnosticsProperty<Offset>(
+          'origin',
+          origin,
+          defaultValue: Offset.zero,
+        ),
+      );
+  }
 }
 
-/// The flat renderer's magnifier: a backdrop filter of its own, which
-/// places the magnification in the view's coordinates while no layer of an
-/// offset, such as a moved `RepaintBoundary`, lies between the view and it.
+/// The flat renderer's magnifier: a backdrop filter of its own, whose
+/// magnification counts from the view's corner wherever it stands, in a row of
+/// a list too.
 ///
 /// See also:
 ///
@@ -138,11 +160,79 @@ class const FlatMagnifier({
   @override
   Widget build(BuildContext context) => ClipPath(
     clipper: details.clipper,
-    child: MotionDriven(
-      // Reads past the renderer: the flat renderer draws no glass, so its
-      // loupe reads the backdrop itself, once while it shows.
-      template: () => BackdropFilter(filter: details.filter),
-      child: const SizedBox.expand(),
+    child: _FromView(
+      child: MotionDriven(
+        // Reads past the renderer: the flat renderer draws no glass, so its
+        // loupe reads the backdrop itself, once while it shows.
+        template: () => BackdropFilter(filter: details.filter),
+        child: const SizedBox.expand(),
+      ),
     ),
   );
+}
+
+/// Draws its child, a filter that fills the clip around it, as if no layer
+/// above had moved: Impeller counts the matrix of a backdrop filter from the
+/// view's corner on a canvas that did not move, and from where the filter's
+/// pass begins on one that did.
+class const _FromView({required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFromView();
+}
+
+class _RenderFromView() extends RenderProxyBox {
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final layer = switch (this.layer) {
+      final _FromViewLayer layer => layer,
+      _ => _FromViewLayer(),
+    };
+    this.layer = layer;
+    context.pushLayer(layer, super.paint, Offset.zero);
+  }
+}
+
+class _FromViewLayer() extends ContainerLayer {
+  // A layer above moves without a paint here, as in a list that scrolls.
+  @override
+  bool get alwaysNeedsAddToScene => true;
+
+  // Where the layers above bring a point of this one, in the coordinates of
+  // the root's: its own transform is the view's pixel ratio.
+  Matrix4 get _moved {
+    final above = <ContainerLayer>[];
+    for (var layer = parent; layer?.parent != null; layer = layer.parent) {
+      above.add(layer!);
+    }
+    final moved = Matrix4.identity();
+    for (var i = above.length - 1; i >= 0; i--) {
+      above[i].applyTransform(i == 0 ? this : above[i - 1], moved);
+    }
+    return moved;
+  }
+
+  @override
+  void applyTransform(Layer? child, Matrix4 transform) {
+    if (Matrix4.tryInvert(_moved) case final back?) transform.multiply(back);
+  }
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    final back = Matrix4.tryInvert(_moved);
+    // Nothing shows through a plane that is flat to the eye.
+    if (back == null) {
+      engineLayer = null;
+      return;
+    }
+    engineLayer = builder.pushTransform(
+      back.storage,
+      oldLayer: engineLayer as ui.TransformEngineLayer?,
+    );
+    addChildrenToScene(builder);
+    builder.pop();
+  }
 }

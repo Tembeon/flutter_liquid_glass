@@ -100,4 +100,19 @@ class const GlassBackdropFill({
           strength: strength,
         ),
       );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<double>('matrix', matrix))
+      ..add(ColorProperty('fallback', fallback))
+      ..add(
+        DiagnosticsProperty<ValueListenable<double>>(
+          'strength',
+          strength,
+          defaultValue: null,
+        ),
+      );
+  }
 }

@@ -28,6 +28,7 @@ library;
 export 'src/surfaces/backdrop_fill.dart'
     show GlassBackdropFill, GlassBackdropFillDetails;
 export 'src/surfaces/clip.dart' show GlassClip;
+export 'src/surfaces/drag_look.dart' show GlassDragLook, MotionDragLook;
 export 'src/surfaces/flat.dart' show FlatGlassRenderer, FlatGlassSurface;
 export 'src/surfaces/group.dart' show GlassGroup, GlassMerge;
 export 'src/surfaces/highlight.dart'
@@ -38,6 +39,7 @@ export 'src/surfaces/highlight.dart'
         GlassHighlights,
         GlassOutline,
         LiquidOval,
+        LiquidPathShape,
         LiquidRoundedRectangle,
         LiquidRoundedSuperellipse,
         LiquidShape,

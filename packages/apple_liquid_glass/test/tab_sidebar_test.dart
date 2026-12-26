@@ -123,6 +123,23 @@ Rect _rowOf(WidgetTester tester, String title) =>
     tester.getRect(find.ancestor(of: find.text(title), matching: _row).first);
 
 void main() {
+  testWidgets('a screen reader reads the sidebar from its toggle down to its '
+      'footer, each tab where its row stands', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final direction in TextDirection.values) {
+      await _pump(tester, width: 280, direction: direction, onToggle: () {});
+      expect(
+        [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            node.label,
+        ],
+        ['Hide Sidebar', 'App', 'Compose', 'One', 'Two', 'Me', 'Account'],
+        reason: '$direction',
+      );
+    }
+    semantics.dispose();
+  });
+
   testWidgets('the header stands above the rows, the action first, and the '
       'end tab and the footer at the bottom', (tester) async {
     await _pump(tester, width: 280);
@@ -169,7 +186,7 @@ void main() {
     );
     expect(header().opacity, 0);
     const rail = GlassTabLayout.defaultRailWidth;
-    final minimum = GlassTabLayout.defaultSidebarWidth.minimum;
+    final minimum = GlassTabLayout.defaultSidebarWidth.min;
     await _pump(tester, width: (rail + minimum) / 2);
     expect(_firstRow(tester).top, _top + 63 + 20);
     expect(header().opacity, 0.5);
@@ -274,7 +291,7 @@ void main() {
     expect(find.byType(GlassTabSidebarRow), findsNothing);
     expect(
       [
-        for (final i in [0, 1, 2]) seen[i]!.selected,
+        for (final i in [0, 1, 2]) seen[i]!.isSelected,
       ],
       [
         false,
@@ -286,7 +303,7 @@ void main() {
     final open = seen[0]!;
     expect(open.open, 1);
     const sidebar = GlassTabLayout.defaultSidebarWidth;
-    expect(open.openWidth, sidebar.minimum - sidebar.preferredIn(280) + 244);
+    expect(open.openWidth, sidebar.min - sidebar.preferredIn(280) + 244);
 
     Rect rect(int? index) => tester.getRect(find.byKey(ValueKey('row $index')));
     const rowsTop = _top + 63 + 40;
@@ -304,7 +321,7 @@ void main() {
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: rect(2).center);
     await tester.pump();
-    expect(seen[2]!.states.value, contains(WidgetState.hovered));
+    expect(seen[2]!.statesListenable.value, contains(WidgetState.hovered));
     semantics.dispose();
 
     await _pump(
@@ -495,6 +512,27 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(rect('row 1').top, rect('row 2').bottom);
+  });
+
+  testWidgets('right to left a padding given by its start keeps the rows in '
+      'from the right, and one given by its left from the left', (
+    tester,
+  ) async {
+    for (final (padding, left, right) in [
+      (const EdgeInsetsDirectional.only(start: 12, end: 30), 30.0, 268.0),
+      (const EdgeInsets.only(left: 12, right: 30), 12.0, 250.0),
+    ]) {
+      await _pump(
+        tester,
+        width: 280,
+        header: false,
+        footer: false,
+        direction: TextDirection.rtl,
+        style: GlassTabSidebarStyle(padding: padding),
+      );
+      final row = tester.getRect(find.byType(GlassTabSidebarRow).first);
+      expect((row.left, row.right), (left, right), reason: '$padding');
+    }
   });
 
   testWidgets("a style lays the rows out by its height and padding, the "

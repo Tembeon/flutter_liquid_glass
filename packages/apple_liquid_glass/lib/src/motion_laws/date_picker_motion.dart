@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart';
+import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -80,21 +81,8 @@ abstract final class DatePickerTuning() {
   /// before the center before it is moved inside the margins.
   static const double anchorOffset = 6;
 
-  /// The space the overlay keeps from the screen's sides on a wide phone:
-  /// UIKit's layout margin there.
-  static const double margin = GlassEnvironment.widePhoneMargin;
-
-  /// The space the overlay keeps from the screen's sides on a phone
-  /// narrower than [wideScreenWidth].
-  static const double compactMargin = GlassEnvironment.compactPhoneMargin;
-
-  /// The screen width from which the overlay keeps [margin] rather than
-  /// [compactMargin] from the sides: UIKit's system layout margins grow
-  /// from 16 to 20 points on the 414 point and wider phones.
-  static const double wideScreenWidth = GlassEnvironment.widePhoneWidth;
-
   /// The space the overlay keeps from the sides of a screen [width]
-  /// points wide.
+  /// points wide: UIKit's layout margin there.
   static double marginFor(double width) =>
       GlassEnvironment.phoneLayoutMargin(width);
 
@@ -151,7 +139,7 @@ abstract final class DatePickerTuning() {
 ///
 ///  * [placeDatePicker], which computes it.
 @immutable
-class const DatePickerPlacement({
+final class const DatePickerPlacement({
   /// The overlay's box.
   required final Rect rect,
 
@@ -277,12 +265,11 @@ final class DatePickerLabelMotion({super.clock}) extends Motion {
 /// and closing back, and a switch between the date and the time picker.
 ///
 /// One progress drives the overlay: it scales about its anchor from a fifth of
-/// its size, fades in, and grows its box from 50 points to its own height, on
-/// a spring of response 0.32 s and damping 0.8; closing reverses it on one of
-/// 0.348 s and 0.86, velocity included. The progress and a switch
-/// rest within [overlayRest]. Under Reduce Motion (the motion's
-/// [Motion.traits]) the overlay fades in and out at its full size over 0.3 s
-/// instead.
+/// its size, fades in, and grows its box from 50 points to its own height, on a
+/// spring of response 0.32 s and damping 0.8; closing reverses it on one of
+/// 0.348 s and 0.86, velocity included. The progress and a switch rest within
+/// 0.001. Under Reduce Motion (the motion's [Motion.traits]) the overlay fades
+/// in and out at its full size over 0.3 s instead.
 ///
 /// Times are seconds on the motion's timeline.
 ///
@@ -311,14 +298,14 @@ final class DatePickerMotion({
   ///
   /// NEAR: the calendar's edge lands by up to 0.27 pt, looser than
   /// [MotionRest.length]; resting at 0.1 pt costs about 20 more frames.
-  static const double overlayRest = 1e-3;
+  static const double _overlayRest = 1e-3;
 
   /// The swing at which a closing overlay counts as gone, and an opening
   /// one as open enough that a close waits the full delay. NEAR: 0.53 pt
   /// on the calendar's edge, behind an overlay that has faded out.
   static const double _closedRest = 2e-3;
 
-  static double _rest() => overlayRest;
+  static double _rest() => _overlayRest;
 
   late final _progress = own(
     MotionValue<double>(
@@ -349,13 +336,14 @@ final class DatePickerMotion({
   bool _reduced = false;
 
   /// Whether the overlay is open or opening.
-  bool get isOpen => _open;
+  bool get isOpen => followed(_open);
 
   /// Whether the overlay has closed and nothing of it moves.
-  bool get isClosed =>
-      !_open &&
-      _pendingAt == null &&
-      (_reduced ? _fade.restsAt(now) : _progress.restsAt(now, _closedRest));
+  bool get isClosed => followed(
+    !_open &&
+        _pendingAt == null &&
+        (_reduced ? _fade.restsAt(now) : _progress.restsAt(now, _closedRest)),
+  );
 
   bool get _overlayRests {
     if (_pendingAt != null) return false;
@@ -365,9 +353,11 @@ final class DatePickerMotion({
   }
 
   @override
-  PresenceStatus get presence => PresenceStatus.of(
-    shown: _open,
-    settled: _open ? _overlayRests : isClosed,
+  PresenceStatus get presence => followed(
+    PresenceStatus.of(
+      shown: _open,
+      settled: _open ? _overlayRests : isClosed,
+    ),
   );
 
   /// Opens the overlay at time [t]: the spring starts [delay] seconds
@@ -376,6 +366,7 @@ final class DatePickerMotion({
   @override
   void open(double t, {double? delay}) {
     advance(t);
+    if (_open) return;
     _open = true;
     _schedule(
       t +
@@ -396,10 +387,9 @@ final class DatePickerMotion({
     return true;
   }
 
-  /// Closes the overlay at time [t], the spring starting [delay] seconds
-  /// later: by default 0.055 from rest and 0.037 while the overlay still
-  /// opens.
-  void close(double t, {double? delay}) {
+  /// Closes the overlay at time [t], the spring starting 0.055 seconds later
+  /// from rest and 0.037 while the overlay still opens.
+  void close(double t) {
     advance(t);
     final opening =
         _pendingAt != null ||
@@ -407,10 +397,9 @@ final class DatePickerMotion({
     _open = false;
     _schedule(
       t +
-          (delay ??
-              (opening
-                  ? DatePickerTuning.closeDelayWhileOpening
-                  : DatePickerTuning.closeDelay)),
+          (opening
+              ? DatePickerTuning.closeDelayWhileOpening
+              : DatePickerTuning.closeDelay),
       0,
       DatePickerTuning.closeSpring,
     );
@@ -454,20 +443,24 @@ final class DatePickerMotion({
   double get progress => _reduced ? _fade.valueAt(now) : _progress.valueAt(now);
 
   /// The overlay's scale about its anchor.
-  double get scale => _reduced
-      ? 1
-      : DatePickerTuning.hiddenScale +
-            (1 - DatePickerTuning.hiddenScale) * progress;
+  double get scale => followed(
+    _reduced
+        ? 1
+        : DatePickerTuning.hiddenScale +
+              (1 - DatePickerTuning.hiddenScale) * progress,
+  );
 
   /// The overlay's opacity.
   double get opacity => progress.clamp(0.0, 1.0);
 
   /// The height of the overlay's box before the scale, for an overlay
   /// [full] points tall.
-  double height(double full) => _reduced
-      ? full
-      : DatePickerTuning.hiddenHeight +
-            (full - DatePickerTuning.hiddenHeight) * progress;
+  double height(double full) => followed(
+    _reduced
+        ? full
+        : DatePickerTuning.hiddenHeight +
+              (full - DatePickerTuning.hiddenHeight) * progress,
+  );
 
   @override
   void didAdvance(double t) {
@@ -515,7 +508,7 @@ final class DatePickerMotion({
   double get swap => _swap.valueAt(now);
 
   /// Whether a switch between the pickers runs or waits to start.
-  bool get switching => _switching;
+  bool get switching => followed(_switching);
 }
 
 /// The motion of a date picker's calendar: its month page turns and its
@@ -554,10 +547,18 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   int _pageDirection = 0;
   int _queued = 0;
   int _dragged = 0;
-  int _reverting = 0;
 
-  static const _queue = #queue;
-  static const _revert = #revert;
+  // The way of the page a finger last let go of, which may have come to rest
+  // since; 0 once it went back or a button turned another.
+  int _swiped = 0;
+
+  // What a finger's travel adds to: how far the page it took was out.
+  double? _grip;
+
+  // The finger's travel since it took the grid.
+  double _distance = 0;
+
+  static const _settling = #settling;
   static const _paging = PagingPhysics();
 
   /// Takes a page turn in the given direction as it starts, or refuses it
@@ -575,18 +576,25 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _nextTurn(t);
   }
 
+  // Runs the turns asked for once the page is in place and no finger holds the
+  // grid: a page under one never comes to rest by itself.
   void _nextTurn(double t) {
-    while (_queued != 0 && _page.valueAt(t) >= 1) {
+    while (_queued != 0 && _grip == null) {
+      final rest = _page.restTime()!;
+      if (rest > t) {
+        at(rest, _settle, slot: _settling);
+        return;
+      }
       final direction = _queued.sign;
       _queued -= direction;
       _turnPage(t, direction);
     }
-    if (_queued != 0) at(_page.restTime()!, _nextTurn, slot: _queue);
   }
 
   void _turnPage(double t, int direction) {
     if (!(onTurn?.call(direction) ?? true)) return;
     _pageDirection = direction;
+    _swiped = 0;
     _page.snap(t, 0);
     _page.animate(t, 1, animation: const TimingCurve.sineInOut());
   }
@@ -596,11 +604,20 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   /// [width] points wide: the month it pulls in turns in at once through
   /// [onTurn] and follows the finger, as UIKit's calendar pages under a
   /// finger; a month [onTurn] refuses does not move.
+  ///
+  /// A page still settling from the last drag stops under the finger, which
+  /// takes it on from there and, once it is all in, pulls in the one after it.
   void dragPage(double t, double distance, {required double width}) {
     advance(t);
-    _settleRevert(t);
-    if (_dragged == 0 && _page.valueAt(t) < 1) _page.snap(t, 1);
-    final direction = distance.sign.toInt();
+    final grip = _grip ??= _take(t, width);
+    _distance = distance;
+    var travel = grip + distance;
+    if (grip != 0 && _dragged != 0 && travel * _dragged >= width) {
+      _grip = grip - _dragged * width;
+      travel -= _dragged * width;
+      _dragged = 0;
+    }
+    final direction = travel.sign.toInt();
     if (direction != _dragged) {
       if (_dragged != 0) onTurn?.call(-_dragged);
       _dragged = direction != 0 && (onTurn?.call(direction) ?? true)
@@ -610,8 +627,29 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     }
     _page.snap(
       t,
-      _dragged == 0 ? 1 : (distance.abs() / width).clamp(0.0, 1.0),
+      _dragged == 0 ? 1 : (travel.abs() / width).clamp(0.0, 1.0),
     );
+  }
+
+  void _showPage(double t) {
+    // Before the motion comes to [t], which on a page that was covered may be
+    // long after the frame it stands at: the page would go back on the way.
+    unschedule(_settling);
+    _queued = 0;
+    advance(t);
+    _swiped = 0;
+    _dragged = 0;
+    if (_grip != null) _grip = -_distance;
+    _page.snap(t, 1);
+  }
+
+  // A finger takes the grid; the answer is how far the page it lets no
+  // longer settle is out.
+  double _take(double t, double width) {
+    unschedule(_settling);
+    final direction = _dragged = _page.restsAt(t) ? 0 : _swiped;
+    _swiped = 0;
+    return direction * _page.valueAt(t) * width;
   }
 
   /// The finger that dragged the grid lets go at time [t] moving
@@ -624,7 +662,8 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     advance(t);
     final direction = _dragged;
     _dragged = 0;
-    if (direction == 0) return;
+    _grip = null;
+    if (direction == 0) return _nextTurn(t);
     final q = _page.valueAt(t);
     final target = _paging.targetPage(
       offset: width * (1 + direction * q),
@@ -635,30 +674,34 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     final turns = target - 1 == direction;
     _page.setVelocity(t, direction * velocity / width);
     _page.retarget(t, turns ? 1 : 0, spring: _paging.spring);
-    if (turns) return;
-    _reverting = direction;
-    at(_page.restTime() ?? t, _settleRevert, slot: _revert);
+    _swiped = direction;
+    if (turns) return _nextTurn(t);
+    at(_page.restTime() ?? t, _settle, slot: _settling);
+  }
+
+  // The page has come to rest: one let go short of its turn goes back.
+  void _settle(double t) {
+    if (_page.target == 0) _settleRevert(t);
+    _nextTurn(t);
   }
 
   // A page dragged and let go short of its turn goes back once it is in
-  // place, or as soon as a finger takes the grid again.
+  // place.
   void _settleRevert(double t) {
-    final direction = _reverting;
-    if (direction == 0) return;
-    _reverting = 0;
-    onTurn?.call(-direction);
+    onTurn?.call(-_swiped);
+    _swiped = 0;
     _page.snap(t, 1);
   }
 
   /// Whether a finger drags the day grid.
-  bool get pageDragged => _dragged != 0;
+  bool get pageDragged => followed(_dragged != 0);
 
   /// How far the current page turn has gone, from 0 (the old
   /// month in place) to 1 (the new one); 1 when no turn runs.
   double get page => _page.valueAt(now);
 
   /// The direction of the latest page turn: 1 forward, -1 back, 0 none.
-  int get pageDirection => _pageDirection;
+  int get pageDirection => followed(_pageDirection);
 
   /// Whether the calendar shows, or turns to, its month and year wheels.
   bool get showsYearPicker => _years.target == 1;
@@ -713,4 +756,14 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   /// How far the calendar has turned to its month and year wheels: 0 the
   /// day grid, 1 the wheels.
   double get yearPicker => _years.valueAt(now);
+}
+
+/// What the calendar tells its motion.
+@internal
+extension DatePickerCalendarMotionInternal on DatePickerCalendarMotion {
+  /// Another month shows at time [t] than the one the page comes to, as when
+  /// the app sets a value: the page is in place, no turn asked for before is
+  /// still to come and none goes back. A finger that holds the page drags the
+  /// new month from where the finger is.
+  void showPage(double t) => _showPage(t);
 }

@@ -100,7 +100,8 @@ For state that is no part, such as a flag, call `Motion.changed` after you set i
 
 The clock stops asking for frames when a motion is at rest: every part has arrived, nothing is
 scheduled, and `Motion.holds` is false. Override `holds` for a wait that no part knows about, such as a
-finger that is still down.
+finger that is still down. In a test, `settleMotion` waits for it too, and fails while the finger stays:
+[A finger in a test](testing/motion#move-a-finger-by-hand).
 
 A part has arrived when what is left can't be seen. `MotionRest` has those distances:
 
@@ -172,7 +173,7 @@ late final List<Interaction> _interactions = [
       _from - drag.translation.dy / _travel,
       at: drag.time,
     ),
-    onEnd: (drag) => _finish(drag.velocity.dy),
+    onEnd: (drag) => _finish(drag.heldStill ? 0 : drag.velocity.dy),
     onCancel: (t) => _finish(0),
   ),
 ];

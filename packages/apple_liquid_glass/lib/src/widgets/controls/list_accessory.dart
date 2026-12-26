@@ -57,7 +57,7 @@ enum _AccessoryKind() {
 /// outline rows and expand animation"; list-config-api passport,
 /// "Accessories in a cell").
 @immutable
-class GlassListAccessory {
+final class GlassListAccessory {
   /// The disclosure chevron of a row that pushes a screen.
   const GlassListAccessory.disclosureIndicator({
     this.displayed = GlassListAccessoryDisplay.whenNotEditing,

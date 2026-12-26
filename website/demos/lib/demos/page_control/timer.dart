@@ -13,7 +13,7 @@ class _StoriesState() extends State<Stories> {
 
   // #docregion look
   final _timer = GlassPageControlTimer(
-    duration: 1.5,
+    duration: const Duration(milliseconds: 1500),
     resetsToInitialPageAfterEnd: true,
   );
   var _story = 0;

@@ -3,15 +3,21 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
+    show notifyGuarded;
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/contest_scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/control_states.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_zone.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/keyboard_use.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/layout_item.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/mouse_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/pointer_line.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -51,7 +57,7 @@ part 'package:apple_liquid_glass/src/motion/widgets/input_zones_zone.dart';
 ///
 ///  * [InputZones], the host it reads.
 ///  * `ControlStates`, the same states for a box.
-class InputZonesController<T extends Object>() extends ChangeNotifier {
+base class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// Creates a controller with no states.
   this;
 
@@ -124,8 +130,10 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   ///
   /// Pass it as the presentation's `source`.
   ///
-  /// The same source is answered for a zone every time. Its geometry is
-  /// the zone's frame where the host paints it now, in global coordinates
+  /// The same source is answered for a zone while the host holds the zone, a
+  /// presentation leases its source or anything else keeps it, as a popover
+  /// open at a zone that is gone for a while does. Its geometry is the zone's
+  /// frame where the host paints it now, in global coordinates
   /// (`InputZones.frameOf`, read again in every frame the presentation
   /// shows), and null while no host holds the controller or the zone is
   /// not painted. While a presentation leases it, [MotionSource.isHidden]
@@ -136,7 +144,7 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     final source = _ZoneSource<T>(
       this,
       zone,
-      source: MotionSource(debugLabel: 'zone $zone'),
+      source: _leftSourceOf(zone) ?? MotionSource(debugLabel: 'zone $zone'),
     );
     if (_boxAttached) source.join();
     return source;
@@ -146,6 +154,21 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   /// the control paints the zone hidden: false for a zone no source was
   /// asked for, without making one.
   bool isSourceHidden(T zone) => _sources[zone]?.source.isHidden ?? false;
+
+  // The sources of zones that went, and the zone of each: kept by whoever
+  // still holds one, and shown again where its zone is back.
+  final _left = <WeakReference<MotionSource>>[];
+  final _zoneOfLeft = Expando<T>();
+
+  MotionSource? _leftSourceOf(T zone) {
+    for (final left in _left) {
+      if (left.target case final source? when _zoneOfLeft[source] == zone) {
+        _left.remove(left);
+        return source;
+      }
+    }
+    return null;
+  }
 
   // The zones' sources show while the host's box is attached.
   bool _boxAttached = false;
@@ -196,17 +219,40 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   }) {
     if (!identical(host, _host) || setEquals(_states[zone], states)) return;
     _states[zone] = states;
-    if (!notify) return;
-    notifyListeners();
-    final listeners = _zoneListeners[zone];
-    if (listeners == null) return;
-    for (final listener in List.of(listeners)) {
-      listener();
-    }
+    if (notify) _tell(zone);
   }
 
+  // Lets go of the sources of the zones [host] holds no more, but for one a
+  // presentation leases: it lands in the zone, which may be back by then. An
+  // id may hold much, as a bar's holds its page. A source held elsewhere shows
+  // its zone again once that is back.
+  void _dropSources(_InputZonesState<T> host) {
+    if (_sources.isEmpty && _left.isEmpty || !identical(host, _host)) return;
+    final zones = {for (final zone in host.widget.zones) zone.id};
+    for (final left in [..._left]) {
+      final source = left.target;
+      if (source == null) {
+        _left.remove(left);
+      } else if (_zoneOfLeft[source] case final zone?
+          when zones.contains(zone)) {
+        sourceOf(zone);
+      }
+    }
+    _sources.removeWhere((zone, view) {
+      if (zones.contains(zone) || view.source.isHidden) return false;
+      view.leave();
+      _left.add(WeakReference(view.source));
+      _zoneOfLeft[view.source] = zone;
+      return true;
+    });
+  }
+
+  // A look may outlive its zone, as one of an item on its way out does: it
+  // hears the zone lose what a finger or the mouse held of it.
   void _forget(_InputZonesState<T> host, T zone) {
-    if (identical(host, _host)) _states.remove(zone);
+    if (!identical(host, _host)) return;
+    final states = _states.remove(zone);
+    if (states?.any(InputTarget.inputOwned.contains) ?? false) _tell(zone);
   }
 
   void _focus(_InputZonesState<T> host, T zone, {required bool focused}) {
@@ -214,7 +260,20 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     final now = focused ? zone : (_focused == zone ? null : _focused);
     if (now == _focused) return;
     _focused = now;
-    notifyListeners();
+    _tell(null);
+  }
+
+  // Tells the controller's listeners, and those of [zone]'s states.
+  void _tell(T? zone) {
+    // A zone that leaves loses its focus while the frame builds, when no
+    // listener may rebuild.
+    tellApp(() {
+      if (_disposed) return;
+      notifyListeners();
+      if (_zoneListeners[zone] case final listeners?) {
+        notifyGuarded(listeners, "while notifying of a zone's states");
+      }
+    });
   }
 }
 
@@ -300,18 +359,19 @@ final class _ZoneSource<T extends Object>(
 /// ```
 ///
 /// Touch: a pointer that lands on a zone (its rect, or its extension to
-/// [InputZone.reach]) goes to that zone's interactions, mapped
-/// into the zone's coordinates with the zone's rect at each event, so a
-/// finger that rests on a moving zone stays inside it. Touches are stamped,
-/// heard and taken to the gesture arena exactly as an `InputRegion`'s are:
-/// one mechanism serves both. With [slides], a finger moves its touch from
-/// zone to zone, as an alert's actions and a menu's rows are scrubbed, and
-/// [feedback] hears a `ScrubChangeEvent` each time it slides onto one. With a
-/// [port], touches handed on from another region arrive the same way, onto
-/// the zone under the finger or onto none at first. The host's own
-/// [interactions] hear each touch on the host whole, from down to up,
-/// wherever the finger goes, and ask [InputZonesController.zoneAt] what
-/// lies under it.
+/// [InputZone.reach]) goes to that zone's interactions, in the coordinates
+/// the zone had as the touch landed, as an `InputRegion`'s does: a drag may
+/// move its own zone. The zone's box comes with each event as the zone lies
+/// then, so a finger that rests on a moving zone stays inside it. Touches
+/// are stamped, heard and taken to the gesture arena exactly as an
+/// `InputRegion`'s are: one mechanism serves both. With [slides], a finger
+/// moves its touch from zone to zone, as an alert's actions and a menu's rows
+/// are scrubbed, and [feedback] hears a `ScrubChangeEvent` each time it slides
+/// onto one. With a [port], touches handed on from another region arrive the
+/// same way, onto the zone under the finger or onto none at first. The host's
+/// own [interactions] hear each touch on the host whole, from down to up,
+/// wherever the finger goes, and ask [InputZonesController.zoneAt] what lies
+/// under it.
 ///
 /// Mouse: each zone has its own cursor and hovered state, and hears hover
 /// as `PointerHoverInput`s; a zone that moves under a resting mouse is
@@ -489,11 +549,24 @@ class const InputZones<T extends Object>({
   /// UIKit's type select).
   final bool Function(T zone, String character, double time)? onType,
 
+  /// Whether a space pressed on a zone at a time in seconds on the motion clock
+  /// goes on with what is typed: [onType] has it then, and the zone is not
+  /// activated. Null for a control in which it never does.
+  final bool Function(double time)? takesSpace,
+
   /// Where touches handed on from another region arrive, or null.
   final InputPort? port,
 
   /// Whether the semantics of [child] are dropped, leaving the zones'.
   final bool excludeChildSemantics = true,
+
+  /// When accessibility reads the zones on the move: where they are drawn in
+  /// every frame, as a bar's buttons that change sides, or once they rest, as
+  /// the rows of a menu that opens or scrolls.
+  ///
+  /// A zone that comes or goes is told of at once either way.
+  final MotionSemanticsPolicy semanticsPolicy =
+      MotionSemanticsPolicy.everyFrame,
 
   /// What hears the touches on the host as a whole, in the host's
   /// coordinates; when two recognize on one input, the first wins. A
@@ -591,12 +664,22 @@ class const InputZones<T extends Object>({
           onType,
         ),
       )
+      ..add(
+        ObjectFlagProperty<bool Function(double)>.has('takesSpace', takesSpace),
+      )
       ..add(DiagnosticsProperty<InputPort>('port', port, defaultValue: null))
       ..add(
         FlagProperty(
           'excludeChildSemantics',
           value: excludeChildSemantics,
           ifFalse: 'keeps child semantics',
+        ),
+      )
+      ..add(
+        EnumProperty<MotionSemanticsPolicy>(
+          'semanticsPolicy',
+          semanticsPolicy,
+          defaultValue: MotionSemanticsPolicy.everyFrame,
         ),
       )
       ..add(
@@ -619,6 +702,10 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   NavigationMode? _navigation;
   T? _lastFocused;
 
+  // Whether the item of a layout around the host has left it: no key goes to a
+  // zone in one on its way out.
+  bool _leaving = false;
+
   InputZonesController<T> get controller =>
       widget.controller ?? (_ownController ??= InputZonesController<T>());
 
@@ -637,6 +724,13 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final leaving = LayoutItemScope.leavingOf(context);
+    if (leaving != _leaving) {
+      _leaving = leaving;
+      for (final zone in _zones.values) {
+        zone._syncNode();
+      }
+    }
     final navigation = MediaQuery.maybeNavigationModeOf(context);
     if (navigation == _navigation) return;
     _navigation = navigation;
@@ -697,6 +791,9 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks;
     var resized = laying;
+    final everyFrame =
+        widget.semanticsPolicy == MotionSemanticsPolicy.everyFrame;
+    var changed = everyFrame;
     for (final zone in _zones.values) {
       zone._syncNode();
       final anchor = zone._anchor;
@@ -705,18 +802,34 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       // An absent zone is out of the semantics tree; the host's update
       // drops a zone that leaves, and one that appears is described anew.
       final live = zone.live;
-      if (live || zone._described) anchor.markNeedsSemanticsUpdate();
+      if (live != zone._described || everyFrame && live) {
+        changed = true;
+        anchor.markNeedsSemanticsUpdate();
+      }
       zone._described = live;
     }
-    _box?.markNeedsSemanticsUpdate();
+    if (changed) _box?.markNeedsSemanticsUpdate();
+    if (_box case final box? when !everyFrame) {
+      markSemanticsAtRest(box, _markMoved);
+    }
     if (resized) _scheduleResize();
+  }
+
+  // The zones rest where a move by paint alone took them.
+  void _markMoved() {
+    for (final zone in _zones.values) {
+      if (zone._described && (zone._anchor?.attached ?? false)) {
+        zone._anchor?.markNeedsSemanticsUpdate();
+      }
+    }
+    _box?.markNeedsSemanticsUpdate();
   }
 
   // A pointer event asks for the frames many times over (its hit test, the
   // zone under the finger, the zone's coordinates): a hundred calls for a
   // calendar's 42 days. A frame's layout may still move what a control
-  // reads its frames from, so the phases of the frame are never served
-  // from what was kept.
+  // reads its frames from, so what was kept goes once a frame laid out, and
+  // the frame's build and layout are never served from it.
   final Map<T, InputZoneFrame?> _frames = {};
 
   InputZoneFrame? _frameOf(T zone) {
@@ -725,6 +838,11 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       return widget.frameOf(zone);
     }
     if (_frames.containsKey(zone)) return _frames[zone];
+    if (_frames.isEmpty) {
+      // After the frame: its layout may have moved what the frames were read
+      // from, and nothing shows them.
+      SchedulerBinding.instance.addPostFrameCallback((_) => _frames.clear());
+    }
     return _frames[zone] = widget.frameOf(zone);
   }
 
@@ -741,6 +859,12 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
       for (final zone in _zones.values) {
         final anchor = zone._anchor;
         if (anchor == null || !anchor.attached) continue;
+        // A zone that came where nothing moves hears of no frame: the layout
+        // that gave it its place is read here, and it takes the focus from now.
+        if (zone._focusable != zone._takesFocus) {
+          zone._syncNode();
+          anchor.markNeedsSemanticsUpdate();
+        }
         final wanted = zone.bounds.size;
         if (anchor.wanted == wanted) continue;
         anchor.wanted = wanted;
@@ -763,6 +887,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         notify: false,
       );
     }
+    controller._dropSources(this);
   }
 
   void _write(
@@ -784,7 +909,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
   void _reveal(_ZoneState<T> zone) {
     final frame = zone.frame;
     if (frame == null || frame.visibleRect == frame.rect) return;
-    widget.onReveal?.call(zone.id);
+    tellApp(() => widget.onReveal?.call(zone.id));
   }
 
   /// The zone at [position]: the control's answer ([InputZones.zoneAt]),
@@ -847,6 +972,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         children: [
           ContestScope(
             contested: _base.contestsBelow,
+            goesFirst: _base.goesFirst,
             child: widget.child,
           ),
           for (final (order, zone) in widget.zones.indexed)

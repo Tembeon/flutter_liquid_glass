@@ -3,7 +3,7 @@ import 'package:glass_docs_demos/script.dart';
 
 final script = Script(
   seconds: 5,
-  still: 2,
+  still: 2.5,
   steps: [
     Drag(
       0.4,

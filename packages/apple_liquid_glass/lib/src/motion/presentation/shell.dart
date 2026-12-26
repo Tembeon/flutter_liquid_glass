@@ -1,10 +1,12 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/source_follower.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -87,12 +89,15 @@ class const PresentationRoot({
   @override
   Widget build(BuildContext context) {
     final presentation = session.presentation;
-    final label = presentation.semanticsLabel;
+    final label = presentation.semanticLabel;
     final root = Semantics(
       scopesRoute: true,
       namesRoute: label != null,
       explicitChildNodes: true,
       label: label,
+      // The order of all it holds, where an app's Directionality is not its
+      // locale's.
+      textDirection: Directionality.maybeOf(context),
       role: presentation.semanticsRole,
       onDismiss: allows(DismissTrigger.accessibility)
           ? () => dismiss(DismissTrigger.accessibility)
@@ -110,14 +115,65 @@ class const PresentationRoot({
         ),
       ),
     );
-    if (!presentation.dismissesOnOutsideTap) return root;
-    return TapRegion(
-      groupId: tapRegion,
-      onTapOutside: (_) {
-        if (!session.modal.value) dismiss(DismissTrigger.outsideTap);
-      },
-      child: root,
+    return presentation.takesFocus
+        ? _told(root)
+        : TextFieldTapRegion(child: _told(root));
+  }
+
+  // Hears a tap outside where the presentation asks for one, and the clicks
+  // that move the keys where the page beside it is live.
+  Widget _told(Widget root) {
+    final presentation = session.presentation;
+    final dismisses = presentation.dismissesOnOutsideTap;
+    final shares =
+        presentation.takesFocus &&
+        (presentation.changesModality || !session.modal.value);
+    if (!dismisses && !shares) return root;
+    return Builder(
+      builder: (context) => TapRegion(
+        groupId: tapRegion,
+        onTapInside: shares ? (event) => _clickedInside(context, event) : null,
+        onTapOutside: (event) {
+          if (session.modal.value) return;
+          if (dismisses) return dismiss(DismissTrigger.outsideTap);
+          _clickedOutside(context, event);
+        },
+        child: root,
+      ),
     );
+  }
+
+  // The keys go where the mouse clicks, as among the windows of a desktop: the
+  // place clicked gets back what had them there. A finger moves no focus, as on
+  // iOS, where a field in a sheet goes on taking what is typed.
+  static bool _movesKeys(PointerDownEvent event) =>
+      event.kind == PointerDeviceKind.mouse;
+
+  void _clickedInside(BuildContext context, PointerDownEvent event) {
+    if (session.modal.value || session.isDismissing) return;
+    if (!_movesKeys(event)) return;
+    final scope = FocusScope.of(context, createDependency: false);
+    if (!scope.hasFocus) scope.requestFocus();
+  }
+
+  // To the page under the click: what else lies over the page, such as a toast,
+  // is no page beside this one.
+  void _clickedOutside(BuildContext context, PointerDownEvent event) {
+    if (!_movesKeys(event)) return;
+    final scope = FocusScope.of(context, createDependency: false);
+    final around = scope.enclosingScope;
+    if (!scope.hasFocus || around == null) return;
+    final hits = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(hits, event.position, event.viewId);
+    final under = {for (final entry in hits.path) entry.target};
+    for (final page in around.descendants) {
+      if (page is! FocusScopeNode || identical(page, scope)) continue;
+      if (!identical(page.enclosingScope, around)) continue;
+      if (!page.canRequestFocus) continue;
+      if (under.contains(page.context?.findRenderObject())) {
+        return page.requestFocus();
+      }
+    }
   }
 }
 
@@ -128,8 +184,12 @@ class _DismissAction(final PresentationRoot root) extends DismissAction {
   bool isEnabled(DismissIntent intent) =>
       !root.session.isDismissing && root.allows(DismissTrigger.escape);
 
+  // One press of the key closes one thing: held, it would go on through all
+  // that lies below, a sheet and then the pages under it.
   @override
-  void invoke(DismissIntent intent) => root.dismiss(DismissTrigger.escape);
+  void invoke(DismissIntent intent) {
+    if (!KeyboardUse.keyRepeats) root.dismiss(DismissTrigger.escape);
+  }
 }
 
 /// Applies [edges] to the shell's scope at once whenever [modal] changes:
@@ -212,6 +272,16 @@ class _FocusInState() extends State<_FocusIn> {
       widget.focusNode ??
       (_made ??= FocusNode(debugLabel: 'Presentation', skipTraversal: true));
 
+  // [KeyboardUse] keeps count while somebody listens, and a presentation asks
+  // it as the keys come: here, and at Escape ([_DismissAction]).
+  static void _follow() {}
+
+  @override
+  void initState() {
+    super.initState();
+    KeyboardUse.changes.addListener(_follow);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -250,14 +320,37 @@ class _FocusInState() extends State<_FocusIn> {
       return;
     }
     if (!KeyboardUse.inUse) return;
+    if (_laidOut) return _focusFirst(scope);
+    // After the frame: which node is the first is told by where they stand,
+    // and a page that was built under an opaque one stands nowhere before the
+    // frame that shows it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _laidOut && _node.hasPrimaryFocus) _focusFirst(scope);
+    });
+  }
+
+  bool get _laidOut => switch (context.findRenderObject()) {
+    RenderBox(:final hasSize) => hasSize,
+    _ => false,
+  };
+
+  void _focusFirst(FocusScopeNode scope) {
     final policy =
         FocusTraversalGroup.maybeOf(context) ?? ReadingOrderTraversalPolicy();
     final first = policy.findFirstFocus(scope, ignoreCurrentFocus: true);
-    if (first != null && !identical(first, scope)) first.requestFocus();
+    if (first == null || identical(first, scope)) return;
+    // A text field answers the focus: it raises the keyboard, and one that
+    // searches opens its search. It takes the focus where it is named, or by
+    // Tab.
+    if (first.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return;
+    }
+    first.requestFocus();
   }
 
   @override
   void dispose() {
+    KeyboardUse.changes.removeListener(_follow);
     _scope?.removeListener(_caught);
     _made?.dispose();
     super.dispose();
@@ -281,6 +374,10 @@ class const PresentationInert({
 
   /// The content.
   required final Widget child,
+
+  /// A box in [child] that takes each touch itself while this answers it,
+  /// whatever between it and here would keep the touch from it.
+  final ValueGetter<RenderBox?>? catches,
   super.key,
 }) extends StatelessWidget {
   /// Makes [child] inert while [session] is dismissed.
@@ -289,6 +386,7 @@ class const PresentationInert({
   @override
   Widget build(BuildContext context) => _DismissingGate(
     session: session,
+    catches: catches,
     child: ValueListenableBuilder<bool>(
       valueListenable: session.dismissing,
       builder: (context, dismissing, child) => ExcludeFocus(
@@ -302,26 +400,41 @@ class const PresentationInert({
 
 class const _DismissingGate({
   required final PresentationSession session,
+  required final ValueGetter<RenderBox?>? catches,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderDismissingGate(session);
+      _RenderDismissingGate(session, catches);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderDismissingGate renderObject,
   ) {
-    renderObject.session = session;
+    renderObject
+      ..session = session
+      ..catches = catches;
   }
 }
 
-class _RenderDismissingGate(var PresentationSession session)
-    extends RenderProxyBox {
+class _RenderDismissingGate(
+  var PresentationSession session,
+  var ValueGetter<RenderBox?>? catches,
+) extends RenderProxyBox {
   @override
-  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
-      !session.isDismissing && super.hitTest(result, position: position);
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (session.isDismissing) return false;
+    final caught = catches?.call();
+    if (caught == null || !caught.hasSize) {
+      return super.hitTest(result, position: position);
+    }
+    return result.addWithPaintTransform(
+      transform: caught.getTransformTo(this),
+      position: position,
+      hitTest: (result, at) => caught.hitTest(result, position: at),
+    );
+  }
 }
 
 /// Runs the motion a session committed inside its shell: holds it on the
@@ -335,7 +448,8 @@ class const PresentedContent({
   /// The content's hold on its shell.
   required final PresentationHandle handle,
 
-  /// Called when the motion's leave reaches its end.
+  /// Called when the motion's leave reaches its end, or at once where a page
+  /// covers the content and the motion stands still.
   required final VoidCallback onLeave,
 
   /// Called when the motion's open comes to rest.
@@ -354,10 +468,26 @@ class _PresentedContentState() extends State<PresentedContent> {
   late MotionSelection<PresenceStatus> _presence;
   late MotionSelection<double>? _dim;
 
+  // Whether the content follows its motion: under a page that covers it the
+  // motion stands still.
+  bool _follows = true;
+
+  // The content as built last, which a page that covers or uncovers it
+  // leaves alone.
+  Widget? _built;
+
   @override
   void initState() {
     super.initState();
     _bind();
+    widget.session.dismissing.addListener(_endUnseen);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follows = followsMotion(context);
+    _endUnseen();
   }
 
   // A portal that ends and presents again before the content builds keeps
@@ -366,6 +496,7 @@ class _PresentedContentState() extends State<PresentedContent> {
   @override
   void didUpdateWidget(PresentedContent oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _built = null;
     final motion = widget.session.motion;
     if (motion == null || identical(motion, _motion)) return;
     _unbind();
@@ -374,8 +505,20 @@ class _PresentedContentState() extends State<PresentedContent> {
 
   @override
   void dispose() {
+    widget.session.dismissing.removeListener(_endUnseen);
     _unbind();
     super.dispose();
+  }
+
+  // A leave that stands still would play once the page over it has gone,
+  // so it ends there: after the dismissal that calls this, and before the
+  // next build.
+  void _endUnseen() {
+    bool unseen() => mounted && !_follows && widget.session.isDismissing;
+    if (!unseen()) return;
+    _motion.clock.schedulePublish(() {
+      if (unseen()) widget.onLeave();
+    });
   }
 
   void _bind() {
@@ -384,31 +527,51 @@ class _PresentedContentState() extends State<PresentedContent> {
     _presence = motion.select((m) => m.presence);
     _presence.addListener(_heard);
     _dim = session.presentation.dimOf(motion);
-    _heard();
+    // What a motion already there tells may rebuild the pages below, which
+    // are building now: a route popped before its first build is.
+    tellApp(() {
+      if (!mounted || !identical(motion, _motion)) return;
+      // A motion may wait, hidden, before it opens.
+      if (_presence.value != PresenceStatus.hidden || session.isDismissing) {
+        _heard();
+      }
+    });
   }
 
   void _unbind() => _presence.removeListener(_heard);
 
   void _heard() {
-    final dismissing = widget.session.isDismissing;
-    switch (_presence.value) {
-      case PresenceStatus.shown when !dismissing:
+    final session = widget.session;
+    // A portal that ended and presented again shows another motion by the
+    // time this one is heard: its end is not that one's.
+    if (!identical(session.motion, _motion)) return;
+    final presence = _presence.value;
+    switch (presence) {
+      case PresenceStatus.shown when !session.isDismissing:
         widget.onOpen?.call();
-      case PresenceStatus.hidden when dismissing:
-        widget.onLeave();
+      // A finger may still catch it.
+      case PresenceStatus.leaving
+          when !session.isDismissing && session.presentation.catchable:
+        break;
       // A motion that leaves on its own, as a menu does once a row is
       // chosen, takes the shell with it.
-      case PresenceStatus.leaving when !dismissing:
+      case PresenceStatus.leaving || PresenceStatus.hidden
+          when !session.isDismissing:
         widget.handle.dismiss(DismissTrigger.programmatic);
       case PresenceStatus.shown ||
           PresenceStatus.hidden ||
           PresenceStatus.opening ||
           PresenceStatus.leaving:
     }
+    if (presence == PresenceStatus.hidden && session.isDismissing) {
+      widget.onLeave();
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _built ??= _content();
+
+  Widget _content() {
     final presentation = widget.session.presentation;
     final motion = _motion;
     Widget content = Builder(
@@ -430,7 +593,10 @@ class _PresentedContentState() extends State<PresentedContent> {
           IgnorePointer(
             child: MotionTransition(
               opacity: dim,
-              child: ColoredBox(color: presentation.dimColor),
+              child: switch (presentation.dimBuilder) {
+                final builder? => Builder(builder: builder),
+                null => ColoredBox(color: presentation.dimColor),
+              },
             ),
           ),
           content,
@@ -441,5 +607,28 @@ class _PresentedContentState() extends State<PresentedContent> {
       handle: widget.handle,
       child: MotionScope(motion: motion, child: content),
     );
+  }
+}
+
+/// Gives the focus to the route on top of [navigator], and in it to what had
+/// it there.
+///
+/// While a user gesture runs, the navigator makes every route's scope
+/// unfocusable and skips the focus a route takes when it becomes current;
+/// the scope turns focusable again only when the route rebuilds. This does
+/// now what the route would have done without the gesture.
+void focusTop(NavigatorState navigator) {
+  Route<Object?>? top;
+  navigator.popUntil((route) {
+    top = route;
+    return true;
+  });
+  if (top case ModalRoute(
+    :final subtreeContext?,
+    requestFocus: true,
+  )) {
+    final scope = FocusScope.of(subtreeContext, createDependency: false);
+    scope.canRequestFocus = true;
+    navigator.focusNode.enclosingScope?.setFirstFocus(scope);
   }
 }

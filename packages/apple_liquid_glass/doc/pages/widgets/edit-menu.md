@@ -142,8 +142,7 @@ without a selection. Leave an item out to take the action away. An item whose `o
 not shown.
 
 Call `EditableTextState.hideToolbar` in your action, as above: Android's toolbar stays up after an
-item of yours. A `GlassTextView` has no `contextMenuBuilder`; use a text field that
-[fills a box](widgets/text-view#ask-for-a-placeholder-or-a-limit).
+item of yours. A [text view](widgets/text-view) takes the same `contextMenuBuilder`.
 
 To give a field no menu at all, return `const SizedBox.shrink()`. Null won't do it: where Flutter's
 own fields then show no menu, these show the platform's.

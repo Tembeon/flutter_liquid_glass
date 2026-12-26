@@ -2,7 +2,7 @@
 
 part of 'page_control.dart';
 
-mixin _$GlassPageControlStyle on GlassStyle<GlassPageControlStyle> {
+base mixin _$GlassPageControlStyle on GlassStyle<GlassPageControlStyle> {
   GlassPageControlStyle get _self => this as GlassPageControlStyle;
 
   @override

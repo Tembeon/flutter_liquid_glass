@@ -19,11 +19,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:objective_c/objective_c.dart' as objc;
 
+/// Whether `flutter test` runs the app.
+bool get runsInFlutterTest => Platform.environment.containsKey('FLUTTER_TEST');
+
 /// The haptics of the platform the app runs on: UIKit's feedback
 /// generators on iOS, the Force Touch trackpad on macOS, Flutter's
 /// `HapticFeedback` elsewhere and in tests.
 MotionHapticPlayer createGlassHapticPlayer() {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (runsInFlutterTest) {
     return const FlutterHapticPlayer();
   }
   if (Platform.isIOS || Platform.isMacOS) return const _NativeHapticPlayer();
@@ -33,17 +36,13 @@ MotionHapticPlayer createGlassHapticPlayer() {
 /// Plays haptics through the generators of src/ios/glass_haptics.m and
 /// src/macos/glass_haptics.m.
 ///
-/// On iOS the generators are made for the app's Flutter view, from the first
-/// haptic on.
+/// On iOS the generators are made for the app's Flutter view, and again once
+/// the engine shows in another.
 final class const _NativeHapticPlayer() implements MotionHapticPlayer {
-  static bool _attached = false;
-
   static void _attach() {
-    if (_attached || !Platform.isIOS) return;
+    if (!Platform.isIOS) return;
     final view = _flutterViewOnMainThread();
-    if (view == nullptr) return;
-    _attached = true;
-    glass_haptic_attach(view);
+    if (view != nullptr) glass_haptic_attach(view);
   }
 
   @override
@@ -63,6 +62,9 @@ final class const _NativeHapticPlayer() implements MotionHapticPlayer {
     _attach();
     glass_haptic_play(nativeHapticOf(haptic), intensity);
   }
+
+  @override
+  String toString() => 'the haptics of the system';
 }
 
 /// [haptic] as src/glass_platform.h numbers it.
@@ -108,7 +110,7 @@ GlassNativeBarColumnBehavior nativeBarColumnBehaviorOf(
 /// iOS, AppKit's settings on macOS, the settings of user32 and advapi32 on
 /// Windows.
 GlassPlatformReader createGlassPlatformReader() {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (runsInFlutterTest) {
     return GlassPlatformReader.none;
   }
   if (Platform.isIOS) {
@@ -121,6 +123,9 @@ GlassPlatformReader createGlassPlatformReader() {
   if (Platform.isMacOS) {
     return GlassPlatformReader(settings: _NativeSettingsReader.instance);
   }
+  // Only a debug build restarts Dart under a menu, and this is the first the
+  // package runs of the new one.
+  if (kDebugMode && Platform.isAndroid) AndroidEditMenu().endLeftBehind();
   if (Platform.isWindows) {
     return const GlassPlatformReader(settings: GlassWindowsSettingsReader());
   }
@@ -131,7 +136,7 @@ GlassPlatformReader createGlassPlatformReader() {
 /// the platform's own: UIKit's over a read-only field, Android's floating
 /// text toolbar, and the context menu of macOS, Windows and Linux.
 SystemEditMenu createSystemEditMenu() {
-  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+  if (runsInFlutterTest) {
     return SystemEditMenu.none;
   }
   if (Platform.isIOS) return IOSEditMenu(_flutterViewOnMainThread);
@@ -145,6 +150,10 @@ SystemEditMenu createSystemEditMenu() {
 // Flutter runs Dart on the main thread, which UIKit and AppKit require; an
 // app that turns that off gets the derived values.
 bool get _onMainThread => glass_is_main_thread() != 0;
+
+// The native observers are kept by engine: an app that shows several runs this
+// library once in each.
+int get _engine => PlatformDispatcher.instance.engineId ?? 0;
 
 bool? _flag(int value) => value < 0 ? null : value != 0;
 
@@ -162,7 +171,10 @@ final class _NativeSettingsReader._()
     if (!_onMainThread) return GlassPlatformSettings.none;
     if (!_observing) {
       _observing = true;
-      glass_observe_settings(ObjCBlock_ffiVoid.listener(notifyListeners));
+      glass_observe_settings(
+        _engine,
+        ObjCBlock_ffiVoid.listener(notifyListeners),
+      );
     }
     final tint = glass_tint_amount();
     return GlassPlatformSettings(
@@ -180,26 +192,20 @@ final class _NativeSettingsReader._()
   }
 }
 
-UIViewController? _controller;
-
-UIViewController? _controllerOnMainThread() {
-  if (!_onMainThread) return null;
-  return _controller ??= _findController();
-}
-
 Pointer<Void> _flutterViewOnMainThread() =>
     _controllerOnMainThread()?.view.ref.pointer.cast() ?? nullptr;
 
-UIViewController? _findController() {
+// The controller the engine shows in now, looked up at each use and borrowed
+// for it: an app that adds Flutter to its own screens shows one engine in a
+// controller after another, and a controller kept here would outlive its
+// screen.
+UIViewController? _controllerOnMainThread() {
+  if (!_onMainThread) return null;
   final engine = PlatformDispatcher.instance.engineId;
   var pointer = engine == null ? nullptr : glass_controller_of_engine(engine);
   if (pointer == nullptr) pointer = glass_controller_of_scenes();
   if (pointer == nullptr) return null;
-  return UIViewController.fromPointer(
-    pointer.cast(),
-    retain: true,
-    release: true,
-  );
+  return UIViewController.fromPointer(pointer.cast());
 }
 
 /// Reads UIKit's keyboard notifications, and the keyboard's frame through
@@ -223,6 +229,7 @@ final class _UIKitKeyboardReader._()
     if (!_observed) {
       _observed = true;
       glass_observe_keyboard(
+        _engine,
         ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase.listener(
           (
             rest,
@@ -251,13 +258,14 @@ final class _UIKitKeyboardReader._()
     }
     final tracked = objc.autoReleasePool(
       () => glass_keyboard_track(
+        _engine,
         controller.view.ref.pointer.cast(),
         ObjCBlock_ffiVoid.listener(moved),
       ),
     );
     switch (tracked) {
       case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackTracked:
-        _frame = glass_keyboard_frame();
+        _frame = glass_keyboard_frame(_engine);
         return true;
       case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackNoInputView:
         _untracked(
@@ -287,7 +295,9 @@ final class _UIKitKeyboardReader._()
     return GlassKeyboardReading(
       height: frame.height,
       velocity: frame.velocity,
-      period: frame.period,
+      period: Duration(
+        microseconds: (frame.period * Duration.microsecondsPerSecond).round(),
+      ),
       moving: frame.moving != 0,
       interactive: frame.interactive != 0,
     );
@@ -301,7 +311,7 @@ final class _UIKitKeyboardReader._()
         coordinates[i * 2] = point.dx;
         coordinates[i * 2 + 1] = point.dy;
       }
-      glass_keyboard_dismiss_from(coordinates, points.length);
+      glass_keyboard_dismiss_from(_engine, coordinates, points.length);
     } finally {
       calloc.free(coordinates);
     }
@@ -317,7 +327,9 @@ final class _UIKitWindowReader._()
 
   static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));
 
-  bool _hingeWatched = false;
+  // The view the hinge interaction lies on, held so that no later view takes
+  // its address.
+  UIView? _hingeView;
   int _hingeStatus = UIHingeStatus.UIHingeStatusUnknown;
 
   @override
@@ -325,13 +337,17 @@ final class _UIKitWindowReader._()
     final controller = _controllerOnMainThread();
     if (controller == null) return GlassPlatformReport.none;
     final view = controller.view;
-    if (_duo && !_hingeWatched) _watchHinge(view);
+    if (_duo && view != _hingeView) _watchHinge(view);
     final traits = view.traitCollection;
     final bounds = _rectOf(view.bounds);
     final safeArea = view.safeAreaInsets;
     final pad =
         traits.userInterfaceIdiom ==
         UIUserInterfaceIdiom.UIUserInterfaceIdiomPad;
+    final occlusions = _activeRegions(
+      view,
+      UIViewReservedRegionKind.occlusionRegionKind,
+    );
     return GlassPlatformReport.fromUIKit(
       formFactor: switch (traits.userInterfaceIdiom) {
         UIUserInterfaceIdiom.UIUserInterfaceIdiomPhone => GlassFormFactor.phone,
@@ -349,18 +365,15 @@ final class _UIKitWindowReader._()
         safeArea.right,
         safeArea.bottom,
       ),
-      occlusions: _duo
-          ? _activeRegions(view, UIViewReservedRegionKind.occlusionRegionKind())
-          : const [],
-      activeDivisions: _duo
-          ? _activeRegions(view, UIViewReservedRegionKind.divisionRegionKind())
-          : const [],
+      occlusions: occlusions,
+      activeDivisions: _activeRegions(
+        view,
+        UIViewReservedRegionKind.divisionRegionKind,
+      ),
       hingeFlat:
           _hingeStatus == UIHingeStatus.UIHingeStatusClosed ||
           _hingeStatus == UIHingeStatus.UIHingeStatusFullyOpen,
-      windowRegions: pad
-          ? _activeRegions(view, UIViewReservedRegionKind.occlusionRegionKind())
-          : const [],
+      windowRegions: pad ? occlusions : const [],
     );
   });
 
@@ -393,9 +406,15 @@ final class _UIKitWindowReader._()
         : GlassBarColumnSide.right;
   }
 
-  static List<Rect> _activeRegions(UIView view, UIViewReservedRegionKind kind) {
+  // UIKit has the regions, and their kinds, from iOS 27.1 on, on iPads too:
+  // the bindings throw where they are asked for one before that.
+  static List<Rect> _activeRegions(
+    UIView view,
+    UIViewReservedRegionKind Function() kindOf,
+  ) {
+    if (!_duo) return const [];
     final regions = view.reservedRegionsOfKind(
-      kind,
+      kindOf(),
       options:
           UIViewReservedRegionQueryOptions.UIViewReservedRegionQueryOptionsNone,
     );
@@ -417,7 +436,7 @@ final class _UIKitWindowReader._()
   // The hinge moves at about 30 updates a second; only its status decides
   // anything, so only a new status is reported.
   void _watchHinge(UIView view) {
-    _hingeWatched = true;
+    _hingeView = view;
     final handler =
         ObjCBlock_ffiVoid_UIHingeInteraction_UIHingeInteractionUpdate.listener((
           _,

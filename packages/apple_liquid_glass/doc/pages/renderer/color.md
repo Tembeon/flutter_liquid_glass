@@ -90,7 +90,8 @@ The direct model applies your numbers at every size of the glass, in light and i
 *Live glass on the page: Glass over flowers with sliders for saturation, gamma and vibrancy*
 
 - `saturation` strengthens or grays what shows through, the tint included. Vivid colors always get more
-  than you ask for, up to 0.4, so at 0 they are muted and not quite gray.
+  than you ask for, up to 0.4, so at 0 they are muted and not quite gray. Fake glass turns them fully
+  gray.
 - `transmissionGamma` is the power each channel of the page is raised to. Above 1 the glass darkens the
   middle tones, below 1 it lightens them. Black and white stay.
 - `vibrancy` brightens colorful parts and leaves gray ones alone. It counts the tint as well. Fake

@@ -30,7 +30,7 @@ class _DaySwitchState() extends State<DaySwitch> {
 }
 
 class _Sky(final MotionSelection<double> day) extends CustomPainter {
-  this : super(repaint: day);
+  this : super(repaint: day.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

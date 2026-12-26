@@ -126,7 +126,7 @@ class _BareMenuState() extends State<BareMenu> {
 }
 
 class MenuClip(final ValueListenable<RRect> body) extends CustomClipper<RRect> {
-  this : super(reclip: body);
+  this : super(reclip: body.inFrame);
 
   @override
   RRect getClip(Size size) => body.value;
@@ -352,9 +352,9 @@ no height to go to, and `open` waits for it. `resolve` returns the `SheetDetentH
 
 `SheetMotion` does the rest. Feed it the drag. A slow release settles on the detent nearest to the finger. From 250
 points a second on, the motion looks 0.099 seconds ahead of the finger and takes the detent nearest to that, and from
-1000 it goes at least one detent further. It settles on a spring of 0.344 seconds that swings past a little. A sheet
-that still floats at its largest detent stretches by up to 100 points when it is pulled over it. Then draw what the
-motion says:
+1000 it goes at least one detent further. It settles on a spring of 0.344 seconds, which swings past a little after
+such a flick only. A sheet that still floats at its largest detent stretches by up to 100 points when it is pulled
+over it. Then draw what the motion says:
 
 `website/demos/lib/demos/laws/sheet.dart`
 
@@ -384,7 +384,7 @@ late final _top = widget.motion.select(
 | `bottomRadius`, `topRadiusFor` | Its corners at full size, so multiply them by `scale` |
 
 `animateTo` goes to a height from code, `pick` to one a person chose, and `tapDragHandle` to the next one up, or from
-the top back to the smallest. `drainEvents` tells you what happened:
+the top back to the smallest. `onEvent` tells you what happened:
 
 | `SheetEvent` | |
 | --- | --- |
@@ -392,8 +392,8 @@ the top back to the smallest. `drainEvents` tells you what happened:
 | `SheetDismissed` | A drag closed it. A form sheet only asks to: you close it |
 | `SheetDismissRefused` | A sheet that must not close came down more than 50 points under a finger, and springs back. Ask about unsaved changes here |
 
-A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, its radius and how
-much of the button still shows.
+A sheet that grows out of a button hands you a `SheetZoom` in `zoom`: the rect, how far it has come from
+the button and how much of the button still shows.
 
 ### Where a sheet stands
 
@@ -512,7 +512,7 @@ disabled rows. `areaAt` returns a `MenuArea`:
 - `beside`: The list showing beside the top submenu card.
 - `off`: Off the menu.
 
-What you act on comes out of `drainEvents` as a `MenuEvent`. `MenuHighlightChanged` is the moment for a haptic,
+What you act on goes to `onEvent` as a `MenuEvent`. `MenuHighlightChanged` is the moment for a haptic,
 `MenuActivated` the one to run the action. The menu then closes by itself, unless the row's `keepsOpen` or the menu's
 `dismissOnSelect` says otherwise.
 
@@ -543,7 +543,7 @@ lifts earlier opens nothing, and the view drops back. Under Reduce Motion the vi
 
 ## Point at something
 
-*Recording: A red glass pin on a map of the coast is dragged across the bay. Its note closes, and opens again where the pin lands: above it where there is room, below it near the top edge, with the arrow on the pin.*
+*Recording: A red glass pin on a map of the coast is dragged across the bay. Its note closes, and opens again where the pin lands: above it where there is room, beside it near the top edge, with the arrow on the pin.*
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -658,8 +658,8 @@ class _PinnedNoteState() extends State<PinnedNote> {
 }
 ```
 
-`placePopover` finds the side of the source where a box fits. It tries above, below, trailing and leading, and the place
-where the box slides least wins. `PopoverShape` then draws box and arrow as one outline:
+`placePopover` finds the side of the source where a box fits. It tries above, trailing, below and leading, and the
+side where the window cuts off least of the box wins. `PopoverShape` then draws box and arrow as one outline:
 
 `website/demos/lib/demos/laws/popover.dart`
 
@@ -679,8 +679,8 @@ final shape = PopoverShape(
 
 `size` is what your content would like. The `PopoverPlacement` it returns has the box as `content` and the tip of the
 arrow as `anchor`, which is the point to scale about. Lay your content out in `content`: where no side has the room, the
-box is smaller than you asked, unless you allow it to cover the source with `canOverlapSource`. It keeps 10 points from
-the sides of the window and out of the safe area you pass as `padding`.
+box is smaller than you asked, unless you allow it to cover the source with `canOverlapSource`. It stays out
+of the safe area you pass as `padding`, and at least 10 points from the sides of the window.
 
 `permittedArrowDirections` limits the sides it tries, as a set of `GlassPopoverArrowDirection`:
 
@@ -726,7 +726,7 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 - MenuTarget: A place in a menu that reacts to a touch.
 - MenuTargetKind: What choosing a `MenuTarget` does.
 - MenuWidgetSpec: A free-form row of the presenter's own.
-- PopoverMotion: The motion of an iOS 27 popover: one progress that scales the popover about its arrow tip from `hiddenScale` and fades it in on a spring of response 0.345 s and damping 0.8, and shrinks and fades it back on one of 0.373 s and 0.85.
+- PopoverMotion: The motion of an iOS 27 popover: one progress that scales the popover about its arrow tip from a hundredth of its size and fades it in on a spring of response 0.345 s and damping 0.8, and shrinks and fades it back on one of 0.373 s and 0.85.
 - PopoverPlacement: Where a popover sits relative to its source, as UIKit places an action sheet presented from a source view on iOS 27.
 - PopoverShape: The outline of an iOS 27 popover: its content box and its arrow as one shape, the path UIKit's popover chrome draws and shades as one glass.
 - SheetDetentChanged: A settle picked detent `index`; `byUser` when a drag or a drag handle tap picked it, not the app.

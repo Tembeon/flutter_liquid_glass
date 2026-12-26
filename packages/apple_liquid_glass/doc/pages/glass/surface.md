@@ -194,8 +194,9 @@ same thing.
 - `lensVisibility`: `double`. How much of a lens's or knob's glass shows: how far its `lift` has turned it into glass (`glassnessAt`) times its `drawnOpacity`.
 - `bodyRect`: `Rect?`. The body before its scale, in the box the surface was laid out in, or null to fill the box.
 
-- **Touches stay with the layout.** The box that was laid out takes the finger, wherever the body is
-  drawn.
+- **Touches stay with the layout.** The shape in the box that was laid out takes the finger, wherever
+  the body is drawn. On liquid and fake glass the child gets no touch in a corner the shape leaves out,
+  and on flat glass the whole box takes it.
 - **Springs overshoot.** `drawnOpacity`, `drawnTintAmount` and `drawnLift` are the values a renderer
   draws, held between 0 and 1.
 - **A tint in a frame is a plain color.** Resolve a dynamic one with `GlassDynamicColor.resolve`
@@ -212,7 +213,7 @@ stays on the glass while it moves, scales and stretches:
 
 ```dart
 class Seam(final ValueListenable<GlassFrame> frame) extends CustomPainter {
-  this : super(repaint: frame);
+  this : super(repaint: frame.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -266,7 +267,7 @@ Stack(
 
 ## Accessibility
 
-- **Focus and hover.** Give `states` the control's states. A surface in `WidgetState.focused` draws a
+- **Focus and hover.** Give `statesListenable` the control's states. A surface in `WidgetState.focused` draws a
   ring outside its edge in `focusColor` while the keyboard is in use, and one in `WidgetState.hovered`
   brightens by `hoverColor`. A transparent color turns either off.
 - **Reduce Motion.** An interactive surface glows and holds still.
@@ -277,12 +278,12 @@ Stack(
 ## Reference
 
 - `child`: `Widget`. The content drawn over the body.
-- `shape`: `LiquidShape`, by default `LiquidRoundedSuperellipse.capsule`
+- `shape`: `LiquidShape`, by default `LiquidShape.capsule`
 - `outline`: `ShapeBorder?`. The outline of a still body that no `LiquidShape` describes, in the box `child` takes, or null to draw the shape: one of Flutter's borders, such as a [`StarBorder`](https://api.flutter.dev/flutter/painting/StarBorder-class.html), or any path as a `GlassPathBorder`.
 - `role`: `GlassRole`, by default `GlassRole.control`. The glass family of the surface.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.
 - `lens`: `GlassLens`, by default `const GlassLens.selection()`. What a `GlassRole.lens` body asks of its glass; other roles ignore it.
-- `states`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither the keyboard focus nor the pointer over it.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>?`. The states of the control the body belongs to, or null for a body that shows neither the keyboard focus nor the pointer over it.
 - `focusColor`: `Color?`. The color of the focus ring, or null for the renderer's; a transparent one draws none.
 - `hoverColor`: `Color?`. The color the hover response adds to the body, or null for the renderer's; a transparent one shows none.
 
@@ -299,4 +300,4 @@ Stack(
 - GlassLensKind: What a lens body (`GlassRole.lens`) is, which decides how its glass shows what lies under it.
 - GlassRole: The UIKit glass family a surface belongs to.
 - GlassSurface: A glass body behind `child`, drawn by the ambient `GlassRenderer`.
-- glassCornerRadii: The radii `shape`'s top and bottom corners draw at in a box of `size`: radii that overflow a side scaled down together, as Flutter scales them (`scaleRadii`), and an oval's half its short side; none in an empty box.
+- glassCornerRadii: The radii `shape`'s top and bottom corners draw at in a box of `size`: radii that overflow a side scaled down together, as Flutter scales them (`scaleRadii`), and an oval's half its short side; none in an empty box, and none of a `LiquidPathShape`, whose corners are its path's.

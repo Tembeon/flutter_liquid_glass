@@ -47,7 +47,7 @@ class _SchedulePageState extends State<SchedulePage> {
             for (final soil in Soil.values)
               GlassSegment(value: soil, label: Text(soil.name)),
           ],
-          groupValue: _soil,
+          value: _soil,
           onChanged: (soil) => setState(() => _soil = soil),
         ),
         GlassDatePicker(
