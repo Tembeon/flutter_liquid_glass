@@ -273,7 +273,7 @@ class const Ruler({
 
 // #docregion scale
 class _Scale(final GlassSliderDetails details) extends CustomPainter {
-  this : super(repaint: details.fill);
+  this : super(repaint: details.fill.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

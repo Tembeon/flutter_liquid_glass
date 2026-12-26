@@ -24,7 +24,13 @@ class const SunriseRefresh({
 }
 
 class _Sunrise(final GlassRefreshDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.reveal, details.spin]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.reveal.inFrame,
+          details.spin.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {

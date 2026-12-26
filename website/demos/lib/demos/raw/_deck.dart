@@ -111,7 +111,7 @@ class _KeysPainter(
   final MotionSelection<GlassFrame> lens,
   final TextDirection direction,
 ) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   static const _travel = 9.0;
 
@@ -232,7 +232,7 @@ class const Fader({
 
 class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
     extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -334,7 +334,13 @@ class const ToggleLever({
 }
 
 class _LeverPainter(final GlassSwitchDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.thumb, details.progress]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -431,7 +437,7 @@ class _KnobPainter(
   final MotionSelection<GlassFrame> fill,
   final MotionSelection<GlassFrame> track,
 ) extends CustomPainter {
-  this : super(repaint: Listenable.merge([fill, track]));
+  this : super(repaint: Listenable.merge([fill.inFrame, track.inFrame]));
 
   static const _sweep = 1.5 * math.pi;
 

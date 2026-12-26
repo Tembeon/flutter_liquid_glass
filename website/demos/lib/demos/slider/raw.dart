@@ -26,7 +26,7 @@ class _VoiceNoteState() extends State<VoiceNote> {
 }
 
 class _Waveform(final GlassSliderDetails details) extends CustomPainter {
-  this : super(repaint: details.fill);
+  this : super(repaint: details.fill.inFrame);
 
   static final List<int> _levels = '2475963581074236985743610853246853421'
       .split('')

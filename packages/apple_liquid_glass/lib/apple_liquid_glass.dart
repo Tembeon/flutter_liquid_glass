@@ -197,6 +197,7 @@ export 'motion.dart'
         PresentationPageRoute,
         PresentationRoute,
         Projection,
+        RenderListening,
         RotateSymbolEffect,
         SliverMotionDragList,
         Spring,

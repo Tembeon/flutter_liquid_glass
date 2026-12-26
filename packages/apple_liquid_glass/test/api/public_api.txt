@@ -7570,6 +7570,10 @@ base class RawGlassSheetDragHandleDetails
   final GlassSheetDetent detent
   final List<GlassSheetDetent> detents
   final bool shown
+extension RenderListening on Listenable
+  void addRenderListener(void Function() listener)
+  Listenable get inFrame
+  void removeRenderListener(void Function() listener)
 final class RotateSymbolEffect extends SymbolEffect
   const RotateSymbolEffect({bool clockwise = ...})
   final bool clockwise
@@ -9877,9 +9881,7 @@ abstract interface class RenderListenable implements Listenable
   abstract void addRenderListener(void Function() listener)
   abstract MotionClock get clock
   abstract void removeRenderListener(void Function() listener)
-extension RenderListening on Listenable
-  void addRenderListener(void Function() listener)
-  void removeRenderListener(void Function() listener)
+extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin RenderMotionFollowMixin on RenderObject
   bool get following
   set following(bool value)
@@ -10274,7 +10276,7 @@ class Ramp (see package:apple_liquid_glass/motion.dart)
 class RectAnimation (see package:apple_liquid_glass/motion.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 class RenderListenable (see package:apple_liquid_glass/motion.dart)
-extension RenderListening (see package:apple_liquid_glass/motion.dart)
+extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RubberBand (see package:apple_liquid_glass/motion.dart)
 class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
@@ -13682,6 +13684,7 @@ final class RawTooltipScope extends InheritedWidget
   static RawTooltipScope? maybeOf(BuildContext context)
   final String message
   overrides: updateShouldNotify
+extension RenderListening (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SegmentedSelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 class SelectorLayout (see package:apple_liquid_glass/motion_laws.dart)
 class SheetMotion (see package:apple_liquid_glass/motion_laws.dart)

@@ -46,7 +46,7 @@ final class const HalftoneEdges(final GlassRenderer glass)
 }
 
 class _Halftone(final GlassScrollEdgeDetails details) extends CustomPainter {
-  this : super(repaint: details.presence);
+  this : super(repaint: details.presence.inFrame);
 
   static const double _pitch = 8;
 

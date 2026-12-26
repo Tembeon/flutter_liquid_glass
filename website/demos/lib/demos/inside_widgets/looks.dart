@@ -48,7 +48,10 @@ class _Needle(final GlassSwitchDetails details, final FigureInk ink)
     extends CustomPainter {
   this
     : super(
-        repaint: Listenable.merge([details.thumb, details.progress]),
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
       );
 
   @override
@@ -91,7 +94,7 @@ class _Needle(final GlassSwitchDetails details, final FigureInk ink)
 
 class _Words(final GlassSwitchDetails details, final FigureInk ink)
     extends CustomPainter {
-  this : super(repaint: details.thumb);
+  this : super(repaint: details.thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

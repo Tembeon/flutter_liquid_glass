@@ -77,7 +77,7 @@ class _XrayPainter(
   final ValueListenable<GlassFrame>? frame,
   final XrayTag tagAt,
 ) extends CustomPainter {
-  this : super(repaint: frame);
+  this : super(repaint: frame?.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

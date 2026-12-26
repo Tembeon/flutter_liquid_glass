@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
-import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';

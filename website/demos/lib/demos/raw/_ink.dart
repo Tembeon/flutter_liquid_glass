@@ -620,7 +620,7 @@ class const PencilSlider({
 }
 
 class _Pencil(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -822,7 +822,7 @@ class const RingSelector({
 }
 
 class _Ring(final MotionSelection<GlassFrame> lens) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -863,7 +863,13 @@ class const ScribbleSwitch({
 }
 
 class _Oval(final GlassSwitchDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.thumb, details.progress]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {

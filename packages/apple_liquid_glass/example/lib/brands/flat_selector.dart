@@ -46,13 +46,13 @@ class const FlatSelector({
   }
 }
 
-class const _MarkPainter({
+class _MarkPainter({
   required final ValueListenable<GlassFrame> lens,
   required final Color color,
   required final double radius,
   required final bool underlines,
 }) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   static const _line = 2.0;
 

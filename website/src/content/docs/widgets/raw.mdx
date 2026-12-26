@@ -111,7 +111,7 @@ ways to do that:
 
 | What you draw with | How it listens |
 | --- | --- |
-| A `CustomPainter` | Pass the frame to `super(repaint: ...)` and read `.value` in `paint`. |
+| A `CustomPainter` | Pass the frame's `inFrame` to `super(repaint: ...)` and read `.value` in `paint`. |
 | A widget that moves, scales or fades | Give `MotionTransition` the values. It moves a layer and builds nothing. |
 | Glass | Give the frame to `GlassSurface.live`. |
 | Anything else | A `ValueListenableBuilder` around the smallest part that changes, with the rest as its `child`. |

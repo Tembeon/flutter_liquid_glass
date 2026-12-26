@@ -25,7 +25,7 @@ class _MoonWeekState() extends State<MoonWeek> {
 
 class _Moons(final MotionSelection<GlassPageControlPose> pose)
     extends CustomPainter {
-  this : super(repaint: pose);
+  this : super(repaint: pose.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -28,7 +28,11 @@ class _BlueprintState() extends State<Blueprint> {
 class _Lines(final GlassSliderDetails details) extends CustomPainter {
   this
     : super(
-        repaint: Listenable.merge([details.track, details.fill, details.thumb]),
+        repaint: Listenable.merge([
+          details.track.inFrame,
+          details.fill.inFrame,
+          details.thumb.inFrame,
+        ]),
       );
 
   static const _white = Color(0xFFEAF4FF);

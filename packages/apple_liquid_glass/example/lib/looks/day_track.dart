@@ -54,7 +54,7 @@ class _DayPainter(
   final List<(Color, Color)> skies,
   final TextDirection direction,
 ) extends CustomPainter {
-  this : super(repaint: details.lens);
+  this : super(repaint: details.lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

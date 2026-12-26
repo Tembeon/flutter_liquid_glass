@@ -343,7 +343,7 @@ class Plate extends StatelessWidget {
 }
 
 class PlatePainter extends CustomPainter {
-  PlatePainter(this.place, this.color) : super(repaint: place);
+  PlatePainter(this.place, this.color) : super(repaint: place.inFrame);
 
   final ValueListenable<RRect?> place;
   final Color color;

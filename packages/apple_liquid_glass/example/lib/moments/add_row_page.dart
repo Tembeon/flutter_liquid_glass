@@ -364,7 +364,7 @@ class _Card(
   required final Color from,
   required final Color to,
 }) extends CustomPainter {
-  this : super(repaint: place);
+  this : super(repaint: place.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

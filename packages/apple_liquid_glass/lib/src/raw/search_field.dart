@@ -13,7 +13,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
-export 'package:apple_liquid_glass/motion/animation.dart' show MotionSelection;
+export 'package:apple_liquid_glass/motion/animation.dart'
+    show MotionSelection, RenderListening;
 export 'package:apple_liquid_glass/motion/input.dart' show PointerFollower;
 
 /// Builds a search field from [details]; it runs when the field builds,

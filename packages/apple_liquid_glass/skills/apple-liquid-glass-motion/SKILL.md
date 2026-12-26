@@ -132,7 +132,8 @@ several widgets draw it.
   scrolled away, and every step draws the whole app.
 - A painter that repaints by itself (`repaint: value`) goes under a
   `RepaintBoundary`. Otherwise the page repaints with it, and all glass over the
-  page is drawn again.
+  page is drawn again. A value that a layout moves, such as a lens or a thumb,
+  goes in as `repaint: value.inFrame`, else the painter shows it a frame late.
 - A value steps only while something listens to it. In a test, listen to it or
   pump the widget that shows it before you settle.
 

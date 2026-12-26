@@ -28,7 +28,10 @@ class _WaterPainter(final GlassProgressViewDetails details)
     extends CustomPainter {
   this
     : super(
-        repaint: Listenable.merge([details.fraction, details.opacity]),
+        repaint: Listenable.merge([
+          details.fraction.inFrame,
+          details.opacity.inFrame,
+        ]),
       );
 
   static const _bubbles = [0.12, 0.31, 0.44, 0.63, 0.78, 0.92];

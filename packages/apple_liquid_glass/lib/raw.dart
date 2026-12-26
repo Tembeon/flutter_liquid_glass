@@ -95,7 +95,8 @@ export 'src/raw/search_field.dart'
         GlassTextScale,
         MotionSelection,
         PointerFollower,
-        RawGlassSearchField;
+        RawGlassSearchField,
+        RenderListening;
 export 'src/raw/section_index.dart'
     show
         GlassSectionIndexBuilder,

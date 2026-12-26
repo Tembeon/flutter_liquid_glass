@@ -50,9 +50,9 @@ class _InkBarState() extends State<InkBar> {
   // #enddocregion look
 }
 
-class const _InkDrop(final ValueListenable<GlassFrame> lens, final Color color)
+class _InkDrop(final ValueListenable<GlassFrame> lens, final Color color)
     extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -81,7 +81,7 @@ class const TransitSelector({
 }
 
 class _Block(final MotionSelection<GlassFrame> lens) extends CustomPainter {
-  this : super(repaint: lens);
+  this : super(repaint: lens.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -144,7 +144,7 @@ class _LinePainter(
   final List<Offset> ticks,
   final MotionSelection<GlassFrame> thumb,
 ) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -257,7 +257,7 @@ class const TransitSlider({
 }
 
 class _Hazard(final MotionSelection<GlassFrame> thumb) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -318,7 +318,13 @@ class const TransitSwitch({
 }
 
 class _Lever(final GlassSwitchDetails details) extends CustomPainter {
-  this : super(repaint: Listenable.merge([details.thumb, details.progress]));
+  this
+    : super(
+        repaint: Listenable.merge([
+          details.thumb.inFrame,
+          details.progress.inFrame,
+        ]),
+      );
 
   @override
   void paint(Canvas canvas, Size size) {

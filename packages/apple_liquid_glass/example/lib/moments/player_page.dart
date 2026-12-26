@@ -717,7 +717,7 @@ class _PlayerState() extends State<_Player> {
 /// The body of the player, cut out of the screen.
 class _BodyClipper(final MotionSelection<RSuperellipse> body)
     extends CustomClipper<RSuperellipse> {
-  this : super(reclip: body);
+  this : super(reclip: body.inFrame);
 
   @override
   RSuperellipse getClip(Size size) => body.value;

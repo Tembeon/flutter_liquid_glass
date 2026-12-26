@@ -79,7 +79,7 @@ class _Bars(
   required final Color color,
   required final VoidCallback onPaint,
 }) extends CustomPainter {
-  this : super(repaint: thumb);
+  this : super(repaint: thumb.inFrame);
 
   @override
   void paint(Canvas canvas, Size size) {
