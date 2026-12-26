@@ -394,7 +394,7 @@ final class SheetMotion extends Motion
   void didAdvance(double t) => _zoom.advanced(t);
 
   @override
-  bool get hidesSource => _zoom.draws || !traits.reduceMotion;
+  bool get hidesSource => followed(_zoom.draws || !traits.reduceMotion);
 
   /// The source is at [geometry] at [t]: a sheet zooming back into it
   /// is drawn moved along with it as far as it has shrunk into it
