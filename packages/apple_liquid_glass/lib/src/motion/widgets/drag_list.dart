@@ -478,7 +478,11 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       // Dropped where it came from.
       if (!session.isHeld && identical(session.site, this)) continue;
       // One the hand draws nothing for stays until the app has moved it.
-      if (session.carried.any((c) => c.value == item && !c.done)) return true;
+      if (session.carried.any(
+        (c) => c.value == item && !c.done && !_comesBack(c),
+      )) {
+        return true;
+      }
     }
     return false;
   }
@@ -526,6 +530,11 @@ mixin _DragItems<T extends Object, W extends StatefulWidget>
       for (final item in session.carried)
         if (!item.done && !_liesHere(item)) idOf(item.value),
   };
+
+  // Whether the row of [item] fades in here while that fades where the hand let
+  // it go: nothing flies under Reduce Motion.
+  bool _comesBack(CarriedItem item) =>
+      item.way == .into && item.motion.traits.reduceMotion || _liesHere(item);
 
   // Whether the row of [item] shows here, as any other, while that goes
   // elsewhere, such as into the tab this list is in, or fades in the hand.
