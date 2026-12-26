@@ -13,7 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
         GlassZoomSource,
         glassZoomedPage,
         navigatorRect,
-        zoomSourceOf;
+        zoomOutOf;
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
@@ -327,9 +327,9 @@ class _FullScreenRoute<T>({
   @override
   late final Presentation<T, Presented> presentation = Presentation(
     motion: (environment) => _zooms
-        ? ZoomPageMotion(
+        ? zoomOutOf(
+            source!,
             page: navigatorRect(navigator),
-            commits: zoomSourceOf(source!)?.isPreview ?? false,
             clock: environment.clock,
           )
         : FullScreenMotion(

@@ -221,19 +221,8 @@ class GlassPageRoute<T>({
     return !window.overlaps(from);
   }
 
-  // The zoom that last left each source: one that opens as it still zooms back
-  // goes on from it.
-  static final _zoomOf = Expando<ZoomPageMotion>();
-
-  ZoomPageMotion _zoomOutOf(MotionSource source) =>
-      _zoomOf[source] = ZoomPageMotion(
-        page: _navigatorRect(),
-        commits: zoomSourceOf(source)?.isPreview ?? false,
-        clock: clock,
-      )..landing = _zoomOf[source];
-
   late final PageMotion _motion = _zooms
-      ? _zoomOutOf(source!)
+      ? zoomOutOf(source!, page: _navigatorRect(), clock: clock)
       : PageSlideMotion(
           openAnimation: _moves?.open,
           closeAnimation: _moves?.close,
@@ -550,6 +539,23 @@ Rect navigatorRect(NavigatorState? navigator) {
   if (box is! RenderBox || !box.hasSize) return Rect.zero;
   return box.localToGlobal(Offset.zero) & box.size;
 }
+
+// The zoom that last left each source.
+final _zoomOf = Expando<ZoomPageMotion>('ZoomPageMotion');
+
+/// The zoom of a page at [page] out of [source], a [GlassPageRoute]'s or a
+/// full-screen presentation's: one that opens as the last still zooms back goes
+/// on from it.
+@internal
+ZoomPageMotion zoomOutOf(
+  MotionSource source, {
+  required Rect page,
+  required MotionClock clock,
+}) => _zoomOf[source] = ZoomPageMotion(
+  page: page,
+  commits: zoomSourceOf(source)?.isPreview ?? false,
+  clock: clock,
+)..landing = _zoomOf[source];
 
 /// What a page that zooms out of its source asks of the route that shows
 /// it: a [GlassPageRoute]'s, or a full-screen presentation's.

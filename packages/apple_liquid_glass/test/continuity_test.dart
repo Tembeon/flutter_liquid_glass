@@ -3224,9 +3224,16 @@ void main() {
     });
   }
 
-  for (final frames in const [4, 12, 26]) {
-    testWidgets('a page opened again $frames frames into its zoom back goes on '
-        'from there', (tester) async {
+  for (final (frames, covers) in const [
+    (4, false),
+    (12, false),
+    (26, false),
+    (4, true),
+    (12, true),
+    (26, true),
+  ]) {
+    testWidgets('a ${covers ? 'full screen' : 'page'} opened again $frames '
+        'frames into its zoom back goes on from there', (tester) async {
       final navigator = GlobalKey<NavigatorState>();
       final photo = MotionSource();
       await tester.pumpWidget(
@@ -3243,13 +3250,17 @@ void main() {
           ),
         ),
       );
+      Widget page(BuildContext _) => const ColoredBox(color: Color(0xFFFFFFFF));
       void open() => unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: photo,
-            builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
-          ),
-        ),
+        covers
+            ? showGlassFullScreen<void>(
+                context: navigator.currentContext!,
+                source: photo,
+                builder: page,
+              )
+            : navigator.currentState!.push(
+                GlassPageRoute<void>(source: photo, builder: page),
+              ),
       );
       final probe = await _atRest(tester);
       open();
