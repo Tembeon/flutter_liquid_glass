@@ -75,6 +75,7 @@ there:
 | A floating `GlassToolbar` or tab bar | none |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
 | No bar, only the status bar or the home indicator | soft |
+| No bar, at the rim of [floating glass](#in-a-floating-panel) | the content dissolves |
 
 A floating toolbar gets none because its buttons sit on glass of their own, and the content is meant
 to show through to the bottom of the screen.
@@ -132,6 +133,32 @@ the parts does it with two of them: a `GlassScrollEdgeMask`, which you hand to t
 `GlassScrollEdgeDetails.mask`, and a `ScrollEdgeMasked` around the content, whose
 `RenderScrollEdgeMasked` erases it under each band.
 
+## In a floating panel
+
+A list in glass of your own over the page, such as the suggestions above a message field, has no bar
+at its ends. The glass itself cuts it, so half a fade would still leave a cut. Put the scroll view in
+a `GlassContentScroll`, and the rows dissolve to nothing at the rim:
+
+```dart
+GlassSurface(
+  shape: const LiquidRoundedSuperellipse(radius: 24),
+  child: GlassContentScroll(
+    child: ListView(padding: EdgeInsets.zero, children: suggestions),
+  ),
+)
+```
+
+They dissolve over as many points as have scrolled past that end, 40 at most. A list at its start or
+its end shows whole there, and a section header that pins at the rim never dissolves. `hidden` and
+`hard` leave the rows as they are, and so does Reduce Transparency.
+
+What scrolls in a `GlassSurface`, a `GlassIsland` or a popover is not the page's scroll view. The
+page's bars go on following the page, and a [`GlassSafeAreaBar`](/widgets/safe-area-bar/) in the panel belongs to the
+panel: the rows fade under it as they do under a bar on a sheet.
+
+`ScrollEdgeMasked` does the same for a scroll view you build from the parts: give its `above` and
+`below` how much of the content lies past each end.
+
 ## Tell a page about a bar of your own
 
 Any `PreferredSizeWidget` can stand in a page's `navigationBar` or `toolbar` slot. The page keeps
@@ -183,6 +210,8 @@ and the hairline:
 
 - `RenderScrollEdge.bandAt` gives the whole recipe at a presence, a `LiquidGlassHardFrostBand` or a
   `LiquidGlassSoftFrostBand`: the blur's sigma, the fade and the line.
+- `RenderScrollEdge.fadeAt` is how much of the content the band takes at its edge, half in light and 60
+  percent in dark. On glass the content itself fades by it.
 - `RenderScrollEdge.paintBand` is where you put layers of your own around the fade. The liquid
   renderer adds its blur there.
 - `RenderScrollEdge.updateBand` moves those layers to a new presence without a repaint. Return false

@@ -157,7 +157,7 @@ class _SheetViewState()
         );
       });
   GlassOutline? _fusedOutline(SheetMotion motion) => motion.liquid?.outline(
-    motion.topRadiusFor(_topRadius),
+    motion.topRadius,
     motion.bottomRadius,
   );
   // The glass's outline: the top corners' radius and the bottom corners'
@@ -168,12 +168,12 @@ class _SheetViewState()
         if (!m.isLaidOut) {
           return GlassFrame(
             shape: LiquidRoundedSuperellipse.vertical(
-              top: _topRadius,
-              bottom: _topRadius,
+              top: m.topRadius,
+              bottom: m.topRadius,
             ),
           );
         }
-        final top = Radius.circular(m.topRadiusFor(_topRadius));
+        final top = Radius.circular(m.topRadius);
         final bottom = Radius.circular(m.bottomRadius);
         final zoomed = _zoomed(m, top, bottom);
         return GlassFrame(
@@ -277,8 +277,6 @@ class _SheetViewState()
 
   SheetMotion? get _motion =>
       widget.sheet.motion.isLaidOut ? widget.sheet.motion : null;
-
-  double get _topRadius => _place.topRadius;
 
   bool get _dismissing => _spec.dismissing.value;
 
@@ -779,7 +777,7 @@ class _SheetViewState()
     final h = motion.laidHeight;
     final drawn = motion.visibleRect(size.height);
     var bottom = Radius.circular(motion.bottomRadius);
-    var top = Radius.circular(motion.topRadiusFor(_topRadius));
+    var top = Radius.circular(motion.topRadius);
     var body = Size(size.width, h);
     final zoomed = _zoomed(motion, top, bottom);
     if (zoomed != null) {
@@ -1062,6 +1060,7 @@ class _SheetViewState()
         interactions: _detentInput,
         semantics: SemanticsProperties(
           label: GlassLocalizations.of(context).sheetDragHandleLabel,
+          sortKey: const OrdinalSortKey(0),
         ),
         adjustRange: _range,
         child: _DetentValue(
@@ -1119,7 +1118,12 @@ class _SheetViewState()
       compactWidth: _stance is FormSheetStance,
       // Most frames move the sheet and leave its content as it is: only the
       // chrome around it paints in them.
-      child: RepaintBoundary(child: content),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        sortKey: const OrdinalSortKey(1),
+        child: RepaintBoundary(child: content),
+      ),
     );
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's

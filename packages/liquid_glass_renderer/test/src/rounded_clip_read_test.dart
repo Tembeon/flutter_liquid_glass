@@ -16,10 +16,10 @@ void main() => runRoundedClipReadTests(SubmittedSceneBinding());
 
 /// Shared host/device workload: what reads its backdrop inside a rounded
 /// sheet, after a scroll view's rect clip that cuts nothing, keeps to the
-/// sheet's corners, and so does what glass draws after its read. Impeller
-/// 3.50 drops the rounded clip from a backdrop read there, and from what
-/// the pass the read restarts draws next: Flutter's own `BackdropFilter`
-/// fills the corners.
+/// sheet's corners, and so does what glass draws after its read and what the
+/// sheet paints after the glass. Impeller 3.50 drops the rounded clip from a
+/// backdrop read there, and from what the pass the read restarts draws next:
+/// Flutter's own `BackdropFilter` fills the corners.
 void runRoundedClipReadTests(SubmittedSceneCapture binding) {
   for (final copies in [false, true]) {
     for (final (reader, registered) in [
@@ -50,8 +50,10 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
             ..captureHeight = _view.height.toInt();
           debugLiquidGlassReadsCopies = copies;
 
-          Future<Uint8List> capture(_Reader? reader) async {
-            await tester.pumpWidget(_scene(reader, registered: registered));
+          Future<Uint8List> capture(_Reader? reader, [_After? after]) async {
+            await tester.pumpWidget(
+              _scene(reader, registered: registered, after: after),
+            );
             await tester.pump();
             final pixels = await binding.nextFramePixels(tester);
             await tester.pumpWidget(const SizedBox());
@@ -59,30 +61,36 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
           }
 
           final plain = await capture(null);
-          final shot = await capture(reader);
-          int apart(Offset point) {
-            final at =
-                ((point.dy.toInt() * _view.width.toInt()) + point.dx.toInt()) *
-                4;
-            var most = 0;
-            for (var channel = 0; channel < 3; channel++) {
-              final d = (shot[at + channel] - plain[at + channel]).abs();
-              if (d > most) most = d;
+          for (final after in [null, ..._After.values]) {
+            final shot = await capture(reader, after);
+            int apart(Offset point) {
+              final at =
+                  ((point.dy.toInt() * _view.width.toInt()) +
+                      point.dx.toInt()) *
+                  4;
+              var most = 0;
+              for (var channel = 0; channel < 3; channel++) {
+                final d = (shot[at + channel] - plain[at + channel]).abs();
+                if (d > most) most = d;
+              }
+              return most;
             }
-            return most;
-          }
 
-          expect(
-            apart(const Offset(140, 68)),
-            greaterThan(20),
-            reason: 'The reader draws inside the sheet.',
-          );
-          for (final corner in _corners) {
+            final what = after?.description ?? 'the reader';
             expect(
-              apart(corner),
-              lessThanOrEqualTo(1),
-              reason: 'A corner of the sheet at $corner is left as it was.',
+              apart(const Offset(140, 68)),
+              greaterThan(20),
+              reason: '$what draws inside the sheet.',
             );
+            for (final corner in _corners) {
+              expect(
+                apart(corner),
+                lessThanOrEqualTo(1),
+                reason:
+                    'With $what, a corner of the sheet at $corner is left as '
+                    'it was.',
+              );
+            }
           }
         },
         skip: reader.isReal && skipProperGlassTests,
@@ -125,6 +133,50 @@ enum _Reader {
   };
 }
 
+/// Where a cover over the whole sheet is painted after the reader.
+enum _After {
+  beside('a cover painted beside the reader'),
+  ownLayer('a cover in a layer of its own'),
+  pastBoundary('a cover after a repaint boundary with the reader'),
+  pastClip('a cover after a clip with the reader'),
+  pastReader('a cover after a second reader');
+
+  const _After(this.description);
+
+  final String description;
+
+  Widget sheet(_Reader reader) {
+    const cover = ColoredBox(color: Color(0x8000A000));
+    final read = reader.widget;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _cutsNothing,
+        ...switch (this) {
+          beside => [read, cover],
+          ownLayer => [read, const RepaintBoundary(child: cover)],
+          pastBoundary => [
+            RepaintBoundary(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [read, const Text('')],
+              ),
+            ),
+            cover,
+          ],
+          pastClip => [ClipOval(child: read), cover],
+          pastReader => [read, _cutsNothing, read, cover],
+        },
+      ],
+    );
+  }
+}
+
+/// What a scroll view adds: a clip that cuts nothing of the sheet.
+const Widget _cutsNothing = ClipRect(
+  child: CustomPaint(painter: _Spot(), child: SizedBox.expand()),
+);
+
 const _view = Size(320, 240);
 
 const _sheet = Rect.fromLTWH(40, 60, 200, 120);
@@ -138,16 +190,13 @@ const _corners = [
   Offset(44, 64),
 ];
 
-Widget _scene(_Reader? reader, {required bool registered}) {
-  final sheet = Stack(
-    fit: StackFit.expand,
-    children: [
-      const ClipRect(
-        child: CustomPaint(painter: _Spot(), child: SizedBox.expand()),
-      ),
-      ?reader?.widget,
-    ],
-  );
+Widget _scene(_Reader? reader, {required bool registered, _After? after}) {
+  final sheet =
+      after?.sheet(reader!) ??
+      Stack(
+        fit: StackFit.expand,
+        children: [_cutsNothing, ?reader?.widget],
+      );
   return Directionality(
     textDirection: TextDirection.ltr,
     child: Stack(
