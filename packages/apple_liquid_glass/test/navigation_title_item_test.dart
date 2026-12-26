@@ -252,4 +252,73 @@ void main() {
     expect(find.byKey(_content), findsOneWidget);
     expect(_capsuleAt(tester, find.byKey(_content)).width, greaterThan(200));
   });
+
+  for (final direction in TextDirection.values) {
+    for (final pops in [true, false]) {
+      testWidgets('a swipe back that ${pops ? 'pops' : 'is let go of'} keeps '
+          'the content of a title item both pages have at the start of its '
+          'capsule (${direction.name})', (tester) async {
+        await _phone(tester);
+        const item = GlassBarItem.custom(
+          key: ValueKey('subject'),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox.square(key: _content, dimension: 20),
+          ),
+        );
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          _app(
+            navigator,
+            _page('Home', titleItem: item),
+            direction: direction,
+          ),
+        );
+        await _pushed(
+          tester,
+          navigator,
+          _page(
+            'Thread',
+            titleItem: item,
+            trailing: [barIcon('a'), barIcon('b')],
+          ),
+        );
+        final rtl = direction == TextDirection.rtl;
+        double inset() {
+          final content = tester.getRect(find.byKey(_content));
+          final capsule = _capsules(tester).reduce(
+            (a, b) => a.width > b.width ? a : b,
+          );
+          return rtl
+              ? capsule.right - content.right
+              : content.left - capsule.left;
+        }
+
+        final padding = GlassBarMetrics.navigation.capsulePadding;
+        expect(inset(), moreOrLessEquals(padding, epsilon: 0.01));
+        final finger = await tester.startGesture(Offset(rtl ? 399 : 3, 500));
+        var before = padding;
+        for (var i = 0; i < 8; i++) {
+          await finger.moveBy(Offset(rtl ? -8 : 8, 0));
+          await tester.pump(glassPumpStep);
+          // The capsule leans under the finger, by a part of its way.
+          final now = inset();
+          expect(now, inInclusiveRange(before - 0.01, before + 1));
+          before = now;
+        }
+        if (pops) {
+          await finger.moveBy(Offset(rtl ? -240 : 240, 0));
+        } else {
+          await finger.moveBy(Offset(rtl ? 60 : -60, 0));
+        }
+        await finger.up();
+        await tester.settleMotion();
+        expect(
+          find.bySemanticsLabel('a'),
+          pops ? findsNothing : findsOneWidget,
+        );
+        expect(inset(), moreOrLessEquals(padding, epsilon: 0.01));
+      });
+    }
+  }
 }

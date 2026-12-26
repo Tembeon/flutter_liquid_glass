@@ -885,6 +885,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final rooms = <(GlassPageBarLink, GlassTitleRoom, BarTransition?)>[];
     prominent.clear();
     bare.clear();
+    // The pages may have one item: the content is that of the first of them
+    // ([roster]), and stands as wide as its capsule does there.
+    final filled = <Object>{};
     var overflowChanged = false;
     for (final page in pages) {
       final runs = this.runs(page);
@@ -893,7 +896,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       page._layouts[kind] = layout;
       for (final capsule in layout) {
         for (final item in capsule.items) {
-          if (buttons[item.id]?.fills ?? false) {
+          if ((buttons[item.id]?.fills ?? false) && filled.add(item.id)) {
             _fillSizes[item.id] = item.rect.size;
           }
         }
