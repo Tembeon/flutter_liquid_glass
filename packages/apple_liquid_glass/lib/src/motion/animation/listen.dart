@@ -58,9 +58,17 @@ extension RenderListening on Listenable {
   /// `MotionLayout`'s child. With this the painter draws it in that frame.
   ///
   /// ```dart
-  /// class const LensPainter(final ValueListenable<GlassFrame> lens)
-  ///     extends CustomPainter {
+  /// class Ring(final ValueListenable<GlassFrame> lens) extends CustomPainter {
   ///   this : super(repaint: lens.inFrame);
+  ///
+  ///   @override
+  ///   void paint(Canvas canvas, Size size) => canvas.drawRect(
+  ///     lens.value.rect ?? Rect.zero,
+  ///     Paint()..style = PaintingStyle.stroke,
+  ///   );
+  ///
+  ///   @override
+  ///   bool shouldRepaint(Ring oldDelegate) => lens != oldDelegate.lens;
   /// }
   /// ```
   ///
