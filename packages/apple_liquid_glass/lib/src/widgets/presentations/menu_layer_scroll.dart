@@ -51,6 +51,16 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
     return false;
   }
 
+  /// Whether card [card] still scrolls though the menu has grown to hold all of
+  /// its rows: until a finger that pulled them lets go and they are back at
+  /// their place.
+  bool returns(int card) {
+    final controller = _controllers[_layer.motion.cardIdentity(card)];
+    return controller != null &&
+        controller.hasClients &&
+        controller.offset.abs() > 0.5;
+  }
+
   /// Scrolls target [index] of the top card into view when the keys move
   /// to it below or above the visible part.
   void reveal(int index) {

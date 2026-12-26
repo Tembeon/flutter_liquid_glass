@@ -131,7 +131,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       open: motion.isOpen,
       scrolls: [
         for (final (i, card) in cards.indexed)
-          card.layout.height > motion.cardHeight(i) + 0.5,
+          card.layout.height > motion.cardHeight(i) + 0.5 || _scroll.returns(i),
       ],
       top: motion.topCard,
       bodySize: content.bodySize,

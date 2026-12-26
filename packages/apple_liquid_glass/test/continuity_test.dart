@@ -7,8 +7,11 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/device_time.dart';
 
 /// Pumps [count] frames, each read by [probe].
 Future<void> _frames(
@@ -4010,6 +4013,25 @@ void main() {
       await _frames(tester, probe, 90);
       expect(probe.takeJumps(), isEmpty);
     });
+
+    testWidgets('whose rows a finger pulls while it grows to hold more of them '
+        'takes them back to their place at its own pace', (tester) async {
+      final now = pinDeviceTime(tester);
+      final probe = await open(tester, top: 700);
+      state.value = (entries: 8, top: 700);
+      await _frames(tester, probe, 12);
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Entry 2')),
+      );
+      for (var i = 0; i < 16; i++) {
+        await finger.moveBy(const Offset(0, 8), timeStamp: now());
+        await tester.pump(glassPumpStep);
+        probe.sample(driven: 8);
+      }
+      await finger.up(timeStamp: now());
+      await _frames(tester, probe, 90);
+      expect(probe.takeJumps(), isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('under Reduce Motion opens a submenu out of a row that still '
         'fades in', (tester) async {
