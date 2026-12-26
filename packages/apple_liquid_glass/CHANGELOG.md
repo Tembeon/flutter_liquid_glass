@@ -124,6 +124,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- A screen reader hears which row a control of a `GlassListRow` acts on:
+  "Delete, Note", "Reorder, Note", "More info, Network", "Expand, Garden". A
+  test of yours that finds one by "Delete" alone names the row too, or uses
+  `apple_liquid_glass_test`, whose actions do. A `semanticLabel` you gave stays,
+  and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - `GlassScrollIndicatorStyle` is now the look of an indicator, a class. The enum
   of that name is `GlassScrollIndicatorShade`: `dart fix` renames its values, and
   you rename the type where you wrote it out, and `style:` to `shade:` on
