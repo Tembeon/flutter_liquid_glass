@@ -84,7 +84,8 @@ final class const GlassPopUpButtonDetails({
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the chevrons' box, ink and
 /// place, on gray and glass pop-up buttons (button passport, "Pop-up
-/// chevrons").
+/// chevrons"). NEAR: a title of more than one line, and the size of the
+/// chevrons beside larger text, which here is the same at every text size.
 ///
 /// See also:
 ///
