@@ -8903,6 +8903,7 @@ abstract base class Interaction
   bool get dragged
   Interaction exclusively(Interaction other)
   bool get goesBeforeDrags
+  bool goesBeforeScrolls(Axis axis)
   abstract InteractionUpdate handle(InteractionInput input)
   double? get nextDue
   bool get pressed
@@ -9706,6 +9707,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
+    Set<AxisDirection> Function()? innerScrollDirections,
     bool contested = ...,
     bool Function()? waitsForGestureAround,
     DeviceGestureSettings? gestureSettings,
@@ -9718,6 +9720,7 @@ final class PointerDownInput extends TouchInput
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   Set<Axis> get innerScrollAxes
+  Set<AxisDirection> get innerScrollDirections
   bool get isTrackpadPan
   final PointerDeviceKind kind
   final Offset position
@@ -12684,7 +12687,11 @@ final class TouchGlowMotion extends Motion
   double get washPeak
 final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   ZoomPageMotion({Rect page = ..., bool commits = ..., MotionClock? clock})
-  bool? allowsDrag(Offset delta, {TextDirection textDirection = ...})
+  bool? allowsDrag(
+    Offset delta, {
+    TextDirection textDirection = ...,
+    double slop = ...,
+  })
   final bool commits
   ZoomPlacement get contentPlacement
   bool get coversBackdrop

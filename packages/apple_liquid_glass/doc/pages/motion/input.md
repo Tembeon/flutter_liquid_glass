@@ -357,6 +357,12 @@ A gesture of your own that fills a page should leave the page's edge to the swip
 recognizes, it asks `PointerDownInput.waitsForGestureAround` of the down it was given, and waits while that
 is true. `Interaction.goesBeforeDrags` is the other side, for a page of your own.
 
+A page that a swipe down closes shares the finger with the lists on it. As the finger lands,
+`PointerDownInput.innerScrollDirections` says which ways it can still scroll what lies under it: a list
+at its top leaves out down. Answer `Interaction.goesBeforeScrolls` with true for the axis of a swipe
+that the lists have no use for. Your gesture then hears each move before they do, and a fast flick,
+which passes everyone's slop in one move, is yours and not theirs.
+
 ### What it can hear
 
 `Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone. A

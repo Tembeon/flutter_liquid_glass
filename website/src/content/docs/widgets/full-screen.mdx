@@ -49,11 +49,10 @@ and corners cut inside it would stretch along. The page below dims by 15 percent
 `zoomDimmingColor`. The source is hidden meanwhile, and the page returns to wherever it is by then. A
 source that isn't on screen as the page opens leaves it to the `transition` below.
 
-A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. The list
-has to be the page's primary scroll view for that: one without a `controller`, and on a desktop with
-`primary: true`. Any other list keeps every drag along its axis. To hold the gesture back in other
-cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked as each one
-starts:
+A list in the page keeps its scrolling, and a drag down that begins at its top moves the page. A row of
+photos turns page by page, and a swipe back from the first one moves the page too. To hold the gesture
+back in other cases, such as while a photo is zoomed in, answer `zoomDismissShouldBegin`, which is asked
+as each one starts:
 
 ```dart
 showGlassFullScreen<void>(

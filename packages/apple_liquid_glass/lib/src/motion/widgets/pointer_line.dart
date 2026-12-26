@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll_handoff.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -538,7 +539,11 @@ abstract class PointerLine<P extends InputTarget>() {
     }
     _observe(touch, input);
     if (touch.member != null) {
-      touch.routed = input;
+      if (input is PointerMoveInput && _goesBeforeScrolls(touch, input)) {
+        _track(touch, input);
+      } else {
+        touch.routed = input;
+      }
     } else if (touch.origin is _Captured) {
       _track(touch, input);
     } else if (input is! PointerMoveInput) {
@@ -556,28 +561,46 @@ abstract class PointerLine<P extends InputTarget>() {
     required PointerDeviceKind kind,
     required int buttons,
     required Size regionSize,
-  }) => PointerDownInput(
-    time: time,
-    pointer: pointer,
-    position: position,
-    regionSize: regionSize,
-    reach: reach,
-    globalPosition: globalPosition,
-    kind: kind,
-    buttons: buttons,
-    scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-    innerScrollAxes: () => _scrollAxesUnder(context, switch (origin) {
+  }) {
+    late final scrolls = _scrollsUnder(origin, position, kind);
+    return PointerDownInput(
+      time: time,
+      pointer: pointer,
+      position: position,
+      regionSize: regionSize,
+      reach: reach,
+      globalPosition: globalPosition,
+      kind: kind,
+      buttons: buttons,
+      scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+      innerScrollAxes: () => {for (final scroll in scrolls) scroll.axis},
+      innerScrollDirections: () => {
+        for (final scroll in scrolls) ..._scrolledBy(scroll),
+      },
+      contested:
+          origin is! _Captured && ContestScope.of(context, listen: false),
+      waitsForGestureAround: origin is _Captured
+          ? null
+          : ContestScope.goesFirstAround(context),
+      gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
+      textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+    );
+  }
+
+  // The scroll views in the box that a drag of a [kind] of pointer, begun at
+  // [position], scrolls: they take it along their axes first.
+  List<ScrollPosition> _scrollsUnder(
+    _Origin origin,
+    Offset position,
+    PointerDeviceKind kind,
+  ) => [
+    for (final scrollable in _scrollablesUnder(context, switch (origin) {
       _Landed(:final inside) => inside,
       _HandedOn() => _targetsAt(position),
       _Captured() => const [],
-    }, kind),
-    contested: origin is! _Captured && ContestScope.of(context, listen: false),
-    waitsForGestureAround: origin is _Captured
-        ? null
-        : ContestScope.goesFirstAround(context),
-    gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
-    textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
-  );
+    }))
+      if (_scrollsWith(scrollable, kind)) scrollable.position,
+  ];
 
   // What a touch handed on, which landed elsewhere, comes onto in the box.
   Iterable<HitTestTarget> _targetsAt(Offset position) {
@@ -678,6 +701,19 @@ abstract class PointerLine<P extends InputTarget>() {
     if (touch.part case final part? when part.session.observes(pointer)) {
       part.answer(part.session.observe(part.local(input)));
     }
+  }
+
+  // Whether a target that competes for the touch hears [move] before the
+  // recognizers of the scroll views inside the box do.
+  bool _goesBeforeScrolls(_Touch<P> touch, PointerMoveInput move) {
+    final travel = move.position - touch.down.position;
+    final axis = travel.dy.abs() >= travel.dx.abs()
+        ? Axis.vertical
+        : Axis.horizontal;
+    bool goes(_Seat<InputTarget>? seat) =>
+        seat != null && seat.competes && seat.target.goesBeforeScrolls(axis);
+    return (goes(touch.baseSeat) || goes(touch.partSeat)) &&
+        touch.down.innerScrollAxes.contains(axis);
   }
 
   void _route(PointerEvent event) {
@@ -950,16 +986,17 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
   return axes;
 }
 
-/// The axes of the scroll views under [context] that a drag of a [kind] of
-/// pointer on [touched] scrolls: they take it along their axes first.
-Set<Axis> _scrollAxesUnder(
-  BuildContext context,
-  Iterable<HitTestTarget> touched,
-  PointerDeviceKind kind,
-) => {
-  for (final scrollable in _scrollablesUnder(context, touched))
-    if (_scrollsWith(scrollable, kind)) scrollable.position.axis,
-};
+/// The ways a finger scrolls [position] from where it stands: the way its
+/// offset grows while something lies before it, the other one while something
+/// lies after it. One whose container goes along with a drag goes both ways.
+Iterable<AxisDirection> _scrolledBy(ScrollPosition position) {
+  final moves = position is HandoffScrollPosition;
+  return [
+    if (moves || position.extentBefore > 0) position.axisDirection,
+    if (moves || position.extentAfter > 0)
+      flipAxisDirection(position.axisDirection),
+  ];
+}
 
 // As the scroll view itself decides whether its gesture detector drags.
 bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {

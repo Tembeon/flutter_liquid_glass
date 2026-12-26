@@ -35,6 +35,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
 
   @override
+  bool goesBeforeScrolls(Axis axis) =>
+      a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
+
+  @override
   Set<Axis> get dragAxes => {...a.dragAxes, ...b.dragAxes};
 
   @override
@@ -188,6 +192,10 @@ final class _Sequenced(final Interaction a, final Interaction b)
 
   @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
+
+  @override
+  bool goesBeforeScrolls(Axis axis) =>
+      a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
 
   @override
   Set<Axis> get dragAxes => a.dragAxes;

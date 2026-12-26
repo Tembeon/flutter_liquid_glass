@@ -1112,32 +1112,24 @@ void _cases() {
     }
   }
 
-  testWidgets('on a desktop a list keeps a swipe down from its top unless it '
-      'is primary, as Flutter hands the primary controller on there', (
-    tester,
-  ) async {
-    GlassTestWindows.iPhone.apply(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    final link = MotionSource();
-    await tester.pumpWidget(_app(navigator, link));
-    navigator.currentState!.push(listRoute(link));
-    await tester.settleMotion();
-    var gesture = await dragDown(tester, 120, 10);
-    expect(tester.getRect(find.byKey(_page)).width, 402);
-    await gesture.up();
-    await tester.settleMotion();
-    navigator.currentState!.pop();
-    await tester.settleMotion();
-
-    navigator.currentState!.push(listRoute(link, primary: true));
-    await tester.settleMotion();
-    gesture = await dragDown(tester, 120, 10);
-    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
-    expect(listOf(tester).pixels, 0);
-    await gesture.up();
-    await tester.settleMotion();
-    expect(find.byKey(_page), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  for (final primary in [null, true]) {
+    testWidgets('on a desktop a list, which Flutter gives the primary '
+        'controller where primary is true, hands on a swipe down from its top: '
+        'primary $primary', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      await tester.pumpWidget(_app(navigator, link));
+      navigator.currentState!.push(listRoute(link, primary: primary));
+      await tester.settleMotion();
+      final gesture = await dragDown(tester, 120, 10);
+      expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+      expect(listOf(tester).pixels, 0);
+      await gesture.up();
+      await tester.settleMotion();
+      expect(find.byKey(_page), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  }
 
   testWidgets('over a list scrolled down the list scrolls and the page '
       'stays, also when the same drag carries the list past its top', (
@@ -1215,9 +1207,10 @@ void _cases() {
   });
 
   for (final own in [false, true]) {
-    testWidgets('a page of one box scrolls as a list does, '
-        '${own ? 'its controller its own' : 'and hands on a swipe down from '
-                  'its top'}', (tester) async {
+    testWidgets('a page of one box scrolls as a list does and hands on a swipe '
+        'down from its top${own ? ', its controller its own' : ''}', (
+      tester,
+    ) async {
       GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       final link = MotionSource();
@@ -1261,13 +1254,10 @@ void _cases() {
       listOf(tester).jumpTo(0);
       await tester.pump();
       final gesture = await dragDown(tester, 120, 10);
-      expect(
-        tester.getRect(find.byKey(_page)).width,
-        own ? 402 : lessThan(395),
-      );
+      expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
       await gesture.up();
       await tester.settleMotion();
-      expect(find.byKey(_page), own ? findsOneWidget : findsNothing);
+      expect(find.byKey(_page), findsNothing);
     });
   }
 

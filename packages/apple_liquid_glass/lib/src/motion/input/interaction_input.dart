@@ -85,6 +85,7 @@ final class const PointerDownInput({
   final Set<Axis> scrollAxes = const {},
 
   final ValueGetter<Set<Axis>>? _innerScrollAxes,
+  final ValueGetter<Set<AxisDirection>>? _innerScrollDirections,
 
   /// Whether an interaction around the region takes touches from the controls
   /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
@@ -112,9 +113,21 @@ final class const PointerDownInput({
   /// The axes of the scroll views inside the region, under the pointer, that
   /// scroll with its [kind]; none when the input did not say.
   ///
-  /// An input host looks for them each time this is read, so an interaction
-  /// that wants them reads them once, as it hears the down.
+  /// An input host looks for them as they are first read, so an interaction
+  /// that wants them reads them as it hears the down.
   Set<Axis> get innerScrollAxes => _innerScrollAxes?.call() ?? const {};
+
+  /// The ways the pointer can go and scroll one of the scroll views of
+  /// [innerScrollAxes] from where it stands: not down over a list at its top,
+  /// which has nothing above to bring on.
+  ///
+  /// A scroll view that moves its container, as one with a
+  /// `ScrollHandoffController` does, goes both ways along its axis wherever it
+  /// stands. None when the input did not say.
+  ///
+  /// It says where they stand as it is read.
+  Set<AxisDirection> get innerScrollDirections =>
+      _innerScrollDirections?.call() ?? const {};
 
   /// Whether a gesture around the region goes before its drags in this touch
   /// for now ([Interaction.goesBeforeDrags]), as a page's swipe back does for a
@@ -649,6 +662,7 @@ extension PointerDownInputInternal on PointerDownInput {
     buttons: buttons,
     scrollAxes: scrollAxes ?? this.scrollAxes,
     innerScrollAxes: _innerScrollAxes,
+    innerScrollDirections: _innerScrollDirections,
     contested: contested,
     waitsForGestureAround: _waitsForGestureAround,
     gestureSettings: gestureSettings,
