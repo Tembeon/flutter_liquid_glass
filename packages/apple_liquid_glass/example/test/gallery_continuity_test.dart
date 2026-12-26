@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/components/sheet_page.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
@@ -194,6 +195,18 @@ void main() {
     withSpring(Spring.smooth, () => level.target = level.value);
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets("the sheet bench's button stays in place as its sheet opens", (
+    tester,
+  ) async {
+    await _open(tester, const SheetPage());
+    final button = find.text('Open the sheet');
+    final at = tester.getCenter(button);
+    await tester.tap(button);
+    await tester.settleMotion();
+    expect(find.text('Raise it from here').hitTestable(), findsOneWidget);
+    expect(tester.getCenter(button), at);
   });
 
   testWidgets('a leaf of a page control closes as the next one opens', (

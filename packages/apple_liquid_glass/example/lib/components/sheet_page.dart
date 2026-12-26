@@ -172,14 +172,20 @@ class _SheetPageState() extends State<SheetPage> {
                 onPressed: () => unawaited(_show(level)),
                 child: const Text('Open the sheet'),
               ),
-              if (_open && _undimmed && _detents == _Detents.both && atMedium)
-                Padding(
+              // In its place all along, or the button above would move for it.
+              MotionPosed(
+                pose:
+                    _open && _undimmed && _detents == _Detents.both && atMedium
+                    ? MotionPose.identity
+                    : const MotionPose(opacity: 0),
+                child: Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: GlassButton(
                     onPressed: () => _sheet.animateTo(GlassSheetDetent.large),
                     child: const Text('Raise it from here'),
                   ),
                 ),
+              ),
             ],
           ),
         );
