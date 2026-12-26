@@ -316,6 +316,9 @@ final class ZoomPageMotion({
   ZoomPageMotion? _landing;
   bool _goesOn = false;
   bool _given = false;
+  // Whether nothing draws its page any more, which goes before the motion rests
+  // where the app stills it: it stands where it was left then.
+  bool _gone = false;
   // Under Reduce Motion the page fades in place, without a finger.
   bool _inPlace = false;
   // Whether the push runs under Reduce Motion: read as it commits, where the
@@ -495,8 +498,6 @@ final class ZoomPageMotion({
     _remains?.snap(t, 1);
     final landing = _landing;
     _landing = null;
-    // One whose page has gone stands at the time it went: by now it rests.
-    landing?.advance(t);
     if (landing != null && _takes(landing)) return _takeOver(t, landing);
     if (_started) _set(t, _source);
     _fade.snap(t, 0);
@@ -507,6 +508,7 @@ final class ZoomPageMotion({
       !(commits || _reduced || _started) &&
       !(from._shown || from._inPlace || from._given || from.awaitsStart) &&
       from._dragFrom == null &&
+      !from._gone &&
       !from.isSettled &&
       from._origin == _origin &&
       identical(from.clock, clock);
@@ -514,6 +516,7 @@ final class ZoomPageMotion({
   // Zooms back as [from] does, from where it is drawn, until [start].
   void _takeOver(double t, ZoomPageMotion from) {
     _goesOn = true;
+    from.advance(t);
     final velocities = [
       for (final part in from._zoomed) part.velocityAt(t),
     ];
@@ -1161,4 +1164,7 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
       look: _placed(_source.size, drawn),
     );
   }
+
+  /// Nothing draws the page any more: no other goes on from it.
+  void pageGone() => _gone = true;
 }

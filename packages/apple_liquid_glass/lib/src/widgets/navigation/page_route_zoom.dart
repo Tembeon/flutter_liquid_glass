@@ -63,6 +63,7 @@ class _ZoomState() extends State<_Zoom> {
   @override
   void dispose() {
     _cancelStart?.call();
+    motion.pageGone();
     _scroll.dispose();
     super.dispose();
   }
