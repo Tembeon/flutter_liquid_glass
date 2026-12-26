@@ -305,6 +305,10 @@ you draw it yourself, and the layout then adds no transform of its own. That is 
 stretches from a square to a row without being laid out in between: its `GlassSurface` takes the
 moving rect as its frame. The gallery shows it in [Grid to list](/gallery/grid-to-list/).
 
+A `CustomPainter` can draw the item too: give it a `MotionSelection` of the rect as `repaint`, moved by
+`-motion.laidOut(key).topLeft`, since it paints from where the layout put the child. The layout has the
+child painted again in the frame it moves it, so what you draw sets out from its old place.
+
 `MotionLayout.leavingOf` tells a widget that its child has been removed and is on the way out, and the
 `leave` of its `LayoutItem` the animation it goes on, so that your own exit can keep step with what
 closes up behind it. If yours takes longer than the layout's, hold the child with

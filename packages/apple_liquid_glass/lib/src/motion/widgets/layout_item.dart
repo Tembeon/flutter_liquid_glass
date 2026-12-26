@@ -251,6 +251,7 @@ mixin LayoutMotionOwner<W extends StatefulWidget> on State<W> {
       still: still,
       delay: _muted ? 0 : MotionTransaction.layoutWait(motion.clock),
     );
+    host.paintMoved();
     if (change == null) return;
     // Before the app hears it: an app that throws leaves this frame's children
     // where they start from.
@@ -317,6 +318,14 @@ mixin LayoutProbeHost on MotionResolveHost {
   void markProbesChanged() {
     for (final probe in probes) {
       probe.markNeedsCompositedLayerUpdate();
+    }
+  }
+
+  /// Marks what draws its item itself for paint where the frame's layout has
+  /// put the item elsewhere.
+  void paintMoved() {
+    for (final probe in probes) {
+      probe._paintMoved();
     }
   }
 }
@@ -455,6 +464,24 @@ abstract class LayoutProbeBox(
 
   void _itemChanged() {
     if (_drawsItem || !moving) drawnChanged();
+  }
+
+  // Where the layout had the item as its content was last painted.
+  Rect? _paintedAt;
+
+  // A descendant that draws the item draws it from where the layout put it,
+  // and that has changed after the frame's layout. A painter hears its
+  // `repaint` a frame later, and until then what it drew would stand at the
+  // new place already, before it sets out from the old one.
+  void _paintMoved() {
+    if (_drawsItem || motion.hostLaidOut(id) == _paintedAt) return;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    _paintedAt = motion.hostLaidOut(id);
+    super.paint(context, offset);
   }
 
   // An item may reach the last place it is drawn at before it rests, as one

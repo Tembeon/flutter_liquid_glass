@@ -118,6 +118,11 @@ class const MotionLayout({
   /// opacity or blur of its own, and the adopter moves, fades and scales what
   /// it draws.
   ///
+  /// The child is painted again in the frame a layout moves it, so a
+  /// `CustomPainter` in it draws the item from its new place at once. What the
+  /// child holds under a [RepaintBoundary] of its own is not: a render object
+  /// there listens to the item with `addRenderListener`.
+  ///
   /// Does nothing outside a [MotionLayout].
   static void adoptItemOf(BuildContext context) {
     LayoutItemScope.of(context, adopt: true);

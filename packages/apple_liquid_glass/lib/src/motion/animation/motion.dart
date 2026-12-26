@@ -150,9 +150,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// A smaller motion owned by another shares its cursor.
   ///
   /// A `MotionSelection` or a `MotionDriven` whose function reads it follows
-  /// the motion: a getter of the motion that reads its parts at this time moves
-  /// what is made from it. One that answers from state of the motion's own, such
-  /// as a flag, reads it too, or what is made from the flag misses its change.
+  /// the motion: a getter of the motion that reads its parts at this time
+  /// moves what is made from it. One that answers from state of the motion's
+  /// own, such as a flag, reads it too, or what is made from the flag misses
+  /// its change.
   double get now {
     final root = _root;
     ReadTracker.read(root._stepper);
