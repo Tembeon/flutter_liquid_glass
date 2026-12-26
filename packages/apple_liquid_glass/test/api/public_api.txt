@@ -121,6 +121,8 @@ abstract base class GlassRenderer
     GlassSurfaceDetails details,
   )
   bool darkensClearGlass(BuildContext context)
+  GlassRenderer? pickAt(BuildContext context)
+  Listenable? get picks
 final class GlassThemeData with Diagnosticable
   factory GlassThemeData.fromSeed({
     required Color seedColor,
@@ -265,7 +267,7 @@ final class AdaptiveGlassRenderer extends GlassRenderer
   })
   final GlassRenderer capable
   final GlassRenderer fallback
-  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, toString
+  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, darkensClearGlass, hashCode, pickAt, picks, toString
 final class AdjustRange
   const AdjustRange({bool canIncrease = ..., bool canDecrease = ...})
   const AdjustRange.of(double value, {required double min, required double max})
@@ -3834,8 +3836,9 @@ class GlassRendererScope extends InheritedTheme
   })
   static GlassRenderer? maybeOf(BuildContext context)
   static GlassRenderer of(BuildContext context)
+  static GlassRenderer pickOf(BuildContext context)
   final GlassRenderer renderer
-  overrides: debugFillProperties, updateShouldNotify, wrap
+  overrides: createElement, debugFillProperties, updateShouldNotify, wrap
 final class GlassResolvedColorScheme with Diagnosticable
   const GlassResolvedColorScheme({
     required Color label,

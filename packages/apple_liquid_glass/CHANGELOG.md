@@ -279,6 +279,10 @@ Windows and Linux, with fake glass on the web.
   (`GlassIsland.live`), and uncovers content that stays in its place
   (`carriesChild: false`), the `Raw*` cores in `raw.dart` and the motion laws
   in `motion_laws.dart`.
+- **Which renderer draws here:** `GlassRendererScope.pickOf` names the one an
+  `AdaptiveGlassRenderer` draws with now, and what asks in its build builds again
+  as that changes. A renderer of your own that hands its glass to others says so
+  with `GlassRenderer.pickAt` and `picks`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
 - **A presentation a finger can catch:** with `Presentation.catchable` the

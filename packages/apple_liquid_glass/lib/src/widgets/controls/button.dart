@@ -621,8 +621,7 @@ class GlassButton extends StatelessWidget {
     final onDark =
         _clear &&
         !ownFill &&
-        (GlassRendererScope.maybeOf(context)?.darkensClearGlass(context) ??
-            false);
+        GlassRendererScope.pickOf(context).darkensClearGlass(context);
     final colors = GlassTheme.colorsOf(context);
     final onGlass = onDark
         ? GlassThemeInternal.colorsOnDarkAt(context)

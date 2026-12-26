@@ -36,6 +36,8 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = false}) {
 /// While the system prefers that the app reduce its resource usage
 /// (`GlassTraits.prefersReducedResourceUsage`), the policy is fake glass
 /// everywhere: [fallback] draws, and full glass does not start loading.
+///
+/// `GlassRendererScope.pickOf` says which of the two draws at a place.
 final class const AdaptiveGlassRenderer({
   /// The renderer for a GPU that draws full glass well.
   final GlassRenderer capable = const LiquidGlassRenderer(),
@@ -56,17 +58,27 @@ final class const AdaptiveGlassRenderer({
       };
 
   @override
+  GlassRenderer pickAt(BuildContext context) =>
+      _of(liquidGlassSupport.value, _policyAt(context));
+
+  @override
+  Listenable get picks =>
+      Listenable.merge([liquidGlassSupport, capable.picks, fallback.picks]);
+
+  static LiquidGlassFallback _policyAt(BuildContext context) =>
+      LiquidGlassTheme.of(context).effectiveFallback;
+
+  @override
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
       _Resolve(
         this,
         builder: (context, renderer) => renderer.buildSurface(context, details),
       );
 
-  /// Whether both of its renderers darken it: which of them draws may change
-  /// at any time.
+  /// Whether the one that draws at [context] darkens it.
   @override
   bool darkensClearGlass(BuildContext context) =>
-      capable.darkensClearGlass(context) && fallback.darkensClearGlass(context);
+      pickAt(context).darkensClearGlass(context);
 
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
@@ -136,7 +148,7 @@ class _ResolveState() extends State<_Resolve> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _policy = LiquidGlassTheme.of(context).effectiveFallback;
+    _policy = AdaptiveGlassRenderer._policyAt(context);
     if (_policy != LiquidGlassFallback.always &&
         liquidGlassSupport.value is LiquidGlassPendingSupport) {
       precacheLiquidGlass().ignore();

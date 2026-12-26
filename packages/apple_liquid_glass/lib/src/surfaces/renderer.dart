@@ -37,6 +37,20 @@ abstract base class const GlassRenderer() {
   /// Creates a renderer.
   this;
 
+  /// The renderer this one hands its glass to at [context], as
+  /// `AdaptiveGlassRenderer` hands it to one of two, or null, the default,
+  /// where it draws itself.
+  ///
+  /// `GlassRendererScope.pickOf` asks. A renderer that picks reads what its
+  /// pick depends on at [context] as a build does, and names the rest in
+  /// [picks].
+  GlassRenderer? pickAt(BuildContext context) => null;
+
+  /// Notifies when [pickAt] may answer otherwise for a reason that no
+  /// [BuildContext] tells of, such as shaders that have loaded; null where
+  /// there is none.
+  Listenable? get picks => null;
+
   /// Builds the surface [details] describes.
   Widget buildSurface(BuildContext context, GlassSurfaceDetails details);
 

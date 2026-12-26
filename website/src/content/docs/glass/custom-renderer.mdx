@@ -123,9 +123,35 @@ Override what your style needs:
 | `GlassRenderer.buildMagnifier` | a loupe's enlarged page | a backdrop filter |
 | `GlassRenderer.buildBackdropFill` | a fill that recolors what lies under it | its fallback color |
 
-It also answers one question. `GlassRenderer.darkensClearGlass` says whether its clear glass is dark
+It also answers two questions. `GlassRenderer.darkensClearGlass` says whether its clear glass is dark
 whatever lies under it, as iOS's is under Increase Contrast and Reduce Transparency, and a clear button
 then writes in white. By default it is not.
+
+`GlassRenderer.pickAt` is for a renderer that draws nothing itself and hands each body to one of several,
+as the adaptive one does. Return the one it hands them to, and `GlassRendererScope.pickOf` tells an app
+which one that is. If the pick can change by itself, name what it listens to in `GlassRenderer.picks`:
+
+```dart
+final class SeasonRenderer extends GlassRenderer {
+  const SeasonRenderer(this.winter);
+
+  final ValueNotifier<bool> winter;
+
+  @override
+  GlassRenderer pickAt(BuildContext context) =>
+      winter.value ? const FakeGlassRenderer() : const LiquidGlassRenderer();
+
+  @override
+  Listenable get picks => winter;
+
+  @override
+  Widget buildSurface(BuildContext context, GlassSurfaceDetails details) =>
+      ListenableBuilder(
+        listenable: winter,
+        builder: (context, _) => pickAt(context).buildSurface(context, details),
+      );
+}
+```
 
 **Highlights.** Nothing calls `buildHighlights` for you. Your `buildSurface` does, around whatever body
 it returns, as ink does. Without that call keyboard users can't see where they are.
