@@ -1701,9 +1701,11 @@ extension MenuMotionInternal on MenuMotion {
   ({MenuCard card, MenuCard parent})? leavingCard(Object identity) =>
       followed(_frame.leaving[identity]);
 
-  /// How far the rows of the card of [identity], one of [leavingCards], are
-  /// scrolled.
-  double leavingScroll(Object identity) => followed((identity as _Card).scroll);
+  /// How far the card of [identity] is scrolled, whether it is one of [cards]
+  /// or of [leavingCards] ([scrollCard]).
+  double scrollOf(Object identity) => followed(
+    identical(identity, this) ? scrollOffset : (identity as _Card).scroll,
+  );
 
   /// The flex of the card of [identity], one of [leavingCards].
   MenuFlexShape leavingFlex(Object identity) =>

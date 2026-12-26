@@ -27,7 +27,10 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
   ScrollController _of(int card) {
     final identity = _layer.motion.cardIdentity(card);
     return _controllers.putIfAbsent(identity, () {
-      final controller = ScrollController();
+      // A card opened again on its way back is still scrolled as it was.
+      final controller = ScrollController(
+        initialScrollOffset: _layer.motion.scrollOf(identity),
+      );
       controller.addListener(() {
         if (controller.hasClients) _heard(identity, controller.offset);
       });

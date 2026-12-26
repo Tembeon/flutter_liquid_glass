@@ -169,7 +169,7 @@ class MenuLayerCards(
   /// it: as it was, but for its touches.
   Widget leaving(MenuLeavingCard leaving, GlassMenuStyle style) {
     final (:identity, :layout, :hidden) = leaving;
-    final scroll = _motion.leavingScroll(identity);
+    final scroll = _motion.scrollOf(identity);
     return _submenu(
       layout,
       style,

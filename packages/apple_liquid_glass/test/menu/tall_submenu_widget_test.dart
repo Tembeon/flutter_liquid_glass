@@ -254,6 +254,28 @@ void main() {
     expect(chosen, ['Folder 1']);
   });
 
+  testWidgets('a scrolled card opened again on its way back beside another '
+      'keeps its rows where they are', (tester) async {
+    await open(tester);
+    await tester.dragFrom(cardOf(tester).center, const Offset(0, -220));
+    await tester.settleMotion();
+    final scrolled = rectOf(tester, 'Folder 9').top;
+    final motion = menuLayerMotion(tester)!;
+    void openRow(int row) => motion.openCard(motion.clock.now, row);
+    motion.back(motion.clock.now);
+    await tester.pump(const Duration(milliseconds: 40));
+    openRow(2);
+    await tester.pump(const Duration(milliseconds: 32));
+    motion.back(motion.clock.now);
+    await tester.pump(const Duration(milliseconds: 16));
+    final before = rectOf(tester, 'Folder 9').top;
+    openRow(1);
+    await tester.pump(const Duration(milliseconds: 8));
+    expect(rectOf(tester, 'Folder 9').top, closeTo(before, 12));
+    await tester.settleMotion();
+    expect(rectOf(tester, 'Folder 9').top, closeTo(scrolled, 0.5));
+  });
+
   testWidgets('a list that scrolls tells the rows where they lie once a '
       'frame', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
