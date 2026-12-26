@@ -1694,16 +1694,16 @@ extension MenuMotionInternal on MenuMotion {
   /// The cards on their way back into rows that another opened beside before
   /// they were there, by their identity ([cardIdentity]): only drawn, under the
   /// open card.
-  List<Object> get leavingCards => List.unmodifiable(_stack.leaving);
+  List<Object> get leavingCards => followed(List.unmodifiable(_stack.leaving));
 
   /// The card of [identity], one of [leavingCards], and the card it goes back
   /// into; null once it is there.
   ({MenuCard card, MenuCard parent})? leavingCard(Object identity) =>
-      _frame.leaving[identity];
+      followed(_frame.leaving[identity]);
 
   /// How far the rows of the card of [identity], one of [leavingCards], are
   /// scrolled.
-  double leavingScroll(Object identity) => (identity as _Card).scroll;
+  double leavingScroll(Object identity) => followed((identity as _Card).scroll);
 
   /// The flex of the card of [identity], one of [leavingCards].
   MenuFlexShape leavingFlex(Object identity) =>
@@ -1711,8 +1711,8 @@ extension MenuMotionInternal on MenuMotion {
 
   /// The targets of the card of [identity], this for the root list, that cards
   /// grown out of it stand in for.
-  Set<int> coveredTargets(Object identity) => _stack.sourcesOn(
-    identical(identity, this) ? null : identity as _Card,
+  Set<int> coveredTargets(Object identity) => followed(
+    _stack.sourcesOn(identical(identity, this) ? null : identity as _Card),
   );
 
   /// How tall card [index] of [cards] shows once it stands open: its rows
