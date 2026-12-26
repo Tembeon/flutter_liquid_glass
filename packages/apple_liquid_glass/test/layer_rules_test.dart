@@ -317,9 +317,8 @@ const _glassBans = [
   Ban(
     'heard-a-frame-late',
     r'\bsuper\(\s*(?:repaint|reclip|relayout):(?![^;]*\.inFrame\b)|'
-        r'\.addListener\(markNeeds(?!Semantics)|'
-        r'\bvoid addListener\(VoidCallback listener\)'
-        r'\s*=>\s*[\w.]+\.addListener\(listener\)',
+        r'\.addListener\(markNeeds(?!Semantics)|\bvoid\saddListener'
+        r'\(VoidCallback\slistener\)\s*=>\s*[\w.]+\.addListener\(listener\)',
     reason:
         "What draws from a value hears it in the frame's resolve phase, after "
         'the layout that may change it: a delegate listens to `inFrame`, a '

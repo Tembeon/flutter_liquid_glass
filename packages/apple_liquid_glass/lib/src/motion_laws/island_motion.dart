@@ -3000,7 +3000,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// Turns the outline the body draws, [from] once it rests, into the shape
   /// and size [to] on [animation] at [t], after [delay] seconds, or at once
-  /// without one: as [GlassIslandMotion.reshape] does.
+  /// without one, as the island's own `reshape` does.
   void reshape(
     double t, {
     required LiquidShape from,
