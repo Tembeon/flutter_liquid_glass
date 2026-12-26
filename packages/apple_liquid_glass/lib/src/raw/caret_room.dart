@@ -1,12 +1,23 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/motion/widgets.dart' show KeyboardUse;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 // What a RenderEditable leaves between its text and the caret after it.
 const double _caretGap = 1;
+
+/// How long what a text shows takes to scroll into view, as Flutter scrolls its
+/// caret there.
+@internal
+const Duration caretRevealDuration = Duration(milliseconds: 100);
+
+/// The curve it goes there on.
+@internal
+const Curve caretRevealCurve = Curves.fastOutSlowIn;
 
 extension on TextAlign {
   // Whether what is left over of a line lies on its left, all or half of it.
@@ -83,12 +94,22 @@ class RenderCaretRoom(
     Rect? rect,
     Duration duration = Duration.zero,
     Curve curve = Curves.ease,
-  }) => super.showOnScreen(
-    descendant: descendant,
-    rect: _covered().inflateRect(rect ?? (descendant ?? this).paintBounds),
-    duration: duration,
-    curve: curve,
-  );
+  }) {
+    // Flutter brings the end of a selection that a finger drags into view at
+    // once, and its caret on the way. What it asks for within a frame follows
+    // the keyboard, which moves by itself, and the arrow keys go on from line
+    // to line faster than the text would come.
+    final glides =
+        duration == Duration.zero &&
+        SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle &&
+        !KeyboardUse.inUse;
+    super.showOnScreen(
+      descendant: descendant,
+      rect: _covered().inflateRect(rect ?? (descendant ?? this).paintBounds),
+      duration: glides ? caretRevealDuration : duration,
+      curve: glides ? caretRevealCurve : curve,
+    );
+  }
 
   BoxConstraints _wider(BoxConstraints constraints) => constraints.copyWith(
     minWidth: constraints.minWidth + room,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/raw/caret_room.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -89,17 +90,19 @@ void revealGlassText(FocusNode field, TextRange range) {
     );
     final travel = position.pixels - target;
     if (travel != 0) {
-      position.animateTo(target, duration: _duration, curve: _curve).ignore();
+      position
+          .animateTo(
+            target,
+            duration: caretRevealDuration,
+            curve: caretRevealCurve,
+          )
+          .ignore();
       shown = rect.shift(down ? Offset(0, travel) : Offset(travel, 0));
     }
   }
   render.showOnScreen(
     rect: text.widget.scrollPadding.inflateRect(shown),
-    duration: _duration,
-    curve: _curve,
+    duration: caretRevealDuration,
+    curve: caretRevealCurve,
   );
 }
-
-// As Flutter scrolls the caret into view.
-const _duration = Duration(milliseconds: 100);
-const _curve = Curves.fastOutSlowIn;

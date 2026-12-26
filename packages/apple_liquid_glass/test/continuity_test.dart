@@ -2776,6 +2776,50 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('a form glides to the end of a selection that a finger drags '
+      'under the keyboard', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final text = TextEditingController(text: 'some words to choose');
+    addTearDown(text.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassPageScaffold(
+          child: ListView(
+            controller: scroll,
+            children: [
+              const SizedBox(height: 520),
+              GlassTextField(controller: text),
+              const SizedBox(height: 900),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(EditableText));
+    await tester.pump(const Duration(seconds: 1));
+    tester.setGlassKeyboardInset(300);
+    await tester.settleMotion();
+    // 14 of the text's 17 points lie under the edge of the keyboard.
+    double hidden() =>
+        tester.getRect(find.byType(EditableText)).bottom - (874 - 300);
+    scroll.jumpTo(scroll.offset + hidden() - 14);
+    final probe = await _atRest(tester);
+    expect(hidden(), moreOrLessEquals(14, epsilon: 0.5));
+    tester
+        .state<EditableTextState>(find.byType(EditableText))
+        .userUpdateTextEditingValue(
+          text.value.copyWith(
+            selection: const TextSelection(baseOffset: 0, extentOffset: 10),
+          ),
+          SelectionChangedCause.drag,
+        );
+    await _frames(tester, probe, 12);
+    expect(hidden(), lessThan(1));
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the content of an island that leaves the union it has just '
       'joined goes on from where it is drawn', (tester) async {
     final row = ValueNotifier((ids: const ['c', 'd'], united: false));
