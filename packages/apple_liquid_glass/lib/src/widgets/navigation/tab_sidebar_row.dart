@@ -409,14 +409,26 @@ class const GlassTabSidebarRow({
                                     style: titleStyle,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    child: destination.label,
+                                    child: switch (destination.label) {
+                                      final Text text => Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        heightFactor: 1,
+                                        child: LargeTextFit(
+                                          scale: scale,
+                                          child: text,
+                                        ),
+                                      ),
+                                      final label => label,
+                                    },
                                   ),
                                 ),
                               ),
                               if (badge != null) ...[
+                                const SizedBox(width: _Regular.badgeGap),
                                 badge,
-                                const SizedBox(width: _Regular.rowEnd),
                               ],
+                              const SizedBox(width: _Regular.rowEnd),
                             ],
                           ),
                         ),

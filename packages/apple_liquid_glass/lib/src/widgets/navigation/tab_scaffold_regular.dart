@@ -38,8 +38,9 @@ abstract final class _Regular() {
   // it, and lies on the sidebar's narrowest row's width while it does
   // (_SideWidths). The package's own.
 
-  // A row's badge: not measured.
+  // Past a row's title and badge, and between them: not measured.
   static const double rowEnd = 16;
+  static const double badgeGap = 8;
 
   // The selected row beside a list column: (116, 116, 128, 0.08).
   static const Color quietPill = Color(0x14747480);

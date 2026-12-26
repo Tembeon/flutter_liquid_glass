@@ -41,12 +41,15 @@ class const GlassDatePickerTitleLabel({
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Text(
-            details.text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: style.copyWith(
-              color: details.showsYearPicker ? accentColor : color,
+          child: LargeTextFit(
+            scale: GlassTextScale.of(context),
+            child: Text(
+              details.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(
+                color: details.showsYearPicker ? accentColor : color,
+              ),
             ),
           ),
         ),

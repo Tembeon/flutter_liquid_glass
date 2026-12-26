@@ -410,7 +410,7 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
           height: _buttonHeight,
           radius: _buttonRadius,
           textInset: metrics.buttonTextInset,
-          lines: _text.inRow.lineBehavior,
+          scale: _text,
         ),
     ];
     if (_row) {
