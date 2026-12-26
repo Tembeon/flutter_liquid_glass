@@ -11,7 +11,7 @@ abstract interface class ScrollBackList() implements RenderSliver {
   double get length;
 
   /// How much longer it is drawn, its last row on the way, or its end held for
-  /// what fills the view after it ([ScrollBack.spareFor]).
+  /// what fills the view after it ([ScrollBack.holdOf]).
   double get lag;
 
   /// The part of the way back of the scroll that is on the springs of its rows.
@@ -39,8 +39,8 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
   // Where the scroll goes, from [_at], where it stands.
   late double _to = _at;
 
-  // Nearer than this to where it goes the scroll is back: what is left does not
-  // show.
+  // Nearer than this to where it goes the scroll is back, and the end of a list
+  // there: what is left does not show.
   static const double _near = 0.5;
 
   // Where the scroll ended at the most as the way was last reckoned, or null
@@ -137,8 +137,7 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
       return 0;
     }
     final lag = _lag;
-    final isBack = around.endWaits && lag > 0 && lag < _near;
-    if (isBack) _end = null;
+    final isBack = around.endWaits && lag.abs() < _near;
     final by = math.max(isBack ? _to : _to + lag, math.min(_to, 0)) - _at;
     // Where the scroll goes to the end, that takes it the last of the way, and
     // so exactly there. A position does not notice an end this close.
@@ -172,28 +171,49 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
     if (by.abs() > precisionErrorTolerance) list.addScrollLag(by);
   }
 
-  /// How long [list] has to be for the scroll to stand where it is.
-  double lengthFor(ScrollBackList list) => switch (_aroundLast(list)) {
-    final around? when _at - around.filledEnd > precisionErrorTolerance =>
-      _at - around.reachOf(0) + precisionErrorTolerance,
-    _ => 0,
-  };
+  /// How long [list] has to be for the scroll to stand where it is, and how
+  /// long it is drawn at least, held [spare] longer than its rows ([holdOf]):
+  /// what fills the view after it then ends with the view, also while a finger
+  /// has the scroll.
+  ({double scrolled, double drawn}) roomFor(
+    ScrollBackList list,
+    double spare,
+  ) {
+    final around = _aroundLast(list);
+    if (around == null) return (scrolled: 0, drawn: 0);
+    final length = math.max(_at, around.filledEnd) - around.reachOf(0);
+    final isOnItsWay = _at - around.filledEnd > precisionErrorTolerance;
+    return (
+      scrolled: isOnItsWay ? length + precisionErrorTolerance : 0,
+      drawn: around.endWaits && (isOnItsWay || spare != 0)
+          ? math.max(0, length)
+          : 0,
+    );
+  }
 
-  /// How much longer than its rows [list] is until the scroll is back, which
-  /// has been [spare] so far.
+  /// How much longer than its rows [list] is held until the scroll is back,
+  /// which has been [spare] so far, and the [ScrollBackList.lag] it goes on
+  /// from to its last row, once both are there.
   ///
   /// A [RenderSliverFillRemaining] after it is as long as what the list leaves
   /// of the view, so the scroll has nowhere to stand once that has begun to
-  /// grow. The end of the list goes to where the view ends with the shortest
-  /// of it, and on to its last row once both are there.
-  double spareFor(ScrollBackList list, double spare) {
+  /// grow: the end of the list goes to where the view ends with the shortest
+  /// of it, and waits.
+  ({double spare, double? from}) holdOf(ScrollBackList list, double spare) {
+    const none = (spare: 0.0, from: null);
     final around = _aroundLast(list);
-    if (around == null || !around.endWaits) return 0;
-    final isThere =
-        _at - _to < _near && (spare == 0 || list.lag - spare < _near);
-    if (isThere) return 0;
+    if (around == null || !around.endWaits) return none;
+    final isBack = _at - _to < _near;
+    if (isBack && spare == 0) return none;
     final reach = _reachWith(around, list.length, (list) => list.length);
-    return math.max(0, around.filledEnd - reach);
+    final short = math.max<double>(0, around.filledEnd - reach);
+    if ((short - spare).abs() > precisionErrorTolerance) {
+      return (spare: short, from: null);
+    }
+    final left = _lists.fold(-spare, (sum, list) => sum + list.lag);
+    return isBack && left < _near
+        ? (spare: 0, from: around.filledEnd - around.reachOf(list.length))
+        : (spare: spare, from: null);
   }
 
   // What is around [list] where it is the last that moves, or null.
@@ -248,9 +268,9 @@ class const _Around({
   /// How far the scroll can go with the list [length] long.
   double endOf(double length) => math.max(filledEnd, reachOf(length));
 
-  /// Whether the end of the list waits until the scroll is back: [filling] takes
-  /// its length from what comes before it, while one that fills the overscroll
-  /// reaches to the end of the view wherever that is.
+  /// Whether the end of the list waits until the scroll is back: [filling] is
+  /// as long as what the list leaves of the view, while one that fills the
+  /// overscroll reaches to the end of the view wherever it starts.
   bool get endWaits => filling is RenderSliverFillRemaining;
 
   /// What is around [list], or null where its end does not end the scroll: it

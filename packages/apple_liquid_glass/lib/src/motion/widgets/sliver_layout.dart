@@ -36,8 +36,10 @@ import 'package:flutter/widgets.dart';
 /// so does one that scrolls into view while they move; at rest it is placed
 /// without motion, and changes out of view move nothing. The list's length
 /// follows its last row, so the slivers after it slide along and a scroll view
-/// at its end scrolls back as rows leave, both without a jump. The frame's
-/// transaction decides as in `MotionLayout`.
+/// at its end scrolls back as rows leave, both without a jump. Where a
+/// [SliverFillRemaining] fills the rest of the view, give it `fillOverscroll:
+/// true`: with the default the length waits for the scroll to be back. The
+/// frame's transaction decides as in `MotionLayout`.
 ///
 /// Once the start of the list has scrolled out of view, what the reader sees
 /// stays where it is, whatever arrives, leaves or grows before it, in this
@@ -1318,11 +1320,12 @@ class _RenderSliverHost(
       lag = this.lag;
     }
     _scrollBack?.settle(this);
-    final spare = _scrollBack?.spareFor(this, _spare) ?? 0;
+    final (:spare, :from) =
+        _scrollBack?.holdOf(this, _spare) ?? (spare: 0.0, from: null);
     if (spare != _spare) {
       state.motion.aimEnd(
         state.motion.clock.now,
-        constraints.offsetOf(_spare - spare),
+        constraints.offsetOf(_spare - spare + (from ?? lag) - lag),
       );
       _spare = spare;
       lag = this.lag;
@@ -1330,11 +1333,13 @@ class _RenderSliverHost(
     _layOutRows(lag);
     laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) _goAlong(_rowsShifted);
-    final room = _scrollBack?.lengthFor(this) ?? 0;
+    final room =
+        _scrollBack?.roomFor(this, spare) ?? (scrolled: 0.0, drawn: 0.0);
     geometry =
-        lag == 0 && room <= _length || laid.scrollOffsetCorrection != null
+        lag == 0 && room.scrolled <= _length ||
+            laid.scrollOffsetCorrection != null
         ? laid
-        : _lagging(math.max(0, _length + lag), room: room);
+        : _lagging(math.max(room.drawn, _length + lag), room: room.scrolled);
     _rows.paintOffset = constraints.reversed
         ? constraints.offsetOf(_ahead) +
               _alongAxis(geometry!.paintExtent - laid.paintExtent)

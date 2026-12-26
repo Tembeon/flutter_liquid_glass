@@ -816,6 +816,266 @@ void main() {
       expect(scroll.offset, 60);
     });
 
+    for (final (what, filling, from, back, end) in [
+      ('a box at the end of', _filling(Alignment.bottomCenter), 95.0, 0, 85),
+      ('a box in the middle of', _filling(Alignment.center), 95.0, 0, 72.5),
+      (
+        'a box at the end of the overscroll and of',
+        _filling(Alignment.bottomCenter, fillOverscroll: true),
+        95.0,
+        0,
+        85,
+      ),
+      (
+        'a box in the middle of the overscroll and of',
+        _filling(Alignment.center, fillOverscroll: true),
+        95.0,
+        0,
+        72.5,
+      ),
+      (
+        'a page in',
+        const SliverFillRemaining(
+          child: Align(alignment: Alignment.topCenter, child: _filled),
+        ),
+        120.0,
+        60,
+        0,
+      ),
+      (
+        'a padded box at the end of',
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          sliver: _filling(Alignment.bottomCenter),
+        ),
+        105.0,
+        5,
+        80,
+      ),
+    ]) {
+      testWidgets('rows that leave a list take the scroll back on their spring '
+          'with $what the view left to it, ${physics.runtimeType}', (
+        tester,
+      ) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_EndedState>();
+        await tester.pumpWidget(
+          _Ended(
+            key: host,
+            controller: scroll,
+            physics: physics,
+            count: 8,
+            header: 10,
+            filling: filling,
+          ),
+        );
+        scroll.jumpTo(from);
+        await tester.pump();
+        Map<Object, double> tops() => {
+          for (final id in ['header', 0, 1, 'footer', 'filled'])
+            id: tester
+                .getTopLeft(
+                  find.byKey(ValueKey<Object>(id), skipOffstage: false),
+                )
+                .dy,
+        };
+
+        withSpring(_spring, () => host.currentState!.change([0, 1]));
+        final stays = tops()['filled'] == end;
+        await tester.pump(frame);
+        expect(scroll.offset, from);
+        var last = tops();
+        final most = _spring.omega / 2.7 * frame.inMicroseconds / 1e6;
+        for (var i = 0; i < 120; i++) {
+          final was = scroll.offset;
+          await tester.pump(frame);
+          expect(
+            was - scroll.offset,
+            inInclusiveRange(0, (from - back) * most + 0.5),
+            reason: 'frame $i',
+          );
+          final now = tops();
+          for (final MapEntry(:key, :value) in now.entries) {
+            expect(
+              (value - last[key]!).abs(),
+              lessThanOrEqualTo(120 * most),
+              reason: '$key in frame $i',
+            );
+          }
+          if (stays) {
+            expect(now['filled'], closeTo(end, 0.01), reason: 'frame $i');
+          }
+          last = now;
+        }
+        expect(scroll.offset, back);
+        expect(last, {
+          'header': -back,
+          0: 10 - back,
+          1: 30 - back,
+          'footer': 50 - back,
+          'filled': end,
+        });
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    for (final (what, lists, changes) in const [
+      (
+        'as rows arrive again',
+        1,
+        [
+          (20, [0, 1, 2], <int>[]),
+          (20, [0, 1, 2, 3, 4], <int>[]),
+          (120, [0], <int>[]),
+        ],
+      ),
+      (
+        'as rows leave both',
+        2,
+        [
+          (24, [0, 2], [12]),
+          (120, <int>[], [12]),
+        ],
+      ),
+    ]) {
+      testWidgets('nothing jumps below ${lists == 1 ? 'a list' : 'two lists'} '
+          'with the rest of the view filled $what while the scroll goes back, '
+          '${physics.runtimeType}', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final host = GlobalKey<_TwoState>();
+        await tester.pumpWidget(
+          _Two(
+            key: host,
+            controller: scroll,
+            physics: physics,
+            filling: _filling(Alignment.bottomCenter),
+          ),
+        );
+        if (lists == 1) {
+          host.currentState!.change([0, 1, 2, 3, 4, 5, 6, 7], []);
+          await tester.pumpAndSettle();
+        }
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pump();
+        Map<Object, double> tops() => {
+          for (final id in ['header', 'middle', 'footer', 'filled'])
+            id: tester
+                .getTopLeft(
+                  find.byKey(ValueKey<Object>(id), skipOffstage: false),
+                )
+                .dy,
+        };
+        var last = tops();
+        final most = 120 * _spring.omega / 2.7 * frame.inMicroseconds / 1e6;
+        for (final (frames, first, second) in changes) {
+          withSpring(_spring, () => host.currentState!.change(first, second));
+          for (var i = 0; i < frames; i++) {
+            await tester.pump(frame);
+            final now = tops();
+            for (final MapEntry(:key, :value) in now.entries) {
+              if (math.max(value, last[key]!) <= -10) continue;
+              expect(
+                (value - last[key]!).abs(),
+                lessThanOrEqualTo(most),
+                reason: '$key in frame $i of $first, $second',
+              );
+            }
+            last = now;
+          }
+        }
+        expect(scroll.offset, 0);
+        expect(last['filled'], 115);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    testWidgets('a scroll on its way back with the rest of the view filled '
+        'waits for a finger, and what fills it stays, '
+        '${physics.runtimeType}', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_EndedState>();
+      await tester.pumpWidget(
+        _Ended(
+          key: host,
+          controller: scroll,
+          physics: physics,
+          count: 8,
+          header: 10,
+          filling: _filling(Alignment.bottomCenter),
+        ),
+      );
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      double filled() => tester.getTopLeft(find.byKey(_filled.key!)).dy;
+      withSpring(_spring, () => host.currentState!.change([0, 1]));
+      await pumpFrames(tester, 4);
+      final touch = await tester.startGesture(const Offset(50, 50));
+      await touch.moveBy(const Offset(0, kTouchSlop));
+      await tester.pump(frame);
+      await touch.moveBy(const Offset(0, 1));
+      await tester.pump(frame);
+      final held = scroll.offset;
+      expect(held, inExclusiveRange(20, 95));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(frame);
+        expect(scroll.offset, held);
+        expect(filled(), closeTo(85, 0.01));
+      }
+      await touch.up();
+      var last = held;
+      for (var i = 0; i < 120; i++) {
+        await tester.pump(frame);
+        expect(last - scroll.offset, inInclusiveRange(0, 12));
+        last = scroll.offset;
+        expect(filled(), closeTo(85, 0.01), reason: 'frame $i');
+      }
+      expect(scroll.offset, 0);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('a list that all rows leave takes the scroll back on their '
+        'spring to what comes in their stead, ${physics.runtimeType}', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_EndedState>();
+      await tester.pumpWidget(
+        _Ended(
+          key: host,
+          controller: scroll,
+          physics: physics,
+          count: 8,
+          header: 10,
+        ),
+      );
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      expect(scroll.offset, 80);
+      withSpring(
+        _spring,
+        () => host.currentState!.empty(filling: _filling(Alignment.center)),
+      );
+      await tester.pump(frame);
+      expect(scroll.offset, 80);
+      double filled() =>
+          tester.getTopLeft(find.byKey(_filled.key!, skipOffstage: false)).dy;
+      var (last, at) = (scroll.offset, filled());
+      final most = 80 * _spring.omega / 2.7 * frame.inMicroseconds / 1e6;
+      for (var i = 0; i < 120; i++) {
+        await tester.pump(frame);
+        expect(last - scroll.offset, inInclusiveRange(0, most + 0.5));
+        expect((filled() - at).abs(), lessThanOrEqualTo(most + 0.5));
+        (last, at) = (scroll.offset, filled());
+      }
+      expect(last, 0);
+      expect(at, 52.5);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
     testWidgets('a finger takes over a scroll on its way back, and it goes on '
         'from where the finger leaves it, ${physics.runtimeType}', (
       tester,
@@ -1439,7 +1699,18 @@ bool _paints(RenderObject row) {
   return node?.debugLayer?.attached ?? false;
 }
 
-/// A list of rows 20 tall in a view 100 tall, with a footer after it.
+/// Fills what a list leaves of the view, with a box 15 pt tall in it at [at].
+Widget _filling(Alignment at, {bool fillOverscroll = false}) =>
+    SliverFillRemaining(
+      hasScrollBody: false,
+      fillOverscroll: fillOverscroll,
+      child: Align(alignment: at, child: _filled),
+    );
+
+const Widget _filled = SizedBox(key: ValueKey<Object>('filled'), height: 15);
+
+/// A list of rows 20 tall in a view 100 tall, with a footer after it, and what
+/// is [filling] the rest of the view.
 class const _Ended({
   required final ScrollController controller,
   required final ScrollPhysics physics,
@@ -1448,6 +1719,7 @@ class const _Ended({
   final double header = 0,
   final double Function(int id)? heightOf,
   final LayoutMotion? motion,
+  final Widget? filling,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -1456,8 +1728,14 @@ class const _Ended({
 
 class _EndedState() extends State<_Ended> {
   late List<int> ids = [for (var i = 0; i < widget.count; i++) i];
+  late Widget? filling = widget.filling;
 
   void change(List<int> next) => setState(() => ids = next);
+
+  void empty({required Widget filling}) => setState(() {
+    ids = const [];
+    this.filling = filling;
+  });
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -1492,6 +1770,7 @@ class _EndedState() extends State<_Ended> {
                 height: widget.footer,
               ),
             ),
+            ?filling,
           ],
         ),
       ),
@@ -1504,6 +1783,7 @@ class _EndedState() extends State<_Ended> {
 class const _Two({
   required final ScrollController controller,
   required final ScrollPhysics physics,
+  final Widget? filling,
   super.key,
 }) extends StatefulWidget {
   @override
@@ -1536,6 +1816,7 @@ class _TwoState() extends State<_Two> {
             _gap('middle'),
             _list(second),
             _gap('footer'),
+            ?widget.filling,
           ],
         ),
       ),
