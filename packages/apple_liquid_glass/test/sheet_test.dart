@@ -2585,7 +2585,7 @@ void main() {
     final settled = builds;
     expect(sheetRect(tester).top, closeTo(415.0, 0.5));
     expect(padding.bottom, 34);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 328 * 3);
+    tester.setGlassKeyboardInset(328);
     await tester.settleMotion();
     // UIKit: value 435.68 + 328, still floating: top 100.1.
     expect(sheetRect(tester).top, closeTo(100.1, 0.5));
@@ -2599,7 +2599,7 @@ void main() {
     expect(keyboard, viewInsets.bottom);
     expect(padding.bottom, 0);
     expect(padding.top, 0);
-    tester.view.resetViewInsets();
+    tester.setGlassKeyboardInset(0);
     await tester.settleMotion();
     expect(sheetRect(tester).top, closeTo(415.0, 0.5));
     expect(keyboard, 0);
