@@ -293,6 +293,31 @@ void main() {
     expect(states.value, {WidgetState.focused});
   });
 
+  testWidgets('a screen reader hears that the search circle has focus', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final focus = FocusNode(debugLabel: 'Search');
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(_app(search, focus: focus));
+    final circle = find.semantics.byLabel('Search');
+    expect(circle, isSemantics(isFocusable: true, isFocused: false));
+    focus.requestFocus();
+    await tester.pump();
+    expect(
+      circle,
+      isSemantics(
+        isButton: true,
+        isFocusable: true,
+        isFocused: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('the search circle lifts under a finger as a glass button '
       'does', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
