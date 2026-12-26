@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -181,13 +182,19 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
       height: group,
     );
     final sides = BarRoom.sidesOf(context, inset: metrics.sideInset);
-    Widget hiding(Widget bar) => MotionTransition(
+    // A bar with a search is as tall as the page: it stands in the same place.
+    Widget hiding(Widget bar, {double? extent}) => ClearOfToasts(
       key: _bar,
-      opacity: _hiding.turns.opacity,
-      child: MotionVisibility(
-        visible: _takesTouches,
-        maintainPaint: true,
-        child: TabBarPlace(turns: _hiding.turns, child: bar),
+      edge: AxisDirection.down,
+      extent: extent,
+      shown: _takesTouches,
+      child: MotionTransition(
+        opacity: _hiding.turns.opacity,
+        child: MotionVisibility(
+          visible: _takesTouches,
+          maintainPaint: true,
+          child: TabBarPlace(turns: _hiding.turns, child: bar),
+        ),
       ),
     );
     return ChromeHost(
@@ -218,7 +225,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
             Positioned.fill(
               left: sides.left - metrics.sideInset,
               right: sides.right - metrics.sideInset,
-              child: hiding(bar),
+              child: hiding(bar, extent: bottom),
             )
           else
             Positioned(
