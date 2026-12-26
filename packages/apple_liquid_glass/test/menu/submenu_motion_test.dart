@@ -1060,6 +1060,61 @@ void main() {
       expect(motion.leavingCards, [more, deeper]);
     });
 
+    test('the rows that cards grew out of, and the cards that go back beside '
+        'another, are the same sets and list until a card comes or goes', () {
+      GlassSubmenu more(String title) => GlassSubmenu(
+        title: title,
+        children: const [GlassMenuItem(title: 'Inner')],
+      );
+      final content = MenuContent(onChanged: ({required bool animate}) {})
+        ..entries = [more('One'), more('Two')];
+      final motion = MenuMotion(
+        source: MenuSource(
+          Rect.fromCenter(center: const Offset(201, 90), width: 48, height: 48),
+        ),
+        layout: content.root,
+        bounds: const Size(402, 874),
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      )..submenuLayout = content.submenu;
+      motion.sameEntry = MenuContent.sameRow;
+      Set<int> covered() => motion.coveredTargets(motion.cardIdentity(0));
+      void kept(double t, Set<int> rows, {required int leaving}) {
+        final was = covered();
+        final cards = motion.leavingCards;
+        expect(was, rows, reason: '$t s');
+        expect(cards, hasLength(leaving), reason: '$t s');
+        motion.advance(t);
+        expect(covered(), same(was), reason: '$t s');
+        expect(motion.leavingCards, same(cards), reason: '$t s');
+      }
+
+      motion
+        ..open(0)
+        ..advance(1);
+      kept(1.01, {}, leaving: 0);
+      motion.openCard(1.01, 0);
+      kept(2, {0}, leaving: 0);
+      motion
+        ..back(2)
+        ..advance(2.02)
+        ..openCard(2.02, 1);
+      kept(2.03, {0, 1}, leaving: 1);
+      // A row that comes over them moves both down.
+      content.entries = [
+        const GlassMenuItem(title: 'Zero'),
+        more('One'),
+        more('Two'),
+      ];
+      motion.updateLayout(2.03);
+      kept(2.04, {1, 2}, leaving: 1);
+      motion.advance(4);
+      kept(4.01, {2}, leaving: 0);
+      motion
+        ..back(4.01)
+        ..advance(6);
+      kept(6.01, {}, leaving: 0);
+    });
+
     test('the open card shrinks with the close and fades late', () {
       final motion = _motion(_sub);
       motion.open(0, sourceScale: 1);

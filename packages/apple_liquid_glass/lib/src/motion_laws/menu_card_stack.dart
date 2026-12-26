@@ -15,8 +15,13 @@ final class _CardStack(final MenuMotion _motion) {
   // are back, one before those out of it.
   final List<_Card> _leaving = [];
 
-  /// The cards that left the stack for another and are not back in their rows.
-  List<_Card> get leaving => _leaving;
+  /// The cards that left the stack for another and are not back in their rows,
+  /// as they are by now.
+  late final List<_Card> leaving = UnmodifiableListView(_leaving);
+
+  // The answers of [sourcesOn], which a menu's layer asks for in every frame,
+  // until a card comes, goes or is laid out again.
+  final Map<_Card?, Set<int>> _sources = {};
 
   MenuTuning get _tuning => _motion._tuning;
 
@@ -150,7 +155,7 @@ final class _CardStack(final MenuMotion _motion) {
       math.max(0, layout.height - _motion._cap);
 
   /// The targets of [below], null for the root list, that cards grew out of.
-  Set<int> sourcesOn(_Card? below) => {
+  Set<int> sourcesOn(_Card? below) => _sources[below] ??= {
     for (final card in _leaving.followedBy(_cards))
       if (identical(card.parent, below)) card.source,
   };
@@ -385,6 +390,7 @@ final class _CardStack(final MenuMotion _motion) {
       () => frame(opened, _motion.menuRect, _motion.now),
     );
     _cards.add(opened);
+    _sources.clear();
     return true;
   }
 
@@ -451,6 +457,7 @@ final class _CardStack(final MenuMotion _motion) {
             source.rect.center.dy -
             _scrollOf(below),
       );
+    _sources.clear();
     final height = math.min(layout.height, _motion._cap);
     if (!animate) {
       card.height.snap(t, height);
@@ -475,6 +482,7 @@ final class _CardStack(final MenuMotion _motion) {
 
   // [card] is gone from the menu, and what still goes back into it.
   void _forget(_Card card) {
+    _sources.clear();
     _motion._disownCard(card);
     _leaving.removeWhere((over) {
       final goes = _isOver(over, card);
@@ -489,6 +497,7 @@ final class _CardStack(final MenuMotion _motion) {
     _leaving
       ..forEach(_motion._disownCard)
       ..clear();
+    _sources.clear();
   }
 
   /// Drops the cards on their way back that have reached their row by

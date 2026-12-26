@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -1693,8 +1694,8 @@ extension MenuMotionInternal on MenuMotion {
 
   /// The cards on their way back into rows that another opened beside before
   /// they were there, by their identity ([cardIdentity]): only drawn, under the
-  /// open card.
-  List<Object> get leavingCards => followed(List.unmodifiable(_stack.leaving));
+  /// open card. The list goes along with the menu.
+  List<Object> get leavingCards => followed(_stack.leaving);
 
   /// The card of [identity], one of [leavingCards], and the card it goes back
   /// into; null once it is there.
