@@ -13,7 +13,15 @@
 // coarser levels and the fill levels; every other pixel passes through.
 //
 // Each cell is the tent read in bilinear pairs: two neighbours weighed w0
-// and w1 are one read between them, w1 / (w0 + w1) of the way.
+// and w1 are one read between them, w1 / (w0 + w1) of the way. A level holds
+// few cells, a tile or two of the screen's, and each loops over 16 to 400
+// pairs, so a pass takes about as long as its longest loop: 2.4 us a pair on
+// the Pixel 6a where each step read one (PlanPolicy.fillRowPairs). A step
+// reads four, and works out as little beside them as it can: a Mali-G78
+// filters a texel in a quarter of a cycle, and works the tent out in 0.16 of
+// one a read, where a pair worked out from its two pixels took 0.88. The
+// reads and their sums of four are mediump: kept highp, they take 45 work
+// registers on a Mali-G78 in place of 32.
 //
 // The levels of a copy that holds a scroll edge's band average nothing past
 // the band, which the copy holds more than where glass over the band shares
@@ -68,6 +76,8 @@ uniform highp vec2 uBandRows;
 // The strip's top left in the layer, the columns of the fill level with its
 // ring (0 for none) and its stride.
 uniform highp vec4 uStrip;
+// The columns and the rows the strip takes.
+uniform highp vec2 uStripSize;
 // The columns of a scroll edge's fill level with its ring (0 for none), right
 // after the fill level's, and its stride.
 uniform highp vec2 uBandFill;
@@ -105,40 +115,46 @@ uniform highp vec4 uBounds;
 uniform highp vec4 uWithin;
 #endif
 
-uniform sampler2D uCopy;
+uniform mediump sampler2D uCopy;
 
 out vec4 fragColor;
 
-// The weight of source pixel [t] in a tent reaching [h] around [c].
-highp float tent(highp float t, highp float c, highp float h) {
-    return max(1.0 - abs(t + 0.5 - c) / h, 0.0);
-}
-
-// Where the pair of source pixels [t] and [t] + 1 along one axis is read
-// for a tent reaching [h] around [c], and what the pair weighs; with
-// LEVEL_COVER each pixel weighs as much of it as lies inside [from] to [to].
-highp vec2 pairOf(
-    highp float t,
-    highp float c,
-    highp float h,
-    highp float from,
-    highp float to
-) {
-    highp float w0 = tent(t, c, h);
-    highp float w1 = tent(t + 1.0, c, h);
 #if LEVEL_COVER
-    w0 *= clamp(min(t + 1.0, to) - max(t, from), 0.0, 1.0);
-    w1 *= clamp(min(t + 2.0, to) - max(t + 1.0, from), 0.0, 1.0);
-#endif
-    highp float weight = w0 + w1;
-    return vec2(t + 0.5 + w1 / max(weight, 1e-6), weight);
+// Where two pairs of source pixels are read, the first pair's middles [at] and
+// [at] + 1 and the second pair's right past them, by a tent reaching [h] around
+// [middle], and in [weights] what each weighs, of 2 at most: each pixel by as
+// much of it as lies inside what the levels average, whose middle lies at
+// within.x and which reaches within.y - 0.5 either side.
+highp vec2 pairsOf(
+    highp float at,
+    highp float middle,
+    highp float h,
+    highp vec2 within,
+    out vec2 weights
+) {
+    highp vec2 first = at + vec2(0.0, 2.0);
+    vec2 w0 = clamp(1.0 - abs(first - middle) / h, 0.0, 1.0) *
+        clamp(within.y - abs(first - within.x), 0.0, 1.0);
+    vec2 w1 = clamp(1.0 - abs(first + 1.0 - middle) / h, 0.0, 1.0) *
+        clamp(within.y - abs(first + 1.0 - within.x), 0.0, 1.0);
+    weights = w0 + w1;
+    return first + w1 / max(weights, 1e-4);
 }
+#endif
 
 #if LEVEL_ROWS
 void main() {
     highp vec2 invSize = 1.0 / uSize;
     highp vec2 at = FlutterFragCoord().xy;
     highp vec2 local = floor(at - uRows.xy);
+    // The row's middle, as the source's rows and the bounds count them: a
+    // fragment's own coordinate may land a hair short of it.
+    highp float row = floor(at.y) + 0.5;
+    if (local.x < 0.0 || local.x >= uRows.z + uBandRows.x ||
+        row < uBounds.y || row > uBounds.w) {
+        fragColor = texture(uCopy, at * invSize);
+        return;
+    }
     highp float start = 0.0;
     highp float stride = uRows.w;
     highp vec4 drawn = uFillCells;
@@ -155,33 +171,38 @@ void main() {
         ((floor(uGrid.y / stride) + drawn.yw + 0.5) * stride - uSource.y) /
             uSource.z +
         vec2(-spread - 1.0, spread + 1.0);
-    // The row's middle, as the source's rows and the bounds count them: a
-    // fragment's own coordinate may land a hair short of it.
-    highp float row = floor(at.y) + 0.5;
-    bool writes = local.x >= 0.0 && local.x < uRows.z + uBandRows.x &&
-        cell >= drawn.x && cell <= drawn.z &&
-        row >= max(uBounds.y, reach.x) && row <= min(uBounds.w, reach.y);
-    if (!writes) {
+    if (cell < drawn.x || cell > drawn.z ||
+        row < reach.x || row > reach.y) {
         fragColor = texture(uCopy, at * invSize);
         return;
     }
     highp float middle =
         ((floor(uGrid.x / stride) + cell + 0.5) * stride - uSource.x) /
         uSource.z;
-    highp float first = floor(middle - spread - 0.5) + 1.0;
-    highp float pairs = ceil((ceil(middle + spread - 0.5) - first) / 2.0);
     highp float copyFrom = (uGrid.x + uWithin.x - uSource.x) / uSource.z;
     highp float copyTo = copyFrom + (uWithin.z - uWithin.x) / uSource.z;
+    highp vec2 within = vec2(copyFrom + copyTo, copyTo - copyFrom + 1.0) * 0.5;
+    highp float at0 =
+        max(floor(middle - spread - 0.5) + 1.0, floor(copyFrom)) + 0.5;
+    highp float end = min(middle + spread, copyTo + 0.5);
+    highp float y = at.y * invSize.y;
     highp vec4 sum = vec4(0.0);
     highp float total = 0.0;
-    for (int n = 0; n < LEVEL_MOST_PAIRS; n++) {
-        highp vec2 across =
-            pairOf(first + 2.0 * float(n), middle, spread, copyFrom, copyTo);
-        highp vec2 read =
-            vec2(clamp(across.x, uBounds.x, uBounds.z), at.y);
-        sum += texture(uCopy, read * invSize) * across.y;
-        total += across.y;
-        if (float(n) + 1.0 >= pairs) break;
+    for (int n = 0; n < LEVEL_MOST_PAIRS / 4; n++) {
+        vec2 near;
+        highp vec2 x = pairsOf(at0, middle, spread, within, near);
+        x = clamp(x, uBounds.x, uBounds.z) * invSize.x;
+        vec2 far;
+        highp vec2 z = pairsOf(at0 + 4.0, middle, spread, within, far);
+        z = clamp(z, uBounds.x, uBounds.z) * invSize.x;
+        vec4 four = texture(uCopy, vec2(x.x, y)) * near.x +
+            texture(uCopy, vec2(x.y, y)) * near.y;
+        four += texture(uCopy, vec2(z.x, y)) * far.x +
+            texture(uCopy, vec2(z.y, y)) * far.y;
+        sum += four;
+        total += near.x + near.y + far.x + far.y;
+        at0 += 8.0;
+        if (at0 >= end) break;
     }
     fragColor = total > 1e-6
         ? sum / total
@@ -192,6 +213,12 @@ void main() {
     highp vec2 invSize = 1.0 / uSize;
     highp vec2 at = FlutterFragCoord().xy;
     highp vec2 local = floor(at - uStrip.xy);
+    // Most of a layer is the copy.
+    if (any(lessThan(local, vec2(0.0))) ||
+        any(greaterThanEqual(local, uStripSize))) {
+        fragColor = texture(uCopy, at * invSize);
+        return;
+    }
     highp float k = 0.0;
     highp float start = 0.0;
     highp float columns = uStrip.z;
@@ -232,8 +259,8 @@ void main() {
         ? vec2(columns - 2.0 * kLevelRing, ceil(uLevels.y / stride) + 1.0)
         : uLevels.xy / stride + 1.0;
     highp vec2 index = vec2(local.x - start, local.y) - kLevelRing;
-    bool writes = local.y >= 0.0 && local.x >= 0.0 &&
-        local.x < start + columns && local.y < cells.y + 2.0 * kLevelRing &&
+    bool writes = local.x < start + columns &&
+        local.y < cells.y + 2.0 * kLevelRing &&
         (fill
             ? uPass.z > 0.5 && all(greaterThanEqual(index, drawn.xy)) &&
                 all(lessThanEqual(index, drawn.zw))
@@ -253,79 +280,126 @@ void main() {
         ((floor(uGrid / stride) + cell + 0.5) * stride - uSource.xy) /
         uSource.z;
     highp float spread = (fill ? kLevelReach : uPass.w) * stride / uSource.z;
-    highp vec2 first = floor(middle - spread - 0.5) + 1.0;
-#if LEVEL_COVER
-    // What the levels average among the source's pixels.
-    highp vec2 copyFrom = (uGrid + uWithin.xy - uSource.xy) / uSource.z;
-    highp vec2 copyTo = copyFrom + (uWithin.zw - uWithin.xy) / uSource.z;
-#else
-    highp vec2 copyFrom = vec2(0.0);
-    highp vec2 copyTo = vec2(0.0);
-#endif
-    highp vec2 pairs = ceil((ceil(middle + spread - 0.5) - first) / 2.0);
 #if LEVEL_FILL_ROWS
     // Where a fill level read as rows holds its cell's column, 0 for one read
     // whole: one read a pair down the column, each row weighed already.
     highp float rowAt = rows > 0.0 ? rows + kLevelRing + cell.x + 0.5 : 0.0;
-    if (rowAt > 0.0) pairs.x = 1.0;
 #endif
     highp vec4 sum = vec4(0.0);
+#if LEVEL_COVER
+    // What the levels average among the source's pixels, and the first and the
+    // last of its pixels the tent reaches.
+    highp vec2 copyFrom = (uGrid + uWithin.xy - uSource.xy) / uSource.z;
+    highp vec2 copyTo = copyFrom + (uWithin.zw - uWithin.xy) / uSource.z;
+    highp vec4 within = vec4(copyFrom + copyTo, copyTo - copyFrom + 1.0) * 0.5;
+    highp vec2 first =
+        max(floor(middle - spread - 0.5) + 1.0, floor(copyFrom)) + 0.5;
+    highp vec2 end = min(middle + spread, copyTo + 0.5);
     highp float total = 0.0;
-    float column = 0.0;
-    float row = 0.0;
-    // A row's pair along y, worked out once for the row.
-    highp vec2 down = pairOf(first.y, middle.y, spread, copyFrom.y, copyTo.y);
-    // One loop over the pairs, row after row: a loop inside a loop takes
+    highp vec2 at0 = first;
+    vec2 across;
+    highp vec2 x = pairsOf(at0.x, middle.x, spread, within.xz, across);
+    x = clamp(x, uBounds.x, uBounds.z) * invSize.x;
+#if LEVEL_FILL_ROWS
+    if (rowAt > 0.0) {
+        x = vec2(rowAt * invSize.x);
+        across = vec2(0.5);
+        end.x = first.x;
+    }
+#endif
+    // One loop over the pairs, column after column: a loop inside a loop takes
     // twice the work registers on a Mali-G78, which the fragments that only
     // pass the copy on would pay for too.
-    for (int n = 0; n < LEVEL_MOST_PAIRS * LEVEL_MOST_PAIRS; n++) {
-#if LEVEL_FILL_ROWS
-        highp vec2 across = rowAt > 0.0
-            ? vec2(rowAt, 1.0)
-            : pairOf(
-                first.x + 2.0 * column,
-                middle.x,
-                spread,
-                copyFrom.x,
-                copyTo.x
-            );
-        highp vec2 read = clamp(vec2(across.x, down.x), uBounds.xy, uBounds.zw);
-        if (rowAt > 0.0) read.x = rowAt;
-        highp float w = across.y * down.y;
-        sum += texture(uCopy, read * invSize) * w;
-#else
-        highp vec2 across = pairOf(
-            first.x + 2.0 * column,
-            middle.x,
-            spread,
-            copyFrom.x,
-            copyTo.x
-        );
-        highp vec2 read = vec2(across.x, down.x);
-        highp float w = across.y * down.y;
-        sum += texture(uCopy, clamp(read, uBounds.xy, uBounds.zw) * invSize) * w;
-#endif
-        total += w;
-        column += 1.0;
-        if (column >= pairs.x) {
-            row += 1.0;
-            if (row >= pairs.y) break;
-            column = 0.0;
-            down = pairOf(
-                first.y + 2.0 * row,
-                middle.y,
-                spread,
-                copyFrom.y,
-                copyTo.y
-            );
+    for (int n = 0; n < LEVEL_MOST_PAIRS * LEVEL_MOST_PAIRS / 4; n++) {
+        vec2 down;
+        highp vec2 y = pairsOf(at0.y, middle.y, spread, within.yw, down);
+        y = clamp(y, uBounds.y, uBounds.w) * invSize.y;
+        // Row by row: the four weights at once take 42 work registers.
+        vec4 four = (texture(uCopy, vec2(x.x, y.x)) * across.x +
+            texture(uCopy, vec2(x.y, y.x)) * across.y) * down.x;
+        four += (texture(uCopy, vec2(x.x, y.y)) * across.x +
+            texture(uCopy, vec2(x.y, y.y)) * across.y) * down.y;
+        sum += four;
+        total += (across.x + across.y) * (down.x + down.y);
+        at0.y += 4.0;
+        if (at0.y >= end.y) {
+            at0.y = first.y;
+            at0.x += 4.0;
+            if (at0.x >= end.x) break;
+            x = pairsOf(at0.x, middle.x, spread, within.xz, across);
+            x = clamp(x, uBounds.x, uBounds.z) * invSize.x;
         }
     }
-#if LEVEL_COVER
     fragColor = total > 1e-6
         ? sum / total
         : texture(uCopy, clamp(middle, uBounds.xy, uBounds.zw) * invSize);
 #else
-    fragColor = sum / max(total, 1e-6);
+    // The middle lies on a pixel's edge or in a pixel's middle and the tent
+    // reaches whole pixels, so its weights along an axis are whole steps from
+    // the middle, the same on either side. A pair whose own middle lies d
+    // from the cell's weighs spread - |d|, half what its two pixels do, and is
+    // read a quarter over that nearer the cell's middle: every side's pairs
+    // together weigh a quarter of spread^2.
+    //
+    // The pairs on either side of the middle along both axes are read four at
+    // a time, from the middle out. Where the middle is a pixel's, which it is
+    // along both axes or neither, both sides share that pixel, half its weight
+    // each, and pair it with the next.
+    bool onPixel = fract(middle.y) > 0.25;
+    highp float nearest = onPixel ? 0.5 : 1.0;
+    highp float nearestWeight =
+        onPixel ? 0.75 * spread - 0.5 : spread - 1.0;
+    highp vec2 nearestAt = vec2(-1.0, 1.0) * (onPixel
+        ? 0.5 * (spread - 1.0) / nearestWeight
+        : 1.0 - 0.25 / nearestWeight);
+    highp vec4 bounds = uBounds * vec4(invSize, invSize);
+    middle *= invSize;
+    highp vec2 x =
+        clamp(middle.x + nearestAt * invSize.x, bounds.x, bounds.z);
+    highp float across = nearest;
+    highp float acrossWeight = nearestWeight;
+    highp float total = 0.25 * spread * spread * spread * spread;
+#if LEVEL_FILL_ROWS
+    if (rowAt > 0.0) {
+        x = vec2(rowAt * invSize.x);
+        across = spread;
+        acrossWeight = 1.0;
+        total = spread * spread;
+    }
+#endif
+    highp float down = nearest;
+    highp float weight = nearestWeight;
+    highp vec2 off = nearestAt;
+    // One loop over the pairs, column after column: a loop inside a loop takes
+    // twice the work registers on a Mali-G78, which the fragments that only
+    // pass the copy on would pay for too.
+    for (int n = 0; n < LEVEL_MOST_PAIRS * LEVEL_MOST_PAIRS / 4; n++) {
+        highp vec2 y =
+            clamp(middle.y + off * invSize.y, bounds.y, bounds.w);
+        vec4 four = texture(uCopy, vec2(x.x, y.x));
+        four += texture(uCopy, vec2(x.y, y.x));
+        four += texture(uCopy, vec2(x.x, y.y));
+        four += texture(uCopy, vec2(x.y, y.y));
+        sum += four * (weight * acrossWeight);
+        down += 2.0;
+        weight = spread - down;
+        off = vec2(-1.0, 1.0) * (down - 0.25 / weight);
+        if (weight <= 0.0) {
+            down = nearest;
+            weight = nearestWeight;
+            off = nearestAt;
+            across += 2.0;
+            acrossWeight = spread - across;
+            if (acrossWeight <= 0.0) break;
+            x = clamp(
+                middle.x + vec2(-1.0, 1.0) *
+                    (across - 0.25 / acrossWeight) * invSize.x,
+                bounds.x,
+                bounds.z
+            );
+        }
+    }
+    fragColor = sum / total;
 #endif
 }
 #endif
