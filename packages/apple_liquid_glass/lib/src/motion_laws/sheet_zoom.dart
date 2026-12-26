@@ -302,6 +302,7 @@ final class _SheetZoom(
       rect,
       source.size,
       Size(_far.width, _far.height * laid),
+      course: shade,
     );
     return SheetZoom(
       rect: rect,

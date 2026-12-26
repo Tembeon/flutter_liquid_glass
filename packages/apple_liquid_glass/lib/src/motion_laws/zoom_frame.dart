@@ -169,23 +169,49 @@ abstract final class LiquidZoomTuning() {
 /// content follow it there.
 @internal
 abstract final class ZoomFrame() {
+  /// The change of an axis, in points, from which its share tells the whole of
+  /// [reach]; an axis that changes less tells as much less.
+  ///
+  /// NEAR: no zoom out of a source about as wide as its page is captured. From
+  /// 8 points to 64 a frame lands on such a source alike.
+  static const double _tellingChange = 16;
+
   /// How far [frame] has come from [source] toward [target]: the mean of its
   /// width's and its height's share, 0 at the source and 1 at the target.
-  static double reach(Rect frame, Size source, Size target) {
-    double share(double v, double a, double b) =>
-        (b - a).abs() < 1e-6 ? 1 : ((v - a) / (b - a)).clamp(0.0, 1.0);
-    return (share(frame.width, source.width, target.width) +
-            share(frame.height, source.height, target.height)) /
-        2;
+  ///
+  /// An axis the zoom hardly changes tells little of the way: a spring's rest
+  /// alone swings its share from one end to the other. What the two axes leave
+  /// untold, for a source about as large as its target, [course] tells: how far
+  /// the zoom has run, from 0 to 1, whatever the frame.
+  static double reach(
+    Rect frame,
+    Size source,
+    Size target, {
+    required double course,
+  }) {
+    var told = 0.0;
+    var come = 0.0;
+    for (final (v, a, b) in [
+      (frame.width, source.width, target.width),
+      (frame.height, source.height, target.height),
+    ]) {
+      if (a == b) continue;
+      final weight = math.min(1.0, (b - a).abs() / _tellingChange);
+      told += weight;
+      come += weight * ((v - a) / (b - a)).clamp(0.0, 1.0);
+    }
+    return told < 1 ? come + (1 - told) * course : come / told;
   }
 
   /// How far a frame closing into a source that has moved from [from] to
   /// [source] since the close began is drawn moved along with it, at
   /// [frame], coming from [far]: the source's move as far as the frame has
   /// shrunk into it, so that from the source's size on the frame rides the
-  /// source as one, as a menu closing into a moving source does.
+  /// source as one, as a menu closing into a moving source does. One that comes
+  /// from about that size rides it from the start.
   static Offset carried(Rect frame, Rect from, Rect source, Size far) =>
-      (source.center - from.center) * (1 - reach(frame, source.size, far));
+      (source.center - from.center) *
+      (1 - reach(frame, source.size, far, course: 0));
 
   /// How fast [carried] moves a frame whose size changes by [growth] a second,
   /// with the source where it is.

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
 import 'motion/fixtures/work_meter.dart';
+import 'support/device_time.dart';
 
 // The page zoom's proof: what a frame of it costs against a slide's, what it
 // leaves at rest, and what it draws of its source.
@@ -20,6 +21,8 @@ Widget _app(
   GlobalKey<NavigatorState> navigator,
   MotionSource link, {
   GlassRenderer renderer = const FlatGlassRenderer(),
+  Size card = const Size(160, 100),
+  Alignment at = const Alignment(0, -0.3),
 }) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
@@ -30,15 +33,14 @@ Widget _app(
     key: _home,
     color: const Color(0xFFF2F2F7),
     child: Align(
-      alignment: const Alignment(0, -0.3),
+      alignment: at,
       child: GlassZoomSource(
         source: link,
         borderRadius: BorderRadius.circular(16),
-        child: const SizedBox(
+        child: SizedBox.fromSize(
           key: _card,
-          width: 160,
-          height: 100,
-          child: ColoredBox(
+          size: card,
+          child: const ColoredBox(
             color: Color(0xFF3478F6),
             child: Center(child: Text('Card')),
           ),
@@ -252,6 +254,59 @@ void main() {
     expect(receded, isTrue, reason: 'the source shrank with the page under');
     await tester.settleMotion();
   });
+
+  for (final byFinger in [false, true]) {
+    testWidgets('a page out of a card as wide as itself lands on the card, '
+        '${byFinger ? 'let go by a finger' : 'popped'}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      await tester.pumpWidget(
+        _app(
+          navigator,
+          link,
+          card: const Size(402, 200),
+          at: const Alignment(0, 0.8),
+        ),
+      );
+      final card = tester.getRect(find.byKey(_card));
+      navigator.currentState!.push(_plain(link));
+      await tester.settleMotion();
+      if (byFinger) {
+        final now = pinDeviceTime(tester);
+        final finger = await tester.createGesture();
+        await finger.down(const Offset(200, 300), timeStamp: now());
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(0, 15), timeStamp: now());
+          await tester.pump(glassPumpStep);
+        }
+        await finger.up(timeStamp: now());
+      } else {
+        navigator.currentState!.pop();
+      }
+      // The clip of the zoom's container, the only one on the screen, which the
+      // look of the card is drawn in once the page has faded out.
+      final drawn = <RRect>[];
+      await tester.pump();
+      await tester.pump(glassPumpStep);
+      while (find.byKey(_page).evaluate().isNotEmpty) {
+        drawn.add(tester.layers.whereType<ClipRRectLayer>().single.clipRRect!);
+        await tester.pump(glassPumpStep);
+        expect(drawn.length, lessThan(200));
+      }
+      double off(RRect container) => (container.center - card.center).distance;
+      expect(off(drawn.last), lessThan(0.5));
+      expect(drawn.last.tlRadiusX, moreOrLessEquals(16, epsilon: 0.5));
+      final landing = drawn.skipWhile((container) => off(container) > 3);
+      for (final container in landing) {
+        expect(
+          off(container),
+          lessThan(5),
+          reason: 'the page came to the card and left it',
+        );
+      }
+    });
+  }
 
   testWidgets('a screen reader finds no copy of the source in the zooming '
       'page: the look drawn over it is no node of its own', (
