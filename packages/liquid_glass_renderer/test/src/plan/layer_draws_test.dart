@@ -72,6 +72,7 @@ void main() {
     for (final MapEntry(key: name, value: filter)
         in droppedFilters.entries) ...{
       '$name, as an image filter': () => ImageFilterLayer(imageFilter: filter),
+      '$name, as a backdrop filter': () => BackdropFilterLayer(filter: filter),
       if (filter is ColorFilter)
         '$name, as a color filter': () => ColorFilterLayer(colorFilter: filter),
     },

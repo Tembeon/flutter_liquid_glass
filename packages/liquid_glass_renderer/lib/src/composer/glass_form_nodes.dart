@@ -37,6 +37,9 @@ sealed class FormNode {
   /// read it, so [extent] says nothing about it.
   bool get holdsComposed => false;
 
+  /// Whether it is still what its layer, as that stands now, is known as.
+  bool get fits => true;
+
   /// Reads the layer; true when what it covers changed.
   bool refreshIn(GlassForm form, FormWorld world);
 
@@ -431,6 +434,9 @@ final class VolatileNode extends FormNode with VolatileZone {
 final class BackdropFilterNode extends OpenNode with VolatileZone {
   /// Creates the node.
   BackdropFilterNode(super.layer);
+
+  @override
+  bool get fits => !isIdleBackdropFilter(layer);
 
   @override
   VolatileKind get kind => VolatileKind.backdropFilter;

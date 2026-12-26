@@ -244,7 +244,7 @@ abstract class OpenNode extends FormNode {
       child = child.nextSibling
     ) {
       FormNode node;
-      if (old != null && identical(old.layer, child)) {
+      if (old != null && _isOf(old, child)) {
         node = old;
         old = old.next;
       } else {
@@ -304,11 +304,14 @@ abstract class OpenNode extends FormNode {
   static FormNode? _ahead(FormNode? from, Layer child) {
     var node = from?.next;
     for (var i = 0; node != null && i < 8; i++) {
-      if (identical(node.layer, child)) return node;
+      if (_isOf(node, child)) return node;
       node = node.next;
     }
     return null;
   }
+
+  static bool _isOf(FormNode node, Layer layer) =>
+      identical(node.layer, layer) && node.fits;
 }
 
 FormNode _nodeOf(Layer layer) {
@@ -332,9 +335,13 @@ FormNode _nodeOf(Layer layer) {
     case PlatformViewLayer():
       return VolatileNode(layer, VolatileKind.platformView);
     case BackdropFilterLayer():
-      return BackdropFilterNode(layer);
+      return isIdleBackdropFilter(layer)
+          ? IdleFilterNode(layer)
+          : BackdropFilterNode(layer);
     // Its type argument leaves no one type to compare it with.
-    case AnnotatedRegionLayer() || SeededOpacityLayer():
+    case AnnotatedRegionLayer() ||
+        SeededOpacityLayer() ||
+        IdleBackdropFilterLayer():
       return PlainNode(layer as ContainerLayer);
   }
   if (_flutterNodeOf(layer) case final node?) return node;
@@ -423,6 +430,17 @@ class PlainNode extends OpenNode {
 
   @override
   bool updateWorld(FormWorld outside) => world.inherit(outside);
+}
+
+/// A backdrop filter that filters nothing ([isIdleBackdropFilter]): glass
+/// inside it reads what lies under it, and a copy draws what it holds.
+@internal
+final class IdleFilterNode extends PlainNode {
+  /// Creates the node.
+  IdleFilterNode(super.layer);
+
+  @override
+  bool get fits => isIdleBackdropFilter(layer);
 }
 
 /// All one glass paints: what lies here moves back with its glass or lies over

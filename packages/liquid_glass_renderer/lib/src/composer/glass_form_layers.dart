@@ -252,7 +252,7 @@ final class FilterNode extends OpenNode {
   // nothing of a filter.
   @override
   int passes({required bool flat}) =>
-      filterOpensPass((layer as ImageFilterLayer).imageFilter) ? 1 : 0;
+      engineKeeps((layer as ImageFilterLayer).imageFilter) ? 1 : 0;
 
   @override
   void enter(SceneOut out, Rect footprint) {
@@ -311,7 +311,7 @@ final class ColorNode extends OpenNode {
 
   @override
   int passes({required bool flat}) =>
-      filterOpensPass((layer as ColorFilterLayer).colorFilter) ? 1 : 0;
+      engineKeeps((layer as ColorFilterLayer).colorFilter) ? 1 : 0;
 
   @override
   void enter(SceneOut out, Rect footprint) {

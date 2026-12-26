@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 
@@ -95,7 +96,8 @@ class OpacityPassSeed {
     // Enclosing glass lies in a seed of its own, a backdrop filter as well.
     for (
       var above = layer.parent;
-      above != null && above is! BackdropFilterLayer;
+      above != null &&
+          (above is! BackdropFilterLayer || isIdleBackdropFilter(above));
       above = above.parent
     ) {
       final LayerDraws(:alpha) = layerDraws(above);
@@ -256,7 +258,7 @@ final class SeededOpacityLayer extends ContainerLayer {
       if (parent == null || parent is SeededOpacityLayer || !_isPart(fade)) {
         continue;
       }
-      _standIn(parent, fade);
+      putAround(fade, SeededOpacityLayer._());
     }
   }
 
@@ -264,25 +266,6 @@ final class SeededOpacityLayer extends ContainerLayer {
     null || 0 || 255 => false,
     _ => true,
   };
-
-  static void _standIn(ContainerLayer parent, OpacityLayer fade) {
-    // A parent only appends, and a layer no handle holds goes as it is
-    // removed.
-    final moved = [
-      for (Layer? at = fade; at != null; at = at.nextSibling)
-        LayerHandle<Layer>(at),
-    ];
-    for (final handle in moved) {
-      handle.layer!.remove();
-    }
-    parent.append(SeededOpacityLayer._()..append(fade));
-    for (final handle in moved.skip(1)) {
-      parent.append(handle.layer!);
-    }
-    for (final handle in moved) {
-      handle.layer = null;
-    }
-  }
 
   // Whether something under [layer] reads its backdrop, and nothing is a
   // platform view, which only the engine's own opacity fades.
