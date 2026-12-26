@@ -86,15 +86,7 @@ final class const PointerDownInput({
 
   final ValueGetter<Set<Axis>>? _innerScrollAxes,
 
-  /// Whether an interaction around the region takes touches from the controls
-  /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
-  /// claims of a control then do not hold the touch, so the pan takes it once
-  /// the finger travels far enough, and a release before that still activates
-  /// the control.
-  ///
-  /// A control that recognizes its gesture first, as a slider's pan along its
-  /// track does, holds the touch all the same.
-  final bool contested = false,
+  final ValueGetter<Set<Axis>?>? _contestedAxes,
   final ValueGetter<bool>? _waitsForGestureAround,
 
   /// The device's gesture settings where the region sits, or null where
@@ -115,6 +107,27 @@ final class const PointerDownInput({
   /// An input host looks for them each time this is read, so an interaction
   /// that wants them reads them once, as it hears the down.
   Set<Axis> get innerScrollAxes => _innerScrollAxes?.call() ?? const {};
+
+  /// The axes along which interactions around the region may still take this
+  /// touch from the controls inside it ([Interaction.contendsWithControls]): a
+  /// sheet's pan along its own, a context menu's hold along none, which is the
+  /// empty set. Null where nothing contends for the touch, or nothing does any
+  /// more, and when the input did not say.
+  ///
+  /// The claim of a control waits while this is not null, so the pan takes the
+  /// touch once the finger travels far enough and the hold once it is due, and
+  /// a release before that still activates the control. It holds the touch from
+  /// the move on that leaves nothing to contend, as one that strays from a
+  /// hold, or that drags along one of the control's [Interaction.dragAxes]
+  /// which is not among these. A control that recognizes its gesture first, as
+  /// a slider's pan along its track does, holds the touch at once.
+  ///
+  /// It is asked anew each time this is read.
+  Set<Axis>? get contestedAxes => _contestedAxes?.call();
+
+  /// Whether an interaction around the region may still take this touch from
+  /// the controls inside it ([contestedAxes]).
+  bool get contested => contestedAxes != null;
 
   /// Whether a gesture around the region goes before its drags in this touch
   /// for now ([Interaction.goesBeforeDrags]), as a page's swipe back does for a
@@ -649,7 +662,7 @@ extension PointerDownInputInternal on PointerDownInput {
     buttons: buttons,
     scrollAxes: scrollAxes ?? this.scrollAxes,
     innerScrollAxes: _innerScrollAxes,
-    contested: contested,
+    contestedAxes: _contestedAxes,
     waitsForGestureAround: _waitsForGestureAround,
     gestureSettings: gestureSettings,
     textDirection: textDirection,
