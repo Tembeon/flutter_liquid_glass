@@ -278,15 +278,18 @@ final class GlassPressMotion({
   // The flex as it will be at [t], a time still to come, unless the finger does
   // something more: what it did already reaches the flex by then.
   FlexValues _valuesAhead(double t) {
-    if (_onTheWay.isEmpty || _onTheWay.first.$1 > t) {
+    final next = _onTheWay.firstOrNull?.$1 ?? double.infinity;
+    if (math.min(next, _flex.activates ?? next) > t) {
       return _flex.channels.valuesAt(t);
     }
     final ahead = _flexOf(<P extends MotionPart>(part) => part)
       ..goAlong(now, _flex);
     for (final (due, takeUp) in _onTheWay) {
       if (due > t) break;
+      ahead.advance(due);
       takeUp(ahead, due);
     }
+    ahead.advance(t);
     return ahead.channels.valuesAt(t);
   }
 
@@ -458,6 +461,11 @@ final class _PressFlex(
     if (_down == null) return;
     active = true;
     chase(t, targets, tracking: true);
+  }
+
+  /// Starts to follow the finger by [t], at its own time, if that has come.
+  void advance(double t) {
+    if (activates case final due? when due <= t) activate(due);
   }
 
   void chase(double t, FlexValues to, {required bool tracking}) =>
