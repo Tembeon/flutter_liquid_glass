@@ -68,6 +68,44 @@ void main() {
       expect(drawn.scaleX, greaterThan(1));
     });
 
+    test('is known ahead as far as what the finger did takes it', () {
+      for (final law in [
+        FlexLaw.button,
+        const FlexLaw(activationDelay: 0.05),
+      ]) {
+        for (final (down, moved, up) in [
+          (0.0, 0.004, 0.008),
+          (0.0, 0.02, 0.031),
+          (0.0, 0.19, 0.2),
+        ]) {
+          GlassPressMotion tapped() => GlassPressMotion(size: _size, law: law)
+            ..pointerDown(down, _center)
+            ..pointerMove(moved, _center + const Offset(3, -2))
+            ..pointerUp(up, _center + const Offset(4, -2));
+          const base = GlassFrame();
+          final press = tapped();
+          final frames = press.selectPressing(base);
+          for (var ahead = 0.004; ahead < 0.2; ahead += 0.004) {
+            final then = tapped()..advance(up + ahead);
+            final drawn = then.pressing(base);
+            final known = glassFrameAt(frames, up + ahead);
+            for (final (value, drawn) in [
+              (known.rect?.left ?? 0.0, drawn.rect?.left ?? 0.0),
+              (known.scaleX, drawn.scaleX),
+              (known.scaleY, drawn.scaleY),
+            ]) {
+              expect(
+                value,
+                moreOrLessEquals(drawn, epsilon: 1e-6),
+                reason: '$law, up at $up, $ahead ahead',
+              );
+            }
+          }
+          expect(press.now, up);
+        }
+      }
+    });
+
     test('an outline body draws as it is', () {
       final press = _leaning();
       final base = GlassFrame(

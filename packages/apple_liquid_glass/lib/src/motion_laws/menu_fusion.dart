@@ -87,12 +87,20 @@ class MenuFusion() {
   bool _prefetched = false;
   final Float64List _inputs = Float64List(inputCount);
 
-  /// Whether a renderer has read the field of one of this fusion's outlines:
-  /// from then on the fusion computes the field with the edge, here and ahead.
+  /// Whether a renderer has read the field of one of this fusion's outlines,
+  /// or of another's before it was made: from then on the fusion computes the
+  /// field with the edge, here and ahead.
   ///
   /// Before, it fuses the edge alone, which is all a renderer that only fills
-  /// the body reads.
-  bool shades = false;
+  /// the body reads. An app draws its glass with one renderer, so the field of
+  /// a new fusion is read as those before it were.
+  bool shades = _shaded;
+
+  static bool _shaded = false;
+
+  /// Forgets that a renderer has read a field ([shades]).
+  @visibleForTesting
+  static void debugReset() => _shaded = false;
 
   /// The silhouette of [body] and [source] fused by a blur of [radius]:
   /// their fused [outline], or their plain union when [radius] is under
@@ -138,7 +146,11 @@ class MenuFusion() {
     return _outline = outlineFromParts(
       ahead ?? menuSilhouetteParts(menu, source, radius, withField: shades),
       shaded: () {
-        shades = true;
+        shades = _shaded = true;
+        assert(() {
+          debugFusedHere++;
+          return true;
+        }(), 'counts in debug builds');
         return menuSilhouetteParts(menu, source, radius);
       },
     );
@@ -149,16 +161,23 @@ class MenuFusion() {
   @visibleForTesting
   static int debugServedAhead = 0;
 
-  /// The outlines [outline] has fused where they were needed, over the
-  /// isolate's life; counted in debug builds only.
+  /// The outlines [outline] has fused where they were needed, and the fields
+  /// fused as a renderer read them, over the isolate's life; counted in debug
+  /// builds only.
   @visibleForTesting
   static int debugFusedHere = 0;
 
   /// Starts fusing [menu] and [source] blurred by [radius] on a
-  /// background isolate, for a later [outline] call to pick up.
+  /// background isolate, for the [outline] of the frame at time [at] to pick
+  /// up.
   ///
   /// Until the fusion [shades], the worker fuses the edge alone.
-  void prefetch(RRect menu, RRect source, double radius) {
+  void prefetch(
+    RRect menu,
+    RRect source,
+    double radius, {
+    required double at,
+  }) {
     if (!prefetches || radius < minimumRadius) return;
     _prefetched = true;
     FusionWorker.request(
@@ -169,6 +188,7 @@ class MenuFusion() {
         Float64List(inputCount),
         withField: shades,
       ),
+      at: at,
       owner: this,
     );
   }

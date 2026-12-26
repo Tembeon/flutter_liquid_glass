@@ -11111,7 +11111,7 @@ final class GlassPressMotion extends Motion with PointerFollower
   static const double touchDelay
   GlassTouchGlow? get touchGlow
   FlexValues get values
-  overrides: cancel, down, hover, move, up
+  overrides: cancel, down, hover, move, unscheduleAll, up
 extension GlassPressing on GlassPressMotion
   GlassFrame pressing(GlassFrame base)
   GlassPressContent selectContent()

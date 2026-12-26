@@ -40,6 +40,7 @@ extension _MenuMorph on MenuMotion {
       frame.rootBlob.rrect,
       _buttonBlobOf(frame).rrect,
       radius,
+      at: ahead,
     );
   }
 

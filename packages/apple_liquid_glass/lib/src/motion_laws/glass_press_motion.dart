@@ -191,11 +191,22 @@ final class GlassPressMotion({
 
   FlexSpec _spec;
 
-  late final _channels = FlexChannels(
-    own,
-    rest: () => MotionRest.length,
-    extent: () => math.max(_size.width, _size.height),
-  );
+  late final _flex = _flexOf(own);
+
+  _PressFlex _flexOf(P Function<P extends MotionPart>(P part) own) =>
+      _PressFlex(
+        this,
+        FlexChannels(
+          own,
+          rest: () => MotionRest.length,
+          extent: () => math.max(_size.width, _size.height),
+        ),
+      );
+
+  // What the finger did that the flex takes up later ([FlexLaw.touchDelay]),
+  // each at its time.
+  final List<(double, _TakeUp)> _onTheWay = [];
+
   late final _glow = own(
     TouchGlowMotionInternal.create(
       flex: _spec,
@@ -207,9 +218,6 @@ final class GlassPressMotion({
   static const _activation = #activation;
 
   bool _pressed = false;
-  Offset? _down;
-  Offset _position = Offset.zero;
-  bool _active = false;
 
   /// The size of the surface at rest.
   Size get size => followed(_size);
@@ -238,7 +246,7 @@ final class GlassPressMotion({
 
   /// Whether the flex follows the finger: from [FlexLaw.activationDelay]
   /// after it takes up the touch until it takes up the release.
-  bool get isActive => followed(_active);
+  bool get isActive => followed(_flex.active);
 
   /// Whether the surface rests undeformed: settled with no finger on it.
   bool get isAtRest => followed(!_pressed && isSettled);
@@ -250,13 +258,13 @@ final class GlassPressMotion({
   /// The lift at time [t] as the press stands, its pending reactions not
   /// run: for an owner that samples ahead of its cursor.
   double scaleAt(double t) =>
-      (_channels.scaleXAt(t) + _channels.scaleYAt(t)) / 2;
+      (_flex.channels.scaleXAt(t) + _flex.channels.scaleYAt(t)) / 2;
 
   /// The horizontal scale, lift and drag stretch combined.
-  double get scaleX => _channels.scaleXAt(now);
+  double get scaleX => _flex.channels.scaleXAt(now);
 
   /// The vertical scale, lift and drag stretch combined.
-  double get scaleY => _channels.scaleYAt(now);
+  double get scaleY => _flex.channels.scaleYAt(now);
 
   /// How far the surface's center shows shifted toward the finger: the
   /// drift times the scale, as UIKit scales the drifted surface.
@@ -265,7 +273,22 @@ final class GlassPressMotion({
   Offset get lean => values.lean;
 
   /// The flex's four channels.
-  FlexValues get values => _channels.valuesAt(now);
+  FlexValues get values => _flex.channels.valuesAt(now);
+
+  // The flex as it will be at [t], a time still to come, unless the finger does
+  // something more: what it did already reaches the flex by then.
+  FlexValues _valuesAhead(double t) {
+    if (_onTheWay.isEmpty || _onTheWay.first.$1 > t) {
+      return _flex.channels.valuesAt(t);
+    }
+    final ahead = _flexOf(<P extends MotionPart>(part) => part)
+      ..goAlong(now, _flex);
+    for (final (due, takeUp) in _onTheWay) {
+      if (due > t) break;
+      takeUp(ahead, due);
+    }
+    return ahead.channels.valuesAt(t);
+  }
 
   /// The touch glow, or null when it shows nothing.
   ///
@@ -297,7 +320,7 @@ final class GlassPressMotion({
     advance(t);
     _pressed = true;
     if (law.glows) _glow.pointerDown(t, position);
-    _later(t, (s) => _flexDown(s, position));
+    _later(t, (flex, t) => flex.press(t, position));
   }
 
   /// The finger moved to [position].
@@ -305,7 +328,7 @@ final class GlassPressMotion({
     advance(t);
     if (!_pressed) return;
     if (law.glows) _glow.pointerMove(t, position);
-    _later(t, (s) => _flexMove(s, position));
+    _later(t, (flex, t) => flex.move(t, position));
   }
 
   /// The finger left the surface at [position].
@@ -332,60 +355,127 @@ final class GlassPressMotion({
   void _release(double t) {
     _pressed = false;
     if (law.glows) _glow.release(t);
-    _later(t, _flexRelease);
+    _later(t, (flex, t) => flex.release(t));
   }
 
   // A touch stamped earlier than the cursor runs at its own time, as the
   // flex would have taken it up then.
-  void _later(double t, void Function(double t) action) {
+  void _later(double t, _TakeUp takeUp) {
     final due = t + law.touchDelay;
     if (due <= now) {
-      action(due);
+      _takeUp(due, takeUp);
+      return;
+    }
+    final touch = (due, takeUp);
+    _onTheWay.add(touch);
+    at(due, (t) {
+      _onTheWay.remove(touch);
+      _takeUp(t, takeUp);
+    });
+  }
+
+  void _takeUp(double t, _TakeUp takeUp) {
+    final before = _flex.activates;
+    takeUp(_flex, t);
+    final activates = _flex.activates;
+    if (activates == before) return;
+    if (activates == null) {
+      unschedule(_activation);
     } else {
-      at(due, action);
+      at(activates, _flex.activate, slot: _activation);
     }
   }
 
-  void _flexDown(double t, Offset position) {
-    _channels.holdsStill = traits.reduceMotion;
-    _down = position;
-    _position = position;
-    if (law.activationDelay <= 0) {
-      _activate(t);
-    } else {
-      at(t + law.activationDelay, _activate, slot: _activation);
-    }
+  @override
+  void unscheduleAll() {
+    super.unscheduleAll();
+    _onTheWay.clear();
+    _flex.activates = null;
   }
-
-  void _flexMove(double t, Offset position) {
-    if (_down == null) return;
-    _position = position;
-    if (_active) _retarget(t, targets, tracking: true);
-  }
-
-  void _flexRelease(double t) {
-    unschedule(_activation);
-    _down = null;
-    _active = false;
-    _retarget(t, FlexInteraction.rest, tracking: false);
-  }
-
-  void _activate(double t) {
-    if (_down == null) return;
-    _active = true;
-    _retarget(t, targets, tracking: true);
-  }
-
-  void _retarget(double t, FlexValues to, {required bool tracking}) =>
-      _channels.chase(
-        t,
-        to,
-        law.spring ?? _spec.channelSpring,
-        tracking: tracking,
-      );
 
   Offset _clamped(Offset p) =>
       Offset(p.dx.clamp(0.0, _size.width), p.dy.clamp(0.0, _size.height));
+}
+
+/// How the flex takes up at a time what the finger did.
+typedef _TakeUp = void Function(_PressFlex flex, double t);
+
+/// The flex of a press: the finger as the flex has taken it up, and the
+/// channels that follow it.
+final class _PressFlex(
+  final GlassPressMotion _press,
+  final FlexChannels channels,
+) {
+  Offset? _down;
+  Offset _position = Offset.zero;
+
+  /// Whether the flex follows the finger ([GlassPressMotion.isActive]).
+  bool active = false;
+
+  /// When the flex starts to follow a finger it has taken up, while it waits
+  /// out [FlexLaw.activationDelay].
+  double? activates;
+
+  FlexValues get targets {
+    final down = _down;
+    if (!active || down == null) return FlexInteraction.rest;
+    return FlexInteraction.dynamicTargets(
+      spec: _press._spec,
+      size: _press._size,
+      translation: _position - down,
+      inBounds: _press._clamped(_position) - _press._clamped(down),
+      stretch: _press.law.stretches,
+    );
+  }
+
+  void press(double t, Offset position) {
+    channels.holdsStill = _press.traits.reduceMotion;
+    _down = position;
+    _position = position;
+    final delay = _press.law.activationDelay;
+    if (delay <= 0) {
+      activate(t);
+    } else {
+      activates = t + delay;
+    }
+  }
+
+  void move(double t, Offset position) {
+    if (_down == null) return;
+    _position = position;
+    if (active) chase(t, targets, tracking: true);
+  }
+
+  void release(double t) {
+    activates = null;
+    _down = null;
+    active = false;
+    chase(t, FlexInteraction.rest, tracking: false);
+  }
+
+  void activate(double t) {
+    activates = null;
+    if (_down == null) return;
+    active = true;
+    chase(t, targets, tracking: true);
+  }
+
+  void chase(double t, FlexValues to, {required bool tracking}) =>
+      channels.chase(
+        t,
+        to,
+        _press.law.spring ?? _press._spec.channelSpring,
+        tracking: tracking,
+      );
+
+  /// Goes the way [other] goes from [t] on.
+  void goAlong(double t, _PressFlex other) {
+    channels.goAlong(t, other.channels, tracking: other.active);
+    _down = other._down;
+    _position = other._position;
+    active = other.active;
+    activates = other.activates;
+  }
 }
 
 /// Package-internal members of [GlassPressMotion].
@@ -396,8 +486,9 @@ extension GlassPressInternal on GlassPressMotion {
   /// rest from there.
   void takeOver(double t, GlassPressMotion other) {
     if (other.isAtRest) return;
-    _channels.startFrom(t, other._channels);
-    _retarget(t, FlexInteraction.rest, tracking: false);
+    _flex
+      ..channels.startFrom(t, other._flex.channels)
+      ..chase(t, FlexInteraction.rest, tracking: false);
     if (law.glows && other.law.glows) _glow.fadeFrom(t, other._glow);
   }
 
@@ -412,7 +503,7 @@ extension GlassPressInternal on GlassPressMotion {
     final frames = followed(select((press) => press.pressing(base)));
     _ahead[frames] = (t) => isAtRest || base.outline != null
         ? base
-        : _drawn(base, _channels.valuesAt(t), null);
+        : _drawn(base, _valuesAhead(t), null);
     return frames;
   }
 
@@ -421,27 +512,15 @@ extension GlassPressInternal on GlassPressMotion {
   ///
   /// Under Reduce Motion, read as the touch begins, the channels hold still
   /// whatever it asks ([FlexChannels.holdsStill]).
-  FlexValues get targets {
-    final _ = now;
-    final down = _down;
-    if (!_active || down == null) return FlexInteraction.rest;
-    final at = _position;
-    return FlexInteraction.dynamicTargets(
-      spec: _spec,
-      size: _size,
-      translation: at - down,
-      inBounds: _clamped(at) - _clamped(down),
-      stretch: law.stretches,
-    );
-  }
+  FlexValues get targets => followed(_flex.targets);
 }
 
 // The frames of presses at a time still to come, by the selection of each.
 final _ahead = Expando<GlassFrame Function(double t)>('GlassPressMotion');
 
 /// What [frames] show at [t], a time still to come: a press's
-/// ([GlassPressInternal.selectPressing]) as it stands, its pending reactions
-/// not run and its glow left out, and any others what they show now.
+/// ([GlassPressInternal.selectPressing]) unless the finger does something more,
+/// its glow left out, and any others what they show now.
 @internal
 GlassFrame glassFrameAt(ValueListenable<GlassFrame> frames, double t) =>
     _ahead[frames]?.call(t) ?? frames.value;

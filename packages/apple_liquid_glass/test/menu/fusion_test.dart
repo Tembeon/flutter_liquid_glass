@@ -483,6 +483,7 @@ void main() {
     setUp(() => MenuFusion.debugPrefetch = true);
     tearDown(() {
       MenuFusion.debugPrefetch = null;
+      MenuFusion.debugReset();
       FusionWorker.reset();
     });
 
@@ -505,7 +506,7 @@ void main() {
     test('is the fusion of its inputs, bit for bit', () async {
       final fusion = MenuFusion();
       fusion.shades = true;
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final ahead = FusionWorker.take(
         MenuFusion.encode(
@@ -525,6 +526,36 @@ void main() {
       );
       expect(ahead.points, here.points);
       expect(ahead.loops, here.loops);
+    });
+
+    test('stays for its frame where the one of a frame before arrives after '
+        'it, and goes with a later one', () async {
+      OutlineParts? taken(double radius) => FusionWorker.take(
+        MenuFusion.encode(
+          menu,
+          button,
+          radius,
+          Float64List(MenuFusion.inputCount),
+          withField: false,
+        ),
+        0,
+      );
+      Future<void> fused(double radius, {required double at}) async {
+        MenuFusion().prefetch(menu, button, radius, at: at);
+        while (!FusionWorker.debugIsIdle) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+      }
+
+      await fused(7, at: 2 / 60);
+      await fused(6.5, at: 1 / 60);
+      expect(taken(6.5), isNotNull);
+      expect(taken(7), isNotNull);
+
+      await fused(6.5, at: 1 / 60);
+      await fused(7, at: 2 / 60);
+      expect(taken(7), isNotNull);
+      expect(FusionWorker.debugHasReady, isFalse);
     });
 
     test('of a body rounder below than above is its fusion too', () async {
@@ -549,7 +580,7 @@ void main() {
       );
       final fusion = MenuFusion();
       fusion.shades = true;
-      fusion.prefetch(sheet, drop, 9);
+      fusion.prefetch(sheet, drop, 9, at: 0);
       await ready();
       final ahead = FusionWorker.take(
         MenuFusion.encode(sheet, drop, 9, Float64List(MenuFusion.inputCount)),
@@ -600,7 +631,7 @@ void main() {
 
     test('fuses the edge alone for a flat body, and serves only a flat '
         'frame with it', () async {
-      MenuFusion().prefetch(menu, button, 6.5);
+      MenuFusion().prefetch(menu, button, 6.5, at: 0);
       await ready();
       Float64List inputs({required bool withField}) => MenuFusion.encode(
         menu,
@@ -625,7 +656,7 @@ void main() {
     test('a field fusion serves a flat frame too', () async {
       final shading = MenuFusion();
       shading.shades = true;
-      shading.prefetch(menu, button, 6.5);
+      shading.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final fusion = MenuFusion();
       final outline = fusion.outline(menu, button, 6.5)!;
@@ -639,18 +670,20 @@ void main() {
       final fusion = MenuFusion();
       final outline = fusion.outline(menu, button, 6.5)!;
       expect(fusion.shades, isFalse);
+      expect(MenuFusion().shades, isFalse);
       final field = outline.field!;
       expect(fusion.shades, isTrue);
+      expect(MenuFusion().shades, isTrue, reason: 'read as this one is');
       final shaded = menuSilhouetteParts(menu, button, 6.5);
       expect(field.samples, shaded.grid!.samples);
     });
 
     test('settling drops the fusions still on their way', () async {
       final fusion = MenuFusion();
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       FusionWorker.reset();
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       fusion.settle();
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(FusionWorker.debugHasReady, isFalse);
@@ -659,10 +692,10 @@ void main() {
     test("settling one fusion keeps another fusion's prefetch", () async {
       FusionWorker.reset();
       final other = MenuFusion();
-      other.prefetch(menu, button, 6.5);
+      other.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final settling = MenuFusion();
-      settling.prefetch(menu, button, 9);
+      settling.prefetch(menu, button, 9, at: 0);
       settling.settle();
       expect(FusionWorker.debugHasReady, isTrue);
       other.settle();
@@ -700,7 +733,7 @@ void main() {
     test('serves a frame within the tolerance and no other', () async {
       final fusion = MenuFusion();
       fusion.shades = true;
-      fusion.prefetch(menu, button, 6.5);
+      fusion.prefetch(menu, button, 6.5, at: 0);
       await ready();
       final far = menu.shift(const Offset(0, 0.05));
       final fused = fusion.outline(far, button, 6.5)!;
