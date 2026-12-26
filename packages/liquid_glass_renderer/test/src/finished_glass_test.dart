@@ -1,7 +1,8 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`.
 //
 // Glass that draws the same frame after frame over a held image is drawn once
-// into an image of its own (composer/finished_glass.dart). Each scene is drawn
+// into an image of its own (composer/finished_glass.dart), as are a scroll
+// edge's band, with the glass it holds, and a frost. Each scene is drawn
 // frame by frame with and without that, and every frame must show the same
 // pixels, the frame of a change after the glass was finished included.
 @Tags(['composer'])
@@ -16,6 +17,7 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
+import 'hosted_band.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
 import 'test_part.dart';
@@ -61,7 +63,27 @@ class const _Look({
   final double shift = 0,
   final double softened = 0,
   final bool shown = true,
+  final LiquidGlassBackdropEffect? filter,
+  final double filterHeight = 90,
+  final bool button = false,
 });
+
+const _band = LiquidGlassFrostBand.hard(
+  sigma: 3.835,
+  edge: AxisDirection.up,
+  fadeColor: Color(0x80FFFFFF),
+  lineColor: Color(0x1A000000),
+  saturation: 1.25,
+  lighten: 0.03,
+  frostStart: 0.2,
+  frostFloor: 0.25,
+  fill: LiquidGlassFrostFill(
+    sigma: 30.2,
+    lighten: 0.6,
+    darken: 0.4,
+    cover: 0.25,
+  ),
+);
 
 Widget _shape(Rect rect, Color? tint) => Positioned.fromRect(
   rect: rect,
@@ -85,6 +107,39 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
         height: 8,
         child: RepaintBoundary(child: CustomPaint(painter: _Tick(frame))),
       ),
+      if (look.filter case final filter?)
+        ImageFiltered(
+          enabled: look.softened > 0,
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: look.softened,
+            sigmaY: look.softened,
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: look.filterHeight,
+                child: HostedBand(filter),
+              ),
+              if (look.button)
+                Positioned(
+                  left: 300,
+                  top: 20,
+                  width: 52,
+                  height: 52,
+                  child: LiquidGlassLayer(
+                    child: LiquidGlass(
+                      shape: const LiquidRoundedSuperellipse(radius: 26),
+                      tint: look.tint,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       if (look.shown)
         Transform.translate(
           offset: Offset(0, look.shift),
@@ -172,6 +227,7 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
       List.filled(frames, look);
 
   const rest = 40;
+  const edge = _Look(shown: false, filter: _band);
 
   for (final (name, looks) in [
     ('at rest', still(rest)),
@@ -209,6 +265,66 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
         ...still(3, const _Look(shown: false)),
         ...still(rest, const _Look(width: 180)),
       ],
+    ),
+    ('of a scroll edge at rest', still(rest, edge)),
+    (
+      'on a scroll edge, both under a blur, once it is finished',
+      [
+        ...still(rest, const _Look(shown: false, filter: _band, button: true)),
+        ...still(
+          rest,
+          const _Look(
+            shown: false,
+            filter: _band,
+            button: true,
+            softened: 4,
+          ),
+        ),
+      ],
+    ),
+    (
+      'of a scroll edge that grows once it is finished',
+      [
+        ...still(rest, edge),
+        for (var i = 1; i < 4; i++)
+          _Look(shown: false, filter: _band, filterHeight: 90 + i * 7),
+      ],
+    ),
+    (
+      'on a scroll edge at rest',
+      still(rest, const _Look(shown: false, filter: _band, button: true)),
+    ),
+    (
+      'on a scroll edge, tinted once it is finished',
+      [
+        ...still(rest, const _Look(shown: false, filter: _band, button: true)),
+        ...still(
+          3,
+          const _Look(
+            shown: false,
+            filter: _band,
+            button: true,
+            tint: Color(0x8000A0FF),
+          ),
+        ),
+      ],
+    ),
+    (
+      'that leaves a scroll edge once it is finished',
+      [
+        ...still(rest, const _Look(shown: false, filter: _band, button: true)),
+        ...still(rest, edge),
+      ],
+    ),
+    (
+      'of a frost at rest',
+      still(
+        rest,
+        const _Look(
+          shown: false,
+          filter: LiquidGlassFilterEffect.frost(sigma: 6),
+        ),
+      ),
     ),
   ]) {
     testWidgets('glass $name shows what its shader draws in every frame', (

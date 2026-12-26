@@ -265,7 +265,7 @@ The kinds of pass, as `work` counts them:
 - `blur`: Impeller's blur of a copy that has no room for its levels, or of an image.
 - `halving`: A layer that halves a copy into a coarser one.
 - `glass`: The glass shader, or a filter's own pass, drawing what a read holds: a copy, an image or the backdrop.
-- `finished`: Glass that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
+- `finished`: Glass, a scroll edge's band or a frost that draws the same frame after frame, shown from an image of what its shader drew: no pass of its own, and one texel a pixel.
 - `backdrop`: A read of the backdrop: Impeller ends the pass the glass draws into and starts it again over what it drew, once for each backdrop the reads of a frame share. Counted over the view.
 
 Each kind maps to a `LiquidGlassPassWork`, and two of those add up with `+`:
