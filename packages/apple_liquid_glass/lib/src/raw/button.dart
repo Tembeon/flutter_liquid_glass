@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -288,7 +287,7 @@ class _RawGlassButtonState()
   late MotionSelection<GlassFrame> _body = _bodyOf(widget.shape);
 
   MotionSelection<GlassFrame> _bodyOf(LiquidShape shape) =>
-      _press.select((press) => press.pressing(GlassFrame(shape: shape)));
+      _press.selectPressing(GlassFrame(shape: shape));
 
   late MotionSelection<GlassFrame> _resting = _restingOf(widget.shape);
 

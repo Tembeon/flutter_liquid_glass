@@ -828,7 +828,7 @@ Rect _pressOf(MotionSource source) {
           ? null
           : glassCornerRadii(shape, inner.size).top,
       tint: description.tint,
-      pressed: () => drawnPartOf(glass),
+      pressed: ({at}) => drawnPartOf(glass, at: at),
     ),
     content: () {
       final box = content.renderObject;

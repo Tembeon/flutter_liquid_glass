@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion_worker.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -184,6 +186,64 @@ void _cases() {
     await tester.settleMotion();
     expect(find.byKey(sheetContentKey), findsNothing);
     expect(link.isHidden, isFalse);
+  });
+
+  testWidgets("a sheet's fusion with its button is computed ahead though the "
+      'tap that opened it still lifts the button', (tester) async {
+    MenuFusion.debugPrefetch = true;
+    addTearDown(() {
+      MenuFusion.debugPrefetch = null;
+      FusionWorker.reset();
+    });
+    GlassTestWindows.iPhone.apply(tester);
+    // The frames a sheet opened by [open] fuses with its button, those served
+    // from a fusion computed ahead and those that had to wait for theirs.
+    Future<({int served, int here})> fusions(
+      Future<void> Function(BuildContext context, MotionSource link) open,
+    ) async {
+      final link = MotionSource();
+      late BuildContext page;
+      await tester.pumpWidget(
+        KeyedSubtree(
+          key: UniqueKey(),
+          child: _app((context) {
+            page = context;
+            return _glassButton(context, link);
+          }),
+        ),
+      );
+      await tester.settleMotion();
+      final served = MenuFusion.debugServedAhead;
+      final here = MenuFusion.debugFusedHere;
+      await open(page, link);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(glassPumpStep);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+      }
+      return (
+        served: MenuFusion.debugServedAhead - served,
+        here: MenuFusion.debugFusedHere - here,
+      );
+    }
+
+    final still = await fusions((page, link) async {
+      _show(page, link);
+    });
+    final tapped = await fusions((page, link) async {
+      final finger = await tester.startGesture(_button.center);
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up();
+    });
+    expect(still.served, greaterThan(20), reason: '$still');
+    expect(
+      tapped.served,
+      greaterThanOrEqualTo(still.served - 4),
+      reason: '$tapped after a tap, $still without one',
+    );
   });
 
   testWidgets('a sheet dragged down from its large detent shrinks into the '

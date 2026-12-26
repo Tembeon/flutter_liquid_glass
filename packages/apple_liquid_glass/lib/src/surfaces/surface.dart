@@ -6,7 +6,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
-    show GlassPressInternal;
+    show GlassPressInternal, glassFrameAt;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -292,9 +292,7 @@ class _GlassSurfaceState() extends State<GlassSurface> {
 
   MotionSelection<GlassFrame> _pressedAs(LiquidShape shape) {
     if (_pressed case (final at, final frame) when at == shape) return frame;
-    final frame = _press.select(
-      (press) => press.pressing(GlassFrame(shape: shape)),
-    );
+    final frame = _press.selectPressing(GlassFrame(shape: shape));
     _pressed = (shape, frame);
     return frame;
   }
@@ -378,18 +376,20 @@ class _GlassSurfaceState() extends State<GlassSurface> {
   }
 }
 
-/// Where the [GlassSurface] of [element] draws its body now, in parts of its
-/// box: from 0, 0 to 1, 1 for a body that fills it at rest.
+/// Where the [GlassSurface] of [element] draws its body now, or [at] a time
+/// still to come as far as that is known ([glassFrameAt]), in parts of its box:
+/// from 0, 0 to 1, 1 for a body that fills it at rest.
 @internal
-Rect drawnPartOf(Element element) {
+Rect drawnPartOf(Element element, {double? at}) {
   const whole = Rect.fromLTWH(0, 0, 1, 1);
   if (!element.mounted) return whole;
-  final frame =
-      ((element as StatefulElement).state as _GlassSurfaceState)._frame?.value;
+  final frames =
+      ((element as StatefulElement).state as _GlassSurfaceState)._frame;
   final box = element.renderObject;
-  if (frame == null || box is! RenderBox || !box.hasSize || box.size.isEmpty) {
+  if (frames == null || box is! RenderBox || !box.hasSize || box.size.isEmpty) {
     return whole;
   }
+  final frame = at == null ? frames.value : glassFrameAt(frames, at);
   final Size(:width, :height) = box.size;
   final body = GlassBody.of(frame, box.size).drawnRect;
   return Rect.fromLTRB(

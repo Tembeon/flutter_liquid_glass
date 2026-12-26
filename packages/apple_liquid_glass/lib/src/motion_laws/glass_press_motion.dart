@@ -8,7 +8,7 @@ import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTouchGlow;
 export 'package:apple_liquid_glass/motion/animation.dart' show MotionSelection;
@@ -406,6 +406,16 @@ extension GlassPressInternal on GlassPressMotion {
   /// tuning of the size the finger came down on ([GlassPressMotion.size]).
   void fit(Size box) => _fit(box);
 
+  /// [GlassPressing.pressing] of [base] as the frames a surface follows, which
+  /// [glassFrameAt] also reads at a time still to come.
+  MotionSelection<GlassFrame> selectPressing(GlassFrame base) {
+    final frames = followed(select((press) => press.pressing(base)));
+    _ahead[frames] = (t) => isAtRest || base.outline != null
+        ? base
+        : _drawn(base, _channels.valuesAt(t), null);
+    return frames;
+  }
+
   /// What the finger asks of the channels now: its dynamic targets while the
   /// flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
   ///
@@ -425,6 +435,16 @@ extension GlassPressInternal on GlassPressMotion {
     );
   }
 }
+
+// The frames of presses at a time still to come, by the selection of each.
+final _ahead = Expando<GlassFrame Function(double t)>('GlassPressMotion');
+
+/// What [frames] show at [t], a time still to come: a press's
+/// ([GlassPressInternal.selectPressing]) as it stands, its pending reactions
+/// not run and its glow left out, and any others what they show now.
+@internal
+GlassFrame glassFrameAt(ValueListenable<GlassFrame> frames, double t) =>
+    _ahead[frames]?.call(t) ?? frames.value;
 
 /// What content worn whole by a pressed surface follows, each bound once as
 /// a selection: the surface's lean and its scales about its center, the
@@ -476,9 +496,14 @@ extension GlassPressing on GlassPressMotion {
   /// renderers draw a frame; content drawn apart from the surface, such as
   /// a bar's items over their capsule, follows the body this frame draws
   /// (`GlassBody`).
-  GlassFrame pressing(GlassFrame base) {
-    if (isAtRest || base.outline != null) return base;
-    final values = this.values;
+  GlassFrame pressing(GlassFrame base) =>
+      isAtRest || base.outline != null ? base : _drawn(base, values, touchGlow);
+
+  GlassFrame _drawn(
+    GlassFrame base,
+    FlexValues values,
+    GlassTouchGlow? glow,
+  ) {
     final lean = values.lean;
     final rect = base.rect;
     return base.copyWith(
@@ -487,7 +512,7 @@ extension GlassPressing on GlassPressMotion {
           : (rect ?? Offset.zero & (_box ?? size)).shift(lean),
       scaleX: base.scaleX * values.scaleX,
       scaleY: base.scaleY * values.scaleY,
-      glow: touchGlow,
+      glow: glow,
     );
   }
 

@@ -59,26 +59,27 @@ final class const ZoomGlass({
   /// The color of the body's glass at rest, or null for untinted glass.
   final Color? tint,
 
-  /// Where a press draws the body now, in parts of the place it rests in: from
-  /// 0, 0 to 1, 1 at rest. Null for a body that no press moves.
-  final ValueGetter<Rect>? pressed,
+  /// Where a press draws the body now, or at a time still to come, in parts of
+  /// the place it rests in: from 0, 0 to 1, 1 at rest. Null for a body that no
+  /// press moves.
+  final Rect Function({double? at})? pressed,
 }) {
   /// Describes the glass body of a source.
   this;
 
   // [glass] where the press draws it: a finger that opens the sheet lets go of
   // a body that is lifted still, and one may press it as the sheet goes back.
-  RRect _pressed(RRect glass) {
-    final part = pressed?.call();
+  RRect _pressed(RRect glass, {double? at}) {
+    final part = pressed?.call(at: at);
     if (part == null || part == const Rect.fromLTWH(0, 0, 1, 1)) return glass;
-    final at = Rect.fromLTRB(
+    final drawn = Rect.fromLTRB(
       glass.left + part.left * glass.width,
       glass.top + part.top * glass.height,
       glass.left + part.right * glass.width,
       glass.top + part.bottom * glass.height,
     );
     return RRect.fromRectAndRadius(
-      at,
+      drawn,
       Radius.circular(
         glass.tlRadiusX * math.min(part.width, part.height),
       ),
@@ -363,7 +364,7 @@ final class _SheetZoom(
       final zoom = _liquidAt(ahead);
       _fusion.prefetch(
         zoom.sheet(_restingTop, _restingBottom),
-        zoom.glass._pressed(zoom.drop),
+        zoom.glass._pressed(zoom.drop, at: ahead),
         radius,
       );
     }
