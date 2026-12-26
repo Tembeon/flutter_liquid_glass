@@ -1226,9 +1226,6 @@ class _GlassTabScaffoldState()
       controller._forgetSidebar();
     }
     _beside = beside;
-    final rail = layout.sidebarFolds && controller.sidebarRail;
-    final shown =
-        !layout.sidebarHides || (controller.sidebarShown ?? (beside || rail));
     final panel = layout.sidebarPanel;
     final margin =
         panel == GlassTabSidebarPanel.floating ||
@@ -1254,11 +1251,21 @@ class _GlassTabScaffoldState()
                 2 * margin,
           );
     final minWidth = math.min(range.min, maxWidth);
-    final width = (controller.sidebarWidth ?? range.preferredIn(size.width))
-        .clamp(
+    _Side sideNow() {
+      final rail = layout.sidebarFolds && controller.sidebarRail;
+      return (
+        shown:
+            !layout.sidebarHides ||
+            (controller.sidebarShown ?? (beside || rail)),
+        rail: rail,
+        width: (controller.sidebarWidth ?? range.preferredIn(size.width)).clamp(
           minWidth,
           maxWidth,
-        );
+        ),
+      );
+    }
+
+    final (:shown, :rail, :width) = sideNow();
     final content = tabs(
       layout: layout,
       inset: !shown
@@ -1328,6 +1335,7 @@ class _GlassTabScaffoldState()
         minSidebarWidth: minWidth,
         maxSidebarWidth: maxWidth,
         railWidth: layout.railWidth,
+        sideNow: sideNow,
         hides: layout.sidebarHides,
         folds: layout.sidebarFolds,
         onSidebarWidth: (value) => controller.sidebarWidth = value,
