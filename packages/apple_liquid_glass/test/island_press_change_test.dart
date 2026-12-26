@@ -194,4 +194,46 @@ void main() {
     await probe.pump(120);
     expect(probe.takeJumps(), isEmpty);
   });
+
+  testWidgets('an island that a finger leans is as wide as layout makes it '
+      'under the finger', (tester) async {
+    final wide = ValueNotifier(false);
+    addTearDown(wide.dispose);
+    await tester.pumpWidget(
+      scenarioApp(
+        GlassContainer(
+          child: ValueListenableBuilder(
+            valueListenable: wide,
+            builder: (_, wide, _) => GlassIsland(
+              interactive: true,
+              child: SizedBox(
+                width: wide ? 110 : 60,
+                height: 48,
+                child: const Center(child: Text('a')),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final finger = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pump(glassPumpStep);
+    for (var i = 0; i < 8; i++) {
+      await finger.moveBy(const Offset(4, 0));
+      await tester.pump(glassPumpStep);
+    }
+    withoutAnimation(() => wide.value = true);
+    final widths = <double>[];
+    for (var i = 0; i < 40; i++) {
+      if (i == 4) await finger.up();
+      await tester.pump(glassPumpStep);
+      final drawn = GlassContainer.debugDrawn(tester.element(find.text('a')));
+      if (drawn.islands.values.single.rect case final rect?) {
+        widths.add(rect.width);
+      }
+    }
+    expect(widths, isNotEmpty);
+    expect(widths, everyElement(110));
+  });
 }
