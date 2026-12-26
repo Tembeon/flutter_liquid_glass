@@ -32,9 +32,7 @@ class _DemoKeyboardState() extends State<DemoKeyboard> {
 
   void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final field = _typing?.renderEditable;
-    // The spring creeps on long after the keyboard stands, when a finger may
-    // scroll the page.
-    if (field == null || _shown.target == 0 || _shown.value > 0.99) return;
+    if (field == null || _shown.target == 0) return;
     field.showOnScreen(rect: (Offset.zero & field.size).inflate(28));
   });
 

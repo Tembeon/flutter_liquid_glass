@@ -13,14 +13,31 @@ bool isUnderdamped(double z) => z < 1 - _criticalDampingTolerance;
 @internal
 bool isNearCritical(double z) => (z - 1).abs() <= _criticalDampingTolerance;
 
-const double _settlingConstant = 9.2335;
+/// A critically damped spring's settling duration times its natural frequency,
+/// as UIKit rounds it: a thousandth of the way is left then.
+const double _criticalPhase = 9.2335;
 
 /// A spring's settling duration times its natural frequency, at damping ratio
-/// [z] > 0: the constant iOS settles by at or above critical damping, and below
-/// it the 0.001 envelope `ln(1000 / sqrt(1 - z^2)) / z`, an approximation.
-double _settlingPhase(double z) => isUnderdamped(z)
-    ? math.log(1000 / math.sqrt(1 - z * z)) / z
-    : _settlingConstant;
+/// [z] > 0.
+double _settlingPhase(double z) {
+  if (isNearCritical(z)) return _criticalPhase;
+  if (z < 1) return math.log(1000 * (1 + _swing(z))) / z;
+  final s = math.sqrt(z * z - 1);
+  return (z + s) * math.log(1000 * (z + s) / (2 * s));
+}
+
+/// The duration UIKit is given a spring by its damping ratio [z] > 0 for,
+/// times the natural frequency it solves.
+///
+/// NEAR below a ratio of 0.2, where UIKit was not read: under e / 1000 its
+/// equation has no spring to give, and the phase goes on as 1 / z.
+double _solvedPhase(double z) => isUnderdamped(z)
+    ? math.log(math.max(math.e, 1000 * _swing(z))) / z
+    : _criticalPhase;
+
+/// How far a spring of damping ratio [z] below 1 let go at rest swings in sine,
+/// for each unit it swings in cosine.
+double _swing(double z) => z / math.sqrt(1 - z * z);
 
 /// How a value travels to its target: a damped spring.
 ///
@@ -79,6 +96,7 @@ final class Spring extends MotionAnimation {
        _mass = 1,
        _stiffness = null,
        _damping = null,
+       _settles = null,
        isImmediate = duration <= 0,
        super._();
 
@@ -106,6 +124,22 @@ final class Spring extends MotionAnimation {
        _mass = 1,
        _stiffness = null,
        _damping = null,
+       _settles = null,
+       isImmediate = response <= 0,
+       super._();
+
+  const Spring._solved(
+    double response, {
+    required double this._dampingRatio,
+    required this._settles,
+    required this.tracking,
+    required this.impulse,
+    required this.reduced,
+  }) : _response = response,
+       _bounce = null,
+       _mass = 1,
+       _stiffness = null,
+       _damping = null,
        isImmediate = response <= 0,
        super._();
 
@@ -113,6 +147,11 @@ final class Spring extends MotionAnimation {
   ///
   /// UIKit: `UISpringTimingParameters(mass:stiffness:damping:)`.
   /// SwiftUI: `Spring(mass:stiffness:damping:)`.
+  ///
+  /// A damping above the critical one, `2 * sqrt(stiffness * mass)`, slows the
+  /// spring down, as it does SwiftUI's. UIKit moves a spring given more than
+  /// that as one given just that, so write the critical damping for one of
+  /// its springs, as [keyboard] does.
   const Spring.mass({
     required double stiffness,
     required double damping,
@@ -135,15 +174,23 @@ final class Spring extends MotionAnimation {
        _response = null,
        _dampingRatio = null,
        _bounce = null,
+       _settles = null,
        isImmediate = false,
        super._();
 
-  /// Creates a spring whose [settlingDuration] is [duration] seconds at
-  /// [dampingRatio], matching UIKit's legacy
-  /// `UIView.animate(withDuration:usingSpringWithDamping:)` (`m = 1`).
+  /// Creates the spring UIKit solves for a [duration] in seconds and a
+  /// [dampingRatio], whose [settlingDuration] is that duration.
   ///
-  /// The settling law is UIKit's at and above critical damping and an
-  /// approximation below it; see [settlingDuration].
+  /// UIKit: `UIView.animate(withDuration:usingSpringWithDamping:)`,
+  /// `UISpringTimingParameters(dampingRatio:)`.
+  ///
+  /// A ratio above 1 is one of 1, as in UIKit. Below 1 the spring still
+  /// swings by up to `0.001 / dampingRatio` of the way as the duration ends,
+  /// and a [Spring.response] of the same numbers settles later. UIKit ends
+  /// such an animation at its duration, and so does a `MotionAnimator`.
+  ///
+  /// Measured on the iOS 27.2 simulator: the stiffness for half a second at
+  /// 0.2, 0.5, 0.7 and 1 (animation API passport, "Springs").
   factory Spring.settling({
     required double duration,
     required double dampingRatio,
@@ -162,10 +209,10 @@ final class Spring extends MotionAnimation {
       'milliseconds write ${duration / 1000}.',
     );
     if (duration <= 0) return immediate;
-    final omega = _settlingPhase(dampingRatio) / duration;
-    return Spring.response(
-      2 * math.pi / omega,
-      dampingRatio: dampingRatio,
+    return Spring._solved(
+      2 * math.pi * duration / _solvedPhase(dampingRatio),
+      dampingRatio: math.min(dampingRatio, 1),
+      settles: duration,
       tracking: tracking,
       impulse: impulse,
       reduced: reduced,
@@ -179,6 +226,7 @@ final class Spring extends MotionAnimation {
       _mass = 1,
       _stiffness = null,
       _damping = null,
+      _settles = null,
       tracking = null,
       impulse = 0,
       reduced = null,
@@ -202,12 +250,18 @@ final class Spring extends MotionAnimation {
     if (t == 1) return b;
     final aTracking = a.tracking;
     final bTracking = b.tracking;
-    return Spring.response(
+    return Spring._solved(
       lerpDouble(a.response, b.response, t)!,
       dampingRatio: math.max(
         0,
         lerpDouble(a.dampingRatio, b.dampingRatio, t)!,
       ),
+      settles: a._settles == null && b._settles == null
+          ? null
+          : math.max(
+              0,
+              lerpDouble(a.settlingDuration, b.settlingDuration, t)!,
+            ),
       tracking: aTracking == null && bTracking == null
           ? null
           : lerp(aTracking ?? a, bTracking ?? b, t),
@@ -237,14 +291,17 @@ final class Spring extends MotionAnimation {
   static const Spring interactive = Spring(duration: 0.15, bounce: 0.15);
 
   /// UIKit's default `UISpringTimingParameters()` and keyboard curve (curve 7):
-  /// mass 3, stiffness 1000, damping 500 (`dampingRatio` 4.564, settling
-  /// duration 0.5058 s).
+  /// critically damped, of mass 3 and stiffness 1000, at rest after 0.5058 s.
   ///
-  /// Measured on the iOS 27.2 simulator (animation API passport, "Springs").
+  /// UIKit gives it a damping of 500, 4.6 times the critical one, and moves it
+  /// as with the critical one, as any spring given more than that.
+  ///
+  /// Measured on the iOS 27.2 simulator, frame by frame (animation API
+  /// passport, "Springs").
   static const Spring keyboard = Spring.mass(
     mass: 3,
     stiffness: 1000,
-    damping: 500,
+    damping: 109.54451150103322,
   );
 
   final double? _bounce;
@@ -253,6 +310,9 @@ final class Spring extends MotionAnimation {
   final double _mass;
   final double? _stiffness;
   final double? _damping;
+
+  /// How long the spring lasts where that was given, not worked out.
+  final double? _settles;
 
   @override
   final bool isImmediate;
@@ -314,24 +374,25 @@ final class Spring extends MotionAnimation {
   /// The damping coefficient `c`.
   double get damping => _damping ?? 2 * dampingRatio * _mass * omega;
 
-  /// The estimated settling duration, in seconds, matching UIKit's
-  /// `CASpringAnimation.settlingDuration` / `UISpringTimingParameters`.
+  /// How long the spring takes to settle, in seconds: until no more than a
+  /// thousandth of the way is left, whatever part of its swing it is in.
   ///
-  /// For `dampingRatio >= 1`, uses UIKit's exact formula `9.2335 / omega`,
-  /// which leaves the ratio out: above 1 the motion takes longer than it says
-  /// ([keyboard] says 0.51 s and comes within a thousandth of its target after
-  /// about 3.4).
-  /// For `0 < dampingRatio < 1` it approximates with the 0.001 envelope
-  /// `ln(1000 / sqrt(1 - z^2)) / (z * omega)`. Returns [double.infinity] for
-  /// undamped springs (`dampingRatio <= 0`) and 0 for [Spring.immediate].
+  /// UIKit: `UISpringTimingParameters.settlingDuration`,
+  /// `CASpringAnimation.settlingDuration`.
   ///
-  /// Measured on the iOS 27.2 simulator: the formula at and above critical
-  /// damping (animation API passport, "Springs").
+  /// With `z` the [dampingRatio] it is `9.2335 / omega` at 1, and below it
+  /// `ln(1000 * (1 + z / sqrt(1 - z^2))) / (z * omega)`. Above 1, where UIKit
+  /// has no spring, the slower of the two parts of the motion says it. A
+  /// spring made by [Spring.settling] lasts what it was made for. Without
+  /// damping it is [double.infinity], and 0 for [Spring.immediate].
+  ///
+  /// Measured on the iOS 27.2 simulator: ratios of 0.2 to 1 (animation API
+  /// passport, "Springs").
   double get settlingDuration {
     if (isImmediate) return 0;
     final z = dampingRatio;
     if (z <= 0) return double.infinity;
-    return _settlingPhase(z) / omega;
+    return _settles ?? _settlingPhase(z) / omega;
   }
 
   /// The spring used while a finger drives the value.
@@ -374,9 +435,10 @@ final class Spring extends MotionAnimation {
         reduced: reduced ?? this.reduced,
       );
     }
-    return Spring.response(
+    return Spring._solved(
       response,
       dampingRatio: dampingRatio,
+      settles: _settles,
       tracking: tracking ?? this.tracking,
       impulse: impulse ?? this.impulse,
       reduced: reduced ?? this.reduced,
@@ -390,6 +452,7 @@ final class Spring extends MotionAnimation {
       other.mass == mass &&
       other.response == response &&
       other.dampingRatio == dampingRatio &&
+      other._settles == _settles &&
       other.tracking == tracking &&
       other.impulse == impulse &&
       other.reduced == reduced;
@@ -400,6 +463,7 @@ final class Spring extends MotionAnimation {
     mass,
     response,
     dampingRatio,
+    _settles,
     tracking,
     impulse,
     reduced,
@@ -410,5 +474,6 @@ final class Spring extends MotionAnimation {
       ? 'Spring.immediate'
       : _stiffness != null
       ? 'Spring.mass(mass: $_mass, stiffness: $_stiffness, damping: $_damping)'
-      : 'Spring.response($response, dampingRatio: $dampingRatio)';
+      : 'Spring.response($response, dampingRatio: $dampingRatio)'
+            '${_settles == null ? '' : ', settled at $_settles s'}';
 }

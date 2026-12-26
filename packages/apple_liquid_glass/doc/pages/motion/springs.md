@@ -242,9 +242,9 @@ nervous.
 | Spring | For | Duration | Bounce | At rest after |
 | --- | --- | --- | --- | --- |
 | `Spring.smooth` | most changes; the default | 0.5 s | 0 | 0.73 s |
-| `Spring.snappy` | a change that answers a tap | 0.5 s | 0.15 | 0.71 s |
-| `Spring.bouncy` | something playful | 0.5 s | 0.3 | 0.82 s |
-| `Spring.interactive` | a value that chases a finger | 0.15 s | 0.15 | 0.21 s |
+| `Spring.snappy` | a change that answers a tap | 0.5 s | 0.15 | 0.74 s |
+| `Spring.bouncy` | something playful | 0.5 s | 0.3 | 0.86 s |
+| `Spring.interactive` | a value that chases a finger | 0.15 s | 0.15 | 0.22 s |
 | `Spring.immediate` | no movement at all | 0 | 0 | at once |
 
 The first four are SwiftUI's, and within 5 % in duration and 0.04 in damping ratio of what an iOS
@@ -252,10 +252,9 @@ The first four are SwiftUI's, and within 5 % in duration and 0.04 in damping rat
 `settlingDuration` answers. A `MotionValue` stops asking for frames when what is left is too small to
 see, often sooner.
 
-`Spring.keyboard` has the numbers of UIKit's keyboard, as measured: mass 3, stiffness 1000, damping 500.
-They make a very stiff brake: a `MotionValue` on it still has a third of its way to go after half a
-second, where `settlingDuration`, too short for any bounce below 0, has it at rest. To keep something at
-the keyboard's edge, read `GlassKeyboard.heightOf`, which is its height in each frame.
+`Spring.keyboard` moves as UIKit's keyboard does, as measured: 0.344 seconds without bounce, at rest
+after 0.51. To keep something at the keyboard's edge, read `GlassKeyboard.heightOf`, which is its height
+in each frame.
 
 ## Turn it around halfway
 
@@ -425,14 +424,18 @@ The same spring has four spellings. Take the one your numbers come in:
 const fromDesign = Spring(duration: 0.4, bounce: 0.2);
 const fromUIKit = Spring.response(0.4, dampingRatio: 0.8);
 const fromPhysics = Spring.mass(mass: 1, stiffness: 246.7, damping: 25.1);
-final fromOldUIKit = Spring.settling(duration: 0.59, dampingRatio: 0.8);
+final fromOldUIKit = Spring.settling(duration: 0.57, dampingRatio: 0.8);
 ```
 
 `Spring.settling` is `animate(withDuration:usingSpringWithDamping:)` of UIKit, where the duration is
-the time until rest: 0.59 seconds here, for a spring that feels like 0.4. Whichever you write, the
+the time until rest: 0.57 seconds here, for a spring that feels like 0.4. Whichever you write, the
 others are getters: `response`, `dampingRatio`, `stiffness`, `damping`, `settlingDuration`.
 `description` is Flutter's `SpringDescription` of it, for a `SpringSimulation`, and `Spring.lerp`
 blends two springs.
+
+UIKit's own springs never go below a bounce of 0: one that is given more damping than that moves as one
+of bounce 0, and `Spring.settling` does the same. The other three slow down with it, as SwiftUI's springs
+do.
 
 A spring of no duration, `Spring(duration: 0)`, is `Spring.immediate`: the value jumps. A bounce outside -1 to 1
 or a negative damping ratio is an error in a debug build.

@@ -163,8 +163,7 @@ void main() {
     () {
       expect(Spring.keyboard.mass, 3);
       expect(Spring.keyboard.stiffness, 1000);
-      expect(Spring.keyboard.damping, 500);
-      expect(Spring.keyboard.dampingRatio, closeTo(4.5643546, 1e-5));
+      expect(Spring.keyboard.damping, closeTo(109.5445, 1e-4));
       expect(Spring.keyboard.settlingDuration, closeTo(0.5058, 1e-3));
 
       expect(Spring.smooth.settlingDuration, closeTo(0.7349, 1e-3));

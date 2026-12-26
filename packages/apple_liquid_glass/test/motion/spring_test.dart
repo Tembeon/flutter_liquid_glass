@@ -22,6 +22,112 @@ void main() {
       }
     });
 
+    test('a damping spring is the one UIKit solves, below critical damping '
+        'too', () {
+      for (final (ratio, stiffness, damping) in [
+        (1.0, 341.0237, 36.9337),
+        (0.7, 387.2746, 27.551),
+        (0.5, 646.878, 25.4338),
+        (0.2, 2828.8872, 21.2749),
+      ]) {
+        final spring = Spring.settling(duration: 0.5, dampingRatio: ratio);
+        expect(
+          spring.stiffness,
+          closeTo(stiffness, stiffness * 1e-4),
+          reason: 'stiffness at $ratio',
+        );
+        expect(
+          spring.damping,
+          closeTo(damping, damping * 1e-4),
+          reason: 'damping at $ratio',
+        );
+      }
+    });
+
+    test('a damping spring above critical damping is critically damped, and '
+        'stands at its target as its duration ends', () {
+      final critical = Spring.settling(duration: 0.5, dampingRatio: 1);
+      for (final ratio in [1.4, 5.0, 600.0]) {
+        final spring = Spring.settling(duration: 0.5, dampingRatio: ratio);
+        expect(spring, critical, reason: '$ratio');
+        final value = MotionValue<double>(0)..retarget(0, 1, spring: spring);
+        expect(value.valueAt(0.5), closeTo(1, 0.0011), reason: '$ratio');
+      }
+    });
+
+    test('a damping spring with next to no damping is stiffer the less it '
+        'has', () {
+      var last = 0.0;
+      for (final ratio in [0.2, 0.05, 0.01, 0.003, 0.001, 1e-4]) {
+        final spring = Spring.settling(duration: 0.5, dampingRatio: ratio);
+        expect(spring.stiffness.isFinite, isTrue, reason: '$ratio');
+        expect(spring.stiffness, greaterThan(last), reason: '$ratio');
+        last = spring.stiffness;
+      }
+    });
+
+    test("a spring below critical damping settles when UIKit's does", () {
+      for (final (spring, seconds) in const [
+        (Spring.bouncy, 0.863),
+        (Spring(duration: 1, bounce: 0.15), 1.4733),
+        (Spring(duration: 0.4, bounce: 0.2), 0.6171),
+        (Spring.mass(stiffness: 300, damping: 20), 0.7443),
+        (Spring.mass(stiffness: 387.2746, damping: 27.551), 0.551),
+        (Spring.mass(stiffness: 646.878, damping: 25.4338), 0.579),
+        (Spring.mass(stiffness: 2828.8872, damping: 21.2749), 0.6668),
+      ]) {
+        expect(
+          spring.settlingDuration,
+          closeTo(seconds, 1e-4),
+          reason: '$spring',
+        );
+      }
+    });
+
+    test('a spring above critical damping settles within a thousandth of '
+        'its target', () {
+      for (final bounce in [-0.1, -0.3, -0.5, -0.9]) {
+        final spring = Spring(bounce: bounce);
+        final value = MotionValue<double>(0)..retarget(0, 1, spring: spring);
+        final at = spring.settlingDuration;
+        expect(1 - value.valueAt(at), closeTo(0.001, 1e-4), reason: '$bounce');
+      }
+    });
+
+    test('the keyboard spring stands at its target when it settles, half a '
+        'second on', () {
+      expect(Spring.keyboard.settlingDuration, closeTo(0.5058, 1e-4));
+      expect(Spring.keyboard.dampingRatio, closeTo(1, 1e-9));
+      final value = MotionValue<double>(0)
+        ..retarget(0, 1, spring: Spring.keyboard);
+      expect(value.valueAt(0.1), closeTo(0.54, 0.01));
+      expect(value.valueAt(0.5058), closeTo(1, 0.0011));
+    });
+
+    test('a damping spring keeps the time it settles in through copyWith and '
+        'lerp', () {
+      final spring = Spring.settling(duration: 0.5, dampingRatio: 0.7);
+      final copy = spring.copyWith(impulse: 0.01);
+      expect(copy.stiffness, spring.stiffness);
+      expect(copy.settlingDuration, 0.5);
+      expect(spring.copyWith(), spring);
+      expect(spring.copyWith().hashCode, spring.hashCode);
+      expect(
+        spring,
+        isNot(Spring.response(spring.response, dampingRatio: 0.7)),
+        reason: 'the same motion that lasts another time',
+      );
+      final slower = Spring.settling(duration: 0.9, dampingRatio: 0.7);
+      expect(
+        Spring.lerp(spring, slower, 0.5)!.settlingDuration,
+        moreOrLessEquals(0.7),
+      );
+      expect(
+        Spring.lerp(spring, Spring.smooth, 0.5)!.settlingDuration,
+        moreOrLessEquals((0.5 + Spring.smooth.settlingDuration) / 2),
+      );
+    });
+
     test('a negative bounce is overdamped as 1 / (1 + bounce)', () {
       const spring = Spring(bounce: -0.5);
       expect(spring.dampingRatio, 2);
