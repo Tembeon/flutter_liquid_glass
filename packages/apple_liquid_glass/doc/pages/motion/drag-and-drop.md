@@ -507,8 +507,8 @@ arrives through one of those, and its drop can change the same list that `onDrop
 - `borderRadius`: `BorderRadiusGeometry?`. The corners of the rows, as `MotionDragSource.borderRadius` says.
 - `margin`: `EdgeInsetsGeometry`, by default `EdgeInsets.zero`. The room around each row: no part of what is lifted, as padding that `itemBuilder` puts around it would be.
 - `canLift`: `bool Function(T item)?`. Whether an item can be picked up; all can when null.
-- `planner`: `LayoutPlanner`, by default `const LayoutPlanner.flip()`. How a change of the items that no drag made animates, when the list keeps its own `motion`.
-- `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it, such as one that draws a card under the rows, and lays out on its own planner; one of the list's on `planner` when null.
+- `planner`: `LayoutPlanner?`. How a change of the items that no drag made animates when the list keeps its own motion, `LayoutPlanner.flip` when null.
+- `motion`: `LayoutMotion?`. The motion the list drives, kept by an owner that also reads it, such as one that draws a card under the rows; the list keeps one of its own on `planner` when null.
 - `rowsBuilder`: `Widget Function(BuildContext context, MotionDragRows rows)?`. Makes the sliver of the rows, in place of a `SliverMotionList` of them, for an owner that puts something around each.
 
 ### GlassListDrag
