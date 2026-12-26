@@ -769,6 +769,53 @@ void main() {
       });
     }
 
+    testWidgets('rows that leave a list above the view, and more of them on '
+        'their way out, stay above it, ${physics.runtimeType}', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final host = GlobalKey<_TwoState>();
+      await tester.pumpWidget(
+        _Two(key: host, controller: scroll, physics: physics),
+      );
+      final second = [for (var id = 10; id < 18; id++) id];
+      host.currentState!.change([0, 1, 2, 3, 4], second);
+      await tester.pump();
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
+      expect(scroll.offset, 160);
+
+      double topOf(Object id) => tester
+          .getTopLeft(find.byKey(ValueKey<Object>(id), skipOffstage: false))
+          .dy;
+      final stood = {for (final id in second) id: topOf(id)};
+      var gone = 0;
+      for (final (first, frames) in const [
+        ([0, 1], 6),
+        ([0], 6),
+        (<int>[], 60),
+      ]) {
+        withSpring(_spring, () => host.currentState!.change(first, second));
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+          for (final id in second) {
+            expect(topOf(id), closeTo(stood[id]!, 1e-6), reason: '$first $i');
+          }
+          for (var id = first.length; id < 5; id++) {
+            final row = find.byKey(ValueKey<Object>(id), skipOffstage: false);
+            if (row.evaluate().isEmpty) continue;
+            gone++;
+            expect(
+              tester.getBottomLeft(row).dy,
+              lessThanOrEqualTo(1e-6),
+              reason: 'row $id, $first $i',
+            );
+          }
+        }
+      }
+      expect(gone, greaterThan(0));
+      expect(scroll.offset, 60);
+    });
+
     testWidgets('a finger takes over a scroll on its way back, and it goes on '
         'from where the finger leaves it, ${physics.runtimeType}', (
       tester,
