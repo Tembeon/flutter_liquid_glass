@@ -346,7 +346,13 @@ List<LevelPass> levelPassesOf(
 }) {
   final corner = at.translate(strip.left, strip.top);
   final grid = strip.grid;
-  final within = strip.band ?? Offset.zero & strip.copy;
+  // The tents weigh by whole and half pixels.
+  assert(
+    _isWhole(grid) && _isWhole(at),
+    'A copy with levels lies on whole pixels of the grid, not at $grid, and '
+    'of its layer, not at $at.',
+  );
+  final within = strip.within;
   final rowsAt = corner.dx + strip.rowsAt;
   final readsRows = (strip.fillRows || strip.bandFillRows) && !readsWhole;
   final fillCells = _cellsLanes(fills.fill);
@@ -368,6 +374,7 @@ List<LevelPass> levelPassesOf(
         strip.fillColumns.toDouble(),
         strip.fillStride.toDouble(),
       ],
+      'uStripSize': [strip.across.toDouble(), strip.down.toDouble()],
       'uBandFill': [
         strip.bandFillColumns.toDouble(),
         strip.bandFillStride.toDouble(),
@@ -464,6 +471,10 @@ List<LevelPass> levelPassesOf(
     coarse,
   ];
 }
+
+bool _isWhole(Offset offset) =>
+    offset.dx == offset.dx.roundToDouble() &&
+    offset.dy == offset.dy.roundToDouble();
 
 List<double> _edgesOf(Rect rect) => [
   rect.left,

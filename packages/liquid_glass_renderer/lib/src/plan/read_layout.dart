@@ -721,6 +721,9 @@ final class LevelStrip {
   /// The side of the copy the strip lies at.
   final StripSide side;
 
+  /// What of the copy the levels average, in its pixels from its top left.
+  Rect get within => band ?? Offset.zero & copy;
+
   /// This strip of a copy whose top left lies at [grid] on the screen's grid.
   LevelStrip withGrid(Offset grid) => grid == this.grid
       ? this
