@@ -692,7 +692,9 @@ class _Probe(final WidgetTester tester, final int seed) {
   Future<void> _checkFocus() async {
     log.add('focus');
     for (final (i, node) in page.states.take(3).indexed) {
-      final stands = node.context != null && node.canRequestFocus;
+      // One whose row the list has let go keeps its context, and takes a focus
+      // it is asked for now as the list builds the row again.
+      final stands = node.parent != null && node.canRequestFocus;
       if (!stands || page.shares) continue;
       node.requestFocus();
       await _frames(1);
