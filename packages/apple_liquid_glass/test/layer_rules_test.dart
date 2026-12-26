@@ -798,10 +798,14 @@ const _glassBans = [
     r'\brootOverlay\b',
     reason:
         'The portal decides which overlay a presentation shows on: '
-        'PresentationPortalController.overlay answers it. A text loupe is '
-        'no presentation: it stands on the root overlay, where Flutter '
-        'places its magnifier.',
-    allowedIn: {'lib/src/raw/text_loupe_stage.dart'},
+        'PresentationPortalController.overlay answers it. A text loupe and '
+        'the large content of a held control are no presentations: they '
+        'stand on the root overlay, the loupe where Flutter places its '
+        'magnifier, the content in the middle of the window.',
+    allowedIn: {
+      'lib/src/raw/large_content.dart',
+      'lib/src/raw/text_loupe_stage.dart',
+    },
   ),
   Ban(
     'a part settled by hand',

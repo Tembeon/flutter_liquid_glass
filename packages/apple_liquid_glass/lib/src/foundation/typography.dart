@@ -510,9 +510,7 @@ final class const GlassTextScale._(
   /// 23 points.
   ///
   /// UIKit: `UIContentSizeCategory.isAccessibilityCategory`.
-  bool get isAccessibilitySize => _isAccessibilitySize(scaler);
-
-  static bool _isAccessibilitySize(TextScaler scaler) {
+  bool get isAccessibilitySize {
     const body = GlassTextRole.body;
     return _baseOf(scaler).scale(body.size) >
         body.sizes[GlassTextRole._largestStandard] + _sizeTolerance;
@@ -683,12 +681,6 @@ final class const GlassTextScale._(
 /// What a control of a height of its own asks of a scale.
 @internal
 extension GlassTextScaleInternal on GlassTextScale {
-  /// Whether the text size setting at [context] is one of the accessibility
-  /// sizes ([GlassTextScale.isAccessibilitySize]), for what reads nothing else
-  /// of a scale.
-  static bool isAccessibilitySizeAt(BuildContext context) =>
-      GlassTextScale._isAccessibilitySize(MediaQuery.textScalerOf(context));
-
   /// This scale for a line in a row that is no taller for its text, as a
   /// wheel's or a bar's: the line height the reader sets spaces lines from one
   /// another, so the first line stands above, and the last below, only as far

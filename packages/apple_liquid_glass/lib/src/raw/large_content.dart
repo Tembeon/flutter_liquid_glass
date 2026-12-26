@@ -1,10 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
-import 'package:apple_liquid_glass/src/foundation/typography.dart'
-    show GlassTextScaleInternal;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -52,7 +51,7 @@ final class const LargeContentTouch({
 /// down on, so the control answers the lift itself, and a longer hold still
 /// opens the control's menu. Once the content shows, a finger that slides onto
 /// another item takes the touch where the stage answers lifts itself
-/// ([LargeContentStage.onLift]).
+/// ([LargeContentStage.lift]).
 @internal
 final class LargeContentPress<T extends Object>({
   var LargeContentStage<T>? _stage,
@@ -124,7 +123,7 @@ final class LargeContentPress<T extends Object>({
         final (stage, at) = (_stage!, _at);
         _end();
         if (at == null) return const InteractionUpdate(fails: true);
-        stage.onLift!(at);
+        stage.lift!(at);
         return InteractionUpdate.activated(input);
       case PointerCancelInput() when input.pointer == down?.pointer:
         return _fail();
@@ -148,7 +147,7 @@ final class LargeContentPress<T extends Object>({
     final at = _at =
         stage.itemAt(touch) ?? (touch.isInside && !_taken ? _from : null);
     stage.show(at);
-    if (_taken || at == null || at == _from || stage.onLift == null) {
+    if (_taken || at == null || at == _from || stage.lift == null) {
       return InteractionUpdate.none;
     }
     _taken = true;
@@ -186,14 +185,15 @@ final class LargeContentStage<T extends Object>(
 
   /// Answers a finger that lifts off an item it slid onto, or null where the
   /// control follows the finger itself.
-  final ValueChanged<T>? onLift,
+  final ValueChanged<T>? lift,
 }) {
   /// A stage in the build of a widget's state.
   this;
 
   final _portal = OverlayPortalController();
   final _item = ValueNotifier<T?>(null);
-  late final _shown = MotionValue<double>(
+  MotionValue<double>? _opacity;
+  MotionValue<double> get _shown => _opacity ??= MotionValue(
     0,
     converter: MotionConverter.opacity,
     clock: MotionClockScope.of(_owner.context),
@@ -207,14 +207,14 @@ final class LargeContentStage<T extends Object>(
 
   /// Takes the text size at [context], in the build of the widget.
   void follow(BuildContext context) =>
-      _isActive = GlassTextScaleInternal.isAccessibilitySizeAt(context);
+      _isActive = GlassTextScale.of(context).isAccessibilitySize;
 
   /// Shows the content of [item], or none.
   void show(T? item) {
+    if (!_owner.mounted) return;
     final shows = item != null;
     if (shows) {
-      if (!_owner.mounted ||
-          Overlay.maybeOf(_owner.context, rootOverlay: true) == null) {
+      if (_owner.context.findRootAncestorStateOfType<OverlayState>() == null) {
         return;
       }
       _item.value = item;
@@ -251,9 +251,10 @@ final class LargeContentStage<T extends Object>(
           child: Padding(
             padding: MediaQuery.viewInsetsOf(context),
             child: Center(
-              child: ValueListenableBuilder(
-                valueListenable: _item,
-                builder: (context, item, _) {
+              child: ListenableBuilder(
+                listenable: _item,
+                builder: (context, _) {
+                  final item = _item.value;
                   final content = item == null
                       ? null
                       : contentOf(context, item);
@@ -269,7 +270,9 @@ final class LargeContentStage<T extends Object>(
 
   /// Lets go of the content.
   void dispose() {
-    if (_portal.isShowing) _shown.removeListener(_fadeChanged);
+    _opacity
+      ?..removeListener(_fadeChanged)
+      ..snap(_shown.clock.now, 0);
     _item.dispose();
   }
 }

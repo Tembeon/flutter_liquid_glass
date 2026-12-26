@@ -402,7 +402,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     this,
     itemAt: _itemUnder,
     contentOf: _largeContentOf,
-    onLift: _lift,
+    lift: _lift,
   );
   Map<Object, _Button> _roster = const {};
 
@@ -1201,7 +1201,7 @@ class const _BarItem({
           child: MenuControlRead(
             controller: bar.inputOf(id).menu,
             child: LargeContentScope(
-              shows: GlassTextScaleInternal.isAccessibilitySizeAt(context),
+              shows: GlassTextScale.of(context).isAccessibilitySize,
               child: GlassMenuAnchor(
                 menuChildren: menu,
                 menuOrder: action.order,

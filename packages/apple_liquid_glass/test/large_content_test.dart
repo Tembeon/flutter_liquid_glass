@@ -1061,6 +1061,40 @@ void main() {
       expect(_card, findsNothing);
     });
 
+    testWidgets('leaves nothing moving where its control goes while it is up', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final (page, at) in [
+        (viewer(), () => tester.getCenter(find.byKey(const Key('own')))),
+        (const _Tabs(), () => _tab(tester, 'Mail')),
+        (
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              trailing: [
+                GlassBarItem(
+                  icon: const SizedBox.square(key: Key('own'), dimension: 24),
+                  semanticLabel: 'Share',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+          () => tester.getCenter(find.byKey(const Key('own'))),
+        ),
+      ]) {
+        await tester.pumpWidget(_app(key: UniqueKey(), page));
+        await tester.settleMotion();
+        final finger = await _hold(tester, at());
+        expect(_card, findsOneWidget);
+        await tester.pumpWidget(const SizedBox.expand());
+        await tester.pump(glassPumpStep);
+        expect(tester.binding.transientCallbackCount, 0);
+        await finger.up();
+      }
+    });
+
     testWidgets('goes with the text size that shows it', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(_app(viewer()));
