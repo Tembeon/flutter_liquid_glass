@@ -10,6 +10,8 @@
 // of GALLERY_LIST=9003,9018, on the pages of GALLERY_PAGE=Player,Pads.
 // GALLERY_STEPS is the length of a walk, GALLERY_OUT a file that gets what each
 // finds, and GALLERY_TRACE=240-250 prints what those frames drew.
+// GALLERY_RENDERER=liquid walks in real glass: what stands on the glass is held
+// as in the suite, and no canvas draws the glass itself.
 
 import 'dart:io';
 

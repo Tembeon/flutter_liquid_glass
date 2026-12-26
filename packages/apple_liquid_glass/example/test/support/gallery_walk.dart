@@ -54,6 +54,10 @@ final walkedPages = <WalkedPage>[
 ];
 
 const _trace = String.fromEnvironment('GALLERY_TRACE');
+const _renderer = String.fromEnvironment(
+  'GALLERY_RENDERER',
+  defaultValue: 'flat',
+);
 
 /// Uses [page] for [steps] as a hand does, by the [seed], and returns what
 /// jumped or was thrown, each with what had been done before it.
@@ -128,7 +132,21 @@ class _Walk(final WidgetTester tester, final WalkedPage page, int seed) {
             const {'left', 'right'}.contains(what) ||
         // What a finger moves by more than 20 points a frame fades as fast, and
         // so grow and shrink the emoji it passes over.
-        frame < _hurried && (what == 'opacity' || item.contains('_Emoji')) ||
+        frame < _hurried &&
+            (const {'opacity', 'radius'}.contains(what) ||
+                item.contains('_Emoji')) ||
+        // The edge a scroll fades under is the probe's own to leave alone; in
+        // glass it goes by another name.
+        item.contains('_RenderEdge') ||
+        // In glass a thumb goes over into a lens, and what an island held into
+        // an image of it: no canvas draws the one, and the other was no image.
+        _renderer != 'flat' &&
+            (item.contains('_LiquidLens') ||
+                item.contains('_LeavingContentImage')) ||
+        // The halo of a bulb is a gradient, of which the probe reads no alpha.
+        page.name == 'Switch bench' &&
+            item.startsWith('fill (RenderCustomPaint') &&
+            const {'appears', 'vanishes'}.contains(what) ||
         // The new row is drawn from the frame its button lets go of the glass,
         // where the button stood, in its size and color.
         page.name == 'Add a row' &&
@@ -186,8 +204,9 @@ class _Walk(final WidgetTester tester, final WalkedPage page, int seed) {
         reduceMotion: reduced,
       );
     addTearDown(tester.platformDispatcher.clearAllTestValues);
+    if (_renderer != 'flat') await tester.runAsync(precacheGlass);
     final settings = ValueNotifier(
-      const GallerySettings(renderer: GalleryRenderer.flat),
+      GallerySettings(renderer: GalleryRenderer.values.byName(_renderer)),
     );
     addTearDown(settings.dispose);
     final direction = rtl ? TextDirection.rtl : TextDirection.ltr;
