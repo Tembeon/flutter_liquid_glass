@@ -130,9 +130,8 @@ abstract base class Interaction({
   /// sheet that goes up and down leaves a segmented control its lens. An
   /// interaction that no travel brings the touch, as a hold, contends along
   /// none: the empty set.
-  Set<Axis> get contestedAxes => dragAxes.isEmpty
-      ? const {Axis.horizontal, Axis.vertical}
-      : dragAxes;
+  Set<Axis> get contestedAxes =>
+      dragAxes.isEmpty ? const {Axis.horizontal, Axis.vertical} : dragAxes;
 
   /// Whether this interaction still contends for the touch it follows once the
   /// finger makes [move]; by default as long as it [contendsWithControls].
