@@ -247,9 +247,10 @@ The stock look is two parts, and your builder may keep either:
 
 - `GlassSelectorBody` is the track, glass of the role you give it, tinted with `color`.
 - `GlassSelectorLens` is the lens, a platter at rest and clear glass under a finger. Without a `color`
-  the platter is white in dark too, so give it `GlassSegmentedControl.defaultThumbColor` to keep the
-  stock one. A builder that draws its own should hand `details.lensContent` to `GlassSurface.live`,
-  so the copy inside bends as the glass does.
+  it is the stock one, `GlassSegmentedControl.defaultThumbColor`: white in light, which needs a track
+  or a picture under it. On a plain white page give it `GlassColors.tertiarySystemFill`. A builder
+  that draws its own should hand `details.lensContent` to `GlassSurface.live`, so the copy inside
+  bends as the glass does.
 
 `details.lens` moves in every frame, and the builder does not run for it. The
 [day track](/gallery/day-track/) paints a sky that follows it, and the

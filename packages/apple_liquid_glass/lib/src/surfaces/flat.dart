@@ -13,8 +13,9 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// track and a resting lens or knob, a soft shadow under floating roles; no
 /// backdrop reads, no glow.
 ///
-/// A lens or knob is an opaque platter that rests on the shadow its control
-/// gives it ([GlassLens.restingShadow]), and fades and gains a rim as it lifts.
+/// A lens or knob is a platter that rests on the shadow its control gives it
+/// ([GlassLens.restingShadow]), and fades and gains a rim as it lifts. Untinted
+/// it is white, and a selection in the dark UIKit's translucent gray.
 ///
 /// The fills, rims and shadows are an approximation of the glass's average
 /// look, not a measurement. A track is a plain fill on every renderer;
@@ -190,14 +191,17 @@ final class const FlatGlassLook({
     final tint = glass.tint;
     switch (role) {
       case GlassRole.lens:
+        final platter = lens.kind == GlassLensKind.selection
+            ? selectionPlatter
+            : _platter;
         return FlatGlassLook(
           fill: GlassDynamicColor.resolveWith(
-            tint ?? _platter,
+            tint ?? platter,
             traits,
           ),
           untinted: tint == null
               ? null
-              : GlassDynamicColor.resolveWith(_platter, traits),
+              : GlassDynamicColor.resolveWith(platter, traits),
           restingShadow: lens.restingShadow,
           liftRim: GlassDynamicColor.resolveWith(_liftRim, traits),
           underGlass: underGlass,
@@ -255,6 +259,16 @@ final class const FlatGlassLook({
   );
   static const _tintedRim = Color(0x33FFFFFF);
   static const _platter = Color(0xFFFFFFFF);
+
+  /// The platter of a selection lens with no tint, UIKit's: white, and in the
+  /// dark a translucent gray, a stronger one under Increase Contrast.
+  static const selectionPlatter = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFFFFFFFF),
+    darkColor: Color(0x4CEBEBF5),
+    highContrastColor: Color(0xFFFFFFFF),
+    darkHighContrastColor: Color(0x60EBEBF5),
+  );
+
   static const _liftRim = GlassDynamicColor.withBrightness(
     color: Color(0x2E000000),
     darkColor: Color(0x47FFFFFF),

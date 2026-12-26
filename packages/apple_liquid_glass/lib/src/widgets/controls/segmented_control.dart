@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/surfaces/flat.dart' show FlatGlassLook;
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -278,14 +279,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   /// The lens's tint the control draws with no style: white, a translucent
   /// gray in the dark, each a little stronger under Increase Contrast.
   ///
-  /// Measured on the iOS 27.2 simulator (segmented-control passport,
-  /// "Spec"), for a raw selector's builder that keeps the stock lens.
-  static const defaultThumbColor = GlassDynamicColor.withBrightnessAndContrast(
-    color: Color(0xFFFFFFFF),
-    darkColor: Color(0x4CEBEBF5),
-    highContrastColor: Color(0xFFFFFFFF),
-    darkHighContrastColor: Color(0x60EBEBF5),
-  );
+  /// A [GlassSelectorLens] with no color draws it too. Measured on the iOS 27.2
+  /// simulator (segmented-control passport, "Spec").
+  static const GlassDynamicColor defaultThumbColor =
+      FlatGlassLook.selectionPlatter;
 
   /// The color of a disabled segment's label the control draws with no
   /// style.

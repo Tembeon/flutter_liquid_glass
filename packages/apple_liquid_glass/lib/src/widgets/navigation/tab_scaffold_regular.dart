@@ -41,8 +41,11 @@ abstract final class _Regular() {
   // A row's badge: not measured.
   static const double rowEnd = 16;
 
-  // The selected row beside a list column: (116, 116, 128, 0.08).
-  static const Color quietPill = Color(0x14747480);
+  // The selected row beside a list column: (116, 116, 128, 0.08) in light, the
+  // system fill that the selected row of UIKit's sidebar lists is measured in,
+  // which has values of its own in dark and under Increase Contrast. NEAR: the
+  // tab sidebar itself is measured in light alone.
+  static const Color quietPill = GlassColors.quaternarySystemFill;
 
   // Under a sidebar over the content: not measured, a sheet's dimming.
   static const Color dimming = Color(0x33000000);
