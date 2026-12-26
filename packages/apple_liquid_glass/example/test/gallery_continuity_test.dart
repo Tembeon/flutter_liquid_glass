@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lens_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -140,6 +141,21 @@ void main() {
     final probe = await _open(tester, const IslandPage());
     await probe.tap(find.text('Start timer'));
     await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('a status island that another one pushes aside changes what it '
+      'says by and by', (tester) async {
+    final probe = await _open(tester, const IslandPage());
+    await probe.tap(find.text('Start timer'));
+    await probe.pump(40);
+    await probe.tap(find.text('Start call'));
+    await probe.pump(2);
+    // The timer's icon stands alone in a round island now, and goes with the
+    // timer's time that was beside it.
+    expect(find.byIcon(CupertinoIcons.timer_fill), findsNWidgets(2));
+    await probe.pump(90);
+    expect(find.byIcon(CupertinoIcons.timer_fill), findsOneWidget);
     expect(probe.takeJumps(), isEmpty);
   });
 

@@ -428,7 +428,7 @@ class _TouchState() extends State<_Touch> {
       size: widget.size,
       child: MotionContentTransition(
         child: OverflowBox(
-          key: ValueKey(widget.expanded),
+          key: ValueKey(widget.size),
           minWidth: widget.size.width,
           maxWidth: widget.size.width,
           minHeight: widget.size.height,
