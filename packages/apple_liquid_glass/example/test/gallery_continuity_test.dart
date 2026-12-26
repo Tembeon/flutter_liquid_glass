@@ -3,6 +3,7 @@
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
@@ -132,6 +133,19 @@ void main() {
     );
     await probe.pump(20);
     withSpring(Spring.smooth, () => level.target = level.value);
+    await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('what a pill of the greenhouse says goes over into its card and '
+      'back', (tester) async {
+    final probe = await _open(tester, const GreenhousePage());
+    await probe.tap(find.text('70%'));
+    await probe.pump(1);
+    expect(find.text('70%'), findsOneWidget);
+    await probe.pump(120);
+    expect(find.text('70%'), findsNothing);
+    await probe.tap(_label('Close Light'));
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });

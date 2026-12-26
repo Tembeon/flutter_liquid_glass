@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/gallery_bar.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
@@ -282,6 +283,23 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     },
   );
 
+  // What a pill or a card holds goes over into what it holds next. What leaves
+  // keeps the room it had, whatever the glass has by then.
+  Widget _changing(_Care care, Size room, Widget child) =>
+      MotionContentTransition(
+        child: OverflowBox(
+          key: ValueKey((
+            _open == care,
+            _open == null,
+          )),
+          minWidth: room.width,
+          maxWidth: room.width,
+          minHeight: room.height,
+          maxHeight: room.height,
+          child: child,
+        ),
+      );
+
   Widget _cares() => LayoutBuilder(
     builder: (context, box) {
       final width = box.maxWidth;
@@ -320,7 +338,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
                 Positioned.fromRect(
                   key: ValueKey(care),
                   rect: placeOf(care),
-                  child: _island(care),
+                  child: _island(care, placeOf(care).size),
                 ),
             ],
           ),
@@ -329,7 +347,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     },
   );
 
-  Widget _island(_Care care) {
+  Widget _island(_Care care, Size room) {
     final open = care == _open;
     return GlassIsland(
       id: care,
@@ -338,56 +356,60 @@ class _GreenhousePageState() extends State<GreenhousePage> {
         tint: care == _Care.heat && open ? _warmth(_degrees) : null,
       ),
       interactive: !open,
-      child: open
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _cardTitle(care),
-                  Expanded(
-                    child: switch (care) {
-                      _Care.light => _lightCard(),
-                      _Care.heat => _heatCard(),
-                      _Care.air => _airCard(),
-                    },
-                  ),
-                ],
-              ),
-            )
-          : Semantics(
-              button: true,
-              label: '${care.title}, ${_reading(care)}',
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _show(care),
-                child: ExcludeSemantics(
-                  child: Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(care.icon, size: 20),
-                        if (_open == null) ...[
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              _reading(care),
-                              maxLines: 1,
-                              softWrap: false,
-                              textScaler: TextScaler.noScaling,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+      child: _changing(
+        care,
+        room,
+        open
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _cardTitle(care),
+                    Expanded(
+                      child: switch (care) {
+                        _Care.light => _lightCard(),
+                        _Care.heat => _heatCard(),
+                        _Care.air => _airCard(),
+                      },
+                    ),
+                  ],
+                ),
+              )
+            : Semantics(
+                button: true,
+                label: '${care.title}, ${_reading(care)}',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _show(care),
+                  child: ExcludeSemantics(
+                    child: Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(care.icon, size: 20),
+                          if (_open == null) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                _reading(care),
+                                maxLines: 1,
+                                softWrap: false,
+                                textScaler: TextScaler.noScaling,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+      ),
     );
   }
 
