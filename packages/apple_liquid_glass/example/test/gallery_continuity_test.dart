@@ -190,6 +190,22 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('a drop that runs against an end of its jar rounds by and by', (
+    tester,
+  ) async {
+    final probe = await _open(tester, const LavaPage());
+    for (final way in [1.0, -1.0, 1.0]) {
+      final finger = await tester.startGesture(Offset(200, 437 - way * 150));
+      for (var i = 0; i < 75; i++) {
+        await finger.moveBy(Offset(0, way * 4));
+        await probe.pump(1);
+      }
+      await finger.up();
+      await probe.pump(100);
+    }
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('a lens goes from outline to outline, and a second one comes '
       'and goes', (tester) async {
     final probe = await _open(tester, const LensPage());

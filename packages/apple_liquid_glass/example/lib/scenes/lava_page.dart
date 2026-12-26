@@ -270,7 +270,11 @@ final class _Lamp() extends Motion {
         at.dx.clamp(r, math.max(r, _jar.width - r)),
         at.dy.clamp(r, math.max(r, _jar.height - r)),
       );
-      drop.position = at;
+      drop
+        ..position = at
+        ..stretch +=
+            (math.min(drop.velocity.dy.abs() / 420, 0.16) - drop.stretch) *
+            (1 - math.exp(-8 * dt));
     }
   }
 }
@@ -321,9 +325,10 @@ final class _Drop(
 
   late final MotionSelection<GlassFrame> selection;
   Offset velocity = Offset.zero;
-  // A moving drop draws out along its way.
+  // A moving drop draws out along its way, and is round again by and by where
+  // it runs against an end of the jar.
+  double stretch = 0;
   GlassFrame get _frame {
-    final stretch = math.min(velocity.dy.abs() / 420, 0.16);
     return GlassFrame(
       shape: const LiquidOval(),
       rect: Rect.fromCircle(
