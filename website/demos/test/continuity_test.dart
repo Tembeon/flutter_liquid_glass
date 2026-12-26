@@ -87,6 +87,9 @@ const Map<String, String> _cuts = {
   'text_field/composer':
       'GlassSurface|RawGlassTextField|RenderEditable|GlassButton',
   'typography/dynamic_type': 'RenderParagraph',
+  // What it says are times this machine took: with a figure less in them its
+  // lines run anew, on a platter of another size.
+  'frame_report/overlay': 'LiquidGlassReportOverlay',
   // Another page, list or look stands there at once, which is what the demo
   // is about.
   'blocks/assistant': 'Turn#|GlassButton|RenderParagraph',
