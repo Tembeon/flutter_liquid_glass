@@ -3,6 +3,7 @@
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
 import 'package:apple_liquid_glass_example/moments/player_page.dart';
@@ -103,6 +104,34 @@ void main() {
       // Before the last has come to rest.
       await probe.pump(12);
     }
+    await probe.pump(40);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
+  testWidgets('water that starts to rise raises its waves by and by', (
+    tester,
+  ) async {
+    final level = MotionValue<double>(0.38);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: LeafGauge(
+            level: level,
+            size: const Size(300, 320),
+            child: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    withAnimation(
+      const TimingCurve.linear(duration: 1),
+      () => level.target = 1,
+    );
+    await probe.pump(20);
+    withSpring(Spring.smooth, () => level.target = level.value);
     await probe.pump(40);
     expect(probe.takeJumps(), isEmpty);
   });

@@ -32,22 +32,61 @@ class const LeafGauge({
   required final Widget child,
   final Glass glass = const Glass.clear(),
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   static const water = Color(0xFF1E9BF0);
+
+  @override
+  State<LeafGauge> createState() => _LeafGaugeState();
+}
+
+class _LeafGaugeState() extends State<LeafGauge> {
+  static const _calm = 3.0;
+
+  // How high the waves stand, on a spring of its own: the water rises at its
+  // full speed from the first frame of a pour, and waves do not.
+  final _swell = MotionValue<double>(_calm);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.level.addListener(_stir);
+  }
+
+  @override
+  void didUpdateWidget(LeafGauge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.level == oldWidget.level) return;
+    oldWidget.level.removeListener(_stir);
+    widget.level.addListener(_stir);
+  }
+
+  @override
+  void dispose() {
+    widget.level.removeListener(_stir);
+    super.dispose();
+  }
+
+  void _stir() {
+    final swell = math.min<double>(
+      _calm + widget.level.velocity.abs() * 16,
+      12,
+    );
+    withSpring(Spring.smooth, () => _swell.target = swell);
+  }
 
   @override
   Widget build(BuildContext context) => GlassSurface(
     outline: const GlassPathBorder(leafPath),
-    glass: glass,
+    glass: widget.glass,
     child: SizedBox.fromSize(
-      size: size,
+      size: widget.size,
       child: CustomPaint(
-        painter: _LeafPainter(level),
+        painter: _LeafPainter(widget.level, _swell),
         // The leaf's belly, clear of its outline.
         child: Center(
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: size.width * 0.6),
-            child: child,
+            constraints: BoxConstraints(maxWidth: widget.size.width * 0.6),
+            child: widget.child,
           ),
         ),
       ),
@@ -55,8 +94,11 @@ class const LeafGauge({
   );
 }
 
-class _LeafPainter(final MotionValue<double> level) extends CustomPainter {
-  this : super(repaint: level);
+class _LeafPainter(
+  final MotionValue<double> level,
+  final MotionValue<double> swell,
+) extends CustomPainter {
+  this : super(repaint: Listenable.merge([level, swell]));
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -68,7 +110,7 @@ class _LeafPainter(final MotionValue<double> level) extends CustomPainter {
     final full = level.value;
     if (full <= 0.001) return;
     final top = size.height * (1 - full * 0.92);
-    final swell = math.min(3 + level.velocity.abs() * 16, 12);
+    final swell = this.swell.value;
     for (final (shift, alpha) in const [(1.9, 0.35), (0.0, 0.6)]) {
       final edge = Path()..moveTo(0, size.height);
       for (var x = 0.0; x <= size.width + 4; x += 4) {
@@ -132,5 +174,6 @@ class _LeafPainter(final MotionValue<double> level) extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LeafPainter oldDelegate) => level != oldDelegate.level;
+  bool shouldRepaint(_LeafPainter oldDelegate) =>
+      level != oldDelegate.level || swell != oldDelegate.swell;
 }
