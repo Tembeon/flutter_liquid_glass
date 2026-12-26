@@ -255,12 +255,31 @@ class _Walk(
         jump.frame == _refaded &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(RegExp('_BarIslands|_BarItem')) ||
+        // A page pulled out of its source while the last one still lands there
+        // comes beside it.
+        jump.frame < overtaken &&
+            const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
+            jump.widget.contains(RegExp('_ZoomBox|_CapsuleLook')) ||
+        // A button is drawn over its page until its menu is gone: one that the
+        // list took under a bar meanwhile shows no more.
+        scene.name.startsWith('a form') &&
+            jump.value == 'vanishes' &&
+            jump.widget.contains('GlassSourceContent') ||
+        // A card low on the screen leaves for its menu in strides its fill is
+        // not known by: the words on it say whether it goes on.
+        scene.name == 'cards and their menus' &&
+            jump.value == 'vanishes' &&
+            jump.widget.startsWith('fill (_RenderColoredBox') &&
+            jump.widget.contains('GlassZoomSource < _Unclaimed') ||
         // What a button shows fades into its menu in less than 100 ms, and so
-        // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`).
+        // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`)
+        // and the look of a page that comes out of a capsule.
         jump.frame == long &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains(
-              RegExp('GlassSourceContent|GlassMenuRow < _MenuElement'),
+              RegExp(
+                'GlassSourceContent|GlassMenuRow < _MenuElement|_CapsuleLook',
+              ),
             ) ||
         // What a tab's badge says stands there with it.
         jump.widget.startsWith('"3" (RenderParagraph < RichText < _TabItem') ||
@@ -312,6 +331,10 @@ class _Walk(
   FocusNode? _focused;
   String _stacked = '';
   (String?, bool)? front;
+  int _previews = 0;
+  int overtaken = -1;
+  int _liftedUntil = -1;
+  double _lifted = 0;
   late (bool?, bool) _room = (stage.tabs.sidebarShown, stage.on('pinned'));
   late final Duration Function() now = pinDeviceTime(tester);
   Size size = GlassTestWindows.iPhone.size;
@@ -405,6 +428,12 @@ class _Walk(
       _room = room;
       uncut = probe.frame + 4;
     }
+    // A preview tapped open takes its menu and the dim around it away at once,
+    // and the page leaves with a kick (`ZoomPageMotion.commits`).
+    if (stage.previews != _previews) {
+      _previews = stage.previews;
+      uncut = probe.frame + 3;
+    }
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
     if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
@@ -469,7 +498,9 @@ class _Walk(
         '${_told(probe.frame)}',
       );
     }
-    probe.sample(step: step, cut: cut, driven: driven);
+    // What a finger drew past its end turns back as it lifts.
+    final let = probe.frame < _liftedUntil ? _lifted : 0.0;
+    probe.sample(step: step, cut: cut, driven: math.max(driven, let));
     cut = false;
     if (_trace case [final from, final to]
         when probe.frame >= from && probe.frame <= to) {
@@ -644,7 +675,11 @@ class _Walk(
         // The app is not on the screen as its user turns Reduce Motion on or
         // off: what was under way ends as it began, or at once.
         if (name == 'reduced') {
-          switchedUntil = math.max(probe.frame + 30, _pagesMoving);
+          switchedUntil = math.max(
+            // A menu that opened before goes as it came, once it is told to.
+            probe.frame + (scene.name == 'bars and their menus' ? 60 : 30),
+            _pagesMoving,
+          );
         }
         if (_changesBar.hasMatch(name)) {
           if (probe.frame - barred < 40) rebarred = probe.frame + 4;
@@ -679,6 +714,9 @@ class _Walk(
           movedAt = probe.frame;
           anchored = probe.frame + 36;
         }
+        // The app's own animation of the anchor starts over in the page that
+        // comes.
+        if (name == 'into' && probe.frame < anchored) uncut = probe.frame + 4;
         action!();
         islands.turned(probe.frame + 1);
     }
@@ -792,6 +830,7 @@ class _Walk(
             .hitTestable()
             .evaluate();
         if (sources.isEmpty) return;
+        if (probe.frame < poppedUntil + 40) overtaken = probe.frame + 60;
         await _drag(
           tester.getCenter(find.byWidget(sources.first.widget).first),
           Offset(random.nextDouble() * 6 - 3, -2 - random.nextDouble() * 28),
@@ -1021,6 +1060,12 @@ class _Walk(
       await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
+    _lift(by.distance);
+  }
+
+  void _lift(double last) {
+    _lifted = last;
+    _liftedUntil = probe.frame + 2;
   }
 
   Future<void> _finger() async {
@@ -1044,6 +1089,7 @@ class _Walk(
       await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
+    _lift(by.distance);
   }
 
   // Closes what the walk opened, and brings the app's scroll views to their

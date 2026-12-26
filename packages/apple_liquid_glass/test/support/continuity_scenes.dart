@@ -38,6 +38,9 @@ class Stage() extends ChangeNotifier {
   /// How many pages have zoomed out of one another.
   int depth = 0;
 
+  /// How many previews of a context menu were tapped open.
+  int previews = 0;
+
   /// The rows deleted from a list.
   final Set<int> gone = {};
 

@@ -44,6 +44,7 @@ Widget _card(int i) => SizedBox(
 );
 
 void _openCard(Stage s, int i, MotionSource source) {
+  s.previews++;
   if (s.navigator.currentState!.canPop()) return;
   s.push(
     source: source,
