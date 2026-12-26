@@ -776,7 +776,9 @@ class _Item({
   double get weight {
     final side = math.min(shown.width, shown.height);
     // A line of text pressed flat, as at the edge of a wheel, is a thin stripe.
-    final reads = text == null ? 1.0 : math.min(1, bounds.height / 4);
+    final reads = text == null
+        ? 1.0
+        : ((bounds.height - 1) / 3).clamp(0.0, 1.0);
     return covered || side < 1 ? 0 : alpha * clear * reads;
   }
 
