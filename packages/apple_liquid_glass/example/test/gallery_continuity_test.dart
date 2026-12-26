@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/greenhouse_page.dart';
 import 'package:apple_liquid_glass_example/greenhouse/leaf_gauge.dart';
 import 'package:apple_liquid_glass_example/greenhouse/pour_button.dart';
+import 'package:apple_liquid_glass_example/looks/drop_search.dart';
 import 'package:apple_liquid_glass_example/looks/leaf_dots.dart';
 import 'package:apple_liquid_glass_example/moments/add_row_page.dart';
 import 'package:apple_liquid_glass_example/moments/island_page.dart';
@@ -324,6 +325,26 @@ void main() {
     await finger.up();
     expect(find.text('100%').hitTestable(), findsWidgets);
     expect(size(), small);
+  });
+
+  testWidgets('a search field keeps its text in place as its magnifier runs '
+      'into it', (tester) async {
+    final probe = await _open(
+      tester,
+      Center(
+        child: SizedBox(
+          width: 300,
+          child: DropSearch(
+            placeholder: 'Search plants',
+            accent: const Color(0xFF2FA866),
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await probe.tap(find.text('Search plants'));
+    await probe.pump(60);
+    expect(probe.takeJumps(), isEmpty);
   });
 
   testWidgets("a bench's panel stays in place whatever its level's note says", (
