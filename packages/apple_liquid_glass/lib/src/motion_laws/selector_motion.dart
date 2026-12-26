@@ -513,7 +513,8 @@ final class SelectorMotion._({
             ),
           )
         : geometry.bar;
-    _anchor += shift;
+    // The lens goes sideways alone: what goes up or down stays with it.
+    _anchor += Offset(shift.dx, 0);
     items.planner = tabBar
         ? _TabChangePlanner(_bounds, mirrored: mirrored)
         : _SegmentChangePlanner(_bounds, mirrored: mirrored);

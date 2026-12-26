@@ -4008,6 +4008,47 @@ void main() {
     await tester.settleMotion();
   });
 
+  testWidgets('the lens of a segmented control stays in its track as a layout '
+      'moves the control down and makes it wider', (tester) async {
+    final moved = ValueNotifier(false);
+    addTearDown(moved.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: ValueListenableBuilder(
+          valueListenable: moved,
+          builder: (context, moved, _) => Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.only(top: moved ? 180 : 100),
+              child: SizedBox(
+                width: moved ? 240 : 200,
+                child: GlassSegmentedControl<int>(
+                  segments: const [
+                    GlassSegment(value: 0, label: Text('One')),
+                    GlassSegment(value: 1, label: Text('Two')),
+                  ],
+                  value: 0,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    withSpring(Spring.smooth, () => moved.value = true);
+    await _frames(tester, probe, 1);
+    // The track is 32 points high and its lens 28, each drawn as a fill.
+    double topOf(String height) => [
+      for (final item in probe.drawn)
+        if (RegExp('^fill.*, (.*), .* x $height ').firstMatch(item)
+            case final drawn?)
+          double.parse(drawn[1]!),
+    ].first;
+    expect(topOf('28.0') - topOf('32.0'), closeTo(2, 0.1));
+  });
+
   for (final (host, move) in [
     ('a container', withGlassContainerAnimation),
     ('a layout', (VoidCallback change) => withSpring(Spring.smooth, change)),
