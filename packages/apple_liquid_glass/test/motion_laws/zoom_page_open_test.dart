@@ -147,4 +147,34 @@ void main() {
       );
     }
   });
+
+  test('a sheet that leaves on its way out of its source goes back into it '
+      'though Reduce Motion was turned on meanwhile', () {
+    final sheet = presented()..advance(0.2);
+    final height = sheet.zoom!.rect.height;
+    sheet
+      ..traits = const MotionTraits(reduceMotion: true)
+      ..leave(0.2);
+    expect(sheet.hidesSource, isTrue);
+    sheet.advance(0.4);
+    expect(sheet.zoom!.rect.height, lessThan(height));
+    sheet.advance(1.5);
+    expect(sheet.isDismissed, isTrue);
+    expect(
+      (sheet.zoom!.rect.center - source.rect.center).distance,
+      lessThan(1),
+    );
+  });
+
+  test('a sheet at rest leaves by a slide under Reduce Motion, whatever it '
+      'came by', () {
+    final sheet = presented()
+      ..advance(2)
+      ..traits = const MotionTraits(reduceMotion: true)
+      ..leave(2);
+    expect(sheet.hidesSource, isFalse);
+    sheet.advance(2.1);
+    expect(sheet.zoom, isNull);
+    expect(sheet.offset, greaterThan(0));
+  });
 }

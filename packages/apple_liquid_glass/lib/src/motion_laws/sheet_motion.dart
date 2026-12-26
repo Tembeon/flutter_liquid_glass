@@ -377,7 +377,10 @@ final class SheetMotion extends Motion
   // Where the sheet stands as it slides.
   Rect get _sheetRect => _slidRect(_layout!.size.height);
 
-  bool get _zooms => _zoom.hasSource && !traits.reduceMotion && isLaidOut;
+  // Under Reduce Motion the sheet slides, unless a zoom draws it: that ends as
+  // it set out, as nothing would show the slide under it.
+  bool get _zooms =>
+      _zoom.hasSource && isLaidOut && (_zoom.draws || !traits.reduceMotion);
 
   // Whether a finger below the smallest detent scrubs the zoom, which may
   // take the sheet away.
@@ -391,7 +394,7 @@ final class SheetMotion extends Motion
   void didAdvance(double t) => _zoom.advanced(t);
 
   @override
-  bool get hidesSource => !traits.reduceMotion;
+  bool get hidesSource => _zoom.draws || !traits.reduceMotion;
 
   /// The source is at [geometry] at [t]: a sheet zooming back into it
   /// is drawn moved along with it as far as it has shrunk into it
