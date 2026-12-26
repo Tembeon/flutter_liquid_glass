@@ -1408,6 +1408,14 @@ editedBuilders = {
     ),
     (tester) => tester.longPress(find.text('Hold')),
   ),
+  'GlassContextMenu.accessoryBuilder': (
+    const GlassContextMenu(
+      menuChildren: _menuItems,
+      accessoryBuilder: _code,
+      child: SizedBox(width: 120, height: 80, child: Text('Hold')),
+    ),
+    (tester) => tester.longPress(find.text('Hold')),
+  ),
   'GlassPopUpButton.builder': (_popUp(builder: _code), null),
   'GlassPageView.itemBuilder': (
     const GlassPageView.builder(itemCount: 3, itemBuilder: _code),

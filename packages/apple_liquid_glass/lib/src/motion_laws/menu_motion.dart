@@ -575,12 +575,17 @@ final class MenuMotion._({
     changed();
   }
 
-  void _previewLaidOut(double t, Size size) {
+  void _attachedAgain(
+    double t, {
+    required Size preferred,
+    required double? accessory,
+  }) {
     if (_phase != _Phase.opening) return;
     advance(t);
     _attachment = MenuMotionInternal.attachmentTo(
       _attachment!.held,
-      preferred: size,
+      preferred: preferred,
+      accessory: accessory,
       bounds: _bounds,
       padding: _padding,
     );
@@ -1430,11 +1435,13 @@ final class MenuMotion._({
   /// preview, its accessory and the menu fit inside the safe area minus
   /// [MenuAttachment.margin] that way, above it when they fit that
   /// way, and below it otherwise, the preview and the menu then shifting
-  /// together. If their whole column cannot fit, the preview stays inside
-  /// the safe top and the menu overlaps it at the safe bottom. Across, the menu
-  /// centers on the preview when that keeps [edgeMargin] from the safe
-  /// area and aligns with the preview's nearer edge otherwise; a preview
-  /// that leaves the safe area moves back into it.
+  /// together. A preview with an accessory above it has no menu there: the
+  /// column shifts instead. If their whole column cannot fit, the preview, or
+  /// its accessory, stays inside the safe top and the menu overlaps the
+  /// preview at the safe bottom. Across, the menu centers on the preview when
+  /// that keeps [edgeMargin] from the safe area and aligns with the preview's
+  /// nearer edge otherwise; a preview that leaves the safe area moves back
+  /// into it.
   static MenuPlacement placeAttached({
     required MenuAttachment attachment,
     required Size size,
@@ -1451,12 +1458,14 @@ final class MenuMotion._({
     final right = bounds.width - padding.right - margin;
     final columnTop = preview.top - attachment.accessory;
     final below = preview.bottom + gap + size.height;
-    final above = columnTop - gap - size.height;
+    final above = preview.top - gap - size.height;
     var down = true;
     var dy = 0.0;
     if (columnTop >= top && below <= bottom) {
       down = true;
-    } else if (above >= top && preview.bottom <= bottom) {
+    } else if (attachment.accessory == 0 &&
+        above >= top &&
+        preview.bottom <= bottom) {
       down = false;
     } else {
       dy = math.min(0, bottom - below);
@@ -1477,7 +1486,7 @@ final class MenuMotion._({
     x = math.max(left, math.min(x, right - size.width));
     final y = down
         ? math.min(shifted.bottom + gap, bottom - size.height)
-        : shifted.top - attachment.accessory - gap - size.height;
+        : shifted.top - gap - size.height;
     return MenuPlacement(
       rect: Rect.fromLTWH(x, y, size.width, size.height),
       down: down,
@@ -1817,17 +1826,21 @@ extension MenuMotionInternal on MenuMotion {
   }
 
   /// Where a context menu stands beside a preview of [preferred] size, fitted
-  /// into the safe area and centered on the [held] view.
+  /// into the safe area and centered on the [held] view, under an [accessory]
+  /// so many points tall, or null for none.
   static MenuAttachment attachmentTo(
     Rect held, {
     required Size preferred,
+    required double? accessory,
     required Size bounds,
     required EdgeInsets padding,
   }) {
+    final above = accessory == null ? 0.0 : accessory + MenuTuning.contextGap;
     final fitted = MenuAttachment.fitPreview(
       preferred: preferred,
       bounds: bounds,
       padding: padding,
+      accessory: above,
     );
     return MenuAttachment(
       held: held,
@@ -1836,12 +1849,17 @@ extension MenuMotionInternal on MenuMotion {
         width: fitted.width,
         height: fitted.height,
       ),
+      accessory: above,
     );
   }
 
-  /// The preview of an open context menu was laid out at [size] at time [t]:
-  /// it and the menu stand by that size at once.
-  void previewLaidOut(double t, Size size) => _previewLaidOut(t, size);
+  /// The preview of an open context menu, or the [accessory] above it, was laid
+  /// out at another size at time [t]: they and the menu stand by it at once.
+  void attachedAgain(
+    double t, {
+    required Size preferred,
+    required double? accessory,
+  }) => _attachedAgain(t, preferred: preferred, accessory: accessory);
 
   /// The held view was taken out of the menu, as by a drag: it shows by itself
   /// again from the close that follows on.

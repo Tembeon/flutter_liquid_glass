@@ -1582,6 +1582,8 @@ class GlassContextMenu extends StatefulWidget
     required List<GlassMenuEntry> menuChildren,
     required Widget child,
     Widget Function(BuildContext)? previewBuilder,
+    Widget Function(BuildContext)? accessoryBuilder,
+    GlassMenuAccessoryAlignment accessoryAlignment = ...,
     GlassMenuController? controller,
     void Function()? onOpen,
     void Function()? onClose,
@@ -1594,6 +1596,8 @@ class GlassContextMenu extends StatefulWidget
     FocusNode? focusNode,
     Key? key,
   })
+  final GlassMenuAccessoryAlignment accessoryAlignment
+  final Widget Function(BuildContext)? accessoryBuilder
   final Widget child
   final GlassMenuController? controller
   final bool enabled
@@ -2742,6 +2746,10 @@ class GlassMaterialScope extends StatefulWidget
   final Color? color
   final ValueListenable<double> glass
   overrides: createState, debugFillProperties
+enum GlassMenuAccessoryAlignment
+  start,
+  center,
+  end,
 class GlassMenuAnchor extends StatefulWidget
   const GlassMenuAnchor({
     required List<GlassMenuEntry> menuChildren,
@@ -14035,6 +14043,7 @@ class GlassListSelection (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassListSelectionController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLoupe (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassMenuAccessoryAlignment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuAnchorChildBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuCheckmark (see package:apple_liquid_glass/apple_liquid_glass.dart)

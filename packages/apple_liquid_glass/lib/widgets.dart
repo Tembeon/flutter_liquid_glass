@@ -378,6 +378,7 @@ export 'src/widgets/presentations/menu_anchor.dart'
         MenuSource;
 export 'src/widgets/presentations/menu_entries.dart'
     show
+        GlassMenuAccessoryAlignment,
         GlassMenuDeferred,
         GlassMenuDivider,
         GlassMenuElementSize,

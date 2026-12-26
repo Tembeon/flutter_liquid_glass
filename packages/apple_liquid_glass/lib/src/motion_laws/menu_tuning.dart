@@ -728,6 +728,12 @@ class const MenuTuning({
   /// window fits to 370 (context-menu passport, "Viewport fitting").
   static const double contextMargin = 16;
 
+  /// The space UIKit leaves between an open context preview and its menu, in
+  /// points.
+  ///
+  /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
+  static const double contextGap = 16;
+
   /// How far, in points, a finger on a context menu's preview moves before it
   /// pulls the preview.
   ///

@@ -263,6 +263,10 @@ Windows and Linux, with fake glass on the web.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
+- **Reactions above a held view:** `GlassContextMenu.accessoryBuilder` puts a
+  view of the app's own above the lifted one, on the edge
+  `accessoryAlignment` names. It comes and goes with the menu, which then
+  always stands below, also for a right click.
 - `GlassSwipeActions` with actions on the leading side alone leaves `trailing`
   out.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.

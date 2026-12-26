@@ -1,7 +1,7 @@
 ---
 title: Context menu
 words: CupertinoContextMenu, long press menu, right click, ContextMenuAction, CupertinoContextMenuAction
-names: GlassContextMenu, GlassMenuOrder
+names: GlassContextMenu, GlassMenuAccessoryAlignment, GlassMenuOrder
 ---
 
 # Context menu
@@ -173,6 +173,60 @@ Widget build(BuildContext context) => GlassContextMenu(
 );
 ```
 
+## Put reactions above it
+
+`accessoryBuilder` puts a widget of yours above the lifted view, such as a row of reactions to a message:
+
+*Recording: A message is held. It lifts, a glass capsule of four reactions grows out of its corner above it, and the menu opens below. A tap on the heart closes both, and the heart stays on the message.*
+
+```dart
+Widget build(BuildContext context) => GlassContextMenu(
+  controller: _menu,
+  accessoryBuilder: (context) => GlassSurface(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (name, icon, color) in _reactions)
+          GlassButton.plain(
+            semanticLabel: name,
+            onPressed: () {
+              setState(() => _reaction = (icon, color));
+              _menu.close();
+            },
+            child: Icon(icon, color: color),
+          ),
+      ],
+    ),
+  ),
+  menuChildren: [
+    GlassMenuItem(
+      title: 'Reply',
+      icon: const Icon(CupertinoIcons.arrowshape_turn_up_left),
+      onPressed: () {},
+    ),
+    GlassMenuItem(
+      title: 'Copy',
+      icon: const Icon(CupertinoIcons.doc_on_doc),
+      onPressed: () {},
+    ),
+  ],
+  child: MessageBubble('See you at the lake at six?', reaction: _reaction),
+);
+```
+
+It keeps its own size while the view under it scales, 16 points above the view, and comes and goes with the
+menu. `accessoryAlignment` picks the edge of the view it shares: `start`, `center` or `end`. Where that takes
+it off the screen, it moves in. It gets the width of the safe area at most, and half of its height.
+
+With an accessory the menu always stands below the view. Low on the screen all three move up together,
+where a menu without one opens above. A right click lifts the view and shows the accessory too.
+
+Its controls take their own touches, and a tap on it leaves the menu open. The finger that held the menu
+open can slide onto a row, but not onto the accessory: lift it first. To close the menu from there, call
+`close()` on the `GlassMenuController` you gave it, as the demo does.
+
+The distance and the way it comes in are this package's own, not a measurement of iOS.
+
 ## Open the preview
 
 Give `onPreviewPressed`, and a tap on the lifted view opens what it stands for. Pass the `preview` it
@@ -249,7 +303,8 @@ By default the items keep the order you give, below the view or above it. With
 
 A right click opens the menu at once, without lifting the view or dimming the page. The menu stands 16
 points below the pointer, or above it where there is no room below. That distance is this package's
-own, not a measurement of iPadOS. A click beside the open menu closes it, with either button.
+own, not a measurement of iPadOS. A click beside the open menu closes it, with either button. A menu with
+an `accessoryBuilder` lifts the view instead, as a hold does.
 
 *Recording: A right click on a photo of a coast opens a small menu at the pointer. A click elsewhere closes it, and a second right click opens it there.*
 
@@ -323,6 +378,8 @@ testWidgets('a held photo can be deleted', (tester) async {
 - `menuChildren`: `List<GlassMenuEntry>`. The menu's entries.
 - `child`: `Widget`. What is held.
 - `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size.
+- `accessoryBuilder`: `WidgetBuilder?`. Builds a view shown above the open preview while the menu is, such as a row of reactions to a message, or null for none.
+- `accessoryAlignment`: `GlassMenuAccessoryAlignment`, by default `GlassMenuAccessoryAlignment.start`. Which edge of the open preview the accessory stands on.
 - `controller`: `GlassMenuController?`. Opens and closes the menu from code.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.

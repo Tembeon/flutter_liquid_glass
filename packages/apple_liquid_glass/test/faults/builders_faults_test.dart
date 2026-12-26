@@ -195,15 +195,18 @@ final _built =
           ],
           child: const SizedBox(width: 120, height: 80, child: Text('Open')),
         ),
-        (tester) async {
-          final finger = await tester.startGesture(
-            tester.getCenter(find.text('Open')),
-          );
-          await tester.pumpMotionFrames(80);
-          await finger.up();
-          await tester.pumpMotionFrames(40);
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        },
+        _holdAndClose,
+      ),
+      "a context menu's accessory": (
+        (part, app) => GlassContextMenu(
+          onClose: () => app.add('closed'),
+          accessoryBuilder: (_) => part(),
+          menuChildren: [
+            GlassMenuItem(title: 'First', onPressed: () => app.add('pressed')),
+          ],
+          child: const SizedBox(width: 120, height: 80, child: Text('Open')),
+        ),
+        _holdAndClose,
       ),
       'a sheet': (
         (part, app) => _shows(
@@ -362,6 +365,14 @@ Future<void> _pull(WidgetTester tester, Offset from, Offset by) async {
     await tester.pumpMotionFrames(1);
   }
   await finger.up();
+}
+
+Future<void> _holdAndClose(WidgetTester tester) async {
+  final finger = await tester.startGesture(tester.getCenter(find.text('Open')));
+  await tester.pumpMotionFrames(80);
+  await finger.up();
+  await tester.pumpMotionFrames(40);
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
 }
 
 Future<void> _openAndClose(WidgetTester tester) async {

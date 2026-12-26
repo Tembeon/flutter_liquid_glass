@@ -645,6 +645,8 @@ const Map<String, String> _another = {
   'GlassAlert.form': 'one for the life of an alert',
   'GlassButton.awaitsOnPressed': 'one way to be pressed for its life',
   'GlassContainer.slot': 'only the package makes one',
+  'GlassContextMenu.accessoryAlignment': 'where the accessory stands',
+  'GlassContextMenu.accessoryBuilder': 'shown while the menu is open',
   'GlassContextMenu.previewBuilder': 'shown while the menu is open',
   'GlassListRow.child': 'it stands in place of the titles',
   'GlassListRow.detail, title': 'a row has a title or a child',
