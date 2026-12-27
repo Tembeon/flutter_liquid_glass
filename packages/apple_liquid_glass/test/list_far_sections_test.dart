@@ -249,9 +249,20 @@ void main() {
     }
   });
 
-  for (final (name, key, shift) in [
-    ('Shift+Tab', LogicalKeyboardKey.tab, true),
-    ('the up arrow', LogicalKeyboardKey.arrowUp, false),
+  for (final (name, key, shift, layout) in [
+    ('Shift+Tab', LogicalKeyboardKey.tab, true, GlassListLayout.insetGrouped),
+    (
+      'the up arrow',
+      LogicalKeyboardKey.arrowUp,
+      false,
+      GlassListLayout.insetGrouped,
+    ),
+    (
+      'Shift+Tab, where headers pin,',
+      LogicalKeyboardKey.tab,
+      true,
+      GlassListLayout.plain,
+    ),
   ]) {
     testWidgets('$name goes from day to day over those out of view', (
       tester,
@@ -273,10 +284,18 @@ void main() {
             slivers: [
               for (final (day, button) in buttons.indexed)
                 GlassSliverListSection(
-                  header: GlassButton(
-                    focusNode: button,
-                    onPressed: () {},
-                    child: Text('Day $day'),
+                  layout: layout,
+                  // Buttons of one trailing edge and widths of their own.
+                  header: Row(
+                    children: [
+                      Text('Day $day'),
+                      const Spacer(),
+                      GlassButton(
+                        focusNode: button,
+                        onPressed: () {},
+                        child: Text('All $day'),
+                      ),
+                    ],
                   ),
                   itemCount: day == 38 ? 30 : 1,
                   itemBuilder: (context, i) =>

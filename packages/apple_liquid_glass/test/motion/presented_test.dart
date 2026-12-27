@@ -19,6 +19,7 @@ final class _Card({final MotionAnimation? leaveAnimation, super.clock})
     Presence(openAnimation: Spring.snappy, leaveAnimation: leaveAnimation),
   );
   int leaves = 0;
+  int leavesWithPage = 0;
   int tapped = 0;
   final List<SourceGeometry?> sources = [];
   bool modal = true;
@@ -39,6 +40,12 @@ final class _Card({final MotionAnimation? leaveAnimation, super.clock})
     leaves++;
     _show.leave(t);
     return true;
+  }
+
+  @override
+  bool leaveWithPage(double t) {
+    leavesWithPage++;
+    return super.leaveWithPage(t);
   }
 
   /// Leaves without being dismissed, as a menu does once a row is chosen.
@@ -1595,6 +1602,139 @@ void main() {
       expect(dismissed, [null]);
       expect(controller.isPresented, isTrue);
       expect(find.byKey(_contentKey), findsOneWidget);
+    });
+
+    group('with its page', () {
+      final controller = PresentationPortalController();
+      final root = GlobalKey<NavigatorState>();
+      final inner = GlobalKey<NavigatorState>();
+
+      Route<void> page(Widget child) => PageRouteBuilder<void>(
+        transitionDuration: const Duration(seconds: 1),
+        reverseTransitionDuration: const Duration(seconds: 1),
+        pageBuilder: (_, _, _) => child,
+      );
+
+      Future<_Card> pump(
+        WidgetTester tester, {
+        DismissPolicy dismiss = DismissPolicy.all,
+        List<String?>? dismissed,
+      }) async {
+        final made = <_Card>[];
+        await tester.pumpWidget(_app(const SizedBox.expand(), key: root));
+        root.currentState!
+            .push(
+              page(
+                Navigator(
+                  key: inner,
+                  onGenerateInitialRoutes: (_, _) => [
+                    page(const SizedBox.expand()),
+                    page(
+                      PresentationPortal(
+                        controller: controller,
+                        presentation: _presentation(
+                          made,
+                          dismiss: dismiss,
+                          dismissed: dismissed,
+                        ),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+            .ignore();
+        await tester.pumpAndSettle();
+        controller.present();
+        await tester.pump();
+        await untilRest(tester);
+        return made.single;
+      }
+
+      for (final (name, leave) in [
+        ('that is popped', () => inner.currentState!.pop()),
+        (
+          'under another that comes over it',
+          () => inner.currentState!.push(page(const SizedBox.expand())),
+        ),
+        ('in a page that is popped', () => root.currentState!.pop()),
+        (
+          'in a page under another that comes over it',
+          () => root.currentState!.push(page(const SizedBox.expand())),
+        ),
+        (
+          'that is replaced',
+          () => inner.currentState!.pushReplacement(
+            page(const SizedBox.expand()),
+          ),
+        ),
+      ]) {
+        testWidgets('what shows on a page $name leaves as that starts to go, '
+            'once', (tester) async {
+          final dismissed = <String?>[];
+          final card = await pump(
+            tester,
+            dismiss: const DismissPolicy({}),
+            dismissed: dismissed,
+          );
+          final watch = controller.watchPage();
+          expect(watch(), isFalse);
+          leave();
+          await tester.pump();
+          expect((card.leavesWithPage, card.leaves), (1, 1));
+          expect(watch(), isTrue);
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(find.byKey(_contentKey), findsOneWidget);
+          await tester.pumpAndSettle();
+          expect((card.leavesWithPage, card.leaves), (1, 1));
+          expect(dismissed, [null]);
+          expect(find.byKey(_contentKey), findsNothing);
+        });
+      }
+
+      testWidgets('what shows stays under what is no page, and leaves as ever '
+          'when it is dismissed', (tester) async {
+        final card = await pump(tester);
+        final navigator = inner.currentState!
+          ..push(
+            RawDialogRoute<void>(pageBuilder: (_, _, _) => const SizedBox()),
+          ).ignore();
+        await tester.pumpAndSettle();
+        expect(controller.isPresented, isTrue);
+        navigator.pop();
+        await tester.pumpAndSettle();
+        controller.dismiss(DismissTrigger.programmatic);
+        await tester.pumpAndSettle();
+        expect((card.leavesWithPage, card.leaves), (0, 1));
+      });
+
+      testWidgets('what is presented on a page that goes already stays until '
+          'its place is gone', (tester) async {
+        final card = await pump(tester);
+        controller.dismiss(DismissTrigger.programmatic);
+        await tester.pumpAndSettle();
+        inner.currentState!.pop();
+        await tester.pump(const Duration(milliseconds: 100));
+        controller.present();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(controller.isPresented, isTrue);
+        await tester.pumpAndSettle();
+        expect(controller.isPresented, isFalse);
+        expect(card.leavesWithPage, 0);
+      });
+
+      testWidgets('what shows asks for no frame while its page rests', (
+        tester,
+      ) async {
+        await pump(tester);
+        await tester.pumpAndSettle();
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+
+      test('a controller with no portal watches nothing', () {
+        expect(PresentationPortalController().watchPage()(), isFalse);
+      });
     });
 
     testWidgets('answers the root overlay, under a nested one too', (
