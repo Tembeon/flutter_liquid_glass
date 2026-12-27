@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/phone_window.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -580,9 +581,10 @@ void main() {
       await tester.settleMotion();
       final lead = tester.getCenter(find.byKey(const Key('lead')));
       final trail = tester.getCenter(find.byKey(const Key('trail')));
-      // Fold passport: a page or form sheet's bar on the Duo is 58 tall.
-      expect(lead.dx, moreOrLessEquals(20 + offset));
-      expect(trail.dx, moreOrLessEquals(466 - 20 - offset));
+      // Fold passport: a page or form sheet's bar on the Duo is 58 tall, and
+      // the sheet 8 in from the window's sides.
+      expect(lead.dx, moreOrLessEquals(8 + 20 + offset));
+      expect(trail.dx, moreOrLessEquals(466 - 8 - 20 - offset));
     });
 
     testWidgets("a sheet's page on a navigator inside another page keeps "
@@ -708,7 +710,8 @@ void main() {
           occlusions: const [_innerClassicCluster],
           controls: const GlassWindowControls(
             left: 62,
-            lineCenter: BarRoom.statusRowTop + GlassWindowControls.rowCenter,
+            lineCenter:
+                PhoneWindow.statusRowTop + GlassWindowControls.rowCenter,
           ),
         ),
       );

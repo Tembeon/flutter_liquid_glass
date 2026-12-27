@@ -145,7 +145,7 @@ _Apart? _apart(
   if (!_lookFits(read, site, basis.screen)) {
     return _Apart.otherLook;
   }
-  if (read.shapes + site.ask.look.shapes > basis.policy.maxShapes) {
+  if (!read.holdsShapesOf(site.ask.look, maxShapes: basis.policy.maxShapes)) {
     return _Apart.atlasFull;
   }
   if (site.ask.glows > 0 && read.glows + site.ask.glows > glowSlotCount) {
@@ -667,13 +667,7 @@ void _decideFates(
       }
     }
     if (joined != null) {
-      joined.members.add(site);
-      joined
-        ..shapes += site.ask.look.shapes
-        ..glows += site.ask.glows;
-      joined.footprint = joined.footprint.expandToInclude(site.ask.reads);
-      joined.drawn = joined.drawn.expandToInclude(site.ask.drawn);
-      joined.askedShare = math.min(joined.askedShare, site.ask.look.need.share);
+      joined.join(site);
       if (limit == ReadLimit.sceneOnly) {
         joined
           ..limit = limit

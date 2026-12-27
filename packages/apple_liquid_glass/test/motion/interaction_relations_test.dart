@@ -51,8 +51,8 @@ void main() {
         TapInteraction(
           count: 2,
           interval: interval,
-          onTap: (t) => heard.add('double $t'),
-        ).exclusively(TapInteraction(onTap: (t) => heard.add('tap $t'))),
+          onTap: (t, _) => heard.add('double $t'),
+        ).exclusively(TapInteraction(onTap: (t, _) => heard.add('tap $t'))),
       ]);
       for (final touch in touches) {
         session.advance(touch.down);
@@ -124,7 +124,7 @@ void main() {
               TapInteraction(
                 count: count,
                 interval: interval,
-                onTap: (t) => heard.add('$count $t'),
+                onTap: (t, _) => heard.add('$count $t'),
               ),
           ];
           final session = InteractionSession([
@@ -161,8 +161,8 @@ void main() {
     final session = InteractionSession([
       TapInteraction(
         count: 2,
-        onTap: (t) => heard.add('two'),
-      ).exclusively(TapInteraction(onTap: (t) => heard.add('one'))),
+        onTap: (_, _) => heard.add('two'),
+      ).exclusively(TapInteraction(onTap: (_, _) => heard.add('one'))),
     ]);
     session.handle(pointerDown(0, regionCenter));
     session.handle(pointerUp(0.05, regionCenter));

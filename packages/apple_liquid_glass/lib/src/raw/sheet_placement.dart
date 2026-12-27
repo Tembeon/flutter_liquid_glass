@@ -1,8 +1,8 @@
 part of 'sheet.dart';
 
 /// How a sheet sizes in a window regular in width and height on a tablet,
-/// as an iPad's is; on a phone, the iPhone Duo included, both sizings are
-/// the page sheet.
+/// as an iPad's is; on a phone both sizings are the page sheet, and on iPhone
+/// Duo the content of a form sheet reads a compact width.
 ///
 /// UIKit: `UIModalPresentationStyle.pageSheet` and `.formSheet`. SwiftUI:
 /// `presentationSizing(.page)` and `.form`.
@@ -28,7 +28,7 @@ enum GlassSheetSizing() {
 /// UIKit: `UISheetPresentationController.preferredPlacement`. SwiftUI:
 /// `presentationPlacement(_:)`.
 ///
-/// On a phone and in a narrow window every sheet hangs across the bottom and
+/// On a phone and in a narrow window every sheet hangs from the bottom and
 /// the placement does nothing; in a wide one a form sheet with detents stands
 /// 25 points in from the window's leading or trailing side, or in its middle.
 ///
@@ -69,11 +69,21 @@ typedef _SheetPlace = ({
 });
 
 extension on _SheetPlace {
-  // Where the sheet stands clear of the window's edges, in the window, or
-  // null where it hangs from the bottom edge across the window.
-  Rect? get detached => switch (stance) {
-    FloatingSheetStance(:final frame) || FormSheetStance(:final frame) => frame,
+  // The sheet's frame in the window, or null where it takes the window's
+  // width.
+  Rect? get frame => switch (stance) {
+    FloatingSheetStance(:final frame) ||
+    FormSheetStance(:final frame) ||
+    InsetSheetStance(:final frame) => frame,
     EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
+  };
+
+  // Whether the sheet stands clear of the window's bottom edge too.
+  bool get detached => switch (stance) {
+    FloatingSheetStance() || FormSheetStance() => true,
+    EdgeAttachedSheetStance() ||
+    InsetSheetStance() ||
+    FullScreenSheetStance() => false,
   };
 }
 
@@ -122,6 +132,10 @@ _SheetPlace _placeOf(
         bottom: MediaQuery.sizeOf(context).height - frame.bottom,
       ),
       FullScreenSheetStance() => EdgeInsets.only(bottom: padding.bottom),
+      InsetSheetStance(:final frame) => EdgeInsets.only(
+        top: frame.top + band,
+        bottom: padding.bottom,
+      ),
       EdgeAttachedSheetStance() => EdgeInsets.only(
         top: padding.top + band,
         bottom: padding.bottom,
@@ -190,6 +204,7 @@ SheetStance _stanceAt(
     regularWidth: environment.isRegularWidth,
     regularHeight: environment.isRegularHeight,
     phone: environment.formFactor == GlassFormFactor.phone,
+    duo: PhoneWindow.isDuo(context),
     form: sizing == GlassSheetSizing.form,
     screen: _screenOf(context),
     keyboard: keyboard,
