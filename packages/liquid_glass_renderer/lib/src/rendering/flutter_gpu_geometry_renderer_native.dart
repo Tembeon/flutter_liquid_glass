@@ -261,16 +261,13 @@ class FlutterGpuGeometryRenderer {
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
   ///
-  /// Whether it submitted any, which an image taken now may lack
-  /// ([lacksPasses]).
-  static bool flush() {
-    if (_openPages.isEmpty) return false;
+  /// An image taken now may lack them ([lacksPasses]).
+  static void flush() {
     // Each leaves the list first: where one throws, the next flush draws the
     // others.
     while (_openPages.isNotEmpty) {
       _openPages.removeAt(0).flush();
     }
-    return true;
   }
 
   /// Whether [image], taken with `toImageSync` since the last [flush] in the

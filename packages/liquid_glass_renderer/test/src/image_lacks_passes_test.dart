@@ -21,16 +21,16 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
-Widget _glass(Rect rect) => RepaintBoundary(
+Widget _glass(Rect rect, {double gap = 8}) => RepaintBoundary(
   child: RawGlassLayer(
     settings: const GlassOptics.ios27Regular().copyWith(blur: 4),
     child: Stack(
       children: [
         // Two shapes, whose geometry lies in an atlas.
         for (final part in [
-          rect.topLeft & Size(rect.width, rect.height / 2 - 4),
-          rect.bottomLeft.translate(0, -rect.height / 2 + 4) &
-              Size(rect.width, rect.height / 2 - 4),
+          rect.topLeft & Size(rect.width, (rect.height - gap) / 2),
+          rect.bottomLeft.translate(0, -(rect.height - gap) / 2) &
+              Size(rect.width, (rect.height - gap) / 2),
         ])
           Positioned.fromRect(
             rect: part,
@@ -39,6 +39,23 @@ Widget _glass(Rect rect) => RepaintBoundary(
               child: SizedBox.expand(),
             ),
           ),
+      ],
+    ),
+  ),
+);
+
+Widget _single(Rect rect) => RepaintBoundary(
+  child: RawGlassLayer(
+    settings: const GlassOptics.ios27Regular().copyWith(blur: 4),
+    child: Stack(
+      children: [
+        Positioned.fromRect(
+          rect: rect,
+          child: const RawGlass(
+            shape: LiquidRoundedSuperellipse(radius: 16),
+            child: SizedBox.expand(),
+          ),
+        ),
       ],
     ),
   ),
@@ -85,7 +102,10 @@ final Widget _filters = Column(
   ],
 );
 
-Widget _scene(Widget over) => Directionality(
+Widget _scene(
+  Widget over, {
+  Widget? under,
+}) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     fit: StackFit.expand,
@@ -100,7 +120,7 @@ Widget _scene(Widget over) => Directionality(
             child: ColoredBox(color: Color(0xFF1E3A8A)),
           ),
         ),
-      _glass(const Rect.fromLTWH(20, 20, 210, 200)),
+      under ?? _glass(const Rect.fromLTWH(20, 20, 210, 200)),
       over,
     ],
   ),
@@ -115,6 +135,12 @@ void main() {
     LiquidGlassFrameReports.addListener(reports.add);
   });
   tearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
+
+  void passesWait(bool waits) {
+    final learned = FlutterGpuGeometryRenderer.debugPassesWait;
+    addTearDown(() => FlutterGpuGeometryRenderer.debugPassesWait = learned);
+    FlutterGpuGeometryRenderer.debugPassesWait = waits;
+  }
 
   for (final (name, over, policy) in [
     ('glass that fades', _fading, const PlanPolicy()),
@@ -152,6 +178,111 @@ void main() {
       final again = await binding.nextFrameBytes(tester);
       expect(reports.last.imagesDrawn, greaterThan(0));
       expect(largestDifference(shown, again), lessThanOrEqualTo(4));
+    }, skip: skipProperGlassTests);
+  }
+
+  for (final (name, under) in <(String, Widget Function(double move))>[
+    (
+      'one glass',
+      (move) => _glass(const Rect.fromLTWH(20, 20, 60, 200), gap: 8 + move),
+    ),
+    (
+      'two that share an atlas',
+      (move) => Stack(
+        fit: StackFit.expand,
+        children: [
+          _single(const Rect.fromLTWH(20, 20, 60, 90)),
+          _single(Rect.fromLTWH(20, 120 + move, 60, 90)),
+        ],
+      ),
+    ),
+  ]) {
+    testWidgets('an image that holds glass over $name is drawn again where the '
+        'geometry of the lower one was just submitted', (tester) async {
+      passesWait(true);
+      binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
+      debugGlassPolicy = const PlanPolicy();
+      final move = ValueNotifier<double>(0);
+      addTearDown(move.dispose);
+      await tester.pumpWidget(
+        _scene(
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              _glass(const Rect.fromLTWH(70, 40, 140, 140)),
+              Opacity(
+                opacity: 0.9,
+                child: _glass(const Rect.fromLTWH(180, 60, 50, 80)),
+              ),
+            ],
+          ),
+          under: ValueListenableBuilder(
+            valueListenable: move,
+            builder: (_, value, _) => under(value),
+          ),
+        ),
+      );
+      while (binding.hasScheduledFrame) {
+        await tester.pump();
+      }
+      final [low, middle, top] = reports.last.reads;
+      expect(top.nesting, 2);
+      expect(top.footprint.overlaps(low.footprint), isFalse);
+      expect(middle.footprint.overlaps(low.footprint), isTrue);
+
+      final renders = FlutterGpuGeometryRenderer.debugTotalRenderCount;
+      move.value = 4;
+      await tester.pump();
+      expect(reports.last.imagesDrawn, 1);
+      expect(FlutterGpuGeometryRenderer.debugTotalRenderCount - renders, 1);
+      expect(binding.hasScheduledFrame, isTrue);
+      await tester.pump();
+      expect(reports.last.imagesDrawn, 1);
+      expect(binding.hasScheduledFrame, isFalse);
+    }, skip: skipProperGlassTests);
+  }
+
+  for (final waits in [false, true]) {
+    testWidgets('still glass over glass keeps its image beside glass whose '
+        'geometry each frame draws, where a pass ${waits ? 'waits' : 'runs'}', (
+      tester,
+    ) async {
+      passesWait(waits);
+      binding.captureView(tester, const Size(500, 640), devicePixelRatio: 2);
+      debugGlassPolicy = const PlanPolicy();
+      final gap = ValueNotifier<double>(8);
+      addTearDown(gap.dispose);
+      await tester.pumpWidget(
+        _scene(
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              _glass(const Rect.fromLTWH(60, 60, 120, 90)),
+              ValueListenableBuilder(
+                valueListenable: gap,
+                builder: (_, value, _) =>
+                    _glass(const Rect.fromLTWH(20, 230, 210, 80), gap: value),
+              ),
+            ],
+          ),
+        ),
+      );
+      final renders = FlutterGpuGeometryRenderer.debugTotalRenderCount;
+      final passes = <int>[];
+      for (var i = 0; i < 12; i++) {
+        gap.value = 12 - i % 2 * 4;
+        await tester.pump();
+        passes.add(
+          reports.last.reads
+              .where((read) => read.nesting > 0)
+              .fold(0, (sum, read) => sum + read.passes),
+        );
+      }
+      expect(
+        FlutterGpuGeometryRenderer.debugTotalRenderCount - renders,
+        12,
+      );
+      expect(passes.skip(6), everyElement(0), reason: '$passes');
     }, skip: skipProperGlassTests);
   }
 

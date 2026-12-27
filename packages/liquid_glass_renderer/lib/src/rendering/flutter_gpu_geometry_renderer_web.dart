@@ -36,7 +36,7 @@ class FlutterGpuGeometryRenderer {
       );
 
   /// Nothing is ever drawn on the web.
-  static bool flush() => false;
+  static void flush() {}
 
   /// No image is taken of an atlas on the web.
   static bool lacksPasses(Image image) => false;
