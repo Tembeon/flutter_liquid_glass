@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Marks [child] as a copy: a second build of what stands elsewhere, as a
@@ -10,23 +11,50 @@ import 'package:flutter/widgets.dart';
 /// stays where it is laid out, but in a zoom, which places it
 /// (`MatchedZoomScope`).
 ///
-/// `GlassContextMenu` has one around the copy of the held view under a preview
-/// of the app's own, and a page or a sheet that zooms out of a source around
-/// that one's look. A presentation of your own that builds its source again
-/// puts one there itself, unless what it draws is where the source is by then,
-/// as a card that is lifted.
+/// The controls that build a widget of the app's twice have one around the
+/// second build: a tab bar and a segmented control around what their lens
+/// shows, a navigation bar around a large title in its row, `GlassContextMenu`
+/// around the copy of the held view under a preview of the app's own, and a
+/// page or a sheet that zooms out of a source around that one's look. A control
+/// or a presentation of your own that does so puts one there itself, unless
+/// what it draws is where the source is by then, as a card that is lifted.
 ///
 /// Flutter: [HeroMode], which leaves out the heroes in it.
-class const MotionCopy({required super.child, super.key})
-    extends InheritedWidget {
+class const MotionCopy({
+  /// What is built a second time.
+  required final Widget child,
+
+  /// Whether [child] is a copy. False keeps the widget in the tree, and with it
+  /// the state in [child], where a build turns into the only one; in a copy
+  /// around this one [child] stays a copy.
+  final bool enabled = true,
+  super.key,
+}) extends StatelessWidget {
   /// Marks [child] as a copy.
   this;
 
   /// Whether [context] is in a copy: what a control asks that shows a source in
   /// a `MotionSourceView` of its own, which has no geometry there.
   static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<MotionCopy>() != null;
+      context.dependOnInheritedWidgetOfExactType<_MotionCopyScope>()?.isCopy ??
+      false;
 
   @override
-  bool updateShouldNotify(MotionCopy oldWidget) => false;
+  Widget build(BuildContext context) =>
+      _MotionCopyScope(isCopy: enabled || of(context), child: child);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      FlagProperty('enabled', value: enabled, ifFalse: 'not a copy'),
+    );
+  }
+}
+
+class const _MotionCopyScope({required final bool isCopy, required super.child})
+    extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_MotionCopyScope oldWidget) =>
+      isCopy != oldWidget.isCopy;
 }
