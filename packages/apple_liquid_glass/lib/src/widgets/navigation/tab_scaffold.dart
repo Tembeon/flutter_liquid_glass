@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
@@ -495,14 +496,17 @@ class const _RouteBack({
     final route = ModalRoute.of(context);
     final own =
         (route?.impliesAppBarDismissal ?? false) &&
-        !identical(outer?.back?.from?.route, route);
+        !identical(outer?.back?.value.from?.route, route);
     return GlassBarSupplement(
       trailing: outer?.trailing,
       beforeBack: outer?.beforeBack,
       back: own
-          ? GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context))
+          ? GlassBarGift(
+              GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context)),
+            )
           : outer?.back,
       backStays: !own && (outer?.backStays ?? false),
+      places: outer?.places ?? const [],
       child: child,
     );
   }
@@ -1226,9 +1230,6 @@ class _GlassTabScaffoldState()
       controller._forgetSidebar();
     }
     _beside = beside;
-    final rail = layout.sidebarFolds && controller.sidebarRail;
-    final shown =
-        !layout.sidebarHides || (controller.sidebarShown ?? (beside || rail));
     final panel = layout.sidebarPanel;
     final margin =
         panel == GlassTabSidebarPanel.floating ||
@@ -1254,11 +1255,21 @@ class _GlassTabScaffoldState()
                 2 * margin,
           );
     final minWidth = math.min(range.min, maxWidth);
-    final width = (controller.sidebarWidth ?? range.preferredIn(size.width))
-        .clamp(
+    _Side sideNow() {
+      final rail = layout.sidebarFolds && controller.sidebarRail;
+      return (
+        shown:
+            !layout.sidebarHides ||
+            (controller.sidebarShown ?? (beside || rail)),
+        rail: rail,
+        width: (controller.sidebarWidth ?? range.preferredIn(size.width)).clamp(
           minWidth,
           maxWidth,
-        );
+        ),
+      );
+    }
+
+    final (:shown, :rail, :width) = sideNow();
     final content = tabs(
       layout: layout,
       inset: !shown
@@ -1328,6 +1339,7 @@ class _GlassTabScaffoldState()
         minSidebarWidth: minWidth,
         maxSidebarWidth: maxWidth,
         railWidth: layout.railWidth,
+        sideNow: sideNow,
         hides: layout.sidebarHides,
         folds: layout.sidebarFolds,
         onSidebarWidth: (value) => controller.sidebarWidth = value,

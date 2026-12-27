@@ -70,6 +70,12 @@ class _MenuState() extends State<_Menu> {
     super.dispose();
   }
 
+  // The menu of a field without the focus would act on what nobody sees
+  // selected, and UIKit's stands over an input alone. The focus may go while a
+  // finger selects, and Flutter shows the menu as that finger lifts all the
+  // same.
+  bool get _isEdited => widget.text.widget.focusNode.hasFocus;
+
   Offset? _place() {
     final render = widget.text.mounted ? widget.text.renderEditable : null;
     if (render == null || !render.attached || !render.hasSize) return null;
@@ -85,9 +91,8 @@ class _MenuState() extends State<_Menu> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final place = _place();
-      if (place == null || !widget.text.widget.focusNode.hasFocus) {
-        // A list keeps a field that is edited and scrolled away, and the menu
-        // of a field without the focus acts on what nobody sees selected.
+      if (place == null || !_isEdited) {
+        // A list keeps a field that is edited and scrolled away.
         if (widget.text.mounted) widget.text.hideToolbar(false);
       } else if (place != _placed) {
         if (place == _last) {
@@ -102,7 +107,8 @@ class _MenuState() extends State<_Menu> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      widget.given?.call(context, widget.text) ??
-      PlatformEditMenu.editableText(editableTextState: widget.text);
+  Widget build(BuildContext context) => _isEdited
+      ? widget.given?.call(context, widget.text) ??
+            PlatformEditMenu.editableText(editableTextState: widget.text)
+      : const SizedBox.shrink();
 }

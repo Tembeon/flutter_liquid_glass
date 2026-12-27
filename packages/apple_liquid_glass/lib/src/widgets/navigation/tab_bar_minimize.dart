@@ -345,6 +345,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
           metrics: metrics,
           minimize: _body,
           accessory: accessory,
+          accessoryLeaves: widget.accessory == null,
           accessoryBuilder: widget.accessoryBuilder,
           look: widget.look,
           bar: widget.bar,
@@ -389,17 +390,20 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
                 children: [
                   Positioned.fill(
                     child: _BesideIslands(
-                      child: _Accessory(
-                        body: _body,
-                        places: _accessoryPlaces(
-                          size,
-                          metrics,
-                          rtl: rtl,
-                          hasCircle: hasCircle,
+                      child: Leaving(
+                        leaving: widget.accessory == null,
+                        child: _Accessory(
+                          body: _body,
+                          places: _accessoryPlaces(
+                            size,
+                            metrics,
+                            rtl: rtl,
+                            hasCircle: hasCircle,
+                          ),
+                          look: widget.look,
+                          builder: widget.accessoryBuilder,
+                          child: accessory,
                         ),
-                        look: widget.look,
-                        builder: widget.accessoryBuilder,
-                        child: accessory,
                       ),
                     ),
                   ),

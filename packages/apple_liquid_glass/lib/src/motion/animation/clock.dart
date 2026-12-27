@@ -234,8 +234,9 @@ sealed class MotionClock() {
   // The time of an input that happens now.
   double _heardNow() => now;
 
-  /// The display's frame period in seconds, or null before steady frames.
-  double? get framePeriod;
+  /// The time between two frames in seconds: as the clock sees them come, or
+  /// that of [frameRate] until three have come steadily.
+  double get framePeriod;
 
   /// The frame rate the clock's frames come at: for the binding's clock, the
   /// display's refresh rate, or [assumedFrameRate] before a display reports
@@ -703,7 +704,7 @@ base class ManualMotionClock({
   double get frameTime => _now;
 
   @override
-  double? get framePeriod => 1 / frameRate;
+  double get framePeriod => 1 / frameRate;
 
   @override
   double stamp(Duration timeStamp) => _now;
@@ -774,7 +775,7 @@ final class _BindingClock() extends MotionClock {
       SchedulerPhase.persistentCallbacks;
 
   @override
-  double? get framePeriod => _frames.period;
+  double get framePeriod => _frames.period;
 
   // The fastest display among the views: Flutter frames every view in one
   // pass.
