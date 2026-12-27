@@ -112,6 +112,7 @@ const _rules = LayerRules(
         'lib/src/composer/glass_form_nodes.dart',
         'lib/src/composer/glass_form_open.dart',
         'lib/src/composer/read.dart',
+        'lib/src/rendering/fade_seed_layer.dart',
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
         'lib/src/rendering/held_clips.dart',
@@ -298,8 +299,8 @@ const _rules = LayerRules(
           'values, and a fill by LiquidShape.paintInterior; only the clip '
           "picks Flutter's clip widget for each shape.",
       allowedIn: {
+        'lib/src/painting/drawn_shape.dart',
         'lib/src/painting/liquid_shape.dart',
-        'lib/src/rendering/drawn_values.dart',
         'lib/src/widgets/optimized_clip.dart',
       },
     ),

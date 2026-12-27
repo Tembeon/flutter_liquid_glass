@@ -193,6 +193,7 @@ GlassKeyboardInsets
 GlassKeyboardPhase
 GlassKeyboardReader
 GlassKeyboardReading
+GlassLargeContentViewer
 GlassLens
 GlassLensContent
 GlassLensContentLaw
@@ -648,7 +649,6 @@ MotionDrop
 MotionDropPhase
 MotionDropTarget
 MotionEdgeScroll
-MotionFadeHost
 MotionFollow
 MotionHaptic
 MotionHapticCall
@@ -704,6 +704,7 @@ MotionValue
 MotionValueAnimation
 MotionValueBuilder
 MotionValueWidgetBuilder
+MotionVeil
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection
@@ -892,6 +893,7 @@ ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
+debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
 debugWarnWastedFrames
 followsMotion

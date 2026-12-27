@@ -189,3 +189,15 @@ double menuWidth() => GlassMenuMetrics.standard.width;
 
 GlassSegmentedMetrics segmentMetrics(double height) =>
     GlassSegmentedMetrics(height: height, inset: 2, padding: 10);
+
+GlassAlertCommand deleteCommand(VoidCallback delete) =>
+    GlassAlertCommand.destructive(
+      onPressed: delete,
+      child: const Text('Delete'),
+    );
+
+const List<GlassAlertAction<bool>> deleteActions = [
+  .destructive(value: true, child: Text('Delete')),
+];
+
+bool destroys(GlassAlertAction<bool> action) => action.isDestructive;

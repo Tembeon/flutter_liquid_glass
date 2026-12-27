@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
@@ -380,6 +381,64 @@ void main() {
     expect(probe.details!.selectedIndex, 1);
     expect(probe.lens.rect!.center.dx, closeTo(150, 1));
     expect(probe.lens.lift, 0);
+  });
+
+  testWidgets('null selects the segment whose value it is, by a tap and from '
+      'the app, and none on a momentary control', (tester) async {
+    var brightness = Brightness.dark as Brightness?;
+    final picked = <Brightness?>[];
+    const segments = <GlassSegment<Brightness?>>[
+      GlassSegment(value: null, label: Text('System')),
+      GlassSegment(value: Brightness.light, label: Text('Light')),
+      GlassSegment(value: Brightness.dark, label: Text('Dark')),
+    ];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassSegmentedControl<Brightness?>(
+            segments: segments,
+            value: brightness,
+            onChanged: (value) {
+              picked.add(value);
+              setState(() => brightness = value);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    Set<String> selected() => {
+      for (final name in ['System', 'Light', 'Dark'])
+        if (find.semantics
+                .byLabel(name)
+                .evaluate()
+                .single
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue)
+          name,
+    };
+    expect(selected(), {'Dark'});
+    await tester.tap(find.text('System').first);
+    await tester.settleMotion();
+    expect(picked, [null]);
+    expect(selected(), {'System'});
+    await tester.tap(find.text('Light').first);
+    await tester.settleMotion();
+    expect(picked, [null, Brightness.light]);
+    expect(selected(), {'Light'});
+
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<Brightness?>.momentary(
+          key: UniqueKey(),
+          segments: segments,
+          onChanged: picked.add,
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(selected(), isEmpty);
   });
 
   testWidgets('the first segment an app selects where none was has the lens '

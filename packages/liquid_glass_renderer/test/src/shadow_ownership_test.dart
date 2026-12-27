@@ -252,9 +252,7 @@ void testShadowWidgets(
 }
 
 void main() {
-  _binding = SubmittedSceneBinding()
-    ..captureWidth = 160
-    ..captureHeight = 160;
+  _binding = SubmittedSceneBinding()..captureEachAt(160, 160);
   for (final grouped in [false, true]) {
     for (final reveal in _Reveal.values) {
       testShadowWidgets(

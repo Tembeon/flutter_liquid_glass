@@ -489,10 +489,11 @@ void main() {
             child: const Text('Cancel'),
             onPressed: () => ran.add('cancel'),
           ),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: 'Delete',
             isDefaultAction: true,
             onPressed: () => ran.add('delete'),
+            destructive: true,
             child: const Text('Delete'),
           ),
         ],
@@ -949,9 +950,10 @@ void main() {
         title: const Text('Delete?'),
         actions: const [
           GlassAlertCancel(child: Text('Cancel')),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: 'Delete',
             isDefaultAction: true,
+            destructive: true,
             child: Text('Delete'),
           ),
         ],

@@ -91,7 +91,8 @@ abstract base class TrackedPlanSite implements PlanSite, PlannerAttachment {
   bool get outputsInPlace => false;
 
   @override
-  void leftScene() {}
+  @mustCallSuper
+  void leftScene() => _fate = const HiddenFate();
 
   @override
   void dispose() {}

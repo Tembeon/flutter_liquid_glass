@@ -786,6 +786,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       (motion) =>
           _compactAt == null && _layerVisible.value ? _fullDim * motion.dim : 0;
 
+  // The held view as it is drawn a second time, as it is where it stands.
+  Widget get _copy => InheritedPlace.of(context).wrap(widget.child);
+
   // The preview a page commits out of, while the app takes taps on it.
   Widget _committable(Widget preview) => widget.onPreviewPressed == null
       ? preview
@@ -801,18 +804,20 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     final builder = widget.previewBuilder;
     final accessory = widget.accessoryBuilder;
     // The preview is a picture of the anchor, which screen readers read
-    // in its place.
+    // in its place, and which has the focus back once the menu closes.
     return [
       IgnorePointer(
-        child: MotionVisibility(
-          visible: _previewStays,
-          child: menuDriven(
-            layer.frames,
-            (motion) => Opacity(opacity: motion.previewOpacity),
-            child: ExcludeSemantics(
-              child: builder == null
-                  ? _liftedChild(layer.frames)
-                  : _builtPreview(layer.frames, builder),
+        child: ExcludeFocus(
+          child: MotionVisibility(
+            visible: _previewStays,
+            child: menuDriven(
+              layer.frames,
+              (motion) => Opacity(opacity: motion.previewOpacity),
+              child: ExcludeSemantics(
+                child: builder == null
+                    ? _liftedChild(layer.frames)
+                    : _builtPreview(layer.frames, builder),
+              ),
             ),
           ),
         ),
@@ -899,7 +904,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           ),
         ),
       );
-    }, child: _committable(widget.child));
+    }, child: _committable(_copy));
   }
 
   // The app's own preview, fading in over a copy of the child as both fill
@@ -932,7 +937,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           filling(
             () => 1 - shown(),
             MotionCopy(
-              child: SizedBox.fromSize(size: _heldSize, child: widget.child),
+              child: SizedBox.fromSize(size: _heldSize, child: _copy),
             ),
           ),
           filling(

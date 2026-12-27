@@ -83,8 +83,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
       tabBar: _hiding,
       tabBarClearance: bottom - media.padding.bottom,
       columnTabs: GlassTabColumn.heightOf(bar),
-      child: Stack(
-        fit: StackFit.expand,
+      child: _ChromeParts(
         children: [
           MediaQuery(
             data: media.copyWith(
@@ -99,7 +98,10 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
               right: sides.right,
               bottom: foot,
               height: TabBarLayout.accessoryHeight,
-              child: _read(1, _hides(GlassTabColumnAccessory(bar: bar))),
+              child: _read(
+                1,
+                _hides(GlassTabColumnAccessory(bar: bar)),
+              ),
             ),
           Positioned(
             key: const ValueKey('tabs'),
