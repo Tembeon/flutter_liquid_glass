@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -215,6 +217,86 @@ void main() {
     await finger.cancel();
     await tester.pumpMotionFrames(3);
     expect(heard.skip(3), ['Copy false']);
+  });
+
+  group('a free-form row keeps what it holds', () {
+    for (final inSubmenu in [false, true]) {
+      testWidgets('as rows come and go under it in '
+          '${inSubmenu ? 'a submenu' : 'the menu'}', (tester) async {
+        List<GlassMenuEntry> entries(int count) {
+          final rows = [
+            GlassMenuWidget(height: 60, builder: (_) => const _Counter()),
+            for (var i = 0; i < count; i++) GlassMenuItem(title: 'Row $i'),
+          ];
+          return inSubmenu
+              ? [GlassSubmenu(title: 'More', children: rows)]
+              : rows;
+        }
+
+        final rows = await open(tester, GlassMenuController(), entries(3));
+        if (inSubmenu) {
+          await tester.tap(find.text('More'));
+          await tester.settleMotion();
+        }
+        await tester.tap(find.text('0 taps'));
+        await tester.pump(glassPumpStep);
+        expect(find.text('1 taps'), findsOneWidget);
+        for (final count in [6, 30, 2, 5]) {
+          rows.value = entries(count);
+          await tester.pump(glassPumpStep);
+          expect(find.text('Row ${count - 1}'), findsOneWidget);
+          for (var i = 0; i < 60; i++) {
+            expect(find.text('1 taps'), findsOneWidget, reason: '$count, $i');
+            await tester.pump(glassPumpStep);
+          }
+          await tester.settleMotion();
+        }
+      });
+    }
+
+    testWidgets('and its slider the finger, as the rows under it load', (
+      tester,
+    ) async {
+      final loaded = Completer<List<GlassMenuEntry>>();
+      final value = ValueNotifier(0.0);
+      addTearDown(value.dispose);
+      await open(tester, GlassMenuController(), [
+        GlassMenuWidget(
+          height: 60,
+          builder: (_) => ValueListenableBuilder(
+            valueListenable: value,
+            builder: (_, now, _) =>
+                GlassSlider(value: now, onChanged: (now) => value.value = now),
+          ),
+        ),
+        GlassMenuDeferred(() => loaded.future),
+      ]);
+      final slider = tester.getRect(find.byType(GlassSlider));
+      final finger = await tester.startGesture(
+        slider.centerLeft + const Offset(14, 0),
+      );
+      Future<double> drag() async {
+        final from = value.value;
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(4, 0));
+          await tester.pump(glassPumpStep);
+        }
+        return value.value - from;
+      }
+
+      await drag();
+      final before = await drag();
+      expect(before, greaterThan(0.05));
+      loaded.complete([
+        for (var i = 0; i < 4; i++) GlassMenuItem(title: 'Row $i'),
+      ]);
+      await tester.pump(glassPumpStep);
+      await tester.pump(glassPumpStep);
+      expect(find.text('Row 3'), findsOneWidget);
+      expect(await drag(), moreOrLessEquals(before, epsilon: 0.01));
+      await finger.up();
+      await tester.settleMotion();
+    });
   });
 
   testWidgets('a menu of a free-form row that says nothing opens for a screen '
@@ -528,4 +610,19 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+}
+
+class const _Counter() extends StatefulWidget {
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState() extends State<_Counter> {
+  int _taps = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => setState(() => _taps++),
+    child: Center(child: Text('$_taps taps')),
+  );
 }
