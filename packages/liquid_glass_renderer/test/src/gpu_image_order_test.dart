@@ -68,4 +68,22 @@ void main() {
     image.dispose();
     expect(pixels.rgbaAt(1, 1), _red);
   }, skip: skipProperGlassTests);
+
+  testWidgets('what a test says of the order stands, though the renderer was '
+      'learning it', (tester) async {
+    final known = FlutterGpuGeometryRenderer.debugPassesWait;
+    addTearDown(() => FlutterGpuGeometryRenderer.debugPassesWait = known);
+    await tester.runAsync(() async {
+      for (final said in [false, true]) {
+        FlutterGpuGeometryRenderer.debugPassesWait = null;
+        final learned = FlutterGpuGeometryRenderer.debugLearnPassOrder();
+        FlutterGpuGeometryRenderer.debugPassesWait = said;
+        await learned;
+        expect(FlutterGpuGeometryRenderer.debugPassesWait, said);
+        final image = _submitted()();
+        expect(FlutterGpuGeometryRenderer.lacksPasses(image), said);
+        image.dispose();
+      }
+    });
+  }, skip: skipProperGlassTests);
 }
