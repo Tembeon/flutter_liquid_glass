@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
+import 'package:apple_liquid_glass/src/motion/reader_focus/reader_focus.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -30,6 +31,7 @@ final class PresentationSession({
   ScrollPosition? _scrollable;
   ScrollPosition? _followed;
   MotionSelection<bool>? _modality;
+  final ReaderFocus _reader = ReaderFocus();
   final ValueNotifier<bool> _dismissing = ValueNotifier<bool>(false);
   final ValueNotifier<bool> _modal = ValueNotifier<bool>(true);
 
@@ -79,6 +81,7 @@ final class PresentationSession({
       (motion as Sourced).sourceMoved(environment.time, source.geometry);
     }
     motion.open(environment.time);
+    _reader.start();
     _motion = motion;
     _source = source;
     result = null;
@@ -183,6 +186,7 @@ final class PresentationSession({
     _modality?.removeListener(_modalityChanged);
     _modality = null;
     _motion = null;
+    _reader.end();
     _follow();
     return true;
   }
@@ -223,6 +227,9 @@ final class PresentationSession({
   // next build: the touch gate already holds.
   void _setDismissing(bool dismissing) {
     _isDismissing = dismissing;
+    if (_motion?.clock case final clock?) {
+      dismissing ? _reader.giveBack(clock) : _reader.keep();
+    }
     if (_dismissing.value == dismissing) return;
     void apply() {
       if (!_disposed) _dismissing.value = _isDismissing;

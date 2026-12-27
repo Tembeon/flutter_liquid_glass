@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/reader_focus/reader_focus.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
@@ -34,6 +35,7 @@ final class GlassToastEntry._(
   final Duration? _duration,
 ) {
   int _actions = 0;
+  final _reader = ReaderFocus();
 
   /// Whether the toast is still there: false from its dismissal on, while
   /// it leaves.
@@ -220,10 +222,17 @@ class _GlassToasterState() extends State<GlassToaster> {
   final _window = WindowStep();
   FocusScopeNode? _routesScope;
   bool _rebuildQueued = false;
+  late MotionClock _clock;
 
   // How far the stack stands in from its place for the bars under it.
   EdgeInsets _clear = EdgeInsets.zero;
   bool _watchesBars = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _clock = MotionClockScope.of(context);
+  }
 
   GlassToastEntry _show(
     BuildContext context,
@@ -232,6 +241,7 @@ class _GlassToasterState() extends State<GlassToaster> {
   ) {
     final entry = GlassToastEntry._(this, toast, duration);
     final routes = Navigator.maybeOf(context, rootNavigator: true);
+    entry._reader.start();
     _change(() {
       _entries.insert(0, entry);
       _routesScope = routes?.focusNode.enclosingScope ?? _routesScope;
@@ -254,7 +264,11 @@ class _GlassToasterState() extends State<GlassToaster> {
   }
 
   void _remove(GlassToastEntry entry) {
-    if (mounted) _change(() => _entries.remove(entry));
+    if (!mounted) return entry._reader.end();
+    _change(() => _entries.remove(entry));
+    entry._reader.giveBack(_clock);
+    // After the frame: a toast dismissed in one leaves in the next.
+    SchedulerBinding.instance.addPostFrameCallback((_) => entry._reader.end());
   }
 
   void _change(VoidCallback change) {
@@ -319,6 +333,7 @@ class _GlassToasterState() extends State<GlassToaster> {
   void dispose() {
     for (final entry in _entries) {
       entry._host = null;
+      entry._reader.end();
     }
     super.dispose();
   }

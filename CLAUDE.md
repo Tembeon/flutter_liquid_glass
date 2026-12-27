@@ -27,7 +27,8 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
   their own bans; below them two source-only libraries, `motion/app_calls` with the one door to an
   app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over, and
-  `motion/list_order` with where each row of a list stands), and the
+  `motion/list_order` with where each row of a list stands; one more on `animation` alone,
+  `motion/reader_focus`, which sends a screen reader back to what opened a presentation), and the
   glass libraries reach the motion ones only through their public library files, so the widgets
   build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
