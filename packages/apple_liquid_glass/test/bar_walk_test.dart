@@ -4,7 +4,7 @@
 // laid out, its glass around it.
 //
 // A failure names its seed and lists the changes. To run more of them:
-// --dart-define=BAR_SEEDS=200, from another seed with BAR_FROM.
+// --dart-define=BAR_SEEDS=200, from another seed with FROM.
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -13,9 +13,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect, semanticsNodes;
+import 'support/walk_from.dart';
 
 const _seeds = int.fromEnvironment('BAR_SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('BAR_FROM');
 
 // The walks that found a capsule drawn in halves and an island asked for its
 // body as it left.
@@ -141,7 +141,7 @@ List<String> _screen(WidgetTester tester) {
 
 void main() {
   for (final seed in {
-    for (var i = 0; i < _seeds; i++) _from + i,
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
     ..._found,
   }) {
     testWidgets("random walk $seed of a page's bars rests as bars built "

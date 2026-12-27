@@ -18,8 +18,9 @@ import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
+
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 300);
-const _from = int.fromEnvironment('FROM');
 
 const _source = SourceGeometry(rect: Rect.fromLTWH(20, 100, 120, 120));
 
@@ -200,7 +201,8 @@ void main() {
   for (final MapEntry(key: name, value: law) in _laws.entries) {
     test('$name ends where it was asked to last', () {
       final wrong = [
-        for (var seed = _from; seed < _from + _seeds; seed++) ?_walk(law, seed),
+        for (var seed = walkFrom; seed < walkFrom + _seeds; seed++)
+          ?_walk(law, seed),
       ];
       expect(wrong.take(3), isEmpty, reason: '${wrong.length} of $_seeds');
     });
