@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import 'marked_language.dart';
 import 'rest.dart';
 
 /// One rule of the bar, run for every entry it applies to.
@@ -70,6 +71,7 @@ const List<Check> checks = [
   Check('barrier-hides-behind', _presents, _barrierHides),
   Check('barrier-label', _dismissible, _barrierLabel),
   Check('overlay-inert-closing', _presents, _inertClosing),
+  Check('language-switch', _all, _languageSwitch),
 ];
 
 /// The name of the leak check, run apart because leaks are collected after
@@ -1628,6 +1630,53 @@ Future<void> _barrierLabel(WidgetTester tester, Entry entry) async {
   }
   if (barrier.every((node) => node.label.isEmpty)) {
     throw TestFailure('the barrier has no label');
+  }
+}
+
+// What the widget shows and says by itself after the app's language changed is
+// what it does where it was built in that language, open presentations too.
+Future<void> _languageSwitch(WidgetTester tester, Entry entry) async {
+  Future<Set<String>> words({required String from, required String to}) async {
+    final probe = Probe();
+    Widget at(String language) => app(
+      entry,
+      probe,
+      wrap: (child) => Localizations(
+        locale: Locale(language),
+        delegates: const [
+          MarkedLanguage(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: child,
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    phone.apply(tester);
+    await tester.pumpWidget(at(from));
+    await tester.pumpMotionFrames(entryFrames);
+    if (entry.presents) await present(tester, entry, probe);
+    await tester.pumpWidget(at(to));
+    await tester.pumpMotionFrames(entryFrames);
+    return {
+      for (final text in tester.allRenderObjects.whereType<RenderParagraph>())
+        text.text.toPlainText(),
+      for (final node in semanticsNodes(tester)) ...[
+        node.label,
+        node.value,
+        node.hint,
+        node.tooltip,
+        node.increasedValue,
+        node.decreasedValue,
+      ],
+    };
+  }
+
+  const marked = MarkedLanguage.name;
+  final built = await words(from: marked, to: marked);
+  final switched = await words(from: 'en', to: marked);
+  final stale = switched.difference(built);
+  if (stale.isNotEmpty) {
+    throw TestFailure('stays in the old language: "${stale.join('", "')}"');
   }
 }
 

@@ -144,6 +144,8 @@ Presentation<String, _Card> _presentation(
   List<String?>? dismissed,
   VoidCallback? onContentPointer,
   String? barrierLabel,
+  String Function(BuildContext context)? labelOf,
+  String Function(BuildContext context)? barrierLabelOf,
   FocusNode? focus,
   FocusNode? initialFocus,
   bool named = false,
@@ -197,9 +199,11 @@ Presentation<String, _Card> _presentation(
       : (_) => false,
   onDismissAttempt: vetoes?.add,
   onDismissed: dismissed?.add,
-  semanticLabel: label,
+  semanticLabel: labelOf == null ? label : null,
+  semanticLabelOf: labelOf,
   semanticsRole: role,
   barrierLabel: barrierLabel,
+  barrierLabelOf: barrierLabelOf,
   initialFocus: named ? initialFocus : null,
   dismissesOnScroll: onScroll,
   dismissesOnOutsideTap: onOutsideTap,
@@ -926,6 +930,37 @@ void main() {
         );
         await tester.pump();
         expect(made.single.leaves, 1);
+        semantics.dispose();
+      });
+
+      testWidgets('a name and a barrier said from the context follow what '
+          'they are said from', (tester) async {
+        final semantics = tester.ensureSemantics();
+        String sized(BuildContext context, String word) =>
+            '$word ${MediaQuery.textScalerOf(context).scale(1)}';
+        final shell = make();
+        await shell.pump(tester, const SizedBox.expand());
+        await shell.present(
+          tester,
+          _presentation(
+            [],
+            labelOf: (context) => sized(context, 'Panel'),
+            barrierLabelOf: (context) => sized(context, 'Dismiss'),
+          ),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        expect(semanticLabels(tester, traversalOrder: true), [
+          'Panel 1.0',
+          'Dismiss 1.0',
+        ]);
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pump();
+        expect(semanticLabels(tester, traversalOrder: true), [
+          'Panel 2.0',
+          'Dismiss 2.0',
+        ]);
         semantics.dispose();
       });
 

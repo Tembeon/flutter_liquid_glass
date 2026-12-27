@@ -508,7 +508,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   bool get barrierDismissible => false;
 
   /// What screen readers call the barrier: the [presentation]'s
-  /// [Presentation.barrierLabel] by default.
+  /// [Presentation.barrierLabel] by default. Where it is null the barrier asks
+  /// [Presentation.barrierLabelOf].
   @override
   String? get barrierLabel => presentation.barrierLabel;
 
