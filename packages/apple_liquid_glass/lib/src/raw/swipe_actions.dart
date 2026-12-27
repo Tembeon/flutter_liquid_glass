@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeActionsMotionInternal, SwipeButton, SwipeLook, SwipeStrip;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
@@ -738,9 +739,6 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _drag,
     _CloseTap(closesAt: _closesAt, onTap: _close),
   ];
-  late final Map<Type, Action<Intent>> _keys = {
-    DismissIntent: _CloseRow(this),
-  };
   final Map<_ActionId, List<Interaction>> _presses = {};
   final Map<_ActionId, MotionSelection<double>> _shown = {};
   final _swipeKey = GlobalKey(debugLabel: 'swipe');
@@ -765,8 +763,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final from = _stand;
     _stand = next;
     if (next is! _Shown) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_keyed);
       _group?.closed(this);
     } else if (from is! _Shown) {
+      FocusManager.instance.addEarlyKeyEventHandler(_keyed);
       _group?.opened(this);
     }
     if (next.side == from.side) return;
@@ -864,6 +864,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _follow(null);
     _hearLift(null);
     if (_awaited != null) _strip.removeListener(_giveFocus);
+    FocusManager.instance.removeEarlyKeyEventHandler(_keyed);
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();
@@ -978,6 +979,20 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       from: from!,
       to: (index: 0, leading: side == GlassSwipeSide.leading),
     );
+  }
+
+  // Escape closes the open row the keyboard is in, ahead of what lies around
+  // it. A row at rest, of which a page has thousands, hears no key. NEAR: not
+  // measured with a keyboard.
+  KeyEventResult _keyed(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        _stand.asks ||
+        !_holds(FocusManager.instance.primaryFocus)) {
+      return KeyEventResult.ignored;
+    }
+    _close();
+    return KeyEventResult.handled;
   }
 
   bool _holds(FocusNode? node) => identical(
@@ -1306,66 +1321,34 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         enabled: actions.isNotEmpty,
         interactions: _interactions,
         statesController: widget.statesController,
-        child: Actions(
-          actions: _keys,
-          child: InputZones<_ActionId>(
-            zones: [
-              if (_actions != _Actions.unbuilt) ...[
-                for (final (i, action) in widget.trailing.indexed)
-                  zone(i, action, false),
-                for (final (i, action) in widget.leading.indexed)
-                  zone(i, action, true),
-              ],
+        child: InputZones<_ActionId>(
+          zones: [
+            if (_actions != _Actions.unbuilt) ...[
+              for (final (i, action) in widget.trailing.indexed)
+                zone(i, action, false),
+              for (final (i, action) in widget.leading.indexed)
+                zone(i, action, true),
             ],
-            frameOf: _frameOf,
-            frames: _strip,
-            controller: _zones,
-            excludeChildSemantics: false,
-            // A touch outside the open row closes it as it comes down.
-            child: TapRegion(
-              onTapOutside: (_) => _close(),
-              child: RowActions(
-                actions: {
-                  for (final action in actions)
-                    CustomSemanticsAction(label: action.title): () =>
-                        _act(action),
-                },
-                child: swipe,
-              ),
+          ],
+          frameOf: _frameOf,
+          frames: _strip,
+          controller: _zones,
+          excludeChildSemantics: false,
+          // A touch outside the open row closes it as it comes down.
+          child: TapRegion(
+            onTapOutside: (_) => _close(),
+            child: RowActions(
+              actions: {
+                for (final action in actions)
+                  CustomSemanticsAction(label: action.title): () =>
+                      _act(action),
+              },
+              child: swipe,
             ),
           ),
         ),
       ),
     );
-  }
-}
-
-// Escape closes the open row; a closed one leaves it to what lies around it, as
-// a disabled action would not. NEAR: not measured with a keyboard.
-final class _CloseRow(final _RawGlassSwipeActionsState _row)
-    extends ContextAction<DismissIntent> {
-  bool get _closes => _row._stand is _Shown && !_row._stand.asks;
-
-  Action<DismissIntent>? _around(DismissIntent intent) =>
-      Actions.maybeFind<DismissIntent>(_row.context, intent: intent);
-
-  @override
-  bool isEnabled(DismissIntent intent, [BuildContext? context]) =>
-      _closes ||
-      switch (_around(intent)) {
-        final ContextAction<DismissIntent> action => action.isEnabled(
-          intent,
-          _row.context,
-        ),
-        final action => action?.isEnabled(intent) ?? false,
-      };
-
-  @override
-  void invoke(DismissIntent intent, [BuildContext? context]) {
-    if (_closes) return _row._close();
-    if (_around(intent) case final action?) {
-      Actions.of(_row.context).invokeAction(action, intent, _row.context);
-    }
   }
 }
 
