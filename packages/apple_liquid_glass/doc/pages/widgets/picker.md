@@ -492,7 +492,7 @@ It fails when the wheel doesn't stay on the row, which means the page didn't tak
 
 ### GlassPickerColumn
 
-- `titles`: `List<String>`. The rows' titles, or null for a wheel of built rows.
+- `titles`: `List<String>`. The rows' titles; null in a `GlassPickerColumn.builder`.
 - `value`: `int`. The selected row.
 - `onChanged`: `ValueChanged<int>?`. Called with the row the wheel rests on once the user's turn ends on another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`; null leaves the wheel still.
 - `looping`: `bool`, by default `false`. Whether the rows repeat past the last one.
