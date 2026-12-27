@@ -291,10 +291,12 @@ class _RenderZoneAnchor<T extends Object>(
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
 
-  // The host adds the anchor to a hit at the host's coordinates.
+  // The host adds the anchor to a hit at the host's coordinates, and follows a
+  // touch that landed on the zone to its end, though the zone may go before.
   @override
   void handleEvent(PointerEvent event, LineHitTestEntry entry) {
-    if (zone.mounted) zone.host._pointer(event, entry);
+    final host = zone.host;
+    if (host.mounted) host._pointer(event, entry);
   }
 
   @override

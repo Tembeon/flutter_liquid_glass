@@ -490,4 +490,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('a menu whose row goes from under the finger that holds it '
+      'takes the next touch, on a row or off the menu', (tester) async {
+    for (final chooses in [true, false]) {
+      final controller = GlassMenuController();
+      final chosen = <String>[];
+      List<GlassMenuEntry> entries(List<String> titles) => [
+        for (final title in titles)
+          GlassMenuItem(title: title, onPressed: () => chosen.add(title)),
+      ];
+      final rows = await open(
+        tester,
+        controller,
+        entries(['Copy', 'Share', 'Rename']),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Rename')),
+      );
+      await tester.pumpMotionFrames(4);
+      rows.value = entries(['Copy', 'Share']);
+      await tester.settleMotion();
+      await finger.moveBy(const Offset(0, 200));
+      await finger.up();
+      await tester.settleMotion();
+      expect(chosen, isEmpty);
+
+      if (!controller.isOpen) controller.open();
+      await tester.settleMotion();
+      await tester.tapAt(
+        chooses ? tester.getCenter(find.text('Copy')) : const Offset(200, 860),
+        pointer: 50,
+      );
+      await tester.settleMotion();
+      expect(chosen, [if (chooses) 'Copy']);
+      expect(controller.isOpen, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 }

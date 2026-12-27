@@ -148,6 +148,10 @@ Two fingers on a trackpad drag as one finger on the screen does, from where the 
 keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
 `trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
 
+A mouse that drags over text it can select, as in a field, selects it, and the region stays where it is. A
+finger drags the region by its text too. An interaction of your own that says its `dragAxes` leaves the text to
+the mouse as well.
+
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
 The button still shows its press and still takes a short tap. A slider or a switch keeps a finger that drags it
@@ -580,7 +584,7 @@ A `SecondaryClickInteraction` reports the press of the secondary button as it ha
 position, since that is when a context menu opens on a desktop. The other gestures take primary presses
 only, so it can share a region with any of them. The context menu key and Shift+F10 reach it too, at the
 region's center, while the region or something inside it has the focus. A right click alone doesn't make
-the region a Tab stop.
+the region a Tab stop. On text that can be selected the click is the text's, which has a menu of its own.
 
 ```dart
 SecondaryClickInteraction(onClick: (t, position) => _openMenu(position))

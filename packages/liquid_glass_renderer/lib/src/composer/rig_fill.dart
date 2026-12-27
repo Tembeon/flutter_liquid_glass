@@ -1,21 +1,28 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
-import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
-import 'package:meta/meta.dart';
+
+/// What the screen shows of a picture in a slot, in the slot's coordinates:
+/// what lies inside `within`, if it is given, and beside each rect of
+/// `covered`, which leaves out `pixels` of the screen's device pixels.
+@internal
+typedef PictureCut = ({Rect? within, List<Rect> covered, int pixels});
 
 /// What the frame's composer shows in a [BackdropRig]'s slot: the read of a
 /// copy, an image of one, or the rig's own backdrop read.
@@ -30,6 +37,8 @@ class RigFill {
   final _read = LayerHandle<ReadLayer>();
   final _imageLayer = LayerHandle<PictureLayer>();
   Object? _imageKey;
+  final _cutLayer = LayerHandle<PictureLayer>();
+  (PictureLayer, PictureCut)? _cutKey;
 
   /// The glass the picture of an image draws, once it is finished.
   final finished = FinishedGlass();
@@ -83,7 +92,10 @@ class RigFill {
 
   /// Fills the slot with [served] over [under], or with the backdrop read
   /// without [served].
-  void show(Layer? served, {Layer? under}) {
+  ///
+  /// A picture shows on the screen as [cut] says. The quad it paints stays
+  /// whole, as a copy that holds it draws it ([imageShown]).
+  void show(Layer? served, {Layer? under, PictureCut? cut}) {
     assert(under == null || served != null, 'Only a copy covers [under].');
     final finishes = served != null && identical(served, finished.layer);
     if (!finishes && !identical(served, _imageLayer.layer)) _dropImage();
@@ -95,19 +107,61 @@ class RigFill {
       _ when finishes => finished.work,
       _ => _imageWork,
     };
-    rig.fillSlot(child, under: under);
+    if (cut == null) {
+      _dropCut();
+      rig.fillSlot(child, under: under);
+      return;
+    }
+    _standing = {
+      for (final MapEntry(:key, :value) in _standing.entries)
+        key: lessPixels(value, cut.pixels),
+    };
+    rig.fillSlot(_cut(served! as PictureLayer, cut), under: under);
+  }
+
+  PictureLayer _cut(PictureLayer served, PictureCut cut) {
+    if (_cutKey case (final was, final last)
+        when identical(was, served) &&
+            last.within == cut.within &&
+            listEquals(last.covered, cut.covered)) {
+      return _cutLayer.layer!;
+    }
+    if (!kReleaseMode) GlassWork.pictures++;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    if (cut.within case final within?) {
+      canvas.clipRect(within, doAntiAlias: false);
+    }
+    for (final rect in cut.covered) {
+      canvas.clipRect(
+        rect,
+        clipOp: ui.ClipOp.difference,
+        doAntiAlias: false,
+      );
+    }
+    canvas.drawPicture(served.picture!);
+    _cutKey = (served, cut);
+    return _cutLayer.layer = PictureLayer(served.canvasBounds)
+      ..picture = recorder.endRecording();
+  }
+
+  void _dropCut() {
+    _cutLayer.layer = null;
+    _cutKey = null;
   }
 
   /// Leaves the slot empty: another layer draws this glass.
   void hide() {
     _standing = const {};
     _dropImage();
+    _dropCut();
     rig.fillSlot(null);
   }
 
   /// Releases every layer.
   void dispose() {
     _dropImage();
+    _dropCut();
     _read.layer = null;
   }
 }
@@ -162,29 +216,62 @@ final class FakeRigFill extends RigFill {
     return ask;
   }
 
-  /// Fills the slot with the filter of [read] drawn over [copy].
-  void showImage(GlassRead read, ImageCopy copy) {
+  /// Fills the slot with the filter of [read] drawn over [pixels]. A frost
+  /// that draws the same frame after frame is finished: weighing the copy's
+  /// pixels costs many times what showing an image does.
+  void showImage(GlassRead read, ImagePixels pixels) {
+    final ImagePixels(:copy, :finisher, :stillSince) = pixels;
     final painted = _fake.painted!;
     final outline = _fake.clipPathLayer!.clipPath!;
     final at = SitePlacement(copy.screenOf(read).transform(_at.toScreen));
     final frost = _frosts ? painted.filter.frost!.scaledBy(at.scale!) : null;
     final shown = at.shown(painted.clip).intersect(copy.rect);
-    show(
-      imagePicture(
-        (copy.image, copy.placement, shown, at, outline, frost),
-        painted.clip,
-        () => _images.record(
-          copy,
-          shown,
-          at.toLocal(),
-          frost: frost,
-          outline: outline,
-        ),
-        work: {
-          LiquidGlassPassKind.glass: passOver(shown.size * _devicePixelRatio),
-        },
+    final dpr = _devicePixelRatio;
+    final key = (copy.image, copy.placement, shown, at, outline, frost);
+    final drawn = imagePicture(
+      key,
+      painted.clip,
+      () => _images.record(
+        copy,
+        shown,
+        at.toLocal(),
+        frost: frost,
+        outline: outline,
       ),
+      work: {LiquidGlassPassKind.glass: passOver(shown.size * dpr)},
     );
+    if (frost == null) {
+      show(drawn);
+      return;
+    }
+    final device = copy.place.coveredBy(shown);
+    final still = finished.of(
+      finisher,
+      key,
+      stillSince: stillSince,
+      device: device,
+      bounds: painted.clip,
+      shown: shown.scaled(dpr),
+      draw: (canvas) {
+        final picture = _images.record(
+          copy,
+          copy.place.logical(device),
+          Matrix4.diagonal3Values(dpr, dpr, 1),
+          frost: frost,
+        );
+        canvas.drawPicture(picture);
+        picture.dispose();
+      },
+      show: (image) {
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder)
+          ..clipPath(outline)
+          ..transform(at.deviceToLocal(dpr).storage);
+        image(canvas);
+        return recorder.endRecording();
+      },
+    );
+    show(still ?? drawn);
   }
 
   @override
