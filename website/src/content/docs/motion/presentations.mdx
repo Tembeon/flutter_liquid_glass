@@ -127,7 +127,9 @@ The rect is in the coordinates of the screen. `SourceGeometry.borderRadius` has 
 the `MotionSourceBox`. A pressed button or a page that recedes shows the source at another size than its own, so a
 motion that draws a copy of it lays the copy out at `SourceGeometry.laidOutSize` and scales it to the rect: its text
 then breaks where the source's does. A `MotionCopy` around the copy keeps what is in it
-[in one place](/motion/matched/#draw-something-a-second-time). The geometry is null once the source has left the tree, and the card then needs
+[in one place](/motion/matched/#draw-something-a-second-time). `SourceGeometry.opacity` is below 1 where the source stands in
+something that fades, such as a page on its way out: a motion that draws itself as faint near the source goes with
+that page and leaves nothing behind. The geometry is null once the source has left the tree, and the card then needs
 another way out.
 
 ### Follow the back gesture
