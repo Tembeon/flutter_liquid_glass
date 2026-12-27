@@ -12,6 +12,8 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
+import 'package:apple_liquid_glass/src/foundation/theme.dart'
+    show GlassThemePlace;
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/foundation/window_step.dart';
@@ -132,11 +134,13 @@ Widget? _glyphOfItem(GlassBarItem? item) => switch (item) {
 };
 
 /// What a page's bar wears: the bar widget's style over the theme's,
-/// resolved at the page, and the page's traits. The bar its pages share
-/// draws each page's items with the page's own.
+/// resolved at the page, and the page's traits, theme and renderer. The bar
+/// its pages share draws each page's items with the page's own.
 @internal
 typedef GlassBarLook = ({
   GlassTraits traits,
+  GlassThemeData? theme,
+  GlassRenderer? renderer,
   GlassBarItemStyle? itemStyle,
   Color tint,
   Color disabledTint,
@@ -157,6 +161,8 @@ GlassBarLook glassBarLookAt(
   GlassBarItemBuilder? itemBuilder,
 }) => (
   traits: GlassTraits.of(context),
+  theme: GlassTheme.maybeOf(context),
+  renderer: GlassRendererScope.maybeOf(context),
   itemStyle: itemStyle,
   tint: GlassTheme.tintOf(context, color: itemStyle?.prominentColor),
   disabledTint: GlassDynamicColor.resolve(GlassColors.systemGray4, context),
@@ -201,6 +207,8 @@ GlassBarColumnPart? glassBarColumnPartAt(
     place: place,
     look: (
       traits: look.traits,
+      theme: look.theme,
+      renderer: look.renderer,
       itemStyle: look.itemStyle,
       tint: look.tint,
       disabledTint: look.disabledTint,
