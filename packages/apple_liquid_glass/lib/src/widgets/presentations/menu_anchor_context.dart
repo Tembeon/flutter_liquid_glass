@@ -83,7 +83,8 @@ part of 'menu_anchor.dart';
 /// overshoot, where iOS's rises without it on a spring not measured, and the
 /// preview follows the finger as without it, not measured; the preview's way
 /// back is not measured and rides the menu's close; where the accessory stands
-/// and how it comes and goes are not measured.
+/// and how it comes and goes are not measured, nor are the corners a list row
+/// lifts with, which are its card's.
 ///
 /// See also:
 ///
@@ -475,6 +476,17 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // How tall the accessory was when it was last laid out.
   double _accessoryHeight = 0;
 
+  // What the held view lies on, and whether it is all that does: a row of a
+  // list fills its piece of the card, a picture in the row does not.
+  HeldGround? _ground;
+  bool _fillsGround = false;
+
+  // How far the preview is from the held view into the open menu.
+  late final _lift = MotionSelection<double>(
+    () => (_motion?.progress ?? 0).clamp(0.0, 1.0),
+    clock: MotionClockScope.of(context),
+  );
+
   // The room the preview, its accessory and the menu stand in.
   Rect _room = Rect.zero;
 
@@ -644,6 +656,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       onEvent: _raised.add,
       clock: MotionClockScope.of(context),
     );
+    _fillsGround = HeldGround.isFilledBy(context, _heldSize);
     _placePreview(motion);
     return motion;
   }
@@ -899,7 +912,35 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           ),
         ),
       );
-    }, child: _committable(widget.child));
+    }, child: _committable(_grounded(frames, widget.child)));
+  }
+
+  // A [copy] of the held view on the ground that fills. The hold grew the view
+  // inside of its place, so the ground sets out from the place and not from the
+  // grown view.
+  Widget _grounded(MotionSelection<MenuMotion> frames, Widget copy) {
+    final ground = _fillsGround ? _ground : null;
+    if (ground == null) return copy;
+    return menuDriven(
+      frames,
+      (_) {
+        final lift = _lift.value;
+        return ClipRSuperellipse(
+          clipper: HeldOutline(
+            inset: (1 - 1 / _homeGrowth) / 2 * (1 - lift),
+            corners: BorderRadius.lerp(
+              ground.corners,
+              ground.liftedCorners,
+              lift,
+            )!,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: ground.colorAt(lift)),
+          ),
+        );
+      },
+      child: HeldLift(lift: _lift, child: copy),
+    );
   }
 
   // The app's own preview, fading in over a copy of the child as both fill
@@ -932,7 +973,10 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           filling(
             () => 1 - shown(),
             MotionCopy(
-              child: SizedBox.fromSize(size: _heldSize, child: widget.child),
+              child: SizedBox.fromSize(
+                size: _heldSize,
+                child: _grounded(frames, widget.child),
+              ),
             ),
           ),
           filling(
@@ -967,6 +1011,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   Widget build(BuildContext context) {
     _say(GlassMenuStyleInternal.resolve(context, widget.style));
     _readDim();
+    _ground = HeldGround.maybeOf(context);
     final enabled = widget.enabled;
     final actions = enabled
         ? menuActions(
