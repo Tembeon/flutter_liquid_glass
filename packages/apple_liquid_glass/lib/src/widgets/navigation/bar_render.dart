@@ -677,7 +677,7 @@ class const _ItemBox({
   }
 }
 
-class _RenderItemBox(var Object id) extends RenderProxyBox {}
+abstract class _RenderItemBox(var Object id) extends RenderProxyBox {}
 
 class _RenderContentBox(
   super.id,

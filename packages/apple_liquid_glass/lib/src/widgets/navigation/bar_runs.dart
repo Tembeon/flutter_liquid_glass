@@ -85,7 +85,7 @@ extension _BarRuns on _Bar {
           declaredBy: GlassBarKind.navigation,
         );
     return (
-      fixed: declaration == null || !_hasBack(declaration)
+      fixed: declaration == null || !declaration.hasBack
           ? const []
           : _back(page, declaration),
       leading: groups(declaration?.leading ?? const []),
@@ -113,11 +113,6 @@ extension _BarRuns on _Bar {
         look: page._toolbarLook,
       ),
   ];
-
-  // Whether the back button stands with the page's leading items, or in their
-  // place.
-  static bool _hasBack(GlassBarDeclaration declaration) =>
-      declaration.leading.isEmpty || declaration.leadingSupplementsBack;
 
   // A toolbar's runs while its search is focused: in each run only the
   // field's capsule, and the close button at the end of the last run, as
@@ -201,8 +196,7 @@ extension _BarRuns on _Bar {
       fixed: [
         if (declaration.beforeBack case final item?)
           ..._capsules(page, [item], seen, gaps),
-        if (column == null && _hasBack(declaration))
-          ..._back(page, declaration),
+        if (column == null && declaration.hasBack) ..._back(page, declaration),
       ],
       leading: column == null
           ? _capsules(page, declaration.leading, seen, gaps)
