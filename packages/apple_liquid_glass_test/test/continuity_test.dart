@@ -529,6 +529,30 @@ void main() {
     expect(dropped.map((jump) => (jump.frame, jump.value)).toSet(), {
       (3, 'reveal'),
     });
+
+    // Taken in two parts, the frames before the second still tell the speed.
+    Future<Set<(int, String)>> taken(
+      List<double> first,
+      List<double> then,
+    ) async {
+      final probe = GlassContinuityProbe(tester);
+      for (final part in [first, then]) {
+        for (final at in part) {
+          await tester.pumpWidget(cut(at), duration: glassPumpStep);
+          probe.sample();
+        }
+        if (part == first) expect(probe.takeJumps(), isEmpty);
+      }
+      return {
+        for (final jump in probe.takeJumps()) (jump.frame, jump.value),
+      };
+    }
+
+    expect(
+      await taken([500, 500, 480, 435, 375], [305, 245, 200, 180, 175]),
+      isEmpty,
+    );
+    expect(await taken([500, 498, 496], [220, 218, 216, 216]), {(3, 'reveal')});
   });
 
   testWidgets('leaves alone what a clip lets go of under something solid', (
