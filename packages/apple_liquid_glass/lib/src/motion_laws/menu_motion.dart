@@ -976,11 +976,11 @@ final class MenuMotion._({
 
   /// The vertical kick of the menu shape, positive toward the side the
   /// menu opens to.
-  double get menuKick => followed(_kicks.menu.value);
+  double get menuKick => followed(_frame.menuKick);
 
   /// The vertical kick of the button shape, positive toward the side the
   /// menu opens to.
-  double get buttonKick => followed(_kicks.button.value);
+  double get buttonKick => followed(_frame.buttonKick);
 
   /// The menu shape: grows out of the button into the menu; stands at the
   /// menu's frame while it [fadesInPlace].
