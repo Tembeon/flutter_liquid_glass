@@ -681,6 +681,20 @@ final class const GlassTextScale._(
 /// What a control of a height of its own asks of a scale.
 @internal
 extension GlassTextScaleInternal on GlassTextScale {
+  /// This scale for text of [role], as [GlassTextScale.of] gives it with a role
+  /// where this one is given without.
+  GlassTextScale forRole(GlassTextRole role) => GlassTextScale._(
+    _RoleTextScaler(_baseOf(scaler), role),
+    _fontFamily,
+    _base,
+    _boldText,
+    _unbolds,
+    _defaultSize,
+    _reader,
+    _locale,
+    _inRow,
+  );
+
   /// This scale for a line in a row that is no taller for its text, as a
   /// wheel's or a bar's: the line height the reader sets spaces lines from one
   /// another, so the first line stands above, and the last below, only as far

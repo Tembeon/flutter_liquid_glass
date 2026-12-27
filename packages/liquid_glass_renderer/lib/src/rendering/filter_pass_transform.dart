@@ -133,6 +133,16 @@ bool _draws(Layer layer) {
   return false;
 }
 
+/// Whether a layer above [layer] draws what it holds in a pass of its own, in
+/// which nothing of the frame lies under [layer].
+@internal
+bool drawnInPass(Layer layer) {
+  for (var above = layer.parent; above != null; above = above.parent) {
+    if (layerDraws(above).opensPass) return true;
+  }
+  return false;
+}
+
 /// Where on the screen, in logical pixels, the pass begins that a backdrop
 /// read of [layer] runs in ([passAround]): at the corner of the screen, or of
 /// the pass a layer above opens.

@@ -233,7 +233,41 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (frost != null && frost == _resolved?.frost) return false;
     _resolved = resolveBackdropEffect(_effect, devicePixelRatio: dpr);
     _movedFilter = null;
+    _added = addedColorOf(_effect);
     return true;
+  }
+
+  // What the layer may add to the frame in place of a read of the backdrop
+  // ([addedColorOf]), and whether it does where it lies this frame.
+  Color? _added;
+  bool _adds = false;
+  ({Object key, ui.Picture picture})? _addedPicture;
+
+  void _placeAdded() {
+    final adds =
+        _added != null && _blendMode == BlendMode.srcOver && !drawnInPass(this);
+    if (adds == _adds) return;
+    _adds = adds;
+    markNeedsAddToScene();
+  }
+
+  // [_added] over what lies in the layer's clip.
+  ui.Picture get _addedColor {
+    final key = (_clip, _added);
+    if (_addedPicture case (key: final held, :final picture) when held == key) {
+      return picture;
+    }
+    _addedPicture?.picture.dispose();
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawRect(
+      _clip,
+      Paint()
+        ..color = _added!
+        ..blendMode = BlendMode.plus,
+    );
+    final picture = recorder.endRecording();
+    _addedPicture = (key: key, picture: picture);
+    return picture;
   }
 
   // Whether the layer leaves its backdrop as it was, so reads none: its band
@@ -246,9 +280,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
             null => false,
           });
 
+  // Whether the layer adds its color to the frame and reads nothing.
+  bool get _addsColor => _adds && !_readsAlone;
+
   // Whether the layer has a filter to draw where no stand-in draws it.
   bool get _filters =>
       !_leavesBackdrop &&
+      !_addsColor &&
       (_effect is! LiquidGlassShaderFilterEffect || FullGlass.shaderFilters);
 
   LiquidGlassFrostBand? get _band => switch (_effect) {
@@ -287,7 +325,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   void _setReadsAlone(bool value) {
     if (value == _readsAlone) return;
     _readsAlone = value;
-    if (_standIn != null) markNeedsAddToScene();
+    if (_standIn != null || _adds) markNeedsAddToScene();
   }
 
   void _prepare(ViewPixels view, SiteWalk? walk) {
@@ -297,7 +335,8 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       _devicePixelRatio = dpr;
       if (_band != null && _resolve()) markNeedsAddToScene();
     }
-    final held = _leavesBackdrop
+    _placeAdded();
+    final held = _leavesBackdrop || _adds
         ? const <HeldClip>[]
         : heldClipsAround(this, parent);
     if (!listEquals(held, _heldClips)) {
@@ -387,6 +426,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       if (standIn.drawsChildren) addChildrenToScene(builder);
       return;
     }
+    if (_addsColor) builder.addPicture(Offset.zero, _addedColor);
     if (!_filters) {
       addChildrenToScene(builder);
       return;
@@ -567,6 +607,8 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     }
     _narrowReads.clear();
     _shaderFilter.dispose();
+    _addedPicture?.picture.dispose();
+    _addedPicture = null;
     super.dispose();
   }
 }
@@ -617,6 +659,10 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// Whether the layer leaves its backdrop as it was: it reads none, and its
   /// children are all it adds.
   bool get leavesBackdrop => _leavesBackdrop;
+
+  /// What the layer adds to the frame in place of a read of the backdrop, or
+  /// null where it reads one.
+  ui.Picture? get addedColor => _addsColor ? _addedColor : null;
 
   /// Whether the layer reads its own backdrop, which draws what it holds in
   /// the pass of that read.
