@@ -590,6 +590,11 @@ void deleteTrip() {}
 # lib/src/widgets/presentations/edit_menu.dart
 void define() {}
 
+# lib/src/widgets/presentations/menu_anchor_context.dart
+late List<String> reactions;
+late void Function(String emoji) react;
+late GlassMenuController menu;
+
 # lib/src/widgets/presentations/pop_up_button.dart
 late String sort;
 

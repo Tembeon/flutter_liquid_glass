@@ -135,7 +135,7 @@ final class _PassCorner {
     if (held?.parent == pass && held!.canvasBounds == bounds) return;
     held?.remove();
     pass.append(
-      _layer.layer = PictureLayer(bounds)..picture = drawPassCorner(at),
+      _layer.layer = PictureLayer(bounds)..picture = drawPassCorner(pass, at),
     );
   }
 

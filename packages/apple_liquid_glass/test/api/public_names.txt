@@ -225,6 +225,7 @@ GlassMagnifier
 GlassMagnifierDetails
 GlassMaterialContext
 GlassMaterialScope
+GlassMenuAccessoryAlignment
 GlassMenuAnchor
 GlassMenuAnchorChildBuilder
 GlassMenuCheckmark

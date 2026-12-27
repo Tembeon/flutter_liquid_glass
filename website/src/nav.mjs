@@ -136,7 +136,7 @@ export const topics = [
         title: 'Presentations',
         pages: [
           { slug: 'widgets/menu', title: 'Menu', api: ['apple:widgets/presentations/menu_anchor.dart', 'apple:widgets/presentations/menu_anchor_widget.dart', 'apple:widgets/presentations/menu_entries.dart', 'apple:widgets/presentations/menu_parts.dart', 'apple:widgets/presentations/menu_style.dart', 'apple:foundation/menu_metrics.dart'] },
-          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuOrder'] },
+          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuAccessoryAlignment', 'GlassMenuOrder'] },
           { slug: 'widgets/pop-up-button', title: 'Pop-up button', api: ['apple:widgets/presentations/pop_up_button.dart'] },
           { slug: 'widgets/alert', title: 'Alert and action sheet', api: ['apple:widgets/presentations/alert.dart', 'apple:foundation/alert_metrics.dart'] },
           { slug: 'widgets/sheet', foot: true, title: 'Sheet', api: ['apple:widgets/presentations/sheet.dart', 'apple:foundation/sheet_detent.dart', 'apple:raw/sheet.dart'] },
