@@ -458,6 +458,7 @@ export 'src/widgets/presentations/sheet.dart'
         GlassSheetPlacement,
         GlassSheetSizing,
         GlassSheetStyle,
+        InsetSheetStance,
         Projection,
         RawGlassSheetBackgroundDetails,
         RawGlassSheetDragHandleDetails,

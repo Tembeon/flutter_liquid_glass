@@ -1,7 +1,7 @@
 ---
 title: Layouts that animate
 words: resize a tile, widget grid, AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, reorder grid, stagger, grid, kanban, drag and drop
-names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeave, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionItemSize, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
+names: LayoutCarry, LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeave, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionItemSize, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
 # Layouts that animate
@@ -288,6 +288,14 @@ from rest there.
 
 `alignment` is the edge the content is held at while the two sizes differ, the top unless you say so. A
 box that is anchored at the bottom, such as a message field, wants `Alignment.bottomCenter`.
+
+What you put in may move its size by itself, on a spring of its own: another `MotionSize`, a
+`MotionTransition` with a `height`, an `AnimatedContainer`. The box then goes along with it and doesn't
+travel after it on a second spring. It takes a few frames to pick the speed up and is some points behind for
+those, since nothing tells the first steps of such content from changes you make one after another.
+
+For something of your own that a layout moves, `LayoutCarry` has that rule: how far to go along with a step
+of the layout at once. The rest you slide.
 
 A new size that comes from outside, as when the phone is turned and the text wraps in other places, is
 there at once.
@@ -629,6 +637,7 @@ Set values from it, not state: a build has already happened in this frame.
 - `clipBehavior`: `Clip`, by default `Clip.hardEdge`. How what `child` draws outside this widget's size is clipped while the two sizes differ.
 - `child`: `Widget?`. The widget whose size this one takes.
 
+- LayoutCarry: How a layout that moves something, with no change to account for it, takes it along: at `speed` in the frame at `at`.
 - LayoutChange: What one layout did to the items of a `LayoutMotion`.
 - LayoutEntering: An item that arrived in a change, or came back while it left.
 - LayoutEntry: One item of a `LayoutChange`: it arrived (`LayoutEntering`), stayed (`LayoutStaying`) or left (`LayoutLeaving`).
