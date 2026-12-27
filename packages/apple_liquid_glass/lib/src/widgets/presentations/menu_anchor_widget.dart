@@ -563,17 +563,20 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
             // The control leaves the screen while the presentation holds
             // the source, and the menu draws it live from its own layer. The
             // source is where the control is laid out, without the press
-            // the menu gives it.
+            // the menu gives it, which moves the control in a layer of its
+            // own: the page around it stays as it was painted.
             child: MotionSourceBox(
               source: _source,
-              child: MotionDriven(
-                template: () => Transform(
-                  transform: _pressTransform(),
-                  alignment: Alignment.center,
-                ),
-                child: RepaintBoundary(
-                  key: _control,
-                  child: GlassSourceScope(source: _body, child: control),
+              child: RepaintBoundary(
+                child: MotionDriven(
+                  template: () => Transform(
+                    transform: _pressTransform(),
+                    alignment: Alignment.center,
+                  ),
+                  child: RepaintBoundary(
+                    key: _control,
+                    child: GlassSourceScope(source: _body, child: control),
+                  ),
                 ),
               ),
             ),

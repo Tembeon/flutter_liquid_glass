@@ -989,31 +989,33 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         focusNode: _focus,
         child: MotionSourceBox(
           source: _source,
-          child: MotionScope(
-            motion: _holdGrowth,
-            child: menuDriven(
-              _growth,
-              (_) => Transform(
-                alignment: Alignment.center,
-                transform: _growthTransform(),
-              ),
-              child: GlassHighlightPaint(
-                statesListenable: _shownStates,
-                shape: const LiquidRoundedRectangle(radius: 0),
-                wash: true,
-                child: _HeldStops(
-                  node: _focus,
-                  anchor: () => context.findRenderObject(),
-                  child: RowActions(
-                    actions: actions,
-                    onLongPress: enabled ? _openFromCode : null,
-                    child: widget.onPreviewPressed == null
-                        ? held
-                        : GlassZoomSource(
-                            source: _showing ? _idleSource : _previewSource,
-                            isPreview: !_showing,
-                            child: held,
-                          ),
+          child: RepaintBoundary(
+            child: MotionScope(
+              motion: _holdGrowth,
+              child: menuDriven(
+                _growth,
+                (_) => Transform(
+                  alignment: Alignment.center,
+                  transform: _growthTransform(),
+                ),
+                child: GlassHighlightPaint(
+                  statesListenable: _shownStates,
+                  shape: const LiquidRoundedRectangle(radius: 0),
+                  wash: true,
+                  child: _HeldStops(
+                    node: _focus,
+                    anchor: () => context.findRenderObject(),
+                    child: RowActions(
+                      actions: actions,
+                      onLongPress: enabled ? _openFromCode : null,
+                      child: widget.onPreviewPressed == null
+                          ? held
+                          : GlassZoomSource(
+                              source: _showing ? _idleSource : _previewSource,
+                              isPreview: !_showing,
+                              child: held,
+                            ),
+                    ),
                   ),
                 ),
               ),
