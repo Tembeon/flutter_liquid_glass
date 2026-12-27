@@ -15,6 +15,7 @@ import '../scenarios/scenario_support.dart';
 class const IslandRow({
   required final List<String> ids,
   final double gap = 8,
+  final double start = 0,
   final GlassContainerVariant variant = GlassContainerVariant.standard,
   final bool slides = false,
   final bool united = false,
@@ -41,6 +42,8 @@ class IslandRowState() extends State<IslandRow> {
   Widget build(BuildContext context) {
     final count = widget.count;
     final children = [
+      if (widget.start > 0)
+        SizedBox(key: const ValueKey('start'), width: widget.start),
       for (final id in _ids) ...[
         if (id != _ids.first)
           SizedBox(key: ValueKey('gap-$id'), width: widget.gap),

@@ -691,8 +691,11 @@ class const SearchPlaceholder({
             color: StateColors(context, states)(look.placeholderColor),
           ),
     );
+    final text = this.text ?? GlassLocalizations.of(context).searchLabel;
+    final direction = firstStrongOf(text) ?? Directionality.of(context);
     return _RestingRoom(
       growth: growth,
+      rtl: direction == TextDirection.rtl,
       child: DefaultTextStyle(
         style: style,
         maxLines: 1,
@@ -700,7 +703,8 @@ class const SearchPlaceholder({
         overflow: TextOverflow.ellipsis,
         child: scale.apply(
           Text(
-            text ?? GlassLocalizations.of(context).searchLabel,
+            text,
+            textDirection: direction,
             // The line the typed text stands on, whatever the script.
             strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
           ),
@@ -737,11 +741,12 @@ class const SearchFieldGrowth({
 
 class const _RestingRoom({
   required final ValueGetter<double>? growth,
+  required final bool rtl,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderRestingRoom createRenderObject(BuildContext context) =>
-      _RenderRestingRoom(growth: growth, rtl: context.isRightToLeft);
+      _RenderRestingRoom(growth: growth, rtl: rtl);
 
   @override
   void updateRenderObject(
@@ -750,7 +755,7 @@ class const _RestingRoom({
   ) {
     renderObject
       ..growth = growth
-      ..rtl = context.isRightToLeft;
+      ..rtl = rtl;
   }
 }
 
@@ -799,9 +804,19 @@ class _RenderRestingRoom({
   Offset _startOf(Size child, Size size) =>
       Offset(_rtl ? size.width - child.width : 0, 0);
 
+  // As wide as the whole line, where it is cut too: the bar places what fits by
+  // the way the app reads, and the first word, which may read the other way,
+  // stands still as letters go.
+  Size _sizeFor(BoxConstraints constraints, Size line) => constraints.constrain(
+    Size(child!.getMaxIntrinsicWidth(double.infinity), line.height),
+  );
+
   @override
-  Size computeDryLayout(covariant BoxConstraints constraints) => constraints
-      .constrain(child?.getDryLayout(_atRest(constraints)) ?? Size.zero);
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return _sizeFor(constraints, child.getDryLayout(_atRest(constraints)));
+  }
 
   @override
   double? computeDryBaseline(
@@ -819,7 +834,7 @@ class _RenderRestingRoom({
     final room = _atRest(constraints);
     _room = room.maxWidth;
     child.layout(room, parentUsesSize: true);
-    size = constraints.constrain(child.size);
+    size = _sizeFor(constraints, child.size);
     (child.parentData! as BoxParentData).offset = _startOf(child.size, size);
   }
 

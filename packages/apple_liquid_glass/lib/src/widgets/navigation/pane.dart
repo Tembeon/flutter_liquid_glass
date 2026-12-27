@@ -96,11 +96,11 @@ class GlassPane extends StatelessWidget {
   /// that much there, and the rows of its bars start past it.
   final EdgeInsetsGeometry covered;
 
-  /// Where the pane stands in the box around it, or null for a pane given
-  /// its sides.
+  /// Where a [GlassPane.frame] stands in the box around it; null in a pane
+  /// given its sides.
   final Rect? frame;
 
-  /// The size of the box [frame] is in, or null for a pane given its sides.
+  /// The size of the box [frame] is in; null in a pane given its sides.
   final Size? within;
 
   @override

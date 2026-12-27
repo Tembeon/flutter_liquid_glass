@@ -84,6 +84,7 @@ export '../src/motion/animation/symbol_effect.dart'
         BounceSymbolEffect,
         BreatheSymbolEffect,
         DisappearSymbolEffect,
+        DiscreteSymbolEffect,
         PulseSymbolEffect,
         RotateSymbolEffect,
         ScaleSymbolEffect,

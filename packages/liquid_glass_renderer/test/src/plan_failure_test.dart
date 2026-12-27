@@ -44,6 +44,9 @@ final class _Failing implements GlassPlanner {
   }
 
   @override
+  void leftScene() {}
+
+  @override
   void dispose() {
     if (throwsAtItsEnd) throw StateError('Nor does it end.');
   }

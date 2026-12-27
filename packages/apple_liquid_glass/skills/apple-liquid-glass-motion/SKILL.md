@@ -68,7 +68,7 @@ their speed when it changes on the way, and build nothing per frame:
 | a person carries things between lists | `SliverMotionDragList(items: ..., onDrop: ...)`, `MotionDragLayout` for a grid |
 | a person carries rows between sections of a glass list | `GlassSliverListSection(ids: ..., drag: GlassListDrag<T>(onDrop: ...))` |
 | a held thing opens the tab, segment or row it rests on | `MotionSpringLoading<T>` around them; `GlassTab(drop: GlassTabDrop(...))` takes it |
-| a person puts a thing into a folder, onto a tab | `MotionDragSource(item: ...)` onto `MotionDropTarget(label: ..., onDrop: ...)` |
+| a person puts a thing into a folder, onto a tab | `MotionDragSource(item: ...)` onto `MotionDropTarget(semanticLabel: ..., onDrop: ...)` |
 
 `MotionValueBuilder` and `MotionSize` grow calm by the `reduced` spring you give
 them, the others by themselves. Take a `MotionValue` when a finger drives it or
