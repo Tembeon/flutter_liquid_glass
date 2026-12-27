@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart'
+    show scrollOffsetOf;
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -359,6 +361,7 @@ SourceGeometry sourceGeometryOf(
   rect: rect,
   borderRadius: borderRadius,
   opacity: _shownIn(box),
+  scrolled: scrollOffsetOf(box),
 ).transformed(box.getTransformTo(null));
 
 double _shownIn(RenderObject box) {
