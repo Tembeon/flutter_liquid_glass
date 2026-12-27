@@ -224,9 +224,8 @@ SheetStance _stanceAt(
     regularHeight: environment.isRegularHeight,
     phone: environment.formFactor == GlassFormFactor.phone,
     duo: PhoneWindow.isDuo(context),
-    form: sizing == GlassSheetSizing.form,
+    card: sizing == GlassSheetSizing.form ? formSize : null,
     keyboard: keyboard,
-    cardSize: formSize,
   );
 }
 

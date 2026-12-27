@@ -7926,10 +7926,8 @@ sealed class SheetStance
     required bool regularHeight,
     required bool phone,
     bool duo = ...,
-    bool form = ...,
-    double screen = ...,
+    Size? card,
     double keyboard = ...,
-    Size? cardSize,
   })
   static Rect formFrame(
     Size window,
@@ -12393,16 +12391,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   void present(double t)
   void press(double t)
   double get recede
-  void relayout(
-    double t,
-    List<double> heights,
-    double width, {
-    double? fullHeight,
-    int? index,
-    bool keyboardSprings = ...,
-    bool atOnce = ...,
-    double? least,
-  })
   double get scale
   bool scalesOnTouch
   double get stretch

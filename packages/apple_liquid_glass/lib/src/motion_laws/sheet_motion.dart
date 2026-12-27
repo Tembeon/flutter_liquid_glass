@@ -980,23 +980,32 @@ final class SheetMotion extends Motion
       _followContent(t, last, layout, fittedOver);
     }
     final keyboardMoved = last != null && layout.keyboard != last.keyboard;
-    final resized = last != null && _resizes(last, layout);
+    final _Relayout way;
+    if (last != null && _resizes(last, layout)) {
+      way = .resized;
+    } else if (keyboardSprings && (keyboardMoved || refit)) {
+      way = .withKeyboard;
+    } else if (last == null || keyboardMoved) {
+      way = .atOnce;
+    } else {
+      way = .onSpring;
+    }
+    final resized = way == .resized;
     final hidden = resized ? hiddenOffset : 0.0;
     _layout = layout;
     final lift = _attached ? 0.0 : layout.padding.bottom;
-    final onKeyboard = !resized && keyboardSprings && (keyboardMoved || refit);
-    if (last == null || resized || (keyboardMoved && !keyboardSprings)) {
+    if (way.movesAtOnce) {
       _bottomLift.snap(t, lift);
     } else if (lift != _bottomLift.target) {
       _bottomLift.retarget(
         t,
         lift,
-        spring: onKeyboard ? keyboardSpring : _spring,
+        spring: way == .withKeyboard ? keyboardSpring : _spring,
       );
     }
     final raised = layout.raised;
     final resolved = layout.resolve();
-    final heights = resolved.heights;
+    final heights = List<double>.unmodifiable(resolved.heights);
     final order = resolved.order;
     _order = order;
     _capsules = resolved.capsules;
@@ -1011,10 +1020,11 @@ final class SheetMotion extends Motion
     final index = raised
         ? order.length - 1
         : order.indexOf(math.max(0, layout.detents.indexOf(layout.selected)));
+    final wasFull = _fullHeight;
+    _heights = heights;
+    width = layout.size.width;
+    _fullHeight = layout.fullHeight;
     if (last == null) {
-      _heights = List.unmodifiable(heights);
-      width = layout.size.width;
-      _fullHeight = layout.fullHeight;
       _index = index;
       _restAt(t, index);
       _height.snap(t, heights[index]);
@@ -1026,20 +1036,12 @@ final class SheetMotion extends Motion
     }
     final stands = _relayout(
       t,
-      heights,
-      layout.size.width,
+      way,
       from: look,
-      fullHeight: layout.fullHeight,
       // Under a finger the detent only takes its place among the new heights:
       // the release tells a change from it.
       index: raised != last.raised || !raised && isDragging ? index : null,
-      keyboardSprings: onKeyboard,
-      atOnce: resized || keyboardMoved && !keyboardSprings,
-      share: !resized
-          ? null
-          : _fullHeight > 0
-          ? layout.fullHeight / _fullHeight
-          : 1,
+      share: resized && wasFull > 0 ? _fullHeight / wasFull : 1,
       least: raised
           ? heights[order.indexOf(
                   math.max(0, layout.detents.indexOf(layout.selected)),
@@ -1111,64 +1113,29 @@ final class SheetMotion extends Motion
     );
   }
 
-  /// Replaces the detent [heights], the container [width] and the [fullHeight]
-  /// after a layout change, keeping the selected detent, or moving to [index]
-  /// without reporting a [SheetDetentChanged]: the detent a keyboard
-  /// raises the sheet to is not a selection.
-  ///
-  /// The sheet moves there on its own spring, on [keyboardSpring] where
-  /// [keyboardSprings], or [atOnce]: then a sheet that goes to another detent,
-  /// or is still on its way to one, goes on there on its own spring, and only
-  /// what its height there changed by comes at once, and as much as leaves it
-  /// no lower than [least].
-  /// One on its way whose height stays what it was goes on as it did.
-  void relayout(
-    double t,
-    List<double> heights,
-    double width, {
-    double? fullHeight,
-    int? index,
-    bool keyboardSprings = false,
-    bool atOnce = false,
-    double? least,
-  }) {
-    advance(t);
-    _relayout(
-      t,
-      heights,
-      width,
-      from: isLaidOut ? _lookAt(t) : null,
-      fullHeight: fullHeight,
-      index: index,
-      keyboardSprings: keyboardSprings,
-      atOnce: atOnce,
-      least: least,
-    );
-  }
-
-  // [relayout], the sheet drawn as [from] until now; whether it stands where it
-  // belongs at once. In a window that changed its size to [share] of its height
-  // the sheet that is on its way, or under a finger, is as far from there as it
-  // was in the window's own measure.
+  // The sheet, drawn as [from] until now, goes [way] to the heights it has now,
+  // at the detent [index] or the one it had; whether it stands where it belongs
+  // at once.
+  //
+  // At once, a sheet that goes to another detent, or is still on its way to
+  // one, goes on there on its own spring, and only what its height there
+  // changed by comes at once, and as much as leaves it no lower than [least].
+  // One on its way whose height stays what it was goes on as it did. In a
+  // window that changed its size to [share] of its height the sheet that is on
+  // its way, or under a finger, is as far from there as it was in the window's
+  // own measure.
   bool _relayout(
     double t,
-    List<double> heights,
-    double width, {
+    _Relayout way, {
     required _Look? from,
-    required double? fullHeight,
     required int? index,
-    required bool keyboardSprings,
-    required bool atOnce,
+    required double share,
     required double? least,
-    double? share,
   }) {
-    this.width = width;
     final was = _index;
-    _heights = List<double>.unmodifiable(heights);
-    _fullHeight = fullHeight ?? heights.last;
-    _index = (index ?? _index).clamp(0, heights.length - 1);
+    _index = (index ?? _index).clamp(0, _heights.length - 1);
     if (_drag case final drag?) {
-      if (share != null) {
+      if (way == .resized) {
         _holdIn(t, drag, share);
         return true;
       }
@@ -1177,28 +1144,27 @@ final class SheetMotion extends Motion
       return false;
     }
     final to = _heights[_index];
-    final measure = share ?? 1;
     final away = _index == was
-        ? (_height.valueAt(t) - _height.target) * measure
-        : _height.valueAt(t) * measure - to;
+        ? (_height.valueAt(t) - _height.target) * share
+        : _height.valueAt(t) * share - to;
     // No higher than the window it is in now: at its top the sheet stands.
-    final kept = share != null && to + away > math.max(to, _fullHeight)
+    final kept = way == .resized && to + away > math.max(to, _fullHeight)
         ? math.max(0, _fullHeight - to) / away
         : 1.0;
     final goesOn =
-        atOnce && kept > 0 && (_index != was || !_height.settledAt(t));
+        way.movesAtOnce && kept > 0 && (_index != was || !_height.settledAt(t));
     if (goesOn) {
       _height.setPresentation(
         t,
         math.max(to + away * kept, math.min(least ?? 0, to)),
-        velocity: _height.velocityAt(t) * measure * kept,
+        velocity: _height.velocityAt(t) * share * kept,
       );
     }
-    final stands = atOnce && !goesOn;
+    final stands = way.movesAtOnce && !goesOn;
     _transition(
       t,
       _index,
-      spring: keyboardSprings ? keyboardSpring : null,
+      spring: way == .withKeyboard ? keyboardSpring : null,
       atOnce: stands,
       from: from,
     );
@@ -1972,6 +1938,24 @@ typedef _Look = ({
   double capsule,
   double capsuleRadius,
 });
+
+// How a sheet goes where a new layout puts it.
+enum _Relayout() {
+  // On its own spring.
+  onSpring,
+
+  // On the spring of the keyboard that moves it.
+  withKeyboard,
+
+  // At once, as far as its place moved: the keyboard's height comes in each
+  // frame.
+  atOnce,
+
+  // At once, in the measure of a window that changed its size.
+  resized;
+
+  bool get movesAtOnce => this == atOnce || this == resized;
+}
 
 /// What holds a sheet in place of its springs.
 sealed class _Hold() {

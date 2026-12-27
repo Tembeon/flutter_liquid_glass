@@ -36,8 +36,7 @@ void main() {
         regularHeight: regularHeight,
         phone: phone,
         duo: duo,
-        form: form,
-        screen: window.longestSide,
+        card: form ? SheetStance.formSize(window.longestSide) : null,
         keyboard: keyboard,
       );
       final reason =
