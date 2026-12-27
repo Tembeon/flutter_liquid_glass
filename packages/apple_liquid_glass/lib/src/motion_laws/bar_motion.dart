@@ -1293,14 +1293,18 @@ final class BarItemMotion({
         : null;
   }
 
-  BarCapsuleFrame _capsuleFrame(_Capsule c) => BarCapsuleFrame(
-    c.id,
-    _drawn(c),
-    leaving: _capsules.isLeaving(c),
-    segment: c.segment,
-    opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
-    apart: c.apart,
-  );
+  BarCapsuleFrame _capsuleFrame(_Capsule c) {
+    final drawn = _drawn(c);
+    return BarCapsuleFrame(
+      c.id,
+      drawn,
+      laidOutSize: (_capsules.laidOut(c) ?? c.left ?? drawn).size,
+      leaving: _capsules.isLeaving(c),
+      segment: c.segment,
+      opacity: c.apart ? _capsules.presence(c).clamp(0.0, 1.0) : 1,
+      apart: c.apart,
+    );
+  }
 
   /// The swell of a capsule that appears or leaves in place, per axis.
   Offset _apartScale(_Capsule c) {
