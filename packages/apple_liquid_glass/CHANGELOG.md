@@ -76,6 +76,15 @@ Windows and Linux, with fake glass on the web.
   `GlassLocalizations` itself have to give it.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
+- `PointerDownInput.contested` answers for the touch as it goes on, no longer
+  for its down alone, and what makes one passes `contestedAxes`, the axes along
+  which gestures around may still take the touch: `contestedAxes: () => {}` in
+  place of `contested: true`, for a hold, and `() => {Axis.vertical}` for a sheet.
+- A gesture of your own that has `contendsWithControls` and gives its touch up on
+  a move says for which in `Interaction.contendsAt`, or a control inside waits
+  until it has. It leaves a control inside the drags along an axis that is not
+  among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
+  names none, both: one that takes a finger that rests answers with none there.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
@@ -161,6 +170,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- A screen reader hears which row a control of a `GlassListRow` acts on:
+  "Delete, Note", "Reorder, Note", "More info, Network", "Expand, Garden". A
+  test of yours that finds one by "Delete" alone names the row too, or uses
+  `apple_liquid_glass_test`, whose actions do. A `semanticLabel` you gave stays,
+  and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
   longer moves the page's bars, and none of them lies over it: a list in a
   `GlassContentScroll` there dissolves at the rim instead, and a
@@ -223,6 +237,10 @@ Windows and Linux, with fake glass on the web.
 - Under Increase Contrast and Reduce Transparency, a `GlassButton.clear` writes
   in white on real and fake glass, which these turn dark. A renderer of your own
   says whether its clear glass is, with `GlassRenderer.darkensClearGlass`.
+- In a tablet's or a desktop's window, a `GlassSheetSizing.form` sheet whose only
+  detent is `GlassSheetDetent.fitted` is a card as tall as its content in the
+  middle of the window, where it was a column at the bottom. For the column, name
+  its place: `placement: GlassSheetPlacement.center`.
 
 ### New
 
@@ -328,6 +346,10 @@ Windows and Linux, with fake glass on the web.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
+- **Reactions above a held view:** `GlassContextMenu.accessoryBuilder` puts a
+  view of the app's own above the lifted one, on the edge
+  `accessoryAlignment` names. It comes and goes with the menu, which then
+  always stands below, also for a right click.
 - `GlassSwipeActions` with actions on the leading side alone leaves `trailing`
   out.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.
@@ -411,6 +433,9 @@ Windows and Linux, with fake glass on the web.
   and one of the same identity in the page, the full-screen page or the sheet
   that zooms out of it are one part, which goes with the zoom, under a finger
   too. `MatchedZoom` does it for a presentation of your own.
+- **A zoom that covers what lies under it:** the page fades in over its source,
+  which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
+  growing page where the source's child does not reach.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

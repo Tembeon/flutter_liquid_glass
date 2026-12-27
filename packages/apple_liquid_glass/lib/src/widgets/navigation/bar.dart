@@ -573,6 +573,11 @@ final class GlassBarHost {
 
   // The bars go to [link]'s page: on the change [on], or at once with none.
   void _show(GlassPageBarLink? link, {BarTransition? on}) {
+    if (!identical(link, _shown)) {
+      for (final bar in _bars.values) {
+        bar.dropMenus();
+      }
+    }
     _shown = link;
     // Its search may have opened or closed while no page showed it.
     if (link != null) _bars[GlassBarKind.toolbar]!.standAsControlled(link);

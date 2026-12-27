@@ -1283,6 +1283,7 @@ class const _BarItem({
           child: MenuControlRead(
             controller: bar.inputOf(id).menu,
             child: GlassMenuAnchor(
+              key: ValueKey(bar.inputOf(id).menuPlace),
               menuChildren: menu,
               menuOrder: action.order,
               semanticLabel: _BandState._labelOf(item!),

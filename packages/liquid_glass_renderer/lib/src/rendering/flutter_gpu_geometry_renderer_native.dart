@@ -290,8 +290,15 @@ class FlutterGpuGeometryRenderer {
 
   /// Whether a submitted pass waits for the thread's next task, or null while
   /// it is not known.
+  ///
+  /// A test that counts what a phone draws sets it to false, before its glass
+  /// loads or while it does: a phone's engine rasters on a thread of its own,
+  /// where [lacksPasses] is false for every image, whichever way this engine
+  /// goes and whenever that is learned.
   @visibleForTesting
   static bool? get debugPassesWait => _PassOrder._waits;
+  @visibleForTesting
+  static set debugPassesWait(bool? value) => _PassOrder._waits = value;
 
   /// Waits until [debugPassesWait] is known, for a run of tests whose first
   /// image is to be drawn as every later one.

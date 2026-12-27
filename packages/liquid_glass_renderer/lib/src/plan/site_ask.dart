@@ -127,7 +127,26 @@ final class SiteAsk {
     this.displaces = false,
     this.glows = 0,
     this.parts = const [],
-  }) : hidden = false;
+  }) : hidden = false,
+       inPlace = false;
+
+  /// Creates the ask of a site that paints over what lies under it and reads
+  /// none of it.
+  const SiteAsk.inPlace({required this.drawn, required this.paints})
+    : reads = drawn,
+      seenPast = null,
+      look = FilterLook.none,
+      role = null,
+      noJoin = null,
+      groupsBackdrop = false,
+      backdropOnly = null,
+      pointwise = false,
+      displaces = false,
+      clip = null,
+      glows = 0,
+      parts = const [],
+      hidden = false,
+      inPlace = true;
 
   const SiteAsk._none()
     : drawn = Rect.zero,
@@ -144,7 +163,8 @@ final class SiteAsk {
       clip = null,
       glows = 0,
       parts = const [],
-      hidden = true;
+      hidden = true,
+      inPlace = false;
 
   /// A site that draws nothing this frame.
   static const SiteAsk none = SiteAsk._none();
@@ -257,6 +277,11 @@ final class SiteAsk {
   /// Whether it draws nothing this frame.
   final bool hidden;
 
+  /// Whether it paints over what lies under it as a picture does, with no
+  /// read: a copy for glass over it holds what it paints, and glass under it
+  /// shares no read with glass over it.
+  final bool inPlace;
+
   /// Whether [other] asks the plan for what this ask does: equal in all but
   /// what they [paints].
   bool plansAs(SiteAsk other) =>
@@ -273,7 +298,8 @@ final class SiteAsk {
       other.clip == clip &&
       other.glows == glows &&
       listEquals(other.parts, parts) &&
-      other.hidden == hidden;
+      other.hidden == hidden &&
+      other.inPlace == inPlace;
 
   /// How far on the screen this ask lies from [other], in logical pixels,
   /// where it asks and [paints] the same but for that move, or null.
@@ -291,6 +317,7 @@ final class SiteAsk {
         other.pointwise == pointwise &&
         other.displaces == displaces &&
         other.glows == glows &&
+        other.inPlace == inPlace &&
         other.paints == paints &&
         switch ((role, other.role)) {
           (null, null) => true,
@@ -330,6 +357,7 @@ final class SiteAsk {
     glows,
     Object.hashAll(parts),
     hidden,
+    inPlace,
   );
 }
 

@@ -9,20 +9,19 @@ extension _MenuMorph on MenuMotion {
   /// [MenuFusion.prefetchFrames] frames' times as the motion stands, the
   /// kicks integrated up to each. A fusion that comes back after the next
   /// frame started still serves the frame after it. The fusions carry the
-  /// field once a renderer has read one ([MenuFusion.shades]), and are the
-  /// edge alone before.
+  /// field where a renderer reads it ([MenuFusion.shades]), and are the edge
+  /// alone elsewhere.
   ///
   /// The coming frames are the nodes of the source clock's frame grid
   /// after the motion's time (the [clock]'s frame time plus multiples of
   /// its frame period), so a frame on the grid asks for exactly the time
   /// it was fused for, and an advance to an event's time between frames
-  /// still predicts the frames. Nothing is fused ahead before the
-  /// clock has seen steady frames.
+  /// still predicts the frames.
   void _prefetchSilhouette() {
     if (!MenuFusion.prefetches) return;
     final period = clock.framePeriod;
     final t = now;
-    if (period == null || t == _prefetchedFrom) return;
+    if (t == _prefetchedFrom) return;
     _prefetchedFrom = t;
     final frameTime = clock.frameTime;
     var ahead = frameTime + period * ((t - frameTime) / period + 1).floor();

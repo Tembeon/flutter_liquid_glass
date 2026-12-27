@@ -874,7 +874,7 @@ class _RenderAccessoryRow(
     if (row is! _RenderValueRow || row.detailTravel == 0) return false;
     final detail = row._detail;
     return result.addWithPaintTransform(
-      transform: detail.getTransformTo(this),
+      transform: transformBetween(detail, this),
       position: position,
       hitTest: (result, local) => detail.hitTest(result, position: local),
     );

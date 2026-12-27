@@ -1197,6 +1197,61 @@ void main() {
     await tester.pump();
     inPlace('gone in the frame of the change');
   });
+
+  testWidgets('a child settles as it comes to rest, whatever still moves '
+      'around it', (tester) async {
+    final items = <String, MotionSelection<LayoutItem>>{};
+    Widget rows(List<String> ids) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        planner: const _Each({
+          'quick': Spring.response(0.1),
+          'slow': Spring.response(2),
+        }),
+        layoutBuilder: (context, children) => Column(children: children),
+        children: [
+          for (final id in ids)
+            Builder(
+              key: ValueKey(id),
+              builder: (context) {
+                items[id] =
+                    MotionLayout.maybeItemOf(context)!
+                        as MotionSelection<LayoutItem>;
+                return const SizedBox(width: 100, height: 20);
+              },
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(rows(['quick', 'slow']));
+    expect(items['quick']!.isSettled, isTrue);
+
+    await tester.pumpWidget(rows(['new', 'quick', 'slow']));
+    expect(items['quick']!.isSettled, isFalse);
+    expect(items['slow']!.isSettled, isFalse);
+    await pumpFrames(tester, 40);
+    expect(items['quick']!.isSettled, isTrue);
+    expect(items['slow']!.isSettled, isFalse);
+    await untilRest(tester);
+    expect(items['slow']!.isSettled, isTrue);
+  });
+}
+
+final class const _Each(final Map<Object, Spring> springs)
+    extends LayoutPlanner {
+  @override
+  MotionAnimation? get animation => const Spring.response(0.1);
+
+  @override
+  Map<Object, LayoutPlan> plan(LayoutChange change) => {
+    for (final key in change.entries.keys)
+      key: LayoutPlan(
+        animation: springs[(key as ValueKey<String>).value] ?? animation,
+      ),
+  };
+
+  @override
+  String toString() => '_Each($springs)';
 }
 
 class const _LabeledRows({
