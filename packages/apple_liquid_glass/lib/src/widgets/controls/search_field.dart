@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
@@ -686,19 +687,45 @@ class const SearchPlaceholder({
             color: StateColors(context, states)(look.placeholderColor),
           ),
     );
-    return DefaultTextStyle(
+    final text = this.text ?? GlassLocalizations.of(context).searchLabel;
+    final direction = firstStrongOf(text);
+    final line = DefaultTextStyle(
       style: style,
       maxLines: 1,
       softWrap: false,
       child: scale.apply(
         Text(
-          text ?? GlassLocalizations.of(context).searchLabel,
+          text,
+          textDirection: direction,
           // The line the typed text stands on, whatever the script.
           strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
         ),
       ),
     );
+    if (direction != TextDirection.rtl) return line;
+    // Flutter draws a line that is too wide and does not wrap from the left of
+    // its box: right to left, that cuts its first words.
+    return ClipRect(
+      clipper: const _LineClip(),
+      child: OverflowBox(
+        alignment: Alignment.centerRight,
+        minWidth: 0,
+        maxWidth: double.infinity,
+        fit: OverflowBoxFit.deferToChild,
+        child: line,
+      ),
+    );
   }
+}
+
+// Cuts a line at its sides alone: a letter may reach over it and under it.
+class const _LineClip() extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, -size.height, size.width, 2 * size.height);
+
+  @override
+  bool shouldReclip(_LineClip oldClipper) => false;
 }
 
 /// The measured insets and colors of [GlassSearchField] and the tab bar's
