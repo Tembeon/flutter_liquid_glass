@@ -169,11 +169,13 @@ class const LargeContentCard({
   );
 
   @override
-  Widget build(BuildContext context) => GlassPresentationBoundary(
-    level: null,
-    child: Padding(
-      padding: const EdgeInsets.all(_margin),
-      child: LayoutBuilder(builder: _build),
+  Widget build(BuildContext context) => MotionCopy(
+    child: GlassPresentationBoundary(
+      level: null,
+      child: Padding(
+        padding: const EdgeInsets.all(_margin),
+        child: LayoutBuilder(builder: _build),
+      ),
     ),
   );
 

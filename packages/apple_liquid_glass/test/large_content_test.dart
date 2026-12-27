@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'paint_probe.dart';
 import 'support/duo_column.dart';
 import 'support/tab_bar.dart';
 
@@ -1213,6 +1214,67 @@ void main() {
         await tester.pump(glassPumpStep);
         expect(tester.binding.transientCallbackCount, 0);
         await finger.up();
+      }
+    });
+
+    testWidgets('leaves a glyph that is matched to another view its identity', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final names = MotionNamespace(debugLabel: 'test');
+      var painted = 0;
+      final glyph = Matched(
+        id: 'glyph',
+        namespace: names,
+        child: Builder(
+          builder: (context) => CustomPaint(
+            key: const Key('matched'),
+            size: const Size.square(24),
+            painter: PaintProbe(() {
+              if (context.findAncestorWidgetOfExactType<LargeContentCard>() ==
+                  null) {
+                painted++;
+              }
+            }),
+          ),
+        ),
+      );
+      for (final page in [
+        Center(
+          child: GlassLargeContentViewer(icon: glyph, child: glyph),
+        ),
+        GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            trailing: [
+              GlassBarItem(
+                icon: glyph,
+                semanticLabel: 'Share',
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ]) {
+        await tester.pumpWidget(_app(key: UniqueKey(), page));
+        await tester.settleMotion();
+        final own = find.byKey(const Key('matched'));
+        final at = tester.getRect(own);
+        final finger = await tester.startGesture(at.center);
+        while (_card.evaluate().isEmpty) {
+          await tester.pump(glassPumpStep);
+        }
+        final large = find.descendant(of: _card, matching: own);
+        final shown = tester.getRect(large);
+        expect(shown.center.dx, moreOrLessEquals(_cardRect(tester).center.dx));
+        await _frames(tester, 0.5);
+        expect(tester.getRect(large), shown);
+        painted = 0;
+        await repaint(tester, own);
+        expect(painted, 1);
+        await finger.up();
+        await tester.settleMotion();
+        expect(tester.getRect(own), at);
       }
     });
 
