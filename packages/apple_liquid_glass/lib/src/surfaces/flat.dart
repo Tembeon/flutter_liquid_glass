@@ -392,16 +392,19 @@ class RenderFlatGlass({
 
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
-  bool _moved = false;
+  bool _layered = false;
 
-  // Whether [frame] moves, fades or blurs the body from how it fills its box.
-  static bool _moves(GlassFrame frame) =>
-      frame.rect != null ||
-      frame.scaleX != 1 ||
-      frame.scaleY != 1 ||
-      frame.opacity < 1 ||
-      GlassFrame.visibleBlur(frame.blur) > 0 ||
-      GlassFrame.visibleBlur(frame.contentBlur) > 0;
+  // Whether the body draws in a layer of its own: while its frame moves, fades
+  // or blurs it, so the page around it stays as it was painted. A lens stands
+  // off its box at rest too, and moves in the layer of its control.
+  bool _wantsLayer() {
+    final frame = _frame.value;
+    final moves = frame.rect != null || frame.scaleX != 1 || frame.scaleY != 1;
+    return moves && _look.liftRim == null ||
+        frame.opacity < 1 ||
+        GlassFrame.visibleBlur(frame.blur) > 0 ||
+        GlassFrame.visibleBlur(frame.contentBlur) > 0;
+  }
 
   void _framed() {
     _takeLayer();
@@ -410,9 +413,9 @@ class RenderFlatGlass({
   }
 
   void _takeLayer() {
-    final moved = _moves(_frame.value);
-    if (moved == _moved) return;
-    _moved = moved;
+    final layered = _wantsLayer();
+    if (layered == _layered) return;
+    _layered = layered;
     markNeedsCompositingBitsUpdate();
   }
 
@@ -424,10 +427,8 @@ class RenderFlatGlass({
     _takeLayer();
   }
 
-  // A moved body draws in a layer of its own, so its frames leave the page
-  // around it as it was painted.
   @override
-  bool get isRepaintBoundary => _moved;
+  bool get isRepaintBoundary => _layered;
 
   /// How the body is painted.
   FlatGlassLook get look => _look;
@@ -437,6 +438,7 @@ class RenderFlatGlass({
       _turnsFrom = _look.untinted == null ? null : _look.fill;
     }
     _look = value;
+    _takeLayer();
     markNeedsPaint();
   }
 
