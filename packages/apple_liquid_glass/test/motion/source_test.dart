@@ -219,6 +219,21 @@ void main() {
       ),
       closeTo(0.25 * 0.6, 1e-9),
     );
+    expect(
+      await shownIn(
+        (box) => Column(
+          children: [
+            box,
+            Opacity(
+              opacity: 0.5,
+              child: MotionCopy(child: MotionSourceBox(source: source)),
+            ),
+          ],
+        ),
+      ),
+      1,
+      reason: 'a copy says nothing of the source',
+    );
   });
 
   testWidgets('a box a global key moves in a build joins after the others: '

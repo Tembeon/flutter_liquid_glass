@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/copy.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
@@ -13,7 +14,8 @@ export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 ///
 /// Of the views that show it, in the order they joined, the latest laid
 /// out answers where the source is, and one that leaves hands that over to
-/// the others still laid out. While a lease is held each box paints
+/// the others still laid out; one in a [MotionCopy] never does.
+/// While a lease is held each box paints
 /// nothing, from the frame the presentation commits, and stays
 /// hit-testable, as UIKit hides a zoom transition's source view; a control
 /// that paints its zones itself paints a zone whose source [isHidden] the
@@ -172,7 +174,7 @@ abstract base class MotionSourceView({required var MotionSource _source}) {
   }
 
   /// Where it is laid out, in global coordinates, or null while it is not
-  /// laid out where it paints.
+  /// laid out where it paints, and in a [MotionCopy].
   SourceGeometry? get geometry;
 
   /// A presentation leased the source or released a lease.
@@ -225,14 +227,15 @@ class const MotionSourceBox({
         source: source,
         borderRadius: borderRadius.resolve(Directionality.maybeOf(context)),
         measureBorderRadius: measureBorderRadius,
-      );
+      )..isCopy = MotionCopy.of(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as RenderMotionSourceBox)
       ..source = source
       ..borderRadius = borderRadius.resolve(Directionality.maybeOf(context))
-      ..measureBorderRadius = measureBorderRadius;
+      ..measureBorderRadius = measureBorderRadius
+      ..isCopy = MotionCopy.of(context);
   }
 
   @override
@@ -273,6 +276,10 @@ class RenderMotionSourceBox({
   }
 
   late final _BoxView _view;
+
+  /// Whether the box is in a [MotionCopy], which says nothing of where the
+  /// source is.
+  bool isCopy = false;
 
   /// The source shown.
   MotionSource get source => _view.source;
@@ -319,7 +326,7 @@ class RenderMotionSourceBox({
 final class _BoxView(final RenderMotionSourceBox box, {required super.source})
     extends MotionSourceView {
   @override
-  SourceGeometry? get geometry => box.attached && box.hasSize
+  SourceGeometry? get geometry => box.attached && box.hasSize && !box.isCopy
       ? sourceGeometryOf(
           box,
           Offset.zero & box.size,
