@@ -380,13 +380,43 @@ double revealOffsetOf(
   };
   // Where it touches the bar after it, and the one before it: between the
   // two offsets it is clear of both.
-  final first = viewport.getOffsetToReveal(box, 1, rect: rect).offset + after;
+  final first =
+      viewport.getOffsetToReveal(box, 1, rect: rect).offset +
+      _pinnedOver(box, viewport) +
+      after;
   final last = viewport.getOffsetToReveal(box, 0, rect: rect).offset - before;
   return clampDouble(
     clampDouble(near, math.min(first, last), math.max(first, last)),
     position.minScrollExtent,
     position.maxScrollExtent,
   );
+}
+
+// The length of what pins over [box] in the groups of slivers between it and
+// [viewport]. A `RenderSliverMainAxisGroup` takes it off how far on a sliver
+// lies, wherever in the view that is to show: right at the start of the view,
+// where what pins would lie over it, and too much at its end.
+double _pinnedOver(RenderObject box, RenderAbstractViewport viewport) {
+  var length = 0.0;
+  for (
+    var sliver = box;
+    !identical(sliver, viewport);
+    sliver = sliver.parent!
+  ) {
+    if ((sliver, sliver.parent) case (
+      final RenderSliver part,
+      final RenderSliverMainAxisGroup group,
+    )) {
+      final before = switch (part.constraints.growthDirection) {
+        GrowthDirection.forward => group.childBefore,
+        GrowthDirection.reverse => group.childAfter,
+      };
+      for (var other = before(part); other != null; other = before(other)) {
+        length += other.geometry!.maxScrollObstructionExtent;
+      }
+    }
+  }
+  return length;
 }
 
 /// A way of [by] toward [direction].
