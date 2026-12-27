@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
@@ -209,5 +211,25 @@ void main() {
     int at(Uint8List bytes, int x, int y) =>
         bytes[(y * _view.width.toInt() + x) * 4];
     expect(at(it, 62, 72), at(page, 200, 72), reason: 'white over the page');
+  }, skip: skipProperGlassTests);
+
+  test('a blur that changes in every frame is not drawn to know that it is '
+      'one', () {
+    LiquidGlassBackdropFilterLayer frost(double sigma) =>
+        LiquidGlassBackdropFilterLayer(
+          effect: LiquidGlassFilterEffect.frost(sigma: sigma),
+          clip: Offset.zero & _view,
+        );
+    expect(frost(1).leavesBackdrop, isFalse);
+    var drawn = 0;
+    ui.Picture.onCreate = (_) => drawn++;
+    addTearDown(() => ui.Picture.onCreate = null);
+    for (var sigma = 1.5; sigma < 20; sigma += 1.5) {
+      expect(frost(sigma).leavesBackdrop, isFalse, reason: 'a blur by $sigma');
+      expect(blurOpensPass(sigma), isTrue, reason: 'a blur by $sigma');
+    }
+    expect(drawn, 0);
+    expect(frost(1e-5).leavesBackdrop, isTrue);
+    expect(blurOpensPass(1e-5), isFalse);
   }, skip: skipProperGlassTests);
 }
