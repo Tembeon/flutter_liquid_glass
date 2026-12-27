@@ -339,6 +339,8 @@ void noteMotionValueSent() => MotionTransaction._sentValues = true;
 /// [changes] only sets targets and another change of the frame does not. A
 /// finger drives changes through [withSpring]'s `tracking`.
 ///
+/// With a [delay] in seconds the values wait as [withSpring] has them do.
+///
 /// [onComplete] runs once every value [changes] sends somewhere has come to
 /// rest, with `true`, or as soon as a later change sends one of them
 /// elsewhere, with `false` (UIKit's completion, SwiftUI's `completion:`).
