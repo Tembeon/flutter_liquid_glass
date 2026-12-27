@@ -140,13 +140,15 @@ final class const GlassSheetStyle({
   /// The sheet keeps the band around what it draws: its place, its 44
   /// point target, its semantics and the steps through the detents a tap,
   /// a key or a screen reader takes. Screen readers read the band, not what
-  /// the builder draws. What it returns lays out loosely
-  /// below the band's top 6 points, centered, in at most 60 by 38 points;
-  /// a little taller on a sheet that hangs from the bottom edge, whose band
-  /// grows to stay 44 points tall on screen as the sheet scales down at its
-  /// smaller detents. It runs where the band shows:
-  /// a sheet with a drag handle or more than one detent, never a form
-  /// sheet's card or a sheet that covers the window; and again only when
+  /// the builder draws. That the keyboard is on the band is the builder's to
+  /// show, from [GlassSheetDragHandleDetails.statesListenable].
+  ///
+  /// What it returns lays out loosely below the band's top 6 points,
+  /// centered, in at most 60 by 38 points; a little taller on a sheet that
+  /// hangs from the bottom edge, whose band grows to stay 44 points tall on
+  /// screen as the sheet scales down at its smaller detents. It runs where the
+  /// band shows: a sheet with a drag handle or more than one detent, never a
+  /// form sheet's card or a sheet that covers the window; and again only when
   /// the detent, the detents, the drag handle or the look change.
   ///
   /// Null leaves it to the theme's builder, then [GlassSheetDragHandle].
@@ -891,6 +893,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         shown: details.shown,
         detent: details.detent,
         detents: details.detents,
+        statesListenable: details.statesListenable,
         style: look,
       );
       return GlassMaterialScope(

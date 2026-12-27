@@ -15,6 +15,7 @@ export 'package:apple_liquid_glass/motion/animation.dart'
         BounceSymbolEffect,
         BreatheSymbolEffect,
         DisappearSymbolEffect,
+        DiscreteSymbolEffect,
         KeyframeMode,
         KeyframeStop,
         MotionKeyframes,
@@ -48,9 +49,9 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// only if that says so. Count what happens again and again, such as wrong
 /// attempts: a flag that is set twice does not change.
 ///
-/// [effect] is one of the ready movements that end by themselves, a
-/// [BounceSymbolEffect], a [WiggleSymbolEffect] or a [RotateSymbolEffect]; a
-/// second one of a kind waits for the first, as in UIKit.
+/// [effect] is a ready movement that ends by itself, a [BounceSymbolEffect], a
+/// [WiggleSymbolEffect] or a [RotateSymbolEffect]; a second one of a kind waits
+/// for the first, as in UIKit.
 /// [MotionReaction.keyframes] plays a movement of your own, and a run that
 /// starts during another adds to it, so a quick second change never cuts the
 /// first off. With three under way a further change plays none, so the child
@@ -72,7 +73,7 @@ class MotionReaction<T> extends StatefulWidget {
   /// Plays [effect] on [child] when [trigger] changes.
   const MotionReaction({
     required this.trigger,
-    required SymbolEffect this.effect,
+    required DiscreteSymbolEffect this.effect,
     this.when,
     this.haptic,
     this.alignment = Alignment.center,
@@ -97,10 +98,11 @@ class MotionReaction<T> extends StatefulWidget {
   /// What the movement answers to: another value, compared by `==`, plays it.
   final T trigger;
 
-  /// The ready movement played, or null for [keyframes].
-  final SymbolEffect? effect;
+  /// The ready movement played; null in a [MotionReaction.keyframes].
+  final DiscreteSymbolEffect? effect;
 
-  /// The movement of your own played, or null for [effect].
+  /// The movement of your own that a [MotionReaction.keyframes] plays; null in
+  /// a reaction of a ready [effect].
   final MotionKeyframes<MotionPose>? keyframes;
 
   /// Whether a change from one trigger to the next plays, every change when
@@ -125,7 +127,7 @@ class MotionReaction<T> extends StatefulWidget {
     properties
       ..add(DiagnosticsProperty<T>('trigger', trigger))
       ..add(
-        DiagnosticsProperty<SymbolEffect>(
+        DiagnosticsProperty<DiscreteSymbolEffect>(
           'effect',
           effect,
           defaultValue: null,
@@ -185,23 +187,6 @@ class _MotionReactionState<T>() extends State<MotionReaction<T>> {
   }
 
   bool _debugCheckEnds() {
-    final effect = widget.effect;
-    if (effect != null &&
-        effect is! BounceSymbolEffect &&
-        effect is! WiggleSymbolEffect &&
-        effect is! RotateSymbolEffect) {
-      throw FlutterError.fromParts([
-        ErrorSummary(
-          'A MotionReaction was given a ${effect.runtimeType}, which does not '
-          'end by itself.',
-        ),
-        ErrorHint(
-          'Play a BounceSymbolEffect, a WiggleSymbolEffect or a '
-          'RotateSymbolEffect, and give an effect that lasts to a '
-          'MotionSymbol, whose motion can take it away again.',
-        ),
-      ]);
-    }
     final keyframes = widget.keyframes;
     if (keyframes == null) return true;
     final total = keyframes.totalDuration;
@@ -246,7 +231,7 @@ final class _ReactionMotion({super.clock}) extends Motion {
 
   void play(
     double t, {
-    required SymbolEffect? effect,
+    required DiscreteSymbolEffect? effect,
     required MotionKeyframes<MotionPose>? keyframes,
   }) {
     advance(t);

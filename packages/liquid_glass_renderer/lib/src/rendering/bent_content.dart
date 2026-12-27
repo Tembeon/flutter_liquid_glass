@@ -15,6 +15,9 @@ import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:meta/meta.dart';
 
+export 'package:liquid_glass_renderer/painting.dart'
+    show LiquidGlassContentBend, LiquidGlassOutlineRings;
+
 /// Paints content over a glass shape the way the shape shows it at its
 /// rim: every point shows what lies deeper under the rim by the shape's
 /// bends, its colors parted the way the glass parts what lies under it, and

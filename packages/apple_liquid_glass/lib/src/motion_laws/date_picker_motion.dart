@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:flutter/animation.dart';
@@ -558,8 +561,18 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   // The finger's travel since it took the grid.
   double _distance = 0;
 
+  // The scroll of a wheel under way: when its last step came, what its steps
+  // add up to and the months it has turned, both positive toward the next.
+  double _scrolledAt = double.negativeInfinity;
+  double _scrolled = 0;
+  int _scrollTurns = 0;
+
   static const _settling = #settling;
   static const _paging = PagingPhysics();
+
+  // The seconds between two steps of one scroll at most. NEAR: as pages have it
+  // under a wheel ([WheelScrollPhysics]).
+  static const _oneScroll = 0.1;
 
   /// Takes a page turn in the given direction as it starts, or refuses it
   /// with false: the calendar turns the month it shows.
@@ -597,6 +610,38 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _swiped = 0;
     _page.snap(t, 0);
     _page.animate(t, 1, animation: const TimingCurve.sineInOut());
+  }
+
+  bool _scrollGoesOn(double t, double distance) =>
+      t - _scrolledAt <= _oneScroll && distance * _scrolled > 0;
+
+  /// A wheel has scrolled the day grid by [distance] points toward the next
+  /// month (negative toward the previous one) at time [t], on pages [width]
+  /// points wide: a mouse's, or two fingers on a trackpad where the platform
+  /// reports them as a wheel, as the web does.
+  ///
+  /// A wheel does not say when it lets go, so no month follows it. Steps that
+  /// come closely one after another are one scroll, which turns to the month
+  /// nearest to where they add up to, the next one at least, each as
+  /// [turnPage] does. It turns none before it has gone as far as a finger that
+  /// starts to drag ([InteractionSession.panHysteresis]): a scroll up or down
+  /// strays that much.
+  ///
+  /// Not measured: UIKit hears two fingers as it hears one that drags.
+  void scrollPages(double t, double distance, {required double width}) {
+    if (!_scrollGoesOn(t, distance)) {
+      _scrolled = 0;
+      _scrollTurns = 0;
+    }
+    _scrolledAt = t;
+    _scrolled += distance;
+    final far = _scrolled.abs();
+    if (far < InteractionSession.panHysteresis) return;
+    final pages = math.max(1, (far / width).round());
+    final months = _scrolled > 0 ? pages : -pages;
+    final turns = months - _scrollTurns;
+    _scrollTurns = months;
+    if (turns != 0) turnPage(t, turns);
   }
 
   /// A finger has dragged the day grid [distance] points toward the next
@@ -642,6 +687,12 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     if (_grip != null) _grip = -_distance;
     _page.snap(t, 1);
   }
+
+  int get _turnsBack => _grip != null
+      ? -_dragged
+      : _page.target == 0
+      ? -_swiped
+      : 0;
 
   // A finger takes the grid; the answer is how far the page it lets no
   // longer settle is out.
@@ -761,9 +812,19 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
 /// What the calendar tells its motion.
 @internal
 extension DatePickerCalendarMotionInternal on DatePickerCalendarMotion {
+  /// Whether a step of [distance] at time [t] goes on with the scroll of the
+  /// last [DatePickerCalendarMotion.scrollPages], which a calendar with no
+  /// month left that way keeps from the views around it.
+  bool scrollGoesOn(double t, double distance) => _scrollGoesOn(t, distance);
+
   /// Another month shows at time [t] than the one the page comes to, as when
   /// the app sets a value: the page is in place, no turn asked for before is
   /// still to come and none goes back. A finger that holds the page drags the
   /// new month from where the finger is.
   void showPage(double t) => _showPage(t);
+
+  /// The turn that takes the page now out back, 1 forward or -1 back: of one
+  /// a finger holds, should it let go here, or let go of short of its turn; 0
+  /// where the month [onTurn] took last stays.
+  int get turnsBack => followed(_turnsBack);
 }
