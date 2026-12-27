@@ -378,4 +378,72 @@ void main() {
       expect(sheet.navigator.currentState!.userGestureInProgress, isFalse);
     },
   );
+
+  group('a page beside an undimmed sheet that opened in one frame with', () {
+    Future<BuildContext> page(WidgetTester tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      late BuildContext page;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const Align(
+                alignment: Alignment.topCenter,
+                child: Text('Page'),
+              );
+            },
+          ),
+        ),
+      );
+      return page;
+    }
+
+    void showUndimmed(BuildContext context, String content) => unawaited(
+      showGlassSheet<void>(
+        context: context,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        largestUndimmedDetent: GlassSheetDetent.medium,
+        builder: (_) => Text(content),
+      ),
+    );
+
+    void showAlert(BuildContext context) => unawaited(
+      showGlassAlert<bool>(
+        context: context,
+        title: const Text('Alert'),
+        actions: const [GlassAlertAction(value: true, child: Text('OK'))],
+      ),
+    );
+
+    testWidgets('an alert is there for screen readers once the alert has '
+        'gone', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final context = await page(tester);
+      showUndimmed(context, 'Sheet');
+      showAlert(context);
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('Page'), findsNothing);
+      expect(find.semantics.byLabel('Sheet'), findsNothing);
+      Navigator.of(context).pop();
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('Sheet'), findsOne);
+      expect(find.semantics.byLabel('Page'), findsOne);
+      semantics.dispose();
+    });
+
+    testWidgets('another undimmed sheet is there for screen readers', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final context = await page(tester);
+      showUndimmed(context, 'Below');
+      showUndimmed(context, 'Above');
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('Page'), findsOne);
+      expect(find.semantics.byLabel('Below'), findsOne);
+      expect(find.semantics.byLabel('Above'), findsOne);
+      semantics.dispose();
+    });
+  });
 }
