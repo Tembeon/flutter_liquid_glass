@@ -974,7 +974,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         ],
       ),
     );
-    final lift = MotionDragSource.liftOf(context);
+    final lift = HeldLift.maybeOf(context) ?? MotionDragSource.liftOf(context);
     final separated =
         place != null &&
         (!place.last || place.endSeparator) &&
@@ -1137,7 +1137,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
     final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
-    final corners = _RowCorners.of(context);
+    final corners = HeldGround.cornersOf(context);
     final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
       statesListenable: details.statesListenable,
