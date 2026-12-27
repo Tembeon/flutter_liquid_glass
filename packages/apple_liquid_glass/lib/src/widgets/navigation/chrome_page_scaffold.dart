@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -60,6 +61,11 @@ import 'package:flutter/widgets.dart';
 /// renderers blur the content under a bar before it fades toward the
 /// background, and the flat renderer, which also draws when no
 /// `GlassScope` is above, fades it without a blur.
+///
+/// Where the window has iPhone Duo's column of bars, the items with an icon of
+/// both bars stand in it and the content keeps clear of it by its side
+/// padding: the navigation bar's items from the top, the toolbar's from the
+/// bottom, over the tabs of a `GlassTabScaffold`.
 ///
 /// The bars float over [child]; the media query padding below them grows
 /// by their extents, so a `ListView`'s content starts under the navigation
@@ -355,6 +361,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           );
     final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
+    final column = GlassPageBarLink.columnOf(context);
     final rowTop = BarRoom.rowTopOf(context);
     final top = switch (navigationBar) {
       null => media.padding.top,
@@ -406,7 +413,11 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       child: PageContentScroll(child: widget.child),
     );
     final edges = ChromeEdges(
-      top: _edge(navigationBar),
+      top: switch (navigationBar) {
+        // Its row goes with the content, which so never passes under it.
+        GlassNavigationBar() when column != null => GlassBarEdge.floating,
+        _ => _edge(navigationBar),
+      },
       topExtent: top,
       topSystemExtent: media.padding.top,
       scrolledUnderAfter: switch (navigationBar) {
@@ -427,6 +438,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
       // The flag's end, not the moving share: a page in this one that hides
       // the bar gives back only what this one keeps.
       tabBarClearance: widget.hidesTabBar ? 0 : _clearance,
+      columnTabs: widget.hidesTabBar && column != null ? 0 : null,
       child: GlassVibrantFill(
         color: background,
         child: Stack(
@@ -461,12 +473,14 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
               ),
             ),
             // Under the bars: a navigation row in the status row, as on the
-            // iPhone Duo, takes its own taps.
+            // iPhone Duo, takes its own taps. The Duo's column has the status
+            // bar at its top.
             Positioned(
               top: 0,
-              left: 0,
-              right: 0,
-              height: media.padding.top,
+              left: column?.side == GlassBarColumnSide.right ? null : 0,
+              right: column?.side == GlassBarColumnSide.left ? null : 0,
+              width: column?.width,
+              height: column?.room.top ?? media.padding.top,
               child: MetaData(
                 key: _statusBar,
                 behavior: HitTestBehavior.opaque,

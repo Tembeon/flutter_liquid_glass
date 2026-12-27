@@ -352,22 +352,22 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     markNeedsAddToScene();
   }
 
-  // The pixel the read adds to the pass it runs in ([passCornerAround]).
+  // The pixel the read adds to the pass it runs in ([passCornerIn]).
   PassCorner? _passCorner;
   final _pin = PassCornerPin();
 
   void _placePassCorner() {
     final counts = _effect is LiquidGlassShaderFilterEffect;
-    final corner = passCornerAround(
-      this,
-      _devicePixelRatio,
-      countsFromPass: counts,
-    );
-    if (counts) {
-      _pin.pin(this, _devicePixelRatio);
-    } else {
-      _pin.release();
-    }
+    final around = counts || drawsInOwnPass ? passAround(this) : null;
+    _pin.pin(around, this, _devicePixelRatio, countsFromPass: counts);
+    final corner = around == null
+        ? null
+        : passCornerIn(
+            around,
+            this,
+            _devicePixelRatio,
+            countsFromPass: counts,
+          );
     if (corner == _passCorner) return;
     _passCorner = corner;
     markNeedsAddToScene();

@@ -450,8 +450,11 @@ void main() {
       });
 
       for (final (pose, cluster) in [
-        (GlassTestWindows.duoCover, _coverColumnCluster),
-        (GlassTestWindows.duoInner, _innerColumnCluster),
+        // Shared, the bars give the column their icons: bar_column_test.dart.
+        if (!glassRoutes) ...[
+          (GlassTestWindows.duoCover, _coverColumnCluster),
+          (GlassTestWindows.duoInner, _innerColumnCluster),
+        ],
       ]) {
         testWidgets("$routes: iPhone Duo's bar is 58 tall, its capsules 48 "
             'and 20 in from the sides, on the $pose', (tester) async {

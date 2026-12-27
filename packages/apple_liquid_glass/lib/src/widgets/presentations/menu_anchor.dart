@@ -133,8 +133,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   _MenuKept? _kept;
   int? _pointer;
 
-  // Whether the touch the menu follows came while it waited to open: its
-  // release before the opening counts there.
+  // Whether the touch the menu follows came while it waited to open and its
+  // layer does not hear it: its release is the motion's to answer.
   bool _early = false;
 
   // The touch on the source that a hold may open the menu under, and where
@@ -749,6 +749,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _layerDown(int pointer, double t, Offset global) {
     if (pointer == _handedOn) {
       _adopted = pointer == _pointer;
+      if (_adopted) _early = false;
     } else if (!_isBeside(_local(global)) && _pointerDown(pointer, t, global)) {
       _layerPointer = pointer;
     }
