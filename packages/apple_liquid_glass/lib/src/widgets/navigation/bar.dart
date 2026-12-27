@@ -350,6 +350,9 @@ final class GlassPageBarLink._(
   bool _coveredByForeign = false;
   // Whether the page is on its way out: it takes the bars no more.
   bool _leaves = false;
+  // Whether the page is in sight again from the bars' next layout on: its title
+  // stands where its items leave it there, whatever they did meanwhile.
+  bool _comes = false;
 
   // Whether the page is there to stay, not leaving nor put away by another.
   bool get _stays => !_leaves && (route?.isActive ?? true);
@@ -584,12 +587,18 @@ final class GlassBarHost {
       for (final bar in _bars.values) {
         bar.dropMenus();
       }
+      link?._comes = !_shows(link, under: _shown);
     }
     _shown = link;
     // Its search may have opened or closed while no page showed it.
     if (link != null) _bars[GlassBarKind.toolbar]!.standAsControlled(link);
     _stand.went(on: on);
   }
+
+  // Whether [link]'s page is in sight [under] another one, which is not all the
+  // way in.
+  bool _shows(GlassPageBarLink link, {required GlassPageBarLink? under}) =>
+      identical(under?._below, link) && (under!._presence?.value ?? 1) < 1;
 
   /// Tells how [link]'s page has its navigation bar stand out of the way.
   void standsAside(GlassPageBarLink link, GlassBarAside aside) =>
@@ -870,7 +879,9 @@ final class GlassBarHost {
   /// toward its place there by [glassBarDrift] of the page's way out; the
   /// toolbar stays.
   void swipeStarted(GlassPageBarLink link) {
-    if (!identical(link, _shown) || link._below == null) return;
+    final below = link._below;
+    if (!identical(link, _shown) || below == null) return;
+    below._comes = !_shows(below, under: link);
     _unswipe();
     _swiped = link;
     link._presence?.addListener(_drift);
