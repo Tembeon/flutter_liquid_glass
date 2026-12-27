@@ -477,6 +477,73 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('a toast stays until the last finger on it has lifted, and '
+      'leaves its duration after', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    final toast = _toast(_context(tester), 'Copied');
+    await _pumpRest(tester);
+    final at = _rect(tester, 'Copied').center;
+    final first = await tester.startGesture(at);
+    final second = await tester.startGesture(at + const Offset(20, 0));
+    await tester.pump(const Duration(seconds: 1));
+    await first.up();
+    await tester.pump(GlassToaster.duration * 2);
+    expect(toast.isShown, isTrue);
+    await second.up();
+    await tester.pump(GlassToaster.duration - const Duration(seconds: 1));
+    expect(toast.isShown, isTrue);
+    await tester.pump(const Duration(seconds: 2));
+    expect(toast.isShown, isFalse);
+  });
+
+  testWidgets('a newer toast dismisses the oldest one nobody holds, before '
+      'the one under a finger', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    var undone = 0;
+    await tester.pumpWidget(_app());
+    final context = _context(tester);
+    final held = _toast(
+      context,
+      'One',
+      action: (_) => GlassToastAction(
+        onPressed: () => undone++,
+        child: const Text('Undo'),
+      ),
+    );
+    final second = _toast(context, 'Two', duration: null);
+    final third = _toast(context, 'Three', duration: null);
+    await _pumpRest(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Undo')),
+    );
+    await tester.pump(glassPumpStep);
+    _toast(context, 'Four');
+    await tester.pump(glassPumpStep);
+    expect(held.isShown, isTrue);
+    expect([second.isShown, third.isShown], [isFalse, isTrue]);
+    await finger.up();
+    await _pumpRest(tester);
+    expect(undone, 1);
+    expect(held.isShown, isFalse);
+
+    _toast(context, 'Five');
+    await _pumpRest(tester);
+    expect(third.isShown, isTrue);
+    final fingers = [
+      for (final title in ['Three', 'Four', 'Five'])
+        await tester.startGesture(_rect(tester, title).center),
+    ];
+    _toast(context, 'Six');
+    expect(third.isShown, isFalse);
+    for (final finger in fingers) {
+      await finger.up();
+    }
+    await _pumpRest(tester);
+  });
+
   testWidgets('a toast leaves from where it stood and the toasts that stay '
       'stay put, however wide the toast that leaves', (tester) async {
     toastWindow.apply(tester);
