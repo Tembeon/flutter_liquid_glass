@@ -172,7 +172,7 @@ final class const GlassTabDrop<T extends Object>({
 
   /// The name a screen reader offers the tab by, as in "Move to Favorites"; the
   /// tab's own by default.
-  final String? label,
+  final String? semanticLabel,
 }) {
   /// Takes what is dropped as [onDrop] says.
   this;
@@ -183,7 +183,7 @@ final class const GlassTabDrop<T extends Object>({
     required String? name,
     required BorderRadius borderRadius,
   }) => MotionDropTarget<T>(
-    label: label ?? name,
+    semanticLabel: semanticLabel ?? name,
     accepts: accepts,
     borderRadius: borderRadius,
     onDrop: onDrop,

@@ -91,10 +91,10 @@ class GlassBadge extends StatelessWidget {
     : count = null,
       text = null;
 
-  /// The number shown, or null.
+  /// The number a [GlassBadge.count] shows; null in the other badges.
   final int? count;
 
-  /// The text shown, or null.
+  /// The text a [GlassBadge.text] shows; null in the other badges.
   final String? text;
 
   /// The look, over the theme's and the badge's defaults.

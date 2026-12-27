@@ -817,26 +817,28 @@ class GlassButton extends StatelessWidget {
     final fillDim = tintedLook ? dimTo(_pressedTintedFill) : dim;
     final label = _label(context, look, states, details.label, dim: dim);
     final colors = StateColors(context, states);
-    return GlassHighlightPaint(
-      statesListenable: details.statesListenable,
-      shape: look.shape ?? LiquidShape.capsule,
-      focusColor: look.focusColor,
-      hoverColor: hover ?? _transparent,
-      tint: colors(look.foregroundColor),
-      child: switch (_flat || selected
-          ? colors.maybe(look.backgroundColor)
-          : null) {
-        final fill? => _PressedFill(
-          color: fill,
-          opacity: fillDim,
-          pressed: states.contains(WidgetState.pressed),
-          returned: details.returned,
-          shape: look.shape,
-          controlSize: look.controlSize!,
-          child: label,
-        ),
-        null => label,
-      },
+    return RepaintBoundary(
+      child: GlassHighlightPaint(
+        statesListenable: details.statesListenable,
+        shape: look.shape ?? LiquidShape.capsule,
+        focusColor: look.focusColor,
+        hoverColor: hover ?? _transparent,
+        tint: colors(look.foregroundColor),
+        child: switch (_flat || selected
+            ? colors.maybe(look.backgroundColor)
+            : null) {
+          final fill? => _PressedFill(
+            color: fill,
+            opacity: fillDim,
+            pressed: states.contains(WidgetState.pressed),
+            returned: details.returned,
+            shape: look.shape,
+            controlSize: look.controlSize!,
+            child: label,
+          ),
+          null => label,
+        },
+      ),
     );
   }
 

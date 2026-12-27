@@ -115,15 +115,17 @@ final class PresentationSession({
     this.result = result;
   }
 
-  /// Starts the motion's leave at its clock's time; false when there is
-  /// nothing to close, which ends the presentation at once.
+  /// Starts the motion's leave at its clock's time, [withPage] as the page it
+  /// was shown from goes; false when there is nothing to close, which ends the
+  /// presentation at once.
   ///
   /// A source the motion no longer hides shows from here on
   /// ([Presented.hidesSource]).
-  bool startLeave() {
+  bool startLeave({bool withPage = false}) {
     final motion = _motion;
     if (motion == null) return false;
-    final leaves = motion.leave(motion.clock.now);
+    final t = motion.clock.now;
+    final leaves = withPage ? motion.leaveWithPage(t) : motion.leave(t);
     if (!motion.hidesSource) {
       _lease?.call();
       _lease = null;
@@ -132,9 +134,9 @@ final class PresentationSession({
   }
 
   /// [markDismissing] with [result], then [startLeave].
-  bool leave(Object? result) {
+  bool leave(Object? result, {bool withPage = false}) {
     markDismissing(result);
-    return startLeave();
+    return startLeave(withPage: withPage);
   }
 
   /// Brings a leaving presentation back: its motion opens again from where

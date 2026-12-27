@@ -204,7 +204,7 @@ final class GlassPickerColumn {
     this.width,
   }) : titles = null;
 
-  /// The rows' titles, or null for a wheel of built rows.
+  /// The rows' titles; null in a [GlassPickerColumn.builder].
   final List<String>? titles;
 
   final int? _itemCount;

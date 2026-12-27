@@ -108,6 +108,18 @@ final List<Entry> references = [
     build: (probe, {required enabled}) => const _BadBadge(),
   ),
   Entry(
+    'reference.bad.restless',
+    covers: const [],
+    fails: const {
+      'rests': 'it draws 20 frames in 2 s at rest',
+      'rests-unseen':
+          'a timer of reference.dart wakes the app in the background',
+    },
+    kind: Kind.display,
+    announces: '3',
+    build: (probe, {required enabled}) => const _Restless(child: _GoodBadge()),
+  ),
+  Entry(
     'reference.bad.button',
     covers: const [],
     fails: const {
@@ -910,6 +922,34 @@ class const _GoodBadge() extends StatelessWidget {
       ),
     ),
   );
+}
+
+// Builds itself again ten times a second.
+class const _Restless({required final Widget child}) extends StatefulWidget {
+  @override
+  State<_Restless> createState() => _RestlessState();
+}
+
+class _RestlessState() extends State<_Restless> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(milliseconds: 100),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 // A badge that answers a tap: it takes focus, plays a haptic and offers a

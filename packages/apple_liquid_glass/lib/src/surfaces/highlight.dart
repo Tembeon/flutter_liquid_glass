@@ -438,14 +438,40 @@ class const GlassHighlightBox({
   }
 }
 
+/// A layer of its own for a part under the pointer: its hover fades there
+/// without painting the page around it.
+mixin _HoverLayer on RenderBox, RenderMotionFollowMixin {
+  /// Whether the part shows focus and hover, and in what.
+  GlassHighlight get highlight;
+
+  bool _hovered = false;
+
+  void _highlighted() {
+    final hovered = highlight.hovered > 0;
+    if (hovered != _hovered) {
+      _hovered = hovered;
+      markNeedsCompositingBitsUpdate();
+    }
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _highlighted();
+  }
+
+  @override
+  bool get isRepaintBoundary => _hovered;
+}
+
 /// Paints a glass body's highlights over it; see [GlassHighlightBox].
 @internal
 class RenderGlassHighlight({
   required var ValueListenable<GlassFrame> _frame,
 
-  /// Whether the body shows focus and hover, and in what.
-  required final GlassHighlight highlight,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+  @override required final GlassHighlight highlight,
+}) extends RenderProxyBox with RenderMotionFollowMixin, _HoverLayer {
   /// Paints the highlights of a body that follows [frame].
   this {
     _hear();
@@ -462,7 +488,7 @@ class RenderGlassHighlight({
 
   void _hear() => motionFollow.hear([
     (_frame, _framed),
-    (highlight, markNeedsPaint),
+    (highlight, _highlighted),
   ]);
 
   bool get _shows => highlight.focused || highlight.hovered > 0;
@@ -695,15 +721,14 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
 /// [GlassHighlightPaint].
 @internal
 class RenderGlassHighlightPaint({
-  /// Whether the part shows focus and hover, and in what.
-  required final GlassHighlight highlight,
+  @override required final GlassHighlight highlight,
   required var LiquidShape _shape,
   required var bool _inside,
   required var bool _wash,
   var Color? _pressColor,
   var ValueListenable<double>? _pressed,
   var Color? _focusFillColor,
-}) extends RenderProxyBox with RenderMotionFollowMixin {
+}) extends RenderProxyBox with RenderMotionFollowMixin, _HoverLayer {
   /// Paints the highlights a part's [highlight] shows.
   this {
     _hear();
@@ -761,7 +786,7 @@ class RenderGlassHighlightPaint({
   }
 
   void _hear() => motionFollow.hear([
-    (highlight, markNeedsPaint),
+    (highlight, _highlighted),
     if (_pressed case final pressed?) (pressed, markNeedsPaint),
   ]);
 

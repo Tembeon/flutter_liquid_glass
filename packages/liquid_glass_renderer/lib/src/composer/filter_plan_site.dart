@@ -159,8 +159,8 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     };
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
-    if (layer.addedColor case final added?) {
-      return SiteAsk.inPlace(drawn: at.shown(clip), paints: added);
+    if (layer.shiftInPlace case final shift?) {
+      return SiteAsk.inPlace(drawn: at.shown(clip), paints: shift);
     }
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
       return shaderFilterAsk(
@@ -490,8 +490,8 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   @override
   void addOutput(SceneOut out, CornerRead outer) {
-    if (_layer.addedColor case final added?) {
-      out.picture(added);
+    if (_layer.shiftInPlace case final shift?) {
+      out.picture(shift);
       return;
     }
     final fate = _fate;
