@@ -374,6 +374,43 @@ void main() {
     expect(again.lookOpacity, closeTo(1, 0.01));
   });
 
+  test('a page rests at once as the one pushed again takes its picture over, '
+      'also one whose source changed its size or went meanwhile', () {
+    for (final change in [
+      null,
+      SourceGeometry(
+        rect: source.rect,
+        laidOutSize: source.rect.size * 1.5,
+      ),
+      SourceGeometry(rect: source.rect.inflate(20)),
+    ]) {
+      for (final back in [2.02, 2.05, 2.15]) {
+        final page = opened(reduceMotion: false)
+          ..start(0)
+          ..advance(2)
+          ..leave(2)
+          ..advance(back)
+          ..sourceMoved(back, change)
+          ..advance(back + 0.02);
+        if (change == null) page.sourceMoved(back + 0.02, source);
+        expect(page.isSettled, isFalse);
+        ZoomPageMotion(
+            page: Offset.zero & const Size(402, 874),
+            clock: page.clock,
+          )
+          ..landing = page
+          ..sourceMoved(back + 0.02, change ?? source)
+          ..open(back + 0.02);
+        expect(page.isSettled, isTrue, reason: '$change, $back');
+        page.sourceMoved(
+          back + 0.04,
+          SourceGeometry(rect: source.rect.shift(const Offset(8, 30))),
+        );
+        expect(page.isSettled, isTrue, reason: 'moved, $change, $back');
+      }
+    }
+  });
+
   test('a page whose source has gone fades out with the look over it', () {
     final motion = opened(reduceMotion: false)
       ..start(0)
