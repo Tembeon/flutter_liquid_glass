@@ -7,8 +7,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
@@ -118,14 +120,34 @@ final class RgbaImage {
 /// image taken in the task that pumped a frame so lacks the geometry of the
 /// frame's glass, which the frame itself, a later task, shows.
 ///
-/// A task handles the first message that waits, so a timer that fired while
-/// the frame's task still ran is handled by whatever task was posted before
-/// the passes. This waits for the frame's task to end, and then for the tasks
-/// behind it.
+/// A timer does not wait for them: a task handles the first message that
+/// waits, so one that fired while the frame's task still ran is handled by
+/// whatever task was posted before the passes. The answer to a platform message
+/// nobody hears is a task like theirs, posted behind them.
 Future<T> afterTasks<T>(FutureOr<T> Function() run) => Zone.root.run(() async {
-  await Future<void>(() {});
-  return Future.delayed(const Duration(milliseconds: 1), run);
+  final answered = Completer<void>();
+  ui.PlatformDispatcher.instance.sendPlatformMessage(
+    'liquid_glass_renderer/nobody',
+    null,
+    (_) => answered.complete(),
+  );
+  await answered.future;
+  return run();
 });
+
+/// Whether the last frame took an image that lacks the geometry of its glass,
+/// which was submitted in the frame itself ([afterTasks]): the composer has
+/// asked for another frame, which draws the image again.
+bool get frameLacksGlass =>
+    (FlutterGpuGeometryRenderer.debugPassesWait ?? false) &&
+    SchedulerBinding.instance.hasScheduledFrame &&
+    glassFrames().any(
+      (frames) => switch (frames.debugPlanner) {
+        final GlassComposer composer =>
+          composer.readsCopies && composer.debugPlan == null,
+        _ => false,
+      },
+    );
 
 /// What the scene of [root] showed when it was built, under [transform], for
 /// an image taken once that scene is disposed; the caller disposes it.

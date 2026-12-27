@@ -817,7 +817,7 @@ void main() {
     double circle() => double.parse(
       probe.drawn
           .map(
-            RegExp(r'^fill.*_SelectorBox\): ([\d.]+), .* 44\.0 x 44\.0')
+            RegExp(r'^fill.*GlassIsland <.*\): ([\d.]+), .* 44\.0 x 44\.0')
                 .firstMatch,
           )
           .nonNulls
@@ -876,7 +876,7 @@ void main() {
     final probe = await _atRest(tester);
     double width() => double.parse(
       probe.drawn
-          .map(RegExp(r'^fill.*_SelectorBox\): .*, ([\d.]+) x ').firstMatch)
+          .map(RegExp(r'^fill.*GlassIsland <.*\): .*, ([\d.]+) x ').firstMatch)
           .nonNulls
           .last[1]!,
     );
