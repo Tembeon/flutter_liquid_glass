@@ -282,4 +282,46 @@ void main() {
     );
     _run(second, t, (t) => coincide(second, _middle, t));
   });
+
+  test('a photo that fills the page fades out with it, no wider than the page, '
+      'where nothing shows its source, and grows to its size without a jump '
+      'where the source comes back', () {
+    const wide = Rect.fromLTWH(-455, 0, 1311, 874);
+    for (final back in [null, 0.05, 0.15, 0.25]) {
+      final motion = _motion(target: () => wide)..start(0);
+      final open = _run(motion, 0, (_) {});
+      motion
+        ..sourceMoved(open, null)
+        ..leave(open);
+      var last = motion.contentPlacement;
+      var met = false;
+      _run(motion, open, (t) {
+        if (!met && back != null && t >= open + back) {
+          met = true;
+          motion.sourceMoved(t, const SourceGeometry(rect: _card));
+        }
+        final content = motion.contentPlacement;
+        if (back == null) {
+          final page = _drawn(content, Offset.zero & _page);
+          final frame = Offset.zero & motion.rect.size;
+          expect(
+            page.inflate(0.5).expandToInclude(frame),
+            page.inflate(0.5),
+            reason: '$t',
+          );
+        }
+        expect(
+          content.scale / last.scale,
+          inInclusiveRange(0.8, 1.25),
+          reason: '$back, $t',
+        );
+        last = content;
+      });
+      if (back != null) {
+        final look = _lookIn(motion);
+        expect(look.width, closeTo(_card.width, 0.5), reason: '$back');
+        expect(look.left, closeTo(0, 0.5), reason: '$back');
+      }
+    }
+  });
 }
