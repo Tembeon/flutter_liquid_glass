@@ -155,6 +155,99 @@ void main() {
     await tester.settleMotion();
   });
 
+  group(
+    'a tapped item that stands on the next page too, in a wider capsule,',
+    () {
+      for (final (variant, rtl, toolbar, menu) in [
+        ('', false, false, false),
+        (', right to left', true, false, false),
+        (', in a toolbar', false, true, false),
+        (', its menu open', false, false, true),
+      ]) {
+        for (final pops in [false, true]) {
+          testWidgets('goes there evenly however soon the page is '
+              '${pops ? 'popped' : 'pushed'}$variant', (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            for (final frames in [0, 1, 4, 8, 12, 20]) {
+              final navigator = GlobalKey<NavigatorState>();
+              Widget page({required bool wide}) {
+                final items = [
+                  GlassBarItem(
+                    key: const ValueKey('more'),
+                    icon: const SizedBox.square(
+                      key: ValueKey('glyph'),
+                      dimension: 20,
+                      child: ColoredBox(color: Color(0xFF305070)),
+                    ),
+                    semanticLabel: 'More',
+                    onPressed: menu ? null : () {},
+                    menuChildren: menu
+                        ? const [GlassMenuItem(title: 'Copy')]
+                        : null,
+                  ),
+                  if (wide) const GlassBarItem(label: Text('Edit')),
+                ];
+                return GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    title: const Text('Page'),
+                    trailing: toolbar ? const [] : items,
+                  ),
+                  toolbar: toolbar ? GlassToolbar(items: items) : null,
+                  child: const SizedBox.expand(),
+                );
+              }
+
+              await tester.pumpWidget(
+                GlassTestApp(
+                  key: UniqueKey(),
+                  home: Directionality(
+                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    child: Navigator(
+                      key: navigator,
+                      onGenerateInitialRoutes: (_, _) => [
+                        GlassPageRoute<void>(builder: (_) => page(wide: false)),
+                        if (pops)
+                          GlassPageRoute<void>(
+                            builder: (_) => page(wide: true),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+              await tester.settleMotion();
+              final glyph = find.byKey(const ValueKey('glyph')).last;
+              final finger = await tester.startGesture(tester.getCenter(glyph));
+              await tester.pumpMotionFrames(6);
+              await finger.up();
+              await tester.pumpMotionFrames(frames);
+              final probe = GlassContinuityProbe(tester)
+                // What a menu draws that goes as it opens stops there.
+                ..cuts = ((jump) =>
+                    menu && jump.widget.contains('_MotionChain'))
+                ..sample();
+              if (pops) {
+                navigator.currentState!.pop();
+              } else {
+                navigator.currentState!
+                    .push(
+                      GlassPageRoute<void>(builder: (_) => page(wide: true)),
+                    )
+                    .ignore();
+              }
+              await probe.pump(60);
+              expect(
+                probe.takeJumps(),
+                isEmpty,
+                reason: '$frames frames after the tap',
+              );
+            }
+          });
+        }
+      }
+    },
+  );
+
   testWidgets('a press whose capsule stays has the bar move no longer than '
       'the change alone', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
