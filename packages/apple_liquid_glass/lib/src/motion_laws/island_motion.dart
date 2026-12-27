@@ -1906,6 +1906,12 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
 // How glass goes that a body has come over. Not measured.
 const Spring _covered = Spring.response(0.2);
 
+// Whether two rects are one place, as far as anything draws.
+bool _isPlace(Rect a, Rect b) =>
+    (a.topLeft - b.topLeft).distance +
+        (a.bottomRight - b.bottomRight).distance <
+    1e-6;
+
 // Where content is at one end of its way, in its box, and how it draws there.
 typedef _ContentEnd = ({Rect rect, double opacity, double blur});
 
@@ -2111,11 +2117,6 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
       delay: delay,
     );
   }
-
-  static bool _isPlace(Rect drawn, Rect box) =>
-      (drawn.topLeft - box.topLeft).distance +
-          (drawn.bottomRight - box.bottomRight).distance <
-      1e-6;
 
   // Whether [drawn] has content in its place, whole and sharp.
   static bool _stillIn(Size box, GlassFrame drawn) =>
@@ -3090,7 +3091,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       _bounds.retarget(t, bounds, animation: animation, delay: delay);
       return;
     }
-    if (_bounds.target == bounds) return;
+    if (_isPlace(_bounds.target, bounds)) return;
     if (_bounds.settledAt(t)) {
       _bounds.snap(t, bounds);
     } else {

@@ -213,14 +213,37 @@ final class CaretHold({
     _menuDue = false;
   }
 
-  /// Ends a press whose field takes no input or lost the focus: it moves
-  /// nothing more, and with the caret gone too there is none to come back.
+  /// Ends a press whose field takes no input or lost the focus, and the hold on
+  /// the keyboard's space bar that moves its caret: nothing moves it any more,
+  /// and with the caret gone too there is none to come back.
   void drop() {
     _menuDue = false;
-    if (!isHeld) return;
+    final held = isHeld;
     _stand = const _CaretStands();
-    _letGo();
+    _ground();
+    if (!held) return;
+    text()?.hideMagnifier();
     onDropped();
+  }
+
+  // Takes a floating cursor away where it is. Flutter's own glide home ends in
+  // a request for the keyboard, which takes the focus back from whoever has it
+  // now.
+  void _ground() {
+    final state = text();
+    final render = this.render;
+    if (state == null || render == null || !render.floatingCursorOn) return;
+    final caret = state.textEditingValue.selection.extent;
+    final center = render.getLocalRectForCaret(caret).center;
+    // Its start is what stops a glide.
+    state.updateFloatingCursor(
+      RawFloatingCursorPoint(
+        state: FloatingCursorDragState.Start,
+        startLocation: (center, caret),
+        offset: Offset.zero,
+      ),
+    );
+    render.setFloatingCursor(FloatingCursorDragState.End, center, caret);
   }
 
   void _letGo() => text()

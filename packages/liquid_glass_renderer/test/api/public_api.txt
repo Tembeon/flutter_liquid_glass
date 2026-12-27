@@ -799,7 +799,6 @@ class LiquidGlassSeededMaskLayer extends ContainerLayer
   set fades(List<LiquidGlassMaskFade> value)
   Rect get seedClip
   set seedClip(Rect value)
-  @internal set seeded(bool value)
   bool get seeded
   overrides: addToScene, debugFillProperties, dispose, updateSubtreeNeedsAddToScene
 class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBackdropFilterHost
