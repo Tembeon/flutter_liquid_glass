@@ -141,6 +141,35 @@ void main() {
     expect(_shown(motion).top, closeTo(top, 12));
   });
 
+  test('a sheet leaves room above it on its spring where the keyboard moves in '
+      'that frame', () {
+    for (final (from, to) in [(62.0, 72.0), (72.0, 62.0)]) {
+      final motion = _opening([_medium, _large], selected: _large)..advance(2);
+      final still = motion.lastLayout!;
+      motion
+        ..layout(
+          2,
+          still.copyWith(
+            padding: still.padding.copyWith(top: from),
+            keyboard: 300,
+          ),
+        )
+        ..advance(4);
+      expect(_shown(motion).top, moreOrLessEquals(from, epsilon: 0.01));
+
+      motion.layout(
+        4,
+        still.copyWith(
+          padding: still.padding.copyWith(top: to),
+          keyboard: 301,
+        ),
+      );
+      expect(_shown(motion).top, moreOrLessEquals(from, epsilon: 0.01));
+      motion.advance(6);
+      expect(_shown(motion).top, moreOrLessEquals(to, epsilon: 0.01));
+    }
+  });
+
   test('a finger that catches a sheet a keyboard had taller finds it where it '
       'is and does not stretch it off', () {
     final motion = _opening([_fixed]);
