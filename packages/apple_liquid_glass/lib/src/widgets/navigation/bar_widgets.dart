@@ -1417,12 +1417,17 @@ class const _BarItem({
   Widget build(BuildContext context) {
     switch (button.item) {
       case GlassBarCustomItem():
-        return _ItemBox(bar: bar, id: id, child: content?.subtree);
+        return _ItemBox(
+          bar: bar,
+          id: id,
+          page: button.page,
+          child: content?.subtree,
+        );
       case final GlassBarSearchItem item:
         return _FieldBox(
           bar: bar,
           id: id,
-          child: _SearchSlot(bar: bar, id: id, item: item),
+          child: _SearchSlot(bar: bar, id: id, page: button.page, item: item),
         );
       case _:
     }
@@ -1471,7 +1476,7 @@ class const _BarItem({
     // A menu that goes with its page closes into the item, which may have none
     // on the next.
     if (menu == null && !controller.goesWithPage) {
-      return _ItemBox(bar: bar, id: id, child: glyph);
+      return _ItemBox(bar: bar, id: id, page: button.page, child: glyph);
     }
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
@@ -1479,6 +1484,7 @@ class const _BarItem({
     return _ItemBox(
       bar: bar,
       id: id,
+      page: button.page,
       child: _OpenMenuSemantics(
         bar: bar,
         id: id,

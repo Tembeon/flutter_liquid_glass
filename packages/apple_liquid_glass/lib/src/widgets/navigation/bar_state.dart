@@ -51,19 +51,22 @@ typedef _Overflow = ({
 // A button the bar builds: an item of a page or the back button.
 final class _Button {
   _Button.item(
+    this.page,
     this.item,
     this.kind, {
     this.fills = false,
     this.fitted = false,
     this.look,
   }) : back = null;
-  _Button.back(_Back this.back)
+  _Button.back(this.page, _Back this.back)
     : item = null,
       kind = GlassBarButtonKind.back,
       look = null,
       fills = false,
       fitted = false;
 
+  // The page that gives it.
+  final GlassPageBarLink page;
   final GlassBarItem? item;
   final _Back? back;
   final GlassBarButtonKind kind;
@@ -142,13 +145,6 @@ Object _closeIdOf(GlassPageBarLink page) => (_closeId, page);
 const Object _fieldCapsuleId = 'glass.search';
 const Object _closeCapsuleId = 'glass.search.close';
 
-// The page an item of a page's own identity belongs to.
-GlassPageBarLink? _pageOf(Object id) => switch (id) {
-  _PageId(:final page) => page,
-  GlassBarItemId(:final id) => _pageOf(id),
-  _ => null,
-};
-
 // What makes a back button as wide as it is.
 typedef _BackLook = ({
   String? title,
@@ -221,9 +217,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
-
-  /// The page that gives each of [buttons].
-  final Map<Object, GlassPageBarLink> pageOf = {};
 
   /// The covered pages whose contents the view keeps ([_Contents]).
   Set<GlassPageBarLink> coveredPages = const {};

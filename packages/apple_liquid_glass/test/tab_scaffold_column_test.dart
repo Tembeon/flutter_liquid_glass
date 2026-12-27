@@ -482,6 +482,72 @@ void main() {
     expect(padding.bottom, 58 + 60);
   });
 
+  testWidgets('a row stands at the foot its own page has it, over an accessory '
+      'or, in a page that hides the tabs, over the window', (tester) async {
+    final labels = ValueNotifier('Select');
+    addTearDown(labels.dispose);
+    late EdgeInsets padding;
+    final body = Builder(
+      builder: (context) {
+        padding = MediaQuery.paddingOf(context);
+        return const SizedBox.expand();
+      },
+    );
+    await _pump(
+      tester,
+      duoCover,
+      GlassTabScaffold(
+        bottomAccessory: const SizedBox.expand(key: Key('player')),
+        tabs: [
+          _tab(
+            'One',
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: labels,
+              builder: (_, label, _) => _page(
+                'One page',
+                toolbar: [GlassBarItem(label: Text(label), onPressed: () {})],
+                body: body,
+              ),
+            ),
+          ),
+          _tab('Two'),
+        ],
+      ),
+    );
+    double middle(String text) => tester.getCenter(find.text(text)).dy;
+    const over = 606.0 - 12 - 24;
+    expect(middle('Select'), over);
+    expect(padding.bottom, 58 + 60);
+
+    final navigator = Navigator.of(tester.element(find.text('One page')));
+    navigator
+        .push(
+          GlassPageRoute<void>(
+            builder: (_) => _page(
+              'Detail',
+              hidesTabBar: true,
+              toolbar: [
+                GlassBarItem(label: const Text('Reply'), onPressed: () {}),
+              ],
+              body: body,
+            ),
+          ),
+        )
+        .ignore();
+    await tester.settleMotion();
+    final foot = duoCover.window.size.height - 24 - 24;
+    expect(middle('Reply'), foot);
+    expect(padding.bottom, 58);
+
+    labels.value = 'Choose';
+    await tester.settleMotion();
+    expect(middle('Reply'), foot);
+
+    navigator.pop();
+    await tester.settleMotion();
+    expect(middle('Choose'), over);
+  });
+
   testWidgets('a reader comes to the page, then to the column from its top: '
       "the navigation bar's items, the toolbar's and the tabs", (tester) async {
     final semantics = tester.ensureSemantics();
