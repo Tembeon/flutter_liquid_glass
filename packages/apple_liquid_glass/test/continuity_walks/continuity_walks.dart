@@ -266,7 +266,9 @@ class _Walk(
         scene.poses.isNotEmpty &&
             jump.frame < _scrolledUntil &&
             jump.value == 'opacity' &&
-            jump.widget.contains(RegExp('_BarItems|GlassBarTitleNode')) ||
+            jump.widget.contains(
+              RegExp('_BarItems|_BarIslands|GlassBarTitleNode'),
+            ) ||
         // "The speed a push or pop without a finger starts at"
         // (`NavigationTuning.pushVelocity`) moves a menu over a bar along.
         jump.frame < _menuDropped &&
