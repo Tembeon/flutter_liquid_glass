@@ -140,8 +140,6 @@ Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
 
 void main() {
   testWidgets('a field shades the body its owner fused', (tester) async {
-    // flutter_tester renders a process's first backdrop filter reliably
-    // only; the reference has none.
     final withGlass = await _render(
       tester,
       _scene(glass: true, field: _field()),

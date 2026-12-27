@@ -139,9 +139,21 @@ void main() {
       matching: find.byType(InputRegion),
     );
     final sheet = tester.getRect(find.byType(ListView));
+    Future<double> panned(TrackpadFingers fingers) async {
+      final from = scroll.offset;
+      await fingers.moveBy(const Offset(0, -120));
+      return scroll.offset - from;
+    }
+
+    final list = await TrackpadFingers.down(tester, sheet.center);
+    final beside = await panned(list);
+    await list.lift();
+    await tester.settleMotion();
+    scroll.jumpTo(500);
+    await tester.pump();
+
     final fingers = await TrackpadFingers.down(tester, tester.getCenter(strip));
-    await fingers.moveBy(const Offset(0, -120));
-    expect(scroll.offset, greaterThan(580));
+    expect(await panned(fingers), beside);
     expect(tester.getRect(find.byType(ListView)), sheet);
     await fingers.moveBy(const Offset(0, 240));
     expect(scroll.offset, lessThan(480));

@@ -85,6 +85,10 @@ final class const GlassBarCapsuleSpec(
   /// A flexible capsule holds one button, which [layoutGlassBar] asserts;
   /// see it for how the room is shared.
   final bool flexible = false,
+
+  /// The widest a [flexible] capsule grows into that room; it is never
+  /// narrower than its button makes it.
+  final double maxWidth = double.infinity,
 }) {
   /// A capsule of [buttons], [spaceBefore] further from the capsule before
   /// it than the bar's gap.
@@ -95,16 +99,17 @@ final class const GlassBarCapsuleSpec(
       other is GlassBarCapsuleSpec &&
       listEquals(other.buttons, buttons) &&
       other.spaceBefore == spaceBefore &&
-      other.flexible == flexible;
+      other.flexible == flexible &&
+      other.maxWidth == maxWidth;
 
   @override
   int get hashCode =>
-      Object.hash(Object.hashAll(buttons), spaceBefore, flexible);
+      Object.hash(Object.hashAll(buttons), spaceBefore, flexible, maxWidth);
 
   @override
   String toString() =>
       'GlassBarCapsuleSpec($buttons, spaceBefore: $spaceBefore, '
-      'flexible: $flexible)';
+      'flexible: $flexible, maxWidth: $maxWidth)';
 }
 
 /// The identity of a button whose id another button of the same bar took
@@ -161,7 +166,10 @@ enum GlassBarSegment() {
 /// insets, the center runs giving up their equal shares, and the width they
 /// leave goes to the flexible capsules in equal parts, added to the width
 /// each one's button makes it; where the runs do not fit, a flexible capsule
-/// keeps that width. A navigation bar's title item is
+/// keeps that width. What a capsule at its [GlassBarCapsuleSpec.maxWidth]
+/// leaves goes to the others, and once all are there the center runs stand
+/// together as near the middle of the bar as the sides let them. A navigation
+/// bar's title item is
 /// `center: [[GlassBarCapsuleSpec([item], flexible: true)]]`: it fills the
 /// room between the sides, [GlassBarMetrics.groupGap] from each. This law is
 /// the package's own: UIKit sizes a title view by its content.
@@ -185,23 +193,28 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   List<List<GlassBarCapsuleSpec>> center = const [],
   TextDirection textDirection = TextDirection.ltr,
 }) {
-  final runs = [leading, ...center, trailing];
-  final flexible = runs
-      .expand((run) => run)
-      .where((capsule) => capsule.flexible)
-      .length;
-  var grow = 0.0;
-  if (flexible > 0) {
-    final shown = [
-      for (final run in runs)
-        if (run.isNotEmpty) run,
-    ];
-    final natural =
-        shown.fold<double>(0, (a, run) => a + _runWidth(run, metrics)) +
-        metrics.groupGap * (shown.length - 1);
-    grow =
-        math.max(0, width - leadingInset - trailingInset - natural) / flexible;
-  }
+  final runs = [
+    for (final run in [leading, ...center, trailing])
+      if (run.isNotEmpty) run,
+  ];
+  final headroom = [
+    for (final run in runs)
+      for (final capsule in run)
+        if (capsule.flexible)
+          math.max<double>(
+            0,
+            capsule.maxWidth - _capsuleWidth(capsule, metrics),
+          ),
+  ];
+  final flexible = headroom.isNotEmpty;
+  final grow = _levelOf(
+    headroom,
+    width -
+        leadingInset -
+        trailingInset -
+        runs.fold<double>(0, (a, run) => a + _runWidth(run, metrics)) -
+        metrics.groupGap * (runs.length - 1),
+  );
   final out = <GlassBarCapsuleLayout>[];
   var x = leadingInset;
   for (var i = 0; i < leading.length; i++) {
@@ -241,6 +254,16 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   if (center.isNotEmpty) {
     final share = (trailingStart - leadingEnd) / center.length;
     var cx = x;
+    if (flexible) {
+      final shown = [
+        for (final run in center)
+          if (run.isNotEmpty) _runWidth(run, metrics, grow: grow),
+      ];
+      final wide =
+          shown.fold<double>(0, (a, b) => a + b) +
+          metrics.groupGap * (shown.length - 1);
+      cx = math.max(x, math.min((width - wide) / 2, right - wide));
+    }
     for (var r = 0; r < center.length; r++) {
       final segment = (GlassBarSegment.center, r);
       final run = [
@@ -256,7 +279,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
           ),
       ];
       if (run.isEmpty) continue;
-      if (flexible == 0) {
+      if (!flexible) {
         final runWidth = _runWidth(center[r], metrics);
         cx = leadingEnd + share * r + (share - runWidth) / 2;
       }
@@ -917,21 +940,46 @@ List<GlassBarCapsuleSpec> _keeping(
   return out;
 }
 
-double _runWidth(List<GlassBarCapsuleSpec> run, GlassBarMetrics metrics) {
+double _runWidth(
+  List<GlassBarCapsuleSpec> run,
+  GlassBarMetrics metrics, {
+  double grow = 0,
+}) {
   if (run.isEmpty) return 0;
   var total = metrics.groupGap * (run.length - 1);
   for (final capsule in run) {
     total += capsule.spaceBefore;
-    total += _capsule(
-      capsule,
-      0,
-      0,
-      metrics,
-      GlassBarSegment.trailing,
-      0,
-    ).rect.width;
+    total += _capsuleWidth(capsule, metrics, grow: grow);
   }
   return total;
+}
+
+double _capsuleWidth(
+  GlassBarCapsuleSpec capsule,
+  GlassBarMetrics metrics, {
+  double grow = 0,
+}) => _capsule(
+  capsule,
+  0,
+  0,
+  metrics,
+  GlassBarSegment.trailing,
+  0,
+  grow: grow,
+).rect.width;
+
+/// How much each of the flexible capsules takes of [free], which may be
+/// negative, where they share it alike and none takes more than its
+/// [headroom].
+double _levelOf(List<double> headroom, double free) {
+  var left = math.max<double>(0, free);
+  final byRoom = [...headroom]..sort();
+  for (var i = 0; i < byRoom.length; i++) {
+    final share = left / (byRoom.length - i);
+    if (share <= byRoom[i]) return share;
+    left -= byRoom[i];
+  }
+  return byRoom.lastOrNull ?? 0;
 }
 
 /// The width of a button of [spec] in a bar of [metrics].
@@ -960,7 +1008,7 @@ double glassBarButtonWidth(GlassBarButtonSpec spec, GlassBarMetrics metrics) =>
 
 /// The capsule of [spec] from [start], keyed by its [index] in its
 /// [segment]'s run; a flexible one is [grow] points wider than its button
-/// makes it.
+/// makes it, up to its [GlassBarCapsuleSpec.maxWidth].
 GlassBarCapsuleLayout _capsule(
   GlassBarCapsuleSpec spec,
   double start,
@@ -995,10 +1043,9 @@ GlassBarCapsuleLayout _capsule(
   var inner =
       widths.fold<double>(0, (a, w) => a + w) +
       metrics.buttonGap * math.max(0, widths.length - 1);
-  final total =
-      math.max(metrics.capsuleHeight, inner + 2 * padding) +
-      (spec.flexible ? grow : 0);
+  var total = math.max(metrics.capsuleHeight, inner + 2 * padding);
   if (spec.flexible) {
+    total = math.max(total, math.min(total + grow, spec.maxWidth));
     inner = total - 2 * padding;
     widths = [inner];
   }

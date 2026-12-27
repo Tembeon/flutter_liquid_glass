@@ -146,6 +146,24 @@ the title in the row.
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
 
+`titleItemWidth` says how much of that room the capsule takes. By default it takes all of it, which
+suits a field. A name or a status looks better in a capsule of its own width:
+
+```dart
+GlassNavigationBar(
+  title: const Text('Mira'),
+  titleItem: GlassBarItem.custom(
+    child: const Text('Mira', maxLines: 1, overflow: TextOverflow.ellipsis),
+  ),
+  titleItemWidth: const GlassTitleItemWidth.fitted(),
+)
+```
+
+`GlassTitleItemWidth.fitted` follows the content as it changes. The capsule stands in the middle of the
+bar, or beside the buttons that reach past its place there. `GlassTitleItemWidth.fill` and
+`GlassTitleItemWidth.fitted` both take a `max`, so a search field that fills a phone's bar doesn't
+cross a whole iPad.
+
 Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
 takes the new width and the content dissolves.
 
