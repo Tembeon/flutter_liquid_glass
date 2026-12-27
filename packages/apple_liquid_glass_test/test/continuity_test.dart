@@ -2779,6 +2779,49 @@ void main() {
     );
   });
 
+  testWidgets('reads nothing of a follower whose target is not painted', (
+    tester,
+  ) async {
+    final link = LayerLink();
+    Widget field({required bool shown, bool alone = false}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 70,
+            top: 50,
+            child: Offstage(
+              offstage: !shown,
+              child: CompositedTransformTarget(
+                link: link,
+                child: const Text('field'),
+              ),
+            ),
+          ),
+          CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: alone,
+            offset: const Offset(0, -20),
+            child: const RepaintBoundary(child: Text('handle')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(field(shown: true));
+    final probe = GlassContinuityProbe(tester)..sample();
+    String handle() =>
+        probe.drawn.singleWhere((line) => line.contains('handle'));
+    expect(handle(), contains(': 70.0, 30.0, '));
+
+    await tester.pumpWidget(field(shown: false));
+    probe.sample();
+    expect(probe.drawn, isEmpty);
+
+    await tester.pumpWidget(field(shown: false, alone: true));
+    probe.sample();
+    expect(handle(), contains(': 0.0, 0.0, '));
+  });
+
   testWidgets('reads what changes once a frame is over in the next one', (
     tester,
   ) async {
