@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show hotReload;
-import 'support/no_scroll_cache.dart';
+import 'support/scroll_cache.dart';
 
 /// What a page puts around its rows, which the root overlay knows nothing of:
 /// reading it from there throws, as a provider's lookup does.
@@ -563,7 +563,7 @@ void main() {
     Widget page({required bool low}) {
       final rows = ListView(
         key: list,
-        scrollCacheExtent: noScrollCache,
+        scrollCacheExtent: scrollCache(0),
         children: [
           for (var i = 0; i < 5; i++)
             GlassContextMenu(

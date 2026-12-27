@@ -278,11 +278,6 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     clock: frames.clock,
   );
 
-  late final _sourceStands = MotionSelection<Rect>(
-    () => _source.value.shape,
-    clock: frames.clock,
-  );
-
   Matrix4 _contentTransform() {
     final scale = motion.contentScale;
     final stretch = motion.contentStretch;
@@ -353,7 +348,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 source: _source,
                 child: Center(child: look),
               ),
-              null => _SourceMirror(host: _host, stands: _sourceStands),
+              null => _SourceMirror(host: _host, frames: frames),
             },
           ),
         ),
@@ -535,12 +530,11 @@ class _RenderRoomWatcher(var _MenuHost<StatefulWidget> host)
 /// source for the menu's while the menu holds the source.
 class const _SourceMirror({
   required final _MenuHost<StatefulWidget> host,
-  // Where the source stands, which moves its content under the menu.
-  required final ValueListenable<Rect> stands,
+  required final Listenable frames,
 }) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSourceMirror(host, stands)..following = followsMotion(context);
+      _RenderSourceMirror(host, frames)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -548,24 +542,31 @@ class const _SourceMirror({
     _RenderSourceMirror renderObject,
   ) => renderObject
     ..host = host
-    ..stands = stands
+    ..frames = frames
     ..following = followsMotion(context);
 }
 
 class _RenderSourceMirror(
   var _MenuHost<StatefulWidget> host,
-  var ValueListenable<Rect> _stands,
+  var Listenable _frames,
 ) extends RenderBox with RenderMotionFollowMixin {
   this {
-    motionFollow.hear([(_stands, markNeedsPaint)]);
+    motionFollow.hear([(_frames, _moved)]);
   }
 
-  ValueListenable<Rect> get stands => _stands;
-  set stands(ValueListenable<Rect> value) {
-    if (identical(value, _stands)) return;
-    _stands = value;
-    motionFollow.hear([(_stands, markNeedsPaint)]);
+  Listenable get frames => _frames;
+  set frames(Listenable value) {
+    if (identical(value, _frames)) return;
+    _frames = value;
+    motionFollow.hear([(_frames, _moved)]);
     markNeedsPaint();
+  }
+
+  // The content is no child here, so its own changes mark what is over it in
+  // the source and never this: each frame that shows it takes its place and its
+  // layer anew, the first one after the look was clear as well.
+  void _moved() {
+    if ((host._motion?.buttonLookOpacity ?? 0) > 0) markNeedsPaint();
   }
 
   final _transform = LayerHandle<TransformLayer>();
