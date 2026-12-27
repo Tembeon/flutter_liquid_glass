@@ -114,7 +114,15 @@ final class GlassBarRow({
   /// A row with no bar in it yet.
   this;
 
+  /// The place of the bar of the page itself, which leads whatever parts it
+  /// has.
+  static const int page = -1;
+
   final Map<Object, int> _places = {};
+
+  // When each part that asked for a place came, from 1.
+  final Map<Object, int> _parts = {};
+  int _came = 0;
 
   // Whether each bar was told that it leads.
   final Map<Object, bool> _told = {};
@@ -131,10 +139,21 @@ final class GlassBarRow({
 
   int? get _first => _places.isEmpty ? null : _places.values.reduce(math.min);
 
+  /// The place of [part], which an app puts where it likes: 0 [atLeadingTop],
+  /// and else after those that came before it, as they come from the leading
+  /// top of a row or a column.
+  int placeOf(Object part, {required bool atLeadingTop}) {
+    final came = _parts[part] ??= ++_came;
+    return atLeadingTop ? 0 : came;
+  }
+
+  /// [part] is there no more.
+  void forget(Object part) => _parts.remove(part);
+
   /// [bar] has [place], from the leading end; whether it is the first.
   bool stands(Object bar, int place) {
     _places[bar] = place;
-    final leads = place == _first && (place == 0 || _knowsAll);
+    final leads = place == _first && (place <= 0 || _knowsAll);
     _told[bar] = leads;
     _review();
     return leads;
@@ -181,7 +200,8 @@ final class const GlassBarPlace(
   /// The [GlassBarRow.turn] it was given at: its bars build again at another.
   required final int turn,
 
-  /// Whether they stand one over the other, each as wide as the row.
+  /// Whether the bar that leads has the trailing end of the row as well, as of
+  /// bars one over the other, each as wide as the row.
   final bool stacked = false,
 }) {
   /// The place [at] in [row].

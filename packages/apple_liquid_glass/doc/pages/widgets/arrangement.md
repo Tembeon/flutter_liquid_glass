@@ -211,7 +211,11 @@ yourself. A pane places nothing; it corrects what its child reads:
 - where its bars start.
 
 It also keeps the part together: a screen reader and Tab go through all of it, with its bars, before
-they go on to what stands beside it. Give each part a `Navigator` of its own, so that each has its bars.
+they go on to what stands beside it.
+
+A pane that covers only a part of the page has bars of its own, so each part can be a
+`GlassPageScaffold`. The leading one along the top shows the back button of the page they are on. To
+push inside one part, give that part a `Navigator` of its own.
 
 It doesn't change `MediaQuery.sizeOf`, which gives the size of the window in the children of an
 arrangement too. Ask a `LayoutBuilder` for the size of the part.

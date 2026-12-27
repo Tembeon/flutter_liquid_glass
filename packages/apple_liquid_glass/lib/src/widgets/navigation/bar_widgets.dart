@@ -83,11 +83,57 @@ class const _PressIntent(final GlassBarButton button) extends Intent;
 
 class const _LinkScope({
   required final GlassPageBarLink? link,
+  required final GlassBarRow? row,
+  required final int turn,
   required super.child,
 }) extends InheritedWidget {
   @override
   bool updateShouldNotify(_LinkScope oldWidget) =>
-      !identical(link, oldWidget.link);
+      !identical(link, oldWidget.link) ||
+      !identical(row, oldWidget.row) ||
+      turn != oldWidget.turn;
+}
+
+/// Gives the bars under it the page's [link], or null for bars of their own,
+/// and a row for them and those of the parts of what [child] shows; or, where
+/// it is not [own], both of what is around it.
+class const _BarScope({
+  required final Widget child,
+  final GlassPageBarLink? link,
+  final bool own = true,
+}) extends StatefulWidget {
+  @override
+  State<_BarScope> createState() => _BarScopeState();
+}
+
+class _BarScopeState() extends State<_BarScope> {
+  late final _row = GlassBarRow(
+    schedule: (callback) => _clock.schedulePublish(callback),
+    onTurned: () {
+      if (mounted) setState(() {});
+    },
+  );
+  late final MotionClock _clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _clock = MotionClockScope.of(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final around = widget.own
+        ? null
+        : context.dependOnInheritedWidgetOfExactType<_LinkScope>();
+    final row = widget.own ? _row : around?.row;
+    return _LinkScope(
+      link: widget.own ? widget.link : around?.link,
+      row: row,
+      turn: row?.turn ?? 0,
+      child: widget.child,
+    );
+  }
 }
 
 /// Gives the bars under it bars of their own, which draw in their own box
@@ -111,12 +157,7 @@ class const GlassOwnBars({
   this;
 
   @override
-  Widget build(BuildContext context) => _LinkScope(
-    link: own
-        ? null
-        : context.dependOnInheritedWidgetOfExactType<_LinkScope>()?.link,
-    child: child,
-  );
+  Widget build(BuildContext context) => _BarScope(own: own, child: child);
 }
 
 /// The z-slot a glass page route gives its navigator's bars: two
@@ -228,7 +269,7 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
       shortcuts: {_backKeyFor(defaultTargetPlatform): const _BackIntent()},
       actions: {_BackIntent: _back},
       answersInText: false,
-      child: _LinkScope(
+      child: _BarScope(
         link: link,
         child: TabbedParts(
           child: OverlayPortal(
