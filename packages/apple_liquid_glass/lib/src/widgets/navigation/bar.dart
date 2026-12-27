@@ -896,12 +896,17 @@ final class GlassBarHost {
     final presence = _swiped?._presence;
     if (presence == null) return;
     final bar = _bars[GlassBarKind.navigation]!;
-    bar.motion.setDrift(
-      _swiped?._below?._layouts[GlassBarKind.navigation],
+    final turned = bar.motion.setDrift(
+      _now,
+      _leansTo,
       glassBarDrift * (1 - presence.value).clamp(0.0, 1.0),
     );
-    bar._leans();
+    bar._leans(turned: turned);
   }
+
+  // The layout the navigation bar's capsules lean toward under a finger.
+  List<GlassBarCapsuleLayout>? get _leansTo =>
+      _swiped?._below?._layouts[GlassBarKind.navigation];
 
   // --- the page's declarations --------------------------------------------
 
