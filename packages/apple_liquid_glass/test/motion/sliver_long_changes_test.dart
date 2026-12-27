@@ -55,11 +55,6 @@ void main() {
     });
     for (final speed in [-1500.0, -300.0, 300.0, 1500.0, 6000.0]) {
       for (final cache in _caches) {
-        // Scrolled past them faster than they go down, rows are where they
-        // belong before those that stand after them have left the view.
-        if (speed == 6000 && name.endsWith('rows come') && cache != 250) {
-          continue;
-        }
         testWidgets(
           '$name as the list scrolls at $speed, laid out $cache past the view',
           (tester) async {

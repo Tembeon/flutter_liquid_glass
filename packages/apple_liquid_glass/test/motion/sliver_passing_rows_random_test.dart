@@ -19,7 +19,7 @@ const _from = int.fromEnvironment('FROM');
 const _spring = Spring.response(0.4);
 
 /// The seeds that left something over before what they found was fixed.
-const _found = [120071];
+const _found = [1287, 120071];
 
 void main() {
   for (final seed in [
