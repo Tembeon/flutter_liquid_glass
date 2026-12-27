@@ -1255,7 +1255,7 @@ class _SectionLabel extends StatelessWidget {
       child: Semantics(
         container: true,
         header: _header,
-        child: DefaultTextStyle.merge(
+        child: GlassTextOfRole(
           style: style,
           child: scale.apply(_LabelHeight(child: label)),
         ),
