@@ -425,7 +425,7 @@ class _SliverMotionListState<T extends Object>()
       final was = motion.hostLaidOut(probe.id);
       final now = probe.acrossOf(was);
       if (now == null || now == was) continue;
-      motion.refit(motion.clock.now, probe.id, now);
+      motion.refitItem(motion.clock.now, probe.id, now);
       probe.markNeedsCompositedLayerUpdate();
     }
     for (final id in motion.ids.toList()) {
@@ -501,7 +501,7 @@ class _SliverMotionListState<T extends Object>()
         final from = isAfter ? start + moved : end + moved - extent;
         final to = now.shift(sliver.offsetOf(from - sliver.along(now).$1));
         by = isAfter ? from + extent - end : from - start;
-        if (from != start || extent != end - start) motion.refit(t, id, to);
+        if (from != start || extent != end - start) motion.refitItem(t, id, to);
       }
       motion.aim(t, id, now);
     }

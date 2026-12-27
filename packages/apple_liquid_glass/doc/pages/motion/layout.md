@@ -575,8 +575,8 @@ The layout knows its children by their keys. `item` is a child as it is drawn no
 will end up, `bounds` the box around all that are there to stay, and `isLeaving` and `presence` tell of
 those that come and go. For a row under a finger, `holdItem` draws a child at the rect you say, whatever
 the layout does meanwhile, and `releaseItem` sends it to its place on the `animation` you give, or at
-once without one. `placeItem` puts a child somewhere for it to spring back, and `shiftItem` moves one
-along with something that moves in every frame.
+once without one. `placeItem` puts a child somewhere for it to spring back. `shiftItem` moves one
+along with something that moves in every frame, and `refitItem` with something that changes its size.
 
 `LayoutMotion` needs no widgets. Call `layout` with a time and a map of rects, and it is a layout
 animation for a render object or a test.
