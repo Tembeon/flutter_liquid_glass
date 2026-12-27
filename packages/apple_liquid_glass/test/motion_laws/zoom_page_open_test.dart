@@ -80,9 +80,10 @@ void main() {
   });
 
   test('a page and a sheet that zoom back tell at once that their source has '
-      'moved, which moves them', () {
+      'scrolled, which moves them', () {
     final moved = SourceGeometry(
       rect: source.rect.shift(const Offset(0, 300)),
+      scrolled: const Offset(0, -300),
     );
     final page = opened(reduceMotion: false)
       ..start(0)
