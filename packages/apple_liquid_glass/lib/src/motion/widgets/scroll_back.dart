@@ -109,7 +109,7 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
     var reach = around.reachOf(length);
     for (final list in _lists) {
       if (identical(list, around.list)) continue;
-      reach += lengthOf(list) - (list.geometry?.scrollExtent ?? 0);
+      reach += lengthOf(list) - _Around.lengthIn(list);
     }
     return reach;
   }
@@ -330,7 +330,7 @@ class const _Around({
               (RenderViewport() || RenderSliverMainAxisGroup())) {
         var next = row.childAfter(sliver as RenderSliver);
         while (next != null) {
-          add(next.geometry?.scrollExtent ?? 0);
+          add(lengthIn(next));
           final filled = filling;
           look(next);
           if (filling case final filling? when filled == null) {
@@ -365,6 +365,22 @@ class const _Around({
       }
       sliver = above!;
     }
+  }
+
+  /// How long [sliver] is in the scroll view. One that has just asked the
+  /// scroll to go along with it says nothing of it until it is laid out again.
+  static double lengthIn(RenderSliver sliver) {
+    final geometry = sliver.geometry;
+    if (geometry == null) return 0;
+    if (geometry.scrollOffsetCorrection == null) return geometry.scrollExtent;
+    if (sliver case final ScrollBackList list) return list.length + list.lag;
+    var length = sliver is RenderSliverEdgeInsetsPadding
+        ? sliver.mainAxisPadding
+        : 0.0;
+    sliver.visitChildren((child) {
+      if (child is RenderSliver) length += lengthIn(child);
+    });
+    return length;
   }
 
   // How long [filling] is with nothing of the view left to it: as its child. It
