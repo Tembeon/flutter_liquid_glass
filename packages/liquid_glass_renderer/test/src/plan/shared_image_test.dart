@@ -43,6 +43,12 @@ final class _Scene implements PlanScenery {
   Iterable<Rect> leftOutOf(GlassRead read) => const [];
 
   @override
+  Rect? coverOf(SiteFacts site) => null;
+
+  @override
+  bool readsScreenBetween(int after, int before) => false;
+
+  @override
   int passesUnder(
     int order,
     Rect footprint, {
