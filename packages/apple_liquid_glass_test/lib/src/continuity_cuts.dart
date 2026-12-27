@@ -26,7 +26,7 @@ bool _packageCuts(
       // "A jump of the content shows or hides it at once, as UIKit does", as
       // does a bar that comes or goes over content (`GlassContentScroll`), and
       // the indicator ends where the bars leave the content.
-      of('RenderScrollEdge') ||
+      of('RenderGlassScrollEdge') ||
       of('RenderGlassScrollIndicator') ||
       // "A switch each way, as iOS switches the color of a label's text"
       // (`GlassTintDimming`).

@@ -21,7 +21,7 @@ class const ScrollEdge({
   @override
   Widget build(BuildContext context) {
     final traits = GlassTraits.of(context);
-    return ScrollEdgeBand(
+    return GlassScrollEdgeBand(
       details: details,
       paint: _EdgePaint(
         details: details,
@@ -64,7 +64,7 @@ class _RenderEdge({
   required super.details,
   required super.brightness,
   required super.devicePixelRatio,
-}) extends RenderScrollEdge with LiquidGlassBackdropFilterHost {
+}) extends RenderGlassScrollEdge with LiquidGlassBackdropFilterHost {
   final _blur = LayerHandle<LiquidGlassBackdropFilterLayer>();
 
   @override

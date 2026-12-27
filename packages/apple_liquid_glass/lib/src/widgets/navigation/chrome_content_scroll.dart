@@ -93,9 +93,9 @@ extension BarEdgeScroll on MotionScroll {
 /// popover of the app's, it is none of the page's content: the page's bars go
 /// on following the page, and none of them lies over it. There the rows
 /// dissolve toward the rim that cuts them, over as many points as have gone
-/// past it, at most [ScrollEdgeBand.softReach], and show whole at the start and
-/// the end of the list. A `GlassSafeAreaBar` around it in that glass is its
-/// bar, with an edge effect of its own.
+/// past it, at most [GlassScrollEdgeBand.softReach], and show whole at the
+/// start and the end of the list. A `GlassSafeAreaBar` around it in that glass
+/// is its bar, with an edge effect of its own.
 ///
 /// A tap on the status bar sends it to its top ([onScrollToTop]) while its
 /// page is in front, or, outside a page, while its own top is what a touch
@@ -813,8 +813,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         bottomRim && !reduced && _dissolves(widget.edgeEffects.bottom);
     final after = edges?.scrolledUnderAfter ?? 0;
     _covered = (
-      above ? ScrollEdgeBand.softReach : math.max(0, topExtent - after),
-      below ? ScrollEdgeBand.softReach : bottomExtent,
+      above ? GlassScrollEdgeBand.softReach : math.max(0, topExtent - after),
+      below ? GlassScrollEdgeBand.softReach : bottomExtent,
     );
     final configuration = _withoutPages(ScrollConfiguration.of(context));
     final scrollView = ScrollConfiguration(
@@ -859,7 +859,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
             key: _tapBand,
             fit: StackFit.passthrough,
             children: [
-              ScrollEdgeMasked(
+              GlassScrollEdgeMasked(
                 mask: mask,
                 above: _follows && above ? _above : null,
                 below: _follows && below ? _below : null,

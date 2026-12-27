@@ -103,7 +103,7 @@ final class const _WholeFade() extends GlassRenderer {
   Widget buildScrollEdge(
     BuildContext context,
     GlassScrollEdgeDetails details,
-  ) => ScrollEdgeBand(details: details, paint: _WholeFadePaint(details));
+  ) => GlassScrollEdgeBand(details: details, paint: _WholeFadePaint(details));
 }
 
 class const _WholeFadePaint(final GlassScrollEdgeDetails details)
@@ -126,7 +126,7 @@ class _RenderWholeFade({
   required super.details,
   required super.brightness,
   required super.devicePixelRatio,
-}) extends RenderScrollEdge {
+}) extends RenderGlassScrollEdge {
   @override
   double fadeAt(double presence) => presence;
 }
@@ -227,13 +227,15 @@ void main() {
     addTearDown(mask.dispose);
     Future<bool> composites(GlassScrollEdgeMask? mask) async {
       await tester.pumpWidget(
-        ScrollEdgeMasked(
+        GlassScrollEdgeMasked(
           mask: mask,
           child: const ColoredBox(color: Color(0xFFFF0000)),
         ),
       );
       return tester
-          .renderObject<RenderScrollEdgeMasked>(find.byType(ScrollEdgeMasked))
+          .renderObject<RenderGlassScrollEdgeMasked>(
+            find.byType(GlassScrollEdgeMasked),
+          )
           .needsCompositing;
     }
 

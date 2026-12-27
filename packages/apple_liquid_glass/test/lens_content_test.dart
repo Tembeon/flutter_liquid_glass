@@ -240,7 +240,7 @@ void main() {
       Widget lens(
         ValueNotifier<GlassLensContent?> report, {
         GlassLens kind = const GlassLens.selection(),
-      }) => LiquidLensContent(
+      }) => LiquidGlassLensContent(
         details: GlassSurfaceDetails(
           role: GlassRole.lens,
           glass: const Glass.regular(),
@@ -286,7 +286,7 @@ void main() {
       final report = ValueNotifier<GlassLensContent?>(null);
       addTearDown(report.dispose);
       await tester.pumpWidget(
-        LiquidLensContent(
+        LiquidGlassLensContent(
           details: GlassSurfaceDetails(
             role: GlassRole.lens,
             glass: const Glass.regular(),

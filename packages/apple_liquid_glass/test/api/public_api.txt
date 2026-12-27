@@ -8586,9 +8586,8 @@ final class GlassSurfaceDetails
   final ValueListenable<Set<WidgetState>>? statesListenable
 class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
-class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class LiquidLensContent extends StatefulWidget
-  const LiquidLensContent({
+class LiquidGlassLensContent extends StatefulWidget
+  const LiquidGlassLensContent({
     required GlassSurfaceDetails details,
     required Widget child,
     Key? key,
@@ -8596,6 +8595,7 @@ class LiquidLensContent extends StatefulWidget
   final Widget child
   final GlassSurfaceDetails details
   overrides: createState
+class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
 function precacheGlass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
@@ -14121,6 +14121,16 @@ class GlassPresentationBoundary extends StatelessWidget
 class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassScrollEdgeBand extends StatelessWidget
+  const GlassScrollEdgeBand({
+    required GlassScrollEdgeDetails details,
+    required Widget paint,
+    Key? key,
+  })
+  final GlassScrollEdgeDetails details
+  final Widget paint
+  static const double softReach
+  overrides: build
 final class GlassScrollEdgeDetails
   const GlassScrollEdgeDetails({
     required AxisDirection edge,
@@ -14143,6 +14153,18 @@ final class GlassScrollEdgeDetails
   overrides: ==, hashCode, toString
 final class GlassScrollEdgeMask extends ChangeNotifier
   GlassScrollEdgeMask()
+class GlassScrollEdgeMasked extends SingleChildRenderObjectWidget
+  const GlassScrollEdgeMasked({
+    required GlassScrollEdgeMask? mask,
+    ValueListenable<double>? above,
+    ValueListenable<double>? below,
+    Widget? child,
+    Key? key,
+  })
+  final ValueListenable<double>? above
+  final ValueListenable<double>? below
+  final GlassScrollEdgeMask? mask
+  overrides: createRenderObject, updateRenderObject
 class GlassStackHost (see package:apple_liquid_glass/foundation.dart)
 class GlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/liquid.dart)
@@ -14155,9 +14177,8 @@ class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
-class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
-  RenderScrollEdge({
+class RenderGlassScrollEdge extends RenderBox with RenderMotionFollowMixin
+  RenderGlassScrollEdge({
     required GlassScrollEdgeDetails details,
     required Brightness brightness,
     required double devicePixelRatio,
@@ -14185,8 +14206,8 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   set reduceTransparency(bool value)
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
-class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderScrollEdgeMasked({
+class RenderGlassScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
+  RenderGlassScrollEdgeMasked({
     required GlassScrollEdgeMask? mask,
     ValueListenable<double>? above,
     ValueListenable<double>? below,
@@ -14198,28 +14219,7 @@ class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint
-class ScrollEdgeBand extends StatelessWidget
-  const ScrollEdgeBand({
-    required GlassScrollEdgeDetails details,
-    required Widget paint,
-    Key? key,
-  })
-  final GlassScrollEdgeDetails details
-  final Widget paint
-  static const double softReach
-  overrides: build
-class ScrollEdgeMasked extends SingleChildRenderObjectWidget
-  const ScrollEdgeMasked({
-    required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
-    Widget? child,
-    Key? key,
-  })
-  final ValueListenable<double>? above
-  final ValueListenable<double>? below
-  final GlassScrollEdgeMask? mask
-  overrides: createRenderObject, updateRenderObject
+mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
 bool debugPaintFlatGlassApart
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:

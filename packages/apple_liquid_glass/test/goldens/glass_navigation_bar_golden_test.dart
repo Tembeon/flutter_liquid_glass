@@ -85,9 +85,9 @@ GoldenCell _cell(
 }
 
 double _topEdgePresence() => find
-    .byType(ScrollEdgeBand)
+    .byType(GlassScrollEdgeBand)
     .evaluate()
-    .map((element) => (element.widget as ScrollEdgeBand).details)
+    .map((element) => (element.widget as GlassScrollEdgeBand).details)
     .firstWhere((details) => details.edge == AxisDirection.up)
     .presence
     .value;

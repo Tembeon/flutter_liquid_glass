@@ -3228,6 +3228,51 @@ transforms:
         oldName: 'label'
         newName: 'semanticLabel'
 
+  - title: 'Rename to GlassScrollEdgeBand'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'ScrollEdgeBand'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassScrollEdgeBand'
+
+  - title: 'Rename to GlassScrollEdgeMasked'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'ScrollEdgeMasked'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassScrollEdgeMasked'
+
+  - title: 'Rename to RenderGlassScrollEdge'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'RenderScrollEdge'
+    changes:
+      - kind: 'rename'
+        newName: 'RenderGlassScrollEdge'
+
+  - title: 'Rename to RenderGlassScrollEdgeMasked'
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart']
+      class: 'RenderScrollEdgeMasked'
+    changes:
+      - kind: 'rename'
+        newName: 'RenderGlassScrollEdgeMasked'
+
+  - title: 'Rename to LiquidGlassLensContent'
+    date: 2026-12-27
+    element:
+      uris: ['liquid.dart']
+      class: 'LiquidLensContent'
+    changes:
+      - kind: 'rename'
+        newName: 'LiquidGlassLensContent'
+
   - title: "Rename to 'semanticLabel'"
     date: 2026-12-26
     element:

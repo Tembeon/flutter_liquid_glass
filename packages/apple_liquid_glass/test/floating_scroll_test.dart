@@ -228,10 +228,10 @@ void main() {
     await tester.settleMotion();
     expect(tester.getBottomLeft(find.text('In 39')).dy, _panel.bottom - 30);
     final bands = [
-      for (final band in tester.widgetList<ScrollEdgeBand>(
+      for (final band in tester.widgetList<GlassScrollEdgeBand>(
         find.descendant(
           of: find.byType(GlassSurface),
-          matching: find.byType(ScrollEdgeBand),
+          matching: find.byType(GlassScrollEdgeBand),
         ),
       ))
         (band.details.edge, band.details.extent, band.details.hard),
