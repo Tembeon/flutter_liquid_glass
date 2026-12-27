@@ -182,6 +182,81 @@ void main() {
       });
     }
   }
+
+  Future<SemanticsNode> pumpNamed(
+    WidgetTester tester,
+    String name,
+    Widget child,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(GlassTestApp(home: Center(child: child)));
+    await tester.settleMotion();
+    return _nodes(tester).singleWhere((node) => node.label == name);
+  }
+
+  testWidgets('something that is dragged has the long press of the menu around '
+      'it, one with no command to offer too', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final card in [
+      const Text('Fern'),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [const Text('Fern'), button('Buy')],
+      ),
+    ]) {
+      final fern = await pumpNamed(
+        tester,
+        'Fern',
+        GlassContextMenu(
+          key: UniqueKey(),
+          menuChildren: const [GlassMenuItem(title: 'Water')],
+          child: MotionDragSource<String>(item: 'fern', child: card),
+        ),
+      );
+      expect(
+        fern.getSemanticsData().hasAction(SemanticsAction.longPress),
+        isTrue,
+      );
+      fern.owner!.performAction(fern.id, SemanticsAction.longPress);
+      await tester.settleMotion();
+      expect(find.text('Water'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('a text with a long press of its own keeps it in a held menu, '
+      'and has the commands of the menu', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final fern = await pumpNamed(
+      tester,
+      'Fern',
+      menu(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GestureDetector(
+              onLongPress: () => log.add('copied'),
+              child: const Text('Fern'),
+            ),
+            button('Buy'),
+          ],
+        ),
+      ),
+    );
+    fern.owner!.performAction(fern.id, SemanticsAction.longPress);
+    await tester.settleMotion();
+    expect(log, ['copied']);
+    expect(find.text('Water'), findsNothing);
+    fern.owner!.performAction(
+      fern.id,
+      SemanticsAction.customAction,
+      fern.getSemanticsData().customSemanticsActionIds!.single,
+    );
+    await tester.settleMotion();
+    expect(log, ['copied', 'Water']);
+    semantics.dispose();
+  });
 }
 
 List<SemanticsNode> _nodes(WidgetTester tester) {

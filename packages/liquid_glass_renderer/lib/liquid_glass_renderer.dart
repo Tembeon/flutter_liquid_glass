@@ -1,15 +1,56 @@
 /// Liquid glass for Flutter: what an app needs to put glass on screen, in
 /// one import.
 ///
-/// `painting` describes glass as values (shapes, settings, color models,
-/// shadows) and `widgets` puts it in the tree (`LiquidGlass`,
-/// `LiquidGlassLayer`, `LiquidGlassBlendGroup`, `LiquidGlassTheme`).
+/// `widgets` puts glass in the tree (`LiquidGlass`, `LiquidGlassLayer`,
+/// `LiquidGlassBlendGroup`, `LiquidGlassTheme`), and of `painting` it has the
+/// values they take: shapes, settings, color models, shadows.
 ///
-/// Those who build on the renderer import two more libraries by name:
-/// `rendering`, the backdrop filter layer and its render object and bent
-/// content, and `composer`, the frame's composer, which is off until it is
-/// installed, and the report of what a frame's glass took.
+/// Those who build on the renderer import two more libraries by name, each
+/// with the values that only it takes: `rendering`, the backdrop filter layer
+/// and its render object and bent content, and `composer`, the frame's
+/// composer, which is off until it is installed, and the report of what a
+/// frame's glass took.
 library;
 
-export 'painting.dart';
+export 'painting.dart'
+    show
+        LiquidGlassAvailableSupport,
+        LiquidGlassBackdrop,
+        LiquidGlassBody,
+        LiquidGlassColorMatrixFilterEffect,
+        LiquidGlassColorModel,
+        LiquidGlassCustomSettings,
+        LiquidGlassDeviceClass,
+        LiquidGlassDirectColorModel,
+        LiquidGlassFallback,
+        LiquidGlassField,
+        LiquidGlassFilterEffect,
+        LiquidGlassFrostFilterEffect,
+        LiquidGlassGlow,
+        LiquidGlassImageFilterEffect,
+        LiquidGlassIos27ColorModel,
+        LiquidGlassIos27LensColorModel,
+        LiquidGlassIos27LensSettings,
+        LiquidGlassIos27LoupeSettings,
+        LiquidGlassIos27Settings,
+        LiquidGlassLayerFrame,
+        LiquidGlassLens,
+        LiquidGlassPathSilhouette,
+        LiquidGlassPendingSupport,
+        LiquidGlassReadBackdrop,
+        LiquidGlassSettings,
+        LiquidGlassShaderFilterEffect,
+        LiquidGlassShadow,
+        LiquidGlassShapeFrame,
+        LiquidGlassShapeSilhouette,
+        LiquidGlassSilhouette,
+        LiquidGlassSolidBackdrop,
+        LiquidGlassSupport,
+        LiquidGlassThemeData,
+        LiquidGlassUnavailableSupport,
+        LiquidOval,
+        LiquidPathShape,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidShape;
 export 'widgets.dart';

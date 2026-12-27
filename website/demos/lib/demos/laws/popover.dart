@@ -75,7 +75,7 @@ class _PinnedNoteState() extends State<PinnedNote> {
                   place.anchor.dx / room.width,
                   place.anchor.dy / room.height,
                 ),
-                child: GlassSurface.written(
+                child: GlassSurface.live(
                   role: GlassRole.panel,
                   frame: AlwaysStoppedAnimation(
                     GlassFrame(outline: shape.outline),

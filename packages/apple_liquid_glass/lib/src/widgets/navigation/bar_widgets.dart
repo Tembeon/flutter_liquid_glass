@@ -530,6 +530,7 @@ class const _Band({required final _Bar bar, final _BarRow? row})
 
 class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
   final _zones = InputZonesController<Object>();
+  late _Contents _contents = _Contents(bar);
 
   _Bar get bar => widget.bar;
 
@@ -545,6 +546,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     if (identical(oldWidget.bar, bar)) return;
     oldWidget.bar.letGo(_zones, leaves: false);
     bar.zones = _zones;
+    _contents = _Contents(bar);
     _islands = _islandsOf(bar);
   }
 
@@ -666,6 +668,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       bar.closeLabel = localizations.closeButtonLabel;
       final roster = bar.roster();
       bar.keepInputs(roster.keys);
+      _contents.follow(roster);
       final (:sides, :inset, :bottom) = widget.row ?? _rowOf(context, bar);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
@@ -698,6 +701,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
                 zones: _zones,
                 id: id,
                 button: button,
+                content: _contents[id],
               ),
           ],
         ),
@@ -720,6 +724,8 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           if (bar.host.painter.value case final page?
               when bar.kind == GlassBarKind.navigation)
             _TitlePlace(page),
+          if (_contents.covered case final covered when covered.isNotEmpty)
+            _CoveredContents(covered),
         ],
       );
       final view = GlassTraitsPlace(
@@ -1217,6 +1223,9 @@ class const _BarItem({
   required final InputZonesController<Object> zones,
   required final Object id,
   required final _Button button,
+
+  // What a custom item shows.
+  final _Content? content,
   super.key,
 }) extends StatelessWidget {
   // The item's zone in the bar's InputZones takes its input and speaks for
@@ -1224,8 +1233,8 @@ class const _BarItem({
   @override
   Widget build(BuildContext context) {
     switch (button.item) {
-      case GlassBarCustomItem(:final child):
-        return _ItemBox(bar: bar, id: id, child: child);
+      case GlassBarCustomItem():
+        return _ItemBox(bar: bar, id: id, child: content?.subtree);
       case final GlassBarSearchItem item:
         return _FieldBox(
           bar: bar,
@@ -1235,11 +1244,14 @@ class const _BarItem({
       case _:
     }
     final item = button.item;
-    // A filling capsule lays its item out as wide as it stands; the glyph
-    // stands in its middle, as the menu's copy of the capsule draws it.
+    // A filling capsule lays its item out as wide as it stands, or as its glyph
+    // where it is fitted; the glyph stands in its middle, as the menu's copy of
+    // the capsule draws it.
     final own = _glyphOf(context, id, button);
     final drawn = ExcludeSemantics(
-      child: button.fills ? Center(child: own) : own,
+      child: button.fills
+          ? Center(widthFactor: button.fitted ? 1 : null, child: own)
+          : own,
     );
     // Keyed as Flutter's back buttons are, so `find.backButton()` finds the
     // bar's own and one an app makes of the chevron.

@@ -62,6 +62,20 @@ Future<TextEditingController> _field(
   return controller;
 }
 
+// What UIKit's keyboard tells of a finger that holds its space bar and moves.
+Future<void> _spaceBar(WidgetTester tester, String state, Offset by) =>
+    tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.textInput.name,
+      SystemChannels.textInput.codec.encodeMethodCall(
+        MethodCall('TextInputClient.updateFloatingCursor', <Object?>[
+          -1,
+          'FloatingCursorDragState.$state',
+          {'X': by.dx, 'Y': by.dy},
+        ]),
+      ),
+      (_) {},
+    );
+
 void main() {
   testWidgets(
     'a press within 40 of the caret grabs it after 0.07 s without a haptic, '
@@ -381,6 +395,100 @@ void main() {
       expect(_text(tester).widget.backgroundCursorColor.a, 1);
       await gesture.up();
       await tester.pumpAndSettle();
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
+    'a field that loses the focus under a press, or right after it, leaves it '
+    'where it went, and the keyboard stays down',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      final focus = FocusNode();
+      final other = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _app(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassTextField(controller: controller, focusNode: focus),
+              Focus(focusNode: other, child: const SizedBox(height: 40)),
+            ],
+          ),
+        ),
+      );
+      final text = tester.getRect(find.byType(EditableText));
+      for (final (lifts, takes) in [
+        (true, other.requestFocus),
+        (false, other.requestFocus),
+        (true, focus.unfocus),
+        (false, focus.unfocus),
+      ]) {
+        await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+        final finger = await _touch(tester, caretRect(tester).center);
+        await tester.pump(const Duration(milliseconds: 200));
+        final render = _text(tester).renderEditable;
+        expect(render.floatingCursorOn, isTrue);
+        if (lifts) await finger.up();
+        takes();
+        await tester.pump();
+        expect(render.floatingCursorOn, isFalse);
+        for (var i = 0; i < 50; i++) {
+          await tester.pump(const Duration(milliseconds: 10));
+          expect(focus.hasFocus, isFalse);
+          expect(tester.testTextInput.isVisible, isFalse);
+        }
+        if (!lifts) await finger.up();
+        await tester.pumpAndSettle();
+        expect(focus.hasFocus, isFalse);
+        expect(_text(tester).widget.backgroundCursorColor.a, 1);
+      }
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
+    'the cursor a hold on the space bar moves goes with the focus of its field '
+    'and with its input',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      Widget app({bool enabled = true, bool readOnly = false}) => _app(
+        GlassTextField(
+          controller: controller,
+          focusNode: focus,
+          enabled: enabled,
+          readOnly: readOnly,
+        ),
+      );
+      for (final ends in <Future<void> Function()>[
+        () async => focus.unfocus(),
+        () => tester.pumpWidget(app(enabled: false)),
+        () => tester.pumpWidget(app(readOnly: true)),
+      ]) {
+        await tester.pumpWidget(app());
+        final text = tester.getRect(find.byType(EditableText));
+        await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+        final caret = _text(tester).textEditingValue.selection;
+        await _spaceBar(tester, 'start', Offset.zero);
+        await _spaceBar(tester, 'update', const Offset(60, 0));
+        await tester.pump();
+        final render = _text(tester).renderEditable;
+        expect(render.floatingCursorOn, isTrue);
+
+        await ends();
+        await tester.pump();
+        expect(render.floatingCursorOn, isFalse);
+        await tester.pump(const Duration(seconds: 1));
+        expect(render.floatingCursorOn, isFalse);
+        expect(_text(tester).textEditingValue.selection, caret);
+        expect(tester.testTextInput.isVisible, isFalse);
+      }
     },
     variant: _ios,
   );
