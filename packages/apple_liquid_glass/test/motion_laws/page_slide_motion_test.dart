@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A push's start speed over a whole width, in widths a second.
@@ -67,6 +68,35 @@ void main() {
     motion.advance(end + 3);
     expect(motion.progress, moreOrLessEquals(0, epsilon: 1e-3));
     expect(motion.presence, PresenceStatus.hidden);
+  });
+
+  test('a page that is out stays while something in its place has yet to go, '
+      'and one that comes back is there at once', () {
+    final stays = ValueNotifier(true);
+    addTearDown(stays.dispose);
+    final motion = _pushed()
+      ..advance(1)
+      ..leave(1)
+      ..staysFor = stays
+      ..advance(3);
+    final presence = motion.select((m) => m.presence);
+    final heard = <PresenceStatus>[];
+    void hear() => heard.add(presence.value);
+    presence.addListener(hear);
+    addTearDown(() => presence.removeListener(hear));
+    expect(motion.progress, moreOrLessEquals(0, epsilon: 1e-3));
+    expect(motion.presence, PresenceStatus.leaving);
+    stays.value = false;
+    (motion.clock as ManualMotionClock).advanceTo(3.1);
+    expect(heard, [PresenceStatus.hidden]);
+    motion.staysFor = null;
+    stays.value = true;
+    expect(motion.presence, PresenceStatus.hidden);
+
+    final back = _pushed()..staysFor = stays;
+    back.advance(3);
+    expect(back.presence, PresenceStatus.shown);
+    back.staysFor = null;
   });
 
   test('a page shown in place serves a leave that waited for it at once', () {
