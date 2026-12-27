@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
 import 'package:flutter/animation.dart' show Curve;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Axis;
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassSegmentedControlMetrics;
@@ -37,7 +38,8 @@ enum GlassSelectorMotion() {
   segmented,
 
   /// `UITabBar`: a bar 62 points tall with a lens 54 points tall, or 44 and 36
-  /// where it lays out wide ([GlassTabBarMetrics]).
+  /// where it lays out wide ([GlassTabBarMetrics]), or its tabs one under
+  /// another in iPhone Duo's column ([TabColumnSelectorLayout]).
   ///
   /// The bar swells and drifts under the finger and a glow follows it, and
   /// inside the lens every item shows its selected look.
@@ -45,8 +47,9 @@ enum GlassSelectorMotion() {
 }
 
 /// How a selector lays out its items: as a segmented control
-/// ([SegmentedSelectorLayout]) or as a tab bar ([TabBarSelectorLayout]),
-/// each with what only it reads.
+/// ([SegmentedSelectorLayout]), as a tab bar ([TabBarSelectorLayout]) or as
+/// the tabs of iPhone Duo's column ([TabColumnSelectorLayout]), each with
+/// what only it reads.
 ///
 /// See also:
 ///
@@ -54,8 +57,11 @@ enum GlassSelectorMotion() {
 ///  * [GlassSelectorMotion], the control a layout is for.
 @immutable
 sealed class const SelectorLayout() {
-  /// The height of the control.
-  double get height;
+  /// The way the items follow one another, and the lens goes among them.
+  Axis get axis => Axis.horizontal;
+
+  /// The height of a control of [count] items.
+  double heightOf(int count);
 
   /// The width items of the given natural widths claim without a bound.
   double natural(List<double> items);
@@ -110,6 +116,19 @@ final class const SegmentedSelectorLayout({
   /// passport, "Taps, events and isMomentary"). Fitted to those samples: one
   /// ease-out quadratic for both (NEAR). Not measured: the keys.
   final bool momentary = false,
+
+  /// Whether a finger that drags carries the lens, as on iOS; without, it only
+  /// taps, and the lens stays put until the release selects the segment under
+  /// the finger.
+  ///
+  /// A control that is dragged keeps a finger that goes along it from what
+  /// lies around: the actions of a swiped row do not come out from under one.
+  /// Turn it off for segments that fill such a row, and the swipe may begin on
+  /// them.
+  ///
+  /// UIKit: `UIPageControl.allowsContinuousInteraction`, which a
+  /// `UISegmentedControl` has no counterpart of.
+  final bool allowsContinuousInteraction = true,
 }) extends SelectorLayout {
   /// The layout of a segmented control.
   this;
@@ -120,7 +139,8 @@ final class const SegmentedSelectorLayout({
       listEquals(other.fixed, fixed) &&
       other.proportional == proportional &&
       other.metrics == metrics &&
-      other.momentary == momentary;
+      other.momentary == momentary &&
+      other.allowsContinuousInteraction == allowsContinuousInteraction;
 
   @override
   int get hashCode => Object.hash(
@@ -128,15 +148,17 @@ final class const SegmentedSelectorLayout({
     proportional,
     metrics,
     momentary,
+    allowsContinuousInteraction,
   );
 
   @override
   String toString() =>
       'SegmentedSelectorLayout(fixed: $fixed, proportional: $proportional, '
-      'metrics: $metrics, momentary: $momentary)';
+      'metrics: $metrics, momentary: $momentary, '
+      'allowsContinuousInteraction: $allowsContinuousInteraction)';
 
   @override
-  double get height => metrics.height;
+  double heightOf(int count) => metrics.height;
 
   /// The fixed widths and, for each other segment, the widest claim among them
   /// in whole points, so equal segments cut no label; with [proportional] each
@@ -170,7 +192,7 @@ final class const SegmentedSelectorLayout({
     List<double> items,
   ) {
     final width = maxWidth < double.infinity ? maxWidth : natural(items);
-    final size = constrain(Size(width, height));
+    final size = constrain(Size(width, heightOf(items.length)));
     final widths = SelectorGeometry._segmentWidths(
       size.width,
       items,
@@ -233,7 +255,7 @@ final class const TabBarSelectorLayout({
   String toString() => 'TabBarSelectorLayout($spans, $host, $metrics)';
 
   @override
-  double get height => metrics.height;
+  double heightOf(int count) => metrics.height;
 
   @override
   double natural(List<double> items) => TabBarLayout.of(
@@ -255,7 +277,9 @@ final class const TabBarSelectorLayout({
       host: host,
       metrics: metrics,
     );
-    final size = constrain(Size(spans ? box : bar.width, height));
+    final size = constrain(
+      Size(spans ? box : bar.width, heightOf(items.length)),
+    );
     final left = host.besideCircle ? 0.0 : (size.width - bar.width) / 2;
     return SelectorGeometry._(
       size: size,
@@ -278,6 +302,82 @@ final class const TabBarSelectorLayout({
   }
 }
 
+/// The tabs of iPhone Duo's column: a tab bar on end, [width] wide, its tabs
+/// one under another in buttons 44 by 58 points, 50 apart.
+///
+/// A raw selector given one moves and reads to accessibility as one with a
+/// [TabBarSelectorLayout], but that a finger carries its lens up and down. The
+/// tabs keep their order from the top in a right-to-left context too.
+///
+/// Measured on the iOS 27.2 simulator: the bar and its buttons (fold passport,
+/// "The vertical bar column"). NEAR: the lens rests as large as the button
+/// under it, as a tab bar's does; its own size is not measured.
+final class const TabColumnSelectorLayout() extends SelectorLayout {
+  /// The layout of the column's tabs.
+  this;
+
+  /// The width of the bar.
+  static const double width = 48;
+
+  /// The size of a tab's button, and of the lens at rest on it.
+  static const Size button = Size(44, 58);
+
+  static const double _pitch = 50;
+  static const double _inset = 2;
+
+  @override
+  Axis get axis => Axis.vertical;
+
+  @override
+  double heightOf(int count) =>
+      count == 0 ? 0 : 2 * _inset + _pitch * (count - 1) + button.height;
+
+  @override
+  double natural(List<double> items) => width;
+
+  @override
+  SelectorGeometry geometry(
+    double maxWidth,
+    Size Function(Size) constrain,
+    List<double> items,
+  ) {
+    final own = Size(width, heightOf(items.length));
+    final size = constrain(own);
+    final bar =
+        Offset((size.width - own.width) / 2, (size.height - own.height) / 2) &
+        own;
+    final slots = [
+      for (var i = 0; i < items.length; i++)
+        Rect.fromLTWH(
+          bar.left + _inset,
+          bar.top + _inset + _pitch * i,
+          button.width,
+          button.height,
+        ),
+    ];
+    return SelectorGeometry._(
+      axis: axis,
+      size: size,
+      lensHeight: button.width,
+      drawn: bar,
+      slots: slots,
+      lenses: [
+        for (final slot in slots)
+          LensSlot(center: slot.center.dy, width: slot.height),
+      ],
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is TabColumnSelectorLayout;
+
+  @override
+  int get hashCode => (TabColumnSelectorLayout).hashCode;
+
+  @override
+  String toString() => 'TabColumnSelectorLayout()';
+}
+
 /// The layout of a selector's row: its size, where each item's slot lies,
 /// where the lens rests at each item and where the track or bar is drawn,
 /// for a [GlassSelectorMotion] in the room it is given.
@@ -291,14 +391,17 @@ final class const SelectorGeometry._({
   /// The size of the control's box.
   required final Size size,
 
-  /// Each item's box, left to right.
+  /// Each item's box, left to right or from the top.
   required final List<Rect> slots,
 
-  /// Each item's resting lens along the track, left to right.
+  /// Each item's resting lens along the track, left to right or from the top.
   required final List<LensSlot> lenses,
 
-  /// The height of the resting lens.
+  /// The size of the resting lens across the track.
   required final double lensHeight,
+
+  /// The way the track runs.
+  final Axis axis = Axis.horizontal,
 
   /// Where a tab bar draws in its box, which may be wider than the bar: one
   /// that spans, or one given a wider box.
@@ -332,7 +435,7 @@ final class const SelectorGeometry._({
         room -= set;
       } else {
         free++;
-        claimed += metrics.claim(items[i]);
+        if (proportional) claimed += metrics.claim(items[i]);
       }
     }
     // Whole points, as UIKit lays segments out: each takes the floor of its
@@ -374,6 +477,10 @@ final class const SelectorGeometry._({
 final class SelectorMotion._({
   /// The control this motion follows.
   required final GlassSelectorMotion kind,
+
+  /// The way its lens goes among the items: its [lens] reads along it, and
+  /// across it for its height.
+  required final Axis axis,
   required int selected,
 
   /// Whether the item at an index can be selected.
@@ -475,6 +582,13 @@ final class SelectorMotion._({
   /// The slot under [x] along the track, or -1 before the first layout.
   int slotAt(double x) => followed(_lens?.slotAt(x) ?? -1);
 
+  bool get _onEnd => axis == Axis.vertical;
+
+  // [size] as the lens reads it, along the track and across it.
+  Size _alongTrack(Size size) => _onEnd ? size.flipped : size;
+
+  double _across(Offset position) => _onEnd ? position.dx : position.dy;
+
   /// Where [key] is drawn in the selector's box and its opacity, or null
   /// once it is gone.
   (Rect, double)? drawn(Object key) {
@@ -513,10 +627,10 @@ final class SelectorMotion._({
             ),
           )
         : geometry.bar;
-    // The lens goes sideways alone: what goes up or down stays with it.
-    _anchor += Offset(shift.dx, 0);
+    // The lens goes along the track alone: what goes across it stays with it.
+    _anchor += _onEnd ? Offset(0, shift.dy) : Offset(shift.dx, 0);
     items.planner = tabBar
-        ? _TabChangePlanner(_bounds, mirrored: mirrored)
+        ? _TabChangePlanner(_bounds, axis: axis, mirrored: mirrored)
         : _SegmentChangePlanner(_bounds, mirrored: mirrored);
     final change = items.layout(
       t,
@@ -549,7 +663,7 @@ final class SelectorMotion._({
         slots: geometry.lenses,
         selected: pending!,
         height: geometry.lensHeight,
-        chromeSize: geometry.bar.size,
+        chromeSize: _alongTrack(geometry.bar.size),
         onEvent: onEvent,
       );
       created.isSelectable = isSelectable;
@@ -567,11 +681,14 @@ final class SelectorMotion._({
             _SegmentChangePlanner.curve,
           _ => animation,
         },
-        shift: mirrored
-            ? shift.dx + geometry.size.width - before.width
-            : -shift.dx,
+        shift: switch (axis) {
+          Axis.vertical => -shift.dy,
+          Axis.horizontal when mirrored =>
+            shift.dx + geometry.size.width - before.width,
+          Axis.horizontal => -shift.dx,
+        },
       );
-      lens.chromeSize = geometry.bar.size;
+      lens.chromeSize = _alongTrack(geometry.bar.size);
     }
   }
 }
@@ -589,18 +706,21 @@ extension SelectorMotionInternal on SelectorMotion {
   /// Not measured by itself.
   static const Spring accessorySpring = _TabChangePlanner.slots;
 
-  /// A motion for [kind], with [selected] chosen at its first layout.
+  /// A motion for [kind] along [axis], with [selected] chosen at its first
+  /// layout.
   ///
   /// [isSelectable] says whether an item can take the selection and [onEvent]
   /// hears what the lens decides.
   static SelectorMotion create({
     required GlassSelectorMotion kind,
+    required Axis axis,
     required int selected,
     required bool Function(int index) isSelectable,
     required void Function(LensEvent event) onEvent,
     MotionClock? clock,
   }) => SelectorMotion._(
     kind: kind,
+    axis: axis,
     selected: selected,
     isSelectable: isSelectable,
     onEvent: onEvent,
@@ -678,19 +798,19 @@ extension SelectorMotionInternal on SelectorMotion {
   void down(double t, double x, Offset position, {required bool glows}) {
     final lens = _lens;
     if (lens == null) return;
-    lens.pointerDown(t, x, y: position.dy);
+    lens.pointerDown(t, x, y: _across(position));
     if (glows && tabBar) glow.pointerDown(t, position);
   }
 
   /// A finger that slid off a minimized bar's circle takes the lens.
   void drag(double t, double x, Offset position) {
-    _lens?.pointerDrag(t, x, y: position.dy);
+    _lens?.pointerDrag(t, x, y: _across(position));
     if (tabBar) glow.pointerDown(t, position);
   }
 
   /// The finger moved to [x] along the track, at [position] in the box.
   void move(double t, double x, Offset position) {
-    _lens?.pointerMove(t, x, y: position.dy);
+    _lens?.pointerMove(t, x, y: _across(position));
     if (tabBar) glow.pointerMove(t, position);
   }
 
@@ -823,6 +943,9 @@ final class const _SegmentChangePlanner(
 final class const _TabChangePlanner(
   final Object _bounds, {
 
+  /// The way the tabs follow one another.
+  required final Axis axis,
+
   /// Whether the tabs run right to left.
   required final bool mirrored,
 }) extends LayoutPlanner {
@@ -840,7 +963,10 @@ final class const _TabChangePlanner(
         if (key != _bounds)
           if (value case LayoutStaying(:final from, :final to)) (from, to),
     ];
-    double order(Rect rect) => mirrored ? -rect.center.dx : rect.center.dx;
+    double order(Rect rect) => switch (axis) {
+      Axis.vertical => rect.center.dy,
+      Axis.horizontal => mirrored ? -rect.center.dx : rect.center.dx,
+    };
     // Where the tab that now stands before [to] stood.
     Rect? before(Rect to) {
       (Rect, Rect)? best;

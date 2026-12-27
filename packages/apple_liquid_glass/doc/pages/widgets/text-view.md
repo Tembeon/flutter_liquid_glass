@@ -157,7 +157,8 @@ its height.
 
 It takes what a [text field](widgets/text-field#set-the-keyboard-up) takes of the keyboard. Return
 starts a new line until you give the key another job: with a `textInputAction` it submits, and
-`onSubmitted` gets the text.
+`onSubmitted` gets the text. `TextInputAction` and `TextCapitalization` come from
+`package:flutter/services.dart`.
 
 ```dart
 GlassTextView(
@@ -249,8 +250,8 @@ Widget build(BuildContext context) => DecoratedBox(
     child: GlassTextView(
       controller: _lyrics,
       style: GlassTextView.styleFrom(
+        foregroundColor: const Color(0xFFFFC7E3),
         textStyle: const TextStyle(
-          color: Color(0xFFFFC7E3),
           fontSize: 22,
           fontWeight: FontWeight.w600,
           height: 1.5,
@@ -298,14 +299,15 @@ Widget build(BuildContext context) {
 }
 ```
 
-`GlassTextView.styleFrom` builds a `GlassTextViewStyle` from plain values: the text's style, the
-placeholder's color, the cursor, the padding and the keyboard's focus ring. In the style itself the
-first three are a `WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give
+`GlassTextView.styleFrom` builds a `GlassTextViewStyle` from plain values: the colors of the text, the
+placeholder and the cursor, the text's style, the padding and the keyboard's focus ring. In the style
+itself the first four are a `WidgetStateProperty` over `focused`, `hovered` and `disabled`; a state you give
 null for falls through to the theme, then to iOS: body text in the label color, a cursor in the tint.
 
-- `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of the text: the theme's body style, 17 points regular, in the label of `GlassTheme.colorsOf`, by default.
+- `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of the text; the label of `GlassTheme.colorsOf` by default.
 - `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of `GlassTextView.placeholder`; by default UIKit's placeholderText at standard contrast, whatever the contrast, as a text field's.
 - `cursorColor`: `WidgetStateProperty<Color?>?`. The color of the text cursor, of the selection's grabbers, and at a fifth of its alpha (0.35 in dark) of the selection; by default the tint's, UIKit's legacy blues with the default system tint (`GlassTheme.caretColorOf`).
+- `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of the text and the placeholder: the theme's body style, 17 points regular, by default.
 - `padding`: `EdgeInsetsGeometry?`. The space between the view's edges and its text; by default 8 at the top and the bottom and 5 at the sides.
 - `focusColor`: `Color?`. The ring around the view focused from the keyboard; null derives it from systemBlue as every control's, and a transparent color draws none.
 

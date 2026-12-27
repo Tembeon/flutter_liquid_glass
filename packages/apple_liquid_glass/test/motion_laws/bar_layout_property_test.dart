@@ -75,20 +75,89 @@ Set<Object> _overflowed(
   titleKind: titleKind,
 ).overflowed.toSet();
 
-GlassBarCapsuleSpec _flexible(math.Random random, String id) =>
-    GlassBarCapsuleSpec([
-      GlassBarButtonSpec(
-        id,
-        random.nextDouble() * 160,
-        const [
-          GlassBarButtonKind.icon,
-          GlassBarButtonKind.label,
-          GlassBarButtonKind.custom,
-        ][random.nextInt(3)],
-      ),
-    ], flexible: true);
+GlassBarCapsuleSpec _flexible(
+  math.Random random,
+  String id, {
+  double maxWidth = double.infinity,
+}) => GlassBarCapsuleSpec(
+  [
+    GlassBarButtonSpec(
+      id,
+      random.nextDouble() * 160,
+      const [
+        GlassBarButtonKind.icon,
+        GlassBarButtonKind.label,
+        GlassBarButtonKind.custom,
+      ][random.nextInt(3)],
+    ),
+  ],
+  flexible: true,
+  maxWidth: maxWidth,
+);
+
+double _natural(GlassBarCapsuleSpec spec) => layoutGlassBar(
+  leading: [GlassBarCapsuleSpec(spec.buttons)],
+  trailing: const [],
+  width: 2000,
+  top: 0,
+  leadingInset: 0,
+  trailingInset: 0,
+  metrics: GlassBarMetrics.navigation,
+).single.rect.width;
 
 void main() {
+  test('a bar has its More button exactly while its menu has a row, and what '
+      'has gone with no row does not come back beside it', () {
+    final random = math.Random(19);
+    for (var n = 0; n < _cases; n++) {
+      final bar = _bar(random);
+      final ids = [
+        for (final c in [...bar.leading, ...bar.trailing])
+          for (final b in c.buttons) b.id,
+      ];
+      final unlisted = {
+        for (final id in ids)
+          if (random.nextInt(3) > 0) id,
+      };
+      final kind = random.nextBool()
+          ? GlassBarTitleKind.text
+          : GlassBarTitleKind.menu;
+      GlassNavigationBarOverflow overflow(Set<Object> unlisted) =>
+          overflowGlassNavigationBar(
+            fixed: const [],
+            leading: bar.leading,
+            trailing: bar.trailing,
+            leadingPriorities: bar.leadingPriorities,
+            trailingPriorities: bar.trailingPriorities,
+            more: const GlassBarButtonSpec('more', 22, GlassBarButtonKind.icon),
+            width: 200 + n % 300,
+            leadingInset: _inset,
+            trailingInset: _inset,
+            metrics: GlassBarMetrics.navigation,
+            title: glassBarTitleMinWidth,
+            titleKind: kind,
+            unlisted: unlisted,
+          );
+      final shown = overflow(unlisted);
+      final listed = overflow(const {});
+      final titleFolds = kind == GlassBarTitleKind.menu && shown.title <= 0;
+      final rows = shown.overflowed.toSet().difference(unlisted);
+      expect(shown.more, rows.isNotEmpty || titleFolds, reason: 'case $n');
+      expect(
+        [
+          for (final c in [...shown.leading, ...shown.trailing])
+            for (final b in c.buttons) b.id,
+        ],
+        shown.more ? contains('more') : isNot(contains('more')),
+      );
+      if (shown.more) {
+        expect(shown, listed);
+      } else {
+        expect(listed.overflowed, containsAll(shown.overflowed));
+      }
+    }
+  });
+
   test('the capsules a bar shows after its overflow never overlap, and are '
       'mirrored exactly in right to left', () {
     final random = math.Random(7);
@@ -162,15 +231,6 @@ void main() {
       'than their buttons make them, and mirror exactly in right to left', () {
     final random = math.Random(17);
     const metrics = GlassBarMetrics.navigation;
-    double natural(GlassBarCapsuleSpec spec) => layoutGlassBar(
-      leading: [GlassBarCapsuleSpec(spec.buttons)],
-      trailing: const [],
-      width: 2000,
-      top: 0,
-      leadingInset: 0,
-      trailingInset: 0,
-      metrics: metrics,
-    ).single.rect.width;
     var filled = 0;
     for (var n = 0; n < _cases; n++) {
       final bar = _bar(random);
@@ -211,7 +271,7 @@ void main() {
         final laid = laidOf(capsule);
         expect(
           laid.rect.width,
-          greaterThanOrEqualTo(natural(capsule) - 1e-9),
+          greaterThanOrEqualTo(_natural(capsule) - 1e-9),
           reason: 'case $n',
         );
         expect(
@@ -222,7 +282,7 @@ void main() {
       }
       final grew = [
         for (final capsule in flexibles)
-          laidOf(capsule).rect.width - natural(capsule),
+          laidOf(capsule).rect.width - _natural(capsule),
       ];
       if (grew.first > 1e-9) {
         filled++;
@@ -275,5 +335,96 @@ void main() {
         }
       }
     }
+  });
+
+  test('flexible capsules with a widest share the room alike up to it, never '
+      'overlap the sides where the runs fit, and stand as near the middle as '
+      'those let them', () {
+    final random = math.Random(23);
+    const metrics = GlassBarMetrics.navigation;
+    var middle = 0;
+    var filled = 0;
+    for (var n = 0; n < _cases; n++) {
+      final bar = _bar(random);
+      final center = [
+        for (var i = 0; i < 1 + random.nextInt(3); i++)
+          _flexible(random, 'f$i', maxWidth: random.nextDouble() * 500),
+      ];
+      final width = 200 + random.nextDouble() * 1200;
+      final laid = layoutGlassBar(
+        leading: bar.leading,
+        center: [
+          for (final capsule in center) [capsule],
+        ],
+        trailing: bar.trailing,
+        width: width,
+        top: 0,
+        leadingInset: _inset,
+        trailingInset: _inset,
+        metrics: metrics,
+      );
+      Iterable<GlassBarCapsuleLayout> inSegment(GlassBarSegment segment) =>
+          laid.where((c) => c.segment == segment);
+      final rects = [
+        for (final capsule in center)
+          laid
+              .firstWhere(
+                (c) => c.items.any((i) => i.id == capsule.buttons.single.id),
+              )
+              .rect,
+      ];
+      final grew = [
+        for (final (i, capsule) in center.indexed)
+          rects[i].width - _natural(capsule),
+      ];
+      final level = grew.reduce(math.max);
+      for (final (i, capsule) in center.indexed) {
+        final widest = math.max(capsule.maxWidth, _natural(capsule));
+        expect(grew[i], greaterThanOrEqualTo(-1e-9), reason: 'case $n');
+        expect(rects[i].width, lessThanOrEqualTo(widest + 1e-9));
+        expect(
+          grew[i],
+          closeTo(math.min(level, widest - _natural(capsule)), 1e-9),
+          reason: 'case $n',
+        );
+      }
+      if (level <= 1e-9) continue;
+      final from = inSegment(
+        GlassBarSegment.leading,
+      ).fold(_inset, (x, c) => math.max(x, c.rect.right + metrics.groupGap));
+      final to = inSegment(GlassBarSegment.trailing).fold(
+        width - _inset,
+        (x, c) => math.min(x, c.rect.left - metrics.groupGap),
+      );
+      expect(rects.first.left, greaterThanOrEqualTo(from - 1e-6));
+      expect(rects.last.right, lessThanOrEqualTo(to + 1e-6));
+      for (var i = 0; i + 1 < rects.length; i++) {
+        expect(
+          rects[i + 1].left - rects[i].right,
+          closeTo(metrics.groupGap, 1e-6),
+          reason: 'case $n',
+        );
+      }
+      final all = rects.last.right - rects.first.left;
+      if (all < to - from - 1e-6) {
+        middle++;
+        for (final (i, capsule) in center.indexed) {
+          expect(
+            rects[i].width,
+            closeTo(math.max(capsule.maxWidth, _natural(capsule)), 1e-6),
+            reason: 'case $n',
+          );
+        }
+        expect(
+          (rects.first.left + rects.last.right) / 2,
+          closeTo((width / 2).clamp(from + all / 2, to - all / 2), 1e-6),
+          reason: 'case $n',
+        );
+      } else {
+        filled++;
+      }
+    }
+    expect(middle, greaterThan(_cases ~/ 10));
+    expect(filled, greaterThan(_cases ~/ 10));
   });
 }

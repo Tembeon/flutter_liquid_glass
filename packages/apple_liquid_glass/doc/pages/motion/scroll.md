@@ -191,7 +191,8 @@ the flight there, and take the offset away again when you paint. `Matched` does 
 flights.
 
 To scroll a part of the content into view yourself, such as the row the arrow keys reach, jump to
-`revealOffsetOf`: the nearest offset at which it shows clear of the bars over the list.
+`revealOffsetOf`: the nearest offset at which it shows clear of the bars over the list. Its `rect` picks a
+part of a tall box, such as one line of a text.
 
 ## Let a list pull what holds it
 
@@ -434,8 +435,9 @@ step.
 
 - It answers a throw. The way past an end and back is still that of the physics it stands over, the platform's own
   unless you give a `parent`.
-- A mouse wheel goes to the next item with a step of any length, and steps that come while it is on its way there add
-  nothing. Physics of your own that rest on something get this from `WheelScrollPhysics`.
+- A mouse wheel goes to the next item with a step of any length. Steps close after each other, as two fingers on a
+  trackpad make on the web, go to the item nearest to where they add up to. Physics of your own that rest on something
+  get this from `WheelScrollPhysics`.
 
 ## Scroll by whole pixels
 

@@ -5,6 +5,7 @@ import 'dart:ui' show Path, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
@@ -63,7 +64,7 @@ final class _Shape {
 
   double get distanceScale => min(stretchX, stretchY);
 
-  List<double> get row => ShapeSet.row(
+  List<double> get row => ShapeRow.floatsOf(
     type: type,
     width: width,
     height: height,
@@ -972,6 +973,51 @@ void main() {
     final alone = tile(pair(blend: 0));
     expect(fused.kinds, alone.kinds);
     expect(fused.runs.map((run) => run.texel), alone.runs.map((r) => r.texel));
+  });
+
+  test('shapes on the axes of the buffer tile as ones turned by next to '
+      'nothing', () {
+    final random = Random(3);
+    for (var scene = 0; scene < 40; scene++) {
+      final shapes = _randomScene(
+        random,
+        count: 1 + random.nextInt(8),
+        width: width.toDouble(),
+        height: height.toDouble(),
+      );
+      ShapeSet turned(double angle) => _encode([
+        for (final shape in shapes)
+          _Shape(
+            type: shape.type,
+            width: shape.width,
+            height: shape.height,
+            radius: shape.radius,
+            centerX: shape.centerX,
+            centerY: shape.centerY,
+            angle: angle,
+            stretchX: shape.stretchX,
+            stretchY: shape.stretchY,
+            blend: shape.blend,
+            startsGroup: shape.startsGroup,
+          ),
+      ]);
+      for (final reach in reaches) {
+        Tiling tile(double angle) => Tiling.shapes(
+          turned(angle),
+          width: width,
+          height: height,
+          reach: reach,
+        );
+        final upright = tile(0);
+        final general = tile(1e-300);
+        List<Object> runsOf(Tiling tiling) => [
+          for (final run in tiling.runs)
+            (run.row, run.column, run.length, run.texel, run.members.word),
+        ];
+        expect(upright.kinds, general.kinds, reason: 'scene $scene');
+        expect(runsOf(upright), runsOf(general), reason: 'scene $scene');
+      }
+    }
   });
 
   test('a corner past half the shorter side tiles as the capsule', () {

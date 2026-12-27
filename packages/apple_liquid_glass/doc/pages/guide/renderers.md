@@ -1,7 +1,7 @@
 ---
 title: Renderers
 words: turn off glass, disable glass, flat, fallback, no glass
-names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, precacheGlass
+names: AdaptiveGlassRenderer, FakeGlassRenderer, FlatGlassRenderer, FlatGlassSurface, GlassRendererScope, LiquidGlassRenderer, debugPaintFlatGlassApart, precacheGlass
 ---
 
 # Renderers
@@ -38,6 +38,7 @@ state stay as they are.
 | `FlatGlassRenderer` | A translucent fill, a hairline and a soft shadow | No read of what lies under it |
 | `AdaptiveGlassRenderer` | One of the others, picked for the device | What that one costs |
 
+All of them fuse the islands of a [container](glass/containers) that come close, by the same law.
 [GlassScope](guide/scope) uses the adaptive one unless you name another. Most apps never do.
 
 ## How the adaptive renderer decides
@@ -239,4 +240,5 @@ it has no glass to draw.
 - FlatGlassSurface: The flat body of a surface, as `FlatGlassRenderer` draws it: a fill, a hairline and a shadow in the colors of its role and glass, which follow the traits, under `GlassSurfaceDetails.child` where `GlassSurfaceDetails.frame` draws the body.
 - GlassRendererScope: Sets the `GlassRenderer` that draws every glass surface, group and scroll edge below it.
 - LiquidGlassRenderer: The liquid renderer: every surface is liquid glass, and the members of a group share one glass layer.
+- debugPaintFlatGlassApart: Whether every body of flat glass is painted as its own, also where it runs together with others, for a test that follows the bodies one by one.
 - precacheGlass: Readies the glass before its first frame, so that an `AdaptiveGlassRenderer` draws its pick from that frame on, and gives what this device supports; it may be awaited before `runApp`. It is `precacheLiquidGlass`, whose docs say what `warmUp` costs and how failures are reported, with the renderer's composer installed first, so a warm-up draws the pipelines of glass over copies too.

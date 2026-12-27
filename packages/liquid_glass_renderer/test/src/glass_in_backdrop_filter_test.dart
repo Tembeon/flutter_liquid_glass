@@ -10,10 +10,8 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
-import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 
 const _view = Size(300, 200);
@@ -72,11 +70,8 @@ Widget _scene({
   ),
 );
 
-// flutter_tester loses samples of a backdrop read inside another's pass, other
-// ones each time it runs, so what such glass shows is checked on Metal alone.
-final _drawsNestedReads = !runningUnderFlutterTest;
-
 void main() {
+  setUpAll(loadAppShader);
   setUp(() => debugLiquidGlassReadsCopies = true);
 
   List<RenderLiquidGlassLayer> glasses(WidgetTester tester) => tester
@@ -118,7 +113,6 @@ void main() {
         glasses(tester).single.planned,
         copies ? SiteReads.backdrop : SiteReads.nothing,
       );
-      if (!_drawsNestedReads) return;
       expect(await fromGlassOver(tester, 40, 30), lessThanOrEqualTo(2));
     }, skip: skipProperGlassTests);
   }
@@ -164,7 +158,6 @@ void main() {
     expect(glasses(tester).single.planned, SiteReads.copy);
     await tester.pumpWidget(scene(frosted: true));
     expect(glasses(tester).single.planned, SiteReads.backdrop);
-    if (!_drawsNestedReads) return;
     final still = await glassAt(0);
     expect(largestDifference(await glassAt(20), still), greaterThan(40));
     expect(largestDifference(await glassAt(40), still), lessThanOrEqualTo(4));
@@ -183,7 +176,7 @@ void main() {
             height: 40,
             child: LiquidGlassBackdropFilter(
               effect: LiquidGlassFilterEffect.shader(
-                GlassShaderPrograms.cached(ShaderProgram.backdropFrost.key)!,
+                appShader,
                 reach: 6,
               ),
               child: const SizedBox.expand(),

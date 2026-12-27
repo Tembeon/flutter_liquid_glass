@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
+import 'package:apple_liquid_glass/src/foundation/window_step.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show
         GlassBodyPart,
@@ -69,6 +70,11 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// cuts. Under Reduce Motion the container's spring is critically damped,
 /// nothing swells, an island slides from its neighbour at full size and
 /// materializes by its opacity alone.
+///
+/// A window that takes another size is no change of the app's: whatever its new
+/// layout moves, brings in or takes out is there in the same frame, unless the
+/// app changes it in a transaction of its own. An island on its way goes on
+/// from as far from its new place.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
 /// implicit animation does, carries it along after the first frame rather than
@@ -134,8 +140,8 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// content for about half a second as it pulses, its glass fused in its
 /// group, none under Reduce Motion.
 ///
-/// Islands closer than the spacing fuse into one body on liquid and fake
-/// glass; the flat renderer draws each island on its own.
+/// Islands closer than the spacing fuse into one body, clear ones with clear
+/// ones and regular with regular.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
@@ -485,6 +491,8 @@ final class GlassContainerController() {
   bool _ownsChanges = false;
   Offset Function(Object union)? _unionsCarried;
 
+  bool get _carries => _carried != Offset.zero || _unionsCarried != null;
+
   // What [GlassContainerControllerInternal.carryUnions] asked, once, as
   // [_takeCarried].
   Offset Function(Object union)? _takeUnionsCarried() {
@@ -761,18 +769,23 @@ final class _UnionSlot(
   // in that frame takes the body with it.
   ({double at, Set<(MotionNamespace, Object)> identities})? left;
 
-  // From the screen into the body's box as its bounds stand now, and the
-  // box's size.
+  // From the screen into the body's box, of the size it comes to rest at about
+  // where its middle is now, and that size: a body that still grows into place
+  // is lifted as the one it becomes.
   (Matrix4, Size)? _place() {
     final host = _container._host;
     final bounds = motion.boundsAt(_container._clock.now);
-    if (host == null || !host.attached || bounds == null) return null;
+    final rest = motion.restBounds;
+    if (host == null || !host.attached || bounds == null || rest == null) {
+      return null;
+    }
     final toHost = _fromScreen(host);
     if (toHost == null) return null;
-    final body = GlassIslandLaw.unionRect(shape, bounds);
+    final size = GlassIslandLaw.unionRect(shape, rest).size;
+    final corner = bounds.center - size.center(Offset.zero);
     return (
-      Matrix4.translationValues(-body.left, -body.top, 0)..multiply(toHost),
-      body.size,
+      Matrix4.translationValues(-corner.dx, -corner.dy, 0)..multiply(toHost),
+      size,
     );
   }
 
@@ -1034,6 +1047,14 @@ bool _samePlace(Rect? a, Rect? b, {double within = 1e-6}) =>
           (a.right - b.right).abs() < within &&
           (a.bottom - b.bottom).abs() < within;
 
+// [rect] with each edge moved as that of [from] to that of [to].
+Rect _with(Rect rect, {required Rect from, required Rect to}) => Rect.fromLTRB(
+  rect.left + to.left - from.left,
+  rect.top + to.top - from.top,
+  rect.right + to.right - from.right,
+  rect.bottom + to.bottom - from.bottom,
+);
+
 // How far the edge that goes farthest goes from [a] to [b].
 double _farthest(Rect a, Rect b) => [
   a.left - b.left,
@@ -1075,6 +1096,11 @@ final class _Frame(var _Ledger last) {
   // those of them that slide there, which a union of theirs follows.
   final moved = <_GlassIslandState, LayoutCarry>{};
   final slid = <_GlassIslandState>{};
+
+  // The box each island had, and how far of the way from there to the one it
+  // has its glass went along: the body of its union goes as far. Not of one
+  // whose identity flies, as its glass is not in its box.
+  final along = <_GlassIslandState, ({Rect from, Rect to})>{};
 
   // The islands that came back while their glass shrank into a neighbour, whose
   // glass grows again or goes into the union they came back to.
@@ -1191,6 +1217,8 @@ class _GlassContainerState()
   // container's motion moved since the last resolve, or had not come to rest
   // as that ended.
   _Frame _frame = _Frame(const _Ledger());
+
+  final WindowStep _window = WindowStep();
   _Asks _asks = _Asks();
   bool _recordArmed = false;
   bool _motionMoved = false;
@@ -1238,6 +1266,7 @@ class _GlassContainerState()
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _window.read(context);
     _takeTurns();
   }
 
@@ -1245,6 +1274,9 @@ class _GlassContainerState()
   void didUpdateWidget(GlassContainer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.slot, oldWidget.slot)) _takeTurns();
+    // This may be the build of the frame's last round, after which nothing
+    // else has the container resolve.
+    if (widget.controller?._carries ?? false) _host?.scheduleResolve();
   }
 
   void _takeTurns() {
@@ -2014,7 +2046,7 @@ class _GlassContainerState()
         _overDirty ||
         !_asks.isEmpty ||
         _islands.any((island) => island._motion.contentStands) ||
-        (widget.controller?._carried ?? Offset.zero) != Offset.zero ||
+        (widget.controller?._carries ?? false) ||
         _liveLeaving.any(
           (island) => island._motion.leaves || island._releaseLeave != null,
         ) ||
@@ -2459,7 +2491,8 @@ class _GlassContainerState()
   // withGlassContainerAnimation, or with no animation of its own, runs the
   // container's own animation on its variant, the one the change names
   // first; one inside withAnimation or withSpring moves the glass on that
-  // animation alone; and one inside withoutAnimation cuts. Under Reduce
+  // animation alone; and one inside withoutAnimation cuts, as one with no
+  // animation of its own does in the frame of a [WindowStep]. Under Reduce
   // Motion the container's own animation runs critically damped, with no
   // swell and no stagger. An island that layout moved slides as layout
   // does, on the animation of the enclosing transaction, or on the
@@ -2498,11 +2531,12 @@ class _GlassContainerState()
         wait: change._wait,
       );
     }
-    return _changeOf(
-      MotionTransaction.layoutValue(_changeKey),
-      MotionTransaction.layoutAnimation,
-      MotionTransaction.layoutWait(_clock),
-    );
+    final asked = MotionTransaction.layoutValue(_changeKey);
+    final given = MotionTransaction.layoutAnimation;
+    if (_window.taken && asked == null && given == null) {
+      return _FrameChange(animation: null, variant: widget.variant);
+    }
+    return _changeOf(asked, given, MotionTransaction.layoutWait(_clock));
   }
 
   // The change [asked] makes where layout moves on [given], [wait] seconds
@@ -2676,6 +2710,18 @@ class _GlassContainerState()
         );
       }
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
+      if (!reshaped) {
+        slot.motion.resized(
+          from: _boundsOf(previous.values)!,
+          to: _boundsOf([
+            for (final MapEntry(key: member, value: rect) in previous.entries)
+              switch (_frame.along[member]) {
+                (:final from, :final to) => _with(rect, from: from, to: to),
+                null => rect,
+              },
+          ])!,
+        );
+      }
       final moved = !reshaped && shown.keys.any(_frame.slid.contains);
       final change = !(reshaped || moved) ? null : _change();
       final animation = moved ? change?.moveAnimation : change?.animation;
@@ -2736,10 +2782,11 @@ class _GlassContainerState()
       slot.frame.value = slot.motion.frameAt(now, slot.shape);
       _liftMembers(slot, shown, now, wasIn: wasIn, was: was);
     }
+    final lifted = {
+      for (final members in _frame.unions.values) ...members.keys,
+    };
     for (final island in wasIn.keys) {
-      if (_islands.contains(island) && island._union == null) {
-        island._dropLift();
-      }
+      if (!lifted.contains(island)) island._dropLift();
     }
     for (final MapEntry(key: union, value: members) in freed.entries) {
       final rect = stood[union];
@@ -3637,6 +3684,7 @@ class _GlassContainerState()
     };
     _FrameChange? change;
     final now = _clock.now;
+    frame.along.clear();
     late final changed =
         MotionTransaction.layoutAnimation != null ||
         widget.controller?._asked != null ||
@@ -3659,21 +3707,23 @@ class _GlassContainerState()
       if (box == null || laidOut == null) continue;
       if (!_samePlace(frame.last.boxOf(island), box)) _recordAfterFrame();
       final was = places[island]?.laidOut;
-      if (was == null || _samePlace(was, laidOut)) continue;
-      _recordAfterFrame();
-      final step = _farthest(was, laidOut);
-      final last = frame.last.moving[island] ?? LayoutCarry(at: now);
+      if (was == null) continue;
       final flies = island._motion.flies;
-      final went = changed
-          ? 0.0
-          : flies
-          ? step
-          : last.along(step, now);
-      frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+      final stays = _samePlace(was, laidOut);
+      final along = stays
+          ? laidOut
+          : _goAlong(island, from: was, to: laidOut, changed: changed);
+      if (places[island]?.box case final stood? when !flies) {
+        frame.along[island] = (
+          from: stood,
+          to: _with(box, from: laidOut, to: along),
+        );
+      }
+      if (stays) continue;
+      _recordAfterFrame();
       if (flies) continue;
-      final along = Rect.lerp(was, laidOut, went / step)!;
       island._motion.resized(now, from: was.size, to: along.size);
-      if (went == step) continue;
+      if (along == laidOut) continue;
       change ??= _change();
       final animation = change.moveAnimation;
       island._motion.slide(
@@ -3685,6 +3735,27 @@ class _GlassContainerState()
       );
       if (animation != null) frame.slid.add(island);
     }
+  }
+
+  // How far of the way [from] where layout had [island] [to] where it has it
+  // now the glass goes along with it: a change that is one for sure slides it
+  // all the way, a step of the window none of it.
+  Rect _goAlong(
+    _GlassIslandState island, {
+    required Rect from,
+    required Rect to,
+    required bool changed,
+  }) {
+    final now = _clock.now;
+    final last = _frame.last.moving[island] ?? LayoutCarry(at: now);
+    final step = _farthest(from, to);
+    final went = changed
+        ? 0.0
+        : island._motion.flies || _window.taken
+        ? step
+        : last.along(step, now);
+    _frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+    return went == step ? to : Rect.lerp(from, to, went / step)!;
   }
 
   // Whether layout has [island], which leaves and is still built, elsewhere
@@ -3754,7 +3825,7 @@ class _GlassContainerState()
       fit: StackFit.expand,
       children: [
         for (final slot in _builtUnions)
-          GlassSurface.written(
+          GlassSurface.live(
             key: ObjectKey(slot),
             frame: slot.frame,
             glass: slot.glass,

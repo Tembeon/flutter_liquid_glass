@@ -5,9 +5,8 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
-import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
+import 'app_shader.dart';
 import 'shared.dart';
 
 const _view = Size(300, 200);
@@ -30,6 +29,7 @@ Widget _page({required double height, List<Widget> glass = const []}) => Stack(
 );
 
 void main() {
+  setUpAll(loadAppShader);
   setUp(() {
     debugLiquidGlassReadsCopies = true;
     // As an app takes one.
@@ -204,9 +204,7 @@ void main() {
                   height: 40,
                   child: LiquidGlassBackdropFilter(
                     effect: LiquidGlassFilterEffect.shader(
-                      GlassShaderPrograms.cached(
-                        ShaderProgram.backdropFrost.key,
-                      )!,
+                      appShader,
                       reach: 6,
                     ),
                     child: const SizedBox.expand(),

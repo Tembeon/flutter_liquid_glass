@@ -47,8 +47,8 @@ final class GroupAtlas {
   Offset origin = Offset.zero;
 
   /// Draws the atlas of [glass] again for [need], the first glass's, unless
-  /// it lies as it lay.
-  void gather(List<GroupMember> glass, GeometryNeed need) {
+  /// it lies as it lay. Whether it did.
+  bool gather(List<GroupMember> glass, GeometryNeed need) {
     final dpr = need.devicePixelRatio;
     final base = glass.first.onScreen;
     origin = base / dpr;
@@ -65,7 +65,7 @@ final class GroupAtlas {
         fixed(at.dy),
       ]);
     }
-    if (lease != null && listEquals(signature, _signature)) return;
+    if (lease != null && listEquals(signature, _signature)) return false;
     _signature = signature;
     if (!kReleaseMode) debugRenders++;
     Rect? rect;
@@ -113,6 +113,7 @@ final class GroupAtlas {
       ),
     );
     bounds = Rect.fromLTWH(left / dpr, top / dpr, width / dpr, height / dpr);
+    return true;
   }
 
   /// Releases the renderer.

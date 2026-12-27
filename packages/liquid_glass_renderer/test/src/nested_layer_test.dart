@@ -58,7 +58,7 @@ void main() {
       tester.binding.scheduleFrame();
       await tester.pump();
 
-      final movedImage = await _capture(captureKey);
+      final movedImage = await _capture(tester, captureKey);
       addTearDown(movedImage.dispose);
       await expectMacOSGolden(movedImage, 'goldens/nested_layer_moved.png');
       final moved = (await rgbaImageOf(tester, movedImage)).bytes;
@@ -116,7 +116,7 @@ void main() {
             'object.',
       );
 
-      final movedImage = await _capture(captureKey);
+      final movedImage = await _capture(tester, captureKey);
       addTearDown(movedImage.dispose);
       await expectMacOSGolden(movedImage, 'goldens/layer_in_layer_moved.png');
       final moved = (await rgbaImageOf(tester, movedImage)).bytes;
@@ -162,7 +162,7 @@ void main() {
       controller.jumpTo(220);
       await tester.pump();
 
-      final firstImage = await _capture(captureKey);
+      final firstImage = await _capture(tester, captureKey);
       addTearDown(firstImage.dispose);
       await expectMacOSGolden(firstImage, 'goldens/nested_scrolling_layer.png');
       final first = (await rgbaImageOf(tester, firstImage)).bytes;
@@ -301,7 +301,7 @@ void main() {
         );
       }
 
-      final movedImage = await _capture(captureKey);
+      final movedImage = await _capture(tester, captureKey);
       addTearDown(movedImage.dispose);
       await expectMacOSGolden(
         movedImage,
@@ -622,10 +622,18 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-Future<ui.Image> _capture(GlobalKey key) async {
+Future<ui.Image> _capture(WidgetTester tester, GlobalKey key) async {
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  return boundary.toImage();
+  final image = await tester.runAsync(
+    () => afterTasks(
+      () => layerImage(
+        boundary.debugLayer! as OffsetLayer,
+        Offset.zero & boundary.size,
+      ),
+    ),
+  );
+  return image!;
 }
 
 const _laidOutReason =

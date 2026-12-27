@@ -1,5 +1,47 @@
 part of 'sheet.dart';
 
+/// Tells the sheet that its container is laid out, in the frame that did it,
+/// wherever its law stands in another size or was last told of another place.
+class const _SheetMeasure({
+  required final _SheetViewState view,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderSheetMeasure createRenderObject(BuildContext context) =>
+      _RenderSheetMeasure(view);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSheetMeasure renderObject,
+  ) => renderObject._measure();
+}
+
+class _RenderSheetMeasure(final _SheetViewState _view)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  _SheetPlace? _told;
+
+  void _measure() {
+    if (hasSize && _differs) markNeedsLayout();
+  }
+
+  bool get _differs => _told != _view._place || size != _view._size;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (_differs) scheduleResolve();
+  }
+
+  @override
+  void resolve() {
+    if (!_differs) return;
+    _told = _view._place;
+    _view._sized(size);
+  }
+}
+
 /// Lays the sheet out as tall as its frame and draws it moved, scaled and
 /// clipped to its body and its glass by the frame, laying out again only when
 /// its height changes.
@@ -176,6 +218,7 @@ class const _SheetDragHandlePart({
   required final RawGlassSheetDragHandleBuilder? builder,
   required final bool shown,
   required final List<GlassSheetDetent> detents,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -187,6 +230,7 @@ class const _SheetDragHandlePart({
         shown: shown,
         detent: GlassSheet.of(context).detent,
         detents: detents,
+        statesListenable: statesListenable,
       ),
     );
   }
@@ -297,8 +341,33 @@ class _RenderZoomLook(
   }
 }
 
-// Fades the sheet's content in as the sheet grows out of a glass source and
-// out as it shrinks back into it (SheetMotionLiquid.liquid).
+/// The sheet's content under the source's look ([_ZoomLook]), which shows as
+/// much of it as it leaves uncovered.
+class const _UnderLook({
+  required final ValueListenable<_LookPose?> look,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderUnderLook createRenderObject(BuildContext context) =>
+      _RenderUnderLook(look);
+}
+
+class _RenderUnderLook(
+  // The view's own selection, which lives as long as the view.
+  final ValueListenable<_LookPose?> _look,
+) extends RenderProxyBox implements MotionVeil {
+  @override
+  double fadeOf(RenderObject child) =>
+      1 - (_look.value?.opacity ?? 0).clamp(0.0, 1.0);
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
+}
+
+// Shows as much of [child] as [shown] says: of the sheet's content as the sheet
+// grows out of a glass source and shrinks back into it
+// (SheetMotionLiquid.liquid), and of the whole sheet as it zooms
+// (SheetZoom.opacity).
 class const _Shown({
   required final ValueListenable<double> shown,
   required super.child,
@@ -310,9 +379,15 @@ class const _Shown({
 class _RenderShown(
   // The view's own selection, which lives as long as the view.
   final ValueListenable<double> _shown,
-) extends RenderProxyBox {
+) extends RenderProxyBox implements MotionVeil {
   final _fade = LayerHandle<OpacityLayer>();
   bool _fading = false;
+
+  @override
+  double fadeOf(RenderObject child) => _shown.value.clamp(0.0, 1.0);
+
+  @override
+  bool blursOrClips(RenderObject child) => false;
 
   void _changed() {
     final fading = _shown.value < 1;

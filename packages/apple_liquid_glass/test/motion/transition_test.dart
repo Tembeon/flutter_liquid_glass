@@ -75,6 +75,32 @@ bool _addsTransform(MotionTransitionLayer layer) =>
     Matrix4.translationValues(layer.offset.dx, layer.offset.dy, 0);
 
 void main() {
+  testWidgets('a value given anew lays nothing out, a size given anew does', (
+    tester,
+  ) async {
+    Widget transition({double? width}) => Center(
+      child: MotionTransition(
+        offset: ValueNotifier(const Offset(10, 0)),
+        opacity: ValueNotifier(0.5),
+        width: width == null ? null : ValueNotifier(width),
+        child: const _Counted(),
+      ),
+    );
+    await tester.pumpWidget(transition());
+    final box = tester.renderObject<RenderMotionTransition>(
+      find.byType(MotionTransition),
+    );
+    final counted = tester.renderObject<_RenderCounted>(find.byType(_Counted));
+    final paints = counted.paints;
+    await tester.pumpWidget(transition(), phase: EnginePhase.build);
+    final laysOut = box.debugNeedsLayout;
+    await tester.pump();
+    expect(laysOut, isFalse);
+    expect(counted.paints, paints);
+    await tester.pumpWidget(transition(width: 30));
+    expect(tester.getSize(find.byType(MotionTransition)).width, 30);
+  });
+
   testWidgets('moving values reach the layer without building, laying out '
       'or repainting the child', (tester) async {
     final offset = MotionValue(Offset.zero);

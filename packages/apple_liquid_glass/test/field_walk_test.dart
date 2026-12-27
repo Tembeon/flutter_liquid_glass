@@ -312,6 +312,100 @@ void main() {
     }
   });
 
+  testWidgets("a field in a list inside the page's stands as clear of the bars "
+      "and the keyboard as one in the page's own", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    // Where the caret stands once the field has the focus under each bar, and
+    // as the keyboard comes over it.
+    Future<List<Rect>> places(Widget Function(FocusNode focus) part) async {
+      final focus = FocusNode();
+      final scroll = ScrollController();
+      addTearDown(focus.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Form')),
+            toolbar: _toolbar,
+            child: GlassContentScroll(
+              child: ListView(
+                controller: scroll,
+                children: [
+                  const SizedBox(height: 900),
+                  part(focus),
+                  const SizedBox(height: 900),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final top = tester.getRect(find.byType(GlassNavigationBar)).bottom;
+      final bottom = tester.getRect(find.byType(GlassToolbar)).top;
+      final all = <Rect>[];
+      for (final (from, clear, keyboard) in [
+        (top - 40, bottom, <double>[]),
+        (bottom + 20, bottom, <double>[]),
+        (bottom - 80, 874.0 - 336, [84.0, 168.0, 252.0, 336.0]),
+        (top - 40, bottom, [20.0, 40.0, 60.0]),
+      ]) {
+        focus.unfocus();
+        tester.setGlassKeyboardInset(0);
+        await tester.settleMotion();
+        final render = focus.context!.findRenderObject()! as RenderBox;
+        final at = render.localToGlobal(Offset.zero).dy + scroll.offset;
+        scroll.jumpTo(at - from);
+        await tester.pump();
+        focus.requestFocus();
+        await tester.pump();
+        for (final inset in keyboard) {
+          tester.setGlassKeyboardInset(inset);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await tester.pumpAndSettle();
+        final caret = caretRect(tester);
+        expect(caret.top, greaterThanOrEqualTo(top), reason: '$from');
+        expect(caret.bottom, lessThanOrEqualTo(clear), reason: '$from');
+        all.add(caret);
+      }
+      return all;
+    }
+
+    GlassTextField field(FocusNode focus) => GlassTextField(focusNode: focus);
+    final own = await places(field);
+    final still = await places(
+      (focus) => ListView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [field(focus)],
+      ),
+    );
+    for (final (i, place) in still.indexed) {
+      expect(place.top, moreOrLessEquals(own[i].top, epsilon: 0.5));
+    }
+    await places(
+      (focus) => SizedBox(
+        height: 60,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [field(focus), const SizedBox(height: 90)],
+        ),
+      ),
+    );
+    // Text that scrolls by itself is a scroll view of its own.
+    for (final part in <Widget Function(FocusNode)>[
+      (focus) => GlassTextField(focusNode: focus, maxLines: 3),
+      (focus) => SizedBox(height: 40, child: GlassTextView(focusNode: focus)),
+    ]) {
+      for (final (i, place) in (await places(part)).indexed) {
+        expect(place.top, moreOrLessEquals(own[i].top, epsilon: 0.5));
+      }
+    }
+  });
+
   testWidgets('what is typed in a field scrolled under a bar brings it out', (
     tester,
   ) async {

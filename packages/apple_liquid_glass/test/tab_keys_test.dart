@@ -643,6 +643,139 @@ void main() {
     expect(onBar(), isTrue);
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('Tab goes from the sidebar to its edge and to the content as a '
+        'screen reader does, whichever of them came last, ${direction.name}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPadFull.apply(tester);
+      final semantics = tester.ensureSemantics();
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          textDirection: direction,
+          home: GlassTabScaffold(
+            controller: controller,
+            tabs: [
+              for (final id in ['one', 'two'])
+                GlassTab(
+                  id: id,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(id),
+                  builder: (context) => Center(
+                    child: GlassButton(
+                      onPressed: () {},
+                      child: Text('button of $id'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+
+      String focused() {
+        final focused = FocusManager.instance.primaryFocus!.context!;
+        bool within<T extends Widget>() =>
+            focused.findAncestorWidgetOfExactType<T>() != null;
+        return within<GlassColumnDivider>()
+            ? 'edge'
+            : !within<GlassTabSidebar>()
+            ? 'content'
+            : within<GlassButton>()
+            ? 'toggle'
+            : 'tabs';
+      }
+
+      Future<void> walks(String when) async {
+        for (var i = 0; i < 9; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          if (focused() == 'toggle') break;
+        }
+        final order = ['toggle', 'tabs', 'edge', 'content'];
+        for (final part in [...order, ...order]) {
+          expect(focused(), part, reason: when);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        }
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        for (final part in order.reversed) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          expect(focused(), part, reason: '$when, backward');
+        }
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      }
+
+      await walks('as built');
+      controller.selectedTab = 'two';
+      await tester.settleMotion();
+      await walks('in a tab built after the sidebar');
+      controller.sidebarShown = false;
+      await tester.settleMotion();
+      controller.sidebarShown = true;
+      await tester.settleMotion();
+      await walks('with the sidebar built after the tab');
+      expect(
+        [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            node.getSemanticsData().label,
+        ],
+        ['Hide Sidebar', 'one', 'two', 'Column divider', 'button of two'],
+      );
+      semantics.dispose();
+    });
+  }
+
+  testWidgets("Tab goes through a tab's page by the policy around the "
+      'scaffold', (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: GlassTabScaffold(
+            tabs: [
+              for (final id in ['one', 'two'])
+                GlassTab(
+                  id: id,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(id),
+                  builder: (context) => Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GlassButton(
+                        onPressed: () {},
+                        child: const Text('button without a place'),
+                      ),
+                      for (final order in [2, 1, 5])
+                        FocusTraversalOrder(
+                          order: NumericFocusOrder(order.toDouble()),
+                          child: GlassButton(
+                            onPressed: () {},
+                            child: Text('button $order'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final walked = <String>[];
+    for (var i = 0; i < 7; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      walked.addAll([
+        for (final place in ['1', '2', '5', 'without a place'])
+          if (_focusEncloses(find.text('button $place'))) place,
+      ]);
+    }
+    expect(walked, ['1', '2', '5', 'without a place']);
+  });
+
   for (final (where, window) in [
     ('bar', _phone),
     ('sidebar', _iPadPro11Landscape),

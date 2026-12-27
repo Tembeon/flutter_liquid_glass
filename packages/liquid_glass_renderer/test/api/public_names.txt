@@ -9,6 +9,7 @@ LiquidGlassBackdropFilterLayer
 LiquidGlassBentContent
 LiquidGlassBlendGroup
 LiquidGlassBody
+LiquidGlassColorMatrixFilterEffect
 LiquidGlassColorModel
 LiquidGlassContentBend
 LiquidGlassCustomSettings
@@ -24,6 +25,7 @@ LiquidGlassFrostBand
 LiquidGlassFrostFill
 LiquidGlassFrostFilterEffect
 LiquidGlassFrostTaper
+LiquidGlassFusion
 LiquidGlassGlow
 LiquidGlassGroundLayer
 LiquidGlassHardFrostBand
@@ -43,6 +45,7 @@ LiquidGlassPassWork
 LiquidGlassPathSilhouette
 LiquidGlassPendingSupport
 LiquidGlassPlace
+LiquidGlassPlacedShape
 LiquidGlassReadBackdrop
 LiquidGlassReadReport
 LiquidGlassReadSource

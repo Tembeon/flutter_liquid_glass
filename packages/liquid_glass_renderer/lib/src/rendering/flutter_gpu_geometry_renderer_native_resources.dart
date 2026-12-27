@@ -2,19 +2,61 @@ part of 'flutter_gpu_geometry_renderer_native.dart';
 
 /// The pipelines of an atlas pass that writes one set of targets, with their
 /// uniform slots: one for shapes, one for shapes with paths among them, one for
-/// a field. Without looks a field pass reads no shapes, so it has no shape
-/// slot.
-typedef _TilePipelines = ({
-  gpu.RenderPipeline shapes,
-  gpu.UniformSlot shapesUniforms,
-  gpu.RenderPipeline paths,
-  gpu.UniformSlot pathsUniforms,
-  gpu.UniformSlot pathsTexture,
-  gpu.RenderPipeline field,
-  gpu.UniformSlot fieldUniforms,
-  gpu.UniformSlot fieldTexture,
-  gpu.UniformSlot? fieldShapes,
-});
+/// a field.
+///
+/// Each is made as it is first drawn with: the engine registers a pipeline's
+/// shaders as it makes it, which on Metal compiles their source while the UI
+/// thread waits. The slots compile nothing.
+final class _TilePipelines {
+  _TilePipelines(this._shaders, this._looks, {this._only});
+
+  final _AtlasShaders _shaders;
+  final AtlasLooks _looks;
+  final AtlasTarget? _only;
+
+  late final gpu.Shader _shapes = _shader(AtlasBody.shapes);
+  late final gpu.Shader _paths = _shader(AtlasBody.paths);
+  late final gpu.Shader _field = _shader(AtlasBody.field);
+
+  late final gpu.RenderPipeline shapes = _pipeline(_shapes);
+  late final gpu.UniformSlot shapesUniforms = _shapes.getUniformSlot(
+    'GeometryUniforms',
+  );
+
+  late final gpu.RenderPipeline paths = _pipeline(_paths);
+  late final gpu.UniformSlot pathsUniforms = _paths.getUniformSlot(
+    'GeometryUniforms',
+  );
+  late final gpu.UniformSlot pathsTexture = _paths.getUniformSlot(
+    'uPathFields',
+  );
+
+  late final gpu.RenderPipeline field = _pipeline(_field);
+  late final gpu.UniformSlot fieldUniforms = _field.getUniformSlot(
+    'TileFieldUniforms',
+  );
+  late final gpu.UniformSlot fieldTexture = _field.getUniformSlot('uField');
+
+  /// Null without looks, where a field pass reads no shapes.
+  late final gpu.UniformSlot? fieldShapes = _looks == AtlasLooks.none
+      ? null
+      : _field.getUniformSlot('GeometryUniforms');
+
+  gpu.Shader _shader(AtlasBody body) =>
+      _shaders.of(AtlasShader(body, _looks, only: _only));
+
+  gpu.RenderPipeline _pipeline(gpu.Shader fragment) {
+    assert(() {
+      FlutterGpuGeometryRenderer.debugPipelineCount++;
+      return true;
+    }(), 'Count the pipelines made in debug builds.');
+    return gpu.gpuContext.createRenderPipeline(
+      _shaders.shared(AtlasShader.vertex),
+      fragment,
+      vertexLayout: _tileVertexLayout,
+    );
+  }
+}
 
 /// Byte offsets of GeometryUniforms' members (geometry_uniforms.glsl).
 typedef _GeometryUniformOffsets = ({
@@ -26,57 +68,31 @@ typedef _GeometryUniformOffsets = ({
   int lookResponses,
 });
 
-/// The geometry's shader bundles ([AtlasBundle]), loaded once ([load]): the
+/// The geometry's shaders ([AtlasBundle]), loaded once ([load]): the
 /// pipelines and the pages every renderer on them
 /// ([FlutterGpuGeometryRenderer.new]) places its atlases in.
 @internal
 final class GeometryBundle {
-  GeometryBundle._(this._pages);
+  GeometryBundle._(this._pages, this._passes);
 
-  factory GeometryBundle._compile(
+  factory GeometryBundle._of(
     _AtlasShaders shaders, {
     required bool oneTargetPerPass,
   }) {
-    final vertex = shaders.shared(AtlasShader.vertex);
-    gpu.RenderPipeline pipeline(gpu.Shader fragment) =>
-        gpu.gpuContext.createRenderPipeline(
-          vertex,
-          fragment,
-          vertexLayout: _tileVertexLayout,
-        );
-    _TilePipelines of(AtlasLooks looks, {AtlasTarget? only}) {
-      gpu.Shader shader(AtlasBody body) =>
-          shaders.of(AtlasShader(body, looks, only: only));
-      final shapes = shader(AtlasBody.shapes);
-      final paths = shader(AtlasBody.paths);
-      final field = shader(AtlasBody.field);
-      final hasLooks = looks != AtlasLooks.none;
-      return (
-        shapes: pipeline(shapes),
-        shapesUniforms: shapes.getUniformSlot('GeometryUniforms'),
-        paths: pipeline(paths),
-        pathsUniforms: paths.getUniformSlot('GeometryUniforms'),
-        pathsTexture: paths.getUniformSlot('uPathFields'),
-        field: pipeline(field),
-        fieldUniforms: field.getUniformSlot('TileFieldUniforms'),
-        fieldTexture: field.getUniformSlot('uField'),
-        fieldShapes: hasLooks ? field.getUniformSlot('GeometryUniforms') : null,
-      );
-    }
-
-    final plain = of(AtlasLooks.none);
+    final plain = _TilePipelines(shaders, AtlasLooks.none);
     final onePerTarget = [
       if (oneTargetPerPass)
         for (final target in AtlasTarget.values)
-          of(AtlasLooks.all, only: target),
+          _TilePipelines(shaders, AtlasLooks.all, only: target),
     ];
-    List<_TilePipelines> passesOf(AtlasLooks looks) => List.unmodifiable(
-      switch (looks) {
-        AtlasLooks.none => [plain],
-        _ when oneTargetPerPass => onePerTarget.take(1 + looks.count),
-        _ => [of(looks)],
-      },
-    );
+    final passes = {
+      for (final looks in AtlasLooks.values)
+        looks: switch (looks) {
+          AtlasLooks.none => [plain],
+          _ when oneTargetPerPass => onePerTarget.sublist(0, 1 + looks.count),
+          _ => [_TilePipelines(shaders, looks)],
+        },
+    };
 
     final fieldSlot = plain.fieldUniforms;
     int tileField(String name) =>
@@ -103,9 +119,9 @@ final class GeometryBundle {
     );
     return GeometryBundle._(
       List.unmodifiable([
-        for (final looks in AtlasLooks.values)
+        for (final MapEntry(key: looks, value: passes) in passes.entries)
           _Pages(
-            passes: passesOf(looks),
+            passes: passes,
             offsets: offsets,
             uniformSize:
                 slot.sizeInBytes ??
@@ -117,6 +133,7 @@ final class GeometryBundle {
             lookCount: looks.count,
           ),
       ]),
+      {for (final passes in passes.values) ...passes},
     );
   }
 
@@ -130,45 +147,48 @@ final class GeometryBundle {
     }
   }
 
-  /// Loads the bundles the backend draws with; a later call gives back what
-  /// the first one loaded.
+  /// Loads the shaders of the passes without looks; those of the others load
+  /// as an atlas first has looks. A later call gives back what the first one
+  /// loaded.
   static Future<GeometryBundle> load() async {
     if (_loaded case final bundle?) return bundle;
-    final failure = await _loading.of(AtlasBundle.plain.key, _load);
-    if (failure != null) {
-      Error.throwWithStackTrace(failure.error, failure.stackTrace);
-    }
-    return _loaded!;
+    final shaders = _AtlasShaders();
+    final backend = _GpuBackend.of(shaders.shared(AtlasShader.backend));
+    _GpuBackend.current = backend;
+    final bundle = _loaded = GeometryBundle._of(
+      shaders,
+      oneTargetPerPass: backend.oneColorAttachmentPerPass,
+    );
+    unawaited(_PassOrder.learn());
+    return bundle;
   }
 
-  static Future<AsyncError?> _load() async {
-    try {
-      final shaders = _AtlasShaders();
-      await shaders.load(AtlasBundle.plain);
-      final backend = _GpuBackend.of(shaders.shared(AtlasShader.backend));
-      _GpuBackend.current = backend;
-      final oneTargetPerPass = backend.oneColorAttachmentPerPass;
-      for (final bundle
-          in oneTargetPerPass ? AtlasBundle.only : const [AtlasBundle.looks]) {
-        await shaders.load(bundle);
-      }
-      _loaded ??= GeometryBundle._compile(
-        shaders,
-        oneTargetPerPass: oneTargetPerPass,
-      );
-      unawaited(_PassOrder.learn());
-      return null;
-    } on Object catch (error, stackTrace) {
-      return AsyncError(error, stackTrace);
-    }
-  }
-
-  static final _loading = ZoneLoads<AsyncError?>();
   static GeometryBundle? _loaded;
 
   static List<_Pages> get _loadedPages => _loaded?._pages ?? const [];
 
   final List<_Pages> _pages;
+
+  // Those without looks first.
+  final Set<_TilePipelines> _passes;
+
+  /// The [pipelines] of shapes that fuse in one look, as a menu does with the
+  /// button it opens out of: the shapes and the field of a fusion.
+  Iterable<Object> get fusedPipelines sync* {
+    final plain = _passes.first;
+    yield plain.shapes;
+    yield plain.field;
+  }
+
+  /// Its pipelines, each made as it is reached if no atlas was drawn with it
+  /// yet.
+  Iterable<Object> get pipelines sync* {
+    for (final passes in _passes) {
+      yield passes.shapes;
+      yield passes.paths;
+      yield passes.field;
+    }
+  }
 
   /// The class of the GPU the Flutter GPU context runs on, by its backend
   /// ([_GpuBackend]) and, on iOS, its ASTC HDR, which starts at the A13
@@ -190,12 +210,17 @@ final class GeometryBundle {
   }
 }
 
-/// The shaders of the bundles loaded so far.
+/// The shaders of the bundles, each bundle loaded as the first of its shaders
+/// is asked for: the engine reads it whole, megabytes, on the UI thread.
 final class _AtlasShaders {
-  final Map<AtlasBundle, gpu.ShaderLibrary?> _libraries = {};
+  final Map<AtlasBundle, gpu.ShaderLibrary> _libraries = {};
 
-  Future<void> load(AtlasBundle bundle) async =>
-      _libraries[bundle] = await gpu.ShaderLibrary.fromAsset(bundle.key);
+  gpu.ShaderLibrary _load(AtlasBundle bundle) {
+    final library = inPlace(() => gpu.ShaderLibrary.fromAsset(bundle.key));
+    return library is gpu.ShaderLibrary
+        ? library
+        : throw StateError('${bundle.key} did not load.');
+  }
 
   /// The one of [name] that every backend's passes share.
   gpu.Shader shared(String name) => _named(name, AtlasBundle.plain);
@@ -203,7 +228,7 @@ final class _AtlasShaders {
   gpu.Shader of(AtlasShader shader) => _named(shader.name, shader.bundle);
 
   gpu.Shader _named(String name, AtlasBundle bundle) =>
-      _libraries[bundle]?[name] ??
+      (_libraries[bundle] ??= _load(bundle))[name] ??
       (throw StateError(
         'LiquidGlass requires Flutter GPU. Run with Flutter 3.47 or newer '
         'and enable Flutter GPU for the target platform.',

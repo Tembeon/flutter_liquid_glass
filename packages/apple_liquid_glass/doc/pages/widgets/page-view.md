@@ -148,8 +148,9 @@ The controller stays yours: dispose it with your `State`. Without one the view m
 
 ## Turn the page with a wheel
 
-A wheel that goes sideways, or any wheel with Shift held, turns one page, however short its step is. One that goes up
-and down is for the page around the view, and does nothing to the pages. Where the photographs are what the wheel is
+A wheel that goes sideways, or any wheel with Shift held, turns one page, however short its step is. On the web two
+fingers on a trackpad come as many such steps: a swipe turns as many pages as it covers, at least one. A wheel that goes
+up and down is for the page around the view, and does nothing to the pages. Where the photographs are what the wheel is
 for, listen to it around the view. The step is then theirs, and the page around stays:
 
 ```dart
@@ -321,7 +322,7 @@ testWidgets('the tour has three pages', (tester) async {
 
 ## Reference
 
-- `children`: `List<Widget>`. The pages, or null for pages `GlassPageView.builder` builds.
+- `children`: `List<Widget>`. The pages; null in a `GlassPageView.builder`.
 - `controller`: `PageController?`. Which page shows and turns them from code, or null for the view's own.
 - `onPageChanged`: `ValueChanged<int>?`. Called with the page that shows as a turning page passes halfway.
 - `scrollDirection`: `Axis`, by default `Axis.horizontal`. The axis the pages turn along.

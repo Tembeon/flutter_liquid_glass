@@ -433,8 +433,7 @@ final class MaskNode extends OpenNode {
 }
 
 /// A seeded mask ([LiquidGlassSeededMaskLayer]): a shader mask for each of
-/// its fades. A copy replays the masks, never the seed, which the frame's
-/// plan decides ([GlassForm.seedMasks]).
+/// its fades. A copy replays the masks, never the seed.
 @internal
 final class SeedMaskNode extends OpenNode {
   /// Creates the node.
@@ -447,12 +446,6 @@ final class SeedMaskNode extends OpenNode {
 
   @override
   Rect get extra => _extra;
-
-  @override
-  bool refreshIn(GlassForm form, FormWorld outside) {
-    form._seedMasks.add(this);
-    return super.refreshIn(form, outside);
-  }
 
   @override
   int passes({required bool flat}) =>
@@ -470,6 +463,37 @@ final class SeedMaskNode extends OpenNode {
 
   @override
   void enterAround(SceneOut out, Rect footprint) {}
+
+  /// The largest rect it tells of inside [rect] on the screen that lies
+  /// [inset] off its fades, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    Rect? held = rect;
+    for (final fade in (layer as LiquidGlassSeededMaskLayer).fades) {
+      if (held == null) return null;
+      held = _beside(world.placing(fade.rect).inflate(inset), held);
+    }
+    return held;
+  }
+
+  // The largest of the four strips of [rect] beside [faded], or null for none.
+  static Rect? _beside(Rect faded, Rect rect) {
+    if (!meets(faded, rect)) return rect;
+    final Rect(:left, :top, :right, :bottom) = rect;
+    Rect? largest;
+    var most = 0.0;
+    for (final strip in [
+      Rect.fromLTRB(left, top, right, faded.top),
+      Rect.fromLTRB(left, faded.bottom, right, bottom),
+      Rect.fromLTRB(left, top, faded.left, bottom),
+      Rect.fromLTRB(faded.right, top, right, bottom),
+    ]) {
+      if (strip.isEmpty) continue;
+      final area = strip.width * strip.height;
+      if (area <= most) continue;
+      (largest, most) = (strip, area);
+    }
+    return largest;
+  }
 
   @override
   bool updateWorld(FormWorld outside) {
@@ -489,8 +513,9 @@ final class SeedMaskNode extends OpenNode {
       var extra = Rect.zero;
       for (final fade in fades) {
         chain = StateChain(
-          StateChain(chain, fade.rect),
+          StateChain(chain, fade.rect, keepsOpaqueApart: true),
           fade.shader is ui.FragmentShader ? Object() : fade.shader,
+          keepsOpaqueApart: true,
         );
         extra = _union(extra, outside.reaching(fade.rect));
       }
@@ -543,6 +568,24 @@ final class ClipNode extends OpenNode {
             rect,
           ).shift(Offset(-outside.dx, -outside.dy)),
         );
+  }
+
+  /// A rect inside [rect] on the screen it cuts nothing off, [inset] off its
+  /// edges and as large as it tells of, or null where it tells of none.
+  Rect? heldIn(Rect rect, double inset) {
+    final shape = _shape;
+    if (shape == null || _behavior == Clip.none) return rect;
+    final outside = parent!.world;
+    if (outside.spread > 0 || ScreenPlace.of(outside.base) is Turned) {
+      return null;
+    }
+    final back = outside.toLocal();
+    if (back == null) return null;
+    final held = shape.heldIn(
+      MatrixUtils.transformRect(back, rect),
+      inset * back.getMaxScaleOnAxis(),
+    );
+    return held == null ? null : outside.placing(held);
   }
 
   // Flutter's clips push their children's context with the clip's bounds,

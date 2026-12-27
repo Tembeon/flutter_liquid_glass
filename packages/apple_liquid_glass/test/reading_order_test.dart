@@ -2,12 +2,16 @@
 // can hold, right to left as left to right, and in which Tab goes through
 // the columns of a split view.
 
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/duo_column.dart';
 
 // A locale gives its direction to the layout and to semantics.
 class const _Direction(final TextDirection direction)
@@ -94,6 +98,13 @@ void main() {
     primary: _page(at: ' 1', trailing: false),
     secondary: _page(at: ' 2'),
   );
+  final arrangement = GlassArrangement(
+    layout: const GlassArrangementLayout.split(
+      axes: {Axis.horizontal, Axis.vertical},
+    ),
+    primary: _page(at: ' 1'),
+    secondary: _page(at: ' 2'),
+  );
   final shells = <String, (GlassTestWindow, Widget, List<String>)>{
     'a page': (GlassTestWindows.iPhone, _page(), _pageOrder()),
     'a tab bar': (
@@ -110,8 +121,8 @@ void main() {
         'Tab A',
         'Tab B',
         'Account',
-        ..._pageOrder(),
         'Column divider',
+        ..._pageOrder(),
         'Playing',
       ],
     ),
@@ -130,6 +141,32 @@ void main() {
         'Column divider',
         ..._pageOrder(' 2'),
       ],
+    ),
+    for (final (name, window) in [
+      ('side by side', GlassTestWindows.iPadFull),
+      ('stacked', GlassTestWindows.iPhone),
+    ])
+      'an arrangement $name': (
+        window,
+        arrangement,
+        [..._pageOrder(' 1'), ..._pageOrder(' 2')],
+      ),
+    'a row of two panes, a stack of pages in each,': (
+      GlassTestWindows.iPadFull,
+      Row(
+        children: [
+          for (final at in [' 1', ' 2'])
+            Expanded(
+              child: GlassPane(
+                child: Navigator(
+                  onGenerateRoute: (_) =>
+                      GlassPageRoute<void>(builder: (_) => _page(at: at)),
+                ),
+              ),
+            ),
+        ],
+      ),
+      [..._pageOrder(' 1'), ..._pageOrder(' 2')],
     ),
   };
 
@@ -205,34 +242,112 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('Tab goes through one column of a split view, then through the '
-        'other, ${direction.name}, $by', (tester) async {
-      await pump(
-        tester,
-        GlassTestWindows.iPadFull,
-        direction,
-        split,
-        byLocale: byLocale,
-      );
-      // The column of each stop, 1 or 2.
-      final middle = tester.getRect(find.text('Head 2'));
-      final columns = <int>[];
-      final seen = <FocusNode>{};
-      for (var i = 0; i < 30; i++) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        final node = FocusManager.instance.primaryFocus!;
-        if (!seen.add(node)) break;
-        final x = node.rect.center.dx;
-        final second = direction == TextDirection.ltr
-            ? x > middle.left - 40
-            : x < middle.right + 40;
-        columns.add(second ? 2 : 1);
-      }
-      expect(columns.where((column) => column == 1), hasLength(5));
+    for (final (name, home, second) in [
       // The divider between them, and then the second one's own.
-      expect(columns.where((column) => column == 2), hasLength(6));
-      expect(columns, [...columns]..sort());
-    });
+      ('column of a split view', split, 1 + 5),
+      ('child of an arrangement', arrangement, 5),
+    ]) {
+      testWidgets('Tab goes through one $name, then through the '
+          'other, ${direction.name}, $by', (tester) async {
+        await pump(
+          tester,
+          GlassTestWindows.iPadFull,
+          direction,
+          home,
+          byLocale: byLocale,
+        );
+        // The column of each stop, 1 or 2.
+        final middle = tester.getRect(find.text('Head 2'));
+        final columns = <int>[];
+        final seen = <FocusNode>{};
+        for (var i = 0; i < 30; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          final node = FocusManager.instance.primaryFocus!;
+          if (!seen.add(node)) break;
+          final x = node.rect.center.dx;
+          final inSecond = direction == TextDirection.ltr
+              ? x > middle.left - 40
+              : x < middle.right + 40;
+          columns.add(inSecond ? 2 : 1);
+        }
+        expect(columns.where((column) => column == 1), hasLength(5));
+        expect(columns.where((column) => column == 2), hasLength(second));
+        expect(columns, [...columns]..sort());
+      });
+    }
+  }
+
+  // The column is as high as the page, so a page read by place went down its
+  // own columns: C before B.
+  for (final (name, pose) in [
+    ('right', duoCover),
+    ('left', duoCoverCameraLeft),
+  ]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('a page beside the column of an iPhone Duo on the $name goes '
+          'by its rows, and then to the column, ${direction.name}', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        pose.window.apply(tester);
+        await tester.pumpWidget(
+          duoApp(
+            GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Title'),
+                trailing: [
+                  _item('Save'),
+                  GlassBarItem(
+                    icon: _icon,
+                    semanticLabel: 'Share',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              toolbar: GlassToolbar(
+                items: [
+                  GlassBarItem(
+                    icon: _icon,
+                    semanticLabel: 'Flag',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: ListView(
+                children: [
+                  for (final row in ['AB', 'CD'])
+                    Row(
+                      children: [
+                        for (final button in row.split(''))
+                          Expanded(child: _button(button)),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            pose,
+            direction: direction,
+          ),
+        );
+        await tester.settleMotion();
+        const stops = ['Save', 'A', 'B', 'C', 'D', 'Share', 'Flag'];
+        expect(read(tester), ['Title', ...stops]);
+        final tabbed = <String>[];
+        for (var i = 0; i < stops.length; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          tabbed.addAll([
+            for (final node
+                in tester.semantics.simulatedAccessibilityTraversal())
+              if (node.getSemanticsData() case final data
+                  when data.flagsCollection.isFocused == Tristate.isTrue)
+                data.label,
+          ]);
+        }
+        expect(tabbed, stops);
+        semantics.dispose();
+      });
+    }
   }
 }

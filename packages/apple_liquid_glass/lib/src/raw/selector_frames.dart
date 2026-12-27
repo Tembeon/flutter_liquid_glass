@@ -31,26 +31,29 @@ final class _SelectorFrames(
   late final MotionSelection<GlassFrame> _lens = _motion.select((motion) {
     final lens = motion.lens;
     if (lens == null) return const GlassFrame();
-    final size = lens.size;
-    final width = motion.size.width;
+    final size = _drawnSize(
+      motion,
+      Size(lens.size.width * lens.scaleX, lens.size.height * lens.scaleY) *
+          motion.lensScale,
+    );
     return GlassFrame(
       rect: Rect.fromCenter(
-        center: Offset(
-          mirrored ? width - lens.center : lens.center,
-          motion.size.height / 2,
-        ),
-        width: size.width * lens.scaleX * motion.lensScale,
-        height: size.height * lens.scaleY * motion.lensScale,
+        center: _onEnd(motion)
+            ? Offset(motion.size.width / 2, lens.center)
+            : Offset(_lensX(motion, lens), motion.size.height / 2),
+        width: size.width,
+        height: size.height,
       ),
       lift: lens.lift.clamp(0.0, 1.0),
       opacity: motion.lensShown,
     );
   });
 
+  /// The bar's glass, on its way into a circle under [collapse].
   late final MotionSelection<GlassFrame> body = collapse == null
-      ? _body
-      : MotionSelection(clock: _body.clock, () {
-          final frame = _body.value;
+      ? bar
+      : MotionSelection(clock: bar.clock, () {
+          final frame = bar.value;
           final morph = collapse!.morph.value;
           if (morph == 0) return frame;
           final lifted = collapse!.press?.value ?? 0;
@@ -66,9 +69,20 @@ final class _SelectorFrames(
           );
         });
 
-  // A bar narrower than its box (one that spans, or one given a wider box)
-  // draws where it stands in it.
-  late final MotionSelection<GlassFrame> _body = _motion.select((motion) {
+  static bool _onEnd(SelectorMotion motion) => motion.axis == Axis.vertical;
+
+  // What the lens reads along the track and across it, as it is drawn.
+  static Size _drawnSize(SelectorMotion motion, Size along) =>
+      _onEnd(motion) ? along.flipped : along;
+
+  double _lensX(SelectorMotion motion, LensMotion lens) =>
+      mirrored ? motion.size.width - lens.center : lens.center;
+
+  /// The bar's glass as nothing collapses it.
+  ///
+  /// A bar narrower than its box (one that spans, or one given a wider box)
+  /// draws where it stands in it, on its way there as its items change.
+  late final MotionSelection<GlassFrame> bar = _motion.select((motion) {
     final bar = motion.bar;
     final fills = collapse == null && bar == Offset.zero & motion.size;
     final rect = motion.movingBounds ?? (fills ? null : bar);
@@ -88,7 +102,8 @@ final class _SelectorFrames(
     if (!motion.tabBar) return null;
     final SelectorMotion(:size, :chrome) = motion;
     if (chrome.scaleX == 1 && chrome.scaleY == 1) return null;
-    return Size(size.width / chrome.scaleX, size.height / chrome.scaleY);
+    final scale = _drawnSize(motion, Size(chrome.scaleX, chrome.scaleY));
+    return Size(size.width / scale.width, size.height / scale.height);
   }
 
   /// How many items the motion places, ghosts included.
@@ -104,21 +119,24 @@ final class _SelectorFrames(
 
   final Map<Object, MotionSelection<double>> _lensShares = {};
 
-  /// How much of the lens lies over the item of [key] along the row: the two
-  /// items its middle lies between share it, so the shares of a row come to 1.
+  /// How much of the lens lies over the item of [key] along the track: the two
+  /// items its middle lies between share it, so the shares of all come to 1.
   ///
   /// The same selection while [key] is an item.
   MotionSelection<double> lensShareOf(Object key) => _lensShares[key] ??= () {
     // How far from the middle of the item, in the way to the next one.
-    double awayAt(SelectorMotion motion, double x) {
-      final own = motion.drawn(key)?.$1.center.dx;
-      if (own == null) return 1;
-      final away = x - own;
+    double awayAt(SelectorMotion motion, double at) {
+      double along(Rect rect) =>
+          _onEnd(motion) ? rect.center.dy : rect.center.dx;
+      final item = motion.drawn(key);
+      if (item == null) return 1;
+      final own = along(item.$1);
+      final away = at - own;
       var next = double.infinity;
       for (final id in motion.items.ids) {
         final other = motion.drawn(id);
         if (id == key || other == null || !motion.isItem(id)) continue;
-        final apart = (other.$1.center.dx - own) * away.sign;
+        final apart = (along(other.$1) - own) * away.sign;
         if (apart > 0) next = math.min(next, apart);
       }
       return away.abs() / next;
@@ -127,8 +145,8 @@ final class _SelectorFrames(
     final share = _motion.select((motion) {
       final lens = motion.lens;
       if (lens == null) return 0.0;
-      final x = mirrored ? motion.size.width - lens.center : lens.center;
-      return (1 - awayAt(motion, x)).clamp(0.0, 1.0);
+      final at = _onEnd(motion) ? lens.center : _lensX(motion, lens);
+      return (1 - awayAt(motion, at)).clamp(0.0, 1.0);
     });
     return MotionSelection(
       clock: share.clock,
@@ -149,14 +167,15 @@ final class _SelectorFrames(
 
   late final MotionSelection<Offset> drift = _motion.select((motion) {
     final lean = motion.chrome.lean;
+    if (_onEnd(motion)) return Offset(lean.dy, lean.dx);
     return Offset(mirrored ? -lean.dx : lean.dx, lean.dy);
   });
 
   late final MotionSelection<double> scaleX = _motion.select(
-    (motion) => motion.chrome.scaleX,
+    (motion) => _onEnd(motion) ? motion.chrome.scaleY : motion.chrome.scaleX,
   );
 
   late final MotionSelection<double> scaleY = _motion.select(
-    (motion) => motion.chrome.scaleY,
+    (motion) => _onEnd(motion) ? motion.chrome.scaleX : motion.chrome.scaleY,
   );
 }

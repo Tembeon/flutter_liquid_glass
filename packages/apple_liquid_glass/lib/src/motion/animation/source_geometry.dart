@@ -25,6 +25,16 @@ final class const SourceGeometry({
 
   /// The [laidOutSize], given where [rect] shows it at another size.
   final Size? _laidOutSize,
+
+  /// How much of the place shows, from 0 to 1: less than 1 in what fades, such
+  /// as a page on its way out.
+  final double opacity = 1,
+
+  /// How far the scroll views around the place have scrolled their content, in
+  /// the coordinates of [rect]: of two places in a row, as much of the way
+  /// between them as this changed by the other way was a scroll, and layout
+  /// moved the place the rest.
+  final Offset scrolled = Offset.zero,
 }) {
   /// Creates the geometry of [rect] with [borderRadius], moving at
   /// [velocity].
@@ -35,8 +45,8 @@ final class const SourceGeometry({
   /// the line breaks of this size where [rect] is another.
   Size get laidOutSize => _laidOutSize ?? rect.size;
 
-  /// This geometry moved by [offset]: its [rect] shifted, its corners and
-  /// velocity as they are.
+  /// This geometry moved by [offset]: its [rect] shifted, the rest as
+  /// it is.
   SourceGeometry shift(Offset offset) => offset == Offset.zero
       ? this
       : SourceGeometry(
@@ -44,6 +54,8 @@ final class const SourceGeometry({
           borderRadius: borderRadius,
           velocity: velocity,
           laidOutSize: _laidOutSize,
+          opacity: opacity,
+          scrolled: scrolled,
         );
 
   @override
@@ -52,15 +64,18 @@ final class const SourceGeometry({
       other.rect == rect &&
       other.borderRadius == borderRadius &&
       other.velocity == velocity &&
-      other.laidOutSize == laidOutSize;
+      other.laidOutSize == laidOutSize &&
+      other.opacity == opacity &&
+      other.scrolled == scrolled;
 
   @override
-  int get hashCode => Object.hash(rect, borderRadius, velocity, laidOutSize);
+  int get hashCode =>
+      Object.hash(rect, borderRadius, velocity, laidOutSize, opacity, scrolled);
 
   @override
   String toString() =>
       'SourceGeometry($rect, $borderRadius, $velocity, laid out at '
-      '$laidOutSize)';
+      '$laidOutSize, opacity $opacity, scrolled $scrolled)';
 }
 
 /// A motion that grows out of a source and back into it: the shell tells

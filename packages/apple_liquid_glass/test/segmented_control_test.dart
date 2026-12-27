@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
@@ -19,7 +20,9 @@ Widget _app(
   GlassThemeData theme = const GlassThemeData(),
   TextDirection direction = TextDirection.ltr,
   double? width = 300,
+  Key? key,
 }) => MediaQuery(
+  key: key,
   data: const MediaQueryData(),
   child: Directionality(
     textDirection: direction,
@@ -378,6 +381,64 @@ void main() {
     expect(probe.details!.selectedIndex, 1);
     expect(probe.lens.rect!.center.dx, closeTo(150, 1));
     expect(probe.lens.lift, 0);
+  });
+
+  testWidgets('null selects the segment whose value it is, by a tap and from '
+      'the app, and none on a momentary control', (tester) async {
+    var brightness = Brightness.dark as Brightness?;
+    final picked = <Brightness?>[];
+    const segments = <GlassSegment<Brightness?>>[
+      GlassSegment(value: null, label: Text('System')),
+      GlassSegment(value: Brightness.light, label: Text('Light')),
+      GlassSegment(value: Brightness.dark, label: Text('Dark')),
+    ];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassSegmentedControl<Brightness?>(
+            segments: segments,
+            value: brightness,
+            onChanged: (value) {
+              picked.add(value);
+              setState(() => brightness = value);
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    Set<String> selected() => {
+      for (final name in ['System', 'Light', 'Dark'])
+        if (find.semantics
+                .byLabel(name)
+                .evaluate()
+                .single
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue)
+          name,
+    };
+    expect(selected(), {'Dark'});
+    await tester.tap(find.text('System').first);
+    await tester.settleMotion();
+    expect(picked, [null]);
+    expect(selected(), {'System'});
+    await tester.tap(find.text('Light').first);
+    await tester.settleMotion();
+    expect(picked, [null, Brightness.light]);
+    expect(selected(), {'Light'});
+
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<Brightness?>.momentary(
+          key: UniqueKey(),
+          segments: segments,
+          onChanged: picked.add,
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(selected(), isEmpty);
   });
 
   testWidgets('the first segment an app selects where none was has the lens '
@@ -861,6 +922,101 @@ void main() {
     );
     expect(surfaces.first.glass.tint, isSameColorAs(const Color(0xFF123456)));
     expect(surfaces.last.glass.tint, isSameColorAs(const Color(0xFF654321)));
+  });
+
+  testWidgets('a label is built twice, for the row and for the copy the lens '
+      'shows, and a selection builds none again', (tester) async {
+    var builds = 0;
+    final label = Builder(
+      builder: (context) {
+        builds++;
+        return const Text('A');
+      },
+    );
+    final segments = [
+      GlassSegment(value: 0, label: label),
+      GlassSegment(value: 1, label: label),
+      GlassSegment(value: 2, label: label),
+    ];
+    Widget control(int value) => _app(
+      GlassSegmentedControl<int>(
+        segments: segments,
+        value: value,
+        onChanged: (_) {},
+      ),
+    );
+    await tester.pumpWidget(control(0));
+    expect(builds, 6);
+    builds = 0;
+    await tester.pumpWidget(control(1));
+    await tester.settleMotion();
+    expect(builds, 0);
+  });
+
+  testWidgets('segments that share the width they are given measure no label', (
+    tester,
+  ) async {
+    // A LayoutBuilder answers no question about its natural size.
+    final label = LayoutBuilder(builder: (context, _) => const Text('A'));
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<int>(
+          segments: [
+            GlassSegment(value: 0, label: label),
+            GlassSegment(value: 1, label: label),
+          ],
+          value: 0,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(RawGlassSelector)).width, 300);
+  });
+
+  testWidgets('a segment is as wide as the wider of its two looks and keeps '
+      'its width as it is selected', (tester) async {
+    Future<List<double>> widths(
+      TextStyle regular,
+      TextStyle selected,
+      int value,
+    ) async {
+      final probe = _Probe();
+      final widths = <double>[];
+      await tester.pumpWidget(
+        _app(
+          key: UniqueKey(),
+          width: null,
+          GlassSegmentedControl<int>(
+            segments: const [
+              GlassSegment(value: 0, label: Text('Day')),
+              GlassSegment(value: 1, label: Text('Month')),
+            ],
+            value: value,
+            onChanged: (_) {},
+            proportionalWidth: true,
+            style: GlassSegmentedControl.styleFrom(
+              textStyle: regular,
+              selectedTextStyle: selected,
+              builder: probe.build,
+            ),
+          ),
+        ),
+      );
+      widths
+        ..add(tester.getSize(find.byType(RawGlassSelector)).width)
+        ..add(probe.lens.rect!.width);
+      return widths;
+    }
+
+    const small = TextStyle(fontSize: 13);
+    const large = TextStyle(fontSize: 20);
+    for (final value in [0, 1]) {
+      final wide = await widths(large, large, value);
+      expect(await widths(small, large, value), wide);
+      expect(await widths(large, small, value), wide);
+      expect(await widths(small, small, value), isNot(wide));
+    }
   });
 
   testWidgets('sized by content, a longer label gets a wider segment; '
