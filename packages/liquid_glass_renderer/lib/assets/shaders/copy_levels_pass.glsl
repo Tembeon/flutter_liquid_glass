@@ -35,9 +35,10 @@
 // tent across, and the second pass averages those down the column. Only the
 // second pass of a strip that reads rows tells the two kinds of fill level
 // apart (copy_levels_fill_rows*.frag, LEVEL_FILL_ROWS): in every pass of the
-// levels, that took copy_levels.frag from 30 work registers to 32 on a
-// Mali-G78, and each pass of a tab bar drag, which reads no rows, about
-// 45 us more on the Pixel 6a.
+// levels, that cost each pass of a tab bar drag, which reads no rows, about
+// 45 us more on the Pixel 6a, measured where each step read one pair. Reading
+// four, it takes 0.22 of a cycle a pixel more on a Mali-G78 and no register;
+// the phone has not been asked again.
 //
 // With LEVEL_COVER (copy_levels_cover.frag: the second pass of a copy that
 // holds less than its blur reaches, LevelStrip.covers) a source pixel

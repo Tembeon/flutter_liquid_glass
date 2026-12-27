@@ -151,6 +151,9 @@ class const GlassSearchField({
 
   /// What the empty field shows, in the style's placeholder color and text
   /// style; the localized "Search" when null.
+  ///
+  /// Accessibility reads it after the field's value, where it is not the
+  /// field's label.
   final String? placeholder,
 
   /// Called with the text as the user edits it or clears it.
@@ -349,6 +352,7 @@ class const GlassSearchField({
   @override
   Widget build(BuildContext context) {
     final look = searchFieldLookOf(context, style);
+    final label = semanticLabel ?? GlassLocalizations.of(context).searchLabel;
     return RawGlassSearchField(
       controller: controller,
       focusNode: focusNode,
@@ -384,6 +388,7 @@ class const GlassSearchField({
       cursorRadius: cursorRadius,
       mouseCursor: mouseCursor,
       semanticLabel: semanticLabel,
+      semanticHint: placeholder == label ? null : placeholder,
       restorationId: restorationId,
       statesController: statesController,
       contextMenuBuilder: contextMenuBuilder,

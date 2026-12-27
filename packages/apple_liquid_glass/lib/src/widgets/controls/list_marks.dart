@@ -214,6 +214,10 @@ class const _InfoPainter(final Color color) extends CustomPainter {
 class const _EditMark({
   required final _EditKind kind,
   required final bool picked,
+
+  /// What a screen reader calls the disc; null for the ring, which it does
+  /// not read.
+  required final String? label,
   final VoidCallback? onPressed,
   final WidgetStatesController? statesController,
   final FocusNode? focusNode,
@@ -243,19 +247,14 @@ class _EditMarkState() extends State<_EditMark> {
         },
       ),
     );
-    if (widget.kind == _EditKind.select) return ExcludeSemantics(child: mark);
-    final strings = GlassLocalizations.of(context);
+    final label = widget.label;
+    if (label == null) return ExcludeSemantics(child: mark);
     return InputRegion(
       interactions: _interactions,
       enabled: widget.onPressed != null,
       statesController: widget.statesController,
       focusNode: widget.focusNode,
-      semantics: SemanticsProperties(
-        label: widget.kind == _EditKind.delete
-            ? strings.deleteLabel
-            : strings.insertLabel,
-        button: true,
-      ),
+      semantics: SemanticsProperties(label: label, button: true),
       child: mark,
     );
   }
