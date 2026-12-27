@@ -25,7 +25,7 @@ SiteAsk _ask({
   Rect? clip = const Rect.fromLTWH(0, 0, 200, 200),
   LiquidGlassBackdropCause? backdropOnly,
   bool pointwise = false,
-  bool covers = false,
+  bool keepsOpaque = false,
   bool displaces = false,
   int glows = 1,
   List<Rect> parts = const [Rect.fromLTWH(10, 20, 40, 40)],
@@ -49,7 +49,7 @@ SiteAsk _ask({
   clip: clip,
   backdropOnly: backdropOnly,
   pointwise: pointwise,
-  covers: covers,
+  keepsOpaque: keepsOpaque,
   displaces: displaces,
   glows: glows,
   parts: [...parts],
@@ -75,7 +75,7 @@ void main() {
       'clip': _ask(clip: const Rect.fromLTWH(0, 0, 201, 200)),
       'backdropOnly': _ask(backdropOnly: LiquidGlassBackdropCause.turned),
       'pointwise': _ask(pointwise: true),
-      'covers': _ask(covers: true),
+      'keepsOpaque': _ask(keepsOpaque: true),
       'displaces': _ask(displaces: true),
       'glows': _ask(glows: 2),
       'parts': _ask(parts: const [Rect.fromLTWH(10, 20, 41, 40)]),
@@ -86,20 +86,23 @@ void main() {
     }
   });
 
-  test('an ask in place is another ask where it lies elsewhere, and plans as '
-      'one that paints something else there', () {
-    const at = Rect.fromLTWH(10, 20, 100, 40);
-    const ask = SiteAsk.inPlace(drawn: at, paints: 'paints');
-    expect(ask, const SiteAsk.inPlace(drawn: at, paints: 'paints'));
-    expect(ask, isNot(SiteAsk.none));
-    const repainted = SiteAsk.inPlace(drawn: at, paints: 'other');
-    expect(ask, isNot(repainted));
-    expect(ask.plansAs(repainted), isTrue);
-    final moved = SiteAsk.inPlace(
-      drawn: at.shift(const Offset(0, 5)),
-      paints: 'paints',
-    );
-    expect(ask.plansAs(moved), isFalse);
-    expect(moved.movedFrom(ask), const Offset(0, 5));
-  });
+  test(
+    'an ask with no read is another ask where it lies elsewhere, and plans as '
+    'one that paints something else there',
+    () {
+      const at = Rect.fromLTWH(10, 20, 100, 40);
+      const ask = SiteAsk.paintsOver(drawn: at, paints: 'paints');
+      expect(ask, const SiteAsk.paintsOver(drawn: at, paints: 'paints'));
+      expect(ask, isNot(SiteAsk.none));
+      const repainted = SiteAsk.paintsOver(drawn: at, paints: 'other');
+      expect(ask, isNot(repainted));
+      expect(ask.plansAs(repainted), isTrue);
+      final moved = SiteAsk.paintsOver(
+        drawn: at.shift(const Offset(0, 5)),
+        paints: 'paints',
+      );
+      expect(ask.plansAs(moved), isFalse);
+      expect(moved.movedFrom(ask), const Offset(0, 5));
+    },
+  );
 }

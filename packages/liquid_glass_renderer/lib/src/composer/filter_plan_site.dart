@@ -160,7 +160,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
     if (layer.shiftInPlace case final shift?) {
-      return SiteAsk.inPlace(drawn: at.shown(clip), paints: shift);
+      return SiteAsk.paintsOver(drawn: at.shown(clip), paints: shift);
     }
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
       return shaderFilterAsk(
@@ -348,128 +348,32 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final ImagePixels(:copy, :finisher, :stillSince) = pixels;
     if (!kReleaseMode) _debugImageCopy = copy;
     final dpr = _layer.devicePixelRatio;
-    final painter = _painterOf(_fate);
-    final screen = copy.screenOf(read);
-    final at = SitePlacement(screen.transform(_at.toScreen));
-    final shown = at.shown(_layer.clip);
-    final region = shown.intersect(copy.rect);
-    final effect = _layer.effect;
-    final frost = _frost;
-    final shaderFrost = read.lead.ask.look.need.frostedByShader ? frost! : null;
-    final band = _bandDrawnFrom(read);
-    final dissolve = _dissolveAt(at);
-    final color = _color;
-    final cut = switch (read.inFrame) {
-      final place? => screen.box(place.device),
-      null => null,
-    };
-    final key = switch (effect) {
-      LiquidGlassShaderFilterEffect() => (
-        copy.image,
-        copy.placement,
-        shown,
-        at,
-        effect,
-      ),
-      _ when color != null => (
-        copy.image,
-        copy.placement,
-        region,
-        at,
-        color,
-      ),
-      _ => (
-        copy.image,
-        copy.placement,
-        region,
-        at,
-        frost,
-        band,
-        dissolve,
-        painter?.imageKey(read, copy),
-      ),
-    };
+    final at = SitePlacement(copy.screenOf(read).transform(_at.toScreen));
+    final (:look, :shown, :record, :finishes) = _drawingOf(read, copy, at);
+    final key = (copy.image, copy.placement, shown, at, look);
     _scene = null;
     _sceneKey = null;
-    _imageWork = passOver(
-      (effect is LiquidGlassShaderFilterEffect ? shown : region).size * dpr,
-    );
-    // What a shader draws over [region] of the image in every frame, drawn into
-    // the coordinates [toCanvas] takes the screen's to.
-    final shade = switch (painter) {
-      _ when effect is LiquidGlassShaderFilterEffect || color != null => null,
-      final painter? => (Rect _, Matrix4 toCanvas) => painter.recordImage(
-        read,
-        copy,
-        toCanvas.clone()..scaleByDouble(1 / dpr, 1 / dpr, 1, 1),
-      ),
-      _ when band != null =>
-        (Rect region, Matrix4 toCanvas) => _images.recordBand(
-          copy,
-          region,
-          toCanvas,
-          frost: bandFrostOf(band, copy, devicePixelRatio: dpr),
-          dissolve: dissolve,
-          cut: cut,
-        ),
-      _ when shaderFrost != null =>
-        (Rect region, Matrix4 toCanvas) => _images.record(
-          copy,
-          region,
-          toCanvas,
-          frost: shaderFrost,
-          dissolve: dissolve,
-          cut: cut,
-        ),
-      _ => null,
-    };
+    _imageWork = passOver(shown.size * dpr);
     if (key != _imageKey || _imagePicture == null) {
       _imagePicture?.dispose();
       _imageKey = key;
-      _imagePicture = switch (effect) {
-        _ when shade != null => shade(region, at.toLocal()),
-        final LiquidGlassShaderFilterEffect shader => _images.recordShaded(
-          copy,
-          shown,
-          at.toLocal(),
-          (shown) => _shaderFilter.of(shader, shown),
-        ),
-        _ when color != null => _images.recordColored(
-          copy,
-          region,
-          at.toLocal(),
-          color,
-        ),
-        _ => _images.record(
-          copy,
-          region,
-          at.toLocal(),
-          dissolve: dissolve,
-          cut: cut,
-        ),
-      };
+      _imagePicture = record(shown, at.toLocal());
       _layer.markStandInChanged();
     }
     final held = _finished.layer;
-    if (shade == null) {
+    if (!finishes) {
       _finished.drop();
-    } else {
-      final device = painter == null
-          ? copy.place.coveredBy(region)
-          : copy.place.paintedOver(screen.rect(read.drawn));
-      final filtered = painter != null && read.lead.state.filters;
+    } else if (_painterOf(_fate) case final painter?) {
+      final filtered = read.lead.state.filters;
       _finished.of(
         finisher,
         (key, filtered),
         stillSince: stillSince,
-        device: device,
+        device: copy.place.paintedOver(copy.screenOf(read).rect(read.drawn)),
         bounds: _layer.clip,
-        shown: painter == null ? region.scaled(dpr) : null,
+        shown: null,
         draw: (canvas) {
-          final picture = shade(
-            copy.place.logical(device),
-            Matrix4.diagonal3Values(dpr, dpr, 1),
-          );
+          final picture = painter.recordImage(read, copy, Matrix4.identity());
           canvas.drawPicture(picture);
           picture.dispose();
         },
@@ -484,8 +388,96 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
           return recorder.endRecording();
         },
       );
+    } else {
+      _finished.ofCopy(
+        finisher,
+        key,
+        copy: copy,
+        shown: shown,
+        at: at,
+        devicePixelRatio: dpr,
+        stillSince: stillSince,
+        bounds: _layer.clip,
+        record: record,
+      );
     }
     if (!identical(_finished.layer, held)) _layer.markStandInChanged();
+  }
+
+  _Drawing _drawingOf(GlassRead read, ImageCopy copy, SitePlacement at) {
+    final whole = at.shown(_layer.clip);
+    final shown = whole.intersect(copy.rect);
+    if (_layer.effect case final LiquidGlassShaderFilterEffect shader) {
+      return (
+        look: shader,
+        shown: whole,
+        record: (shown, screenToCanvas) => _images.recordShaded(
+          copy,
+          shown,
+          screenToCanvas,
+          (shown) => _shaderFilter.of(shader, shown),
+        ),
+        finishes: false,
+      );
+    }
+    if (_color case final color?) {
+      return (
+        look: color,
+        shown: shown,
+        record: (shown, screenToCanvas) =>
+            _images.recordColored(copy, shown, screenToCanvas, color),
+        finishes: false,
+      );
+    }
+    final dpr = _layer.devicePixelRatio;
+    final frost = _frost;
+    final band = _bandDrawnFrom(read);
+    final dissolve = _dissolveAt(at);
+    if (_painterOf(_fate) case final painter?) {
+      return (
+        look: (frost, band, dissolve, painter.imageKey(read, copy)),
+        shown: shown,
+        record: (_, screenToCanvas) => painter.recordImage(
+          read,
+          copy,
+          screenToCanvas.clone()..scaleByDouble(1 / dpr, 1 / dpr, 1, 1),
+        ),
+        finishes: true,
+      );
+    }
+    final cut = switch (read.inFrame) {
+      final place? => copy.screenOf(read).box(place.device),
+      null => null,
+    };
+    if (band != null) {
+      return (
+        look: (band, dissolve),
+        shown: shown,
+        record: (shown, screenToCanvas) => _images.recordBand(
+          copy,
+          shown,
+          screenToCanvas,
+          frost: bandFrostOf(band, copy, devicePixelRatio: dpr),
+          dissolve: dissolve,
+          cut: cut,
+        ),
+        finishes: true,
+      );
+    }
+    final frosts = read.lead.ask.look.need.frostedByShader;
+    return (
+      look: (frost, dissolve),
+      shown: shown,
+      record: (shown, screenToCanvas) => _images.record(
+        copy,
+        shown,
+        screenToCanvas,
+        frost: frosts ? frost! : null,
+        dissolve: dissolve,
+        cut: cut,
+      ),
+      finishes: frosts,
+    );
   }
 
   @override
@@ -587,6 +579,16 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 // a layer of the scene, cut to [clip] in the screen's device pixels where it
 // has one.
 typedef _Scene = ({CornerRead corner, ui.ImageFilter filter, Rect? clip});
+
+// What is drawn over an image of a copy: what [record] draws of it, equal while
+// [look] is, over [shown] of the screen. What [finishes] is drawn by a shader
+// that costs more than an image of what it draws.
+typedef _Drawing = ({
+  Object look,
+  Rect shown,
+  RecordCopy record,
+  bool finishes,
+});
 
 /// What the package and its tests read of a
 /// [LiquidGlassBackdropFilterLayer] the composer draws.

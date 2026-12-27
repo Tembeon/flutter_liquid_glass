@@ -67,7 +67,8 @@ final class _Scene implements PlanScenery {
   Iterable<Rect> leftOutOf(GlassRead read) => pictures.where(read.leavesOut);
 
   @override
-  Rect? coverOf(SiteFacts site) => site.ask.covers ? site.drawnInClip : null;
+  Rect? coverOf(SiteFacts site) =>
+      site.ask.keepsOpaque ? site.drawnInClip : null;
 
   int screenReadAt = -1;
 
@@ -1872,7 +1873,7 @@ void main() {
       for (var seed = 0; seed < seeds; seed++) {
         final scene = _generated(seed);
         for (final (i, site) in scene.sites.indexed) {
-          if (site.ask.hidden) continue;
+          if (site.ask.kind == SiteAskKind.nothing) continue;
           final look = site.ask.look;
           site.takeAsk(
             site._with(
@@ -2063,7 +2064,7 @@ void main() {
     WritableSiteFacts fill(
       int order,
       Rect drawn, {
-      bool covers = true,
+      bool keepsOpaque = true,
       int? floor,
     }) => WritableSiteFacts(Object())
       .._place(order: order)
@@ -2073,7 +2074,7 @@ void main() {
           reads: drawn,
           noJoin: NoJoin.noGeometry,
           pointwise: true,
-          covers: covers,
+          keepsOpaque: keepsOpaque,
         ),
       )
       ..settleFloor(floor ?? order - 1)
@@ -2140,7 +2141,7 @@ void main() {
 
     test('is drawn whole where it does not, over what may be clear, and where '
         'something reads the screen between the two', () {
-      expect(hidden([fill(4, card, covers: false)]), isEmpty);
+      expect(hidden([fill(4, card, keepsOpaque: false)]), isEmpty);
       expect(hidden([fill(4, card)], ground: null), isEmpty);
       expect(hidden([fill(4, card)], screenReadAt: 3), isEmpty);
       expect(hidden([fill(4, card)], screenReadAt: 5), [pixels(card)]);

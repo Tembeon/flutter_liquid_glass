@@ -610,7 +610,7 @@ void main() {
 
       lower();
       final [painted, onIt, next] = form.sites;
-      expect(painted.ask.inPlace, isTrue);
+      expect(painted.ask.kind, SiteAskKind.paintsOver);
       expect(onIt.floor, painted.order);
       expect(next.floor, lessThan(painted.order));
 
