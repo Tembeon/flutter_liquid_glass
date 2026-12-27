@@ -417,7 +417,16 @@ class _RenderSelectorRow({
             Radius.circular(body.drawnRadius),
           )
         : null;
-    final cutter = morph == 0 && frame.opacity >= 1 ? mask : null;
+    final landed = (1 - morph / TabBarMinimizeMotion.lensGoneAt).clamp(
+      0.0,
+      1.0,
+    );
+    // The selected look on its way lies over the regular one, and only where a
+    // finger lifts the lens does it come down another size: there the hole
+    // opens as it lands.
+    final cutter = morph == 0
+        ? (frame.opacity >= 1 ? mask : null)
+        : _holeIn(rect, body.drawnRadius, landed * frame.drawnLift);
     final dims = _frames.dim.value;
     final slots = <Rect>[];
     final shares = <double>[];
@@ -520,12 +529,34 @@ class _RenderSelectorRow({
       );
     }
     if (flying >= 0 && flying < slots.length) {
-      _paintGlyph(context, offset, flying, slots[flying], morph, rect, zoom);
+      _paintGlyph(
+        context,
+        offset,
+        flying,
+        slots[flying],
+        morph,
+        lens: rect,
+        landed: landed,
+        zoom: 1 + (zoom - 1) * landed,
+      );
     }
     for (final kept in _kept) {
       kept.endPaint();
     }
   }
+
+  // The hole the lens at [rect] cuts in the regular looks when it is open by
+  // [share], from its middle out.
+  RSuperellipse? _holeIn(Rect rect, double radius, double share) => share <= 0
+      ? null
+      : RSuperellipse.fromRectAndRadius(
+          Rect.fromCenter(
+            center: rect.center,
+            width: rect.width * share,
+            height: rect.height * share,
+          ),
+          Radius.circular(radius * share),
+        );
 
   // The [tabs], the selected one's regular look among them, go as one
   // snapshot whose top left rides the glass's, in right to left too, and
@@ -594,25 +625,22 @@ class _RenderSelectorRow({
   }
 
   // The [selected] glyph travels from its [slot] to the circle and stands in
-  // it, lifted with it under a finger. On its first way out of the slot and its
-  // last way into it, it is the copy in the [lens]: as large as the lens shows
-  // its items, by [zoom], and there as far as the lens lies over the slot.
+  // it, lifted with it under a finger. As far as it has [landed] in the slot it
+  // is the copy in the [lens]: as large as the lens shows its items, by [zoom],
+  // and there as far as the lens lies over the slot.
   void _paintGlyph(
     PaintingContext context,
     Offset offset,
     int selected,
     Rect slot,
-    double morph,
-    Rect lens,
-    double zoom,
-  ) {
+    double morph, {
+    required Rect lens,
+    required double landed,
+    required double zoom,
+  }) {
     final (regular, above) = _live.elementAt(selected);
-    final landed = (1 - morph / TabBarMinimizeMotion.lensGoneAt).clamp(
-      0.0,
-      1.0,
-    );
     final transform = _glyphTransform(regular, slot, morph)
-      ..multiply(_copyTransform(slot.center, 1 + (zoom - 1) * landed));
+      ..multiply(_copyTransform(slot.center, zoom));
     void glyph(PaintingContext context, Offset offset) => _glyphMove.keep(
       0,
       context.pushTransform(

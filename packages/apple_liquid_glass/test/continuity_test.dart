@@ -8,10 +8,12 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
 import 'support/device_time.dart';
 import 'support/tab_bar.dart';
 
@@ -962,20 +964,24 @@ void main() {
       tester,
     ) async {
       GlassTestWindows.iPhone.apply(tester);
-      const red = ColoredBox(color: Color(0xFFFF0000));
+      final screen = GlobalKey();
       await tester.pumpWidget(
         GlassTestApp(
           textDirection: direction,
+          builder: (_, child) => RepaintBoundary(key: screen, child: child),
           home: GlassTabScaffold(
             minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
             tabs: [
               for (final name in ['One', 'Two', 'Six'])
                 GlassTab(
                   id: name,
-                  icon: const SizedBox.square(dimension: 20),
+                  icon: const SizedBox.square(
+                    dimension: 20,
+                    child: ColoredBox(color: Color(0xFF000000)),
+                  ),
                   selectedIcon: const SizedBox.square(
                     dimension: 20,
-                    child: red,
+                    child: ColoredBox(color: Color(0xFFFF0000)),
                   ),
                   label: Text(name),
                   builder: (_) => GlassPageScaffold(
@@ -1028,11 +1034,35 @@ void main() {
 
       final slides = await tester.startGesture(circle.center);
       await frame('on the circle');
-      for (var i = 0; i < 60; i++) {
+      for (var i = 0; i < 30; i++) {
         if (i < 3) await slides.moveBy(const Offset(4, 0));
         await frame('out of it, $i');
       }
-      expect(tabBarBody(tester).width, greaterThan(200));
+      final open = tabBarBody(tester);
+      expect(open.width, greaterThan(200));
+      final image = await imageNextTask(
+        tester,
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(screen)).toImage,
+      );
+      addTearDown(image.dispose);
+      final pixels = await readPixels(tester, image);
+      final first = direction == TextDirection.ltr
+          ? Rect.fromLTRB(open.left, open.top, open.left + 90, open.bottom)
+          : Rect.fromLTRB(open.right - 90, open.top, open.right, open.bottom);
+      expect(
+        [
+          for (var y = first.top.ceil(); y < first.bottom.floor(); y++)
+            for (var x = first.left.ceil(); x < first.right.floor(); x++)
+              if (pixels.rgbaAt(x, y) case (:final r, :final g, :final b, a: _)
+                  when r < 100 && g < 100 && b < 100)
+                (x, y),
+        ],
+        isEmpty,
+        reason: 'nothing of its regular look shows under the lens',
+      );
+      for (var i = 0; i < 30; i++) {
+        await frame('under the lens, $i');
+      }
       await slides.up();
       for (var i = 0; i < 60; i++) {
         await frame('let go, $i');
