@@ -37,4 +37,5 @@ flutter:
   shaders:
     - shaders/aberration.frag
     - shaders/pixelate.frag
+    - shaders/shift_and_tint.frag
     - shaders/tint.frag
