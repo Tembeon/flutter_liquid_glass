@@ -410,6 +410,10 @@ class _RawGlassDatePickerState()
     tellApp(() => widget.onDisplayedMonthChanged?.call(month));
   }
 
+  // The month on screen, or the one a page only looked at goes back to.
+  DateTime get _settledMonth =>
+      DateTime(_month.year, _month.month + _motion.turnsBack);
+
   // Shows [month] at once, in place of one that comes in or goes back.
   void _showMonth(DateTime month) {
     _month = month;
@@ -430,7 +434,7 @@ class _RawGlassDatePickerState()
     final value = _shown;
     final month = DateTime(value.year, value.month);
     final before = oldWidget._bounds.clamp(oldWidget.value);
-    if (month != _month &&
+    if (month != _settledMonth &&
         (!_sameDay(before, value) || !widget._bounds.offersMonth(_month))) {
       _showMonth(month);
       _reported = _month;
@@ -535,6 +539,11 @@ class _RawGlassDatePickerState()
   void _pick(DateTime day) {
     final onChanged = widget.onChanged;
     if (onChanged == null || !_selectable(day)) return;
+    final month = DateTime(day.year, day.month);
+    if (month != _settledMonth) {
+      setState(() => _showMonth(month));
+      _report();
+    }
     final v = widget.value;
     final next = _bounded(
       DateTime(day.year, day.month, day.day, v.hour, v.minute),
