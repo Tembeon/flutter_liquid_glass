@@ -186,8 +186,8 @@ final class LayoutMotion({
   /// Puts [id] at [rect] in the layout at [t], its whole course with it, sizes
   /// included, keeping its velocity and the time its motion has left: for an
   /// item whose box follows one that changes its size frame after frame, as a
-  /// field in a column that gets narrower. One that rests stands at [rect] at
-  /// once.
+  /// field in a column that gets narrower, or that its host moved by itself.
+  /// One that rests stands at [rect] at once.
   ///
   /// The next [layout] moves the item from there, also as it leaves or comes
   /// back. Does nothing for an [id] the layout does not have.
