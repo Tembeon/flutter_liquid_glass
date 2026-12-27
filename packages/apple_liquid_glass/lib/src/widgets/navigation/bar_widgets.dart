@@ -1241,16 +1241,15 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     bar.carryWidened();
     final placed = [
       for (final capsule in bar.islandLayout)
-        if (!bar.bare.contains(capsule.id))
-          for (final (item, slice) in bar.slicesOf(capsule))
-            if (!bar.inHeldCapsule(item))
-              (
-                capsule,
-                (bar.epochOf(item), capsule.segment, item),
-                item,
-                slice,
-                bar.islandIdentityOf(capsule, item),
-              ),
+        for (final (item, slice) in bar.slicesOf(capsule))
+          if (bar.hasGlass(item) && !bar.inHeldCapsule(item))
+            (
+              capsule,
+              (bar.epochOf(item), capsule.segment, item),
+              item,
+              slice,
+              bar.islandIdentityOf(capsule, item),
+            ),
     ];
     return IgnorePointer(
       child: GlassContainer(
@@ -1282,7 +1281,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                       capsule.segment,
                     ),
-                    glass: bar.glassOf(context, capsule.id, item),
+                    glass: bar.glassOf(context, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -1460,7 +1459,7 @@ class const _BarItem({
             context,
             id,
             of: beside,
-            glass: bar.capsuleGlassOf(context, id),
+            glass: bar.glassOf(context, id),
           ),
         ),
         by: id,

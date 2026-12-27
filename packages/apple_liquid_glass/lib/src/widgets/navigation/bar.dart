@@ -336,6 +336,9 @@ final class const GlassBarDeclaration({
 }) {
   /// Creates a declaration.
   this;
+
+  /// Whether the back button stands with [leading], or in its place.
+  bool get hasBack => leading.isEmpty || leadingSupplementsBack;
 }
 
 /// One page's end of its navigator's shared bar.
@@ -1271,17 +1274,17 @@ final class GlassBarHost {
     _Edit edit, {
     required bool first,
   }) {
+    final shown = identical(link, _shown);
     if (edit != _Edit.items) {
       if (edit == _Edit.callbacks && bar.handOver(link)) return;
-      bar.rememberButtons(link);
-      if (edit == _Edit.glass && identical(link, _shown)) {
+      if (shown) bar.rememberButtons(link);
+      if (edit == _Edit.glass && shown) {
         bar.restyle();
       } else if (edit != _Edit.none) {
         bar.rebuild();
       }
       return;
     }
-    final shown = identical(link, _shown);
     if (shown && !first) {
       bar.enqueue(_Change(link, _now, BarTransition.standard));
     } else if (shown && !bar.changes.any((c) => identical(c.page, link))) {
