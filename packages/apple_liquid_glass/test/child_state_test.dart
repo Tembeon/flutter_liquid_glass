@@ -609,6 +609,7 @@ const Map<String, String> _steady = {
 // child.
 const heldOther = Text('Other');
 const heldColor = _red;
+const heldDecoration = BoxDecoration(color: heldColor);
 const heldItem = GlassBarItem(icon: Text('Item'), onPressed: _nothing);
 const heldItems = <GlassBarEntry>[heldItem];
 const heldEntries = <GlassMenuEntry>[..._menu];

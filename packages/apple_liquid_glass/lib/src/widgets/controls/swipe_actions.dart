@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeContentMotion;
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -65,9 +66,9 @@ final class const GlassSwipeActionsStyle({
   /// Its color does nothing: [foregroundColor] colors the title.
   final TextStyle? textStyle,
 
-  /// The ring around an action focused from the keyboard; null derives it
-  /// from systemBlue as Flutter's Cupertino controls do, and a transparent
-  /// color draws none.
+  /// The ring around an action focused from the keyboard, and inside the edge
+  /// of a row that holds no control to focus; null derives it from systemBlue
+  /// as Flutter's Cupertino controls do, and a transparent color draws none.
   final Color? focusColor,
 
   /// What a mouse over an action adds to it; null for a pressed glass's
@@ -192,8 +193,11 @@ final class const GlassSwipeActionsMotionStyle({
 /// does, which is also how iOS's Full Keyboard Access reaches them (its
 /// actions command, Tab-Z). A closed row's actions are no Tab stops; an
 /// open row's actions are, before the row, and Space and Enter press the
-/// focused one. A focused action draws Flutter's Cupertino focus ring
-/// inside its edge and a mouse over it washes it, by the rule of the glass
+/// focused one. The context menu key and Shift+F10 open the row the keyboard
+/// focus is in, on [trailing] first and on [leading] with the next press, where
+/// no context menu has them, and Escape closes it; a row that holds no control
+/// is a Tab stop for that. A focused action draws Flutter's Cupertino focus
+/// ring inside its edge and a mouse over it washes it, by the rule of the glass
 /// controls (an approximation, not measured).
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the geometry and colors (swipe
@@ -214,6 +218,7 @@ final class const GlassSwipeActionsMotionStyle({
 ///
 /// NEAR, ours: the footnote title's sizes and the icon over its title in a tall
 /// strip; in UIKit both follow the font, and its code names no size for them.
+/// NEAR, ours too: the keys that open a row, which iOS gives to none.
 ///
 /// See also:
 ///
@@ -316,6 +321,10 @@ class const GlassSwipeActions({
       stagger: look.motion?.stagger ?? Duration.zero,
       swipedColor: GlassDynamicColor.resolve(look.swipedColor!, context),
       revealColor: GlassDynamicColor.resolve(look.revealColor!, context),
+      focusDecoration: _RowFocus(
+        GlassHighlightLook.of(context, focusColor: look.focusColor),
+        HeldGround.cornersOf(context),
+      ),
       actionBuilder:
           look.builder ??
           (context, details) =>
@@ -392,6 +401,58 @@ _ActionKind _kindOf(GlassSwipeAction action) => action.icon == null
     : action.showsTitle
     ? _ActionKind.iconAndTitle
     : _ActionKind.icon;
+
+/// The focus ring inside the edge of a row that is a Tab stop of its own, by
+/// the rule of [GlassHighlights].
+class const _RowFocus(
+  final GlassHighlightLook look,
+
+  /// The corners the row's card gives it.
+  final BorderRadius corners,
+) extends Decoration {
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _RowFocusPainter(this, onChanged!);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RowFocus && other.look == look && other.corners == corners;
+
+  @override
+  int get hashCode => Object.hash(look, corners);
+}
+
+class _RowFocusPainter(
+  final _RowFocus _focus,
+  VoidCallback super.onChanged,
+) extends BoxPainter {
+  this {
+    _ring.addListener(onChanged!);
+  }
+
+  late final _ring = GlassHighlight(
+    look: _focus.look,
+    held: const {WidgetState.focused},
+  );
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) =>
+      _ring.paint(
+        canvas,
+        shape: LiquidRoundedSuperellipse.vertical(
+          top: _focus.corners.topLeft.x,
+          bottom: _focus.corners.bottomLeft.x,
+        ),
+        body: offset & configuration.size!,
+        inside: true,
+      );
+
+  @override
+  void dispose() {
+    _ring.removeListener(onChanged!);
+    super.dispose();
+  }
+}
 
 /// An action of a [GlassSwipeActions] row in UIKit 27.2's look, the part a
 /// [GlassSwipeActionsStyle.builder] may keep: its fill on a rounded rectangle
