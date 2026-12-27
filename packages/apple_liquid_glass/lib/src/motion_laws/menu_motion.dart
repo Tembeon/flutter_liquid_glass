@@ -1726,13 +1726,17 @@ extension MenuMotionInternal on MenuMotion {
   ///
   /// Taken while a menu closes that was open in full, as nothing of its source
   /// shows before then, so that it closes into the source as it is. One caught
-  /// on its way goes back into what it came out of.
+  /// on its way goes back into what it came out of. A menu that fades in place
+  /// shows its source where that is all along, so it takes it in every frame: a
+  /// button that fades over to another place in its bar is there at once.
   void sourceChanged(double t, MenuSource source) {
     if (takesSource) _takeSource(t, source);
   }
 
   /// Whether [sourceChanged] takes a source.
-  bool get takesSource => followed(_phase == _Phase.closing && _closedInFull);
+  bool get takesSource => followed(
+    _fading && drawsSource || _phase == _Phase.closing && _closedInFull,
+  );
 
   /// The menu went off the screen at [t] with the place it stood in, as with a
   /// page that another covers, however far it was on its way.

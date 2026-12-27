@@ -1603,6 +1603,10 @@ class const _CapsuleLook({
   };
 
   @override
+  double get glassPresence =>
+      bar.menuGlassPresence(item) * (bar.fade?.value ?? 1);
+
+  @override
   Widget build(BuildContext context) {
     final size = bar.capsuleSize(item);
     if (size == null) return const SizedBox.shrink();

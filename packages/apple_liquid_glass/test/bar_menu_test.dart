@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_items.dart';
+
 final _barMenuOpens = Duration(
   microseconds:
       ((MenuTuning.standard.tapOpenDelay + MenuTuning.barItemTapLag) * 1e6)
@@ -1857,6 +1859,119 @@ void main() {
               expect(probe.takeJumps(), isEmpty, reason: '$symbol, $frames');
               expect(find.text('First'), findsOneWidget);
               await tester.tapAt(const Offset(20, 600));
+              await tester.settleMotion();
+            }
+          },
+        );
+      }
+    }
+  });
+  group('a menu opened while its button fades over to its place on the next '
+      'page', () {
+    for (final toolbar in [false, true]) {
+      for (final direction in TextDirection.values) {
+        testWidgets(
+          'fades out of that place, ${toolbar ? 'toolbar' : 'navigation bar'}, '
+          '${direction.name}',
+          (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            final navigator = GlobalKey<NavigatorState>();
+            Widget page({required bool next}) {
+              final edit = barIcon('Edit', keyGlyph: false);
+              final items = [
+                if (next && toolbar) ...[
+                  edit,
+                  const GlassBarSpacer.flexible(),
+                ],
+                const GlassBarItem(
+                  key: ValueKey('menu'),
+                  icon: SizedBox.square(
+                    dimension: 22,
+                    child: ColoredBox(color: Color(0xFF305070)),
+                  ),
+                  semanticLabel: 'Menu',
+                  menuChildren: [GlassMenuItem(title: 'First')],
+                ),
+                if (next && !toolbar) ...[const GlassBarSpacer(), edit],
+              ];
+              return GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: Text(next ? 'Two' : 'One'),
+                  trailing: toolbar ? const [] : items,
+                ),
+                toolbar: toolbar ? GlassToolbar(items: items) : null,
+                child: const SizedBox.expand(),
+              );
+            }
+
+            await tester.pumpWidget(
+              GlassTestApp(
+                navigatorKey: navigator,
+                textDirection: direction,
+                builder: (context, child) => MotionTraitsOverride(
+                  reduceMotion: true,
+                  prefersCrossFade: true,
+                  child: child!,
+                ),
+                home: page(next: false),
+              ),
+            );
+            await tester.settleMotion();
+            Rect button() => tester.getRect(find.bySemanticsLabel('Menu').last);
+            // The capsule's glass, as the menu draws it.
+            GlassFrame? held() => [
+              for (final element in find.byType(GlassSurface).evaluate())
+                if (_inMenu(element))
+                  if (element.widget case GlassSurface(
+                    role: GlassRole.panel,
+                    :final frame?,
+                  ))
+                    frame.value,
+            ].firstOrNull;
+
+            for (final (wait, stay) in [(1, 90), (2, 12), (3, 90)]) {
+              final was = button();
+              navigator.currentState!
+                  .push(
+                    GlassPageRoute<void>(builder: (_) => page(next: true)),
+                  )
+                  .ignore();
+              await tester.pumpMotionFrames(wait);
+              final probe = GlassContinuityProbe(tester)..sample();
+              final finger = await tester.startGesture(was.center);
+              await probe.pump(3);
+              await finger.up();
+              final glass = <GlassFrame>[];
+              for (var frame = 0; frame < stay; frame++) {
+                await probe.pump(1);
+                if (held() case final frame?) glass.add(frame);
+              }
+              expect(find.text('First'), findsOneWidget);
+              await tester.tapAt(const Offset(200, 437));
+              for (var frame = 0; frame < 90; frame++) {
+                await probe.pump(1);
+                if (held() case final frame?) glass.add(frame);
+              }
+              expect(find.text('First'), findsNothing);
+              expect(probe.takeJumps(), isEmpty, reason: '$wait frames in');
+              final place = button();
+              expect((place.center - was.center).distance, greaterThan(40));
+              for (final (i, frame) in glass.indexed) {
+                expect(
+                  (frame.rect!.center - place.center).distance,
+                  lessThan(0.5),
+                  reason: '$wait frames in, frame $i',
+                );
+              }
+              expect(glass.first.opacity, lessThan(0.4));
+              for (final (i, frame) in glass.indexed.skip(1)) {
+                expect(
+                  frame.opacity,
+                  closeTo(glass[i - 1].opacity, 0.1),
+                  reason: '$wait frames in, frame $i',
+                );
+              }
+              navigator.currentState!.pop();
               await tester.settleMotion();
             }
           },

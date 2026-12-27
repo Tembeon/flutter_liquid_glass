@@ -399,7 +399,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 frameOf: () => menuSourceFrame(
                   motion,
                   sourceTint: _host._sourceTint,
-                  sourceFade: _host._sourceFade,
+                  sourceGlass: _host._sourceGlass,
                 ),
               ),
             ),
@@ -412,7 +412,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 motion,
                 sourceTint: _host._sourceTint,
                 drawsSourceWhole: _host._drawsSourceWhole,
-                sourceFade: _host._sourceFade,
+                sourceGlass: _host._sourceGlass,
                 opacity: motion.glassOpacity,
               ),
             ),

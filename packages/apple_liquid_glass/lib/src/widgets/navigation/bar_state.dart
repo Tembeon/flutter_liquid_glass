@@ -344,6 +344,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // longer, but for what a menu drew that went with its page.
   void _endHandOver() {
     motion.endHandOver();
+    _glassKept.clear();
     for (final item in _dropped) {
       motion.takeBack(host._now, item);
     }
@@ -432,6 +433,28 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
     }
   }
+
+  // How present the glass of each item's menu was in its capsule as the bar
+  // last changed under the menu.
+  final Map<Object, double> _glassKept = {};
+
+  void _keepGlass() {
+    for (final item in _heldItems.where(menuShows)) {
+      _glassKept[item] = menuGlassPresence(item);
+    }
+  }
+
+  /// How present the glass is that the menu of [item] draws of its capsule: it
+  /// comes in with a capsule on its way in, and one already there stays as the
+  /// item goes to another capsule under the menu.
+  double menuGlassPresence(Object item) => switch (_capsuleOf(item)) {
+    null => 0,
+    BarCapsuleFrame(leaving: true, :final opacity) => opacity,
+    BarCapsuleFrame(:final opacity) => math.max(
+      opacity,
+      _glassKept[item] ?? 0,
+    ),
+  };
 
   /// The items the look of [item]'s capsule draws, with their centers in it:
   /// those of the capsule ([capsuleItems]), and in a menu's those that go over
@@ -1485,6 +1508,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         : const <GlassBarCapsuleLayout>[];
     motion.inOwnLook = look?.itemStyle?.transition != null;
     _keepLifts(time, slicesBefore, animated: change.spec != null);
+    _keepGlass();
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
     final turned = motion.setLayout(
       time,
