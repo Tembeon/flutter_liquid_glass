@@ -28,8 +28,53 @@ class const RevealInsets({
       context.getInheritedWidgetOfExactType<RevealInsets>()?.insets ??
       EdgeInsets.zero;
 
+  /// The insets of the scroll view around [outside], as [of], where it is not
+  /// the one that [inside] reads: a scroll view between the two has insets of
+  /// its own. None where it is.
+  static EdgeInsets past(BuildContext inside, BuildContext outside) {
+    final around = outside
+        .getElementForInheritedWidgetOfExactType<RevealInsets>();
+    final own = inside.getElementForInheritedWidgetOfExactType<RevealInsets>();
+    return around == null || identical(around, own)
+        ? EdgeInsets.zero
+        : (around.widget as RevealInsets).insets;
+  }
+
   @override
   bool updateShouldNotify(RevealInsets oldWidget) => insets != oldWidget.insets;
+}
+
+/// A scroll view [child] inside the one that the bars lie over.
+///
+/// The bars cover nothing of its own box. What it is asked to show it passes on
+/// to the scroll view around it, and that one brings it clear of the bars.
+@internal
+class const InnerReveal({
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Has what [child] shows stand clear of the bars around it.
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderInnerReveal(() => RevealInsets.of(context));
+}
+
+class _RenderInnerReveal(final ValueGetter<EdgeInsets> _covered)
+    extends RenderProxyBox {
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) => super.showOnScreen(
+    descendant: descendant,
+    rect: _covered().inflateRect(rect ?? (descendant ?? this).paintBounds),
+    duration: duration,
+    curve: curve,
+  );
 }
 
 /// What the scroll views around [context] show of [box], its render object or
