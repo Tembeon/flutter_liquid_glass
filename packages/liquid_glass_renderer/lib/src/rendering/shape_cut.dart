@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
@@ -123,12 +124,70 @@ bool isShapeCutMoved(RRect? now, RRect? was, Offset by) {
       near(now.brRadius, was.brRadius);
 }
 
-/// Whether [cut] takes nothing off [bounds].
+/// Whether [cut] takes nothing one could see off [silhouette], as a clip around
+/// a glass alone, with the glass's own corners, takes nothing.
 @internal
-bool shapeCutHolds(RRect cut, Rect bounds) {
-  final inside = bounds.deflate(moveSlack);
-  return cut.contains(inside.topLeft) &&
-      cut.contains(inside.topRight) &&
-      cut.contains(inside.bottomLeft) &&
-      cut.contains(inside.bottomRight);
+bool shapeCutHolds(RRect cut, RRect silhouette) {
+  bool holds(
+    Offset cutCorner,
+    Radius cutRadius,
+    Offset corner,
+    Radius radius,
+    Offset outward,
+  ) {
+    // How far out of the center of the cut's arc that of the corner lies.
+    final out = (corner - cutCorner).scale(outward.dx, outward.dy);
+    final x = out.dx + cutRadius.x - radius.x;
+    final y = out.dy + cutRadius.x - radius.x;
+    final farthest = x > 0 && y > 0 ? sqrt(x * x + y * y) : max(x, y);
+    return farthest + radius.x <= cutRadius.x + _unseen;
+  }
+
+  final from = cut.outerRect;
+  final box = silhouette.outerRect;
+  return holds(
+        from.topLeft,
+        cut.tlRadius,
+        box.topLeft,
+        silhouette.tlRadius,
+        const Offset(-1, -1),
+      ) &&
+      holds(
+        from.topRight,
+        cut.trRadius,
+        box.topRight,
+        silhouette.trRadius,
+        const Offset(1, -1),
+      ) &&
+      holds(
+        from.bottomLeft,
+        cut.blRadius,
+        box.bottomLeft,
+        silhouette.blRadius,
+        const Offset(-1, 1),
+      ) &&
+      holds(
+        from.bottomRight,
+        cut.brRadius,
+        box.bottomRight,
+        silhouette.brRadius,
+        const Offset(1, 1),
+      );
 }
+
+const _unseen = 0.05;
+
+/// The box with round corners that [shape] fills in [bounds], or that holds
+/// it: a superellipse lies in the circles of its radii, and a path counts as
+/// its box.
+@internal
+RRect roundBoxOf(LiquidShape shape, Rect bounds) => switch (shape) {
+  LiquidRoundedSuperellipse(:final borderRadius) ||
+  LiquidRoundedRectangle(:final borderRadius) => borderRadius.toRRect(bounds),
+  LiquidOval() => RRect.fromRectXY(
+    bounds,
+    bounds.width / 2,
+    bounds.height / 2,
+  ),
+  LiquidPathShape() => RRect.fromRectAndRadius(bounds, Radius.zero),
+};

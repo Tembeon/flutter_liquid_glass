@@ -63,7 +63,10 @@ final class FrameShape {
     final within?
         when !shapeCutHolds(
           within,
-          MatrixUtils.transformRect(toLayer, shape.renderObject.drawnBounds),
+          mapShapeCut(
+            toLayer,
+            roundBoxOf(shape.shape, shape.renderObject.drawnBounds),
+          ),
         ) =>
       within,
     _ => null,
