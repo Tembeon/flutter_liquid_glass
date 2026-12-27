@@ -729,7 +729,7 @@ void main() {
         commands: {
           'change': change,
           'change again': change,
-          'drift': (t) => motion.setDrift(_bar(random), random.nextDouble()),
+          'drift': (t) => motion.setDrift(t, _bar(random), random.nextDouble()),
           'end drift': motion.endDrift,
         },
         letGo: motion.endDrift,

@@ -1348,8 +1348,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // The capsules lean further with the finger. Each island paints where it
   // leans, and its container, which reads where its islands are painted every
   // frame, takes the glass there at once; glass still on its way in a change of
-  // the bar goes on, as much further as its capsule leans.
-  void _leans() {
+  // the bar goes on, as much further as its capsule leans. Where they [turned]
+  // toward another layout, the glass goes there on the spring its capsules do.
+  void _leans({required bool turned}) {
     final was = _leaned;
     _leaned = {
       for (final capsule in islandLayout)
@@ -1358,7 +1359,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               motion.leaning(item.id, capsule.rect).center -
               capsule.rect.center,
     };
-    if (motion.isSettled) {
+    if (turned && was.isNotEmpty) {
+      islands.animate();
+    } else if (motion.isSettled) {
       islands.cut();
     } else {
       final leaned = _leaned;
@@ -1431,13 +1434,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     motion.inOwnLook = look?.itemStyle?.transition != null;
     _keepLifts(time, slicesBefore, animated: change.spec != null);
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
-    motion.setLayout(
+    final turned = motion.setLayout(
       time,
       layout,
       animated: change.spec != null,
       transition: change.spec,
       from: from,
-      leans: _navigation && host._swiped != null,
+      toward: _navigation ? host._leansTo : null,
     );
     final spec = change.spec;
     if (spec != null) {
@@ -1464,6 +1467,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final moves =
         fromEmpty ||
+        turned ||
         !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],
