@@ -199,13 +199,14 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   }
 
   @override
-  void beginFate(SiteFate fate) {
+  bool beginFate(SiteFate fate) {
     if (fate.runtimeType != _fate.runtimeType) _layer.markStandInChanged();
     _fate = fate;
     if (fate is HiddenFate) {
       _layer.sharePlannedBackdrop(null);
       _showNothing();
     }
+    return false;
   }
 
   void _showNothing() {

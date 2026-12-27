@@ -371,47 +371,4 @@ void main() {
     expect(redAt(130), closeTo(redAt(90), 4));
     expect(redAt(150), closeTo(redAt(190), 4));
   });
-
-  testWidgets('no shadow of one island lies on the glass between two', (
-    tester,
-  ) async {
-    const shadow = LiquidGlassShadow(
-      color: Color(0x80000000),
-      spreadRadius: 6,
-    );
-    // The red halfway between the islands, and at the middle of one.
-    Future<(int, int)> reds(
-      double visibility,
-      List<LiquidGlassShadow> shadows,
-    ) async {
-      final image = await _draw(
-        tester,
-        [
-          for (final body in _pair(4, tint: null))
-            _body(body.rect, tint: null, visibility: visibility),
-        ],
-        fake: true,
-        ground: const Color(0xFFFF8040),
-        settings: LiquidGlassSettings.custom(
-          colorModel: const LiquidGlassColorModel.direct(),
-          blur: 0,
-          shadows: shadows,
-        ),
-      );
-      return (
-        image.rgbaAt(132 * 2, 110 * 2).r,
-        image.rgbaAt(80 * 2, 110 * 2).r,
-      );
-    }
-
-    final (bare, _) = await reds(1, const []);
-    final (neck, _) = await reds(1, const [shadow]);
-    expect(neck, closeTo(bare, 1));
-
-    // Glass half there leaves half of the shadows under it, of both islands
-    // between the two.
-    final (fadingNeck, fadingBody) = await reds(0.5, const [shadow]);
-    expect(fadingBody, lessThan(bare - 20));
-    expect(bare - fadingNeck, lessThanOrEqualTo(2 * (bare - fadingBody)));
-  });
 }

@@ -441,6 +441,10 @@ const lumaWeights = (0.2126, 0.7152, 0.0722);
 @internal
 const double faceChromaLift = 0.3;
 
+/// The brightest a recipe lets a channel of its tint or rim highlight get.
+@internal
+const double recipeHeadroom = 1.2;
+
 /// The mirror that turns an edge's outward normal into the way glass parts
 /// colors along, as the rows (x, y) and (y, z): the reflection across the
 /// line 52.5 degrees from the right to the bottom, cos 105 and sin 105.
@@ -1293,6 +1297,7 @@ const vec3 kFrostEase = ${_vec3(frostEase)};
 const float kBandFadeMask = ${_float(bandFadeMask)};
 const vec3 LUMA_WEIGHTS = ${_vec3(lumaWeights)};
 const float kFaceChromaLift = ${_float(faceChromaLift)};
+const float kRecipeHeadroom = ${_float(recipeHeadroom)};
 const vec3 kPartingMirror = ${_vec3(partingMirror)};
 const vec3 kPartingSide = ${_vec3(partingSideWeights)};
 const vec3 kPartingMiddle = ${_vec3(partingMiddleWeights)};

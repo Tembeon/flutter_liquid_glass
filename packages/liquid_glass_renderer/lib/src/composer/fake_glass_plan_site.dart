@@ -34,8 +34,9 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   SiteAsk askAttached(ViewPixels view) => _rig.ask(view);
 
   @override
-  void beginAttached(SiteFate fate) {
+  bool beginAttached(SiteFate fate) {
     if (fate is HiddenFate && glass.sharedRig.hasSlot) _rig.hide();
+    return false;
   }
 
   @override

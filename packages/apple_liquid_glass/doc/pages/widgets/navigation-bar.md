@@ -291,6 +291,9 @@ navigationBar: GlassNavigationBar(
 the back button of the next page is named after it. The bar asserts if you combine it with
 `titleMenu` or `largeTitleInBar`.
 
+Give the items of two pages one `key` and a push turns the first capsule into the second: the glass
+takes the new width and the content dissolves.
+
 ## Search in the bar
 
 *Recording: A tap on the search field under a large title moves the field to the top of the page. Typing filters the list, and the close button brings the title back.*
@@ -602,6 +605,16 @@ with the bar, ask the bar for its measures instead of copying numbers:
 - `GlassNavigationBar.itemPaddingOf` gives the insets of the items, for a widget that should stand
   where they do.
 - `GlassNavigationBar.metricsOf` gives the metrics in use.
+
+## In the column of an iPhone Duo
+
+With [the column asked for](guide/environment#the-iphone-duos-bar-column), the items with an icon
+leave the row and stand down the side of the screen, under the clock: the back button, then `leading`
+and `trailing`, each in a capsule of its own. The title takes the leading side of the row, and a large one
+stands in it too, 28 points tall. Items with a label and no icon, and controls of your own, stay in the
+row, before the column.
+
+The row scrolls away with the content, all of it, and comes back as the content does. The column stays.
 
 ## Accessibility
 

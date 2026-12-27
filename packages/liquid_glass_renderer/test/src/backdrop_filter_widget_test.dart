@@ -264,7 +264,7 @@ void main() {
 
   group('a shader of the app', () {
     ui.FragmentProgram program() =>
-        GlassShaderPrograms.cached(ShaderProgram.backdropFrost.key)!;
+        GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!;
 
     test('takes its uniforms where the effect says: uRect at float 2, the '
         "app's floats from 6, its images from the second sampler", () {
