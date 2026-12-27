@@ -8940,6 +8940,7 @@ base class InputZonesController<T extends Object> extends ChangeNotifier
 abstract base class Interaction
   Interaction({InteractionRole role = ...})
   bool accepts(PointerDownInput down)
+  bool acceptsScroll(PointerScrollInput scroll)
   InteractionUpdate advance(double time)
   bool contendsAt(PointerMoveInput move)
   bool get contendsWithControls
@@ -10835,6 +10836,7 @@ final class DatePickerCalendarMotion extends Motion
   int get pageDirection
   bool get pageDragged
   void releasePage(double t, double velocity, {required double width})
+  void scrollPages(double t, double distance, {required double width})
   void showYearPicker(double t, {required bool show})
   bool get showsYearPicker
   static const double sixWeekRowHeight

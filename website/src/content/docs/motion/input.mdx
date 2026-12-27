@@ -281,6 +281,10 @@ For a gesture of several fingers, take `InputKind.pointer` and `InputKind.pinch`
 second finger is turned away, and with the second alone no finger arrives at all. Each finger then comes with its own
 `TouchInput.pointer`, so keep them in a map.
 
+A region with `InputKind.wheel` on a list keeps the wheel from the scroll views around it. Give back what
+isn't yours in `Interaction.acceptsScroll`: the calendar takes what scrolls sideways, and the page around it
+still scrolls up and down.
+
 Each input is a value with a `time` in seconds and a source, an `InputSource`. Leave a `default` in
 your switch, since kinds may be added.
 
@@ -299,7 +303,8 @@ its scroll to a row, or a row would delete on a guess. On Windows it depends on 
 | Two fingers over | In an app | On the web, or with a mouse wheel |
 | --- | --- | --- |
 | A list | Scrolls | Scrolls |
-| A row with actions, a page, a toast, a calendar's months | Swipes it | Nothing. Drag it with the button held |
+| A row with actions, a page, a toast | Swipes it | Nothing. Drag it with the button held |
+| A calendar's months | Drags them | Turns a month or more a scroll, sideways |
 | A sheet | Moves it, or scrolls its list | Scrolls its list. Drag the sheet with the button held |
 | A `GlassPageView` | Turns the page | Turns a page a step, sideways or with Shift held |
 | A `GlassSliverRefreshControl` | Refreshes | Nothing. Give the page a reload button |
