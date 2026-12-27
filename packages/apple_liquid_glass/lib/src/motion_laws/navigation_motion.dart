@@ -422,6 +422,10 @@ extension PageMotionInternal on PageMotion {
 /// Package-internal members of [PageSlideMotion].
 @internal
 extension PageSlideMotionInternal on PageSlideMotion {
+  /// Whether the page below was still on its way in as this one was pushed over
+  /// it; the route that shows the page says it with the push.
+  set comesOverOneComing(bool value) => _overOneComing = value;
+
   /// Whether the page is all the way out: it shows no more, though it may stay
   /// ([PageMotionInternal.staysFor]).
   bool get isOut => followed(!_shown && _arrived);
@@ -518,6 +522,7 @@ final class PageSlideMotion({
   late final _fade = own(MotionValue<double>(0));
   bool _fades = false;
   double? _fadeNext;
+  bool _overOneComing = false;
 
   // When the cross-fade under way began, and from where.
   double _fadeAt = 0;
@@ -538,13 +543,16 @@ final class PageSlideMotion({
   // one. On a pop that is the page below, so the page, drawn over it,
   // shows as if under it: p squared of the page over 1 / (1 + p) of the
   // page below composites as 1 - p of the page below over p of the page.
+  // Under a page that comes in, one still on its way in itself stays whole:
+  // what that one comes in over shows through two that fade, and would go in
+  // one step as it arrives.
   @override
   PageFadeOpacity? get crossFade {
     final _ = now;
     if (!_fades) return null;
     final p = _fade.valueAt(now).clamp(0.0, 1.0);
     return _fade.target >= 1
-        ? PageFadeOpacity(page: p, below: 1 - p)
+        ? PageFadeOpacity(page: p, below: _overOneComing ? 1 : 1 - p)
         : PageFadeOpacity(page: p * p, below: 1 / (1 + p));
   }
 
