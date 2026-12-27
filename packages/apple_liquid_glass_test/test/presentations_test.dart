@@ -40,8 +40,9 @@ void main() {
         title: const Text('Delete the note?'),
         actions: [
           const GlassAlertCancel(child: Text('Cancel')),
-          GlassAlertAction.destructive(
+          GlassAlertAction(
             value: true,
+            destructive: true,
             child: const Text('Delete'),
             onPressed: () => log.add('delete'),
           ),
@@ -256,7 +257,8 @@ void main() {
                 title: const Text('Delete the photo?'),
                 actions: [
                   const GlassAlertCancel(child: Text('Cancel')),
-                  GlassAlertCommand.destructive(
+                  GlassAlertCommand(
+                    destructive: true,
                     child: const Text('Delete'),
                     onPressed: () => log.add('deleted'),
                   ),

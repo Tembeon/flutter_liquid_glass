@@ -39,9 +39,7 @@ class _RenderCard({
   required var double _pixels,
   required var bool _rtl,
   required final bool top,
-}) extends RenderProxyBox
-    with RenderMotionFollowMixin
-    implements MotionFadeHost {
+}) extends RenderProxyBox with RenderMotionFollowMixin implements MotionVeil {
   this {
     _hear();
   }
@@ -113,6 +111,15 @@ class _RenderCard({
   double fadeOf(RenderObject child) => switch (_faded) {
     final fade? when _progress != null => _shownBy(fade),
     _ => 1,
+  };
+
+  @override
+  bool blursOrClips(RenderObject child) => !_fading && !_rests;
+
+  // Whether the page lies where its route puts it once nothing moves.
+  bool get _rests => switch (_progress) {
+    null => true,
+    final p => top ? p == 1 : p <= 0,
   };
 
   double _shownBy(PageFadeOpacity fade) =>
@@ -256,8 +263,7 @@ class _RenderCard({
       return;
     }
     _opacity.layer = null;
-    final resting = top ? p == 1 : p <= 0;
-    if (resting) {
+    if (_rests) {
       _clip.layer = null;
       _offset.layer = null;
       super.paint(context, offset);

@@ -39,6 +39,31 @@ void main() {
       expect(motion.isOpen, isTrue);
     });
 
+    test('is lifted by the size its capsule is laid out at, however little of '
+        'it shows yet', () {
+      const at = Offset(364, 84);
+      double liftOf(Rect capsule) {
+        final motion = MenuMotion(
+          source: MenuCapsuleSource(
+            capsule: capsule,
+            item: Rect.fromCenter(center: at, width: 36, height: 44),
+            height: 36,
+            alone: true,
+            laidOutSize: _alone.size,
+          ),
+          bounds: const Size(402, 874),
+          itemCount: 4,
+        )..pointerDown(0, at);
+        return (motion..advance(0.2)).pressScale;
+      }
+
+      expect(liftOf(_alone), greaterThan(1.3));
+      expect(
+        liftOf(Rect.fromCenter(center: at, width: 9, height: 9)),
+        liftOf(_alone),
+      );
+    });
+
     test('lands in the same place whichever item opens it', () {
       for (final x in [255.0, 309.0, 364.0]) {
         final at = Offset(x, 84);
