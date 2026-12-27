@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/haptics.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/scroll_through.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/transformed.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -346,13 +347,12 @@ abstract class PointerLine<P extends InputTarget>() {
     }
   }
 
-  // The target that takes a [kind] of input without a touch at [position].
-  InputTarget? _takerAt(Offset position, InputKind kind) =>
-      switch (partAt(position)) {
-        final part? when part.takes.contains(kind) => part,
-        _ when base.enabled && base.takes.contains(kind) => base,
-        _ => null,
-      };
+  // The target that takes a pinch without a touch at [position].
+  InputTarget? _pinchedAt(Offset position) => switch (partAt(position)) {
+    final part? when part.takes.contains(InputKind.pinch) => part,
+    _ when base.enabled && base.takes.contains(InputKind.pinch) => base,
+    _ => null,
+  };
 
   static bool get _wheelZooms {
     final keys = HardwareKeyboard.instance;
@@ -364,10 +364,10 @@ abstract class PointerLine<P extends InputTarget>() {
             };
   }
 
-  bool _zooms(Offset position) => _takerAt(position, InputKind.pinch) != null;
+  bool _zooms(Offset position) => _pinchedAt(position) != null;
 
   void _zoom(PointerSignalEvent event, double scale) {
-    final target = _takerAt(event.localPosition, InputKind.pinch);
+    final target = _pinchedAt(event.localPosition);
     if (target == null) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
       if (!target.mounted) return;
@@ -384,19 +384,21 @@ abstract class PointerLine<P extends InputTarget>() {
   }
 
   void _wheel(PointerScrollEvent event) {
-    final target = _takerAt(event.localPosition, InputKind.wheel);
+    final scroll = PointerScrollInput(
+      time: clock.stamp(event.timeStamp),
+      position: event.localPosition,
+      scrollDelta: event.scrollDelta,
+      globalPosition: event.position,
+      kind: event.kind,
+    );
+    final target = switch (partAt(event.localPosition)) {
+      final part? when part.hearsScroll(scroll) => part,
+      _ when base.hearsScroll(scroll) => base,
+      _ => null,
+    };
     if (target == null) return;
-    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
-      if (!target.mounted || event is! PointerScrollEvent) return;
-      target.input(
-        PointerScrollInput(
-          time: clock.stamp(event.timeStamp),
-          position: event.localPosition,
-          scrollDelta: event.scrollDelta,
-          globalPosition: event.position,
-          kind: event.kind,
-        ),
-      );
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      if (target.mounted) target.input(scroll);
     });
   }
 
@@ -995,7 +997,15 @@ Set<Axis> _scrollAxesUnder(
   Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
 ) => {
-  for (final scrollable in _scrollablesUnder(context, touched))
+  for (final scrollable in _scrollablesUnder(context, [
+    for (final target in touched)
+      switch (target) {
+        ScrollThroughTarget(:final scrolled)
+            when kind == PointerDeviceKind.trackpad =>
+          scrolled,
+        _ => target,
+      },
+  ]))
     if (_scrollsWith(scrollable, kind)) scrollable.position.axis,
 };
 

@@ -853,10 +853,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   final _rig = BackdropRig();
 
-  @override
-  @protected
-  BackdropRig get backdropRig => _rig;
-
   /// The backdrop filter layer it last drew through.
   @visibleForTesting
   BackdropFilterLayer? get debugBackdropFilterLayer => _rig.filterLayer;
@@ -889,8 +885,20 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   void _bindFilter() {
     _placeAtlas();
     _rig.bindFilter(_backdropFilterNow());
-    // Glass that no plan groups shares its own group's backdrop.
-    if (!plannerReadsCopies) _rig.shareBackdrop(_backdropGroup);
+    _shareGroupBackdrop();
+  }
+
+  // Glass that no plan groups shares its own group's backdrop, unless it fades
+  // apart from the group: it reads the pass its fade is drawn in then.
+  void _shareGroupBackdrop() {
+    if (plannerReadsCopies) return;
+    _rig.shareBackdrop(insideOpacityPass ? null : _backdropGroup);
+  }
+
+  @override
+  void syncOpacityPass() {
+    super.syncOpacityPass();
+    _shareGroupBackdrop();
   }
 
   ImageFilter _backdropFilterNow() {

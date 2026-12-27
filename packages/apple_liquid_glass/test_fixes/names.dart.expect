@@ -141,3 +141,25 @@ WidgetBuilder? liftedOf(MotionDragSource<String> source) => source.previewBuilde
 
 const nod = WiggleSymbolEffect(direction: WiggleDirection.vertical);
 const shake = WiggleSymbolEffect();
+
+GlassListDrag<String> listDrag(GlassListDrag<String> drag) =>
+    GlassListDrag(semanticLabel: drag.semanticLabel, onDrop: drag.onDrop);
+
+Widget dragRows(SliverMotionDragList<String> rows) => SliverMotionDragList<String>(
+  items: rows.items,
+  itemBuilder: rows.itemBuilder,
+  semanticLabel: rows.semanticLabel,
+);
+
+Widget dragLayout(MotionDragLayout<String> layout) => MotionDragLayout<String>(
+  items: layout.items,
+  itemBuilder: layout.itemBuilder,
+  delegate: layout.delegate,
+  semanticLabel: layout.semanticLabel,
+);
+
+Widget bin(MotionDropTarget<String> bin, ValueChanged<MotionDrop<String>> drop) =>
+    MotionDropTarget<String>(semanticLabel: bin.semanticLabel ?? 'Bin', onDrop: drop);
+
+GlassTabDrop<String> tabDrop(GlassTabDrop<String> drop) =>
+    GlassTabDrop(semanticLabel: drop.semanticLabel, onDrop: drop.onDrop);

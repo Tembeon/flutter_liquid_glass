@@ -73,7 +73,7 @@ class _BoardState() extends State<_Board> {
       slivers: [
         SliverMotionDragList<String>(
           items: columns[name]!,
-          label: name,
+          semanticLabel: name,
           operations: widget.operations,
           carries: widget.carries,
           itemBuilder: (context, item) => _Card(item, key: ValueKey(item)),

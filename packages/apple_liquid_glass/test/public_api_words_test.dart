@@ -10,6 +10,7 @@ void main() {
   const instead = {
     r'\bgroupValue\b': 'value',
     r'\bsemanticsLabel\b': 'semanticLabel',
+    r'\bString\? label\b': 'semanticLabel',
     r'\bonVeto\b': 'onDismissAttempt',
     r'\bdrainEvents\b': 'onEvent',
     r'\bcompletion\b': 'onComplete',

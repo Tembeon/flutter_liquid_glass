@@ -337,7 +337,9 @@ MotionCopy(child: SizedBox.fromSize(size: geometry.laidOutSize, child: card))
 ```
 
 It draws as before, and the first one still says where the thing is: a page grows out of there, and an id
-flies from there. A `GlassContextMenu` with a `previewBuilder` and a zooming page do it themselves.
+flies from there. The controls of the package that build a widget of yours twice do it themselves: a tab bar and a
+segmented control for what their lens shows, a navigation bar for a large title in its row, a `GlassContextMenu` with a
+`previewBuilder`, and a zooming page.
 
 Leave it out where the copy is what the thing has become. A card that you lift off the page is where the
 finger holds it, not in the gap it left.
@@ -365,7 +367,8 @@ finger holds it, not in the gap it left.
 
 ### MotionCopy
 
-- `child`: `Widget`. The widget below this widget in the tree.
+- `child`: `Widget`. What is built a second time.
+- `enabled`: `bool`, by default `true`. Whether `child` is a copy. False keeps the widget in the tree, and with it the state in `child`, where a build turns into the only one; in a copy around this one `child` stays a copy.
 
 - MatchMembership: A `MatchParticipant`'s place in the identity it takes part in, from `MatchMembership.join` to `leave`.
 - MatchParticipant: A participant of a matched identity that is no box of its own, such as one shape among those a render object draws: it says where it is and draws the identity where its `MatchMembership` presents it.
@@ -376,7 +379,7 @@ finger holds it, not in the gap it left.
 - MatchedZoom: The parts a zoom's source and its page share, such as a cover and a title: each `Matched` of the `MatchedZoomPart.look` and the one of the same identity in the `MatchedZoomPart.page` stand at one place, `progress` of the way from the first to the second.
 - MatchedZoomPart: Which part of a zoom a `MatchedZoomScope` holds.
 - MatchedZoomScope: Puts [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) in a zoom out of `source`, as the `part` it is.
-- MotionCopy: Marks [`child`](https://api.flutter.dev/flutter/widgets/ProxyWidget/child.html) as a copy: a second build of what stands elsewhere, as a presentation draws its source once more while that fades into something else.
+- MotionCopy: Marks `child` as a copy: a second build of what stands elsewhere, as a presentation draws its source once more while that fades into something else.
 - MotionNamespace: A space of identities for `Matched`: the same id in two namespaces is two identities.
 - MotionNamespaceScope: Gives the `Matched` widgets below it a `namespace` of their own.
 - MotionRect: A rect on a `RectAnimation`: its center, width and height each on their own animation.
