@@ -160,7 +160,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
     if (layer.shiftInPlace case final shift?) {
-      return SiteAsk.inPlace(drawn: at.shown(clip), paints: shift);
+      return SiteAsk.paintsOver(drawn: at.shown(clip), paints: shift);
     }
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
       return shaderFilterAsk(

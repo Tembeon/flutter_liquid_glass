@@ -291,7 +291,7 @@ void _findCovers(PlanScenery scene, PlanBasis basis, List<GlassRead> reads) {
   for (var at = 0; at < reads.length; at++) {
     final read = reads[at]..covered = const [];
     final lead = read.lead;
-    if (!lead.ask.covers || read.source is BackdropRead) continue;
+    if (!lead.ask.keepsOpaque || read.source is BackdropRead) continue;
     // Reads that share an image are told of no ground ([_chooseShared]).
     final ground = read.ground ?? _groundOf(scene, basis, read);
     if (ground == null) continue;
@@ -787,9 +787,7 @@ void _decideFates(
           final casts? => onScreen(casts),
           null => false,
         };
-    if (site.ask.hidden ||
-        site.ask.inPlace ||
-        offScreen && !basis.inImage && !shades) {
+    if (site.ask.readsNothing || offScreen && !basis.inImage && !shades) {
       fates.add(const HiddenFate());
       continue;
     }

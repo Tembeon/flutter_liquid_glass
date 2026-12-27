@@ -666,7 +666,7 @@ final class WritableSiteFacts extends SiteFacts {
   /// Notes the [state], [clip] and hiding the dirty log now knows, after
   /// [takeAsk]; true when they are what it knew before.
   bool noteForLog() {
-    final hidden = _ask.hidden;
+    final hidden = _ask.kind == SiteAskKind.nothing;
     final same =
         _state.same(_notedState) &&
         _clip == _notedClip &&

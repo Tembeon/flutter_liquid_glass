@@ -44,9 +44,9 @@ abstract interface class PlanScenery {
   ReadSight sightOver(PlanGround? ground, int order, Rect seen);
 
   /// Where on the screen [site] hides all that was painted under it, given a
-  /// copy that is opaque ([SiteAsk.covers]): a rect of what it draws that no
-  /// clip around it cuts and no scroll edge's mask fades, a pixel off the edges
-  /// of them all, which cover their last one in part, or null for none.
+  /// copy that is opaque ([SiteAsk.keepsOpaque]): a rect of what it draws that
+  /// no clip around it cuts and no scroll edge's mask fades, a pixel off the
+  /// edges of them all, which cover their last one in part, or null for none.
   Rect? coverOf(SiteFacts site);
 
   /// Whether what was painted after [after] and before [before] may read the

@@ -32,9 +32,9 @@ import 'package:meta/meta.dart';
 /// it draws, so a copy at the screen's pixels serves it, as it serves an
 /// app's shader, and under a scale too: the pixel it reads is the one it
 /// draws whatever the scale. One that [keepsOpaque] what is opaque hides what
-/// lies under it ([SiteAsk.covers]). Any other filter of an app that reads past
-/// its clip may show there what lies elsewhere ([SiteAsk.displaces]), and so
-/// may its shader.
+/// lies under it ([SiteAsk.keepsOpaque]). Any other filter of an app that reads
+/// past its clip may show there what lies elsewhere ([SiteAsk.displaces]), and
+/// so may its shader.
 @internal
 SiteAsk backdropFilterAsk({
   required Rect clip,
@@ -68,7 +68,7 @@ SiteAsk backdropFilterAsk({
       reads: shown,
       noJoin: NoJoin.noGeometry,
       pointwise: true,
-      covers: keepsOpaque,
+      keepsOpaque: keepsOpaque,
       paints: paints,
     );
   }
