@@ -9634,7 +9634,7 @@ class MotionTransitionLayer extends OffsetLayer
     required double opacity,
     required double blur,
   })
-  overrides: addToScene, applyTransform, dispose, findAnnotations
+  overrides: addToScene, applyTransform, detach, dispose, findAnnotations, updateSubtreeNeedsAddToScene
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
