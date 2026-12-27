@@ -12,7 +12,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
-import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
@@ -39,7 +38,7 @@ bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
 /// atlas pages. A test that fails before it puts Flutter's debug variables back
 /// fails alone: left on, they fail every test after it.
 void startTestsFresh() {
-  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  setUp(debugResetLiquidGlass);
   setUp(() {
     final print = debugPrint;
     final platform = debugDefaultTargetPlatformOverride;
