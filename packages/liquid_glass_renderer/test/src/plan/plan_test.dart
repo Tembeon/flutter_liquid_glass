@@ -66,6 +66,15 @@ final class _Scene implements PlanScenery {
   @override
   Iterable<Rect> leftOutOf(GlassRead read) => pictures.where(read.leavesOut);
 
+  @override
+  Rect? coverOf(SiteFacts site) => site.ask.covers ? site.drawnInClip : null;
+
+  int screenReadAt = -1;
+
+  @override
+  bool readsScreenBetween(int after, int before) =>
+      after < screenReadAt && screenReadAt < before;
+
   int saved = 0;
 
   @override
@@ -84,7 +93,9 @@ final class _Scene implements PlanScenery {
     required int glass,
     required Rect drawn,
   }) => switch (ground) {
-    final ground? when ground.order < order && encloses(ground.shown, copied) =>
+    final ground?
+        when ground.order < order &&
+            (ground.isPage || encloses(ground.shown, copied)) =>
       ground,
     _ => null,
   };
@@ -97,7 +108,7 @@ final class _Scene implements PlanScenery {
 }
 
 final class _Ground implements PlanGround {
-  const _Ground(this.order, this.shown);
+  const _Ground(this.order, this.shown, {this.isPage = false});
 
   @override
   final int order;
@@ -106,7 +117,7 @@ final class _Ground implements PlanGround {
   final Rect shown;
 
   @override
-  bool get isPage => false;
+  final bool isPage;
 
   @override
   Rect? get clip => null;
@@ -265,6 +276,7 @@ List<Object?> _decided(GlassRead read) => [
     final source => source.runtimeType,
   },
   read.changed,
+  read.covered,
   read.nesting,
   read.passesUnder,
   switch (read.source) {
@@ -335,6 +347,61 @@ void main() {
       expect(members([...full, 1]), [glowSlotCount, 1]);
       expect(members([...full, 0, 1]), [glowSlotCount + 1, 1]);
       expect(members([1, glowSlotCount]), [1, 1]);
+    });
+
+    group('in one read of a page of', () {
+      List<int> shapesOfReads({
+        required int glass,
+        int tints = 1,
+        int Function(int i)? shapes,
+      }) {
+        final sites = [
+          for (var i = 0; i < glass; i++)
+            _site(
+              i * 2,
+              Rect.fromLTWH(8 + i % 8 * 48.0, 100 + i ~/ 8 * 48.0, 44, 44),
+            ),
+        ];
+        for (final (i, site) in sites.indexed) {
+          final FilterLook(:key, :need) = site.ask.look;
+          site.takeAsk(
+            site._with(
+              look: FilterLook(
+                key: key,
+                need: need,
+                glass: GlassLook(
+                  tint: i % tints,
+                  census: ShapeCensus(shapes: shapes?.call(i) ?? 1),
+                ),
+              ),
+            ),
+          );
+        }
+        return [for (final read in _plan(_Scene(sites)).reads) read.shapes];
+      }
+
+      test('buttons lie more than one draw of their atlas evaluates', () {
+        expect(shapesOfReads(glass: 40), [40]);
+        expect(shapesOfReads(glass: 70), [64, 6]);
+      });
+
+      test('tinted buttons lie as many tints as a draw reads', () {
+        expect(shapesOfReads(glass: 40, tints: 16), [40]);
+        expect(shapesOfReads(glass: 40, tints: 20), [20, 20]);
+        expect(shapesOfReads(glass: 40, tints: 40), [16, 16, 8]);
+      });
+
+      test('glass of several shapes lies no more than one draw evaluates', () {
+        expect(shapesOfReads(glass: 12, shapes: (_) => 2), [16, 8]);
+        expect(shapesOfReads(glass: 20, shapes: (i) => i == 0 ? 3 : 1), [
+          16,
+          6,
+        ]);
+        expect(shapesOfReads(glass: 20, shapes: (i) => i == 17 ? 3 : 1), [
+          17,
+          5,
+        ]);
+      });
     });
 
     test('glass between the shapes of the glass below lies beside it', () {
@@ -1848,6 +1915,134 @@ void main() {
           }
         }
       }
+    });
+  });
+
+  group('glass under a site that hides it', () {
+    const sheet = Rect.fromLTWH(8, 100, 395, 700);
+    const card = Rect.fromLTWH(24, 140, 363, 200);
+
+    WritableSiteFacts fill(
+      int order,
+      Rect drawn, {
+      bool covers = true,
+      int? floor,
+    }) => WritableSiteFacts(Object())
+      .._place(order: order)
+      ..takeAsk(
+        SiteAsk(
+          drawn: drawn,
+          reads: drawn,
+          noJoin: NoJoin.noGeometry,
+          pointwise: true,
+          covers: covers,
+        ),
+      )
+      ..settleFloor(floor ?? order - 1)
+      ..settleCopyFloor(floor ?? order - 1, null);
+
+    // The device pixels the sites of [fills] hide of a sheet of glass that
+    // reads an image, over an opaque page.
+    List<Rect> hidden(
+      List<WritableSiteFacts> fills, {
+      _Ground? ground = const _Ground(0, _screen),
+      ReadForce sheetReads = ReadForce.image,
+      int screenReadAt = -1,
+      int sharing = 0,
+    }) {
+      final glass = _site(2, sheet);
+      final scene = _Scene([glass, ...fills])
+        ..screenReadAt = screenReadAt
+        ..ground = ground;
+      final plan = _plan(
+        scene,
+        basis: _basis(
+          policy: PlanPolicy(
+            forceSource: (read, _) =>
+                identical(read.lead, glass) ? sheetReads : null,
+          ),
+        ),
+      );
+      for (final read in plan.reads.skip(1)) {
+        expect(read.covered, isEmpty);
+      }
+      expect(plan.reads.where((read) => read.imageOf != null).length, sharing);
+      return [for (final box in plan.reads.first.covered) box.rect];
+    }
+
+    Rect pixels(Rect rect) => Rect.fromLTRB(
+      (rect.left * 2.625).ceilToDouble(),
+      (rect.top * 2.625).ceilToDouble(),
+      (rect.right * 2.625).floorToDouble(),
+      (rect.bottom * 2.625).floorToDouble(),
+    );
+
+    test('leaves out the whole pixels each hides', () {
+      final next = card.shift(const Offset(0, 210.3));
+      expect(hidden([fill(4, card), fill(6, next)]), [
+        pixels(card),
+        pixels(next),
+      ]);
+    });
+
+    test('leaves out what one hides once, and a sliver never', () {
+      final inside = card.deflate(20);
+      final across = card.shift(const Offset(0, 150));
+      const small = Rect.fromLTWH(30, 500, 40, 40);
+      expect(
+        hidden([
+          fill(4, card),
+          fill(6, inside),
+          fill(8, across),
+          fill(10, small),
+        ]),
+        [pixels(card)],
+      );
+    });
+
+    test('is drawn whole where it does not, over what may be clear, and where '
+        'something reads the screen between the two', () {
+      expect(hidden([fill(4, card, covers: false)]), isEmpty);
+      expect(hidden([fill(4, card)], ground: null), isEmpty);
+      expect(hidden([fill(4, card)], screenReadAt: 3), isEmpty);
+      expect(hidden([fill(4, card)], screenReadAt: 5), [pixels(card)]);
+      final beside = _site(4, card.shift(const Offset(0, 203)));
+      beside.takeAsk(
+        beside._with(backdropOnly: LiquidGlassBackdropCause.turned),
+      );
+      expect(hidden([beside, fill(6, card)]), isEmpty);
+    });
+
+    test('leaves out no more than what the page under it hides, under fills '
+        'that share an image too', () {
+      final next = card.shift(const Offset(0, 210.3));
+      final above = Rect.fromLTRB(0, 0, _screen.right, next.bottom - 50);
+      final page = _Ground(0, above, isPage: true);
+      final shown = [pixels(card), pixels(next.intersect(above))];
+      expect(hidden([fill(4, card), fill(6, next)], ground: page), shown);
+      expect(
+        hidden(
+          [fill(4, card, floor: 3), fill(6, next, floor: 3)],
+          ground: page,
+          sharing: 1,
+        ),
+        shown,
+      );
+    });
+
+    test('is told anew where a plan is kept', () {
+      final scene = _Scene([_site(2, sheet), fill(4, card)])
+        ..ground = const _Ground(0, _screen);
+      final ledger = PlanLedger();
+      final basis = _basis();
+      GlassPlan? last;
+      for (var frame = 1; frame <= 60; frame++) {
+        last = _plan(scene, ledger: ledger, basis: basis, frame: frame);
+      }
+      expect(last!.reads.first.covered.single.rect, pixels(card));
+      scene.screenReadAt = 3;
+      final kept = keepPlan(last, scene, ledger, basis, 61);
+      expect(kept!.$1.reads.first.covered, isEmpty);
     });
   });
 

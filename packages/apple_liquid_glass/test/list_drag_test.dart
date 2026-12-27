@@ -453,6 +453,7 @@ void main() {
       GlassTestApp(
         home: StatefulBuilder(
           builder: (context, setState) => CustomScrollView(
+            scrollCacheExtent: const ScrollCacheExtent.pixels(250),
             slivers: [
               GlassSliverListSection(
                 ids: items,

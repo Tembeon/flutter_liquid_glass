@@ -9,8 +9,11 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show elementBelow, hearDescribed;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -90,6 +93,19 @@ base class GlassMenuController() {
   void close() => _host?._close();
 }
 
+/// What a bar asks of the menu of an item.
+@internal
+extension GlassMenuControllerInternal on GlassMenuController {
+  /// Whether the menu shows with nothing about to close it, or a touch may yet
+  /// open it. One whose row was chosen closes a moment after the row's action
+  /// runs.
+  bool get staysOpen {
+    final motion = _host?._motion;
+    return motion != null &&
+        (motion.isOpen && !motion.isAboutToClose || motion.isArming);
+  }
+}
+
 /// The state of a widget whose menu shows on the overlay: the motion, the
 /// commands and events, the touches of the open menu.
 abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
@@ -117,8 +133,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   _MenuKept? _kept;
   int? _pointer;
 
-  // Whether the touch the menu follows came while it waited to open: its
-  // release before the opening counts there.
+  // Whether the touch the menu follows came while it waited to open and its
+  // layer does not hear it: its release is the motion's to answer.
   bool _early = false;
 
   // The touch on the source that a hold may open the menu under, and where
@@ -248,6 +264,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   /// What the layer draws under the menu.
   List<Widget> _backdrop(_MenuLayerState layer) => const [];
+
+  /// Whether [at], in the overlay's coordinates, is on what the layer draws
+  /// beside the menu for its own touches, which the menu follows none of.
+  bool _isBeside(Offset at) => false;
 
   @override
   void initState() {
@@ -729,7 +749,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _layerDown(int pointer, double t, Offset global) {
     if (pointer == _handedOn) {
       _adopted = pointer == _pointer;
-    } else if (_pointerDown(pointer, t, global)) {
+      if (_adopted) _early = false;
+    } else if (!_isBeside(_local(global)) && _pointerDown(pointer, t, global)) {
       _layerPointer = pointer;
     }
   }
@@ -769,7 +790,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     return _sourceIn(
       overlayBox,
       MatrixUtils.transformRect(
-        box.getTransformTo(overlayBox),
+        transformBetween(box, overlayBox),
         Offset.zero & box.size,
       ),
     );

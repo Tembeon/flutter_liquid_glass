@@ -33,6 +33,9 @@ typedef LiquidGlassFrameReportCallback = void Function(LiquidGlassFrameReport)
 abstract final class LiquidGlassFrameReports
   LiquidGlassFrameReports()
   static void addListener(void Function(LiquidGlassFrameReport) listener)
+  static Future<List<LiquidGlassFrameReport>> asOnDevice(
+    Future<void> Function() action,
+  )
   static void removeListener(void Function(LiquidGlassFrameReport) listener)
 enum LiquidGlassPassKind
   copy,
@@ -180,6 +183,9 @@ base class LiquidGlassBody
   Size get size
   Matrix4? get toBox
   overrides: ==, hashCode, toString
+final class LiquidGlassColorMatrixFilterEffect extends LiquidGlassFilterEffect
+  final List<double> matrix
+  overrides: ==, hashCode, toString
 sealed class LiquidGlassColorModel
   const factory LiquidGlassColorModel.direct({
     double saturation,
@@ -195,6 +201,15 @@ sealed class LiquidGlassColorModel
   const factory LiquidGlassColorModel.ios27Regular()
   const factory LiquidGlassColorModel.ios27SmallLens()
 final class LiquidGlassCustomSettings extends LiquidGlassSettings
+  const LiquidGlassCustomSettings({
+    required LiquidGlassColorModel colorModel,
+    double refractionHeight = ...,
+    double refractionAmount = ...,
+    bool refractionFitsShape = ...,
+    LiquidGlassLens lens = ...,
+    double? blur,
+    List<LiquidGlassShadow> shadows = ...,
+  })
   final double? blur
   final LiquidGlassColorModel colorModel
   LiquidGlassCustomSettings copyWith({
@@ -217,9 +232,27 @@ enum LiquidGlassDeviceClass
   gles,
   appleBeforeA13,
 final class LiquidGlassDirectColorModel extends LiquidGlassColorModel
+  const LiquidGlassDirectColorModel({
+    double saturation = ...,
+    double transmissionGamma = ...,
+    double vibrancy = ...,
+    double? glintStrength,
+    double? contourStrength,
+    double? contourDirectionality,
+    double? bevelShadowStrength,
+  })
   final double? bevelShadowStrength
   final double? contourDirectionality
   final double? contourStrength
+  LiquidGlassDirectColorModel copyWith({
+    double? saturation,
+    double? transmissionGamma,
+    double? vibrancy,
+    double? glintStrength,
+    double? contourStrength,
+    double? contourDirectionality,
+    double? bevelShadowStrength,
+  })
   final double? glintStrength
   final double saturation
   final double transmissionGamma
@@ -253,6 +286,7 @@ final class LiquidGlassField
   final double step
   overrides: ==, hashCode, toString
 sealed class LiquidGlassFilterEffect extends LiquidGlassBackdropEffect
+  const factory LiquidGlassFilterEffect.colorMatrix(List<double> matrix)
   const factory LiquidGlassFilterEffect.frost({
     required double sigma,
     List<double>? colorMatrix,
@@ -573,6 +607,7 @@ class LiquidGlassBackdrop (see package:liquid_glass_renderer/liquid_glass_render
 enum LiquidGlassBackdropCause (see package:liquid_glass_renderer/composer.dart)
 sealed class LiquidGlassBackdropEffect
 class LiquidGlassBody (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassColorMatrixFilterEffect (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassColorModel (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 final class LiquidGlassContentBend
   const LiquidGlassContentBend({required double amount, required double depth})

@@ -21,14 +21,14 @@ void main() {
       LiquidGlassLens lens = const LiquidGlassLens(pull: 4),
       double? blur = 3,
       List<LiquidGlassShadow>? shadows,
-    }) => LiquidGlassSettings.custom(
+    }) => LiquidGlassCustomSettings(
       colorModel: colorModel ?? const LiquidGlassColorModel.direct(),
       refractionHeight: n(height),
       refractionAmount: n(amount),
       lens: lens,
       blur: blur == null ? null : n(blur),
       shadows: shadows ?? [LiquidGlassShadow(blurRadius: n(4))],
-    ) as LiquidGlassCustomSettings;
+    );
     final base = make();
     expectValue(make, [
       make(colorModel: const LiquidGlassColorModel.direct(saturation: 2)),
@@ -41,6 +41,14 @@ void main() {
       base.copyWith(refractionFitsShape: false),
     ]);
     expect(base.copyWith(), base);
+    expect(
+      const LiquidGlassSettings.custom(
+        colorModel: LiquidGlassColorModel.ios27Clear(),
+      ),
+      const LiquidGlassCustomSettings(
+        colorModel: LiquidGlassColorModel.ios27Clear(),
+      ),
+    );
   });
 
   test('iOS 27 settings compare by kind and value', () {
@@ -83,6 +91,29 @@ void main() {
         const LiquidGlassColorModel.ios27Regular(),
       ],
     );
+    const model = LiquidGlassDirectColorModel(
+      saturation: 1.5,
+      transmissionGamma: 0.9,
+      vibrancy: 0.2,
+      glintStrength: 0.6,
+      contourStrength: 0.3,
+      contourDirectionality: 0.4,
+      bevelShadowStrength: 0.1,
+    );
+    expect(model, direct(values));
+    expect(model.copyWith(), model);
+    final copies = <LiquidGlassDirectColorModel Function(double)>[
+      (v) => model.copyWith(saturation: v),
+      (v) => model.copyWith(transmissionGamma: v),
+      (v) => model.copyWith(vibrancy: v),
+      (v) => model.copyWith(glintStrength: v),
+      (v) => model.copyWith(contourStrength: v),
+      (v) => model.copyWith(contourDirectionality: v),
+      (v) => model.copyWith(bevelShadowStrength: v),
+    ];
+    for (final (i, copy) in copies.indexed) {
+      expect(copy(0.7), direct([...values]..[i] = 0.7));
+    }
     final kinds = [
       LiquidGlassColorModel.ios27Regular,
       LiquidGlassColorModel.ios27Clear,
@@ -304,10 +335,10 @@ void main() {
 
   test('a shader of the app compares and prints by program, reach, floats '
       'and images', () {
-    final program = GlassShaderPrograms.cached(
+    final program = GlassShaderPrograms.load(
       ShaderProgram.backdropFrost.key,
     )!;
-    final other = GlassShaderPrograms.cached(ShaderProgram.copyLevels.key)!;
+    final other = GlassShaderPrograms.load(ShaderProgram.copyLevels.key)!;
     expectValue(
       () => LiquidGlassFilterEffect.shader(
         program,

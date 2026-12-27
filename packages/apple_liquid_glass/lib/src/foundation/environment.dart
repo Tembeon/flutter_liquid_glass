@@ -47,6 +47,9 @@ enum GlassBarColumnSide() {
 /// The column iPhone Duo keeps along one side of the window for an app's
 /// bars, beside its status cluster.
 ///
+/// `GlassPageScaffold` and `GlassTabScaffold` stand their bars' items and their
+/// tabs in it.
+///
 /// Where the system wants the column and the room it reserved for it are two
 /// facts: beside another app in the system's Split View, iOS wants the column
 /// on the left but leaves a Flutter view no room for it.

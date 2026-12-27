@@ -796,9 +796,37 @@ void main() {
       ),
       closeTo(1.1 - 1 / 60, 1e-12),
     );
+  });
+
+  testWidgets("the app's first push skips none of its slide where its first "
+      'frame is slow, as the pushes after it', (tester) async {
+    addTearDown(tester.view.display.resetRefreshRate);
+    tester.view.display.refreshRate = 60;
+    const frame = Duration(microseconds: 16667);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    Future<List<double>> slide(String title) async {
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => _page(title)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      final centers = <double>[];
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(frame);
+        centers.add(tester.getCenter(find.text(title)).dx);
+      }
+      await tester.pumpAndSettle(frame);
+      return centers;
+    }
+
+    final first = await slide('First');
+    final second = await slide('Second');
     expect(
-      PageMotion.transitionOrigin(call: 1, firstFrame: 1.1, framePeriod: null),
-      1,
+      first.first,
+      greaterThanOrEqualTo(second[1]),
+      reason: '$first is at most a frame ahead of $second',
     );
   });
 

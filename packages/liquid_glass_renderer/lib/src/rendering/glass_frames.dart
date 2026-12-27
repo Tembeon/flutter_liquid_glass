@@ -11,7 +11,9 @@ import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_rendere
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
+import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
+import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
@@ -86,7 +88,11 @@ final class DirectReads implements GlassPlanner {
 @internal
 final class GlassPlanning {
   /// Creates a planning.
-  const GlassPlanning({required this.newPlanner, this.warmUp});
+  const GlassPlanning({
+    required this.newPlanner,
+    this.programs = const [],
+    this.warmUp,
+  });
 
   /// The planning where none is installed: each glass reads its own
   /// backdrop ([DirectReads]), and the warm-up draws full glass alone.
@@ -94,6 +100,9 @@ final class GlassPlanning {
 
   /// Makes the planner of one view's glass.
   final GlassPlanner Function() newPlanner;
+
+  /// The programs the reads it plans draw with, beside those of the glass.
+  final List<ShaderProgram> programs;
 
   /// What the planner adds to the warm-up, if anything.
   final CopyWarmUp? warmUp;
@@ -531,7 +540,7 @@ final class GlassFrames extends PipelineOwner {
     census.frames++;
     census.tracked += _tracked.length;
     if (_root() case final root?) {
-      if (debugSeedsOpacities) _seedOpacities();
+      _putStandIns();
       _planFrame(root);
     } else {
       // The glass painted, and what stands around it then left it out: its
@@ -543,14 +552,20 @@ final class GlassFrames extends PipelineOwner {
     }
   }
 
-  void _seedOpacities() {
+  // Puts what draws the layers above the glass in their place, where the
+  // engine would leave it nothing to read.
+  void _putStandIns() {
+    void put(Layer? layer) {
+      if (layer == null) return;
+      IdleBackdropFilterLayer.standInAbove(layer);
+      if (debugSeedsOpacities) SeededOpacityLayer.seedAbove(layer);
+    }
+
     for (final tracked in _tracked) {
-      if (tracked.layer case final layer?) SeededOpacityLayer.seedAbove(layer);
+      put(tracked.layer);
     }
     for (final host in _hosts) {
-      if (host.backdropFilterLayer case final layer?) {
-        SeededOpacityLayer.seedAbove(layer);
-      }
+      put(host.backdropFilterLayer);
     }
   }
 

@@ -136,7 +136,7 @@ export const topics = [
         title: 'Presentations',
         pages: [
           { slug: 'widgets/menu', title: 'Menu', api: ['apple:widgets/presentations/menu_anchor.dart', 'apple:widgets/presentations/menu_anchor_widget.dart', 'apple:widgets/presentations/menu_entries.dart', 'apple:widgets/presentations/menu_parts.dart', 'apple:widgets/presentations/menu_style.dart', 'apple:foundation/menu_metrics.dart'] },
-          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuOrder'] },
+          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuAccessoryAlignment', 'GlassMenuOrder'] },
           { slug: 'widgets/pop-up-button', title: 'Pop-up button', api: ['apple:widgets/presentations/pop_up_button.dart'] },
           { slug: 'widgets/alert', title: 'Alert and action sheet', api: ['apple:widgets/presentations/alert.dart', 'apple:foundation/alert_metrics.dart'] },
           { slug: 'widgets/sheet', foot: true, title: 'Sheet', api: ['apple:widgets/presentations/sheet.dart', 'apple:foundation/sheet_detent.dart', 'apple:raw/sheet.dart'] },
@@ -174,8 +174,8 @@ export const topics = [
         title: 'Widgets that move',
         pages: [
           { slug: 'motion/transitions', title: 'Transitions', api: ['motion:widgets/transition.dart', 'motion:widgets/posed.dart', 'motion:widgets/reaction.dart', 'motion:widgets/idle.dart', 'motion:widgets/visibility.dart', 'motion:animation/pose.dart', 'motion:widgets/drawn.dart', 'motion:widgets/transformed.dart', 'motion:animation/presence.dart'] },
-          { slug: 'motion/layout', title: 'Layouts that animate', api: ['motion:widgets/layout.dart', 'motion:animation/layout.dart', 'motion:widgets/sliver_layout.dart', 'motion:widgets/size.dart', 'motion:widgets/item_size.dart', 'motion:widgets/measure.dart'] },
-          { slug: 'motion/matched', title: 'Matched geometry', api: ['motion:widgets/matched.dart', 'motion:widgets/matched_identity.dart', 'motion:widgets/matched_zoom.dart', 'motion:widgets/flight.dart', 'motion:animation/match.dart', 'motion:animation/rect.dart', 'motion:widgets/source.dart', 'motion:animation/source_geometry.dart'] },
+          { slug: 'motion/layout', title: 'Layouts that animate', api: ['motion:widgets/layout.dart', 'motion:animation/layout.dart', 'motion:animation/layout_carry.dart', 'motion:widgets/sliver_layout.dart', 'motion:widgets/size.dart', 'motion:widgets/item_size.dart', 'motion:widgets/measure.dart'] },
+          { slug: 'motion/matched', title: 'Matched geometry', api: ['motion:widgets/matched.dart', 'motion:widgets/matched_identity.dart', 'motion:widgets/matched_zoom.dart', 'motion:widgets/flight.dart', 'motion:animation/match.dart', 'motion:animation/rect.dart', 'motion:widgets/source.dart', 'motion:widgets/copy.dart', 'motion:animation/source_geometry.dart'] },
           { slug: 'motion/text-and-symbols', title: 'Text, numbers and symbols', api: ['motion:widgets/content_transition.dart', 'motion:widgets/motion_text.dart', 'motion:widgets/motion_numeric_text.dart', 'motion:widgets/reader_text_style.dart', 'motion:animation/numeric_text.dart', 'motion:widgets/motion_symbol.dart', 'motion:animation/symbol_effect.dart'] },
           { slug: 'motion/scroll', title: 'Moving with a scroll', api: ['motion:widgets/sliver_jump_list.dart', 'motion:widgets/scroll.dart', 'motion:widgets/scroll_posed.dart', 'motion:widgets/scroll_handoff.dart', 'motion:widgets/whole_pixel_scroll_physics.dart', 'motion:widgets/snap_scroll_physics.dart', 'motion:widgets/wheel_scroll_physics.dart', 'motion:widgets/follow.dart', 'motion:animation/scroll_physics.dart'] },
         ],

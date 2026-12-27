@@ -184,6 +184,7 @@ policies are ready to use, `GlassTabLayoutPolicy.automatic` and `GlassTabLayoutP
 | --- | --- | --- |
 | Under 668 points wide | bar at the bottom | bar at the bottom |
 | A phone held sideways | bar at the bottom | sidebar beside the content |
+| An iPhone Duo with its [column](#in-the-column-of-an-iphone-duo) | in the column | in the column, unfolded a sidebar beside the content |
 | 668 points and wider | wide bar at the bottom | sidebar beside the content |
 | 1024 and wider, and not taller than wide | sidebar beside the content | sidebar beside the content |
 
@@ -194,9 +195,9 @@ The two also treat the sidebar differently:
 - Under `GlassTabLayoutPolicy.desktop` it folds into a rail of icons, and a saved layout keeps the
   choice.
 
-`GlassTabLayoutPolicy.automatic` is the default and follows iOS and iPadOS, except in two places.
-Where iPadOS moves the tabs to the top of the window, and where an iPhone Duo stands them at its
-side, they stay at the bottom. Take `GlassTabLayoutPolicy.desktop` for an app that lives in windows.
+`GlassTabLayoutPolicy.automatic` is the default and follows iOS and iPadOS, except where iPadOS moves
+the tabs to the top of the window: there they stay at the bottom. Take `GlassTabLayoutPolicy.desktop`
+for an app that lives in windows.
 
 `GlassTabLayoutPolicy.custom` takes a function that returns a `GlassTabLayout`:
 
@@ -212,9 +213,9 @@ GlassTabScaffold(
 )
 ```
 
-`GlassTabLayout.bottom` is the bar. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or
-over it. Over the content it dims what it covers, and a tap there hides it. The rest are sizes and
-what a hand may do:
+`GlassTabLayout.bottom` is the bar. `GlassTabLayout.column` is the column of an iPhone Duo, and the bar
+in a window without one. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or over it. Over
+the content it dims what it covers, and a tap there hides it. The rest are sizes and what a hand may do:
 
 - `placement`: `GlassTabPlacement`. Where the tabs go.
 - `sidebarBeside`: `bool`. Whether the sidebar stands beside the content and shows by itself, where `placement` is `GlassTabPlacement.sidebar`.
@@ -231,11 +232,24 @@ what a hand may do:
 `GlassTabLayout.placement` is one of:
 
 - `bottom`: A tab bar floating over the bottom of the content, each tab one stack or a list beside its pages, as on an iPhone.
+- `column`: The foot of iPhone Duo's column of bars, the tabs one under another in a glass of their own at the side of the window the column runs along (`GlassEnvironment.barColumn`), under the items of the page's bars.
 - `sidebar`: A tab sidebar, which folds into a rail of icons and hides into its button alone, as its `GlassTabLayout` allows, as on an iPad.
 
 A page that wants to know reads `GlassTabScaffold.maybeLayoutOf`. For a policy of your own that is
 constant or compares by value, extend `GlassTabLayoutPolicy` and override
 `GlassTabLayoutPolicy.resolve`.
+
+### In the column of an iPhone Duo
+
+With [the column asked for](guide/environment#the-iphone-duos-bar-column), the tabs stand one under
+another at its foot, below the buttons of the page. The outer display shows their icons alone, and the
+inner one the labels too. A screen reader reads the labels on both.
+
+- The search tab is one tab more, and its page's navigation bar holds the field.
+- The circle of the `action` stands above the tabs.
+- The `bottomAccessory` lies at the bottom of the content, beside the column.
+- `minimizeBehavior` does nothing: the tabs take no height from the content.
+- A page with `hidesTabBar` gives their place to its toolbar.
 
 ### Keep rows clear of the sidebar
 
@@ -253,6 +267,9 @@ CustomScrollView(
 ```
 
 It also keeps them clear of the bars at the top and the bottom.
+
+While the sidebar's edge moves, the padding changes in every frame. The photo under the glass stands
+still, and only what reads the padding builds again, so read it low in the tree, as `SafeArea` does.
 
 ## Let the user size the sidebar
 
@@ -439,7 +456,8 @@ GlassTabScaffold(
 - **The edge.** The sidebar's edge takes the focus, and the arrows step its width.
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
-- **Text size.** The rows of the sidebar grow with the text size setting. The bar does not.
+- **Text size.** The rows of the sidebar grow with the text size setting, and a title too wide for its row
+  shrinks to fit. The bar does not grow.
 
 ## Test it
 
@@ -481,7 +499,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `sidebarFooter`: `Widget?`. What stands at the bottom of the tab sidebar, such as the account (`GlassTabSidebar.footer`), or null.
 - `sidebarRowBuilder`: `GlassTabSidebarRowBuilder?`. Draws the rows of the tab sidebar an app's own way (`GlassTabSidebar.rowBuilder`), or null for `GlassTabSidebarRow`s.
 - `sidebarStyle`: `GlassTabSidebarStyle?`. The look of the tab sidebar's rows (`GlassTabSidebar.style`), over the theme's `GlassTabSidebarStyle`.
-- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls (`GlassTabBar.minimizeBehavior`).
+- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.automatic`. When the bar minimizes as the content under it scrolls (`GlassTabBar.minimizeBehavior`); tabs in iPhone Duo's column never do.
 - `style`: `GlassTabBarStyle?`. The bar's look, over the theme's and the bar's defaults.
 - `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
 - `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own (`GlassTabBar.statesController`).

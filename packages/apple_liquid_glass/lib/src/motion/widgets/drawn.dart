@@ -51,6 +51,25 @@ enum MotionSemanticsPolicy() {
   everyFrame,
 }
 
+/// A render object that draws a child fainter than the child is with an opacity
+/// layer of its own.
+///
+/// Whatever stands in the child shows as much less, as it does in an `Opacity`:
+/// a presentation that goes back into a `MotionSource` there goes with it
+/// (`SourceGeometry.opacity`).
+///
+/// See also:
+///
+///  * [RenderObject.applyPaintTransform], which answers where the child is
+///    drawn as this answers how much of it is.
+abstract interface class const MotionFadeHost() {
+  /// Creates a host.
+  this;
+
+  /// The opacity [child] is drawn at now.
+  double fadeOf(RenderObject child);
+}
+
 /// A box that draws its child where a motion puts it: moved, clipped, faded
 /// and blurred on one [MotionTransitionLayer] while it is a repaint
 /// boundary, hit as its [hitPolicy] says and read as its [semanticsPolicy]
@@ -60,7 +79,7 @@ enum MotionSemanticsPolicy() {
 /// and whether its child is gone, and calls [drawnChanged] when any of it
 /// changes.
 @internal
-mixin RenderMotionDrawnMixin on RenderProxyBox {
+mixin RenderMotionDrawnMixin on RenderProxyBox implements MotionFadeHost {
   /// The size of the last layout, zero before the first: what [drawnTransform]
   /// is worked out from. What is in the box may ask where it stands while it
   /// lays out alone, as a text field does, when Flutter keeps [size] from it.
@@ -202,6 +221,9 @@ mixin RenderMotionDrawnMixin on RenderProxyBox {
     );
     return layer;
   }
+
+  @override
+  double fadeOf(RenderObject child) => drawnOpacity;
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {

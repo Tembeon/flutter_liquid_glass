@@ -133,8 +133,9 @@ abstract class InputTarget(
   @protected
   void describedChanged() {}
 
-  /// The target's centre in the coordinates of the [line]'s box: where a
-  /// context menu asked for by a key opens; by default the box's centre.
+  /// The target's centre in the coordinates of the [line]'s box: where a key
+  /// or an accessibility tap activates it and a key opens its context menu; by
+  /// default the box's centre.
   Offset get centre => switch (line.box) {
     final box? when box.hasSize => box.size.center(Offset.zero),
     _ => Offset.zero,
@@ -169,10 +170,20 @@ abstract class InputTarget(
       _takes.contains(InputKind.activation) ||
       _takes.contains(InputKind.adjustment);
 
-  /// Whether the target is a control that a drag moves, as a slider's thumb or
-  /// a switch's knob: a touch on it is its own.
-  bool get followsDrag =>
-      acts && _interactions.any((i) => i.dragAxes.isNotEmpty);
+  /// Whether the target is a control that a drag moves, as a slider's thumb, a
+  /// switch's knob, the lens of a segmented control or the page of a page
+  /// control: a touch on it is its own.
+  ///
+  /// Such a control need not act itself ([acts]): what a finger moves over a
+  /// segmented control is the control's, and what activates are its segments.
+  bool get followsDrag => _interactions.any(
+    (i) => switch (i.role) {
+      .control => i.dragAxes.isNotEmpty || i.takes.containsAll(_scrubs),
+      _ => acts && i.dragAxes.isNotEmpty,
+    },
+  );
+
+  static const _scrubs = {InputKind.pointer, InputKind.adjustment};
 
   /// Whether focus traversal passes the target by: it is no control of its
   /// own ([acts]).
@@ -190,14 +201,25 @@ abstract class InputTarget(
         states,
       );
 
-  /// Whether the touches of the controls inside the target start contested
-  /// ([PointerDownInput.contested]): a host around contends with them, or an
-  /// interaction of the target does.
-  ///
-  /// Read in a build, it makes [context] depend on the host around.
-  bool get contestsBelow =>
-      ContestScope.of(context) ||
-      _interactions.any((i) => i.contendsWithControls);
+  /// The axes along which the target, or a host around it, may still take the
+  /// touch of [pointer] from the controls inside it
+  /// ([PointerDownInput.contestedAxes]): a [TouchContest].
+  Set<Axis>? contest(int pointer, {required bool landing}) {
+    final own = landing ? _contends : line.contest(this, pointer);
+    final around = mounted
+        ? ContestScope.contestAround(context)?.call(pointer, landing: landing)
+        : null;
+    return own == null || around == null ? own ?? around : {...own, ...around};
+  }
+
+  Set<Axis>? get _contends {
+    Set<Axis>? axes;
+    for (final interaction in _interactions) {
+      if (!interaction.contendsWithControls) continue;
+      (axes ??= {}).addAll(interaction.contestedAxes);
+    }
+    return axes;
+  }
 
   /// Whether an interaction of the target, or of a host around it, goes before
   /// the drags inside it now ([Interaction.goesBeforeDrags]).
@@ -273,8 +295,9 @@ abstract class InputTarget(
   }
 
   /// Activates the target for a key or an accessibility tap.
-  void activate(InputSource source) =>
-      input(ActivateInput(time: clock.now, source: source));
+  void activate(InputSource source) => input(
+    ActivateInput(time: clock.now, position: centre, source: source),
+  );
 
   /// Steps the target's value for a key or an accessibility action.
   void adjust(ValueCommand command, InputSource source) => input(
@@ -463,7 +486,7 @@ abstract class InputTarget(
     if (node != null &&
         focusable &&
         (actions.isNotEmpty || !node.skipTraversal) &&
-        node.ancestors.every((ancestor) => ancestor.descendantsAreFocusable)) {
+        _isOpen(node)) {
       config.isFocused = node.hasPrimaryFocus;
       // As Focus does: iOS takes no focus action (flutter/flutter#150030).
       if (defaultTargetPlatform != TargetPlatform.iOS) {
@@ -490,6 +513,30 @@ abstract class InputTarget(
     }
     if (_takes.contains(InputKind.dismiss)) {
       config.onDismiss = () => input(DismissInput(time: clock.now));
+    }
+  }
+
+  FocusNode? _awaited;
+
+  // Whether what is around [node] lets it take the focus. A route's scope
+  // lets nothing while a hand drags a page, and tells its own listeners
+  // alone when it does again, so the target listens to it until then. The
+  // scope of a portal that is gone, whose content fades on, never does.
+  bool _isOpen(FocusNode node) {
+    final closed = node.ancestors
+        .where((ancestor) => !ancestor.descendantsAreFocusable)
+        .firstOrNull;
+    final awaited = closed?.parent == null ? null : closed;
+    if (!identical(awaited, _awaited)) {
+      _awaited?.removeListener(_awaitedTold);
+      _awaited = awaited?..addListener(_awaitedTold);
+    }
+    return closed == null;
+  }
+
+  void _awaitedTold() {
+    if (_awaited case final awaited? when awaited.descendantsAreFocusable) {
+      describedChanged();
     }
   }
 
@@ -524,6 +571,7 @@ abstract class InputTarget(
   /// its range.
   void dispose() {
     _adjustRange?.removeListener(describedChanged);
+    _awaited?.removeListener(_awaitedTold);
     _drop(PointerCancelReason.platform);
     _disposed = true;
     _cancelDue?.call();

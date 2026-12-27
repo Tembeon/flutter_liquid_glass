@@ -14,13 +14,13 @@ The gestures an input region runs, from a tap to a drag that starts on a button,
 late final List<Interaction> _interactions = [
   TapInteraction(
     count: 2,
-    onTap: (t) => _heart
+    onTap: (t, _) => _heart
       ..open(t)
       ..leave(t, delay: 0.9),
   ).exclusively(
     TapInteraction(
       // It waited for a second tap: `t` is 0.3 s ago.
-      onTap: (_) {
+      onTap: (_, _) {
         _captioned = !_captioned;
         _caption.turn(_caption.clock.now, shown: _captioned);
       },
@@ -75,6 +75,9 @@ that [asks for it](#drag). In a scroll view it first waits 0.15 s for a scroll t
 A `TapInteraction` shows nothing while the finger is down, and claims nothing until it has lifted. It
 fails once the finger strays more than the touch slop, 18 points by default.
 
+`onTap` hears where the finger lifted, in the region's coordinates, so a double tap can enlarge what is
+under it. Space, Enter and a screen reader have no finger: theirs is the center of the region.
+
 With `count: 2` the second tap has 0.3 s to land, and has to land within the same slop of the first.
 A region that wants both a single and a double tap joins them with `Interaction.exclusively`, as the
 photo above does. The single tap then waits out the 0.3 s, and its `t` is still when the finger left:
@@ -86,7 +89,7 @@ key can't tap twice, and Space [runs the double tap](motion/input#make-one-gestu
 - `count`: `int`, by default `1`. How many taps make the gesture.
 - `slop`: `TravelLimit`, by default `TravelLimit.touchSlop`. How far a finger may stray from where the first tap landed: while it taps, and where a later tap lands.
 - `interval`: `double?`. The longest pause between taps, in seconds.
-- `onTap`: `void Function(double t)?`. Called when the taps complete, or on an activation input, with the time.
+- `onTap`: `void Function(double t, Offset position)?`. Called when the taps complete, or on an activation input, with the time and where the last tap lifted, in the region's coordinates: the centre of the region for a key or a screen reader's tap.
 
 ## Drag
 
@@ -145,9 +148,25 @@ Two fingers on a trackpad drag as one finger on the screen does, from where the 
 keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
 `trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
 
+A mouse that drags over text it can select, as in a field, selects it, and the region stays where it is. A
+finger drags the region by its text too. An interaction of your own that says its `dragAxes` leaves the text to
+the mouse as well.
+
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
-The button still shows its press and still takes a short tap.
+The button still shows its press and still takes a short tap. A slider or a switch keeps a finger that drags it
+along an axis the card doesn't go.
+
+A drag that goes one way alone says so in `canStart`. It is asked as the finger passes the slop, and a drag that
+may not start is out for that touch, so what lies around it, such as the page's swipe back, takes the finger:
+
+```dart
+DragInteraction(
+  axis: Axis.horizontal,
+  canStart: (drag) => drag.translation.dx < 0,
+  onUpdate: (drag) => debugPrint('left by ${-drag.translation.dx}'),
+)
+```
 
 - `role`: `InteractionRole`, by default `InteractionRole.gesture`. How the interaction takes part in a touch that may also scroll.
 - `axis`: `Axis?`. The axis the drag follows, or null for any direction.
@@ -156,6 +175,7 @@ The button still shows its press and still takes a short tap.
 - `global`: `bool`, by default `false`. Whether the drag measures the finger in global coordinates (`PointerDownInput.globalPosition`) instead of its region's: for a region drawn scaled, whose scale at the touch would scale the travel.
 - `followsTextDirection`: `bool`, by default `false`. Whether the travel follows the reading direction: the drag hears its touch through the touch's `PointerDownInput.readingMirror`, region positions only.
 - `trackpadPans`: `bool`, by default `true`. Whether a two-finger pan of a trackpad drags too (`InputKind.trackpadPan`), as it moves a sheet or swipes a row. A thumb, a knob or a handle, which the mouse grabs, takes none.
+- `canStart`: `bool Function(DragInteractionDetails details)?`. Whether the drag starts, asked on the move that takes the finger past the `slop`, with that move's details; always when null.
 - `onStart`: `ValueChanged<DragInteractionDetails>?`. Called when the drag starts.
 - `onUpdate`: `ValueChanged<DragInteractionDetails>?`. Called on every move of a started drag.
 - `onEnd`: `ValueChanged<DragInteractionDetails>?`. Called on the release of a started drag.
@@ -515,7 +535,7 @@ no long press, so offer what the hold does a second way.
 - `duration`: `double`, by default `0.5`. How long the press is held, from contact, in seconds.
 - `allowableMovement`: `TravelLimit`, by default `const TravelLimit.distance(10)`. How far the finger may travel from where it touched down before the press fails.
 - `armAfter`: `double?`. When the press arms, in seconds from contact, or null for a press without that stage.
-- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims do not hold a touch below it, so the press holds it once it arms or is recognized, unless a control recognizes its gesture first.
+- `contendsWithControls`: `bool`, by default `false`. Whether the press takes touches from the controls inside its region (`Interaction.contendsWithControls`): their claims wait below it, so the press holds the touch once it arms or is recognized, unless a control recognizes its gesture first, the finger drags the control, or it travels beyond `allowableMovement`.
 - `onArmed`: `void Function(double t)?`. Called when the press arms, at its due time: `armAfter` after contact.
 - `onStart`: `void Function(double t)?`. Called when the press is recognized: at its due time, `duration` after contact, or at the release of an armed press.
 - `onCommit`: `void Function(double t)?`. Called on the release after the press was recognized, also when the release recognized it.
@@ -564,7 +584,7 @@ A `SecondaryClickInteraction` reports the press of the secondary button as it ha
 position, since that is when a context menu opens on a desktop. The other gestures take primary presses
 only, so it can share a region with any of them. The context menu key and Shift+F10 reach it too, at the
 region's center, while the region or something inside it has the focus. A right click alone doesn't make
-the region a Tab stop.
+the region a Tab stop. On text that can be selected the click is the text's, which has a menu of its own.
 
 ```dart
 SecondaryClickInteraction(onClick: (t, position) => _openMenu(position))

@@ -5,8 +5,10 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
+import 'package:apple_liquid_glass/src/foundation/phone_window.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show isOfSamePresentation;
+import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -152,20 +154,25 @@ class const NavigationBarWindow({
 @internal
 typedef BarSides = ({double left, double right});
 
+/// iPhone Duo's column of bars in the box of a page: the side it runs along,
+/// how wide the window reserved it, how high the box is, the room its
+/// groups have, across the column alone, and how high above the box's bottom
+/// what a toolbar keeps beside the column stands.
+@internal
+typedef BarColumn = ({
+  GlassBarColumnSide side,
+  double width,
+  double height,
+  GlassColumnRoom room,
+  double foot,
+});
+
 /// What the window leaves a row of bars: the side padding, a sidebar over
 /// the box ([GlassBarInset]), the window buttons
 /// ([GlassEnvironment.windowControls]) and what the hardware covers
 /// ([GlassEnvironment.occlusions]), as UIKit's bars make room for each.
 @internal
 abstract final class BarRoom() {
-  /// The navigation row's top on a phone without a status bar across its top:
-  /// an iPhone in landscape and the iPhone Duo, whose row shares the status row
-  /// with the status cluster.
-  ///
-  /// Measured on the iOS 27.2 simulator (bars passport, "Landscape on the
-  /// iPhone"; fold passport, "The vertical bar column").
-  static const double statusRowTop = 24;
-
   /// How far a bar's items reach into a side's safe area: UIKit's stand 38
   /// points in from an iPhone's 62 point inset in landscape.
   ///
@@ -180,8 +187,6 @@ abstract final class BarRoom() {
   /// Measured on the iOS 27.2 simulator (fold passport, "Vertical bar knobs").
   static const double coverGap = 4;
 
-  static const double _tolerance = 0.5;
-
   /// The space between the window buttons and the first item past them,
   /// whatever the row's own inset: iOS stands the item's glass 16 past them in
   /// a compact iPad window, whose bar otherwise keeps 20, and in a regular
@@ -194,11 +199,8 @@ abstract final class BarRoom() {
   /// The navigation bar of the window around [context], or the one a
   /// [NavigationBarWindow] gives.
   ///
-  /// The environment has no iPhone Duo of its own: a phone is one where
-  /// its system wants the bar column ([GlassBarColumn.side]), where its
-  /// status cluster stands in the top row ([rowTopOf]), and where it is
-  /// regular both across and up and down, as only the Duo's inner display
-  /// is. A phone in landscape keeps the compact bar, as the 16 Pro's does.
+  /// iPhone Duo's is the taller one ([PhoneWindow.isDuo]); a phone in
+  /// landscape keeps the compact bar, as the 16 Pro's does.
   static NavigationBarSize navigationSizeOf(BuildContext context) {
     if (context.dependOnInheritedWidgetOfExactType<NavigationBarWindow>()
         case final window?) {
@@ -207,9 +209,7 @@ abstract final class BarRoom() {
     final environment = GlassEnvironment.of(context);
     return switch (environment.formFactor) {
       GlassFormFactor.phone =>
-        environment.barColumn.side != null ||
-                _clusterInRow(context) ||
-                (environment.isRegularWidth && environment.isRegularHeight)
+        PhoneWindow.isDuo(context)
             ? NavigationBarSize.tall
             : NavigationBarSize.compact,
       GlassFormFactor.tablet || GlassFormFactor.desktop =>
@@ -273,10 +273,10 @@ abstract final class BarRoom() {
 
   /// The top of the navigation row in the box of [context]: below the top
   /// padding, a little under the edge of a desktop's window without one
-  /// ([GlassWindowControls.rowCenterOf]), or [statusRowTop] on a phone where
-  /// nothing runs across the top: no padding there with a side inset
-  /// (landscape, the Duo's column), or a top padding that only the status
-  /// cluster's occlusion takes (the Duo without its column).
+  /// ([GlassWindowControls.rowCenterOf]), or [PhoneWindow.statusRowTop] on a
+  /// phone where nothing runs across the top: no padding there with a side
+  /// inset (landscape, the Duo's column), or a top padding that only the
+  /// status cluster's occlusion takes (the Duo without its column).
   static double rowTopOf(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     final least = context
@@ -288,37 +288,20 @@ abstract final class BarRoom() {
       return GlassWindowControlsInternal.rowTopOf(context);
     }
     if (padding.top <= 0 && (padding.left > 0 || padding.right > 0)) {
-      return statusRowTop;
+      return PhoneWindow.statusRowTop;
     }
-    return _clusterInRow(context) ? statusRowTop : padding.top;
-  }
-
-  // Whether the Duo's status cluster takes the top padding of the box of
-  // [context] beside the row: an occlusion from the top down to the
-  // padding that ends at one side of the box and is short of its width. An
-  // iPhone's status bar band spans the width, and its camera island, which
-  // iOS 27.3 reports beside the band (148 x 62 at 127 of 402 on the 16
-  // Pro), stands clear of both sides.
-  static bool _clusterInRow(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
-    if (padding.top <= statusRowTop) return false;
-    final width = MediaQuery.sizeOf(context).width;
-    for (final occlusion in GlassEnvironment.of(context).occlusions) {
-      if (occlusion.top <= _tolerance &&
-          occlusion.bottom >= padding.top - _tolerance &&
-          occlusion.width < width - _tolerance &&
-          (occlusion.left <= _tolerance ||
-              occlusion.right >= width - _tolerance)) {
-        return true;
-      }
-    }
-    return false;
+    return PhoneWindow.clusterInRow(context)
+        ? PhoneWindow.statusRowTop
+        : padding.top;
   }
 
   /// The navigation row in the box of [context]: its [rowTopOf] top, and
   /// the [sidesOf] its items stand at, [navigationInsetOf] in from the
   /// box's sides.
-  static ({double top, BarSides sides}) navigationRowOf(BuildContext context) {
+  static ({double top, BarSides sides}) navigationRowOf(
+    BuildContext context, {
+    bool besideColumn = false,
+  }) {
     final top = rowTopOf(context);
     return (
       top: top,
@@ -327,7 +310,65 @@ abstract final class BarRoom() {
         inset: navigationInsetOf(context),
         top: top,
         height: navigationSizeOf(context).height,
+        besideColumn: besideColumn,
       ),
+    );
+  }
+
+  /// The column in the box of [context], over [tabs] points of tabs at its foot
+  /// (0 for none), or null where the window has none or reserved it no room.
+  ///
+  /// Its groups stand [glassColumnInset] from the box's edges, the first of
+  /// them under what the hardware covers at the column's top, such as the
+  /// status cluster, and the last [GlassBarMetrics.groupGap] above the tabs, or
+  /// above what the hardware covers at the column's foot. The row of a toolbar
+  /// beside it stands as high as its groups end, or as far above what floats
+  /// over the bottom of the box, where [floats] says that something does.
+  ///
+  /// Measured on the iOS 27.2 simulator (fold passport, "The vertical bar
+  /// column" and "Rotation"). NEAR: a row over a floating accessory, which no
+  /// reading has.
+  static BarColumn? columnOf(
+    BuildContext context, {
+    required double tabs,
+    bool floats = false,
+  }) {
+    final environment = GlassEnvironment.of(context);
+    final GlassBarColumn(:side, reservedWidth: width) = environment.barColumn;
+    if (side == null || width <= 0) return null;
+    final size = MediaQuery.sizeOf(context);
+    final (left, right) = switch (side) {
+      GlassBarColumnSide.left => (0.0, width),
+      GlassBarColumnSide.right => (size.width - width, size.width),
+    };
+    var top = glassColumnInset;
+    var bottom = size.height - glassColumnInset;
+    for (final occlusion in environment.occlusions) {
+      if (occlusion.right <= left || occlusion.left >= right) continue;
+      if (occlusion.center.dy < size.height / 2) {
+        top = math.max(top, occlusion.bottom);
+      } else {
+        bottom = math.min(bottom, occlusion.top);
+      }
+    }
+    return (
+      side: side,
+      width: width,
+      height: size.height,
+      room: GlassColumnRoom(
+        left: switch (side) {
+          GlassBarColumnSide.left => glassColumnInset,
+          GlassBarColumnSide.right =>
+            width - glassColumnInset - glassColumnWidth,
+        },
+        top: top,
+        bottom:
+            bottom - (tabs > 0 ? tabs + GlassBarMetrics.toolbar.groupGap : 0),
+      ),
+      foot: floats
+          ? MediaQuery.paddingOf(context).bottom +
+                GlassBarMetrics.toolbar.groupGap
+          : bottomOf(context, inset: glassColumnInset),
     );
   }
 
@@ -380,19 +421,25 @@ abstract final class BarRoom() {
   /// the row's [top] and [height], it also starts [controlsGap] past the
   /// window buttons whose line runs through it, unless [controls] is false,
   /// and keeps [coverGap] from what the hardware covers beside it.
+  ///
+  /// A row whose page has its other items in the column goes on
+  /// [besideColumn], up to it: its last item ends at 382 on the cover and 867
+  /// inside (fold passport, "Tabs of navigation controllers").
   static BarSides sidesOf(
     BuildContext context, {
     required double inset,
     double? top,
     double height = 0,
     bool controls = true,
+    bool besideColumn = false,
   }) {
     final padding = MediaQuery.paddingOf(context);
     final environment = GlassEnvironment.of(context);
     final column = environment.barColumn;
-    double safe(double padding, GlassBarColumnSide side) =>
-        column.side == side && column.reservedWidth > 0
-        ? column.reservedWidth + coverGap
+    bool runsAlong(GlassBarColumnSide side) =>
+        column.side == side && column.reservedWidth > 0;
+    double safe(double padding, GlassBarColumnSide side) => runsAlong(side)
+        ? column.reservedWidth + (besideColumn ? 0 : coverGap)
         : padding - safeAreaReach;
     var left = math.max(inset, safe(padding.left, GlassBarColumnSide.left));
     var right = math.max(inset, safe(padding.right, GlassBarColumnSide.right));
@@ -413,10 +460,20 @@ abstract final class BarRoom() {
     final width = MediaQuery.sizeOf(context).width;
     for (final occlusion in environment.occlusions) {
       if (occlusion.top >= bottom || occlusion.bottom <= top) continue;
-      if (occlusion.center.dx >= width / 2) {
-        right = math.max(right, width - occlusion.left + coverGap);
-      } else {
-        left = math.max(left, occlusion.right + coverGap);
+      final side = occlusion.center.dx >= width / 2
+          ? GlassBarColumnSide.right
+          : GlassBarColumnSide.left;
+      final reach = switch (side) {
+        GlassBarColumnSide.left => occlusion.right,
+        GlassBarColumnSide.right => width - occlusion.left,
+      };
+      // What lies in the column is not beside the row, which ends before it.
+      if (runsAlong(side) && reach <= column.reservedWidth) continue;
+      switch (side) {
+        case GlassBarColumnSide.left:
+          left = math.max(left, reach + coverGap);
+        case GlassBarColumnSide.right:
+          right = math.max(right, reach + coverGap);
       }
     }
     return (left: left, right: right);

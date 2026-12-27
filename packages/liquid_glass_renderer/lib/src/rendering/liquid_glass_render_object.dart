@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_render_link.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shadow_recorder.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_shape_helpers.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
@@ -162,6 +163,11 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  /// Where shapes of its blend groups run together, for glass that draws each
+  /// shape by itself, or null for glass that draws them as one body.
+  @protected
+  List<GlassJoin>? get joins => null;
+
   /// Called after [field] changed, before [markNeedsPaint].
   @protected
   void onFieldChanged() {}
@@ -253,6 +259,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _frame,
     _ancestorClips,
     () => field,
+    () => joins,
   );
   final _idleAncestorClips = RetainedGlassClip();
   List<_RetainedShape> _retainedStructure = const [];
@@ -688,6 +695,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// Whether a drawn shape is partly visible.
   @internal
   bool get glassShadowsFade => _shadows.fading;
+
+  /// Where [recordGlassShadows] last found shapes run together, for tests.
+  @visibleForTesting
+  List<GlassJoin> get debugShadowJoins => _shadows.foundJoins;
 
   /// The picture [recordGlassShadows] last recorded, wherever it lies now.
   @internal

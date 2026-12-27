@@ -2,9 +2,9 @@
 //
 // Glass that draws the same frame after frame over a held image is drawn once
 // into an image of its own (composer/finished_glass.dart), as are a scroll
-// edge's band, with the glass it holds, and a frost. Each scene is drawn
-// frame by frame with and without that, and every frame must show the same
-// pixels, the frame of a change after the glass was finished included.
+// edge's band, with the glass it holds, a frost and fake glass. Each scene is
+// drawn frame by frame with and without that, and every frame must show the
+// same pixels, the frame of a change after the glass was finished included.
 @Tags(['composer'])
 library;
 
@@ -67,6 +67,7 @@ class const _Look({
   final LiquidGlassBackdropEffect? filter,
   final double filterHeight = 90,
   final bool button = false,
+  final bool fake = false,
 });
 
 const _band = LiquidGlassFrostBand.hard(
@@ -152,13 +153,28 @@ Widget _scene(_Look look, ValueNotifier<int> frame) => Directionality(
                 sigmaX: look.softened,
                 sigmaY: look.softened,
               ),
-              child: LiquidGlassLayer(
-                child: LiquidGlassBlendGroup(
-                  child: Stack(
-                    children: [
-                      _shape(Rect.fromLTWH(20, 30, look.width, 150), look.tint),
-                      _shape(Rect.fromLTWH(20, 180 + look.gap, 90, 44), null),
-                    ],
+              child: LiquidGlassTheme(
+                data: LiquidGlassThemeData(
+                  fallback: look.fake
+                      ? LiquidGlassFallback.always
+                      : LiquidGlassFallback.whereUnavailable,
+                ),
+                child: LiquidGlassLayer(
+                  child: LiquidGlassBlendGroup(
+                    child: Stack(
+                      children: [
+                        _shape(
+                          Rect.fromLTWH(20, 30, look.width, 150),
+                          look.tint,
+                        ),
+                        // Fake glass of two looks filters each by itself.
+                        if (!look.fake)
+                          _shape(
+                            Rect.fromLTWH(20, 180 + look.gap, 90, 44),
+                            null,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -229,6 +245,7 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
 
   const rest = 40;
   const edge = _Look(shown: false, filter: _band);
+  const fake = _Look(fake: true);
 
   for (final (name, looks) in [
     ('at rest', still(rest)),
@@ -327,6 +344,27 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
         ),
       ),
     ),
+    ('of fake glass at rest', still(rest, fake)),
+    (
+      'of fake glass, scaled',
+      still(rest, const _Look(fake: true, scale: 0.964)),
+    ),
+    (
+      'of fake glass, blurred once it is finished',
+      [
+        ...still(rest, fake),
+        ...still(rest, const _Look(fake: true, softened: 4)),
+      ],
+    ),
+    (
+      'of fake glass that grows and moves once it is finished',
+      [
+        ...still(rest, fake),
+        for (var i = 1; i < 4; i++)
+          _Look(fake: true, width: 220 + i * 7, shift: i * 1.7),
+        ...still(3, const _Look(fake: true, width: 241, shift: 5.1)),
+      ],
+    ),
   ]) {
     testWidgets('glass $name shows what its shader draws in every frame', (
       tester,
@@ -351,9 +389,15 @@ void runFinishedGlassTests(SubmittedSceneCapture binding, {TestPart? part}) {
       // pixels of the frame come out up to 10 levels apart there, and 99 % of
       // it at most 3.
       final onMetal = looks.last.softened > 0 ? 10 : 8;
+      // NEAR: whole rows of the stripes under fake glass round a level apart,
+      // and the engine's blur, which rounds in each of its passes, takes a
+      // few of their pixels to two.
+      final onHost = looks.last.fake && looks.last.softened > 0 ? 2 : 1;
       expect(
         apart,
-        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : onMetal)),
+        everyElement(
+          lessThanOrEqualTo(binding.isFlutterTester ? onHost : onMetal),
+        ),
         reason: '$apart',
       );
     }, skip: skipProperGlassTests);

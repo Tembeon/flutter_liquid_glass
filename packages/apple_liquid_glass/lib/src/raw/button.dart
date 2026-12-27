@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
     show GlassPressInternal;
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -272,6 +273,9 @@ class _RawGlassButtonState()
     onRepeat: () => tellApp(() => widget.onPressed?.call()),
   );
   late final _tap = _ButtonPress(
+    onDown: () {
+      if (_zooms) MenuFusion.warmUp();
+    },
     onHighlightChanged: (t, {required highlighted}) =>
         _repeat.inside = highlighted,
     onTap: (t) {
@@ -284,6 +288,11 @@ class _RawGlassButtonState()
     FollowInteraction(_press),
   ];
   late final List<Interaction> _sourceInteractions = [_tap];
+
+  // Whether a sheet may grow out of the button's glass; a menu's anchor hears
+  // the touch itself.
+  bool _zooms = false;
+
   late MotionSelection<GlassFrame> _body = _bodyOf(widget.shape);
 
   MotionSelection<GlassFrame> _bodyOf(LiquidShape shape) =>
@@ -318,6 +327,7 @@ class _RawGlassButtonState()
   Widget build(BuildContext context) {
     final source = GlassSource.isSourceAt(context);
     final pressed = GlassSource.isPressedAt(context);
+    _zooms = source && !pressed;
     return InputRegion(
       interactions: pressed ? _sourceInteractions : _interactions,
       enabled: widget.onPressed != null,
@@ -374,13 +384,19 @@ class _RawGlassButtonState()
 
 /// A button's press, which knows whether its finger has slid off since it
 /// touched the button.
-final class _ButtonPress({super.onHighlightChanged, super.onTap})
-    extends PressInteraction {
+final class _ButtonPress({
+  required final VoidCallback onDown,
+  super.onHighlightChanged,
+  super.onTap,
+}) extends PressInteraction {
   bool returned = false;
 
   @override
   InteractionUpdate handle(InteractionInput input) {
-    if (input is PointerDownInput && accepts(input)) returned = false;
+    if (input is PointerDownInput && accepts(input)) {
+      returned = false;
+      onDown();
+    }
     final update = super.handle(input);
     if (!pressed) returned = true;
     return update;

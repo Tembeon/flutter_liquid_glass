@@ -43,6 +43,16 @@ abstract interface class PlanScenery {
   /// [order].
   ReadSight sightOver(PlanGround ground, int order, Rect seen);
 
+  /// Where on the screen [site] hides all that was painted under it, given a
+  /// copy that is opaque ([SiteAsk.covers]): a rect of what it draws that no
+  /// clip around it cuts, a pixel off the edges of both, which cover their
+  /// last one in part, or null for none.
+  Rect? coverOf(SiteFacts site);
+
+  /// Whether what was painted after [after] and before [before] may read the
+  /// screen as it stands, the sites aside: a backdrop filter of the app's.
+  bool readsScreenBetween(int after, int before);
+
   /// The frame something meeting [footprint] before [order] last changed, or
   /// the frame the scenery began: nothing below [ground] counts, if any.
   int lastChangedUnder(int order, Rect footprint, {PlanGround? ground});
