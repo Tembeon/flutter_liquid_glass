@@ -13,6 +13,27 @@ bool isGlassMenuItem(SemanticsNode node) => const {
   SemanticsRole.menuItemRadio,
 }.contains(node.role);
 
+// The text of [label], built under [owner]: what a widget of the app's own
+// says shows only in what it builds.
+String? _textIn(Element owner, Widget? label) {
+  if (label == null) return null;
+  if (glassLabelTextOf(label) case final text?) return text;
+  String? textFrom(Element element) {
+    var found = glassLabelTextOf(element.widget);
+    element.visitChildren((child) => found ??= textFrom(child));
+    return found;
+  }
+
+  String? textAt(Element element) {
+    if (identical(element.widget, label)) return textFrom(element);
+    String? found;
+    element.visitChildren((child) => found ??= textAt(child));
+    return found;
+  }
+
+  return textAt(owner);
+}
+
 String? _readingOf(GlassTabDestination destination) =>
     destination.semanticLabel ?? glassLabelTextOf(destination.label);
 
@@ -178,13 +199,14 @@ extension GlassFinders on CommonFinders {
 
   /// Finds the list row of [row]: its id (its section's, else its own
   /// `GlassListRow.id`), or the text of its title (of its child for a row
-  /// without one). An id equal to another row's title finds both rows.
+  /// without one), which is the first text the widget there shows. An id equal
+  /// to another row's title finds both rows.
   Finder glassListRow(Object row, {bool skipOffstage = true}) =>
       byElementPredicate(
         (element) => switch (element.widget) {
           final GlassListRow widget =>
             (RawGlassList.maybeIdOf(element) ?? widget.id) == row ||
-                glassLabelTextOf(widget.title ?? widget.child) == row,
+                _textIn(element, widget.title ?? widget.child) == row,
           _ => false,
         },
         description: 'the list row $row',

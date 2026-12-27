@@ -20,6 +20,17 @@ Widget _editing(List<Widget> rows, {bool editing = true}) => _app(
   ),
 );
 
+class const _Letter({
+  required final String from,
+  required final String subject,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [Text(from), Text(subject)],
+  );
+}
+
 void main() {
   testWidgets('a row whose title holds a text in a role is found by it', (
     tester,
@@ -46,6 +57,31 @@ void main() {
       ),
     );
     expect(find.glassListRow('Noor'), findsOneWidget);
+  });
+
+  testWidgets("a row whose words are in a widget of the app's own is found by "
+      'the first of them', (tester) async {
+    await tester.pumpWidget(
+      const GlassTestApp(
+        home: GlassListSection(
+          children: [
+            GlassListRow(
+              leading: Text('A'),
+              detail: Text('Unread'),
+              child: _Letter(from: 'Noor', subject: 'Tickets'),
+            ),
+            GlassListRow(
+              title: _Letter(from: 'Ines', subject: 'Tickets'),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(find.glassListRow('Noor'), findsOneWidget);
+    expect(find.glassListRow('Ines'), findsOneWidget);
+    for (final other in ['A', 'Unread', 'Tickets']) {
+      expect(find.glassListRow(other), findsNothing);
+    }
   });
 
   testWidgets('deleteGlassRow taps the minus, then the Delete action it '
