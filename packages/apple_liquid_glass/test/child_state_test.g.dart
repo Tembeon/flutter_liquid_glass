@@ -875,6 +875,11 @@ final Map<String, Map<String, _Change>> _written = {
       title: on ? 'other' : null,
       icon: heldOther,
     ),
+    'enabled': ({required on}) => GlassLargeContentViewer(
+      child: _child,
+      icon: heldOther,
+      enabled: on,
+    ),
   },
   'GlassListBackground, child': {
     'color': ({required on}) => on

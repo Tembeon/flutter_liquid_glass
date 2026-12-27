@@ -225,6 +225,32 @@ void main() {
       });
     }
 
+    testWidgets('a disabled circle beside the tabs shows nothing', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      for (final page in [
+        const _Tabs(
+          action: GlassTabBarAction(
+            icon: SizedBox.square(dimension: 24),
+            semanticLabel: 'New letter',
+            onPressed: null,
+          ),
+        ),
+        _Tabs(prominentLast: true, enabled: (index) => index != 2),
+      ]) {
+        await tester.pumpWidget(_app(key: UniqueKey(), page));
+        await tester.settleMotion();
+        final finger = await _hold(
+          tester,
+          tester.getCenter(find.byType(GlassLargeContentViewer)),
+        );
+        expect(_card, findsNothing);
+        await finger.up();
+        await tester.settleMotion();
+      }
+    });
+
     testWidgets('a disabled tab shows nothing, and the next one does', (
       tester,
     ) async {

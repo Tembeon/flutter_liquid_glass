@@ -202,12 +202,13 @@ final class LargeContentStage<T extends Object>(
   bool _isActive = false;
   Widget? _last;
 
-  /// Whether the text size is one whose content shows, as of the last [follow].
+  /// Whether content shows at the text size, as of the last [follow].
   bool get isActive => _isActive;
 
-  /// Takes the text size at [context], in the build of the widget.
-  void follow(BuildContext context) =>
-      _isActive = GlassTextScale.of(context).isAccessibilitySize;
+  /// Takes the text size at [context], in the build of the widget; with
+  /// [enabled] false, content shows at none.
+  void follow(BuildContext context, {bool enabled = true}) =>
+      _isActive = enabled && GlassTextScale.of(context).isAccessibilitySize;
 
   /// Shows the content of [item], or none.
   void show(T? item) {

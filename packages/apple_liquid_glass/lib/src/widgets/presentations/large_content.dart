@@ -44,7 +44,8 @@ import 'package:flutter/widgets.dart';
 /// text (tab bar passport, "Large content viewer and IC platter"). NEAR: the
 /// card is filled with the color iOS's frosted material has over a white page,
 /// and its dark colors, the half second, the fades, the wrapping of a long
-/// title and the wait of a menu are not measured.
+/// title, the wait of a menu and that a disabled button of ours shows no card
+/// are not measured.
 ///
 /// See also:
 ///
@@ -64,6 +65,12 @@ class const GlassLargeContentViewer({
   /// UIKit: `largeContentImage`.
   final Widget? icon,
 
+  /// Whether a finger that holds the control brings the card up, false for one
+  /// that is disabled.
+  ///
+  /// UIKit: `showsLargeContentViewer`.
+  final bool enabled = true,
+
   super.key,
 }) extends StatefulWidget {
   /// Shows [icon] and [title] large while [child] is held.
@@ -82,7 +89,8 @@ class const GlassLargeContentViewer({
     super.debugFillProperties(properties);
     properties
       ..add(StringProperty('title', title, defaultValue: null))
-      ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null));
+      ..add(DiagnosticsProperty<Widget>('icon', icon, defaultValue: null))
+      ..add(FlagProperty('enabled', value: enabled, ifFalse: 'disabled'));
   }
 }
 
@@ -103,7 +111,7 @@ class _GlassLargeContentViewerState() extends State<GlassLargeContentViewer> {
 
   @override
   Widget build(BuildContext context) {
-    _stage.follow(context);
+    _stage.follow(context, enabled: widget.enabled);
     return InputRegion(
       interactions: _interactions,
       reach: glassButtonReach,

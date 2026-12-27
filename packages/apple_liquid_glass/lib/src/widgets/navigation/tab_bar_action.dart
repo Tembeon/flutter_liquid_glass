@@ -357,6 +357,7 @@ class const _ActionCircle({
   Widget build(BuildContext context) => GlassLargeContentViewer(
     title: action.semanticLabel,
     icon: action.icon,
+    enabled: action.onPressed != null,
     child: RawGlassButton(
       onPressed: action.onPressed,
       semanticLabel: action.semanticLabel,

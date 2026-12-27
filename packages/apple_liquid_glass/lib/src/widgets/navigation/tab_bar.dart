@@ -211,8 +211,12 @@ extension GlassTabDestinationInternal on GlassTabDestination {
 
   /// [child], the tab's own button, bringing up [largeContent] while a finger
   /// holds it.
-  Widget _held(Widget child) =>
-      GlassLargeContentViewer(title: _title, icon: icon, child: child);
+  Widget _held(Widget child) => GlassLargeContentViewer(
+    title: _title,
+    icon: icon,
+    enabled: enabled,
+    child: child,
+  );
 
   // What the tab shows as its title, else what is read for it.
   String? get _title => glassLabelTextOf(label) ?? semanticLabel;

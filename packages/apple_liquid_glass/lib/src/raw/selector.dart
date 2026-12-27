@@ -557,7 +557,6 @@ class _RawGlassSelectorState()
 
   // The item a lift would select, as a tab bar's selects wherever it is.
   int? _largeItemAt(LargeContentTouch touch) {
-    if (widget.largeContentBuilder == null) return null;
     if (_segmented && !touch.isInside) return null;
     final index = _collapsed
         ? widget._selected ?? _motion.selected
@@ -876,7 +875,10 @@ class _RawGlassSelectorState()
         ),
       ),
     );
-    _largeContent.follow(context);
+    _largeContent.follow(
+      context,
+      enabled: widget.largeContentBuilder != null,
+    );
     // The lens drag lies above the look, so its 44 point target reaches
     // past the look's box and hands an item the nearest point of it; it
     // takes no key, so the focused item keeps Space and Enter.

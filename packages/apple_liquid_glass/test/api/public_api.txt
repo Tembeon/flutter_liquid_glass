@@ -2271,9 +2271,11 @@ class GlassLargeContentViewer extends StatefulWidget
     required Widget child,
     String? title,
     Widget? icon,
+    bool enabled = ...,
     Key? key,
   })
   final Widget child
+  final bool enabled
   final Widget? icon
   final String? title
   overrides: createState, debugFillProperties
