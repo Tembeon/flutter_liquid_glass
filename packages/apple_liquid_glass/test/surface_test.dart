@@ -199,6 +199,30 @@ void main() {
       );
     });
 
+    testWidgets('a surface whose frame came to rest before anything painted it '
+        'is drawn as it is shown', (tester) async {
+      final frames = _Frames(const GlassFrame(scaleX: 1.1, scaleY: 1.1));
+      Widget surface({required bool shown}) => _app(
+        const FlatGlassRenderer(),
+        Offstage(
+          offstage: !shown,
+          child: GlassSurface.live(
+            frame: frames.selection,
+            child: const SizedBox(width: 60, height: 40),
+          ),
+        ),
+      );
+      await tester.pumpWidget(surface(shown: false));
+      frames.value = const GlassFrame();
+      await tester.pump();
+      await tester.pumpWidget(surface(shown: true));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byType(GlassSurface),
+        paints..rsuperellipse(color: const Color(0x1A000000)),
+      );
+    });
+
     testWidgets('a resting lens casts its shadow as sharp and as far spread as '
         'its control says', (tester) async {
       const screen = Key('screen');

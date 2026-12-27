@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/scroll_cache.dart';
+import '../support/walk_from.dart';
 import 'fixtures/frames.dart';
 
 /// Changes longer than what a list lays out: a row that shows goes out over the
@@ -154,8 +155,8 @@ void main() {
   }
 
   for (final seed in [
-    for (var i = 0; i < _seeds; i++) _from + i,
-    if (_from == 0) ..._found,
+    for (var i = 0; i < _seeds; i++) walkFrom + i,
+    if (walkFrom == 0) ..._found,
   ]) {
     testWidgets('changes one after another ($seed)', (tester) async {
       final random = math.Random(seed);
@@ -197,7 +198,6 @@ void main() {
 }
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 
 /// The seeds that found a row in the midst of the view before that was fixed.
 const _found = [588, 1091];

@@ -23,6 +23,14 @@ final class NestedStyleClass extends StyleClass {
   const NestedStyleClass(super.name, super.fields);
 }
 
+/// A value whose fields are not all nullable, such as a control's metrics: an
+/// instance `copyWith` and a static `lerp`, as [NestedStyleClass], and no
+/// `merge`, as no field is left for another value to fill.
+final class ValueClass extends StyleClass {
+  /// A value named [name] with [fields].
+  const ValueClass(super.name, super.fields);
+}
+
 /// A field of a style.
 final class StyleField {
   /// A field [name] of [type], following [rule].
@@ -31,19 +39,28 @@ final class StyleField {
   /// The field's name.
   final String name;
 
-  /// Its declared type as written, nullable.
+  /// Its declared type as written.
   final String type;
 
   /// How its values merge, lerp and show.
   final ValueRule rule;
 
+  /// Whether it may be null, as every field of a style is.
+  bool get isNullable => type.endsWith('?');
+
+  /// Its type where null stands for no value given.
+  String get nullableType => isNullable ? type : '$type?';
+
   /// The diagnostics property describing it in [self].
   String property(String self) {
-    final valueType = type.endsWith('?')
-        ? type.substring(0, type.length - 1)
-        : type;
+    final valueType = isNullable ? type.substring(0, type.length - 1) : type;
     return rule.property(name, '$self.$name', valueType);
   }
+
+  /// Its value between those in [a] and [b] at `t`.
+  String lerp(String a, String b) => isNullable
+      ? rule.lerp('$a.$name', '$b.$name')
+      : rule.lerpSet('$a.$name', '$b.$name');
 }
 
 /// How the values of a field's type merge, lerp and show in a style.
@@ -63,6 +80,9 @@ sealed class ValueRule {
 
   /// The value between [a] and [b] at `t`.
   String lerp(String a, String b) => '$lerpFunction($a, $b, t)';
+
+  /// The value between [a] and [b], neither of which can be null, at `t`.
+  String lerpSet(String a, String b) => '${lerp(a, b)}!';
 
   /// A `(T? a, T? b, double t) => T?` lerping the values, as a state
   /// property of them lerps them state by state.
@@ -105,6 +125,9 @@ final class DoubleRule extends ValueRule {
   const DoubleRule();
 
   @override
+  String lerpSet(String a, String b) => 'lerpDouble($a, $b, t)!';
+
+  @override
   String get lerpFunction => 'GlassStyle.lerpNullable(lerpDouble)';
 
   @override
@@ -121,6 +144,9 @@ final class StaticLerpRule extends ValueRule {
 
   /// The type as code names it, without type arguments.
   final String typeName;
+
+  @override
+  String lerpSet(String a, String b) => '$typeName.lerp($a, $b, t)!';
 
   @override
   String get lerpFunction => 'GlassStyle.lerpNullable($typeName.lerp)';
@@ -204,6 +230,9 @@ final class SnapRule extends ValueRule {
 
   @override
   String lerp(String a, String b) => 't < 0.5 ? $a : $b';
+
+  @override
+  String lerpSet(String a, String b) => lerp(a, b);
 
   @override
   String get lerpFunction => '(a, b, t) => t < 0.5 ? a : b';

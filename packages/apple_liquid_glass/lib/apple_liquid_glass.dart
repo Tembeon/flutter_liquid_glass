@@ -261,4 +261,4 @@ export 'surfaces.dart'
         GlassVibrancy,
         GlassVibrantFill,
         withGlassContainerAnimation;
-export 'widgets.dart';
+export 'widgets.dart' hide debugGlassBarItemOf;

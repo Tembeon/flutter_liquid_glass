@@ -183,9 +183,9 @@ final class GlassShadowRecorder {
     } else {
       for (final drawn in _frame.drawn) {
         final shape = drawn.shape;
-        canvas
-          ..save()
-          ..transform(drawn.toLayer.storage);
+        canvas.save();
+        if (drawn.cut case final cut?) canvas.clipRRect(cut);
+        canvas.transform(drawn.toLayer.storage);
         LiquidGlassSilhouette.shape(
           shape.shape,
           Offset.zero & shape.renderObject.paintSize,
@@ -271,6 +271,10 @@ final class GlassShadowRecorder {
       final shape = drawn.shape;
       final transform = drawn.toLayer;
       final size = shape.renderObject.paintSize;
+      if (drawn.isCut) {
+        next.add(_CutSilhouette(drawn));
+        continue;
+      }
       final old = next.length < previous.length ? previous[next.length] : null;
       final sameOutline =
           old is _ShapeSilhouette &&
@@ -500,6 +504,25 @@ final class _ShapeSilhouette extends _Silhouette {
 
   @override
   Float64List get _toLayer => transform.storage;
+}
+
+/// The silhouette of a shape as far as its own clips leave it.
+final class _CutSilhouette extends _Silhouette {
+  _CutSilhouette(FrameShape drawn)
+    : this._(
+        drawn.cutTo(
+          LiquidGlassSilhouette.shape(
+            drawn.shape.shape,
+            Offset.zero & drawn.shape.renderObject.paintSize,
+          ).cut.transform(drawn.toLayer.storage),
+        ),
+      );
+
+  _CutSilhouette._(super.cut)
+    : super(cutsUnderEvenOdd: true, bounds: cut.getBounds());
+
+  @override
+  Float64List? get _toLayer => null;
 }
 
 final class _EdgeSilhouette extends _Silhouette {

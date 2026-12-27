@@ -49,17 +49,16 @@ final class const AdaptiveGlassRenderer({
   /// well and fake glass elsewhere.
   this;
 
-  GlassRenderer _of(LiquidGlassSupport support, LiquidGlassFallback policy) =>
-      switch (support) {
-        _ when policy == LiquidGlassFallback.always => fallback,
-        LiquidGlassPendingSupport() => capable,
-        _ when policy.drawsFullGlass(support) => capable,
-        _ => fallback,
-      };
-
   @override
-  GlassRenderer pickAt(BuildContext context) =>
-      _of(liquidGlassSupport.value, _policyAt(context));
+  GlassRenderer pickAt(BuildContext context) {
+    final policy = _policyAt(context);
+    return switch (liquidGlassSupport.value) {
+      _ when policy == LiquidGlassFallback.always => fallback,
+      LiquidGlassPendingSupport() => capable,
+      final support when policy.drawsFullGlass(support) => capable,
+      _ => fallback,
+    };
+  }
 
   @override
   Listenable get picks =>
@@ -137,8 +136,6 @@ class const _Resolve(
 }
 
 class _ResolveState() extends State<_Resolve> {
-  late LiquidGlassFallback _policy;
-
   @override
   void initState() {
     super.initState();
@@ -148,8 +145,8 @@ class _ResolveState() extends State<_Resolve> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _policy = AdaptiveGlassRenderer._policyAt(context);
-    if (_policy != LiquidGlassFallback.always &&
+    final policy = AdaptiveGlassRenderer._policyAt(context);
+    if (policy != LiquidGlassFallback.always &&
         liquidGlassSupport.value is LiquidGlassPendingSupport) {
       precacheLiquidGlass().ignore();
     }
@@ -164,8 +161,6 @@ class _ResolveState() extends State<_Resolve> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(
-    context,
-    widget.adaptive._of(liquidGlassSupport.value, _policy),
-  );
+  Widget build(BuildContext context) =>
+      widget.builder(context, widget.adaptive.pickAt(context));
 }

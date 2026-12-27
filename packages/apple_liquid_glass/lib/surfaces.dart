@@ -86,14 +86,14 @@ export 'src/surfaces/renderer.dart'
 export 'src/surfaces/renderer_scope.dart' show GlassRendererScope;
 export 'src/surfaces/scroll_edge.dart'
     show
+        GlassScrollEdgeBand,
         GlassScrollEdgeMask,
+        GlassScrollEdgeMasked,
         LiquidGlassFrostBand,
         LiquidGlassHardFrostBand,
         LiquidGlassSoftFrostBand,
-        RenderMotionFollowMixin,
-        RenderScrollEdge,
-        RenderScrollEdgeMasked,
-        ScrollEdgeBand,
-        ScrollEdgeMasked;
+        RenderGlassScrollEdge,
+        RenderGlassScrollEdgeMasked,
+        RenderMotionFollowMixin;
 export 'src/surfaces/surface.dart'
     show GlassLens, GlassLensContent, GlassLensKind, GlassRole, GlassSurface;

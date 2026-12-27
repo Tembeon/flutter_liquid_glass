@@ -45,7 +45,11 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
   /// can refresh contributors without crossing an idle boundary.
   void commitFrameGeometry(List<CommittedGeometry> candidate) {
     setCompositorTranslation(Offset.zero);
-    _frame.commit(candidate);
+    _ancestorClips.update(this, [
+      for (final committed in candidate)
+        for (final shape in committed.cache.shapes) shape.renderObject,
+    ]);
+    _frame.commit(candidate, cutOf: _ancestorClips.cutOf);
     _wearLens();
     _shadows.shapesCommitted();
     _retainedStructure = [
@@ -57,7 +61,6 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
             ancestors: [..._ancestorsOf(shape.renderObject)],
           ),
     ];
-    _ancestorClips.update(this, shapeRenderObjects);
     onFrameGeometryCommitted();
   }
 
@@ -73,9 +76,9 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
 
   /// Whether the shapes [collectFrameGeometry] would collect now are at
   /// least one and are the last committed frame's, in its order, with the
-  /// same shadows and ancestors: a retained update cannot follow a change of
-  /// these, which needs a paint. It records nothing, so it can be asked
-  /// before paint.
+  /// same shadows, ancestors and clips: a retained update cannot follow a
+  /// change of these, which needs a paint. It records nothing, so it can be
+  /// asked before paint.
   bool retainedStructureHolds() {
     final retained = _retainedStructure;
     var at = 0;
@@ -90,16 +93,33 @@ extension LiquidGlassRenderObjectFrame on LiquidGlassRenderObject {
         }
       }
     }
-    return at > 0 && at == retained.length;
+    return at > 0 &&
+        at == retained.length &&
+        _ancestorClips.holds(this, shapeRenderObjects);
   }
 
-  /// Whether [geometries] are the encoded inputs
-  /// ([CommittedGeometry.sameInputs]).
-  bool encodedInputsMatch(List<CommittedGeometry> geometries) {
+  /// Whether the committed geometries are the encoded inputs
+  /// ([CommittedGeometry.sameInputs]), cut as they were.
+  bool get encodedInputsMatch {
     final encoded = _encodedGeometryInputs;
+    final geometries = _frame.geometries;
     if (geometries.length != encoded.length) return false;
     for (var index = 0; index < geometries.length; index++) {
       if (!geometries[index].sameInputs(encoded[index])) return false;
+    }
+    return encodedCutsMatch;
+  }
+
+  /// Whether the clips [FrameShape.cut] tells of leave of the committed shapes
+  /// what they left as the shapes were encoded.
+  bool get encodedCutsMatch => _cutsMoved(Offset.zero);
+
+  // Whether the drawn shapes are cut where the encoded ones were, moved [by].
+  bool _cutsMoved(Offset by) {
+    final drawn = _frame.drawn;
+    if (drawn.length != _encodedCuts.length) return false;
+    for (final (at, shape) in drawn.indexed) {
+      if (!isShapeCutMoved(shape.cut, _encodedCuts[at], by)) return false;
     }
     return true;
   }

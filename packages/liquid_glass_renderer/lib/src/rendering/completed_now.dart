@@ -8,7 +8,7 @@ import 'dart:collection';
 /// microtask, which the frame that first draws with the program would not see
 /// run. So the microtasks that [start] leaves run here, and what it threw is
 /// thrown here.
-FutureOr<T> inPlace<T>(Future<T> Function() start) {
+FutureOr<T> completedNow<T>(Future<T> Function() start) {
   final microtasks = Queue<void Function()>();
   var returned = false;
   FutureOr<T>? value;

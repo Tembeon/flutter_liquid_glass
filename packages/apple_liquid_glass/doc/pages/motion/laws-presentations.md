@@ -1,6 +1,6 @@
 ---
 title: Menus, sheets and alerts
-names: AlertMotion, ContextHoldMotion, EdgeAttachedSheetStance, FloatingSheetStance, FormSheetStance, FullScreenMotion, FullScreenSheetStance, InsetSheetStance, MenuActivated, MenuArea, MenuAttachment, MenuBlob, MenuBody, MenuCapsuleSource, MenuCard, MenuDividerSpec, MenuEvent, MenuFlexShape, MenuHighlightChanged, MenuLayout, MenuLoadingSpec, MenuMotion, MenuPlaced, MenuPlacedKind, MenuPlacement, MenuRowSpec, MenuSectionSpec, MenuSource, MenuSpec, MenuSpecSize, MenuTarget, MenuTargetKind, MenuWidgetSpec, PopoverMotion, PopoverPlacement, PopoverShape, SheetDetentChanged, SheetDetentHeights, SheetDismissRefused, SheetDismissed, SheetEvent, SheetLayout, SheetMotion, SheetRecede, SheetStance, SheetZoom, ToastMotion, placePopover
+names: AlertMotion, ContextHoldMotion, EdgeAttachedSheetStance, FloatingSheetStance, FormSheetStance, FullScreenMotion, FullScreenSheetStance, InsetSheetStance, MenuActivated, MenuArea, MenuAttachment, MenuBlob, MenuBody, MenuCapsuleSource, MenuCard, MenuDividerSpec, MenuEvent, MenuFlexShape, MenuHighlightChanged, MenuLayout, MenuLoadingSpec, MenuMotion, MenuPlaced, MenuPlacedKind, MenuPlacement, MenuRowSpec, MenuSectionSpec, MenuSource, MenuSpec, MenuSpecSize, MenuTarget, MenuTargetKind, MenuTextPart, MenuWidgetSpec, PopoverMotion, PopoverPlacement, PopoverShape, SheetDetentChanged, SheetDetentHeights, SheetDismissRefused, SheetDismissed, SheetEvent, SheetLayout, SheetMotion, SheetRecede, SheetStance, SheetZoom, ToastMotion, placePopover
 ---
 
 # Menus, sheets and alerts
@@ -399,7 +399,7 @@ the button and how much of the button still shows.
 ### Where a sheet stands
 
 A window decides the form of a sheet, and `SheetStance.of` says which. It gives a card only when you ask for one with
-`form: true`:
+`card`, the size it has:
 
 | Stance | How the sheet stands |
 | --- | --- |
@@ -484,8 +484,9 @@ final menu = MenuMotion(
 ```
 
 It is `reversed` for a menu that opens upward, so that the first row stays next to the button. `MenuLayout.build`
-measures no text: each title gets one line unless you give it `titleLines`, and the title in a card's `header` unless
-you give it `headerText`. A row with a `submenu` opens nothing until you set `submenuLayout` on the motion.
+measures no text: each title, each subtitle and the title in a card's `header` gets one line unless you give it
+`measure`, which answers how many lines a `MenuTextPart` takes and how tall they are. A row with a `submenu` opens
+nothing until you set `submenuLayout` on the motion.
 
 - MenuDividerSpec: The line between two groups of a list.
 - MenuLoadingSpec: A row that stands for a group still loading.
@@ -729,6 +730,7 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 - MenuSpecSize: How the elements of a group of a menu are laid out.
 - MenuTarget: A place in a menu that reacts to a touch.
 - MenuTargetKind: What choosing a `MenuTarget` does.
+- MenuTextPart: A text of a menu whose size `MenuLayout.build` asks for.
 - MenuWidgetSpec: A free-form row of the presenter's own.
 - PopoverMotion: The motion of an iOS 27 popover: one progress that scales the popover about its arrow tip from a hundredth of its size and fades it in on a spring of response 0.345 s and damping 0.8, and shrinks and fades it back on one of 0.373 s and 0.85.
 - PopoverPlacement: Where a popover sits relative to its source, as UIKit places an action sheet presented from a source view on iOS 27.

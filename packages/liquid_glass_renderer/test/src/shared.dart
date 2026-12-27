@@ -691,3 +691,12 @@ class _RenderGround(Color color) extends RenderProxyBox {
     super.paint(context, offset);
   }
 }
+
+/// A clip that keeps [rect].
+class const KeepsRect(final Rect rect) extends CustomClipper<Rect> {
+  @override
+  Rect getClip(Size size) => rect;
+
+  @override
+  bool shouldReclip(KeepsRect oldClipper) => oldClipper.rect != rect;
+}

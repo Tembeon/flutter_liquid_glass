@@ -28,7 +28,16 @@ final class _Change(
   // The page's search turned: what comes in place comes from where it
   // would stand in the configuration the search leaves.
   final bool searchTurn = false,
-}) extends _Step {}
+}) extends _Step {
+  // The same change, to [page].
+  _Change to(GlassPageBarLink? page) => _Change(
+    page,
+    time,
+    spec,
+    fromEmpty: fromEmpty,
+    searchTurn: searchTurn,
+  );
+}
 
 // What a page's bar has no room for (_Bar._overflows).
 typedef _Overflow = ({
@@ -473,7 +482,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// item goes to another capsule under the menu.
   double menuGlassPresence(Object item) => switch (_capsuleOf(item)) {
     null => 0,
-    BarCapsuleFrame(leaving: true, :final opacity) => opacity,
+    BarCapsuleFrame(leaving: true, apart: true, :final opacity) => opacity,
+    BarCapsuleFrame(leaving: true) => itemFrames[item]?.presence ?? 0,
     BarCapsuleFrame(:final opacity) => math.max(
       opacity,
       _glassKept[item] ?? 0,
@@ -929,13 +939,17 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// Whether any of its capsules, leaving ones included, is drawn in its box
   /// and is not all but gone.
-  bool get inSight {
+  bool get inSight => shows(0.1);
+
+  /// Whether any of its capsules, leaving ones included, is drawn in its box
+  /// with more than [least] of its opacity.
+  bool shows(double least) {
     final stand = _navigation ? host._stand : null;
     if (stand?.opacity.value == 0) return false;
     final aside = (stand?.shift.value.slide ?? 0) * (rtl ? -width : width);
     return motion.capsules.any(
       (capsule) =>
-          capsule.opacity > 0.1 &&
+          capsule.opacity > least &&
           capsule.rect.right + aside > 0 &&
           capsule.rect.left + aside < width,
     );
@@ -1211,7 +1225,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     pendingRooms = rooms;
     _worn = look;
     final waiting = _pending();
-    final layout = host._shown?._layouts[kind] ?? const [];
+    final layout = _layoutFor(host._shown);
     // A width or a look moves nothing by itself but what it folds or lets out:
     // a change under way goes on in every frame of a split view's column on its
     // way.
@@ -1254,7 +1268,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       final page = stand.page;
       if (resized || !stand.seen) {
         _go(_Change(page, host._now, null));
-      } else if (!listEquals(page?._layouts[kind] ?? const [], islandLayout)) {
+      } else if (!listEquals(_layoutFor(page), islandLayout)) {
         final change = waiting
             .where(
               (change) =>
@@ -1271,7 +1285,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       publish();
       return;
     }
-    pending.forEach(_go);
+    _toOneLayout(pending).forEach(_go);
     final moved = stood != null && !listEquals(stood, layout);
     if (pending.isEmpty && !refits && (resized || moved)) {
       // An item that changes its width during a change heads to its new place
@@ -1327,6 +1341,30 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return pending;
   }
 
+  // One of [changes] for several in a row that head to one layout on different
+  // pages, as a page popped and another one pushed in one frame do where
+  // neither page has a bar: again the second would cut the first.
+  List<_Change> _toOneLayout(List<_Change> changes) {
+    final result = <_Change>[];
+    for (final change in changes) {
+      if (result.lastOrNull case final last?
+          when last.spec != null &&
+              change.spec != null &&
+              !change.fromEmpty &&
+              !change.searchTurn &&
+              listEquals(_layoutFor(last.page), _layoutFor(change.page))) {
+        result.last = last.to(change.page);
+      } else {
+        result.add(change);
+      }
+    }
+    return result;
+  }
+
+  // How the items of [page] stand in this bar, as they were last laid out.
+  List<GlassBarCapsuleLayout> _layoutFor(GlassPageBarLink? page) =>
+      page?._layouts[kind] ?? const [];
+
   // Takes the bar's items and the glass under them on [step] together: the
   // only writer of where the bar stands, its motion's layout and the
   // islands'.
@@ -1337,7 +1375,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _leaned = const {};
     }
     final layout = switch (step) {
-      _Change(:final page) => page?._layouts[kind] ?? const [],
+      _Change(:final page) => _layoutFor(page),
       _Widened(:final layout) => layout,
       _Carried(:final by) => [
         for (final capsule in islandLayout) _movedBy(capsule, by),

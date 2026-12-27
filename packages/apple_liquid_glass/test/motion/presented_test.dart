@@ -898,8 +898,8 @@ void main() {
         semantics.dispose();
       });
 
-      testWidgets('the barrier hides what is below in a route and, '
-          'labelled, offers the dismissal after the content', (tester) async {
+      testWidgets('the barrier hides what is below and, labelled, offers the '
+          'dismissal after the content', (tester) async {
         final semantics = tester.ensureSemantics();
         final shell = make();
         final made = <_Card>[];
@@ -917,9 +917,7 @@ void main() {
         );
         await tester.pump();
         await untilRest(tester);
-        // A portal's content reads after its anchor, the page below.
         expect(semanticLabels(tester, traversalOrder: true), [
-          if (shell is _PortalShell) 'Page below',
           'Panel',
           'Dismiss panel',
         ]);
@@ -995,7 +993,6 @@ void main() {
           await tester.pump();
           await untilRest(tester);
           expect(semanticLabels(tester, traversalOrder: true), [
-            if (shell is _PortalShell) 'Page below',
             'Panel',
           ], reason: '$platform');
           await tester.pumpWidget(const SizedBox());
@@ -2421,8 +2418,8 @@ void main() {
       outside.dispose();
     });
 
-    testWidgets('a screen reader reaches it right after a source whose name '
-        'sits in a node of its own', (tester) async {
+    testWidgets('a screen reader reaches one that is not modal right after a '
+        'source whose name sits in a node of its own', (tester) async {
       final semantics = tester.ensureSemantics();
       final shell = _PortalShell();
       final made = <_Card>[];
@@ -2440,16 +2437,12 @@ void main() {
           ),
         ),
       );
-      await shell.present(
-        tester,
-        _presentation(made, barrierLabel: 'Dismiss panel'),
-      );
+      await shell.present(tester, _presentation(made, modal: false));
       await tester.pump();
       await untilRest(tester);
       expect(semanticLabels(tester, traversalOrder: true), [
         'Source',
         'Panel',
-        'Dismiss panel',
       ]);
       semantics.dispose();
     });

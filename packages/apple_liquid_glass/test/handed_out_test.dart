@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A collection the package hands out is a copy or cannot be changed: a change
@@ -38,11 +39,22 @@ void main() {
   });
 
   test("a sheet's heights cannot be changed from outside its motion", () {
-    final motion = SheetMotion(heights: [300, 600], width: 400, initial: 0);
-    expect(motion.heights.clear, throwsUnsupportedError);
-    motion.relayout(0, [200, 500], 400);
-    expect(motion.heights, [200, 500]);
-    expect(motion.heights.clear, throwsUnsupportedError);
+    final given = SheetMotion(heights: [300, 600], width: 400, initial: 0);
+    expect(given.heights.clear, throwsUnsupportedError);
+    final motion = SheetMotion.presented();
+    for (final height in [300.0, 200.0]) {
+      final detent = GlassSheetDetent.height(height);
+      motion.layout(
+        0,
+        SheetLayout(
+          size: const Size(400, 800),
+          detents: [detent, GlassSheetDetent.large],
+          selected: detent,
+        ),
+      );
+      expect(motion.heights, [height, 800]);
+      expect(motion.heights.clear, throwsUnsupportedError);
+    }
   });
 
   test("a lens's slots change through their setter alone", () {

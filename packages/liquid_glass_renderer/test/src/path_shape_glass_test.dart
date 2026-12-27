@@ -59,10 +59,16 @@ Widget _at(
 Widget _layer(
   List<Widget> children, {
   LiquidGlassSettings settings = _settings,
-}) => LiquidGlassLayer(
-  settings: settings,
-  child: Stack(clipBehavior: Clip.none, children: children),
-);
+  double? blend,
+}) {
+  final stack = Stack(clipBehavior: Clip.none, children: children);
+  return LiquidGlassLayer(
+    settings: settings,
+    child: blend == null
+        ? stack
+        : LiquidGlassBlendGroup(blend: blend, child: stack),
+  );
+}
 
 bool _differs(RgbaImage a, RgbaImage b, int x, int y, {int by = 6}) {
   final p = a.rgbaAt(x, y);
@@ -123,11 +129,13 @@ void main() {
     final kind = fake ? 'fake glass' : 'full glass';
 
     group('in $kind', () {
-      for (final castsShadow in [false, true]) {
+      for (final (what, castsShadow, fused) in [
+        ('with no shadow', false, false),
+        ('its shadow too', true, false),
+        ('what it forms with a shape beside it too', false, true),
+      ]) {
         testWidgets('an outline whose code changed shows after a hot reload, '
-            '${castsShadow ? 'its shadow too' : 'with no shadow'}', (
-          tester,
-        ) async {
+            '$what', (tester) async {
           useView(tester, _view);
           var edited = false;
           Path outline(Size size) => (edited ? starPath : bubblePath)(size);
@@ -138,7 +146,9 @@ void main() {
               _layer(
                 [
                   Positioned.fromRect(
-                    rect: const Rect.fromLTWH(40, 30, 200, 150),
+                    rect: fused
+                        ? const Rect.fromLTWH(40, 30, 110, 150)
+                        : const Rect.fromLTWH(40, 30, 200, 150),
                     child: LiquidGlass(
                       shape: shape,
                       clipBehavior: Clip.antiAlias,
@@ -148,7 +158,13 @@ void main() {
                       ),
                     ),
                   ),
+                  if (fused)
+                    _at(
+                      const Rect.fromLTWH(156, 60, 90, 90),
+                      const LiquidOval(),
+                    ),
                 ],
+                blend: fused ? 30 : null,
                 settings: LiquidGlassSettings.ios27Regular(
                   castsShadow: castsShadow,
                 ),

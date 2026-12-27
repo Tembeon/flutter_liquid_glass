@@ -125,6 +125,16 @@ List<SheetStance> sheetStances(Rect frame) => [
   ),
 ];
 
+SheetStance cardStance(Size window) => SheetStance.of(
+  window: window,
+  padding: EdgeInsets.zero,
+  viewPadding: EdgeInsets.zero,
+  regularWidth: true,
+  regularHeight: true,
+  phone: false,
+  card: const Size(540, 620),
+);
+
 Rect formCard(Size window) => SheetStance.formFrame(
   window,
   EdgeInsets.zero,

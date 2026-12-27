@@ -21,7 +21,6 @@ import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
     show ZoomPageMotionInternal, ZoomPageTuning, ZoomTarget;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
-import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
@@ -112,16 +111,15 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// past 200 points measured from where it began. Two fingers that pinch in
 /// shrink the page about the point between them, rubber banded under a quarter
 /// of its size and over its full size, and pop it when released under half its
-/// size or 200 points lower. Over a scroll view the scroll view takes a swipe
-/// along its axis; a swipe down that begins with a vertical one at its top
-/// shrinks the page instead, from where the scroll view took the touch (18
-/// points in, where UIKit's swipe counts from 10), as UIKit refuses the zoom's
-/// swipe only while its tracked scroll view can scroll toward its top. That
-/// scroll view is the page's primary one: one with a controller of its own
-/// keeps its swipes, as does one on a desktop platform, where a scroll view
-/// takes the primary controller only when `primary` is true. The source hides
-/// while the page shows over it; a page beside it, as a detail beside its list,
-/// leaves it alone. Without an attached source the page slides.
+/// size or 200 points lower. Over a scroll view, whichever controller it has,
+/// the scroll view takes a swipe that scrolls it; a swipe down that begins with
+/// a vertical one at its top, or one back with a horizontal one at its leading
+/// edge, shrinks the page instead, as UIKit refuses the zoom's swipe only while
+/// a scroll view it tracks can scroll toward that edge. A scroll view in a
+/// [ScrollHandoffRegion] of the page, or with a [ScrollHandoffController],
+/// keeps its swipes. The source hides while the page shows over it; a page
+/// beside it, as a detail beside its list, leaves it alone. Without an attached
+/// source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
@@ -289,13 +287,14 @@ class GlassPageRoute<T>({
       .over(this);
 
   // Which page of the navigator lies over which: its pages share the record.
-  late final PageCovers<GlassPageRoute<Object?>> _stack =
+  late final PageCovers<GlassPageRoute<Object?>, Route<Object?>> _stack =
       _stacks[navigator!] ??= PageCovers(
         isActive: (page) => page.isActive,
         isShown: (page) => page._motion.isShown,
         isInSight: (page) => page.isInSight,
       );
-  static final _stacks = Expando<PageCovers<GlassPageRoute<Object?>>>();
+  static final _stacks =
+      Expando<PageCovers<GlassPageRoute<Object?>, Route<Object?>>>();
 
   // Null until the navigator installs the route: one that it adds below a
   // page still on its way in may go before that, and is only disposed of.
@@ -340,29 +339,24 @@ class GlassPageRoute<T>({
     _presenting = true;
   }
 
-  // Another glass page below follows this page's progress itself, from the
-  // push on; any other page below gets it from the navigator, which hands
-  // it over once this page rests.
+  // A glass page below hears of the pages over it by itself; any other one asks
+  // the page over it, through the framework, for as long as that one is on its
+  // way.
   @override
-  DelegatedTransitionBuilder? get delegatedTransition => _zooms
-      ? null
-      : (context, animation, secondaryAnimation, allowSnapshotting, child) =>
-            switch ((ModalRoute.of(context), _transition)) {
-              (GlassPageRoute(), _) => null,
-              (final route, null) => _Card(
-                presence: _progress,
-                fade: _fade,
-                top: false,
+  DelegatedTransitionBuilder? get delegatedTransition =>
+      (context, animation, secondaryAnimation, allowSnapshotting, child) =>
+          switch (ModalRoute.of(context)) {
+            null || GlassPageRoute() => null,
+            final route => _PosedUnder(
+              covers: _stack.over(route),
+              clock: _motion.clock,
+              child: _Covered(
+                covers: _stack.over(route),
                 around: route,
                 child: child,
               ),
-              (_, final transition?) => _Posed(
-                route: this,
-                transition: transition,
-                incoming: false,
-                child: child ?? const SizedBox.shrink(),
-              ),
-            };
+            ),
+          };
 
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
@@ -370,10 +364,8 @@ class GlassPageRoute<T>({
     _previous = previousRoute;
     if (previousRoute is GlassPageRoute) {
       if (_presenting) _comesBackOver(previousRoute);
-      _stack.put(this, previousRoute);
-    } else {
-      _stack.put(this, null);
     }
+    _stack.put(this, previousRoute is PageRoute ? previousRoute : null);
     final below = previousRoute is GlassPageRoute ? previousRoute._bar : null;
     if (_presenting) {
       if (_motion case ZoomPageMotion(isPulled: true)) return;
@@ -455,6 +447,7 @@ class GlassPageRoute<T>({
 
   @override
   void didFinish(T? result) {
+    _motion.staysFor = null;
     _stack.lift(this);
     _bar.host.finished(_bar);
     super.didFinish(result);
@@ -492,17 +485,17 @@ class GlassPageRoute<T>({
     final left = super.leave(trigger);
     if (!left) return false;
     final crossFades = lifted == null && _crossFades;
+    void leaves(double t) {
+      _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.staysFor = _bar.staysForBars;
+    }
+
     if (_motion.awaitsStart) {
       // A pop before the push's first frame waits for the push to run in
       // full, and the bar's change with it.
-      _motion.onDeferredLeave = (t) =>
-          _bar.host.leaving(_bar, time: t, crossFades: crossFades);
+      _motion.onDeferredLeave = leaves;
     } else {
-      _bar.host.leaving(
-        _bar,
-        time: lifted ?? _motion.clock.now,
-        crossFades: crossFades,
-      );
+      leaves(lifted ?? _motion.clock.now);
     }
     return true;
   }
@@ -560,11 +553,14 @@ ZoomPageMotion zoomOutOf(
   MotionSource source, {
   required Rect page,
   required MotionClock clock,
-}) => _zoomOf[source] = ZoomPageMotion(
-  page: page,
-  commits: zoomSourceOf(source)?.isPreview ?? false,
-  clock: clock,
-)..landing = _zoomOf[source];
+}) => _zoomOf[source] =
+    ZoomPageMotion(
+        page: page,
+        commits: zoomSourceOf(source)?.isPreview ?? false,
+        clock: clock,
+      )
+      ..landing = _zoomOf[source]
+      ..lookOf = zoomLookOf(source);
 
 /// What a page that zooms out of its source asks of the route that shows
 /// it: a [GlassPageRoute]'s, or a full-screen presentation's.
@@ -624,6 +620,14 @@ class _ShownSource() implements Listenable {
   // How many looks of another control have come in place of the one before.
   int turn = 0;
 
+  // The [turn] that brought what the look is of: the last one, but for a
+  // control that came where the one before it had gone, as a row that its list
+  // builds anew once it is back, which shows the same thing.
+  int of = 0;
+
+  // Whether nothing has shown it since a frame ended.
+  bool _away = false;
+
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
   // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
@@ -663,7 +667,9 @@ class _ShownSource() implements Listenable {
     _sources.remove(source);
     if (!identical(source, state)) return;
     state = null;
-    if (_sources.lastOrNull case final left?) showIn(left);
+    if (_sources.lastOrNull case final left?) return showIn(left);
+    // One that comes in this frame yet takes over from it.
+    tellApp(() => _away = _sources.isEmpty);
   }
 
   // A control gave [look] ([giveZoomLook]).
@@ -672,16 +678,20 @@ class _ShownSource() implements Listenable {
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
-    final (before, stood) = (picture, _place);
+    final (before, stood, away) = (picture, _place, _away);
     final another = _by != by;
     this
+      .._away = false
       ..look = look
       ..background = state?.background
       ..state = state
       .._by = by
       .._place = null;
     final changed = !identical(picture, before);
-    if (changed && another) turn++;
+    if (changed && another) {
+      turn++;
+      if (!away) of = turn;
+    }
     if (_listeners.isEmpty || !changed && place == stood) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
@@ -713,6 +723,14 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+/// Reads what the look of [source] is of, for the zoom that lays it out
+/// ([ZoomPageMotionInternal.lookOf]).
+@internal
+ValueGetter<Object?> zoomLookOf(MotionSource source) {
+  final shown = _shownAs(source);
+  return () => shown.of;
+}
+
 // A look of a source that comes in over the last one. One of the two is whole
 // at any time, the lower one until the upper one is: two that fade across each
 // other let through a quarter of what lies under them half the way, also where
@@ -729,13 +747,22 @@ final class const _LookOverLook() extends ContentTransition {
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: one that changes shows as it is now, and where another control
 /// shows the source by then, that one's look fades in over the one the
-/// presentation grew out of.
+/// presentation grew out of, which goes as it was laid out.
 ///
 /// It is a picture of the control, which may be a button: the focus is for the
 /// control itself.
 @internal
-class const ZoomSourceLook(final MotionSource source, {super.key})
-    extends StatelessWidget {
+class const ZoomSourceLook(
+  final MotionSource source, {
+
+  /// Where the presentation draws a look of a size in its container now.
+  required final Matrix4 Function(Size size) placed,
+
+  /// Tells that looks of two sizes are [placed] otherwise by one another; null
+  /// where they never are.
+  final Listenable? moves,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
@@ -746,7 +773,11 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
           builder: (context, _) => switch (shown.picture) {
             final picture? => MotionContentTransition(
               transition: const _LookOverLook(),
-              child: KeyedSubtree(
+              child: _LookPicture(
+                shown: shown,
+                of: shown.of,
+                placed: placed,
+                moves: moves,
                 key: ValueKey(shown.turn),
                 child: shown.place?.wrap(picture) ?? picture,
               ),

@@ -161,6 +161,10 @@ there.
 
 In an overlay both children fill the page and share its one bar, so give a bar to one of them.
 
+On an iPhone Duo with [the bar column asked for](guide/environment#the-iphone-duos-bar-column), a
+child that stands at the column has its buttons there, and the one away from it keeps a row of its own.
+Stacked, both stand at it, and each has the part of the column beside it.
+
 ## One over the other
 
 `GlassArrangementLayout.overlay` gives both children the whole room, the primary on top. Touches the
@@ -186,7 +190,7 @@ list in the left half pads its right side for a notch that is at the far end of 
 
 `GlassPane` tells a part which sides it reaches. In the picture the orange is what each half pads:
 
-*Recording: Two rows of two boxes. In a plain Row each box pads both its sides. In GlassPanes only the outer sides are padded and the boxes meet in the middle.*
+*Recording: Two rows of two boxes. In a plain Row each box pads both its sides. With GlassPane only the outer sides are padded and the boxes meet in the middle.*
 
 ```dart
 child: Row(
@@ -207,7 +211,8 @@ yourself. A pane places nothing; it corrects what its child reads:
 
 - the safe area of `MediaQuery`,
 - the keyboard, which a pane above the bottom edge does not see,
-- the window buttons of an iPad window and the bar column of an iPhone Duo,
+- the window buttons of an iPad window, the bar column of an iPhone Duo and what its clock and camera
+  cover,
 - where its bars start.
 
 It also keeps the part together: a screen reader and Tab go through all of it, with its bars, before

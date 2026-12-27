@@ -60,7 +60,7 @@ class const _FlatGroupScope({required super.child}) extends InheritedWidget {
 /// and the fade fade them, and a scroll moves them with no paint.
 class _RenderFlatGroup(var double? _spacing)
     extends RenderProxyBox
-    with MotionResolveHost {
+    with MotionResolveHost, _FlatLayer {
   static _RenderFlatGroup? around(RenderFlatGlass member) {
     for (var at = member.parent; at != null; at = at.parent) {
       if (at is _RenderFlatGroup) return at;
@@ -81,6 +81,9 @@ class _RenderFlatGroup(var double? _spacing)
 
   // The bodies the group draws itself.
   List<_SharedBody> _shared = const [];
+
+  @override
+  bool get _wantsLayer => _shared.any((body) => body.moves);
 
   // The members that may run together, as they stood in the frame before, and
   // the spacing they did so by.
@@ -115,6 +118,7 @@ class _RenderFlatGroup(var double? _spacing)
     }
     if (listEquals(own, _shared)) return;
     _shared = own;
+    _takeLayer();
     markNeedsPaint();
   }
 
@@ -167,6 +171,7 @@ class _RenderFlatGroup(var double? _spacing)
   void detach() {
     _stood = const [];
     _shared = const [];
+    _takeLayer();
     super.detach();
   }
 
@@ -316,6 +321,27 @@ class _Standing._(
   }
 }
 
+/// Draws in a layer of its own while [_wantsLayer], so what is around it stays
+/// as it was painted.
+///
+/// It asks no earlier than as it is attached: a box made as a repaint boundary
+/// has to be one in its first paint still.
+mixin _FlatLayer on RenderObject {
+  bool _layered = false;
+
+  bool get _wantsLayer;
+
+  void _takeLayer() {
+    final layered = _wantsLayer;
+    if (layered == _layered) return;
+    _layered = layered;
+    markNeedsCompositingBitsUpdate();
+  }
+
+  @override
+  bool get isRepaintBoundary => _layered;
+}
+
 /// The one body several flat bodies run together into, each part of it in the
 /// colors of the member it is of.
 class _SharedBody._(
@@ -405,6 +431,9 @@ class _SharedBody._(
     }
     return true;
   }
+
+  /// Whether the frame of a member moves, fades or blurs it.
+  bool get moves => members.any((member) => member._moves);
 
   // How far a shadow reaches past the body.
   static final double _shadowReach =

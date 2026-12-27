@@ -103,7 +103,7 @@ void main() {
             ],
           );
           if (twice) {
-            held = ClipRect(clipper: const _Keeps(_inner), child: held);
+            held = ClipRect(clipper: const KeepsRect(_inner), child: held);
           }
           await tester.pumpWidget(
             Directionality(
@@ -148,12 +148,4 @@ void main() {
       skip: skipProperGlassTests,
     );
   }
-}
-
-class const _Keeps(final Rect rect) extends CustomClipper<Rect> {
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_Keeps oldClipper) => oldClipper.rect != rect;
 }

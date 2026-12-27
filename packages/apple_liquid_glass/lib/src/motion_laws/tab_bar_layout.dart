@@ -9,6 +9,8 @@ import 'package:flutter/painting.dart' show EdgeInsetsDirectional;
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
 
+part 'package:apple_liquid_glass/src/motion_laws/tab_bar_layout.style.g.dart';
+
 /// What a tab bar hosts beside its tabs, which decides how wide it lays
 /// out and where it stands in a wider box.
 ///
@@ -219,7 +221,7 @@ final class const GlassTabBarMetrics({
   /// NEAR, ours: UIKit shows none.
   final EdgeInsetsDirectional accessoryPadding =
       const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassTabBarMetrics {
   /// Describes a tab bar's geometry.
   this;
 
@@ -303,217 +305,13 @@ final class const GlassTabBarMetrics({
       group - TabBarLayout.circleGap - circleSize,
   };
 
-  /// These metrics with the given fields replaced; a null [hostedMaximum]
-  /// or [searchFieldShare] keeps this one's.
-  GlassTabBarMetrics copyWith({
-    double? height,
-    double? bottomInset,
-    double? sideInset,
-    double? sheetBottomInset,
-    double? sheetSideInset,
-    bool? titlesBeside,
-    double? glyphSize,
-    double? glyphCenter,
-    double? slotInset,
-    double? crowdedSlotInset,
-    double? gap,
-    double? fillAdjustment,
-    bool? sizesToContent,
-    double? hostedMaximum,
-    double? unboundWidth,
-    double? circleSize,
-    double? minimizedSize,
-    double? minimizedInset,
-    double? inlineAccessoryHeight,
-    double? searchFieldHeight,
-    double? searchFieldShare,
-    double? titleBottom,
-    double? badgeInset,
-    double? badgeDrop,
-    double? circleBadgeInset,
-    double? circleBadgeDrop,
-    double? besideGap,
-    double? besideBadgeOverlap,
-    EdgeInsetsDirectional? accessoryPadding,
-  }) => GlassTabBarMetrics(
-    height: height ?? this.height,
-    bottomInset: bottomInset ?? this.bottomInset,
-    sideInset: sideInset ?? this.sideInset,
-    sheetBottomInset: sheetBottomInset ?? this.sheetBottomInset,
-    sheetSideInset: sheetSideInset ?? this.sheetSideInset,
-    titlesBeside: titlesBeside ?? this.titlesBeside,
-    glyphSize: glyphSize ?? this.glyphSize,
-    glyphCenter: glyphCenter ?? this.glyphCenter,
-    slotInset: slotInset ?? this.slotInset,
-    crowdedSlotInset: crowdedSlotInset ?? this.crowdedSlotInset,
-    gap: gap ?? this.gap,
-    fillAdjustment: fillAdjustment ?? this.fillAdjustment,
-    sizesToContent: sizesToContent ?? this.sizesToContent,
-    hostedMaximum: hostedMaximum ?? this.hostedMaximum,
-    unboundWidth: unboundWidth ?? this.unboundWidth,
-    circleSize: circleSize ?? this.circleSize,
-    minimizedSize: minimizedSize ?? this.minimizedSize,
-    minimizedInset: minimizedInset ?? this.minimizedInset,
-    inlineAccessoryHeight: inlineAccessoryHeight ?? this.inlineAccessoryHeight,
-    searchFieldHeight: searchFieldHeight ?? this.searchFieldHeight,
-    searchFieldShare: searchFieldShare ?? this.searchFieldShare,
-    titleBottom: titleBottom ?? this.titleBottom,
-    badgeInset: badgeInset ?? this.badgeInset,
-    badgeDrop: badgeDrop ?? this.badgeDrop,
-    circleBadgeInset: circleBadgeInset ?? this.circleBadgeInset,
-    circleBadgeDrop: circleBadgeDrop ?? this.circleBadgeDrop,
-    besideGap: besideGap ?? this.besideGap,
-    besideBadgeOverlap: besideBadgeOverlap ?? this.besideBadgeOverlap,
-    accessoryPadding: accessoryPadding ?? this.accessoryPadding,
-  );
-
   /// The metrics between [a] and [b] at [t]; a null end, the flags and a
   /// limit or share one end lacks jump to the other at the middle.
   static GlassTabBarMetrics? lerp(
     GlassTabBarMetrics? a,
     GlassTabBarMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    double at(double Function(GlassTabBarMetrics m) value) =>
-        lerpDouble(value(a), value(b), t)!;
-    T snap<T>(T Function(GlassTabBarMetrics m) value) =>
-        t < 0.5 ? value(a) : value(b);
-    double? either(double? Function(GlassTabBarMetrics m) value) {
-      final (from, to) = (value(a), value(b));
-      if (from == null || to == null) return t < 0.5 ? from : to;
-      return lerpDouble(from, to, t);
-    }
-
-    return GlassTabBarMetrics(
-      height: at((m) => m.height),
-      bottomInset: at((m) => m.bottomInset),
-      sideInset: at((m) => m.sideInset),
-      sheetBottomInset: at((m) => m.sheetBottomInset),
-      sheetSideInset: at((m) => m.sheetSideInset),
-      titlesBeside: snap((m) => m.titlesBeside),
-      glyphSize: at((m) => m.glyphSize),
-      glyphCenter: at((m) => m.glyphCenter),
-      slotInset: at((m) => m.slotInset),
-      crowdedSlotInset: at((m) => m.crowdedSlotInset),
-      gap: at((m) => m.gap),
-      fillAdjustment: at((m) => m.fillAdjustment),
-      sizesToContent: snap((m) => m.sizesToContent),
-      hostedMaximum: either((m) => m.hostedMaximum),
-      unboundWidth: at((m) => m.unboundWidth),
-      circleSize: at((m) => m.circleSize),
-      minimizedSize: at((m) => m.minimizedSize),
-      minimizedInset: at((m) => m.minimizedInset),
-      inlineAccessoryHeight: at((m) => m.inlineAccessoryHeight),
-      searchFieldHeight: at((m) => m.searchFieldHeight),
-      searchFieldShare: either((m) => m.searchFieldShare),
-      titleBottom: at((m) => m.titleBottom),
-      badgeInset: at((m) => m.badgeInset),
-      badgeDrop: at((m) => m.badgeDrop),
-      circleBadgeInset: at((m) => m.circleBadgeInset),
-      circleBadgeDrop: at((m) => m.circleBadgeDrop),
-      besideGap: at((m) => m.besideGap),
-      besideBadgeOverlap: at((m) => m.besideBadgeOverlap),
-      accessoryPadding: EdgeInsetsDirectional.lerp(
-        a.accessoryPadding,
-        b.accessoryPadding,
-        t,
-      )!,
-    );
-  }
-
-  List<Object?> get _values => [
-    height,
-    bottomInset,
-    sideInset,
-    sheetBottomInset,
-    sheetSideInset,
-    titlesBeside,
-    glyphSize,
-    glyphCenter,
-    slotInset,
-    crowdedSlotInset,
-    gap,
-    fillAdjustment,
-    sizesToContent,
-    hostedMaximum,
-    unboundWidth,
-    circleSize,
-    minimizedSize,
-    minimizedInset,
-    inlineAccessoryHeight,
-    searchFieldHeight,
-    searchFieldShare,
-    titleBottom,
-    badgeInset,
-    badgeDrop,
-    circleBadgeInset,
-    circleBadgeDrop,
-    besideGap,
-    besideBadgeOverlap,
-    accessoryPadding,
-  ];
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('height', height))
-      ..add(DoubleProperty('bottomInset', bottomInset))
-      ..add(DoubleProperty('sideInset', sideInset))
-      ..add(
-        FlagProperty(
-          'titlesBeside',
-          value: titlesBeside,
-          ifTrue: 'titles beside',
-        ),
-      )
-      ..add(DoubleProperty('glyphSize', glyphSize))
-      ..add(DoubleProperty('glyphCenter', glyphCenter))
-      ..add(DoubleProperty('slotInset', slotInset))
-      ..add(DoubleProperty('crowdedSlotInset', crowdedSlotInset))
-      ..add(DoubleProperty('gap', gap))
-      ..add(DoubleProperty('fillAdjustment', fillAdjustment))
-      ..add(
-        FlagProperty(
-          'sizesToContent',
-          value: sizesToContent,
-          ifTrue: 'sizes to content',
-        ),
-      )
-      ..add(DoubleProperty('hostedMaximum', hostedMaximum))
-      ..add(DoubleProperty('unboundWidth', unboundWidth))
-      ..add(DoubleProperty('circleSize', circleSize))
-      ..add(DoubleProperty('minimizedSize', minimizedSize))
-      ..add(DoubleProperty('minimizedInset', minimizedInset))
-      ..add(DoubleProperty('inlineAccessoryHeight', inlineAccessoryHeight))
-      ..add(DoubleProperty('searchFieldHeight', searchFieldHeight))
-      ..add(DoubleProperty('searchFieldShare', searchFieldShare))
-      ..add(DoubleProperty('sheetBottomInset', sheetBottomInset))
-      ..add(DoubleProperty('sheetSideInset', sheetSideInset))
-      ..add(DoubleProperty('titleBottom', titleBottom))
-      ..add(DoubleProperty('badgeInset', badgeInset))
-      ..add(DoubleProperty('badgeDrop', badgeDrop))
-      ..add(DoubleProperty('circleBadgeInset', circleBadgeInset))
-      ..add(DoubleProperty('circleBadgeDrop', circleBadgeDrop))
-      ..add(DoubleProperty('besideGap', besideGap))
-      ..add(DoubleProperty('besideBadgeOverlap', besideBadgeOverlap))
-      ..add(
-        DiagnosticsProperty<EdgeInsetsDirectional>(
-          'accessoryPadding',
-          accessoryPadding,
-        ),
-      );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(other, this) ||
-      other is GlassTabBarMetrics && listEquals(other._values, _values);
-
-  @override
-  int get hashCode => Object.hashAll(_values);
+  ) => _$lerpGlassTabBarMetrics(a, b, t);
 }
 
 /// How a floating tab bar sizes itself and its tabs as on iOS 27.

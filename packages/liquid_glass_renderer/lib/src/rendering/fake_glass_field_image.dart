@@ -224,6 +224,8 @@ Int32List _nodeColors(
   int rows,
 ) {
   int channel(double value) => (value.clamp(0.0, 1.0) * 255).round();
+  int shareLevel(double share) =>
+      (fakeFieldShareFloor + share * (255 - fakeFieldShareFloor)).round();
   const span = fakeFieldInside + fakeFieldOutside;
   final colors = Int32List(cols * rows);
   for (var node = 0; node < cols * rows; node++) {
@@ -233,7 +235,7 @@ Int32List _nodeColors(
     final length = math.sqrt(gx * gx + gy * gy);
     final (nx, ny) = length > 1e-9 ? (gx / length, gy / length) : (0.0, 0.0);
     colors[node] =
-        (shares == null ? 255 : 128 + (shares[node] * 127).round()) << 24 |
+        (shares == null ? 255 : shareLevel(shares[node])) << 24 |
         channel((samples[at] + fakeFieldInside) / span) << 16 |
         channel(nx * 0.5 + 0.5) << 8 |
         channel(ny * 0.5 + 0.5);

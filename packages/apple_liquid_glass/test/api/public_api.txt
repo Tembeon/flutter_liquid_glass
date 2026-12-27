@@ -2948,6 +2948,7 @@ final class GlassMenuMetrics with Diagnosticable
     double subtitleRowHeight = ...,
     double extraLineHeight = ...,
     double extraSubtitleLineHeight = ...,
+    double subtitleGap = ...,
     double imageCenter = ...,
     double titleStart = ...,
     double selectionCheckCenter = ...,
@@ -2989,6 +2990,51 @@ final class GlassMenuMetrics with Diagnosticable
   final double cellInset
   final double cellsAfterHeader
   final double chevronCenter
+  GlassMenuMetrics copyWith({
+    double? width,
+    double? topInset,
+    double? bottomInset,
+    double? rowHeight,
+    double? subtitleRowHeight,
+    double? extraLineHeight,
+    double? extraSubtitleLineHeight,
+    double? subtitleGap,
+    double? imageCenter,
+    double? titleStart,
+    double? selectionCheckCenter,
+    double? selectionImageCenter,
+    double? selectionTitleStart,
+    double? selectionOnlyTitleStart,
+    double? plainTitleStart,
+    int? titleLines,
+    double? titleEnd,
+    double? chevronCenter,
+    double? headerHeight,
+    double? headerLabelTop,
+    double? headerStart,
+    double? selectionHeaderStart,
+    double? rowsAfterHeader,
+    double? cellsAfterHeader,
+    double? sectionInset,
+    double? separatorHeight,
+    double? separatorInset,
+    double? paletteCellWidth,
+    double? paletteMaxCellWidth,
+    double? paletteCellHeight,
+    double? paletteImageSize,
+    double? palettePlatter,
+    double? palettePlatterRadius,
+    double? cellInset,
+    double? smallCellHeight,
+    int? smallPerRow,
+    double? mediumCellHeight,
+    int? mediumPerRow,
+    double? mediumLabelTop,
+    double? cardHeaderHeight,
+    double? widgetInset,
+    double? maxHeight,
+    double? cornerRadius,
+  })
   final double cornerRadius
   final double extraLineHeight
   final double extraSubtitleLineHeight
@@ -2997,6 +3043,11 @@ final class GlassMenuMetrics with Diagnosticable
   final double headerStart
   final double imageCenter
   static const GlassMenuMetrics ios
+  static GlassMenuMetrics? lerp(
+    GlassMenuMetrics? a,
+    GlassMenuMetrics? b,
+    double t,
+  )
   final double maxHeight
   final double mediumCellHeight
   final double mediumLabelTop
@@ -3026,6 +3077,7 @@ final class GlassMenuMetrics with Diagnosticable
   final double separatorInset
   final double smallCellHeight
   final int smallPerRow
+  final double subtitleGap
   final double subtitleRowHeight
   final double titleEnd
   final int titleLines
@@ -4470,20 +4522,11 @@ abstract interface class GlassSheetCapsule implements Listenable
   GlassSheetCapsule()
   abstract double get height
   abstract double get share
-base class GlassSheetController extends ChangeNotifier
+base class GlassSheetController extends ChangeNotifier implements GlassSheet
   GlassSheetController()
-  void animateTo(GlassSheetDetent detent)
-  GlassSheetDetent get detent
-  List<GlassSheetDetent> get detents
-  void invalidateDetents()
   bool get isAttached
-  GlassSheetDetent? get largestUndimmedDetent
   ValueListenable<Rect?> get rect
-  void setDetents(
-    List<GlassSheetDetent> detents, {
-    GlassSheetDetent? selected,
-    GlassSheetDetent? largestUndimmedDetent,
-  })
+  overrides: animateTo, detent, detents, invalidateDetents, largestUndimmedDetent, setDetents
 final class GlassSheetDetent
   const GlassSheetDetent.custom(
     double? Function(GlassSheetDetentContext) resolver, {
@@ -5654,8 +5697,6 @@ final class GlassTabBarMetrics with Diagnosticable
     double? height,
     double? bottomInset,
     double? sideInset,
-    double? sheetBottomInset,
-    double? sheetSideInset,
     bool? titlesBeside,
     double? glyphSize,
     double? glyphCenter,
@@ -5672,6 +5713,8 @@ final class GlassTabBarMetrics with Diagnosticable
     double? inlineAccessoryHeight,
     double? searchFieldHeight,
     double? searchFieldShare,
+    double? sheetBottomInset,
+    double? sheetSideInset,
     double? titleBottom,
     double? badgeInset,
     double? badgeDrop,
@@ -7926,10 +7969,8 @@ sealed class SheetStance
     required bool regularHeight,
     required bool phone,
     bool duo = ...,
-    bool form = ...,
-    double screen = ...,
+    Size? card,
     double keyboard = ...,
-    Size? cardSize,
   })
   static Rect formFrame(
     Size window,
@@ -8081,7 +8122,6 @@ final class WiggleSymbolEffect extends DiscreteSymbolEffect
   const WiggleSymbolEffect({WiggleDirection direction = ...})
   final WiggleDirection direction
   overrides: ==, cycleDuration, hashCode, toString
-bool debugIsGlassBarItem(Widget widget, Object item)
 bool debugWarnWastedFrames
 PresentationRoute<T> glassActionSheetRoute<T extends Object>({
   required BuildContext context,
@@ -8544,9 +8584,8 @@ final class GlassSurfaceDetails
   final ValueListenable<Set<WidgetState>>? statesListenable
 class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
-class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class LiquidLensContent extends StatefulWidget
-  const LiquidLensContent({
+class LiquidGlassLensContent extends StatefulWidget
+  const LiquidGlassLensContent({
     required GlassSurfaceDetails details,
     required Widget child,
     Key? key,
@@ -8554,6 +8593,7 @@ class LiquidLensContent extends StatefulWidget
   final Widget child
   final GlassSurfaceDetails details
   overrides: createState
+class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
 function precacheGlass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
@@ -8965,6 +9005,7 @@ abstract base class Interaction
   bool get dragged
   Interaction exclusively(Interaction other)
   bool get goesBeforeDrags
+  bool goesBeforeScrolls(Axis axis)
   abstract InteractionUpdate handle(InteractionInput input)
   double? get nextDue
   bool get pressed
@@ -9795,6 +9836,7 @@ final class PointerDownInput extends TouchInput
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
     Set<Axis> Function()? innerScrollAxes,
+    Set<AxisDirection> Function()? innerScrollDirections,
     bool Function()? selectsText,
     Set<Axis>? Function()? contestedAxes,
     bool Function()? waitsForGestureAround,
@@ -9809,6 +9851,7 @@ final class PointerDownInput extends TouchInput
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
   Set<Axis> get innerScrollAxes
+  Set<AxisDirection> get innerScrollDirections
   bool get isTrackpadPan
   final PointerDeviceKind kind
   final Offset position
@@ -10040,7 +10083,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T>
   @protected bool leave(DismissTrigger trigger)
   @protected bool get leavesWithPlace
   abstract Presentation<T, Presented> get presentation
-  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
+  overrides: barrierColor, barrierDismissible, barrierLabel, buildModalBarrier, buildPage, buildTransitions, canTransitionFrom, createAnimation, didAdd, didComplete, didPop, didPopNext, didPush, didReplace, dispose, finishedWhenPopped, handleCancelBackGesture, handleCommitBackGesture, handleStartBackGesture, handleUpdateBackGestureProgress, onPopInvokedWithResult, popDisposition, popGestureEnabled, requestFocus, reverseTransitionDuration, transitionDuration, traversalEdgeBehavior, willPop
 base mixin Presented on Motion
   bool get hidesSource
   abstract bool leave(double t)
@@ -10206,10 +10249,12 @@ final class ScrollGlide extends MotionSimulation
   final double pointsPerUnit
   overrides: ==, hashCode, simulate, toString
 abstract base class ScrollHandoff
+  factory ScrollHandoff.drag(DragInteraction drag, {bool Function()? isAway})
   ScrollHandoff()
   void cancel()
   abstract bool dragBy(double delta)
   abstract bool keeps(double delta)
+  static final ScrollHandoff none
   abstract void release(double velocity)
   abstract bool takes(
     ScrollPosition position,
@@ -10225,6 +10270,17 @@ base class ScrollHandoffController extends ScrollController
   ScrollHandoffController(ScrollHandoff handoff)
   final ScrollHandoff handoff
   overrides: createScrollPosition
+class ScrollHandoffRegion extends StatefulWidget
+  const ScrollHandoffRegion({
+    required ScrollHandoff handoff,
+    required Widget child,
+    Axis axis = ...,
+    Key? key,
+  })
+  final Axis axis
+  final Widget child
+  final ScrollHandoff handoff
+  overrides: createState, debugFillProperties
 final class ScrollStep
   const ScrollStep({
     required double offset,
@@ -10781,6 +10837,7 @@ class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
 class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
+class ScrollHandoffRegion (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class ScrollThrough (see package:apple_liquid_glass/motion.dart)
 class SliverJumpList (see package:apple_liquid_glass/motion.dart)
@@ -11629,10 +11686,9 @@ final class MenuLayout
     TextDirection textDirection = ...,
     MenuRowSpec? header,
     int? headerLines,
-    ({double height, int lines}) Function(String, double, int)? headerText,
+    double? tallest,
+    ({double height, int lines}) Function(String, MenuTextPart, double, int)? measure,
     double? Function(Object)? widgetHeight,
-    int Function(String, double, int, {required bool subtitle})? titleLines,
-    double Function(MenuRowSpec, double, int)? textHeight,
     double Function(String)? trailingWidth,
   })
   const MenuLayout({
@@ -11763,7 +11819,7 @@ final class MenuMotion extends Motion with Presented, Sourced
     GlassMenuMetrics? metrics,
     MenuAttachment? attachment,
   })
-  void releaseBeforeOpen(double t, Offset position)
+  void releaseEarlyTouch(double t, Offset position)
   MenuBlob get rootBlob
   MenuBody get rootBody
   GlassTouchGlow? get rootGlow
@@ -11865,6 +11921,10 @@ enum MenuTargetKind
   action,
   submenu,
   back,
+enum MenuTextPart
+  title,
+  subtitle,
+  header,
 final class MenuWidgetSpec extends MenuSpec
   const MenuWidgetSpec({double? height, Object? key, Object? entry})
   final double? height
@@ -12398,16 +12458,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   void present(double t)
   void press(double t)
   double get recede
-  void relayout(
-    double t,
-    List<double> heights,
-    double width, {
-    double? fullHeight,
-    int? index,
-    bool keyboardSprings = ...,
-    bool atOnce = ...,
-    double? least,
-  })
   double get scale
   bool scalesOnTouch
   double get stretch
@@ -12837,7 +12887,11 @@ final class TouchGlowMotion extends Motion
   double get washPeak
 final class ZoomPageMotion extends PageMotion with Sourced, PulledOpen
   ZoomPageMotion({Rect page = ..., bool commits = ..., MotionClock? clock})
-  bool? allowsDrag(Offset delta, {TextDirection textDirection = ...})
+  bool? allowsDrag(
+    Offset delta, {
+    TextDirection textDirection = ...,
+    double slop = ...,
+  })
   final bool commits
   ZoomPlacement get contentPlacement
   bool get coversBackdrop
@@ -12930,6 +12984,7 @@ DatePickerPlacement placeDatePicker({
   required Size screen,
   EdgeInsets padding = ...,
   TextDirection textDirection = ...,
+  Offset? about,
 })
 PopoverPlacement placePopover({
   required Size size,
@@ -13050,18 +13105,28 @@ class GlassSearchScope extends InheritedNotifier<GlassSearchController>
   })
 typedef GlassSectionIndexBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class GlassSectionIndexMetrics
+final class GlassSectionIndexMetrics with Diagnosticable
   const GlassSectionIndexMetrics({
     required double width,
     required double titlePitch,
     required double touchPitch,
   })
+  GlassSectionIndexMetrics copyWith({
+    double? width,
+    double? titlePitch,
+    double? touchPitch,
+  })
   static const GlassSectionIndexMetrics insetGrouped
+  static GlassSectionIndexMetrics? lerp(
+    GlassSectionIndexMetrics? a,
+    GlassSectionIndexMetrics? b,
+    double t,
+  )
   static const GlassSectionIndexMetrics plain
   final double titlePitch
   final double touchPitch
   final double width
-  overrides: ==, hashCode, toString
+  overrides: ==, debugFillProperties, hashCode
 class GlassSectionIndexTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSectionIndexTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSectionIndexTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14056,6 +14121,16 @@ class GlassPresentationBoundary extends StatelessWidget
 class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassScrollEdgeBand extends StatelessWidget
+  const GlassScrollEdgeBand({
+    required GlassScrollEdgeDetails details,
+    required Widget paint,
+    Key? key,
+  })
+  final GlassScrollEdgeDetails details
+  final Widget paint
+  static const double softReach
+  overrides: build
 final class GlassScrollEdgeDetails
   const GlassScrollEdgeDetails({
     required AxisDirection edge,
@@ -14078,6 +14153,18 @@ final class GlassScrollEdgeDetails
   overrides: ==, hashCode, toString
 final class GlassScrollEdgeMask extends ChangeNotifier
   GlassScrollEdgeMask()
+class GlassScrollEdgeMasked extends SingleChildRenderObjectWidget
+  const GlassScrollEdgeMasked({
+    required GlassScrollEdgeMask? mask,
+    ValueListenable<double>? above,
+    ValueListenable<double>? below,
+    Widget? child,
+    Key? key,
+  })
+  final ValueListenable<double>? above
+  final ValueListenable<double>? below
+  final GlassScrollEdgeMask? mask
+  overrides: createRenderObject, updateRenderObject
 class GlassStackHost (see package:apple_liquid_glass/foundation.dart)
 class GlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/liquid.dart)
@@ -14090,9 +14177,8 @@ class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/motion.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
-mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
-class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
-  RenderScrollEdge({
+class RenderGlassScrollEdge extends RenderBox with RenderMotionFollowMixin
+  RenderGlassScrollEdge({
     required GlassScrollEdgeDetails details,
     required Brightness brightness,
     required double devicePixelRatio,
@@ -14120,8 +14206,8 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   set reduceTransparency(bool value)
   @protected bool updateBand(double presence)
   overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
-class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
-  RenderScrollEdgeMasked({
+class RenderGlassScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
+  RenderGlassScrollEdgeMasked({
     required GlassScrollEdgeMask? mask,
     ValueListenable<double>? above,
     ValueListenable<double>? below,
@@ -14133,28 +14219,7 @@ class RenderScrollEdgeMasked extends RenderProxyBox with RenderMotionFollowMixin
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, dispose, paint
-class ScrollEdgeBand extends StatelessWidget
-  const ScrollEdgeBand({
-    required GlassScrollEdgeDetails details,
-    required Widget paint,
-    Key? key,
-  })
-  final GlassScrollEdgeDetails details
-  final Widget paint
-  static const double softReach
-  overrides: build
-class ScrollEdgeMasked extends SingleChildRenderObjectWidget
-  const ScrollEdgeMasked({
-    required GlassScrollEdgeMask? mask,
-    ValueListenable<double>? above,
-    ValueListenable<double>? below,
-    Widget? child,
-    Key? key,
-  })
-  final ValueListenable<double>? above
-  final ValueListenable<double>? below
-  final GlassScrollEdgeMask? mask
-  overrides: createRenderObject, updateRenderObject
+mixin RenderMotionFollowMixin (see package:apple_liquid_glass/motion.dart)
 bool debugPaintFlatGlassApart
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
@@ -14526,7 +14591,7 @@ class Spring (see package:apple_liquid_glass/app.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin WheelScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-function debugIsGlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+({LocalKey? key, String? title})? debugGlassBarItemOf(Widget widget)
 function glassActionSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassAlertRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassFullScreenRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -1244,7 +1244,8 @@ const _motionBans = [
         'hearing under a muted TickerMode. The input hosts hear input, '
         'not motion; a presentation hears its presence and the session '
         'its modality plainly, because Overlay mutes offstage routes that '
-        'must still finish.',
+        'must still finish. The stand-in of a portal hears of the portal, '
+        'no motion.',
     bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
       'lib/src/motion/widgets/follow.dart',
@@ -1255,6 +1256,7 @@ const _motionBans = [
       'lib/src/motion/widgets/keyboard_use.dart',
       // A gesture is over at the motion's rest, and as its page is covered.
       'lib/src/motion/presentation/route.dart',
+      'lib/src/motion/presentation/portal_stand_in.dart',
       'lib/src/motion/presentation/session.dart',
       'lib/src/motion/presentation/shell.dart',
     },

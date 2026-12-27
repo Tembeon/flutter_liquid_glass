@@ -1,7 +1,7 @@
 ---
 title: Navigation bar
 words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header, BackButton, CupertinoNavigationBarBackButton, SliverNavigationBar, CupertinoSliverNavigationBar, previousPageTitle
-names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugIsGlassBarItem
+names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, debugGlassBarItemOf
 ---
 
 # Navigation bar
@@ -117,10 +117,12 @@ on iOS. An iPad's keeps it.
   height and does not fold. Use it where height is short. `largeSubtitle` and `titleMenu` don't show
   with it.
 
-The title is centered in the bar while it fits there. When the items on one side reach into the
-middle, it moves to the room that is left and truncates. With less than 75 points left a long title
-goes away, and only then do [items move into a menu](widgets/bar-items#when-the-room-runs-out). A
-page with many items is better off with a large title.
+The title is centered in the bar while it fits there. On an iPhone Duo it stands at the leading side
+instead where the page is narrow, as folded or in the list of a split view. When the items on one
+side reach into the middle, it moves to the room that is left and truncates. With less than 75
+points left a long title goes away, and only then do [items move into a
+menu](widgets/bar-items#when-the-room-runs-out). A page with many items is better off with a large
+title.
 
 ## Move between pages
 
@@ -699,4 +701,4 @@ golden of two bars in between.
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.
-- debugIsGlassBarItem: Whether `widget` is what a bar draws `item` with, the key of an item (`GlassBarItem.key`), the first of that key on its bar, or the title a screen reader reads for one, its label as a rule: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.
+- debugGlassBarItemOf: The key and the title of the bar item that `widget` draws, or null for a widget that draws none: how a test finds a bar item, as `find.glassBarItem` of `apple_liquid_glass_test` does. An item the bar has no room for is none.

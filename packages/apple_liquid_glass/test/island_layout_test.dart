@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart' show MotionResolveHost;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -55,6 +56,50 @@ Offset _contentCenter(WidgetTester tester) =>
 List<GlassFrame> _bodies(WidgetTester tester) => [
   for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
 ];
+
+/// Takes a new [height] in two rounds of one frame: half of the way as it is
+/// laid out, and the rest as the frame resolves.
+class const _InTwoRounds({
+  required final double height,
+  required final bool twice,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderInTwoRounds(height, twice: twice);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderInTwoRounds renderObject,
+  ) => renderObject.height = height;
+}
+
+class _RenderInTwoRounds(var double _height, {required final bool twice})
+    extends RenderBox
+    with MotionResolveHost {
+  late double _shown = _height;
+
+  double get height => _height;
+  set height(double value) {
+    if (value == _height) return;
+    _shown = twice ? (_height + value) / 2 : value;
+    _height = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.constrain(Size(0, _shown));
+    scheduleResolve();
+  }
+
+  @override
+  void resolve() {
+    if (_shown == _height) return;
+    _shown = _height;
+    markNeedsLayout();
+  }
+}
 
 void main() {
   testWidgets('an island that layout moves as one comes in before it slides '
@@ -410,6 +455,50 @@ void main() {
       }
     });
   }
+
+  testWidgets('a step layout takes in two rounds of one frame moves an island '
+      'as one step does', (tester) async {
+    Future<List<double>> walk({required bool twice}) async {
+      final height = ValueNotifier<double>(0);
+      addTearDown(height.dispose);
+      MotionClock.debugReset();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            child: ValueListenableBuilder(
+              valueListenable: height,
+              builder: (context, height, _) => Column(
+                children: [
+                  _InTwoRounds(height: height, twice: twice),
+                  const GlassIsland(
+                    key: ValueKey('moved'),
+                    id: 'moved',
+                    child: SizedBox.square(dimension: 44),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tops = <double>[];
+      for (var i = 0; i < 8; i++) {
+        height.value += 30;
+        await tester.pump(glassPumpStep);
+        expect(_boxOf(tester, 'moved').top, height.value);
+        tops.add(_drawnOf(tester, 'moved').top);
+      }
+      return tops;
+    }
+
+    final once = await walk(twice: false);
+    final twice = await walk(twice: true);
+    for (final (i, top) in once.indexed) {
+      expect(twice[i], moreOrLessEquals(top, epsilon: 0.01), reason: '$i');
+    }
+  });
 
   for (final (glass, union) in [('an island', null), ('a union', 'u')]) {
     testWidgets('the glass of $glass picks up the speed of a layout that '

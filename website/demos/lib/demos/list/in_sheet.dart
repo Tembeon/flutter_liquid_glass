@@ -26,7 +26,6 @@ class const TrailPage({super.key}) extends StatelessWidget {
     showDragHandle: true,
     builder: (context) => GlassListBackground(
       child: ListView(
-        controller: GlassSheet.scrollControllerOf(context),
         // #enddocregion look
         children: const [
           GlassListSection(

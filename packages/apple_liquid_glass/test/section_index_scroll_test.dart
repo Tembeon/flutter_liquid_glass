@@ -101,63 +101,89 @@ void main() {
     expect(list.heard, ['title 2']);
   });
 
-  testWidgets('two fingers over the strip of an index on a sheet scroll its '
-      'list and leave the sheet', (tester) async {
-    GlassTestWindows.iPhone.apply(tester);
-    final scroll = ScrollController(initialScrollOffset: 500);
-    addTearDown(scroll.dispose);
-    late BuildContext page;
-    await tester.pumpWidget(
-      GlassTestApp(
-        home: Builder(
-          builder: (context) {
-            page = context;
-            return const SizedBox.expand();
-          },
-        ),
-      ),
-    );
-    unawaited(
-      showGlassSheet<void>(
-        context: page,
-        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-        builder: (context) => GlassSectionIndex(
-          titles: const ['A', 'B', 'C'],
-          child: ListView(
-            controller: scroll,
-            children: [
-              for (var i = 0; i < 80; i++)
-                SizedBox(height: 44, child: Text('Row $i')),
-            ],
+  for (final (what, handoff) in [
+    ('goes along with its list', null),
+    ('leaves its list alone', ScrollHandoff.none),
+  ]) {
+    testWidgets('two fingers over the strip of an index do what they do beside '
+        'it on a sheet that $what', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final scroll = ScrollController(initialScrollOffset: 500);
+      addTearDown(scroll.dispose);
+      late BuildContext page;
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Builder(
+            builder: (context) {
+              page = context;
+              return const SizedBox.expand();
+            },
           ),
         ),
-      ),
-    );
-    await tester.settleMotion();
-    final strip = find.descendant(
-      of: find.byType(GlassSectionIndex),
-      matching: find.byType(InputRegion),
-    );
-    final sheet = tester.getRect(find.byType(ListView));
-    Future<double> panned(TrackpadFingers fingers) async {
-      final from = scroll.offset;
-      await fingers.moveBy(const Offset(0, -120));
-      return scroll.offset - from;
-    }
+      );
+      unawaited(
+        showGlassSheet<void>(
+          context: page,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (context) {
+            final index = GlassSectionIndex(
+              titles: const ['A', 'B', 'C'],
+              child: ListView(
+                controller: scroll,
+                children: [
+                  for (var i = 0; i < 80; i++)
+                    SizedBox(height: 44, child: Text('Row $i')),
+                ],
+              ),
+            );
+            return handoff == null
+                ? index
+                : ScrollHandoffRegion(handoff: handoff, child: index);
+          },
+        ),
+      );
+      await tester.settleMotion();
+      final strip = find.descendant(
+        of: find.byType(GlassSectionIndex),
+        matching: find.byType(InputRegion),
+      );
+      final list = find.byType(ListView);
+      final sheet = tester.getRect(list);
 
-    final list = await TrackpadFingers.down(tester, sheet.center);
-    final beside = await panned(list);
-    await list.lift();
-    await tester.settleMotion();
-    scroll.jumpTo(500);
-    await tester.pump();
+      Future<List<({double scrolled, double sheet})>> panned(Offset at) async {
+        final fingers = await TrackpadFingers.down(tester, at);
+        final seen = <({double scrolled, double sheet})>[];
+        for (final by in const [-120.0, 220.0]) {
+          await fingers.moveBy(Offset(0, by), steps: 20);
+          seen.add((
+            scrolled: scroll.offset - 500,
+            sheet: tester.getRect(list).top - sheet.top,
+          ));
+        }
+        await fingers.lift();
+        await tester.settleMotion();
+        scroll.jumpTo(500);
+        await tester.pump();
+        expect(tester.getRect(list), sheet);
+        return seen;
+      }
 
-    final fingers = await TrackpadFingers.down(tester, tester.getCenter(strip));
-    expect(await panned(fingers), beside);
-    expect(tester.getRect(find.byType(ListView)), sheet);
-    await fingers.moveBy(const Offset(0, 240));
-    expect(scroll.offset, lessThan(480));
-    expect(tester.getRect(find.byType(ListView)), sheet);
-    await fingers.lift();
-  });
+      final beside = await panned(sheet.center);
+      final over = await panned(tester.getCenter(strip));
+      final [up, down] = beside;
+      if (handoff == null) {
+        expect((up.scrolled, down.scrolled), (0, 0));
+        expect(up.sheet, lessThan(-60));
+        expect(down.sheet, greaterThan(60));
+      } else {
+        expect((up.sheet, down.sheet), (0, 0));
+        expect(up.scrolled, greaterThan(60));
+        expect(down.scrolled, lessThan(-60));
+      }
+      for (final (i, seen) in over.indexed) {
+        expect(seen.scrolled, beside[i].scrolled);
+        expect(seen.sheet, moreOrLessEquals(beside[i].sheet, epsilon: 1));
+      }
+    });
+  }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 /// Two sections in one scroll view: notes that swipe, reorder and select, and
 /// an outline of folders that open and close.
@@ -493,10 +494,9 @@ class _Walk(final WidgetTester tester, final math.Random random) {
 }
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 8);
-const _from = int.fromEnvironment('FROM');
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('no frame of a list jumps, throws or opens two rows, whatever '
         'happens to it ($seed)', (tester) async {
       final semantics = tester.ensureSemantics();
