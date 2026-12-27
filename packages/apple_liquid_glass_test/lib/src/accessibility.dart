@@ -29,6 +29,10 @@ import 'package:flutter/widgets.dart';
 /// }
 /// ```
 ///
+/// A test of the app itself wraps all of it, `setting.wrap(const ShopApp())`:
+/// the toasts of a [GlassApp] stand above what its `builder` lays. The app
+/// still sets its reading direction, by its language.
+///
 /// See also:
 ///
 ///  * [GlassAccessibilitySettings], the settings iOS offers, one row each.

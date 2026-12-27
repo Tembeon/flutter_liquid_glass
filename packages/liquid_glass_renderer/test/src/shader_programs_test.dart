@@ -1,3 +1,6 @@
+@Tags(['alone'])
+library;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';

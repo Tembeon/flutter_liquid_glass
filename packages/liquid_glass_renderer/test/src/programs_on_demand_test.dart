@@ -1,6 +1,9 @@
 // An app starts with the programs and the geometry's pipelines its first glass
 // draws with: the engine compiles each it loads, and the first frame waits for
 // all of them.
+@Tags(['alone'])
+library;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';

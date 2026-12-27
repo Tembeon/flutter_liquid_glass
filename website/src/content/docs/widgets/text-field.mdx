@@ -155,6 +155,9 @@ give each its `autofillHints`, and call `TextInput.finishAutofillContext` once t
 Red text is hard to read on plain glass. The card's glass has a white tint in light and a black one in
 dark, so the error stands out in both.
 
+`TextCapitalization`, `FilteringTextInputFormatter` and the `TextInputAction` below come from
+`package:flutter/services.dart`. `widgets.dart` doesn't export them, so import that library too.
+
 The eye is a `suffix` that flips `obscureText`. An obscured field is one line, and the keyboard's
 smart dashes and quotes are off in it.
 

@@ -2,6 +2,9 @@
 // later glass waits for a shader. What glass draws with as it fuses comes first
 // and does not wait for a page that never rests: a menu opens soon after the
 // launch.
+@Tags(['alone'])
+library;
+
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';

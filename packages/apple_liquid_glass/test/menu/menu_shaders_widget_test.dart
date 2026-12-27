@@ -2,6 +2,9 @@
 // a page that moves too: a menu opened then waits for no shader.
 // ignore_for_file: invalid_use_of_internal_member
 
+@Tags(['alone'])
+library;
+
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';

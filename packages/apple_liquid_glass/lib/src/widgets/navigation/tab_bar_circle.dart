@@ -20,61 +20,65 @@ class const _SearchCircle({
   required final FocusNode? focusNode,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => RawGlassButton(
-    onPressed: onTap,
-    semanticLabel: GlassLocalizations.of(context).searchLabel,
-    statesController: statesController,
-    focusNode: focusNode,
-    builder: (context, details) => GlassIsland.live(
-      id: _BarIsland.circle,
-      role: GlassRole.bar,
-      frame: details.body,
-      statesListenable: details.statesListenable,
-      child: details.label,
-    ),
-    child: CustomMultiChildLayout(
-      delegate: _CircleLayout(
-        q: q,
-        textScale: placeholderScale,
-        room: room,
-        rtl: rtl,
+  Widget build(BuildContext context) => GlassLargeContentViewer(
+    title: GlassLocalizations.of(context).searchLabel,
+    icon: const GlassSearchIcon(),
+    child: RawGlassButton(
+      onPressed: onTap,
+      semanticLabel: GlassLocalizations.of(context).searchLabel,
+      statesController: statesController,
+      focusNode: focusNode,
+      builder: (context, details) => GlassIsland.live(
+        id: _BarIsland.circle,
+        role: GlassRole.bar,
+        frame: details.body,
+        statesListenable: details.statesListenable,
+        child: details.label,
       ),
-      children: [
-        LayoutId(
-          id: 0,
-          child: GlassSearchIcon(color: glyph),
+      child: CustomMultiChildLayout(
+        delegate: _CircleLayout(
+          q: q,
+          textScale: placeholderScale,
+          room: room,
+          rtl: rtl,
         ),
-        LayoutId(
-          id: 1,
-          child: MotionTransition(
-            opacity: placeholder,
-            scale: placeholderScale,
-            alignment: rtl ? Alignment.centerRight : Alignment.centerLeft,
-            child: ClipRect(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Builder(
-                  builder: (context) => SearchPlaceholder(
-                    look: searchFieldLookOf(
-                      context,
-                      field?.style,
+        children: [
+          LayoutId(
+            id: 0,
+            child: GlassSearchIcon(color: glyph),
+          ),
+          LayoutId(
+            id: 1,
+            child: MotionTransition(
+              opacity: placeholder,
+              scale: placeholderScale,
+              alignment: rtl ? Alignment.centerRight : Alignment.centerLeft,
+              child: ClipRect(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Builder(
+                    builder: (context) => SearchPlaceholder(
+                      look: searchFieldLookOf(
+                        context,
+                        field?.style,
+                      ),
+                      states: const {},
+                      scale: GlassTextScale.of(
+                        context,
+                        min: _restingTextScale.min,
+                        max: _restingTextScale.max,
+                        role: GlassTextRole.body,
+                      ).inRow,
+                      text: field?.placeholder,
+                      growth: room.ofCircle,
                     ),
-                    states: const {},
-                    scale: GlassTextScale.of(
-                      context,
-                      min: _restingTextScale.min,
-                      max: _restingTextScale.max,
-                      role: GlassTextRole.body,
-                    ).inRow,
-                    text: field?.placeholder,
-                    growth: room.ofCircle,
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
