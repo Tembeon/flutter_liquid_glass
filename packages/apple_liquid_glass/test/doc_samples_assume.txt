@@ -441,6 +441,13 @@ late bool open;
 late int page;
 late int next;
 
+# lib/src/widgets/presentations/large_content.dart
+void openToday() {}
+
+class DayBadge extends _AppPage {
+  const DayBadge({required int day, required VoidCallback onPressed});
+}
+
 # lib/src/widgets/controls/button.dart
 Future<void> save() async {}
 

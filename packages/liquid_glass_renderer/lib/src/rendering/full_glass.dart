@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -96,6 +97,8 @@ sealed class FullGlass {
   static Future<LiquidGlassSupport> precache({bool warmUp = false}) async {
     final glass = await load();
     if (glass is FullGlassReady) {
+      // The tests of a run draw alike, those before the answer too.
+      if (runningUnderFlutterTest) await ColorShift.learn();
       if (warmUp) await (_warmUp ??= Zone.root.run(() => _warm(glass)));
       // On a weaker GPU the glass to come may well be fake: there the others
       // wait until full glass draws.
@@ -311,8 +314,13 @@ final class FullGlassReady extends FullGlass {
   /// thread, where Metal compiles its shaders and Android unpacks megabytes of
   /// them. Loaded before the first frame, every one of them held it up; loaded
   /// as glass first draws with it, one holds up the frame a menu opens in.
+  ///
+  /// Before them comes what [ColorShift] asks the GPU, which the cards of a
+  /// sheet draw by.
   @visibleForTesting
   Future<void> loadOthersAtRest() async {
+    await _rest();
+    unawaited(ColorShift.learn());
     for (final program in FullGlass.programs) {
       if (GlassShaderPrograms.cached(program) != null) continue;
       await _rest();

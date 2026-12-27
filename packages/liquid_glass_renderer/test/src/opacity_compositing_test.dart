@@ -24,9 +24,7 @@ void main() {
 }
 
 void runOpacityTests(SubmittedSceneCapture binding) {
-  binding
-    ..captureWidth = 240
-    ..captureHeight = 160;
+  binding.captureEachAt(240, 160);
 
   for (final faded in _Faded.values) {
     testWidgets(

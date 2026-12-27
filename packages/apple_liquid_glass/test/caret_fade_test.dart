@@ -199,6 +199,31 @@ void main() {
     }
   });
 
+  testWidgets('the caret blinks on once the app is back on the screen', (
+    tester,
+  ) async {
+    own();
+    await focused(tester);
+    await _frames(tester, const Duration(milliseconds: 580));
+    const leaving = [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ];
+    leaving.forEach(tester.binding.handleAppLifecycleStateChanged);
+    expect(await _frames(tester, const Duration(seconds: 3)), isEmpty);
+    [
+      ...leaving.reversed.skip(1),
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await _frames(tester, const Duration(seconds: 1));
+    final frames = await _frames(tester, const Duration(seconds: 2));
+    expect(
+      [for (final (_, opacity) in frames) opacity],
+      containsAllInOrder([1, 0.75, 0.5, 0.25, 0, 0.25, 0.5, 0.75, 1]),
+    );
+  });
+
   testWidgets('the caret of an obscured field blinks as any other, and the '
       'last character it takes still shows for a while', (tester) async {
     own();

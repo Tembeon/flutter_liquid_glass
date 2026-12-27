@@ -1,13 +1,15 @@
 // A frame at rest is the same however the app got there: resized and back,
 // its metrics fired unchanged, its pixel ratio changed and restored, a tab
-// switched away and back. The test holds one testWidgets on purpose: each
-// test file is a fresh process, and a picture kept wrong from a process's
-// first frames shows only in its first test. Glass reads its copies, as it
-// does in an app and not by default under flutter test: the pictures that
-// can be kept wrong are drawn from them.
+// switched away and back. The test holds one testWidgets on purpose, and has
+// a process of its own: a picture kept wrong from a process's first frames
+// shows only in its first test. Glass reads its copies, as it does in an app
+// and not by default under flutter test: the pictures that can be kept wrong
+// are drawn from them.
 //
 // flutter test --enable-impeller --enable-flutter-gpu \
 //   test/bench/glass_history_host_test.dart
+@Tags(['alone'])
+library;
 
 import 'dart:typed_data';
 import 'dart:ui' as ui;

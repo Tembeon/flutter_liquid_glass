@@ -1,6 +1,8 @@
 // The scenes of the accessibility matrix, left as they stand and with the app
 // going a few frames after their page: neither leaves an object that was to be
 // disposed. The controls are held to the same by the conformance suite.
+@Tags(['alone'])
+library;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -11,8 +13,8 @@ import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 import 'support/accessibility_scenes.dart';
 
 void main() {
-  // Leaks are collected once every test of the file has run, and a leak fails
-  // the file then.
+  // Leaks are tracked in every test of the process from here on, and collected
+  // once the last has run: a leak fails the file then.
   LeakTesting.enable();
   LeakTracking.warnForUnsupportedPlatforms = false;
   final tracked = LeakTesting.settings.withTrackedAll();

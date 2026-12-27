@@ -1579,6 +1579,160 @@ void main() {
     }
   });
 
+  group('a route that leaves with the place it was shown from', () {
+    final root = GlobalKey<NavigatorState>();
+    final inner = GlobalKey<NavigatorState>();
+    final place = GlobalKey();
+    final there = ValueNotifier(true);
+    final shown = ValueNotifier(true);
+
+    Route<void> page(Widget child) => PageRouteBuilder<void>(
+      transitionDuration: const Duration(seconds: 1),
+      reverseTransitionDuration: const Duration(seconds: 1),
+      pageBuilder: (_, _, _) => child,
+    );
+
+    Future<_Card> pump(
+      WidgetTester tester, {
+      bool leavesWithPlace = true,
+      List<String?>? dismissed,
+    }) async {
+      final made = <_Card>[];
+      there.value = shown.value = true;
+      await tester.pumpWidget(_app(const SizedBox.expand(), key: root));
+      root.currentState!
+          .push(
+            page(
+              Navigator(
+                key: inner,
+                onGenerateInitialRoutes: (_, _) => [
+                  page(const SizedBox.expand()),
+                  page(
+                    ListenableBuilder(
+                      listenable: Listenable.merge([there, shown]),
+                      builder: (_, _) => TickerMode(
+                        enabled: shown.value,
+                        child: there.value
+                            ? SizedBox.expand(key: place)
+                            : const SizedBox(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+          .ignore();
+      await tester.pumpAndSettle();
+      showPresentation(
+        place.currentContext!,
+        PresentationRoute<String>(
+          leavesWithPlace: leavesWithPlace,
+          presentation: _presentation(
+            made,
+            dismiss: const DismissPolicy({}),
+            dismissed: dismissed,
+          ),
+        ),
+      ).ignore();
+      await tester.pump();
+      await untilRest(tester);
+      return made.single;
+    }
+
+    for (final (name, leave) in [
+      ('page is popped', () => inner.currentState!.pop()),
+      (
+        'page goes under another',
+        () => inner.currentState!.push(page(const SizedBox.expand())),
+      ),
+      (
+        'page is replaced',
+        () => inner.currentState!.pushReplacement(
+          page(const SizedBox.expand()),
+        ),
+      ),
+      ('tab is left', () => shown.value = false),
+      ('widget leaves the tree', () => there.value = false),
+    ]) {
+      testWidgets('starts to as its $name, once', (tester) async {
+        final dismissed = <String?>[];
+        final card = await pump(tester, dismissed: dismissed);
+        leave();
+        await tester.pump();
+        expect((card.leavesWithPage, card.leaves), (1, 1));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byKey(_contentKey), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect((card.leavesWithPage, card.leaves), (1, 1));
+        expect(dismissed, [null]);
+        expect(find.byKey(_contentKey), findsNothing);
+        expect(root.currentState!.canPop(), isTrue);
+      });
+
+      testWidgets('stays as its $name where it does not say so', (
+        tester,
+      ) async {
+        final card = await pump(tester, leavesWithPlace: false);
+        leave();
+        await tester.pumpAndSettle();
+        expect((card.leavesWithPage, card.leaves), (0, 0));
+        expect(find.byKey(_contentKey), findsOneWidget);
+      });
+    }
+
+    testWidgets('goes under what came over both', (tester) async {
+      final card = await pump(tester);
+      root.currentState!.push(page(const SizedBox.expand())).ignore();
+      await tester.pump();
+      expect((card.leavesWithPage, card.leaves), (1, 1));
+      await tester.pumpAndSettle();
+      root.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_contentKey), findsNothing);
+      expect(place.currentContext, isNotNull);
+    });
+
+    testWidgets('goes with a presentation that is dismissed under it', (
+      tester,
+    ) async {
+      final below = <_Card>[];
+      final above = <_Card>[];
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(const SizedBox.expand(), key: navigator));
+      final first = PresentationRoute<String>(
+        presentation: _presentation(below),
+      );
+      showPresentation(navigator.currentContext!, first).ignore();
+      await tester.pump();
+      await untilRest(tester);
+      showPresentation(
+        tester.element(find.byKey(_contentKey)),
+        PresentationRoute<String>(
+          leavesWithPlace: true,
+          presentation: _presentation(above),
+        ),
+      ).ignore();
+      await tester.pump();
+      await untilRest(tester);
+      first.dismiss(DismissTrigger.programmatic);
+      await tester.pump();
+      expect((above.single.leavesWithPage, above.single.leaves), (1, 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(_contentKey), findsNothing);
+    });
+
+    testWidgets('leaves as ever when it is dismissed, and asks for no frame '
+        'while it rests', (tester) async {
+      final card = await pump(tester);
+      await tester.pumpAndSettle();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      root.currentState!.pop();
+      await tester.pumpAndSettle();
+      expect((card.leavesWithPage, card.leaves), (0, 1));
+    });
+  });
+
   group('portal', () {
     testWidgets('presented again as it ends at once, it shows', (tester) async {
       final controller = PresentationPortalController();

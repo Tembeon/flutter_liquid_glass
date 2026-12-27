@@ -353,12 +353,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   // The key of [item] where it stands alone in its capsule of the islands'
-  // layout: its island takes the key's identity in the host's namespace.
+  // layout: its island takes the key's identity in the host's namespace. A
+  // [bare] item has no island, so nothing takes its key.
   LocalKey? _loneKeyOf(Object item) {
     if (host._shown?._coveredByForeign ?? false) return null;
     final key = _explicitKeyOf(item);
     if (key == null) return null;
-    return _placeOf(item)?.items.length == 1 ? key : null;
+    final place = _placeOf(item);
+    if (place == null || place.items.length != 1) return null;
+    return bare.contains(place.id) ? null : key;
   }
 
   // The capsule of the islands' layout [item] stands in, null for an item
@@ -650,12 +653,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
-  void letGo(InputZonesController<Object> zones, {bool leaves = true}) {
+  void letGo(
+    InputZonesController<Object> zones,
+    LargeContentStage<Object> largeContent, {
+    bool leaves = true,
+  }) {
     if (identical(this.zones, zones)) this.zones = null;
     // A column the window has again stands as the page then has it.
     if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
+      if (identical(input.largeContent.stage, largeContent)) {
+        input.largeContent.stage = null;
+      }
     }
   }
 
@@ -791,6 +801,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _restyled = true;
     rebuild();
   }
+
+  /// The window the bar's view stands in: in the frame of a step the bar stands
+  /// at once in what its page declares for the new one.
+  final WindowStep window = WindowStep();
 
   /// The space between the bar's box and its outer capsules, as the bar's
   /// view last measured it ([_BarItems.sideInset]).
@@ -981,7 +995,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         rtl != this.rtl ||
         sideInset != this.sideInset ||
         bottomInset != this.bottomInset;
-    final resized = sized || _restyled;
+    final resized = sized || _restyled || window.taken;
     // A bar that had no width, as that of a child its arrangement hid, showed
     // nothing: whatever changed meanwhile or with it stands as it shows.
     final hidden = this.width == 0;
@@ -1068,9 +1082,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       }
       if (_navigation) {
         final room = _titleRoomOf(_overflows[page], layout);
+        final comes = page._comes;
+        page._comes = false;
         if (page.inlineTitle.room.value != room) {
-          final spec = resized
+          final spec = resized || comes
               ? null
+              : identical(page, host._swiped?._below)
+              ? BarTransition.standard
               : changes
                         .where((change) => identical(change.page, page))
                         .lastOrNull
@@ -1099,7 +1117,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final waiting = _pending();
     final pending = hidden && waiting.isNotEmpty
         ? [_Change(waiting.last.page, host._now, null)]
-        : waiting;
+        : [
+            for (final change in waiting)
+              if (window.taken && identical(change.page, _stands))
+                _Change(change.page, host._now, null)
+              else
+                change,
+          ];
     final stand = _navigation ? host._stand : null;
     final slides = stand?.rule != null;
     if (stand != null && (slides || _slid)) {
@@ -1367,8 +1391,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // The capsules lean further with the finger. Each island paints where it
   // leans, and its container, which reads where its islands are painted every
   // frame, takes the glass there at once; glass still on its way in a change of
-  // the bar goes on, as much further as its capsule leans.
-  void _leans() {
+  // the bar goes on, as much further as its capsule leans. Where they [turned]
+  // toward another layout, the glass goes there on the spring its capsules do.
+  void _leans({required bool turned}) {
     final was = _leaned;
     _leaned = {
       for (final capsule in islandLayout)
@@ -1377,7 +1402,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               motion.leaning(item.id, capsule.rect).center -
               capsule.rect.center,
     };
-    if (motion.isSettled) {
+    if (turned && was.isNotEmpty) {
+      islands.animate();
+    } else if (motion.isSettled) {
       islands.cut();
     } else {
       final leaned = _leaned;
@@ -1450,13 +1477,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     motion.inOwnLook = look?.itemStyle?.transition != null;
     _keepLifts(time, slicesBefore, animated: change.spec != null);
     if (fromEmpty) motion.setLayout(time, const [], animated: false);
-    motion.setLayout(
+    final turned = motion.setLayout(
       time,
       layout,
       animated: change.spec != null,
       transition: change.spec,
       from: from,
-      leans: _navigation && host._swiped != null,
+      toward: _navigation ? host._leansTo : null,
     );
     final spec = change.spec;
     if (spec != null) {
@@ -1483,6 +1510,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final moves =
         fromEmpty ||
+        turned ||
         !mapEquals(islandSlices, slicesBefore) ||
         !listEquals(
           [for (final capsule in layout) capsule.id],
@@ -1797,6 +1825,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
                   !item.sharesBackground)
             id,
     };
+    // The buttons the overflow menu has no row for.
+    final unlisted = {
+      for (final run in runs)
+        for (final capsule in run)
+          for (final (id, button) in capsule)
+            if (button.item case final item?
+                when !_BarRuns._hasOverflowRow(item))
+              id,
+    };
     if (kind == GlassBarKind.toolbar) {
       final overflow = overflowGlassToolbar(
         leading: leading,
@@ -1813,14 +1850,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: side,
         metrics: metrics,
         apart: apart(runs.expand((run) => run)),
+        unlisted: unlisted,
       );
-      if (overflow.more) {
+      if (overflow.overflowed.isNotEmpty) {
         leading = overflow.leading;
         center = overflow.center;
         trailing = overflow.trailing;
         overflowed = (
           items: overflow.overflowed,
-          more: true,
+          more: overflow.more,
           titleMenu: false,
           titleFolds: false,
           truncatedTitle: null,
@@ -1859,6 +1897,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
+        unlisted: unlisted,
       );
       leading = overflow.leading;
       trailing = overflow.trailing;
@@ -1965,15 +2004,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The space between an inline title and the capsules beside it.
   static const double _titleControlPadding = 12;
 
-  // The room of a page's title in [layout]: none once the bar has
-  // overflowed for a plain title, or a title with a menu has none left;
+  // The room of a page's title in [layout]: none once an item of the bar has
+  // no room for a plain title, or a title with a menu has none left;
   // a title with a menu truncated keeps only its width of it.
   GlassTitleRoom _titleRoomOf(
     _Overflow? overflow,
     List<GlassBarCapsuleLayout> layout,
   ) {
     if (overflow != null &&
-        (overflow.titleFolds || (overflow.more && !overflow.titleMenu))) {
+        (overflow.titleFolds ||
+            (overflow.items.isNotEmpty && !overflow.titleMenu))) {
       return (start: sideInset, end: sideInset);
     }
     final room = _roomOf(layout);

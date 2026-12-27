@@ -691,6 +691,8 @@ abstract class PointerLine<P extends InputTarget>() {
       part.answer(partAsked.observed);
       _settle(touch, part, partAsked.tracked);
     }
+    // No arena says whose a captured touch is: nothing else has it.
+    if (origin is _Captured) _tellAccepted(touch, down.time);
   }
 
   static ({SessionOutput observed, SessionOutput tracked}) _ask(
@@ -846,15 +848,17 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _touches[pointer];
     if (touch == null || touch.member == null) return;
     final time = clock.now;
-    final input = PointerAcceptedInput(time: time, pointer: pointer);
-    clock.input(time, () {
-      if (touch.base case final base?) {
-        _settle(touch, base, base.session.handle(input));
-      }
-      if (touch.part case final part?) {
-        _settle(touch, part, part.session.handle(input));
-      }
-    });
+    clock.input(time, () => _tellAccepted(touch, time));
+  }
+
+  void _tellAccepted(_Touch<P> touch, double time) {
+    final input = PointerAcceptedInput(time: time, pointer: touch.pointer);
+    if (touch.base case final base?) {
+      _settle(touch, base, base.session.handle(input));
+    }
+    if (touch.part case final part?) {
+      _settle(touch, part, part.session.handle(input));
+    }
   }
 
   void _lost(int pointer) {

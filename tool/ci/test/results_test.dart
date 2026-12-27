@@ -69,6 +69,78 @@ void main() {
     expect(results.failures, isEmpty);
   });
 
+  test('a widget test tells what was thrown, not that it is in the log', () {
+    final results = Results.read(
+      _report([
+        _suite(0, '$_root/packages/glass/test/a_test.dart'),
+        _start(1, 0, 0),
+        {
+          'type': 'print',
+          'testID': 1,
+          'message':
+              '== EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ==\n'
+              'The following TestFailure was thrown running a test:\n'
+              'Expected: <5>\n'
+              '  Actual: <0>\n'
+              '\n'
+              'When the exception was thrown, this was the stack:\n'
+              '#4 main (file://$_root/packages/glass/test/a_test.dart:4:45)\n'
+              'This was caught by the test expectation on the following line:\n'
+              '  file://$_root/packages/glass/test/a_test.dart line 4\n',
+        },
+        {
+          'type': 'error',
+          'testID': 1,
+          'error': 'Test failed. See exception logs above.\nThe test',
+        },
+        _done(1, 10, result: 'error'),
+      ]),
+      path: 'packages/glass',
+    );
+    expect(
+      results.failures.single.error,
+      'The following TestFailure was thrown running a test:\n'
+      'Expected: <5>\n'
+      '  Actual: <0>\n'
+      'at packages/glass/test/a_test.dart line 4\n',
+    );
+  });
+
+  test('a file in a bundle has its own time, and its failure its name', () {
+    const file = 'test/a_test.dart';
+    final results = Results.read(
+      _report([
+        _suite(0, '$_root/packages/glass/test/.bundles/0.dart'),
+        _start(1, 0, 0, name: 'loading 0.dart', loads: true),
+        _done(1, 9000),
+        for (final (id, name) in [(1, ''), (2, file), (3, '$file a glass')])
+          {
+            'type': 'group',
+            'group': {'id': id, 'suiteID': 0, 'name': name},
+          },
+        {
+          'type': 'testStart',
+          'time': 9000,
+          'test': {
+            'id': 4,
+            'name': '$file a glass draws',
+            'suiteID': 0,
+            'groupIDs': [1, 2, 3],
+          },
+        },
+        {'type': 'error', 'testID': 4, 'error': 'Expected: 1'},
+        _done(4, 9500, result: 'failure'),
+      ]),
+      path: 'packages/glass',
+    );
+    expect(results.seconds, {'packages/glass/$file': 0.5});
+    final failure = results.failures.single;
+    expect(
+      (failure.file, failure.test),
+      ('packages/glass/$file', 'a glass draws'),
+    );
+  });
+
   test('a failure tells what the test said, and so does a file that does not '
       'compile', () {
     final results = Results.read(
