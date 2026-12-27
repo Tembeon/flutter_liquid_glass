@@ -1879,11 +1879,11 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
   void letGoFrom(double t, GlassPressMotion press) => _letGoFrom(t, press);
 
   /// Heads at [t] for a place inside the bounds [body] comes to rest at, on the
-  /// animation that takes it there, where it does not head for one: at its size,
-  /// but no larger than they are, as those of a union that loses a member.
-  /// Under Reduce Motion, where it does not fade on its way, it does once [body]
-  /// is over most of it: until the body is over it all it would draw a second
-  /// one.
+  /// animation that takes it there, where it does not head for one: at its
+  /// size, but no larger than they are, as those of a union that loses a
+  /// member. Under Reduce Motion, where it does not fade on its way, it does
+  /// once [body] is over most of it: until the body is over it all it would
+  /// draw a second one.
   void keepIn(double t, GlassUnionMotion body) {
     if (traits.reduceMotion && _presence.target > 0) {
       final rect = _rect.valueAt(t);
