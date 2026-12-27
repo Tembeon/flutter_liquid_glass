@@ -361,8 +361,10 @@ class _RenderUnderLook(
       1 - (_look.value?.opacity ?? 0).clamp(0.0, 1.0);
 }
 
-// Fades the sheet's content in as the sheet grows out of a glass source and
-// out as it shrinks back into it (SheetMotionLiquid.liquid).
+// Shows as much of [child] as [shown] says: of the sheet's content as the sheet
+// grows out of a glass source and shrinks back into it
+// (SheetMotionLiquid.liquid), and of the whole sheet as it zooms
+// (SheetZoom.opacity).
 class const _Shown({
   required final ValueListenable<double> shown,
   required super.child,

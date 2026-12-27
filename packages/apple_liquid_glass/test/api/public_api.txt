@@ -12405,8 +12405,10 @@ final class SheetZoom
     required Size source,
     required double sourceRadius,
     required double look,
+    double opacity = ...,
   })
   final double look
+  final double opacity
   final double reach
   final Rect rect
   final Size source
