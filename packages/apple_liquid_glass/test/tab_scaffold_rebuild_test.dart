@@ -187,6 +187,28 @@ void main() {
     expect(find.text('Above three'), findsOneWidget);
   });
 
+  for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
+    testWidgets('a tab that comes or goes on an ${window.name} has the safe '
+        'area it had, with no build', (tester) async {
+      window.apply(tester);
+      await tester.pumpWidget(_app((_) {}));
+      for (final id in const ['two', 'one']) {
+        _tabs.selectedTab = id;
+        await tester.settleMotion();
+      }
+      final meter = await WorkMeter.watch(() async {
+        for (final id in const ['two', 'one']) {
+          _tabs.selectedTab = id;
+          await tester.settleMotion();
+        }
+      });
+      expect([
+        for (final element in meter.rebuilt)
+          if (element.widget case final GlassPane pane) pane,
+      ], isEmpty);
+    });
+  }
+
   testWidgets('a page popped in its tab and pushed again before a frame '
       'shows', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
