@@ -115,7 +115,7 @@ final class PinnedHeaders() extends ValueNotifier<double> {
 
   /// The rows between the line the headers pin at and the nearest section with
   /// a header, in points: 0 while one is pinned, infinite with no such
-  /// section as near as rows dissolve ([ScrollEdgeBand.softReach]).
+  /// section as near as rows dissolve ([GlassScrollEdgeBand.softReach]).
   ///
   /// Rows may dissolve toward the line over that length, and no header does.
   ValueListenable<double> get rows => _rows;
@@ -126,7 +126,7 @@ final class PinnedHeaders() extends ValueNotifier<double> {
   /// [header] is [height] points tall while pinned, 0 while not, with [rows]
   /// points between the line and its section.
   void report(Object header, {required double height, required double rows}) {
-    if (rows >= ScrollEdgeBand.softReach) return forget(header);
+    if (rows >= GlassScrollEdgeBand.softReach) return forget(header);
     _headers[header] = (height: height, rows: rows);
     _tell();
   }
@@ -411,13 +411,13 @@ class _RenderPinnedSection({
     if (scrolled > 0) {
       if (scrolled + constraints.cacheOrigin < length) return null;
       final past = scrolled - length - gap;
-      return line == null || line + past >= ScrollEdgeBand.softReach
+      return line == null || line + past >= GlassScrollEdgeBand.softReach
           ? _Away.before
           : null;
     }
     if (constraints.remainingCacheExtent > precisionErrorTolerance) return null;
     final ahead = constraints.viewportMainAxisExtent;
-    return line == null || ahead - line >= ScrollEdgeBand.softReach
+    return line == null || ahead - line >= GlassScrollEdgeBand.softReach
         ? _Away.after
         : null;
   }

@@ -1820,8 +1820,8 @@ void main() {
         .position
         .jumpTo(200);
     await tester.settleMotion();
-    final band = tester.widget<ScrollEdgeBand>(
-      find.byType(ScrollEdgeBand).first,
+    final band = tester.widget<GlassScrollEdgeBand>(
+      find.byType(GlassScrollEdgeBand).first,
     );
     expect(band.details.hard, isTrue);
     expect(
@@ -1835,7 +1835,7 @@ void main() {
     expect(pageFill(), 1);
     expect(
       tester
-          .widget<ScrollEdgeBand>(find.byType(ScrollEdgeBand).first)
+          .widget<GlassScrollEdgeBand>(find.byType(GlassScrollEdgeBand).first)
           .details
           .background,
       page,

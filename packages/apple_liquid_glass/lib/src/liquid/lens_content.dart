@@ -31,12 +31,12 @@ export 'package:liquid_glass_renderer/painting.dart'
 /// does.
 ///
 /// A renderer of an app's own reads it to bend what a lifted lens selects as
-/// the package's renderers do; [LiquidLensContent] draws it with liquid
+/// the package's renderers do; [LiquidGlassLensContent] draws it with liquid
 /// glass.
 ///
 /// See also:
 ///
-///  * [LiquidLensContent], which draws the bends over a lifted lens.
+///  * [LiquidGlassLensContent], which draws the bends over a lifted lens.
 ///  * [LiquidGlassContentBend.shownDepthThrough], what [bends] show at a
 ///    depth.
 ///  * `GlassLensShadowLaw`, the shadows of a lifted lens.
@@ -105,7 +105,7 @@ abstract final class GlassLensContentLaw() {
 ///       details,
 ///       details.role != GlassRole.lens
 ///           ? body
-///           : LiquidLensContent(
+///           : LiquidGlassLensContent(
 ///               details: details,
 ///               child: Stack(
 ///                 fit: StackFit.passthrough,
@@ -149,7 +149,7 @@ abstract final class GlassLensContentLaw() {
 ///  * [GlassLensContentLaw], the bends it draws.
 ///  * `GlassLensShadows`, the shadows of the same lens.
 ///  * [GlassLensContent], the seam a control paints its content through.
-class const LiquidLensContent({
+class const LiquidGlassLensContent({
   /// The lens body whose content it bends.
   required final GlassSurfaceDetails details,
 
@@ -161,10 +161,10 @@ class const LiquidLensContent({
   this;
 
   @override
-  State<LiquidLensContent> createState() => _LiquidLensContentState();
+  State<LiquidGlassLensContent> createState() => _LiquidGlassLensContentState();
 }
 
-class _LiquidLensContentState() extends State<LiquidLensContent> {
+class _LiquidGlassLensContentState() extends State<LiquidGlassLensContent> {
   final _content = BentLensContent();
   ValueNotifier<GlassLensContent?>? _report;
 
@@ -213,7 +213,7 @@ class _LiquidLensContentState() extends State<LiquidLensContent> {
 }
 
 /// How a lifted lens shows the content a control draws over it, by
-/// [GlassLensContentLaw]; [LiquidLensContent] reports it and keeps it
+/// [GlassLensContentLaw]; [LiquidGlassLensContent] reports it and keeps it
 /// following the traits.
 @internal
 final class BentLensContent() implements GlassLensContent {
