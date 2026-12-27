@@ -558,6 +558,12 @@ class _Frame(
       if (had.length == made.length) {
         for (var i = 0; i < made.length; i++) {
           if (made[i].startsUnder(had[i])) continue;
+          // An image that waits unseen for its content goes on from that.
+          if (made[i].kind == 'image' &&
+              had[i].alpha == 0 &&
+              made[i].alpha > 0) {
+            continue;
+          }
           // Other words are no motion of the ones that stood there.
           if (made[i].text != had[i].text) {
             made[i].reworded = had[i].reworded = true;
