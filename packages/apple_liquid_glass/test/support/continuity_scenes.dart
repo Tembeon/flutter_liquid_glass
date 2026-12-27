@@ -34,8 +34,9 @@ class Stage() extends ChangeNotifier {
   /// then to open anything from.
   bool covered = false;
 
-  /// How many pages have zoomed out of one another.
-  int depth = 0;
+  /// The sources of the pages that zoom out of one another, one on each page,
+  /// the last on the page on top.
+  late final List<MotionSource> nestedSources = [source];
 
   /// How many previews of a context menu were tapped open.
   int previews = 0;

@@ -143,15 +143,16 @@ Route<void> _player(Stage s) => GlassPageRoute<void>(
   ),
 );
 
-void _openNested(Stage s, int i) {
-  final sources = [s.source, s.rows[0], s.rows[1], s.rows[2]];
-  if (i != s.depth || i >= sources.length) return;
-  s.depth++;
+void _openNested(Stage s, MotionSource source) {
+  final i = s.nestedSources.length - 1;
+  if (i > 3 || !identical(source, s.nestedSources.last)) return;
+  final next = MotionSource();
+  s.nestedSources.add(next);
   unawaited(
     s.navigator.currentState!
         .push(
           GlassPageRoute<void>(
-            source: sources[i],
+            source: source,
             builder: (_) => ListenableBuilder(
               listenable: s,
               builder: (_, _) => GlassPageScaffold(
@@ -161,15 +162,15 @@ void _openNested(Stage s, int i) {
                 ),
                 child: ColoredBox(
                   color: Color(0xFF406030 + i * 0x201008),
-                  child: i + 1 < sources.length
-                      ? _nestedSource(s, i + 1, sources[i + 1])
+                  child: i < 3
+                      ? _nestedSource(s, i + 1, next)
                       : const Center(child: Text('the last')),
                 ),
               ),
             ),
           ),
         )
-        .whenComplete(() => s.depth--),
+        .whenComplete(() => s.nestedSources.remove(next)),
   );
 }
 
@@ -179,7 +180,7 @@ Widget _nestedSource(Stage s, int i, MotionSource source) => AnimatedAlign(
       ? const Alignment(0.7, 0.5)
       : const Alignment(-0.6, -0.3),
   child: GestureDetector(
-    onTap: () => _openNested(s, i),
+    onTap: () => _openNested(s, source),
     child: GlassZoomSource(
       source: source,
       borderRadius: BorderRadius.circular(16),
@@ -414,7 +415,7 @@ final List<Scene> _touchScenes = [
       child: _nestedSource(s, 0, s.source),
     ),
     {
-      'into': (s) => _openNested(s, s.depth),
+      'into': (s) => _openNested(s, s.nestedSources.last),
       'pop': (s) => s.pop(),
       'all back': (s) =>
           s.navigator.currentState!.popUntil((route) => route.isFirst),

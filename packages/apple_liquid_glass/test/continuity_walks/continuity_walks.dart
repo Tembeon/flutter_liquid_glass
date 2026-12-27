@@ -130,7 +130,7 @@ const _walked = {
   'bars and their menus': [1000021, 1000044],
   'a form in a sheet': [1000002],
   'a form in a resized window': [1000057],
-  'zooms out of zooms': [1000044],
+  'zooms out of zooms': [1000043],
   'tabs with a player': [1000027],
   'tabs in a resized window': [1000000],
 };
@@ -274,8 +274,9 @@ class _Walk(
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) &&
             jump.widget.contains(RegExp('_ZoomBox|_CapsuleLook')) ||
         // A button is drawn over its page until its menu is gone: one that the
-        // list took under a bar meanwhile shows no more.
-        scene.name.startsWith('a form') &&
+        // list took under a bar meanwhile, or that its sheet took along, shows
+        // no more.
+        jump.frame < _menuOut &&
             jump.value == 'vanishes' &&
             jump.widget.contains('GlassSourceContent') ||
         // A card low on the screen leaves for its menu in strides its fill is
@@ -284,9 +285,6 @@ class _Walk(
             jump.value == 'vanishes' &&
             jump.widget.startsWith('fill (_RenderColoredBox') &&
             jump.widget.contains('GlassZoomSource < _Unclaimed') ||
-        // A card has the look of its page land on it, wherever it stands: one
-        // that opens again meanwhile gives it another card to land on.
-        jump.frame < _reopened && jump.widget.contains('_ZoomBox') ||
         // "At once where no change does" (`GlassInlineTitle.shown`): a title
         // that a hand on the edge of its column leaves no room.
         scene.name == 'a resized split view' &&
@@ -294,12 +292,14 @@ class _Walk(
             jump.widget.contains('_CrampedTitleDrops') ||
         // What a button shows fades into its menu in less than 100 ms, and so
         // do the rows of a menu that closes (`MenuTuning.contentCloseFadeEnd`)
-        // and the look of a page that comes out of a capsule.
+        // and the look of a page that comes out of a capsule. A page lands on
+        // its source in one, too.
         jump.frame == long &&
             const {'appears', 'vanishes'}.contains(jump.value) &&
             jump.widget.contains(
               RegExp(
-                'GlassSourceContent|_ItemSource|_CapsuleLook|'
+                'GlassSourceContent|_ItemSource|_CapsuleLook|_ZoomBox|'
+                'GlassSourceScope < GlassZoomSource|'
                 'GlassMenuRow < _MenuElement',
               ),
             ) ||
@@ -323,6 +323,7 @@ class _Walk(
   int switchedUntil = 0;
   int _pagesMoving = 0;
   int _menuDropped = 0;
+  int _menuOut = 0;
   Route<void>? _page;
   bool pushed = false;
   bool _drawn = false;
@@ -338,6 +339,7 @@ class _Walk(
   int keyed = 0;
   int ringed = 0;
   bool movedUnseen = false;
+  int _nested = 1;
   int rebarred = 0;
   int barred = -99;
   int anchored = 0;
@@ -357,8 +359,6 @@ class _Walk(
   (String?, bool)? front;
   int _previews = 0;
   int overtaken = -1;
-  int _depth = 0;
-  int _reopened = -1;
   int _liftedUntil = -1;
   double _lifted = 0;
   late (bool?, bool) _room = (stage.tabs.sidebarShown, stage.on('pinned'));
@@ -460,10 +460,11 @@ class _Walk(
       _previews = stage.previews;
       uncut = probe.frame + 3;
     }
-    if (stage.depth > _depth && probe.frame < poppedUntil + 40) {
-      _reopened = probe.frame + 60;
+    // Its rows go before it does.
+    if (scene.name.startsWith('a form in a') &&
+        find.byType(GlassMenuRow).evaluate().isNotEmpty) {
+      _menuOut = probe.frame + 40;
     }
-    _depth = stage.depth;
     // However the toolbar's search ends, the navigation bar is back in place at
     // once (`SearchMotionInternal.toolbarBarSpring`).
     if (scene.name == 'bars' && (this.front?.$2 ?? false) && !front.$2) {
@@ -523,10 +524,13 @@ class _Walk(
       .._drawn = drawn
       ..top = top;
     // What the app moves on under a page that covers it is where it would be
-    // two frames after it is back, as every muted animation is.
+    // two frames after it is back, as every muted animation is: on each page of
+    // those that zoom out of one another.
     final unseen = _movesUnseen;
-    if (movedUnseen && !unseen) uncut = probe.frame + 4;
+    final nested = stage.nestedSources.length;
+    if (movedUnseen && (!unseen || nested < _nested)) uncut = probe.frame + 4;
     movedUnseen = unseen;
+    _nested = nested;
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
     final Object? error = tester.takeException();
@@ -1099,7 +1103,9 @@ class _Walk(
       await frame(glassPumpStep, step.distance);
     }
     await gesture.up(timeStamp: now());
-    _lift(by.distance);
+    // "An uninterrupted fast flick also boosts the spring's starting speed by
+    // 4.25" (`NavigationPopMotion.settleVelocity`): a page flicked away.
+    _lift(by.distance * (pushed && by.dx.abs() > by.dy.abs() ? 4.25 : 1));
   }
 
   void _lift(double last) {
@@ -1131,8 +1137,6 @@ class _Walk(
     _lift(by.distance);
   }
 
-  // Closes what the walk opened, and brings the app's scroll views to their
-  // start, as those of an app built there are.
   // The menu of a row, of a bar or of a pop-up button, which no controller of
   // the app closes, after a card open on it, while it has the focus. With none
   // open, Escape goes back a page on iOS.
@@ -1147,6 +1151,8 @@ class _Walk(
     }
   }
 
+  // Closes what the walk opened, and brings the app's scroll views to their
+  // start, as those of an app built there are.
   Future<void> _close({bool again = false}) async {
     final pages = stage.pages;
     if (!again) await _dismissMenus();
