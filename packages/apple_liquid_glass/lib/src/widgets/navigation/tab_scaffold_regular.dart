@@ -173,9 +173,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
   // The hand on the side's edge, through the side's forms.
   ColumnFold? _fold;
   bool? _rail;
-  // Whether the side stands beside the content.
-  bool? _placed;
-
   _Place? _place;
   bool? _toSidebar;
   bool _beside = false;
@@ -264,12 +261,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final left = onRow ? controls.left : null;
     final right = onRow ? controls.right : null;
     final reach = rtl ? widget.size.width - button.left : button.right;
-    final width = widget.beside && !widget.side.rail
-        ? widget.side.width
-        : widget.railWidth;
     return (
       button: reach,
-      own: width + 2 * widget.margin < reach + BarRoom.controlsGap
+      own: _insetAtRest < reach + BarRoom.controlsGap
           ? (rtl ? right : left) ?? 0
           : reach,
       other: rtl ? left : right,
@@ -308,26 +302,19 @@ class _RegularChromeState() extends State<_RegularChrome> {
         value.addListener(_rest);
       }
     }
-    final turned = _toSidebar != toSidebar;
     final jump = first || beside != _beside;
-    final placed = _placedNow;
-    final moved = _placed != placed;
     _toSidebar = toSidebar;
     _beside = beside;
-    _placed = placed;
     _aiming = true;
     final now = _clock.now;
     if (jump) {
-      _motion
-        ..jump(now, toSidebar: toSidebar)
-        ..jumpRoom(now, beside: placed);
+      _motion.jump(now, toSidebar: toSidebar, beside: _placedNow);
       _put = true;
       _morphed = true;
-    } else if (turned) {
-      _motion.morph(now, toSidebar: toSidebar);
+    } else {
+      _motion.morph(now, toSidebar: toSidebar, beside: _placedNow);
       _morphed = _across.settledAt(now) && _down.settledAt(now);
     }
-    if (moved && !jump) _motion.makeRoom(now, beside: placed);
     _aiming = false;
   }
 
@@ -354,6 +341,13 @@ class _RegularChromeState() extends State<_RegularChrome> {
     required bool beside,
     required double margin,
   }) => (beside ? side : math.min(side, widget.railWidth)) + 2 * margin;
+
+  // That of the side as it stands, or would if it showed.
+  double get _insetAtRest => _insetOf(
+    widget.side.rail ? widget.railWidth : widget.side.width,
+    beside: widget.beside,
+    margin: widget.margin,
+  );
 
   // The content's leading inset: as much of the side's as the content has made
   // room for.
@@ -679,9 +673,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
           children: [
             _SideInset(
               live: _inset,
-              settled: _placedNow
-                  ? _insetOf(_formWidth, beside: beside, margin: margin)
-                  : 0,
+              settled: _placedNow ? _insetAtRest : 0,
               child: MediaQuery(
                 data: media.copyWith(
                   padding: media.padding.copyWith(top: top, bottom: bottom),
