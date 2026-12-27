@@ -11,6 +11,7 @@ const _askedByHosts = {
   'Motion.restTime',
   'MotionInternal.debugCommands',
   'MotionInternal.muted',
+  'MotionInternal.selectPiece',
   'MotionSelect.select',
   // Commands that answer.
   'GlassContainerMotion.take',
