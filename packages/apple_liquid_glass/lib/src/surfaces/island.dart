@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
@@ -351,8 +352,7 @@ final class const GlassContainerChange({
   this;
 
   // [delay] in the clock's seconds; one before the call starts at once.
-  double get _wait =>
-      math.max(0, delay.inMicroseconds / Duration.microsecondsPerSecond);
+  double get _wait => math.max(0, delay.inClockSeconds);
 
   @override
   bool operator ==(Object other) =>

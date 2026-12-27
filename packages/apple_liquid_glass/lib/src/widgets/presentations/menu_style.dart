@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
@@ -242,7 +243,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       open: motion.open,
       close: motion.close,
       holdDuration: switch (motion.holdDelay) {
-        final delay? => delay.inMicroseconds / Duration.microsecondsPerSecond,
+        final delay? => delay.inClockSeconds,
         null => null,
       },
       submenu: motion.submenu,
