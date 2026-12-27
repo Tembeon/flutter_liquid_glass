@@ -18,10 +18,8 @@ layout(location = 0) out vec4 fragColor;
 void main() {
   vec2 node = (FlutterFragCoord().xy - uGrid.xy) / uGrid.z;
   vec4 texel = texture(uField, (node + 0.5) / uNodes);
-  // The alpha runs from 128 levels, where this draw has no share of the
-  // glass, to 255, where it has all of it: the other channels, which it
-  // multiplies, keep their precision.
-  float share = (texel.a * 255.0 - 128.0) / 127.0;
+  float share =
+      (texel.a * 255.0 - kFakeFieldShareFloor) / (255.0 - kFakeFieldShareFloor);
   texel.rgb /= texel.a;
   float distance = mix(-kFakeFieldInside, kFakeFieldOutside, texel.r);
   vec2 normal = normalize(texel.gb * 2.0 - 1.0 + vec2(0.00001));
