@@ -24,8 +24,9 @@ import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/type_selection.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/motion/list_order/list_order.dart';
 import 'package:apple_liquid_glass/src/raw/list.dart'
-    show ListRowEnds, listRowEndsOf, listRowLiftOf;
+    show ListRowEnds, listRowEndsOf, listRowLiftOf, listRowPlaceOf;
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace;
@@ -257,8 +258,9 @@ class const _EditingScope({
       notifier != oldWidget.notifier;
 }
 
-/// The selected rows of a [GlassListEditing], by id, as SwiftUI's
-/// `List(selection:)` binding holds them.
+/// The selected rows of a list, by id, as SwiftUI's `List(selection:)` binding
+/// holds them: those checked in a [GlassListEditing], or the ones a
+/// [GlassListSelection] highlights.
 ///
 /// UIKit: `UITableView.indexPathsForSelectedRows`. SwiftUI:
 /// `List(selection:)`. Flutter: none.
@@ -1228,16 +1230,10 @@ Widget _section(
         : itemBuilder(context, i),
   );
 
-  // Looked for from the last row found on: a list asks for its rows in their
-  // order, and only for those it shows.
-  var found = 0;
-  int? rowIndex(Object id) {
-    if (ids == null) return null;
-    var at = ids.indexOf(id, found);
-    if (at < 0) at = ids.indexOf(id);
-    if (at < 0) return null;
-    return found = at;
-  }
+  // Looked for from where the row shows, which a finger that moves rows may
+  // have taken some places from where the app has it.
+  int? rowIndex(BuildContext context, Object id) =>
+      ids == null ? null : indexNear(ids, id, listRowPlaceOf(context) ?? 0);
 
   final pins = !box && layout == GlassListLayout.plain && header != null;
   final scope = pins ? PinnedHeaderScope.maybeOf(context) : null;
@@ -1284,7 +1280,7 @@ Widget _section(
                 parted: parted,
                 rows: rows,
               ),
-        itemBuilder: (context, id) => piece(context, rowIndex(id)),
+        itemBuilder: (context, id) => piece(context, rowIndex(context, id)),
       )
     else
       _SliverCardFill(
@@ -1311,10 +1307,11 @@ Widget _section(
     sliver: PinnedSectionLayout(
       headers: scope?.headers,
       gap: layout.headerGap,
+      staysOutOfView: true,
       slivers: slivers,
     ),
   );
-  return SwipeGroup(
+  return RawGlassSwipeGroup(
     child: GlassTheme(
       data: GlassThemeData(
         styles: [

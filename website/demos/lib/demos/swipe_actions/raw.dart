@@ -7,7 +7,7 @@ import 'package:glass_docs_demos/stage.dart';
 // #docregion
 class const Albums({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const SwipeGroup(
+  Widget build(BuildContext context) => const RawGlassSwipeGroup(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,

@@ -21,6 +21,7 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
@@ -90,6 +91,8 @@ final class GlassForm implements PlanScenery {
   /// and each site's floor.
   void askSites(ViewPixels view) {
     _noteSitesGone();
+    // No frame may follow, and these hold the glass that left.
+    _lastSites.clear();
     for (final node in _siteNodes) {
       node.frameSite.prepare(view, walk: node);
       noteAsk(node.facts, node.site.ask(view, walk: node));
@@ -163,8 +166,6 @@ final class GlassForm implements PlanScenery {
   // The containers a copy draws as a layer apart, each after what it holds.
   final List<OpenNode> _withPasses = [];
 
-  final List<SeedMaskNode> _seedMasks = [];
-
   // The grounds that hide some of what lies below them, in paint order.
   final List<GroundNode> _grounds = [];
 
@@ -193,7 +194,6 @@ final class GlassForm implements PlanScenery {
     _goneAt.clear();
     _foreignSeen = false;
     _withPasses.clear();
-    _seedMasks.clear();
     _grounds.clear();
     final recycled = _lastSites;
     _lastSites = _sites;
@@ -232,47 +232,6 @@ final class GlassForm implements PlanScenery {
       _sites.length == _siteNodes.length,
       'Every site has exactly one site node.',
     );
-  }
-
-  /// Has each seeded mask of the frame ([LiquidGlassSeededMaskLayer]) seed
-  /// its pass while something inside it reads its backdrop this frame, a
-  /// backdrop filter that reads its own or glass or a filter the plan has
-  /// read the backdrop, whatever else inside draws from copies, which read
-  /// past the mask's pass. Runs once the sites know their fates, before the
-  /// scene is built, so a seed is never a frame late.
-  void seedMasks() {
-    for (final mask in _seedMasks) {
-      (mask.layer as LiquidGlassSeededMaskLayer).seeded = _seeds(mask);
-    }
-  }
-
-  bool _seeds(SeedMaskNode mask) {
-    for (final node in _siteNodes) {
-      if (node.order <= mask.order) continue;
-      if (node.order >= mask.end) break;
-      if (_readsBackdrop(node.site)) return true;
-    }
-    for (var i = 0; i < _volatileCount; i++) {
-      if (_volatile[i] case BackdropFilterNode(:final order)
-          when order > mask.order && order < mask.end) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  static bool _readsBackdrop(PlanSite site) {
-    if (site
-        case TrackedPlanSite(
-          tracked: final LiquidGlassRenderObject glass,
-        )
-        when glass.attached && glass.readsBackdrop) {
-      return true;
-    }
-    return switch (site.fate) {
-      ShownFate(read: GlassRead(source: BackdropRead())) => true,
-      _ => false,
-    };
   }
 
   void _checkForeign(Duration _) {
@@ -571,6 +530,39 @@ final class GlassForm implements PlanScenery {
       }
     }
     return null;
+  }
+
+  @override
+  Rect? coverOf(SiteFacts site) {
+    final node = _siteNodes[site.index];
+    if (!site.ask.covers ||
+        site.ask.clip != null ||
+        !site.state.keepsOpaqueApart) {
+      return null;
+    }
+    final pixel = 1 / _dpr;
+    Rect? cover = site.ask.drawn.deflate(pixel);
+    for (var at = node.parent; at != null && cover != null; at = at.parent) {
+      cover = switch (at) {
+        ClipNode() => at.heldIn(cover, pixel),
+        SeedMaskNode() => at.heldIn(cover, pixel),
+        _ => cover,
+      };
+    }
+    return cover;
+  }
+
+  @override
+  bool readsScreenBetween(int after, int before) {
+    for (var i = 0; i < _volatileCount; i++) {
+      final zone = _volatile[i];
+      if (zone.kind.limit == ReadLimit.backdropOnly &&
+          zone.order > after &&
+          zone.order < before) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @override

@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/fixtures/work_meter.dart';
+
 /// Letters in sections by day, flagged by a `setState` around all of them.
 class const _Mail({
   required final ScrollController scroll,
@@ -107,6 +109,27 @@ void main() {
         }
       });
 
+      testWidgets('a scroll lays out the days around the view alone, $which', (
+        tester,
+      ) async {
+        final scroll = ScrollController();
+        await open(tester, scroll);
+        for (final to in [0.1, 0.5, 0.9]) {
+          scroll.jumpTo(scroll.position.maxScrollExtent * to);
+          await tester.settleMotion();
+          final meter = await WorkMeter.watch(() async {
+            for (var i = 0; i < 10; i++) {
+              scroll.jumpTo(scroll.offset + 4);
+              await tester.pump();
+            }
+          });
+          final labels = meter.laidOut.where(
+            (type) => type == 'RenderSliverToBoxAdapter',
+          );
+          expect(labels.length / 10, lessThan(40), reason: 'at $to');
+        }
+      });
+
       testWidgets('the way back from the end builds the first letters alone, '
           '$which', (tester) async {
         final scroll = ScrollController();
@@ -185,5 +208,119 @@ void main() {
       expect(scroll.offset, moreOrLessEquals(landed, epsilon: 300));
       expect(find.text('Letter $sought'), findsOneWidget);
     });
+  }
+
+  testWidgets('a jump to the end shows it, whatever the days there turn out '
+      'to be', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: CustomScrollView(
+          controller: scroll,
+          slivers: [
+            for (var day = 0; day < 125; day++)
+              GlassSliverListSection(
+                header: Text('Day $day'),
+                itemCount: 1,
+                itemBuilder: (context, i) => SizedBox(
+                  height: day < 90 ? 60 : 300,
+                  child: Text('Letter of day $day'),
+                ),
+              ),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: 30, child: Text('The end')),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    tester.view.physicalSize = const Size(600, 1000) * 3;
+    addTearDown(tester.view.reset);
+    await tester.settleMotion();
+    final view = tester.getRect(find.byType(CustomScrollView));
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+      final end = tester.getRect(find.text('The end').hitTestable());
+      expect(end.bottom, moreOrLessEquals(view.bottom, epsilon: 1e-3));
+      expect(scroll.offset, scroll.position.maxScrollExtent);
+    }
+  });
+
+  for (final (name, key, shift, layout) in [
+    ('Shift+Tab', LogicalKeyboardKey.tab, true, GlassListLayout.insetGrouped),
+    (
+      'the up arrow',
+      LogicalKeyboardKey.arrowUp,
+      false,
+      GlassListLayout.insetGrouped,
+    ),
+    (
+      'Shift+Tab, where headers pin,',
+      LogicalKeyboardKey.tab,
+      true,
+      GlassListLayout.plain,
+    ),
+  ]) {
+    testWidgets('$name goes from day to day over those out of view', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final buttons = [
+        for (var day = 0; day < 40; day++) FocusNode(debugLabel: '$day'),
+      ];
+      addTearDown(() {
+        for (final button in buttons) {
+          button.dispose();
+        }
+      });
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              for (final (day, button) in buttons.indexed)
+                GlassSliverListSection(
+                  layout: layout,
+                  // Buttons of one trailing edge and widths of their own.
+                  header: Row(
+                    children: [
+                      Text('Day $day'),
+                      const Spacer(),
+                      GlassButton(
+                        focusNode: button,
+                        onPressed: () {},
+                        child: Text('All $day'),
+                      ),
+                    ],
+                  ),
+                  itemCount: day == 38 ? 30 : 1,
+                  itemBuilder: (context, i) =>
+                      GlassListRow(title: Text('Letter $day.$i')),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      while (scroll.offset < scroll.position.maxScrollExtent) {
+        scroll.jumpTo(
+          (scroll.offset + 100).clamp(0, scroll.position.maxScrollExtent),
+        );
+        await tester.pump();
+      }
+      buttons.last.requestFocus();
+      await tester.settleMotion();
+      for (var day = 38; day > 30; day--) {
+        if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(key);
+        if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.settleMotion();
+        expect(FocusManager.instance.primaryFocus?.debugLabel, '$day');
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
 }

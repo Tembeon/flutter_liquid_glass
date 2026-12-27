@@ -1,7 +1,7 @@
 ---
 title: Swipe actions
 words: Dismissible, Slidable, swipe to delete, swipeActions, swipe action with a menu, snooze
-names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
+names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, RawGlassSwipeGroup
 ---
 
 # Swipe actions
@@ -117,14 +117,19 @@ Give either or both. In a right-to-left language the sides swap.
 
 A `GlassSwipeAction` has a `title`, which a screen reader reads even when `showsTitle` hides it, and
 an `onPressed`. `destructive` makes it red and asks for a longer full swipe. A row with no actions on
-a side does not move that way.
+a side does not move that way. The finger is the page's then: over a row that has only `trailing`, a swipe
+to the right takes the [page back](widgets/page-route#swipe-back).
 
 The row follows the finger after 25 points. Let go while it moves faster than 50 points a second and
 it settles the way it was going. Let go slower and it opens when more than half of the buttons show. A
 tap on the open row, a touch elsewhere or a scroll closes it.
 
+A swipe may begin on a button in the row, which then hears no tap. A control that a finger drags, a
+slider or a [segmented control](widgets/segmented-control#inside-a-swiped-row) for one, keeps the finger
+that goes along it.
+
 Every [list section](widgets/list) keeps one of its rows open at a time. Rows that stand elsewhere
-get the same from a `SwipeGroup` around them.
+get the same from a `RawGlassSwipeGroup` around them.
 
 ## Decide what a full swipe does
 
@@ -636,7 +641,8 @@ until you set them, so it can stand over a photo, as the albums do.
 - **Screen reader.** The actions are custom actions of the row, by their titles, without a swipe.
   That is also how Full Keyboard Access on iOS reaches them.
 - **Keys.** The buttons of an open row are Tab stops before the row itself, and Space or Enter presses
-  them. Those of a closed row are not.
+  them. Those of a closed row are not. A row that opens under the keyboard, as from its minus, gives the
+  focus to its first button, and Escape closes the row and gives the focus back.
 - **Text size.** Titles grow with the text, up to 17 points. At the accessibility sizes a row is tall
   enough for an icon with its title below it.
 - **Haptics.** The full swipe plays a light impact as it takes hold and a selection tick as it lets
@@ -707,4 +713,4 @@ testWidgets('a letter is deleted', (tester) async {
 - GlassSwipeActionsMotionStyle: The springs a swiped row and its actions move on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassSwipeActionsStyle: The look of a `GlassSwipeActions` row, like Flutter's `ButtonStyle`.
 - RawGlassSwipeActions: A row that a finger swipes sideways to show its actions, with the behavior of iOS 27's swipe actions and no look of its own beyond the colors it is given: `actionBuilder` draws each action.
-- SwipeGroup: The swiped rows of one list section, of which one is open at a time: a `RawGlassSwipeActions` in `child` that starts to open closes the one open before it.
+- RawGlassSwipeGroup: The swiped rows of one list section, of which one is open at a time: a `RawGlassSwipeActions` in `child` that starts to open closes the one open before it.

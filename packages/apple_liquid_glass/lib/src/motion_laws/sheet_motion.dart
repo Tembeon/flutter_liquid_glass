@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
@@ -400,11 +401,12 @@ final class SheetMotion extends Motion
 
   /// The source is at [geometry] at [t]: a sheet zooming back into it
   /// is drawn moved along with it as far as it has shrunk into it
-  /// ([ZoomFrame.carried]), and heads to a size it takes; one gone keeps its
-  /// last place.
+  /// ([ZoomFrame.carried]), and heads to a size it takes. One that nothing
+  /// shows any more, as a row scrolled out of its list, is null: the sheet goes
+  /// to where it last was, and fades out on its way.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
-    if (geometry == null || geometry == _zoom._source) return;
+    if (geometry == (_zoom._sourceShows ? _zoom._source : null)) return;
     advance(t);
     _zoom.sourceMoved(t, geometry);
     // No spring says so where only the place is new: a sheet on its way back is
@@ -935,10 +937,14 @@ final class SheetMotion extends Motion
   /// and the change of detent on the sheet's own spring: the sheet has the room
   /// it needs over the keyboard in every frame, and a medium one does not jump
   /// to its largest detent in the first (by 173 points on an iPhone). NEAR,
-  /// ours: UIKit always announces its keyboard. So does a window that changes
-  /// its size: a large sheet stays below its top in every frame, as the page
-  /// under it stays in it. Any other change moves it on its own spring, a form
-  /// sheet's card included; the first layout puts it in place at once.
+  /// ours: UIKit always announces its keyboard. A window that changes its size
+  /// takes a sheet at rest to its place there at once, also where the sheet
+  /// stands otherwise in it, as UIKit animates nothing while a window is
+  /// resized: a large sheet stays below its top in every frame, as the page
+  /// under it stays in it. One on its way, or under a finger, goes on from
+  /// there, as far from its place as it was in the window's own measure (NEAR,
+  /// ours). Any other change moves it on its own spring, a form sheet's card
+  /// included; the first layout puts it in place at once.
   ///
   /// [fittedOver] is the height of the keyboard in this frame, where it is what
   /// the content changed its [SheetLayout.fittedHeight] for, as content that
@@ -973,10 +979,11 @@ final class SheetMotion extends Motion
     if (fittedOver != null && refit && isLaidOut && !isDragging) {
       _followContent(t, last, layout, fittedOver);
     }
+    final keyboardMoved = last != null && layout.keyboard != last.keyboard;
+    final resized = last != null && _resizes(last, layout);
+    final hidden = resized ? hiddenOffset : 0.0;
     _layout = layout;
     final lift = _attached ? 0.0 : layout.padding.bottom;
-    final keyboardMoved = last != null && layout.keyboard != last.keyboard;
-    final resized = last != null && layout.size != last.size;
     final onKeyboard = !resized && keyboardSprings && (keyboardMoved || refit);
     if (last == null || resized || (keyboardMoved && !keyboardSprings)) {
       _bottomLift.snap(t, lift);
@@ -1011,12 +1018,13 @@ final class SheetMotion extends Motion
       _index = index;
       _restAt(t, index);
       _height.snap(t, heights[index]);
-      _fill.snap(t, _toDocked ? 1 : 0);
+      if (!_zoom.goesOn) _fill.snap(t, _toDocked ? 1 : 0);
       changed();
+      _landing = null;
       if (_opened && !_left) present(t);
       return;
     }
-    _relayout(
+    final stands = _relayout(
       t,
       heights,
       layout.size.width,
@@ -1027,6 +1035,11 @@ final class SheetMotion extends Motion
       index: raised != last.raised || !raised && isDragging ? index : null,
       keyboardSprings: onKeyboard,
       atOnce: resized || keyboardMoved && !keyboardSprings,
+      share: !resized
+          ? null
+          : _fullHeight > 0
+          ? layout.fullHeight / _fullHeight
+          : 1,
       least: raised
           ? heights[order.indexOf(
                   math.max(0, layout.detents.indexOf(layout.selected)),
@@ -1034,8 +1047,41 @@ final class SheetMotion extends Motion
                 short
           : null,
     );
-    _holdLook(t, look!);
+    if (resized && hidden > 0) _keepEntry(t, hiddenOffset / hidden);
+    if (resized && stands) {
+      // What rests in a window that is resized stands at its new place whole.
+      _fill.snap(t, _fill.target);
+    } else {
+      _holdLook(t, look!);
+    }
   }
+
+  // Whether the window of [last] has another size in [layout]: a sheet that
+  // stands clear of its sides may keep its own size, and goes across with them.
+  static bool _resizes(SheetLayout last, SheetLayout layout) =>
+      layout.size != last.size ||
+      _leftOf(layout.stance) != _leftOf(last.stance);
+
+  static double _leftOf(SheetStance stance) => switch (stance) {
+    EdgeAttachedSheetStance() || FullScreenSheetStance() => 0,
+    InsetSheetStance(:final frame) ||
+    FloatingSheetStance(:final frame) ||
+    FormSheetStance(:final frame) => frame.left,
+  };
+
+  // A sheet that slides in or out is as far in as it was where the translation
+  // that hides it is [share] of what it was.
+  void _keepEntry(double t, double share) {
+    if (_drag != null || _zoom.draws || _offset.valueAt(t) == 0) return;
+    _scale(t, _offset, share);
+  }
+
+  void _scale(double t, MotionValue<double> value, double share) =>
+      value.setPresentation(
+        t,
+        value.valueAt(t) * share,
+        velocity: value.velocityAt(t) * share,
+      );
 
   // The content takes its height in [layout] from the keyboard, which stands
   // [keyboard] tall in this frame: the sheet goes with it toward the height its
@@ -1107,8 +1153,11 @@ final class SheetMotion extends Motion
     );
   }
 
-  // [relayout], the sheet drawn as [from] until now.
-  void _relayout(
+  // [relayout], the sheet drawn as [from] until now; whether it stands where it
+  // belongs at once. In a window that changed its size to [share] of its height
+  // the sheet that is on its way, or under a finger, is as far from there as it
+  // was in the window's own measure.
+  bool _relayout(
     double t,
     List<double> heights,
     double width, {
@@ -1118,6 +1167,7 @@ final class SheetMotion extends Motion
     required bool keyboardSprings,
     required bool atOnce,
     required double? least,
+    double? share,
   }) {
     this.width = width;
     final was = _index;
@@ -1125,32 +1175,45 @@ final class SheetMotion extends Motion
     _fullHeight = fullHeight ?? heights.last;
     _index = (index ?? _index).clamp(0, heights.length - 1);
     if (_drag case final drag?) {
+      if (share != null) {
+        _holdIn(t, drag, share);
+        return true;
+      }
       // The finger's next move is read against the new heights.
       drag.catches = true;
-    } else {
-      final goesOn = atOnce && (_index != was || !_height.settledAt(t));
-      if (goesOn) {
-        final to = _heights[_index];
-        final carried =
-            _height.valueAt(t) + (_index == was ? to - _height.target : 0);
-        _height.setPresentation(
-          t,
-          math.max(carried, math.min(least ?? 0, to)),
-          velocity: _height.velocityAt(t),
-        );
-      }
-      _transition(
-        t,
-        _index,
-        spring: keyboardSprings ? keyboardSpring : null,
-        atOnce: atOnce && !goesOn,
-        from: from,
-      );
-      // One that leaves goes off the screen at the height it has now.
-      if (_dismissing && !_zoom.draws && _offset.target != hiddenOffset) {
-        _offset.retarget(t, hiddenOffset);
-      }
+      return false;
     }
+    final to = _heights[_index];
+    final measure = share ?? 1;
+    final away = _index == was
+        ? (_height.valueAt(t) - _height.target) * measure
+        : _height.valueAt(t) * measure - to;
+    // No higher than the window it is in now: at its top the sheet stands.
+    final kept = share != null && to + away > math.max(to, _fullHeight)
+        ? math.max(0, _fullHeight - to) / away
+        : 1.0;
+    final goesOn =
+        atOnce && kept > 0 && (_index != was || !_height.settledAt(t));
+    if (goesOn) {
+      _height.setPresentation(
+        t,
+        math.max(to + away * kept, math.min(least ?? 0, to)),
+        velocity: _height.velocityAt(t) * measure * kept,
+      );
+    }
+    final stands = atOnce && !goesOn;
+    _transition(
+      t,
+      _index,
+      spring: keyboardSprings ? keyboardSpring : null,
+      atOnce: stands,
+      from: from,
+    );
+    // One that leaves goes off the screen at the height it has now.
+    if (_dismissing && !_zoom.draws && _offset.target != hiddenOffset) {
+      _offset.retarget(t, hiddenOffset);
+    }
+    return stands;
   }
 
   @override
@@ -1163,16 +1226,48 @@ final class SheetMotion extends Motion
     );
   }
 
+  // The sheet that may still go back into the same source as this one opens,
+  // known until this one is laid out, and whether nothing draws this one any
+  // more, which goes before it rests where the app stills it.
+  SheetMotion? _landing;
+  bool _gone = false;
+
   @override
   void open(double t) {
     _opened = true;
-    if (isLaidOut && !_left) present(t);
+    if (isLaidOut) {
+      if (!_left) present(t);
+      return;
+    }
+    if (_landing case final landing? when _takes(landing)) {
+      advance(t);
+      landing.advance(t);
+      _zoom.takeOver(t, landing._zoom);
+      landing.changed();
+      changed();
+    }
   }
+
+  bool _takes(SheetMotion from) =>
+      !traits.reduceMotion &&
+      _hold == null &&
+      _zoom.hasSource &&
+      from._zoom.isLanding &&
+      !from._gone &&
+      identical(from.clock, clock);
 
   @override
   bool leave(double t) {
     _left = true;
-    if (!isLaidOut) return false;
+    if (!isLaidOut) {
+      if (_landing case final landing? when _zoom.goesOn && !landing._gone) {
+        advance(t);
+        landing.advance(t);
+        landing._zoom.takeOver(t, _zoom);
+        landing.changed();
+      }
+      return false;
+    }
     final back = _backVelocity;
     _backVelocity = null;
     if (_pull != null) {
@@ -1353,6 +1448,20 @@ final class SheetMotion extends Motion
       _zoom.follow(t, pull);
     }
     if (changed) _emit(SheetDetentChanged(index, byUser: byUser));
+  }
+
+  // The window changes its height to [share] of it under the finger of [drag]:
+  // a card stands at its new place, and a sheet as high in it as it was held.
+  void _holdIn(double t, _DragHold drag, double share) {
+    if (drag.onCard) {
+      _height.snap(t, _heights[_index]);
+      return;
+    }
+    if (drag.comesIn) _scale(t, _height, share);
+    final top = (drag.top - drag.travel) * share;
+    drag.top = top + drag.travel;
+    drag.slope = _stretchBand.slopeAt(top);
+    _drawTo(t, drag, _stretchBand.apply(top));
   }
 
   // The sheet leaves [from] for detent [index], out of any drag; whether that
@@ -1839,6 +1948,13 @@ extension SheetMotionLiquid on SheetMotion {
   ValueGetter<ZoomGlass?>? get glassSource => followed(_zoom.glassSource);
   set glassSource(ValueGetter<ZoomGlass?>? value) => _zoom.glassSource = value;
 
+  /// The sheet that last left the same source: this one goes on from it as it
+  /// opens, where that still zooms back then.
+  set landing(SheetMotion? value) => _landing = value;
+
+  /// Nothing draws the sheet any more: no other goes on from it.
+  void sheetGone() => _gone = true;
+
   /// The liquid zoom out of a glass source ([glassSource]) while it draws
   /// the sheet, in the container's coordinates; null while the sheet
   /// slides, rests, or zooms out of a flat source ([SheetMotion.zoom]).
@@ -1878,7 +1994,7 @@ final class _DragHold({
   required final double from,
 
   /// Where it holds the sheet's top, before any band resists it.
-  required final double top,
+  required var double top,
 
   /// Whether its next move takes the sheet from where the finger did not have
   /// it: from its way in, or from other detents.

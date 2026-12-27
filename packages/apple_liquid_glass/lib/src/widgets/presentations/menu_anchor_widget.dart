@@ -414,6 +414,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       radius: shape == LiquidShape.capsule
           ? null
           : glassCornerRadii(shape, glass.size).top * scale,
+      laidOutSize: glass.size,
     );
   }
 
@@ -503,7 +504,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // The hold takes the delay of the style it is built with; a touch held as
   // the delay changes keeps the hold it went down on.
   void _holdBy(GlassMenuStyle style) {
-    final duration = style.tuning(context: false).holdDuration;
+    final duration = LargeContentScope.holdOf(
+      context,
+      style.tuning(context: false).holdDuration,
+    );
     if (duration == _holdDuration || _held != null) return;
     _holdDuration = duration;
     _hold = _holdFor(duration);
@@ -515,6 +519,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   void _sourceDown(int pointer, double t, Offset global) {
     if (!widget.enabled || _pointer != null || _isOpen) return;
     MenuFusion.warmUp();
+    _pageGoes = _portal.watchPage();
     _prepare();
     _pointerDown(pointer, t, global);
     _held = pointer;

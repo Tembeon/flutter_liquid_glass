@@ -16,11 +16,10 @@ const _large = Rect.fromLTRB(0, 62, 402, 874);
 // Two lines at its own width, and more at a narrower one.
 const _words = 'Ranunculus asiaticus, the Persian buttercup, in a pot';
 
-Widget _look() => const SizedBox(
+Widget _look([Size size = const Size(200, 80)]) => SizedBox.fromSize(
   key: _card,
-  width: 200,
-  height: 80,
-  child: ColoredBox(color: Color(0xFF3478F6), child: Text(_words)),
+  size: size,
+  child: const ColoredBox(color: Color(0xFF3478F6), child: Text(_words)),
 );
 
 Widget _opened(BuildContext _) => const ColoredBox(
@@ -108,6 +107,11 @@ Widget _preview(BuildContext _) => const SizedBox(
   child: ColoredBox(color: Color(0xFFFF3B30)),
 );
 
+Widget _square(BuildContext _) => const SizedBox.square(
+  dimension: 260,
+  child: ColoredBox(color: Color(0xFFFF9500)),
+);
+
 void main() {
   for (final (what, preview, open, reduceMotion)
       in <(String, WidgetBuilder?, _Open, bool)>[
@@ -182,6 +186,56 @@ void main() {
       debugPrint = print;
       expect(said, isEmpty, reason: 'the app holds the source once');
     });
+  }
+
+  // The copy of the card under the preview covers the square: laid out as the
+  // card is and larger, a row's four times as wide as the screen.
+  for (final size in const [Size(200, 80), Size(360, 60)]) {
+    for (final (what, open) in [('page', _zoomPage), ('sheet', _sheet)]) {
+      testWidgets('a $what grows out of where a card of ${_told(size)} is, '
+          "under the app's square preview, and goes back there", (
+        tester,
+      ) async {
+        final (:navigator, :source) = await _show(
+          tester,
+          child: _look(size),
+          previewBuilder: _square,
+          open: open,
+        );
+        final rest = tester.getRect(find.byKey(_card));
+        await tester.openGlassContextMenu(find.byKey(_card));
+        expect(source.geometry?.rect, rest);
+
+        await tester.tap(find.text('Open').last);
+        await tester.pump();
+        var shown = rest;
+        for (var frame = 0; frame < 120; frame++) {
+          await tester.pump(glassPumpStep);
+          final next = tester.getRect(find.byKey(_page));
+          if (frame == 0) {
+            expect(next.topLeft, rest.topLeft);
+            expect(next.width, rest.width);
+          }
+          expect(next.left, inInclusiveRange(-0.5, shown.left + 0.5));
+          expect(next.right, inInclusiveRange(shown.right - 0.5, 402.5));
+          expect(source.geometry!.rect.width, lessThanOrEqualTo(rest.width));
+          shown = next;
+        }
+
+        navigator.currentState!.pop();
+        await tester.pump();
+        while (find.byKey(_page).evaluate().isNotEmpty) {
+          shown = tester.getRect(find.byKey(_page));
+          expect(shown.left, greaterThan(-0.5));
+          expect(shown.right, lessThan(402.5));
+          await tester.pump(glassPumpStep);
+        }
+        expect(shown.left, moreOrLessEquals(rest.left, epsilon: 1));
+        expect(shown.top, moreOrLessEquals(rest.top, epsilon: 1));
+        expect(shown.width, moreOrLessEquals(rest.width, epsilon: 1));
+        expect(source.geometry?.rect, rest);
+      });
+    }
   }
 
   testWidgets('a glass button is the source it was once the context menu '

@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart' show FlatGlassLook;
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -145,10 +146,10 @@ final class const GlassSegmentedControlStyle({
 /// `.pickerStyle(.segmented)`. Flutter: `CupertinoSlidingSegmentedControl`.
 ///
 /// Pass one [GlassSegment] per choice, each with its value and label, and
-/// the selected value as [value] (null selects none); set it again in
-/// [onChanged], or the control returns to it. With [onChanged] and
-/// [onReselected] both null the control is disabled; a single
-/// [GlassSegment] turns off through its `enabled`. Segments share the
+/// the selected value as [value] (null selects none, or the segment whose
+/// value is null); set it again in [onChanged], or the control returns to it.
+/// With [onChanged] and [onReselected] both null the control is disabled; a
+/// single [GlassSegment] turns off through its `enabled`. Segments share the
 /// width equally, or take their labels' widths with [proportionalWidth].
 /// [style], usually built with [styleFrom], changes colors and label
 /// styles, and its metrics the control's size.
@@ -205,6 +206,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     required this.onChanged,
     this.onReselected,
     this.proportionalWidth = false,
+    this.allowsContinuousInteraction = true,
     this.style,
     this.statesController,
     this.focusNode,
@@ -225,6 +227,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     required this.segments,
     required this.onChanged,
     this.proportionalWidth = false,
+    this.allowsContinuousInteraction = true,
     this.style,
     this.statesController,
     this.focusNode,
@@ -242,6 +245,9 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   /// The value of the selected segment, or null for none
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
+  ///
+  /// Where a segment's value is null, as in a control of a nullable type, null
+  /// selects that segment.
   final T? value;
 
   /// Called with the value of the segment the user selects; with [onReselected]
@@ -257,6 +263,12 @@ class GlassSegmentedControl<T> extends StatelessWidget {
   /// Whether segments are as wide as their labels rather than equal (UIKit
   /// `apportionsSegmentWidthsByContent`).
   final bool proportionalWidth;
+
+  /// Whether a finger that drags carries the lens; without, it only taps, and
+  /// a swipe of the row the control fills may begin on it.
+  ///
+  /// See [SegmentedSelectorLayout.allowsContinuousInteraction].
+  final bool allowsContinuousInteraction;
 
   /// The look, over the theme's and the control's defaults.
   final GlassSegmentedControlStyle? style;
@@ -359,6 +371,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       );
 
   int? get _selectedIndex {
+    if (_momentary) return null;
     for (var i = 0; i < segments.length; i++) {
       if (segments[i].value == value) return i;
     }
@@ -395,7 +408,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     return RawGlassSelector(
       itemCount: segments.length,
       itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
-      selectedIndex: value == null ? null : _selectedIndex,
+      selectedIndex: _selectedIndex,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
@@ -413,6 +426,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         proportional: proportionalWidth,
         metrics: look.metrics!,
         momentary: _momentary,
+        allowsContinuousInteraction: allowsContinuousInteraction,
       ),
       statesController: statesController,
       focusNode: focusNode,
@@ -422,6 +436,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
         for (final segment in segments)
           segment.semanticLabel ?? glassLabelTextOf(segment.label),
       ],
+      largeContentBuilder: (context, index) => LargeContentCard.of(
+        segments[index].label,
+        title: segments[index].semanticLabel,
+      ),
       itemBuilder: (context, item) => _SegmentLabel(
         segment: segments[item.index],
         look: look,
@@ -468,6 +486,13 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           'proportionalWidth',
           proportionalWidth,
           defaultValue: false,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'allowsContinuousInteraction',
+          allowsContinuousInteraction,
+          defaultValue: true,
         ),
       )
       ..add(

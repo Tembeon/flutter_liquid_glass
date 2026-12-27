@@ -3,14 +3,14 @@
 /// For the app developer, who animates layout and transitions without
 /// rebuilding widgets (`MotionLayout`, `SliverMotionList`,
 /// `MotionTransition`, `MotionDriven`, `MotionMeasure`, `MotionScroll`,
-/// `ScrollHandoffController`),
-/// and for the author of a control, whose input goes through one widget,
-/// `InputRegion` for a box or `InputZones` for the many moving parts one
-/// render object paints, and whose states live in one controller,
-/// `ControlStates` (`InputZonesController` for zones). A touch where no
-/// region lies yet reaches a control through `InputCapture`. `MotionScope`
-/// keeps a motion on the clock while it is in the tree, `InputCommands`
-/// gives a part of the screen its keys and commands,
+/// `ScrollHandoffController`), and for the author of a control, whose input
+/// goes through one widget, `InputRegion` for a box or `InputZones` for the
+/// many moving parts one render object paints, and whose states live in one
+/// controller, `ControlStates` (`InputZonesController` for zones). A touch
+/// where no region lies yet reaches a control through `InputCapture`, and
+/// `ScrollThrough` lays a control over a scroll view that scrolls on under
+/// it. `MotionScope` keeps a motion on the clock while it is in the tree,
+/// `InputCommands` gives a part of the screen its keys and commands,
 /// `MotionTraitsOverride` gives a subtree its motion preferences,
 /// `MotionClockScope` its clock, and `FrameCadenceScope` the app its frame
 /// rate. `MotionSource` names what a presentation grows out of: a box
@@ -44,8 +44,9 @@
 /// `AdjustRange` and the intents a control's keys send; `MotionFollow` and
 /// `RenderMotionFollowMixin`, how a render object follows motion,
 /// `MotionResolveHost`, where it places what was just laid out,
-/// `RenderLastPresented`, where it was drawn at its last paint, and
-/// `MotionCarrier`, what takes it to a new place;
+/// `RenderLastPresented`, where it was drawn at its last paint,
+/// `MotionCarrier`, what takes it to a new place, and `MotionVeil`, what fades
+/// it on the way;
 /// `MotionPlatformTraits`, the motion preferences of the platform that
 /// Flutter does not report; and `InheritedThemeChain`, which carries every
 /// nested scope of a kind into a presentation.
@@ -69,6 +70,7 @@ export '../src/motion/widgets/content_transition.dart'
         MotionPose;
 export '../src/motion/widgets/control_states.dart' show ControlStates;
 export '../src/motion/widgets/controlled_value.dart' show ControlledValue;
+export '../src/motion/widgets/copy.dart' show MotionCopy;
 export '../src/motion/widgets/drag.dart'
     show
         MotionCarried,
@@ -155,6 +157,7 @@ export '../src/motion/widgets/reaction.dart'
         BounceSymbolEffect,
         BreatheSymbolEffect,
         DisappearSymbolEffect,
+        DiscreteSymbolEffect,
         KeyframeMode,
         KeyframeStop,
         MotionKeyframes,
@@ -180,6 +183,7 @@ export '../src/motion/widgets/scroll_handoff.dart'
     show DragInteraction, ScrollHandoff, ScrollHandoffController;
 export '../src/motion/widgets/scroll_posed.dart'
     show MotionScrollPlace, MotionScrollPosed;
+export '../src/motion/widgets/scroll_through.dart' show ScrollThrough;
 export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_jump_list.dart' show SliverJumpList;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
@@ -192,6 +196,7 @@ export '../src/motion/widgets/snap_scroll_physics.dart'
         SnapScrollPhysics;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;
+export '../src/motion/widgets/text_locale.dart' show textLocaleOf;
 export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;
@@ -202,6 +207,7 @@ export '../src/motion/widgets/value_builder.dart'
         MotionValue,
         MotionValueBuilder,
         MotionValueWidgetBuilder;
+export '../src/motion/widgets/veil.dart' show MotionVeil;
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
 export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
 export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;

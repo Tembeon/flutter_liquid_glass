@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart'
     show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
@@ -98,28 +99,28 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// card's shadow and recedes about its center, by 34.67 points of its width (to
 /// 0.8 of its size at most); popped, it shrinks back into the source on UIKit's
 /// zoom-out spring. Under Reduce Motion a push or pop without a finger fades
-/// the page in and out in place instead, and the source stays shown. A drag
-/// within 22.5 degrees of down, or toward the trailing side from level to 22.5
-/// degrees down (as on iOS 27), shrinks the page under the finger after 10
-/// points, and a release pops it into the source when its travel along the
-/// drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the pan
-/// velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as on
-/// iOS; short of that it returns. A drag from the leading edge takes the page
-/// as the interactive pop takes a sliding one, with no cones, and pops it past
-/// 200 points measured from where it began. Two fingers that pinch in shrink
-/// the page about the point between them, rubber banded under a quarter of its
-/// size and over its full size, and pop it when released under half its size or
-/// 200 points lower. Over a scroll view the scroll view takes a swipe along
-/// its axis; a swipe down that begins with a vertical one at its top
+/// the page in and out in place instead, and the source stays shown; each goes
+/// by the setting as it is then, and a pop on the way in goes back as the page
+/// came. A drag within 22.5 degrees of down, or toward the trailing side from
+/// level to 22.5 degrees down (as on iOS 27), shrinks the page under the finger
+/// after 10 points, and a release pops it into the source when its travel along
+/// the drag, less UIKit's 10 point slop, plus 0.099 s of its release speed (the
+/// pan velocity: the last two moves, weighed 0.2 and 0.8) passes 150 points, as
+/// on iOS; short of that it returns. A drag from the leading edge takes the
+/// page as the interactive pop takes a sliding one, with no cones, and pops it
+/// past 200 points measured from where it began. Two fingers that pinch in
+/// shrink the page about the point between them, rubber banded under a quarter
+/// of its size and over its full size, and pop it when released under half its
+/// size or 200 points lower. Over a scroll view the scroll view takes a swipe
+/// along its axis; a swipe down that begins with a vertical one at its top
 /// shrinks the page instead, from where the scroll view took the touch (18
-/// points in, where UIKit's swipe counts from 10), as UIKit refuses the
-/// zoom's swipe only while its tracked scroll view can scroll toward its
-/// top. That scroll view is the page's primary one: one with a controller
-/// of its own keeps its swipes, as does one on a desktop platform, where a
-/// scroll view takes the primary controller only when `primary` is true.
-/// The source hides while the page shows over it; a page beside it, as a
-/// detail beside its list, leaves it alone. Without an attached source the
-/// page slides.
+/// points in, where UIKit's swipe counts from 10), as UIKit refuses the zoom's
+/// swipe only while its tracked scroll view can scroll toward its top. That
+/// scroll view is the page's primary one: one with a controller of its own
+/// keeps its swipes, as does one on a desktop platform, where a scroll view
+/// takes the primary controller only when `primary` is true. The source hides
+/// while the page shows over it; a page beside it, as a detail beside its list,
+/// leaves it alone. Without an attached source the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
@@ -623,12 +624,20 @@ class _ShownSource() implements Listenable {
 
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
-  // ([MotionSource.geometry]).
+  // ([MotionSource.geometry]). One in a [MotionCopy] is none of them.
   final _sources = <_GlassZoomSourceState>[];
 
   // The one of them that shows it; null for a look a control gave
   // ([giveZoomLook]), and once none is left.
   _GlassZoomSourceState? state;
+
+  // Where it stands, looked for only as long as someone draws it; null for a
+  // look a control gave, which brings its own.
+  InheritedPlace? get place => _place ??= switch (state) {
+    final state? => InheritedPlace.of(state.context),
+    null => null,
+  };
+  InheritedPlace? _place;
 
   // What a presentation draws of it a second time, so without the key by which
   // the control keeps the state of what it shows, as a context menu does.
@@ -661,16 +670,17 @@ class _ShownSource() implements Listenable {
   // A build shows it, so those who draw it hear of it once the frame is over.
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
-    final before = picture;
+    final (before, stood) = (picture, _place);
     final another = _by != by;
     this
       ..look = look
       ..background = state?.background
       ..state = state
-      .._by = by;
-    if (identical(picture, before)) return;
-    if (another) turn++;
-    if (_listeners.isEmpty) return;
+      .._by = by
+      .._place = null;
+    final changed = !identical(picture, before);
+    if (changed && another) turn++;
+    if (_listeners.isEmpty || !changed && place == stood) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
         if (_listeners.contains(listener)) listener();
@@ -701,25 +711,48 @@ _ShownSource _shownAs(MotionSource source) =>
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
     _zoomSources[source]?.look;
 
+// A look of a source that comes in over the last one. One of the two is whole
+// at any time, the lower one until the upper one is: two that fade across each
+// other let through a quarter of what lies under them half the way, also where
+// both show the same, as a card a lazy list builds anew does.
+//
+// NEAR: how iOS changes the look is not captured.
+final class const _LookOverLook() extends ContentTransition {
+  @override
+  MotionPose poseAt(double progress, {required bool incoming}) => MotionPose(
+    opacity: (2 * (incoming ? progress : 1 - progress)).clamp(0.0, 1.0),
+  );
+}
+
 /// The look of [source] as a presentation that zooms out of it draws it, and as
 /// it lands: one that changes shows as it is now, and where another control
 /// shows the source by then, that one's look fades in over the one the
 /// presentation grew out of.
+///
+/// It is a picture of the control, which may be a button: the focus is for the
+/// control itself.
 @internal
 class const ZoomSourceLook(final MotionSource source, {super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shown = _shownAs(source);
-    return ListenableBuilder(
-      listenable: shown,
-      builder: (context, _) => switch (shown.picture) {
-        final picture? => MotionContentTransition(
-          transition: const ContentTransition.fade(),
-          child: KeyedSubtree(key: ValueKey(shown.turn), child: picture),
+    return MotionCopy(
+      child: ExcludeFocus(
+        child: ListenableBuilder(
+          listenable: shown,
+          builder: (context, _) => switch (shown.picture) {
+            final picture? => MotionContentTransition(
+              transition: const _LookOverLook(),
+              child: KeyedSubtree(
+                key: ValueKey(shown.turn),
+                child: shown.place?.wrap(picture) ?? picture,
+              ),
+            ),
+            null => const SizedBox.shrink(),
+          },
         ),
-        null => const SizedBox.shrink(),
-      },
+      ),
     );
   }
 }
@@ -1130,7 +1163,11 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       widget.backgroundColor,
       context,
     );
-    _shownAs(widget.source).showIn(this);
+    if (MotionCopy.of(context)) {
+      _shownAs(widget.source).leave(this);
+    } else {
+      _shownAs(widget.source).showIn(this);
+    }
     final shown = GlassSourceScope(
       key: _kept,
       source: _body,
@@ -1196,6 +1233,10 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 /// [title], the [source], the [style] and the focus flags of the page that made
 /// it, as its transition and its name to screen readers are fixed when it is
 /// pushed.
+///
+/// While [canPop] is false the page stays: no finger moves it, and Back, Escape
+/// and the back button tell [onPopInvoked] instead of closing it, as a
+/// `PopScope` in the page would have it.
 final class const GlassPage<T>({
   /// What the page shows.
   required final Widget child,
@@ -1233,12 +1274,34 @@ final class const GlassPage<T>({
   super.name,
   super.arguments,
   super.restorationId,
+  super.canPop,
+  super.onPopInvoked,
 }) extends Page<T> {
   /// Creates a page showing [child].
   this;
 
   @override
   Route<T> createRoute(BuildContext context) => _GlassPageRoute<T>(this);
+
+  // Of the page rather than of the extension, whose T is the caller's: an
+  // onPopInvoked takes the results of its own page's type alone.
+  GlassPage<T> _keyed(LocalKey key) => GlassPage<T>(
+    key: key,
+    name: name,
+    arguments: arguments,
+    restorationId: restorationId,
+    canPop: canPop,
+    onPopInvoked: onPopInvoked,
+    title: title,
+    source: source,
+    zoomDismissShouldBegin: zoomDismissShouldBegin,
+    zoomDimmingColor: zoomDimmingColor,
+    style: style,
+    requestFocus: requestFocus,
+    traversalEdgeBehavior: traversalEdgeBehavior,
+    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
+    child: child,
+  );
 }
 
 /// The key of a [GlassPage] whose content its owner moves from route to route:
@@ -1255,21 +1318,7 @@ final class const GlassTurningPageKey(super.value) extends ValueKey<Object> {
 extension GlassPageKeyed<T> on GlassPage<T> {
   /// This page under [key]: the same page to its route, which a [Navigator]
   /// tells from this one by the key.
-  GlassPage<T> keyed(LocalKey key) => GlassPage<T>(
-    key: key,
-    name: name,
-    arguments: arguments,
-    restorationId: restorationId,
-    title: title,
-    source: source,
-    zoomDismissShouldBegin: zoomDismissShouldBegin,
-    zoomDimmingColor: zoomDimmingColor,
-    style: style,
-    requestFocus: requestFocus,
-    traversalEdgeBehavior: traversalEdgeBehavior,
-    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
-    child: child,
-  );
+  GlassPage<T> keyed(LocalKey key) => _keyed(key);
 }
 
 // The route a GlassPage makes: it reads its child, its zoom options and

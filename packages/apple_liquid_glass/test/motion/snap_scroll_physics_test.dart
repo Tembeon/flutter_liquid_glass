@@ -173,6 +173,66 @@ void main() {
     }
   });
 
+  testWidgets('steps close after each other rest where they add up to', (
+    tester,
+  ) async {
+    // Rows of any height: the end moves as they are built.
+    Widget rows(ScrollPhysics physics) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: ListView.builder(
+        controller: scroll,
+        physics: physics,
+        itemCount: 60,
+        itemBuilder: (context, index) =>
+            SizedBox(height: 30.0 + index * 37 % 70),
+      ),
+    );
+    const snap = SnapScrollPhysics(extent: _extent);
+    final mouse = TestPointer(1, PointerDeviceKind.trackpad)
+      ..hover(const Offset(400, 100));
+    for (final (along, view) in [
+      (Axis.horizontal, strip(physics: snap)),
+      (Axis.vertical, rows(snap)),
+    ]) {
+      await tester.pumpWidget(view);
+      Future<double> scrolled(double by, {int steps = 40}) async {
+        scroll.jumpTo(20 * _extent);
+        await untilRest(tester);
+        for (var i = 0; i < steps; i++) {
+          await tester.sendEventToBinding(
+            mouse.scroll(
+              along == Axis.horizontal
+                  ? Offset(by / steps, 0)
+                  : Offset(0, by / steps),
+            ),
+          );
+          await tester.pump(frame);
+        }
+        await untilRest(tester);
+        return scroll.offset / _extent - 20;
+      }
+
+      expect(await scrolled(20), 1, reason: '$along');
+      expect(await scrolled(5.3 * _extent), 5, reason: '$along');
+      expect(await scrolled(5.6 * _extent), 6, reason: '$along');
+      expect(await scrolled(-7.8 * _extent), -8, reason: '$along');
+    }
+  });
+
+  testWidgets('a wheel turned again later goes on from where it rests', (
+    tester,
+  ) async {
+    await tester.pumpWidget(strip());
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(const Offset(400, 100));
+    for (var i = 1; i <= 4; i++) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(5, 0)));
+      await untilRest(tester);
+      expect(scroll.offset, (20 + i) * _extent);
+      await tester.pump(const Duration(milliseconds: 150));
+    }
+  });
+
   testWidgets('a mouse wheel goes to the end of the content and back from it, '
       'though no item ends there', (tester) async {
     await tester.pumpWidget(strip(tail: 20));

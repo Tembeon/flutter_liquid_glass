@@ -24,9 +24,7 @@ void main() {
 }
 
 void runOpacityTests(SubmittedSceneCapture binding) {
-  binding
-    ..captureWidth = 240
-    ..captureHeight = 160;
+  binding.captureEachAt(240, 160);
 
   for (final faded in _Faded.values) {
     testWidgets(
@@ -191,11 +189,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
         // The same outline pixels, halved: `full` is one end of the blend.
         expect(halfError, lessThanOrEqualTo(3));
       },
-      skip:
-          (faded == _Faded.realGlass && skipProperGlassTests) ||
-          // flutter_tester mis-renders the glass fades; Metal and Vulkan
-          // render them continuously.
-          (faded.isGlass && binding.isFlutterTester),
+      skip: faded == _Faded.realGlass && skipProperGlassTests,
     );
   }
 }

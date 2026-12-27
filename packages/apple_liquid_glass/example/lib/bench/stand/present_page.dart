@@ -228,7 +228,8 @@ class _PresentPageState() extends State<PresentPage> {
       ),
       actions: [
         const GlassAlertCancel(child: Text('Cancel')),
-        GlassAlertCommand.destructive(
+        GlassAlertCommand(
+          destructive: true,
           child: const Text('Delete'),
           onPressed: () => _say('Deleted 24 photos'),
         ),
@@ -289,7 +290,8 @@ class _PresentPageState() extends State<PresentPage> {
           child: const Text('Replace Original'),
           onPressed: () => _say('Replaced'),
         ),
-        GlassAlertCommand.destructive(
+        GlassAlertCommand(
+          destructive: true,
           child: const Text('Discard Changes'),
           onPressed: () => _say('Discarded'),
         ),
@@ -337,8 +339,9 @@ class _PresentPageState() extends State<PresentPage> {
     final discard = await showGlassActionSheet(
       context: context,
       actions: const [
-        GlassAlertAction.destructive(
+        GlassAlertAction(
           value: true,
+          destructive: true,
           child: Text('Discard Changes'),
         ),
         GlassAlertCancel(child: Text('Keep Editing')),

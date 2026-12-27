@@ -68,8 +68,6 @@ void main() {
       useView(tester, const Size(260, 200));
       await tester.runAsync(precacheLiquidGlass);
 
-      // flutter_tester renders only a process's first backdrop filter
-      // reliably, so the reference reads the backdrop first.
       debugLiquidGlassReadsCopies = false;
       await tester.pumpWidget(_scene());
       await tester.pump();

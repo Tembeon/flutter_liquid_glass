@@ -197,16 +197,17 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   final _field = FocusNode(debugLabel: 'GlassTabBar search');
   late final _q = _motion.select((m) => m.morph);
   late final _p = _motion.select((m) => m.focus.progress);
+  late final _rises = _motion.select((m) => m.focus.isTurnedToFocus);
   // The bar fades over the field while the search types: drawn, but no
   // finger or screen reader reaches its tabs until the circle takes taps.
   late final _barTakesInput = _motion.select(
     (m) => !m.isOpen || m.tabTakesTaps,
   );
   late final _placeholder = _motion.select((m) => m.placeholder);
+  final _room = _SearchRoom();
   // The circle's text grows into the field's, which follows larger text sizes.
-  double _fieldText = 1;
   late final _placeholderScale = _motion.select(
-    (m) => 1 + (_fieldText - 1) * m.morph.clamp(0.0, 1.0),
+    (m) => 1 + (_room._fieldText - 1) * m.morph.clamp(0.0, 1.0),
   );
   late final _closeScale = _motion.select(
     (m) => SearchMotion.appearScaleFor(m.focus.progress),
@@ -302,7 +303,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     _collapse
       ..rtl = rtl
       ..metrics = widget.metrics;
-    _fieldText = _fieldTextOver(context);
+    _room._fieldText = _fieldTextOver(context);
     final glyph = GlassTheme.colorsOf(context).label;
     assert(
       widget.search.field is! GlassSearchField ||
@@ -328,6 +329,8 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
         p: _p,
         minimized: minimize.searchCircleMorph,
         keyboard: keyboard,
+        rises: _rises,
+        room: _room,
         rtl: rtl,
         metrics: metrics,
         bottomInset: bottomInset,
@@ -344,144 +347,151 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
         field:
             widget.search.field ??
             GlassSearchField(controller: widget.search.controller),
-        builder: (context, parts) => LayoutBuilder(
-          builder: (context, constraints) => MotionTransition(
-            scale: minimize.hint,
-            alignment: _groupCenter(constraints.biggest.height, bottomInset),
-            child: Stack(
-              children: [
-                if (accessory != null)
-                  Positioned.fill(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final g = searchTabLayout(
-                          size: constraints.biggest,
-                          barWidth: 0,
-                          textDirection: rtl
-                              ? TextDirection.rtl
-                              : TextDirection.ltr,
-                          metrics: metrics,
-                          bottomInset: bottomInset,
-                        );
-                        return _BesideIslands(
-                          child: Leaving(
-                            leaving: widget.accessoryLeaves,
-                            child: _Accessory(
-                              body: minimize,
-                              places: (
-                                expanded: g.accessory,
-                                inline: g.inlineAccessory,
-                                searching: g.searchingAccessory,
+        builder: (context, parts) => SizedBox.expand(
+          child: ScopedRepaintBoundary(
+            builder: (context, constraints) => MotionTransition(
+              scale: minimize.hint,
+              alignment: _groupCenter(constraints.biggest.height, bottomInset),
+              child: Stack(
+                children: [
+                  if (accessory != null)
+                    Positioned.fill(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final g = searchTabLayout(
+                            size: constraints.biggest,
+                            barWidth: 0,
+                            textDirection: rtl
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
+                            metrics: metrics,
+                            bottomInset: bottomInset,
+                          );
+                          return _BesideIslands(
+                            child: Leaving(
+                              leaving: widget.accessoryLeaves,
+                              child: _Accessory(
+                                body: minimize,
+                                places: (
+                                  expanded: g.accessory,
+                                  inline: g.inlineAccessory,
+                                  searching: g.searchingAccessory,
+                                ),
+                                search: (morph: _q, open: _open),
+                                look: widget.look,
+                                builder: widget.accessoryBuilder,
+                                child: accessory,
                               ),
-                              search: (morph: _q, open: _open),
-                              look: widget.look,
-                              builder: widget.accessoryBuilder,
-                              child: accessory,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  Positioned.fill(
+                    // Holds the bar, and the open field after it, in place as
+                    // an accessory comes or goes before them.
+                    key: const ValueKey(_SearchSlot.bar),
+                    child: GlassContainer(
+                      controller: _islands,
+                      slot: open ? null : TabBarPlace.maybeOf(context)?.own,
+                      spacing: TabBarLayout.circleGap,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: CustomMultiChildLayout(
+                              delegate: _SearchBarStaticLayout(
+                                rtl: rtl,
+                                metrics: metrics,
+                                bottomInset: bottomInset,
+                                onGroup: (width) =>
+                                    minimize.motion.extent = width,
+                              ),
+                              children: [
+                                LayoutId(
+                                  id: _SearchSlot.bar,
+                                  child: MotionTransition(
+                                    opacity: _collapse.fade,
+                                    child: MotionVisibility(
+                                      visible: _barTakesInput,
+                                      maintainPaint: true,
+                                      child: widget.bar(
+                                        _collapse,
+                                        host: TabBarHost.circle,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                Positioned.fill(
-                  // Holds the bar, and the open field after it, in place as an
-                  // accessory comes or goes before them.
-                  key: const ValueKey(_SearchSlot.bar),
-                  child: GlassContainer(
-                    controller: _islands,
-                    slot: open ? null : TabBarPlace.maybeOf(context)?.own,
-                    spacing: TabBarLayout.circleGap,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: CustomMultiChildLayout(
-                            delegate: _SearchBarStaticLayout(
-                              rtl: rtl,
-                              metrics: metrics,
-                              bottomInset: bottomInset,
-                              onGroup: (width) =>
-                                  minimize.motion.extent = width,
-                            ),
-                            children: [
+                          Positioned.fill(
+                            child: over(parts.keyboard, [
                               LayoutId(
-                                id: _SearchSlot.bar,
-                                child: MotionTransition(
-                                  opacity: _collapse.fade,
-                                  child: MotionVisibility(
-                                    visible: _barTakesInput,
-                                    maintainPaint: true,
-                                    child: widget.bar(
-                                      _collapse,
-                                      host: TabBarHost.circle,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Positioned.fill(
-                          child: over(parts.keyboard, [
-                            LayoutId(
-                              id: _SearchSlot.circle,
-                              child: MotionVisibility(
-                                visible: _travelling,
+                                id: _SearchSlot.circle,
                                 child: MotionVisibility(
-                                  visible: _resting,
-                                  maintainPaint: true,
-                                  maintainSemantics: true,
-                                  child: ExcludeFocus(
-                                    excluding: open,
-                                    child: _SearchCircle(
-                                      q: _q,
-                                      placeholder: _placeholder,
-                                      placeholderScale: _placeholderScale,
-                                      glyph: glyph,
-                                      field: switch (widget.search.field) {
-                                        final GlassSearchField field => field,
-                                        _ => null,
-                                      },
-                                      rtl: rtl,
-                                      onTap: widget.search.controller.openView,
-                                      statesController:
-                                          widget.search.statesController,
-                                      focusNode: widget.search.focusNode,
+                                  visible: _travelling,
+                                  child: MotionVisibility(
+                                    visible: _resting,
+                                    maintainPaint: true,
+                                    maintainSemantics: true,
+                                    child: ExcludeFocus(
+                                      excluding: open,
+                                      child: _SearchCircle(
+                                        q: _q,
+                                        placeholder: _placeholder,
+                                        placeholderScale: _placeholderScale,
+                                        room: _room,
+                                        glyph: glyph,
+                                        field: switch (widget.search.field) {
+                                          final GlassSearchField field => field,
+                                          _ => null,
+                                        },
+                                        rtl: rtl,
+                                        onTap:
+                                            widget.search.controller.openView,
+                                        statesController:
+                                            widget.search.statesController,
+                                        focusNode: widget.search.focusNode,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ]),
-                        ),
-                      ],
+                            ]),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                if (open)
-                  Positioned.fill(
-                    child: over(parts.keyboard, [
-                      LayoutId(
-                        id: _SearchSlot.field,
-                        child: MotionVisibility(
-                          visible: _settled,
-                          maintainSemantics: true,
-                          child: parts.field,
-                        ),
-                      ),
-                      LayoutId(
-                        id: _SearchSlot.close,
-                        child: MotionVisibility(
-                          visible: _closeShown,
-                          child: MotionTransition(
-                            opacity: _p,
-                            scale: _closeScale,
-                            child: parts.close,
+                  if (open)
+                    Positioned.fill(
+                      child: over(parts.keyboard, [
+                        LayoutId(
+                          id: _SearchSlot.field,
+                          child: MotionVisibility(
+                            visible: _settled,
+                            maintainSemantics: true,
+                            child: SearchFieldGrowth(
+                              growth: _room.ofField,
+                              child: parts.field,
+                            ),
                           ),
                         ),
-                      ),
-                    ]),
-                  ),
-              ],
+                        LayoutId(
+                          id: _SearchSlot.close,
+                          child: MotionVisibility(
+                            visible: _closeShown,
+                            child: MotionTransition(
+                              opacity: _p,
+                              scale: _closeScale,
+                              child: parts.close,
+                            ),
+                          ),
+                        ),
+                      ]),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -545,6 +555,9 @@ class _SearchOverlayLayout({
   required final ValueListenable<double> p,
   required final ValueListenable<double> minimized,
   required final ValueListenable<double> keyboard,
+  // Whether the field stands over the keyboard or is on its way there.
+  required final ValueListenable<bool> rises,
+  required final _SearchRoom room,
   required final bool rtl,
   required final GlassTabBarMetrics metrics,
   required final double bottomInset,
@@ -586,6 +599,9 @@ class _SearchOverlayLayout({
     // One shape: the circle morphs into the field where the field rises
     // to, glass and text together, from the morph's first frame.
     final risen = lerpRect(g.field, g.focusedField, focus);
+    room
+      .._rest = (rises.value ? g.focusedField : g.field).width
+      .._field = risen.width;
     place(_SearchSlot.circle, Rect.lerp(search, risen, q.value)!);
     place(_SearchSlot.field, risen);
     final closeFrom = Rect.fromLTWH(
@@ -605,5 +621,7 @@ class _SearchOverlayLayout({
       !identical(minimized, oldDelegate.minimized) ||
       !identical(q, oldDelegate.q) ||
       !identical(p, oldDelegate.p) ||
+      !identical(rises, oldDelegate.rises) ||
+      !identical(room, oldDelegate.room) ||
       !identical(keyboard, oldDelegate.keyboard);
 }

@@ -10,7 +10,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
-import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_render_link.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
@@ -164,9 +163,9 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   }
 
   /// Where shapes of its blend groups run together, for glass that draws each
-  /// shape by itself.
+  /// shape by itself, or null for glass that draws them as one body.
   @protected
-  List<GlassJoin> get joins => const [];
+  List<GlassJoin>? get joins => null;
 
   /// Called after [field] changed, before [markNeedsPaint].
   @protected
@@ -315,6 +314,11 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
+  /// Whether this glass fades, and so reads its backdrop in a pass no other
+  /// glass reads it in ([OpacityPassSeed.insideOpacityPass]).
+  @protected
+  bool get insideOpacityPass => _opacityPassSeed.insideOpacityPass;
+
   /// Whether the pass around this glass has to be asked for anew
   /// ([OpacityPassSeed.lostPass]).
   @protected
@@ -353,12 +357,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @internal
   bool get readsBackdrop => !readsInSlot || _planned == SiteReads.backdrop;
 
-  void _syncSeed() => _opacityPassSeed.suppressed = !readsBackdrop;
+  /// The layer the glass reads its own backdrop in, or null while it reads
+  /// none ([readsBackdrop]).
+  @internal
+  Layer? get backdropReader => readsBackdrop ? _opacityPassSeed.layer : null;
 
-  /// The rig through which the glass reads its backdrop, whose backdrop
-  /// seeds a fractional-opacity pass around it.
-  @protected
-  BackdropRig get backdropRig;
+  void _syncSeed() => _opacityPassSeed.suppressed = !readsBackdrop;
 
   /// Whether the last composited frame drew the glass over a copy rather
   /// than reading the backdrop.
@@ -397,12 +401,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     _syncSeed();
-    _opacityPassSeed.paint(
-      context,
-      offset,
-      _paintGlass,
-      rig: backdropRig,
-    );
+    _opacityPassSeed.paint(context, offset, _paintGlass);
   }
 
   void _paintGlass(PaintingContext context, Offset offset) {
@@ -695,6 +694,10 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   /// Whether a drawn shape is partly visible.
   @internal
   bool get glassShadowsFade => _shadows.fading;
+
+  /// Where [recordGlassShadows] last found shapes run together, for tests.
+  @visibleForTesting
+  List<GlassJoin> get debugShadowJoins => _shadows.foundJoins;
 
   /// The picture [recordGlassShadows] last recorded, wherever it lies now.
   @internal

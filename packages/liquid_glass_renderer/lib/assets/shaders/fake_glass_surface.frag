@@ -29,9 +29,9 @@ layout(location = 0) out vec4 fragColor;
 #define SHAPE_SDF_FIRST_ORDER
 #include "shape_sdf.glsl"
 
-// Deeper than 6 pt inside, where only soft shading reads the distance (the
-// bevel, the ring shadow, the highlight's glow), a superellipse uses its
-// rounded box (they agree to about half a point there).
+// Deeper than kFakeBoxDepth inside, where only soft shading reads the
+// distance (the bevel, the ring shadow, the highlight's glow), a superellipse
+// uses its rounded box (they agree to about half a point there).
 float fakeGlassShapeDistance(
   float type,
   vec2 p,
@@ -45,7 +45,7 @@ float fakeGlassShapeDistance(
     return sdfEllipse(p, halfSize);
   }
   float box = sdfRRect(p, halfSize, radius);
-  if (abs(type - SHAPE_ROUNDED_RECTANGLE) < 0.5 || box < -6.0) {
+  if (abs(type - SHAPE_ROUNDED_RECTANGLE) < 0.5 || box < -kFakeBoxDepth) {
     return box;
   }
   float superellipse = sdfSquircle(
@@ -56,7 +56,11 @@ float fakeGlassShapeDistance(
     circleCenters,
     semiAxisAndRadii
   );
-  return mix(superellipse, box, smoothstep(4.0, 6.0, -box));
+  return mix(
+    superellipse,
+    box,
+    smoothstep(kFakeBoxDepth - 2.0, kFakeBoxDepth, -box)
+  );
 }
 
 PairSplit pairSplit() {
