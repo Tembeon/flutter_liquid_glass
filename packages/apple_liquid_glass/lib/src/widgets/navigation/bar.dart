@@ -38,7 +38,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart'
-    show MenuFadingLook;
+    show MenuFadingLook, MenuLookScope;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart'
     show MenuControlRead;
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';

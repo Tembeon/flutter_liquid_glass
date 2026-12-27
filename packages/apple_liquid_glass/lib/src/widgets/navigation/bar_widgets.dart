@@ -1605,9 +1605,17 @@ class const _CapsuleLook({
             ),
           Positioned.fill(
             child: Flow.unwrapped(
-              delegate: _CapsuleItems(bar, item, items, zooms: glass != null),
+              delegate: _CapsuleItems(
+                bar,
+                item,
+                items,
+                source: MenuLookScope.maybeOf(context),
+              ),
               clipBehavior: Clip.none,
-              children: [for (final id in items) glyphs[id]!],
+              children: [
+                for (final id in items)
+                  KeyedSubtree(key: ValueKey(id), child: glyphs[id]!),
+              ],
             ),
           ),
         ],
@@ -1628,12 +1636,13 @@ class _CapsuleItems(
   /// The item each child draws.
   final List<Object> ids, {
 
-  /// Whether a page or a sheet draws the look, as it grows out of the capsule
-  /// and lands in it: with the items it had and will have, whole, however far
-  /// the bars are on their way from one page to the other.
-  required final bool zooms,
+  /// What the menu that draws the look has of the capsule. Null where a page or
+  /// a sheet draws it, as it grows out of the capsule and lands in it: with the
+  /// items it had and will have, whole, however far the bars are on their way
+  /// from one page to the other.
+  required final ValueListenable<MenuSource>? source,
 }) extends FlowDelegate {
-  this : super(repaint: bar.frames.inFrame);
+  this : super(repaint: Listenable.merge([bar.frames.inFrame, source]));
 
   @override
   BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
@@ -1663,9 +1672,11 @@ class _CapsuleItems(
   ) {
     final corner =
         context.size.center(Offset.zero) -
-        (zooms
-            ? capsule.rect.size.center(Offset.zero)
-            : bar.menuLookMiddle(item, capsule));
+        switch (source) {
+          final source? => bar.menuLookMiddle(item, capsule, source.value),
+          null => capsule.rect.size.center(Offset.zero),
+        };
+    final zooms = source == null;
     final leaves = bar.itemFrames[item]?.leaving ?? false;
     final standing = <({int child, double opacity, Matrix4 transform})>[];
     for (final (id, center) in bar.lookItems(item)) {

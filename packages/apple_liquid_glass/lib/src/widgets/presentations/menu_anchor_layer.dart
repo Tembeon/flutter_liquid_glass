@@ -273,8 +273,13 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     clock: frames.clock,
   );
 
+  late final _source = MotionSelection<MenuSource>(
+    () => frames.value.source,
+    clock: frames.clock,
+  );
+
   late final _sourceStands = MotionSelection<Rect>(
-    () => frames.value.source.shape,
+    () => _source.value.shape,
     clock: frames.clock,
   );
 
@@ -344,7 +349,10 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           child: MotionTransition(
             blur: _lookBlur,
             child: switch (_host._sourceLook) {
-              final look? => Center(child: look),
+              final look? => MenuLookScope(
+                source: _source,
+                child: Center(child: look),
+              ),
               null => _SourceMirror(host: _host, stands: _sourceStands),
             },
           ),

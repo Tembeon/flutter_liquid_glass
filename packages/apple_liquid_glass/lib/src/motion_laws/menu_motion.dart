@@ -329,7 +329,10 @@ final class MenuMotion._({
   double _radiusFrom = 0;
   double _closeRadius = 0;
   double _closeProgress = 1;
-  bool _closedInFull = false;
+  // What the menu grew out of as it began to close, or null for one that was
+  // open in full: how much of it is left in what the menu closes into goes with
+  // the way back.
+  MenuSource? _closedFrom;
   double _closeStart = 0;
   double _closeSource = 1;
   double _closeLive = 1;
@@ -554,6 +557,7 @@ final class MenuMotion._({
     if (from == null || from == at || _phase == _Phase.idle) return;
     advance(t);
     _source = _source.carried(from, at);
+    _closedFrom = _closedFrom?.carried(from, at);
     _press.size = _source.shape.size;
     _prefetchedFrom = null;
     _frameMemo = null;
@@ -1636,8 +1640,9 @@ final class MenuMotion._({
   void _close(double t) {
     if (_phase != _Phase.opening) return;
     // In full the shape is as tall as the content, which lies in it either way.
-    _closedInFull = _progress.valueAt(t) >= _openedProgress;
-    if (_closedInFull) _hangs = _frameAt(t).height > menuWidth;
+    final inFull = _progress.valueAt(t) >= _openedProgress;
+    if (inFull) _hangs = _frameAt(t).height > menuWidth;
+    _closedFrom = inFull ? null : _source;
     final opacity = _contentOpacityAt(t);
     _closeRadius = _openingRadius(t);
     _closeProgress = _progress.valueAt(t);
@@ -1655,7 +1660,7 @@ final class MenuMotion._({
     // the release advances the motion, which would find the close over.
     // A morph that has not run in full closes as it opened: the faded frame
     // stands at full size, where the morph would jump to it.
-    if (_fading || _reduced && _closedInFull) {
+    if (_fading || _reduced && inFull) {
       _fading = true;
       final p = _cardFadeProgress(t);
       _cardFade = Ramp(from: _cardFade.at(p), to: 0, start: p, end: 0);
@@ -1708,15 +1713,23 @@ extension MenuMotionInternal on MenuMotion {
   /// What the menu grew out of is [source] now, at time [t]: a capsule of a
   /// bar that took or lost items under the menu, or does so as it closes.
   ///
-  /// Taken while a menu closes that was open in full, as nothing of its source
-  /// shows before then, so that it closes into the source as it is. One caught
-  /// on its way goes back into what it came out of.
+  /// Taken while the menu closes, so that it closes into the source as it is:
+  /// at once by one that was open in full, as nothing of its source shows
+  /// before then, and on the way back by one caught on its way, which sets out
+  /// from what it came out of.
   void sourceChanged(double t, MenuSource source) {
-    if (takesSource) _takeSource(t, source);
+    if (!takesSource) return;
+    _takeSource(t, switch (_closedFrom) {
+      final from? when _closeProgress > 1e-3 => from.toward(
+        source,
+        1 - (_progress.valueAt(t) / _closeProgress).clamp(0.0, 1.0),
+      ),
+      _ => source,
+    });
   }
 
   /// Whether [sourceChanged] takes a source.
-  bool get takesSource => followed(_phase == _Phase.closing && _closedInFull);
+  bool get takesSource => followed(_phase == _Phase.closing);
 
   /// The menu went off the screen at [t] with the place it stood in, as with a
   /// page that another covers, however far it was on its way.
