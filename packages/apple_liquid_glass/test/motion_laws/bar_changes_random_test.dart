@@ -11,16 +11,16 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
 import 'support/bar_capsules.dart';
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 400);
-const _from = int.fromEnvironment('FROM');
 
 // And those past them that found what was wrong once: an item that went with a
 // part of its fade left.
 const _found = [1667, 2721, 8576, 8625, 10461, 16537];
 
-final _walked = [for (var i = 0; i < _seeds; i++) _from + i, ..._found];
+final _walked = [for (var i = 0; i < _seeds; i++) walkFrom + i, ..._found];
 
 const _step = 1 / 240;
 

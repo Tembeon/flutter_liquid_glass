@@ -8,10 +8,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 /// How many walks each field takes on each platform.
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 8);
-const _from = int.fromEnvironment('FROM');
 
 enum _Kind() {
   field,
@@ -369,7 +369,7 @@ Future<void> _walk(WidgetTester tester, _Kind kind, int seed) async {
 
 void main() {
   for (final kind in _Kind.values) {
-    for (var seed = _from; seed < _from + _seeds; seed++) {
+    for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
       testWidgets('a ${kind.name} whose text, state and place change under '
           'fingers and keys keeps going ($seed)', (tester) async {
         MotionClock.debugReset();

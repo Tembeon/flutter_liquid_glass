@@ -4,11 +4,12 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/walk_from.dart';
+
 const int _vsync = 16667;
 const int _touch = 8000;
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 
 /// A device of 60 Hz under the test's clock, which the engine clock follows:
 /// frames that come late or not at all, a finger heard at each vsync, and the
@@ -90,7 +91,7 @@ void main() {
       });
       MotionClock.debugEngineNow = engineNow;
       MotionClock.debugPointerClockOffset = () => Duration.zero;
-      for (var seed = _from; seed < _from + _seeds; seed++) {
+      for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
         MotionClock.debugReset();
         timeDilation = 1;
         final random = math.Random(seed);

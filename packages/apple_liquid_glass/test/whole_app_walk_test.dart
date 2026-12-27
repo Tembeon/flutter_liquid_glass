@@ -9,7 +9,7 @@
 // ended.
 //
 // A failure names its seed and lists the steps. To run more of them:
-// --dart-define=APP_SEEDS=200, from another seed with APP_FROM.
+// --dart-define=APP_SEEDS=200, from another seed with FROM.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -23,9 +23,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'conformance/harness.dart' show globalRect, hotReload, semanticsNodes;
 import 'presentations/support.dart' show backGesture;
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 const _seeds = int.fromEnvironment('APP_SEEDS', defaultValue: 6);
-const _from = int.fromEnvironment('APP_FROM');
 const _steps = int.fromEnvironment('APP_STEPS', defaultValue: 40);
 
 const _tabs = ['list', 'plain', 'split'];
@@ -515,7 +515,7 @@ class _Walk(
 
 void main() {
   for (final (seed, reloads) in [
-    for (var seed = _from; seed < _from + _seeds; seed++)
+    for (var seed = walkFrom; seed < walkFrom + _seeds; seed++)
       for (final reloads in [false, true]) (seed, reloads),
   ]) {
     testWidgets('whatever happens to an app, no frame throws, and it ends as '

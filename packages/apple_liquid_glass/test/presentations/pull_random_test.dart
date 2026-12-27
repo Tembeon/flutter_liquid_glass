@@ -6,7 +6,7 @@
 // is asked for, and the next pull opens it.
 //
 // To run more of them: --dart-define=PULL_SEEDS=200, from another seed with
-// PULL_FROM.
+// FROM.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -16,9 +16,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/device_time.dart';
+import '../support/walk_from.dart';
 
 const _seeds = int.fromEnvironment('PULL_SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('PULL_FROM');
 
 const _frame = Duration(microseconds: 8333);
 const _mini = Key('mini');
@@ -215,7 +215,7 @@ class _Run(final WidgetTester tester, int seed) {
 }
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('a pulled page comes to rest whatever moved it, seed $seed', (
       tester,
     ) async {

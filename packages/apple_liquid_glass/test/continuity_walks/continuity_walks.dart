@@ -3,14 +3,15 @@
 //
 // A failure names its scene, its seed, the frame and what was done before it.
 // The suite walks the seeds that found a jump since fixed. To walk others, when
-// hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with
-// CONTINUITY_FROM, or those of CONTINUITY_LIST=9003,9018, in one scene with
+// hunting: --dart-define=CONTINUITY_SEEDS=40, from another seed with FROM, or
+// those of CONTINUITY_LIST=9003,9018, in one scene with
 // CONTINUITY_SCENE. Not every jump such a
 // walk names is one to fix: a jump small beside what moves, or two changes in
 // the frames of one another, takes a look at what was drawn:
 // CONTINUITY_TRACE=240-250 prints that of those frames, and all that was done.
-// The environment takes the same names, where nothing is compiled again. The
-// tests of this folder share the walks among them: run them all.
+// The environment takes the same names, FROM as CONTINUITY_FROM, where nothing
+// is compiled again. The tests of this folder share the walks among them: run
+// them all.
 //
 // From seed 1000000 on, each step of a walk draws its own numbers, so that a
 // failure can be cut down: with CONTINUITY_CUT set, a walk that found a jump
@@ -44,6 +45,7 @@ import '../support/continuity_scenes.dart';
 import '../support/device_time.dart';
 import '../support/duo_column.dart';
 import '../support/screen_at_rest.dart';
+import '../support/walk_from.dart';
 
 String _set(String name, String defined) =>
     Platform.environment[name] ?? defined;
@@ -54,12 +56,7 @@ final int _seeds = int.parse(
     const String.fromEnvironment('CONTINUITY_SEEDS', defaultValue: '0'),
   ),
 );
-final int _from = int.parse(
-  _set(
-    'CONTINUITY_FROM',
-    const String.fromEnvironment('CONTINUITY_FROM', defaultValue: '0'),
-  ),
-);
+final int _from = int.parse(_set('CONTINUITY_FROM', '$walkFrom'));
 final String _list = _set(
   'CONTINUITY_LIST',
   const String.fromEnvironment('CONTINUITY_LIST'),

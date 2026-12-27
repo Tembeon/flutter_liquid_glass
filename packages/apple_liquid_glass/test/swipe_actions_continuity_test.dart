@@ -12,9 +12,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
+import 'support/walk_from.dart';
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 const _list = String.fromEnvironment('LIST');
 final _trace = [
   for (final frame in const String.fromEnvironment('TRACE').split('-'))
@@ -96,7 +96,7 @@ void main() {
   for (final seed
       in _list.isNotEmpty
           ? [for (final seed in _list.split(',')) int.parse(seed)]
-          : [for (var i = 0; i < _seeds; i++) _from + i]) {
+          : [for (var i = 0; i < _seeds; i++) walkFrom + i]) {
     testWidgets('nothing jumps as rows are swiped ($seed)', (tester) async {
       final found = await _Walk(tester, seed).run();
       if (found.isNotEmpty) {

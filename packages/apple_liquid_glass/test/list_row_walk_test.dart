@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/walk_from.dart';
+
 /// What one row shows; the walk changes one of these at a time.
 class _Row(math.Random random) {
   final int length = [3, 12, 40][random.nextInt(3)];
@@ -63,10 +65,9 @@ class const _Rows({
 }
 
 const _seeds = int.fromEnvironment('SEEDS', defaultValue: 12);
-const _from = int.fromEnvironment('FROM');
 
 void main() {
-  for (var seed = _from; seed < _from + _seeds; seed++) {
+  for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
     testWidgets('rows fit their width in every frame as the text size, the '
         'width, the direction and what they show change, seed $seed', (
       tester,
