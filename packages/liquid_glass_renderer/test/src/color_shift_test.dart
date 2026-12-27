@@ -1,10 +1,11 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: glass and
 // copies draw on Impeller only.
 //
-// A color matrix that lightens by one color, as a card's fill on dark glass
-// does, adds that color to the frame in place. It has to look as the same
-// matrix read from the backdrop does, wherever it lies, and cost the glass
-// under it nothing.
+// A color matrix that moves red, green and blue by one amount, as a card's fill
+// on glass does, shifts the frame in place: toward white on every GPU, toward
+// black where the GPU blends with what its pass has drawn. It has to look as
+// the same matrix read from the backdrop does, wherever it lies, and cost the
+// glass under it nothing.
 @Tags(['composer'])
 library;
 
@@ -21,6 +22,7 @@ import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
 
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
@@ -161,9 +163,9 @@ void main() {
     });
   }
 
-  bool adds(WidgetTester tester) => tester.layers
+  bool shiftsInPlace(WidgetTester tester) => tester.layers
       .whereType<LiquidGlassBackdropFilterLayer>()
-      .every((layer) => layer.addedColor != null);
+      .every((layer) => layer.shiftInPlace != null);
 
   Future<void> expectSame(
     WidgetTester tester,
@@ -193,35 +195,79 @@ void main() {
     }
 
     final known = await of(_known(matrix));
-    expect(adds(tester), inPlace);
+    expect(shiftsInPlace(tester), inPlace);
     final none = await of(_known(_shift(0)));
     final read = await of(_read(matrix));
     expect(largestDifference(read, none), greaterThan(12));
     expect(largestDifference(known, read), lessThanOrEqualTo(within));
   }
 
-  testWidgets('a matrix that lightens by one color looks as the backdrop read '
-      'through it', (tester) async {
-    await expectSame(tester, _shift(22), inPlace: true);
-    await expectSame(tester, _shift(22), inPlace: true, scrolledTo: 7);
+  testWidgets('a matrix that shifts to white or to black looks as the backdrop '
+      'read through it', (tester) async {
+    for (final levels in [22.0, -22.0, 90.0, -90.0]) {
+      final matrix = _shift(levels);
+      await expectSame(tester, matrix, inPlace: true);
+      await expectSame(tester, matrix, inPlace: true, scrolledTo: 7);
+    }
+  }, skip: skipProperGlassTests);
+
+  test('a shift to black is a matrix of one, level for level', () async {
+    const all = Rect.fromLTWH(0, 0, 256, 6);
+    Future<Uint8List> of(void Function(Canvas canvas) paint) async {
+      final recorder = ui.PictureRecorder();
+      paint(Canvas(recorder));
+      final image = recorder.endRecording().toImageSync(256, 6);
+      return (await image.toByteData())!.buffer.asUint8List();
+    }
+
+    void levels(Canvas canvas) {
+      for (var level = 0; level < 256; level++) {
+        canvas.drawRect(
+          Rect.fromLTWH(level.toDouble(), 0, 1, 6),
+          Paint()..color = Color.fromARGB(255, level, 255 - level, level ~/ 2),
+        );
+      }
+    }
+
+    final recorder = ui.PictureRecorder();
+    levels(Canvas(recorder));
+    final image = recorder.endRecording().toImageSync(256, 6);
+    for (final by in [-15.3, -7.65, -60.0, -200.0, -0.3]) {
+      final shifted = await of((canvas) {
+        levels(canvas);
+        final shift = ColorShift();
+        canvas.drawPicture(shift.over(all, by));
+        shift.dispose();
+      });
+      final filtered = await of(
+        (canvas) => canvas.drawImage(
+          image,
+          Offset.zero,
+          Paint()..colorFilter = ColorFilter.matrix(_shift(by)),
+        ),
+      );
+      expect(largestDifference(shifted, filtered), 0, reason: '$by');
+    }
   }, skip: skipProperGlassTests);
 
   testWidgets('with no composer too, where the read lies on whole pixels, as '
       'the engine shifts one that does not', (tester) async {
     debugUninstallGlassComposer();
     addTearDown(installLiquidGlassComposer);
-    await expectSame(
-      tester,
-      _shift(22),
-      inPlace: true,
-      at: const Offset(30, 20),
-    );
+    for (final levels in [22.0, -22.0]) {
+      await expectSame(
+        tester,
+        _shift(levels),
+        inPlace: true,
+        at: const Offset(30, 20),
+      );
+    }
   }, skip: skipProperGlassTests);
 
-  testWidgets('scaled and turned it adds its color where it lies, and '
-      'nowhere else', (tester) async {
-    Widget scene(double added) => _scene(
-      _known(_shift(added)),
+  testWidgets('scaled and turned it shifts what it lies over, and nothing '
+      'else', (tester) async {
+    Widget scene(double levels) => _scene(
+      _known(_shift(levels)),
       around: (child) => Transform.rotate(
         angle: 0.1,
         child: Transform.scale(scale: 0.9, child: child),
@@ -229,11 +275,13 @@ void main() {
     );
     final none = await shown(tester, scene(0));
     final lit = await shown(tester, scene(22));
-    expect(adds(tester), isTrue);
+    expect(shiftsInPlace(tester), isTrue);
+    final dimmed = await shown(tester, scene(-22));
+    expect(shiftsInPlace(tester), isTrue);
     final card = tester.renderObject<RenderBox>(
       find.byType(LiquidGlassBackdropFilter).first,
     );
-    for (final (at, added) in [
+    for (final (at, by) in [
       (const Offset(20, 10), 22),
       (const Offset(120, 10), 22),
       (const Offset(20, 50), 22),
@@ -247,7 +295,12 @@ void main() {
       for (var c = i; c < i + 3; c++) {
         expect(
           lit[c] - none[c],
-          inInclusiveRange(math.min(added, 255 - none[c]) - 1, added + 1),
+          inInclusiveRange(math.min(by, 255 - none[c]) - 1, by + 1),
+          reason: '$at',
+        );
+        expect(
+          none[c] - dimmed[c],
+          inInclusiveRange(math.min(by, none[c]) - 1, by + 1),
           reason: '$at',
         );
       }
@@ -255,35 +308,41 @@ void main() {
   }, skip: skipProperGlassTests);
 
   testWidgets('glass over it shows it', (tester) async {
-    await expectSame(
-      tester,
-      _shift(60),
-      inPlace: true,
-      button: true,
-      within: 4,
-    );
-    await expectSame(
-      tester,
-      _shift(60),
-      inPlace: true,
-      button: true,
-      scrolledTo: 5,
-      within: 4,
-    );
+    for (final levels in [60.0, -60.0]) {
+      for (final scrolledTo in [0.0, 5.0]) {
+        await expectSame(
+          tester,
+          _shift(levels),
+          inPlace: true,
+          button: true,
+          scrolledTo: scrolledTo,
+          within: 4,
+        );
+      }
+    }
   }, skip: skipProperGlassTests);
 
   testWidgets('in a layer that fades it reads the backdrop, as there is '
-      'nothing to add to', (tester) async {
-    await expectSame(
-      tester,
-      _shift(60),
-      inPlace: false,
-      around: (child) => Opacity(opacity: 0.5, child: child),
-    );
+      'nothing to shift', (tester) async {
+    for (final levels in [60.0, -60.0]) {
+      await expectSame(
+        tester,
+        _shift(levels),
+        inPlace: false,
+        around: (child) => Opacity(opacity: 0.5, child: child),
+      );
+    }
+  }, skip: skipProperGlassTests);
+
+  testWidgets('a shift to black reads the backdrop on a GPU that blends with '
+      'no pass of its own', (tester) async {
+    ColorShift.debugBlendsInPass = false;
+    addTearDown(() => ColorShift.debugBlendsInPass = null);
+    await expectSame(tester, _shift(-22), inPlace: false);
+    await expectSame(tester, _shift(22), inPlace: true);
   }, skip: skipProperGlassTests);
 
   for (final (name, matrix) in [
-    ('darkens', _shift(-30)),
     ('adds a hue', _shift(30, 10, 0)),
     ('scales', [0.8, ..._shift(30).skip(1)]),
   ]) {
@@ -312,9 +371,11 @@ void main() {
     final read = await moving(_read(_shift(22)));
     expect(read.reads, hasLength(greaterThan(1)));
     expect(read.reads.first.source, isA<ImageRead>());
-    final added = await moving(_known(_shift(22)));
-    expect(added.reads, hasLength(1));
-    expect(added.reads.single.source, isA<SceneRead>());
+    for (final levels in [22.0, -22.0]) {
+      final shifted = await moving(_known(_shift(levels)));
+      expect(shifted.reads, hasLength(1));
+      expect(shifted.reads.single.source, isA<SceneRead>());
+    }
   }, skip: skipProperGlassTests);
 
   testWidgets('glass over a fill shows what the fill turns to, comes and goes '

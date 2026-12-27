@@ -275,11 +275,11 @@ sense only without the list.
 
 ## Three columns
 
-A split view has two. For a third, put another one in the `secondary`. It reads the size class of
-its own column, so the inner pair becomes a stack while the outer one still stands side by side:
+A split view has two. For a third, put another one in the `secondary`:
 
-```dart {5}
+```dart {2,5}
 const GlassSplitView(
+  minSecondaryWidth: GlassEnvironment.regularWidthFrom,
   primary: Mailboxes(),
   secondary: GlassSplitView(
     showsSidebarButton: false,
@@ -289,6 +289,14 @@ const GlassSplitView(
   ),
 )
 ```
+
+The inner view reads the size class of its own column, and under `GlassEnvironment.regularWidthFrom`,
+668 points, it is one stack. `minSecondaryWidth` keeps that much for it. So on an upright iPad, 834
+points wide, the letters and the mail stand side by side and the mailboxes wait behind the sidebar
+button. From 948 all three stand.
+
+Without it the outer view keeps only 448. The mailboxes then stand beside a stack in views between 728
+and 988 points wide, and an open mail covers the letters.
 
 The empty `shortcuts` leave the sidebar key to the outer view. For an inspector at the trailing side,
 which has a fixed width and no button, use an [arrangement](widgets/arrangement).

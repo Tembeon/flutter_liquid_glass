@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import 'rest.dart';
 
 /// One rule of the bar, run for every entry it applies to.
 final class const Check(
@@ -57,6 +58,8 @@ const List<Check> checks = [
   Check('mouse-wheel', _values, _wheel),
   Check('haptics-gesture-only', _acts, _hapticsGestureOnly),
   Check('motion-clock', _keepsClock, _motionClock),
+  Check('rests', _all, checkRests),
+  Check('rests-unseen', _all, checkRestsUnseen),
   Check('reduce-motion', _all, _reduceMotion),
   Check('contrast-light', _ownLook, _contrastLight),
   Check('contrast-dark', _ownLook, _contrastDark),

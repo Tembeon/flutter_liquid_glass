@@ -88,7 +88,7 @@ void main() {
           _ => null,
         };
         if (id == null) continue;
-        motion.setDrift(list, glassBarDrift * p);
+        motion.setDrift(t, list, glassBarDrift * p);
         final frame = motion.capsuleFrame(id)!.rect;
         own.add(frame.width - w);
         own.add(frame.center.dx - x);

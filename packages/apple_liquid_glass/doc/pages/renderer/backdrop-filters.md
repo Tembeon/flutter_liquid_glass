@@ -136,7 +136,7 @@ class const EffectRow({super.key}) extends StatelessWidget {
 | --- | --- | --- |
 | `LiquidGlassFilterEffect.frost` | a blur, with a color matrix after it if you want one | in the frame, by the renderer's own shader |
 | `LiquidGlassFilterEffect.shader` | your own fragment shader | in the frame while the page moves, as a held image while it rests |
-| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens |
+| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens or darkens |
 | `LiquidGlassFilterEffect.image` with another `ColorFilter` | recoloring with a blend mode | the same as a shader |
 | `LiquidGlassFilterEffect.image` with any other `ImageFilter` | what the others can't do | into an image, made again in every frame in which the page moves |
 
@@ -171,14 +171,14 @@ Some filters can't use a copy, and read the screen even with the composer:
 
 ## Run your own shader
 
-Write the shader as you would for `ImageFilter.shader`, with one more uniform after the size:
+Write the shader as you would for `ImageFilter.shader`, with one more uniform, `uRect`:
 
 ```glsl
 #include <flutter/runtime_effect.glsl>
 
 uniform vec2 uSize;       // the size of the input, set by the engine
 uniform vec4 uRect;       // your filter's box in fragments, set by the renderer
-uniform float uStrength;  // yours, from float index 6
+uniform float uStrength;  // yours, as many as you like, in any order
 
 uniform sampler2D uInput; // what lies under the filter, set by the engine
 
@@ -196,12 +196,14 @@ void main() {
 Future<LiquidGlassFilterEffect> loadMagnifier() async => LiquidGlassFilterEffect.shader(
   await FragmentProgram.fromAsset('shaders/magnify.frag'),
   reach: 0,
-  floats: const [24],
+  uniforms: const {'uStrength': [24]},
 );
 ```
 
-`LiquidGlassShaderFilterEffect.floats` fill your uniforms from index 6 on, and
-`LiquidGlassShaderFilterEffect.images` your samplers after `uInput`.
+`LiquidGlassShaderFilterEffect.uniforms` give each uniform of yours all of its floats by its name: a
+`vec4 uColor` takes `'uColor': [1, 0, 0, 1]`, and one you leave out is 0. Where the shader declares no
+uniform of a name, or one of another size, the error says so and the filter draws nothing.
+`LiquidGlassShaderFilterEffect.images` fill your samplers after `uInput`, in the order you declare them.
 
 Place everything against `uRect`. Fragment zero is the corner of the screen when the shader filters the
 backdrop and another place when it filters a copy, so a ripple around a fixed coordinate would jump
@@ -404,7 +406,7 @@ composer decides which of the rest share a read of the screen.
 
 - `program`: `FragmentProgram`. The fragment program the renderer makes its shaders from.
 - `reach`: `double`. How far past the filter's rect, in logical pixels, the shader reads.
-- `floats`: `List<double>`, by default `const []`. The shader's uniforms after `uSize` and `uRect`, from float index 6.
+- `uniforms`: `Map<String, List<double>>`, by default `const {}`. The floats of the shader's own uniforms, by the names it declares.
 - `images`: `List<Image>`, by default `const []`. The shader's samplers after the input, from the second.
 
 ### `LiquidGlassBackdropFilterLayer`

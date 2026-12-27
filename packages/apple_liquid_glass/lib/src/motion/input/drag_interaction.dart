@@ -121,6 +121,10 @@ base class DragInteraction({
   /// aside one way alone starts where `details.translation.dx` is below zero,
   /// and a page's swipe back takes the others.
   ///
+  /// It only answers, and starts nothing itself: a drag that contends with the
+  /// controls around it ([contendsWithControls]) asks more than once about the
+  /// same move.
+  ///
   /// UIKit: `UIGestureRecognizerDelegate.gestureRecognizerShouldBegin`.
   final bool Function(DragInteractionDetails details)? canStart,
 

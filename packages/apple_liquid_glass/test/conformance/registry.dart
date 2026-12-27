@@ -1642,6 +1642,14 @@ final List<Entry> registry = [
     covers: const ['GlassActivityIndicator'],
     kind: Kind.display,
     announces: 'Loading',
+    exempt: const {
+      'rests': Exemption(
+        'it draws 40 frames in 2 s at rest',
+        because:
+            'it turns for as long as it shows, a frame at each of the 20 '
+            'steps a second of its passport ("Spoke cycle") and none between',
+      ),
+    },
     build: (probe, {required enabled}) => const GlassActivityIndicator(),
   ),
   Entry(
@@ -1989,6 +1997,9 @@ const Map<String, String> nonInteractive = {
   'GlassToaster':
       'shows toasts over the app, which keeps its input; toast_test holds '
       'them',
+  'GlassLargeContentViewer':
+      'a card that shows large what a held child says; the child keeps its '
+      'touch, its focus and its node',
   'GlassTooltip':
       "a mouse's hint around a child that keeps its input; it takes no "
       'focus and no click',
