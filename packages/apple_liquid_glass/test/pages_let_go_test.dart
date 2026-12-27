@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 
 /// A page whose bar's items hold it by their callbacks, as an app's do.
 class const _Page(final List<WeakReference<State>> states)
@@ -30,7 +31,9 @@ class _PageState() extends State<_Page> {
           GlassBarButton(label: Text(label), onPressed: _pressed),
       ],
     ),
-    child: const SizedBox.expand(),
+    child: Center(
+      child: GlassButton(onPressed: _pressed, child: const Text('Inside')),
+    ),
   );
 }
 
@@ -46,43 +49,90 @@ Future<void> _collectGarbage() async {
   }
 }
 
-void main() {
-  testWidgets(
-    'a page popped is let go of, whatever its bar showed',
-    // Flutter's own debug checks of the semantics hold nodes long gone.
-    semanticsEnabled: false,
-    (tester) async {
-      final navigator = GlobalKey<NavigatorState>();
-      final states = <WeakReference<State>>[];
-      await tester.pumpWidget(
-        WidgetsApp(
-          navigatorKey: navigator,
-          color: const Color(0xFF000000),
-          pageRouteBuilder: <T>(settings, builder) =>
-              GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassTestScope(child: child!),
-          home: const GlassPageScaffold(
-            navigationBar: GlassNavigationBar(title: Text('Home')),
-            child: SizedBox.expand(),
-          ),
+const _opened = 6;
+
+/// Opens and closes a page [_opened] times with [open] and gives which of them
+/// are still held, but for the last.
+Future<List<int>> _heldAfter(
+  WidgetTester tester,
+  Future<void> Function(BuildContext below, WidgetBuilder page) open, {
+  required GlassRenderer renderer,
+}) async {
+  final navigator = GlobalKey<NavigatorState>();
+  final below = GlobalKey();
+  final states = <WeakReference<State>>[];
+  await tester.pumpWidget(
+    WidgetsApp(
+      navigatorKey: navigator,
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, child) =>
+          GlassScope(renderer: renderer, child: child!),
+      home: GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: const Text('Home'),
+          trailing: [
+            GlassBarButton(label: const Text('Add'), onPressed: () {}),
+          ],
         ),
-      );
-      for (var i = 0; i < 6; i++) {
-        navigator.currentState!
-            .push(GlassPageRoute<void>(builder: (_) => _Page(states)))
-            .ignore();
-        await tester.settleMotion();
-        navigator.currentState!.pop();
-        await tester.settleMotion();
-      }
-      await tester.runAsync(_collectGarbage);
-      final held = [
-        for (final (i, state) in states.indexed)
-          if (state.target != null) i,
-      ];
-      expect(states, hasLength(6));
-      // The route below keeps the transition of the page last over it.
-      expect(held.where((i) => i < 5), isEmpty);
-    },
+        child: SizedBox.expand(key: below),
+      ),
+    ),
   );
+  for (var i = 0; i < _opened; i++) {
+    open(below.currentContext!, (_) => _Page(states)).ignore();
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+  }
+  await tester.runAsync(_collectGarbage);
+  expect(states, hasLength(_opened));
+  return [
+    for (final (i, state) in states.indexed)
+      // The navigator keeps the route last on top of it, and the route below
+      // the transition of the page last over it.
+      if (i < _opened - 1 && state.target != null) i,
+  ];
+}
+
+Future<void> _push(BuildContext below, WidgetBuilder page) =>
+    Navigator.of(below).push(GlassPageRoute<void>(builder: page));
+
+Future<void> _sheet(BuildContext below, WidgetBuilder page) =>
+    showGlassSheet<void>(context: below, builder: page);
+
+Future<void> _fullScreen(BuildContext below, WidgetBuilder page) =>
+    showGlassFullScreen<void>(context: below, builder: page);
+
+void main() {
+  for (final (name, open) in const [
+    ('a page popped', _push),
+    ('a sheet closed', _sheet),
+    ('a full screen closed', _fullScreen),
+  ]) {
+    testWidgets(
+      '$name is let go of, whatever its bar showed',
+      // Flutter's own debug checks of the semantics hold nodes long gone.
+      semanticsEnabled: false,
+      (tester) async {
+        expect(
+          await _heldAfter(tester, open, renderer: const FlatGlassRenderer()),
+          isEmpty,
+        );
+      },
+    );
+
+    testWidgets(
+      '$name is let go of at rest, whatever glass it showed',
+      semanticsEnabled: false,
+      (tester) async {
+        debugLiquidGlassReadsCopies = true;
+        expect(
+          await _heldAfter(tester, open, renderer: const LiquidGlassRenderer()),
+          isEmpty,
+        );
+      },
+    );
+  }
 }

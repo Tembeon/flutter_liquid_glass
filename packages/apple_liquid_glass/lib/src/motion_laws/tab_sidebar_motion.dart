@@ -3,8 +3,8 @@ import 'package:apple_liquid_glass/src/motion_laws/liquid_morph_tuning.dart';
 import 'package:flutter/foundation.dart';
 
 /// How a tab scaffold's chrome on a regular width moves: the glass of the
-/// sidebar's button becoming the tab sidebar and back, and the side folding
-/// into its rail.
+/// sidebar's button becoming the tab sidebar and back, the content making room
+/// for the side, and the side folding into its rail.
 ///
 /// Its commands move its own values at an explicit time and open no
 /// transaction, so the layout of the frame they run in keeps the spring and
@@ -20,20 +20,24 @@ final class TabSidebarMotion({
   required double side,
   double Function()? acrossRest,
   double Function()? downRest,
+  double Function()? roomRest,
 }) extends Motion {
   /// Creates the motion at rest with the glass at the sidebar's button and
   /// the side [side] wide.
   ///
   /// [acrossRest] and [downRest] answer how far [across] and [down] may
-  /// still swing where the glass they move stops moving on screen.
+  /// still swing where the glass they move stops moving on screen, and
+  /// [roomRest] how far [room] may where the content does.
   this {
     _across = own(MotionValue<double>(0, restDistance: acrossRest));
     _down = own(MotionValue<double>(0, restDistance: downRest));
+    _room = own(MotionValue<double>(0, restDistance: roomRest));
     _side = own(MotionValue<double>(side));
   }
 
   late final MotionValue<double> _across;
   late final MotionValue<double> _down;
+  late final MotionValue<double> _room;
   late final MotionValue<double> _side;
 
   /// How far the glass's place and width have gone from the button's to the
@@ -43,6 +47,10 @@ final class TabSidebarMotion({
   /// How far the glass's top and height have gone from the button's to the
   /// sidebar's, 0 at the button and 1 at the sidebar.
   double get down => _down.valueAt(now);
+
+  /// How far the content has made room for the side, 0 where it stands as with
+  /// no side and 1 where it is clear of the side's whole width.
+  double get room => _room.valueAt(now);
 
   /// The side's width.
   double get side => _side.valueAt(now);
@@ -80,6 +88,28 @@ final class TabSidebarMotion({
     _down.snap(t, to);
   }
 
+  /// Moves the content out of the side's way at time [t], or with [beside]
+  /// false back to where it stands with no side.
+  ///
+  /// It sets off with the glass's place and width: at once as the side comes,
+  /// and 0.13 s later as the glass goes back to the button, so call it after
+  /// [morph]. Its spring is critically damped with a 0.338 s response either
+  /// way. NEAR: under Reduce Motion it goes with the glass, on the same spring.
+  ///
+  /// Fitted to the iOS 27.2 simulator (tab-sidebar-api passport, "A split view
+  /// in each tab").
+  void makeRoom(double t, {required bool beside}) => _room.retarget(
+    t,
+    beside ? 1 : 0,
+    spring: _roomSpring,
+    delay: beside || _across.target == 1 ? 0 : _hideDelay,
+  );
+
+  /// Puts the content clear of the side, or where it stands with no side, at
+  /// once at time [t], as [jump] does the glass.
+  void jumpRoom(double t, {required bool beside}) =>
+      _room.snap(t, beside ? 1 : 0);
+
   /// Moves the side's width to [to] at time [t] as it folds into the rail or
   /// out of it: the package's own spring, critically damped with a 0.2 s
   /// response.
@@ -101,6 +131,9 @@ extension TabSidebarMotionInternal on TabSidebarMotion {
 
   /// What [TabSidebarMotion.down] is read from.
   MotionValue<double> get downValue => _down;
+
+  /// What [TabSidebarMotion.room] is read from.
+  MotionValue<double> get roomValue => _room;
 
   /// What [TabSidebarMotion.side] is read from.
   MotionValue<double> get sideValue => _side;
@@ -130,3 +163,8 @@ const Spring _hideAcross = Spring.response(
   reduced: LiquidMorphTuning.reduced,
 );
 const double _hideDelay = 0.13;
+const Spring _roomSpring = Spring.response(
+  0.338,
+  dampingRatio: 1,
+  reduced: LiquidMorphTuning.reduced,
+);

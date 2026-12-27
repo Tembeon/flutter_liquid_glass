@@ -89,7 +89,7 @@ void main() {
         key: _boundary,
         child: Stack(
           children: [
-            const Positioned.fill(child: ColoredBox(color: Color(0xFF204080))),
+            Positioned.fill(child: underlayPage()),
             Positioned.fromRect(
               rect: Rect.fromPoints(corner, const Offset(280, 180)),
               child: clipped ? ClipRect(child: panel) : panel,
@@ -185,7 +185,7 @@ void main() {
         textDirection: TextDirection.ltr,
         child: Stack(
           children: [
-            const Positioned.fill(child: ColoredBox(color: Color(0xFF204080))),
+            Positioned.fill(child: underlayPage()),
             BackdropFilter(
               enabled: filtered,
               filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),

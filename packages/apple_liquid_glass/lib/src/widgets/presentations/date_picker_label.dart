@@ -367,21 +367,6 @@ class const _LabelText(
     maxLines: maxLines,
     overflow: overflow,
     textScaler: scale.scaler,
-    textDirection: _firstStrong(data!),
+    textDirection: firstStrongOf(data!),
   );
 }
-
-final _strong = RegExp(r'[\p{L}\u200E\u200F\u061C]', unicode: true);
-
-final _rightToLeft = RegExp(
-  r'[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}'
-  r'\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}'
-  r'\p{Script=Hanifi_Rohingya}\u200F\u061C]',
-  unicode: true,
-);
-
-TextDirection? _firstStrong(String text) => switch (_strong.firstMatch(text)) {
-  null => null,
-  final strong when _rightToLeft.hasMatch(strong[0]!) => TextDirection.rtl,
-  _ => TextDirection.ltr,
-};

@@ -179,7 +179,7 @@ void main() {
     final log = <String>[];
     await tester.pumpWidget(
       swipeHost(
-        SwipeGroup(
+        RawGlassSwipeGroup(
           child: Column(children: [_row('first', log), _row('second', log)]),
         ),
       ),
