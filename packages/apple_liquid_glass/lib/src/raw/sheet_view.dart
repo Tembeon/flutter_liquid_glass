@@ -385,7 +385,8 @@ class _SheetViewState()
     if (_stackedOn case GlassSheetStackHost(:final _sheet?)) {
       _sheet._stack._moved();
     }
-    if (_stack._shown case _SheetPresence(:final _sheet)) {
+    for (final _SheetPresence(:_sheet)
+        in _stack._shown.whereType<_SheetPresence>()) {
       _sheet.widget.sheet.motion.restacked();
     }
   }
@@ -829,10 +830,11 @@ class _SheetViewState()
         : k;
     final transform = Matrix4.translationValues(drawn.left, drawn.top, 0);
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
-    final stacked = _stack._top;
     var hidden = false;
     var cover = const Color(0x00000000);
-    if (stacked != null) {
+    var depth = 0.0;
+    var pressed = 0.0;
+    for (final stacked in _stack._above) {
       // A sheet dims this one as it dims the page; another presentation
       // stacked here says no color, so this sheet's own stands in.
       final color = stacked is _SheetPresence
@@ -842,37 +844,42 @@ class _SheetViewState()
           SheetLayout.stackCover +
           (SheetLayout.deepStackCover - SheetLayout.stackCover) *
               stacked.stackedDimming;
-      cover = color.withValues(
-        alpha: (color.a * stacked.dimming * share).clamp(0.0, 1.0),
+      cover = Color.alphaBlend(
+        color.withValues(
+          alpha: (color.a * stacked.dimming * share).clamp(0.0, 1.0),
+        ),
+        cover,
       );
-      if (motion.dock > 0) {
-        // A sheet stacked on this one presses it back as it comes in at
-        // its largest, not while it floats over it: the top corners round
-        // to the display's. NEAR, not measured: iPhone Duo's, which do not
-        // stand in the display's, stay as they are.
-        final depth = stacked.entry * stacked.dock;
-        if (_stance is! InsetSheetStance) {
-          top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
-        }
-        if (!motion.traits.reduceMotion) {
-          final recede = SheetLayout.recede(
-            depth: depth,
-            recede: stacked.recede,
-            width: size.width,
-            top: drawn.top,
-            fullTop: _place.padding.top,
-            topOffset: _place.topOffset,
-            banded: _place.banded,
-            insetBothSides: _place.insetBothSides,
-          );
-          transform.setFrom(
-            Matrix4.translationValues(recede.shift.dx, recede.shift.dy, 0)
-              ..scaleByDouble(recede.scale, recede.scale, 1, 1)
-              ..multiply(transform),
-          );
-        }
-      } else {
-        hidden = stacked.presence == PresenceStatus.shown;
+      depth = _joined(depth, stacked.entry * stacked.dock);
+      pressed = _joined(pressed, stacked.recede);
+      if (motion.dock <= 0 && stacked.presence == PresenceStatus.shown) {
+        hidden = true;
+      }
+    }
+    if (motion.dock > 0 && (depth != 0 || pressed != 0)) {
+      // A sheet stacked on this one presses it back as it comes in at its
+      // largest, not while it floats over it: the top corners round to the
+      // display's. NEAR, not measured: iPhone Duo's, which do not stand in the
+      // display's, stay as they are.
+      if (_stance is! InsetSheetStance) {
+        top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
+      }
+      if (!motion.traits.reduceMotion) {
+        final recede = SheetLayout.recede(
+          depth: depth,
+          recede: pressed,
+          width: size.width,
+          top: drawn.top,
+          fullTop: _place.padding.top,
+          topOffset: _place.topOffset,
+          banded: _place.banded,
+          insetBothSides: _place.insetBothSides,
+        );
+        transform.setFrom(
+          Matrix4.translationValues(recede.shift.dx, recede.shift.dy, 0)
+            ..scaleByDouble(recede.scale, recede.scale, 1, 1)
+            ..multiply(transform),
+        );
       }
     }
     _frame.value = _Frame(
@@ -1314,7 +1321,7 @@ final class _SheetPresence(final _SheetViewState _sheet)
   PresenceStatus get presence => _motion.presence;
 
   @override
-  double get stackedDimming => _sheet._stack._top?.dimming ?? 0;
+  double get stackedDimming => _sheet._stack._dimming;
 }
 
 // A sheet's capsule as a page in it reads it: a view over its motion that
