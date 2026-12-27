@@ -21,10 +21,13 @@ final class _BarPages(
 
   /// The page the bars go to: the topmost, whatever stands over it that is
   /// not a page, as a dialog that pushed another one; none where a page
-  /// without the host's bars covers it.
+  /// without the host's bars covers it, or goes off it under another one that
+  /// leaves.
   GlassPageBarLink? get heir {
     final live = this.live;
-    return live == null || live._coveredByForeign ? null : live;
+    return live == null || live._coveredByForeign || live._uncoversUnderAnother
+        ? null
+        : live;
   }
 
   /// The one page of a bar outside any navigator.

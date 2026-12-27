@@ -106,6 +106,10 @@ final class _BarStand(final GlassBarHost _host) {
   /// there.
   bool get seen => _drawn.bar && _drawn.shift.slide.abs() < 1 - 1e-3;
 
+  /// Whether the last frame drew the bar on its way out with its page, off one
+  /// that is not a glass page.
+  bool get slidesOut => _host._shown == null && rule != null && seen;
+
   /// The bar is laid out for the frame.
   void laidOut() {
     _change = null;

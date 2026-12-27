@@ -353,6 +353,10 @@ final class GlassPageBarLink._(
   _PageSearch? _search;
   final Map<GlassBarKind, List<GlassBarCapsuleLayout>> _layouts = {};
   bool _coveredByForeign = false;
+  // Whether a page that is not a glass page goes off this one under another
+  // page on its way out, which took the bars out of the window: until that one
+  // is gone they would be drawn over both.
+  bool _uncoversUnderAnother = false;
   // Whether the page is on its way out: it takes the bars no more.
   bool _leaves = false;
   // Whether the page is in sight again from the bars' next layout on: its title
@@ -708,7 +712,8 @@ final class GlassBarHost {
       return;
     }
     final shown = _shown;
-    final empty = shown == null || shown._coveredByForeign;
+    // The bar on its way out with a page over no other goes on to this one.
+    final empty = shown == null ? !_stand.slidesOut : shown._coveredByForeign;
     if (empty) _stand.covered();
     _paintTop();
     // A page the app added under one that was still coming in is told of as
@@ -804,10 +809,18 @@ final class GlassBarHost {
 
   /// Reports that a route that is not a glass page left [link]'s page on
   /// top again: the bars, covered meanwhile, stand on its layouts.
+  ///
+  /// Where a page over that route has yet to go, they go on to this one from
+  /// how they are drawn, or come once that page is gone where it took them out
+  /// of the window.
   void revealed(GlassPageBarLink link) {
+    final underAnother =
+        link._coveredByForeign && (_pages.top?._leaves ?? false);
     link
       .._next = null
-      .._coveredByForeign = false;
+      .._coveredByForeign = false
+      .._uncoversUnderAnother = underAnother && !_stand.seen;
+    if (underAnother) return _settle();
     if (identical(link, _shown)) return;
     _show(link);
     for (final bar in _bars.values) {
@@ -855,6 +868,14 @@ final class GlassBarHost {
     for (final bar in _bars.values) {
       if (bar.coveredPages.contains(link)) bar.rebuild();
     }
+    final top = _pages.top;
+    if (top == null || top._leaves || !top._uncoversUnderAnother) return;
+    // After the frame: the bars that went out with [link]'s page are drawn in
+    // none, and come to this one from there.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      top._uncoversUnderAnother = false;
+      if (_pages.contains(top)) _settle();
+    }, debugLabel: 'GlassBar.uncovered');
   }
 
   // What follows from the live pages and their order, where no push or pop
@@ -867,7 +888,6 @@ final class GlassBarHost {
     if (identical(heir, _shown) || identical(_pages.live, _shown)) return;
     if (_swiped case final swiped?) swipeEnded(swiped);
     _show(heir, on: _bars[GlassBarKind.navigation]!.pushSpec);
-    if (heir == null) return;
     final time = _now;
     for (final bar in _bars.values) {
       bar.enqueue(_Change(heir, time, bar.pushSpec));
