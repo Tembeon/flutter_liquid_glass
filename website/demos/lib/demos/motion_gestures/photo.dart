@@ -19,13 +19,13 @@ class _PhotoCardState() extends State<PhotoCard> {
   late final List<Interaction> _interactions = [
     TapInteraction(
       count: 2,
-      onTap: (t) => _heart
+      onTap: (t, _) => _heart
         ..open(t)
         ..leave(t, delay: 0.9),
     ).exclusively(
       TapInteraction(
         // It waited for a second tap: `t` is 0.3 s ago.
-        onTap: (_) {
+        onTap: (_, _) {
           _captioned = !_captioned;
           _caption.turn(_caption.clock.now, shown: _captioned);
         },

@@ -87,10 +87,20 @@ final class InteractionSession(List<Interaction> interactions) {
     ];
   }
 
-  /// UIScrollView's delay before content hears a touch, in seconds.
+  /// UIScrollView's delay before its content hears a touch, in seconds, in
+  /// which a touch that moves becomes a scroll.
+  ///
+  /// It holds back what presses, a row or a control
+  /// ([InteractionRole.content], [InteractionRole.control]). What recognizes a
+  /// touch by itself hears it at contact, as [InteractionRole.gesture] does:
+  /// the glass of a button lifts as soon in a scroll view as outside one while
+  /// its press waits, and a control that times the finger itself counts from
+  /// [PointerDownInput.contactTime].
   ///
   /// Measured: a list row held on the iOS 27 simulator highlights 0.155 to
-  /// 0.166 s after the touch (lists passport, "Highlight timing").
+  /// 0.166 s after the touch, this delay and the frame that shows it (lists
+  /// passport, "Highlight timing"); a glass button in a scroll view lifts 0.041
+  /// to 0.045 s after it, on an iPhone (glass button passport, "Spec").
   static const double scrollDelay = 0.15;
 
   /// UIKit's pan hysteresis, in points: how far a pan's finger travels

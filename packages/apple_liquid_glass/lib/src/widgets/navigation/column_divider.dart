@@ -285,7 +285,7 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
   late final _steps = CommandInteraction(
     onAdjust: (input) => widget.onStep(input.command),
   );
-  late final _reset = _PointerTaps(onTap: (t) => widget.onReset());
+  late final _reset = _PointerTaps(onTap: (_, _) => widget.onReset());
 
   WidgetStatesController get _states =>
       widget.statesController ?? (_ownStates ??= WidgetStatesController());

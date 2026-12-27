@@ -206,6 +206,15 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     return box.localToGlobal(Offset.zero).dy;
   }
 
+  // Whether [global] is over the page beside a sheet that stands in from the
+  // window's sides.
+  bool _beside(Offset global) {
+    final box = _sheet._container.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final x = box.globalToLocal(global).dx;
+    return x < 0 || x > box.size.width;
+  }
+
   // Whether a touch at [global] lands on the page above a sheet that leaves
   // the page live: undimmed, floating, at rest under no other finger.
   bool _mayPickUpFrom(Offset global) {
@@ -214,7 +223,7 @@ final class _SheetFingers(final _SheetViewState _sheet) {
         !_sheet._spec.pageDragsMoveSheet ||
         _sheet._dismissing ||
         _sheet._fullScreen ||
-        _sheet._place.detached != null) {
+        _sheet._place.detached) {
       return false;
     }
     if (_touch != null || motion.isDragging) return false;
@@ -350,7 +359,10 @@ final class _ExteriorPan(final _SheetFingers fingers) extends Interaction {
           final from = _from;
           _from = globalPosition.dy;
           if (top == null || globalPosition.dy < top) break;
-          _picked = from < top && fingers._pickUp(time, top, globalPosition.dy);
+          _picked =
+              from < top &&
+              !fingers._beside(globalPosition) &&
+              fingers._pickUp(time, top, globalPosition.dy);
           if (!_picked) _pointer = null;
         } else {
           fingers._drag(_SheetPull.exterior, time, globalPosition.dy);
