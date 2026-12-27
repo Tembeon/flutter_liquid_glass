@@ -195,7 +195,8 @@ popover only fade.
 `ToastMotion` has no counterpart on iOS, so its numbers are the library's own. It is a set of static values and no
 motion: `ToastMotion.planner` moves the stack in a [`MotionLayout`](motion/layout), `ToastMotion.drag` is the
 resistance to a finger that pulls the wrong way, and `ToastMotion.dismisses` says whether a swipe up was enough: 16
-points, or 300 points a second.
+points, or 300 points a second. Then `ToastMotion.leave` lets the toast run out from the speed of the finger, and
+`ToastMotion.settle` takes it back to its place.
 
 ## Follow a finger and pick a height
 
@@ -518,7 +519,8 @@ What you act on goes to `onEvent` as a `MenuEvent`. `MenuHighlightChanged` is th
 `dismissOnSelect` says otherwise.
 
 An open submenu is a `MenuCard` in `cards`, on top of the list it came from. `cardGlow` and `cardFlex`, a `MenuFlexShape`,
-are the touch on it.
+are the touch on it. `cardBlur` is how blurred it is: as the row it lies on when it comes and goes, and sharp once it
+stands open.
 
 ### Its source
 

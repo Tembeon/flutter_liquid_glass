@@ -356,6 +356,122 @@ void main() {
     expect(_glyph(tester, 'Home bottom').traits, page);
   });
 
+  testWidgets("a page's own theme and renderer reach its bars, and the next "
+      'page has its own again', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const theme = GlassThemeData(
+      fontFamily: 'Fraunces',
+      primaryColor: Color(0xFFFFE600),
+      primaryContrastingColor: Color(0xFF3A2D00),
+      colorScheme: GlassColorScheme(label: Color(0xFF224466)),
+    );
+    late BuildContext custom;
+    Widget page(String name) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(name),
+        trailing: [
+          GlassBarItem(label: Text('$name top'), onPressed: () {}),
+          const GlassBarSpacer(),
+          GlassBarItem.prominent(
+            key: const ValueKey('go'),
+            icon: _Glyph(name: '$name go'),
+            semanticLabel: 'go',
+            menuChildren: [
+              GlassMenuItem(onPressed: () {}, title: '$name row'),
+            ],
+          ),
+        ],
+      ),
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem(label: Text('$name bottom'), onPressed: () {}),
+          GlassBarCustomItem(
+            key: const ValueKey('custom'),
+            child: Builder(
+              builder: (context) {
+                custom = context;
+                return const SizedBox.square(dimension: 22, child: _Kept());
+              },
+            ),
+          ),
+        ],
+      ),
+      child: const SizedBox.expand(),
+    );
+    String? fontOf(String text) =>
+        DefaultTextStyle.of(tester.element(find.text(text))).style.fontFamily;
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(page('App'), navigator: navigator));
+    await tester.settleMotion();
+    final bar = tester.state(find.byType(_Kept));
+
+    void expectTheme(String page, {required bool own}) {
+      final family = own ? 'Fraunces' : null;
+      final label = own ? theme.colorScheme!.label : _light;
+      for (final text in ['$page top', '$page bottom']) {
+        expect(fontOf(text), family, reason: text);
+        expect(_title(tester, text), isSameColorAs(label!), reason: text);
+      }
+      expect(
+        _glyph(tester, '$page go').color,
+        own ? theme.primaryContrastingColor : isNot(const Color(0xFF3A2D00)),
+      );
+      expect(GlassTheme.fontFamilyOf(custom), family);
+      expect(
+        GlassTheme.primaryColorOf(custom),
+        own ? theme.primaryColor : null,
+      );
+      for (final island in find.byType(GlassIsland).evaluate()) {
+        expect(
+          GlassRendererScope.of(island),
+          own ? isA<FakeGlassRenderer>() : isA<FlatGlassRenderer>(),
+        );
+      }
+    }
+
+    expectTheme('App', own: false);
+    final font = ValueNotifier('Fraunces');
+    addTearDown(font.dispose);
+    navigator.currentState!
+        .push(
+          GlassPageRoute<void>(
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: font,
+              builder: (_, font, child) => GlassTheme(
+                data: theme.copyWith(fontFamily: font),
+                child: child!,
+              ),
+              child: GlassRendererScope(
+                renderer: const FakeGlassRenderer(),
+                child: page('Own'),
+              ),
+            ),
+          ),
+        )
+        .ignore();
+    await tester.settleMotion();
+    expectTheme('Own', own: true);
+    font.value = 'Lora';
+    await tester.pump();
+    expect(fontOf('Own top'), 'Lora');
+    expect(fontOf('Own bottom'), 'Lora');
+    font.value = 'Fraunces';
+    await tester.pump();
+    expectTheme('Own', own: true);
+    expect(tester.state(find.byType(_Kept)), same(bar));
+
+    await tester.tapGlassBarItem(const ValueKey('go'));
+    await tester.settleMotion();
+    expect(fontOf('Own row'), 'Fraunces');
+    await tester.tapAt(const Offset(200, 500));
+    await tester.settleMotion();
+
+    navigator.currentState!.pop();
+    await tester.settleMotion();
+    expectTheme('App', own: false);
+    expect(tester.state(find.byType(_Kept)), same(bar));
+  });
+
   testWidgets("custom content of a bar keeps the app's text color where its "
       'page sets no appearance', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

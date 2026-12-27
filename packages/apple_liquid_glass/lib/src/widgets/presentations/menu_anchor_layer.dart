@@ -273,6 +273,11 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     clock: frames.clock,
   );
 
+  late final _source = MotionSelection<MenuSource>(
+    () => frames.value.source,
+    clock: frames.clock,
+  );
+
   Matrix4 _contentTransform() {
     final scale = motion.contentScale;
     final stretch = motion.contentStretch;
@@ -339,7 +344,10 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           child: MotionTransition(
             blur: _lookBlur,
             child: switch (_host._sourceLook) {
-              final look? => Center(child: look),
+              final look? => MenuLookScope(
+                source: _source,
+                child: Center(child: look),
+              ),
               null => _SourceMirror(host: _host, frames: frames),
             },
           ),
@@ -399,7 +407,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 frameOf: () => menuSourceFrame(
                   motion,
                   sourceTint: _host._sourceTint,
-                  sourceFade: _host._sourceFade,
+                  sourceGlass: _host._sourceGlass,
                 ),
               ),
             ),
@@ -412,7 +420,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 motion,
                 sourceTint: _host._sourceTint,
                 drawsSourceWhole: _host._drawsSourceWhole,
-                sourceFade: _host._sourceFade,
+                sourceGlass: _host._sourceGlass,
                 opacity: motion.glassOpacity,
               ),
             ),

@@ -140,6 +140,12 @@ final class const Presentation<T, M extends Presented>({
   /// TalkBack says nothing, as for a route.
   final String? semanticLabel,
 
+  /// Says the name of the content in place of [semanticLabel], from the
+  /// context the content stands in: a name out of the app's localizations,
+  /// which follows its language while the presentation is up, as
+  /// `WidgetsApp.onGenerateTitle` does for the app's title.
+  final String Function(BuildContext context)? semanticLabelOf,
+
   /// What screen readers call the barrier behind the content while the
   /// presentation is modal and an outside tap may dismiss it, such as "Dismiss
   /// menu"; the barrier then offers that dismissal and comes after the content
@@ -149,8 +155,13 @@ final class const Presentation<T, M extends Presented>({
   /// (Linux, Windows, Fuchsia), the barrier is silent. In a route it hides what
   /// is below from screen readers either way. The presentation has no words of
   /// its own: pass the app's localized string, as `ModalRoute.barrierLabel`
-  /// takes one.
+  /// takes one, or say it with [barrierLabelOf].
   final String? barrierLabel,
+
+  /// Says what screen readers call the barrier in place of [barrierLabel],
+  /// from the context the barrier stands in, so it follows the app's language
+  /// while the presentation is up.
+  final String Function(BuildContext context)? barrierLabelOf,
 
   /// The presentation's own node, which has the focus when nothing inside it
   /// does, so Escape reaches the presentation.
@@ -189,8 +200,8 @@ final class const Presentation<T, M extends Presented>({
   /// a portal's anchor, or around the context a route was shown from with
   /// `showPresentation` (a route pushed otherwise has none).
   ///
-  /// The dismissal is a [DismissTrigger.scroll] through [dismiss]; scrolls
-  /// inside the content do not count.
+  /// The dismissal is a [DismissTrigger.scroll] through [dismiss], and the
+  /// finger goes on with the scroll; scrolls inside the content do not count.
   final bool dismissesOnScroll = false,
 
   /// Whether a finger can catch the content on its way out, as it can a sheet
@@ -222,6 +233,14 @@ final class const Presentation<T, M extends Presented>({
         takesFocus || modal != null,
         'A presentation that holds the page takes the focus: with takesFocus '
         'false give a modal that answers false.',
+      ),
+      assert(
+        semanticLabel == null || semanticLabelOf == null,
+        'Give either semanticLabel or semanticLabelOf.',
+      ),
+      assert(
+        barrierLabel == null || barrierLabelOf == null,
+        'Give either barrierLabel or barrierLabelOf.',
       );
 
   // The calls below take the motion as a Presented and the result as an

@@ -132,9 +132,10 @@ final class const GlassPopoverStyle({
 /// With `modal` false the page below stays live, as UIKit's
 /// `passthroughViews` let it be: touches outside reach the page and leave
 /// the popover up, which Escape, Back, a scroll or `Navigator.pop` then
-/// close. [GlassPopoverStyle.margin] keeps it further in from the screen's
-/// sides. A popover that adapts to a sheet takes neither: the sheet is
-/// modal and spans the screen.
+/// close; a finger on the page goes on there meanwhile.
+/// [GlassPopoverStyle.margin] keeps it further in from the screen's sides. A
+/// popover that adapts to a sheet takes neither: the sheet is modal and spans
+/// the screen.
 ///
 /// With `takesFocus` false beside it the focus stays where it is, so the user
 /// types on while the popover shows: names to complete, at a
@@ -339,8 +340,8 @@ PresentationRoute<T> glassPopoverRoute<T>({
           : const DismissPolicy({DismissTrigger.back}),
       semanticLabel: semanticLabel,
       semanticsRole: SemanticsRole.dialog,
-      barrierLabel: isDismissible
-          ? GlassLocalizations.of(context).popoverDismissLabel
+      barrierLabelOf: isDismissible
+          ? (context) => GlassLocalizations.of(context).popoverDismissLabel
           : null,
       modal: modal ? null : (_) => false,
       takesFocus: takesFocus,

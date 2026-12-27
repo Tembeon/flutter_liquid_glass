@@ -313,7 +313,7 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
         ? colors.disabled
         : _tinted(action)
         ? colors.preferred
-        : action.isDestructive
+        : action.destructive
         ? colors.destructive
         : colors.action;
     return _text.resolve(
@@ -334,7 +334,7 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
   // The preferred action takes the tint's fill, unless it destroys: then
   // it keeps its red on the plain fill, as iOS 27 draws it.
   static bool _tinted(GlassAlertAction<Object> action) =>
-      action.isDefaultAction && action.isEnabled && !action.isDestructive;
+      action.isDefaultAction && action.isEnabled && !action.destructive;
 
   Color _fillOf(GlassAlertAction<T> action) =>
       _tinted(action) ? _colors.preferredFill : _colors.fill;
@@ -950,9 +950,13 @@ class const _AlertFieldLook({
                               forceStrutHeight: true,
                             ),
                             textScaler: scale.scaler,
-                            style: text.copyWith(
-                              color: GlassTheme.colorsOf(context).tertiaryLabel,
-                            ),
+                            style: text
+                                .copyWith(
+                                  color: GlassTheme.colorsOf(
+                                    context,
+                                  ).tertiaryLabel,
+                                )
+                                .alone,
                           ),
                         ),
                       ),

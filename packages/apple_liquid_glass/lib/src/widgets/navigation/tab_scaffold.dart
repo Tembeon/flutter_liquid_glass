@@ -18,6 +18,7 @@ import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
+import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
@@ -35,6 +36,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
@@ -225,13 +227,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// tabs of iPhone Duo's column, their places and sizes, a page that hides them
 /// among them (fold passport, "Tabs of navigation controllers" and "Hidden tab
 /// bar and minimize"). NEAR: a prominent tab in the column, which stands with
-/// the others, the [action]'s circle and the [bottomAccessory] beside it, and
-/// the search field, which its page's bar stacks under the title. The sidebar
-/// has no Edit mode, groups, swipes or menus. Not ported in the bar: the four
-/// tabs and More that UIKit shows in place of more than five. Not measured: the
-/// dimming, how the button's and the sidebar's content fade as the glass
-/// morphs, the press of a row, whether UIKit's tab sidebar resizes, and what
-/// UIKit draws where its sidebar's glass meets the window's edges. The
+/// the others, and the [action]'s circle and the [bottomAccessory] beside it.
+/// The sidebar has no Edit mode, groups, swipes or menus. Not ported in the
+/// bar: the four tabs and More that UIKit shows in place of more than five. Not
+/// measured: the dimming, how the button's and the sidebar's content fade as
+/// the glass morphs, the press of a row, whether UIKit's tab sidebar resizes,
+/// and what UIKit draws where its sidebar's glass meets the window's edges. The
 /// sidebar's edge, its rail and their numbers, the flush and floating panels,
 /// their margin and the sidebar's button alone are this package's own.
 ///
@@ -272,9 +273,10 @@ class const GlassTabScaffold({
 
   /// Builds the page of the search tab, shown while the search is open.
   ///
-  /// The bar at the bottom holds the search field; beside the tab sidebar and
-  /// iPhone Duo's column of bars the page's [GlassNavigationBar] stacks one on
-  /// [search]'s controller when it has none of its own.
+  /// The bar at the bottom holds the search field. Elsewhere the page's
+  /// [GlassNavigationBar] has one on [search]'s controller when it has none of
+  /// its own: under its title beside the tab sidebar, and in its row beside
+  /// iPhone Duo's column of bars ([GlassNavigationBar.searchField]).
   ///
   /// The page stands in no tab, so it has no [GlassTabStack]: a result pushed
   /// with [Navigator.push] covers the tabs, and Back returns to the results
@@ -597,6 +599,7 @@ class _GlassTabScaffoldState()
   // What each tab holds, by its id.
   final _held = <String, _HeldTab>{};
   late final _heldSearch = _HeldTab('search', _focusTakenHidden);
+  final _results = _ResultsFocus();
   // How deep the page of each route stands.
   final _placed = RoutePlaces<int>();
   // The keyed pages a navigator shows for a keyless page the controller
@@ -606,6 +609,7 @@ class _GlassTabScaffoldState()
   final _content = GlobalKey(debugLabel: 'GlassTabScaffold tabs');
   bool? _beside;
   bool _searching = false;
+  final _searchAsks = GlassSearchAsks();
   (int, bool)? _shown;
   VoidCallback? _toggle;
   late final _toggleAction = CallbackAction<GlassToggleSidebarIntent>(
@@ -687,9 +691,11 @@ class _GlassTabScaffoldState()
     _own?.dispose();
     _restoredTab.dispose();
     widget.search?.controller.removeListener(_searchChanged);
+    _searchAsks.dispose();
     for (final held in _allHeld) {
       held.focus.dispose();
     }
+    _results.dispose();
     super.dispose();
   }
 
@@ -704,7 +710,9 @@ class _GlassTabScaffoldState()
 
   void _searchChanged() {
     final open = widget.search?.controller.isOpen ?? false;
-    if (open != _searching) setState(() => _searching = open);
+    if (open == _searching) return;
+    setState(() => _searching = open);
+    _searchAsks.tell(open ? GlassSearchAsk.open : null);
   }
 
   // Selects the tab at [index] as a tap on it does, or reselects it where it
@@ -737,7 +745,11 @@ class _GlassTabScaffoldState()
   void _selectListed(int index) {
     final search = widget.search?.controller;
     if (index == widget.tabs.length) {
-      search?.openView();
+      if (search?.isOpen ?? false) {
+        _searchAsks.tell(GlassSearchAsk.again);
+      } else {
+        search?.openView();
+      }
     } else if (search?.isOpen ?? false) {
       _show(widget.tabs[index].id);
     } else {
@@ -887,7 +899,8 @@ class _GlassTabScaffoldState()
 
   // Moves the focus left in a tab or the search no longer shown to the tab
   // shown, as CupertinoTabScaffold does, so the keys reach the tab on
-  // screen. The search keeps the focus its field takes.
+  // screen: also the one the field of a search let go of as it closed, which
+  // is on the page around the tabs. The search keeps the focus its field takes.
   void _focusShown() {
     final focus = FocusManager.instance.primaryFocus;
     if (!mounted) return;
@@ -898,9 +911,11 @@ class _GlassTabScaffoldState()
         if (!identical(held.focus, shown)) held.focus,
     ];
     if (focus != null &&
-        hidden.any(
-          (node) => identical(focus, node) || focus.ancestors.contains(node),
-        )) {
+        (shown.ancestors.contains(focus) ||
+            hidden.any(
+              (node) =>
+                  identical(focus, node) || focus.ancestors.contains(node),
+            ))) {
       shown.take();
     }
     for (final node in hidden) {
@@ -1041,9 +1056,11 @@ class _GlassTabScaffoldState()
         // In the middle of the stack's pop, which would leave the navigator
         // locked if an app's error broke it off.
         tellApp(() => heard(page as GlassPage<Object?>));
-      } else if (entries.indexOf(page as GlassPage<Object?>) case final at
-          when at >= 0) {
-        _popTo(id, at);
+        // The controller's pages may have changed since the navigator heard of
+        // them.
+      } else if (_navigatorPages(tab).indexOf(page as GlassPage<Object?>)
+          case final at when at >= 0) {
+        controller.setPages(id, [...controller.pagesOf(id)]..removeAt(at));
       }
     }
 
@@ -1186,10 +1203,9 @@ class _GlassTabScaffoldState()
                               GlassSearchField(controller: search.controller),
                         _ => null,
                       },
-                      // What Tab from the field reaches in results that take no
-                      // focus, as a tab's page does.
-                      child: Focus(
-                        debugLabel: 'GlassTabScaffold search page',
+                      asks: _searchAsks,
+                      child: Focus.withExternalFocusNode(
+                        focusNode: _results,
                         includeSemantics: false,
                         child: _heldSearch.page ??= Builder(
                           builder: searchBuilder,

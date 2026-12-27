@@ -539,13 +539,45 @@ void main() {
     expect(motion.previewOpacity, 1);
   });
 
-  test('the view that a preview was moved away from stays hidden as the menu '
-      'goes with its page', () {
+  test(
+    'the preview is as faint as the held view is where it is back there, and '
+    'whole over the open menu',
+    () {
+      const held = Rect.fromLTWH(141, 260, 120, 80);
+      final motion = _motion(held.size)
+        ..sourceMoved(0, const SourceGeometry(rect: held, opacity: 0.4))
+        ..open(0);
+      expect(motion.previewOpacity, 0.4);
+      motion.advance(1);
+      expect(motion.previewOpacity, moreOrLessEquals(1, epsilon: 1e-3));
+      var before = 1.0;
+      motion.close(1);
+      for (var t = 1.0; t < 3; t += 1 / 60) {
+        motion.advance(t);
+        expect(motion.previewOpacity, lessThanOrEqualTo(before + 1e-3));
+        before = motion.previewOpacity;
+      }
+      expect(motion.previewOpacity, moreOrLessEquals(0.4, epsilon: 1e-3));
+      motion.sourceMoved(3, const SourceGeometry(rect: held));
+      expect(motion.sourceOpacity, 1);
+    },
+  );
+
+  test('the view that a preview was moved away from comes back in its place as '
+      'the preview fades with its page', () {
     final motion = _motion(const Size(120, 80), at: const Offset(201, 820))
       ..open(0)
       ..advance(1)
       ..leaveWithPage(1);
     expect(motion.fadesInPlace, isTrue);
-    expect(motion.hidesSource, isTrue);
+    for (var t = 1.0; motion.isPresented; t += 1 / 60) {
+      motion.advance(t);
+      expect(motion.hidesSource, isTrue);
+      expect(
+        motion.sourceShown,
+        moreOrLessEquals(1 - motion.previewOpacity, epsilon: 1e-6),
+      );
+    }
+    expect(motion.sourceShown, moreOrLessEquals(1, epsilon: 0.01));
   });
 }

@@ -24,7 +24,8 @@
   drawing with nothing moving on it, and `watchFrameWork`, the widgets built and the layers
   painted again in a stretch of frames, as a `GlassFrameWork`.
 - `GlassContinuityProbe`: reads what each frame draws and names what jumped, as a `GlassJump`:
-  the frame, the widget, the value and how far; `cuts` says what the app cuts on purpose.
+  the frame, the widget, the value and how far; `cuts` says what the app cuts on purpose. It follows
+  islands that run together one by one, on flat glass too.
 - `GlassCostTester` on `WidgetTester`: `watchGlassCost`, the passes and reads the glass of a stretch
   of frames takes of the GPU, as a `GlassCost`.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(keyOrTitle)`, `find.glassTab(idOrTitle)`,
@@ -36,7 +37,9 @@
   `GlassContainerProbe` of `GlassContainerBody` values of each `GlassContainerBodyKind`.
 - `GlassTestScope`: a `GlassScope` on the flat renderer for goldens; `GlassTestApp`, the shell a
   test pumps a screen in.
-- `GlassTestWindow` and `GlassTestWindows`: the windows of an iPhone, an iPhone Duo and an iPad.
+- `GlassTestWindow` and `GlassTestWindows`: the windows of an iPhone, an iPhone Duo and an iPad,
+  with the time and the camera that cover a Duo's; `GlassTestApp.barColumnBehavior` puts the bars in
+  its column, where `selectGlassTab` and `openGlassSearch` find the tabs too.
 - `GlassTestKeyboard` and `GlassKeyboardTester`: `raiseGlassKeyboard`, `dragGlassKeyboard`,
   `lowerGlassKeyboard`, `setGlassKeyboardInset`.
 - `GlassAccessibilitySetting` and `GlassAccessibilitySettings`: Dynamic Type sizes and traits.

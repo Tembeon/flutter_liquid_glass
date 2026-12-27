@@ -11,11 +11,11 @@ import 'package:flutter/widgets.dart'
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/in_place.dart';
-import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_native_pages.dart';
@@ -306,11 +306,9 @@ class FlutterGpuGeometryRenderer {
   static int get debugDrawnAtOnceAsks => _PassOrder._asks;
 
   /// Forgets the size the pages grew to and drops the spares, as a new
-  /// process starts. Where an atlas lies in its page moves a pixel's last
-  /// bit, so a test that compares pixels starts from here, whatever ran
-  /// before it.
-  @visibleForTesting
-  static void debugResetPages() {
+  /// process starts: where an atlas lies in its page moves a pixel's last
+  /// bit (`debugResetLiquidGlass`).
+  static void resetPages() {
     flush();
     for (final pages in GeometryBundle._loadedPages) {
       pages.reset();

@@ -1441,6 +1441,57 @@ void main() {
     });
   }
 
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a page that $name, replaced as a finger swipes it back, shows '
+        'the page below until it is back', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: Column(
+            mainAxisAlignment: .center,
+            children: [
+              const Text('Below'),
+              GlassZoomSource(
+                source: link,
+                child: const SizedBox.square(dimension: 100),
+              ),
+            ],
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: zooms ? link : null,
+            builder: (_) => _page('Page'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(find.text('Below'), findsNothing);
+
+      final finger = await tester.startGesture(const Offset(3, 300));
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(14, 0));
+        await tester.pump(glassPumpStep);
+      }
+      final next = GlassPageRoute<void>(builder: (_) => _page('Next'));
+      unawaited(navigator.currentState!.pushReplacement(next));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(glassPumpStep);
+        expect(find.text('Below'), findsOneWidget, reason: 'frame $i');
+      }
+      await tester.settleMotion();
+      expect(find.text('Below'), findsNothing);
+      expect(find.text('Next'), findsOneWidget);
+      expect(navigator.currentState!.userGestureInProgress, isFalse);
+      await finger.up();
+    });
+  }
+
   testWidgets('a page taken from the list under one that comes in stays where '
       'that one has it, until the next page covers both', (tester) async {
     final open = ValueNotifier(['a', 'b']);

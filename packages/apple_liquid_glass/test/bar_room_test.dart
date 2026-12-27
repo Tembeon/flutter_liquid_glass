@@ -350,6 +350,7 @@ void main() {
       final unreported = await _roomOf(
         tester,
         GlassTestWindows.duoCoverClassic,
+        occlusions: const [],
       );
       expect(unreported.top, 82);
     });

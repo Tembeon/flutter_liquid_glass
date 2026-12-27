@@ -55,6 +55,10 @@ Windows and Linux, with fake glass on the web.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
+- `GlassAlertAction` and `GlassAlertCommand` take `destructive: true`, as a menu
+  item, a swipe action and a list row do, in place of their constructors
+  `.destructive`, and `isDestructive` is `destructive`. `dart fix` changes most
+  of it; a `GlassAlertAction.destructive(...)` written in full it leaves to you.
 - `MotionReaction.effect` takes a `DiscreteSymbolEffect`: a bounce, a wiggle or
   a turn. The effects that last, which threw as the widget was built, belong to
   a `MotionSymbol`.
@@ -146,6 +150,9 @@ Windows and Linux, with fake glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
+  than its spacing, as the other renderers do, where it kept them apart. Give
+  islands that should rest as separate pieces more room than the spacing.
 - `WheelScrollPhysics.stopFor` takes `nearest` as a function of the offset: a
   `nearest: stop` you worked out from `position.pixels` is
   `nearest: (offset) => ...`, worked out from what it is given.
@@ -277,7 +284,8 @@ Windows and Linux, with fake glass on the web.
   named routes, and `dart run apple_liquid_glass:doctor` names what is missing.
 - **Scope and renderers:** `GlassScope` gives the app its theme, traits and
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
-  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass.
+  draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass. All of
+  them fuse close islands by one law.
   `GlassScope` reads the accessibility settings Flutter does not report
   (Reduce Transparency, Show Borders, Prefer Cross-Fade Transitions, the
   Liquid Glass slider) and plays the system's haptics, through FFI.
@@ -378,6 +386,8 @@ Windows and Linux, with fake glass on the web.
 - **The column of an iPhone Duo:** with `GlassBarColumnBehavior.automatic` the
   buttons of a page's bars stand down the side of the screen, under the clock,
   and the tabs of a `GlassTabScaffold` at the foot (`GlassTabLayout.column`).
+  Buttons with no room there wait in a menu behind an ellipsis, and the field
+  of a search tab stands in the row of the title.
   `TabColumnSelectorLayout` stands the items of a `RawGlassSelector` of your own
   one under another.
 - **Presentations:** menus and context menus, alerts, action sheets,
@@ -480,6 +490,9 @@ Windows and Linux, with fake glass on the web.
 - **A zoom that covers what lies under it:** the page fades in over its source,
   which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
   growing page where the source's child does not reach.
+- **One photo from the grid to the page:** `GlassZoomTarget` marks what the page
+  shows of its source, such as the photo in the middle of a viewer, and the
+  zoom keeps the two one over the other, also as a pager turns.
 - **A second build of a source:** `MotionCopy` around what a presentation of
   your own draws a second time keeps the sources and identities in it where the
   first one stands, as a context menu with a `previewBuilder` does. A `Matched`
@@ -527,7 +540,7 @@ Windows and Linux, with fake glass on the web.
   in view.
 - **A tile that changes its size in a layout that moves:** `MotionItemSize` lays
   it out at each size its frame has on the way, where it had the new one at
-  once and hung out of its place.
+  once and hung out of its place. A row of a list takes them along one `axis`.
 - **A box that grows with its content:** `MotionSize` lets its size travel to
   its child's, so what stands below a card that opens moves along.
 - **A look that follows the build:** `MotionPosed` moves its child to the

@@ -103,7 +103,6 @@ The iOS Simulator and the web draw fake glass with every step done.
 
 Dart's dot shorthands work wherever the parameter names the type:
 `detents: const [.medium]`, `accessories: const [.disclosureIndicator()]`,
-`actions: const [.destructive(value: true, child: Text('Delete'))]`,
 `state: on ? .on : .off`,
 `shape: const .roundedSuperellipse(radius: 24)`.
 Follow the style of the app's code. The docs write the names out. A color needs
@@ -148,6 +147,8 @@ its class: `GlassColors.systemRed`, since the parameter's type is `Color`.
   anything else stands in a `GlassZoomSource`, a card with its color as
   `backgroundColor`. Its `openRoute` opens the page or the sheet as a button
   does, and `pullToOpen` lets a finger pull it open.
+  Where the page shows the same photo as the source, wrap the page's in a
+  `GlassZoomTarget`, inside what crops it, or the zoom shows two photos.
   A popover or an action sheet points at a bar item by that source too:
   `anchor: GlassAnchor.source(source)`.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button

@@ -322,7 +322,19 @@ extension GlassTester on WidgetTester {
         );
       }
       await _expandTabBar(target, tab);
-      await _tap(_reached(target.first));
+      final column = find.ancestor(
+        of: target.first,
+        matching: find.byWidgetPredicate(isGlassTabColumn),
+      );
+      await _tap(
+        column.evaluate().isEmpty
+            ? _reached(target.first)
+            : _reached(
+                column,
+                at: getCenter(target.first),
+                name: 'the tab of $tab',
+              ),
+      );
       await settleMotion();
     } finally {
       semantics.dispose();
@@ -1613,7 +1625,9 @@ extension GlassTester on WidgetTester {
   /// Each placement starts its search on the field's focus: the navigation
   /// bar's stacked search, a toolbar's search item (`GlassBarItem.search`)
   /// and the tab bar's search tab, which focuses its field once it has
-  /// turned into it. Where several searches show, [search] finds the one to
+  /// turned into it. In iPhone Duo's column of bars it taps the search tab, and
+  /// then the field that rests on its page, as on the inner display. Where
+  /// several searches show, [search] finds the one to
   /// open: its field, its `GlassToolbar`, or a widget around its field or its
   /// search tab, such as its bar; a field of the app's own, given to
   /// `GlassBarItem.search`, is found through [search] alone. The search tab
@@ -1640,7 +1654,11 @@ extension GlassTester on WidgetTester {
     }
     final tab = find
         .descendant(
-          of: search ?? find.byType(GlassTabBar),
+          of:
+              search ??
+              find.byWidgetPredicate(
+                (widget) => widget is GlassTabBar || isGlassTabColumn(widget),
+              ),
           matching: find.byType(GlassSearchIcon),
         )
         .hitTestable();
@@ -1649,6 +1667,13 @@ extension GlassTester on WidgetTester {
     }
     await _tap(getCenter(tab.last));
     await settleMotion();
+    final resting = fields.evaluate().where(
+      (field) => !(field.widget as EditableText).focusNode.hasFocus,
+    );
+    if (resting.length == 1) {
+      await _tap(getCenter(_the(resting.single)));
+      await settleMotion();
+    }
   }
 
   static Finder _the(Element element) =>
@@ -1686,7 +1711,9 @@ extension GlassTester on WidgetTester {
   /// show, the last. A tab bar's close button only ends the typing, as on
   /// iOS, so a tab bar's search then goes on to the selected tab, which its
   /// circle beside the field shows: it taps the circle where the bar's
-  /// selector draws it, which its `RawGlassSelector.collapse` says.
+  /// selector draws it, which its `RawGlassSelector.collapse` says. Beside a
+  /// tab sidebar and in iPhone Duo's column of bars the search page stays, and
+  /// [selectGlassTab] leaves it.
   Future<void> closeGlassSearch() async {
     final buttons = find
         .ancestor(
@@ -2315,6 +2342,7 @@ extension on WidgetTester {
     });
     return why ??
         _routeOver(element, point) ??
+        _menuOver(element, point) ??
         'something else takes the touch there: ${_widgetsAt(point)}.';
   }
 
@@ -2342,6 +2370,24 @@ extension on WidgetTester {
     return 'the page, sheet, menu or alert over it'
         '${shown == null ? '' : ' that shows "$shown"'} takes the touch. '
         'Close that first.';
+  }
+
+  // That a menu [element] is not in is open and takes a touch at [point], on
+  // its card or beside it. A menu has no route: it shows from its anchor.
+  String? _menuOver(Element element, Offset point) {
+    final over = _elementAt(point);
+    if (over == null) return null;
+    final shown = PresentationHandle.maybeOf(over);
+    if (shown == null || shown == PresentationHandle.maybeOf(element)) {
+      return null;
+    }
+    if (over.findAncestorWidgetOfExactType<GlassMenuAnchor>() == null &&
+        over.findAncestorWidgetOfExactType<GlassContextMenu>() == null) {
+      return null;
+    }
+    return 'a menu is open and takes the touch. Close it first. '
+        'pickGlassMenuItem and pickGlassContextMenuItem open the menu they '
+        'pick from: call one in place of what opened this one.';
   }
 
   // The routes [element] lies in, its own first, then those of the

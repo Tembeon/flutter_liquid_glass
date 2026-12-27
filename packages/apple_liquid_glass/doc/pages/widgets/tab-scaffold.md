@@ -245,7 +245,11 @@ With [the column asked for](guide/environment#the-iphone-duos-bar-column), the t
 another at its foot, below the buttons of the page. The outer display shows their icons alone, and the
 inner one the labels too. A screen reader reads the labels on both.
 
-- The search tab is one tab more, and its page's navigation bar holds the field.
+- The search tab is one tab more, and its field stands beside the title of its page. On the outer
+  display it shows only during a search: the tab opens it with the keyboard, in place of the title, and
+  the close button brings the title back. On the inner display it stays at the end of the row and waits
+  for a tap. Tap the search tab again to go on typing, on either display. The page `searchBuilder`
+  builds needs a `GlassNavigationBar` for it.
 - The circle of the `action` stands above the tabs.
 - The `bottomAccessory` lies at the bottom of the content, beside the column.
 - `minimizeBehavior` does nothing: the tabs take no height from the content.
@@ -463,8 +467,8 @@ GlassTabScaffold(
 
 ## Test it
 
-`selectGlassTab` finds a tab in the bar and in the sidebar, and opens a hidden sidebar first. So one
-test can cover both layouts. `GlassTestWindows` has the windows to run it in, and its `apply` gives
+`selectGlassTab` finds a tab in the bar, in the sidebar and in iPhone Duo's column, and opens a
+hidden sidebar first. So one test can cover every layout. `GlassTestWindows` has the windows to run it in, and its `apply` gives
 the test the size and the insets of one. Without it a test lays out in Flutter's 800 by 600:
 
 ```dart
@@ -552,6 +556,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `action`: `GlassTabBarAction?`. The action of a row of its own, or null.
 - `onToggle`: `VoidCallback?`. Called when the sidebar's button at the top is pressed, which hides the sidebar or folds it into the rail; null leaves the button out.
 - `toggleSemanticLabel`: `String?`. What accessibility reads for the sidebar's button; null reads Show Sidebar on the rail and Hide Sidebar elsewhere.
+- `toggleFocusNode`: `FocusNode?`. The focus node of the sidebar's button, or null for its own.
 - `railWidth`: `double`, by default `GlassTabLayout.defaultRailWidth`. The width at which, and below which, the sidebar is a rail.
 - `minWidth`: `double?`. The width from which the sidebar shows its titles, or null for the narrowest of `GlassTabLayout.defaultSidebarWidth`.
 - `panel`: `GlassTabSidebarPanel?`, by default `GlassTabSidebarPanel.glass`. What the sidebar stands on, filling its box, or null for nothing: a floating panel's corners are concentric with the window's (`GlassEnvironment.windowCornerRadius`) at `GlassTabLayout.defaultSidebarMargin` from its edges, where they are known.

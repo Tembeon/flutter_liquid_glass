@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'harness.dart';
+import 'marked_language.dart';
 import 'rest.dart';
 
 /// One rule of the bar, run for every entry it applies to.
@@ -32,6 +33,7 @@ final class const Check(
 const List<Check> checks = [
   Check('zero-size', _all, _zeroSize),
   Check('rtl-text-scale-2', _all, _rtlTextScale),
+  Check('text-of-its-own', _ownLook, _textOfItsOwn),
   Check('semantics-label', _all, _label),
   Check('semantics-role', _all, _role),
   Check('semantics-disabled', _disables, _disabled),
@@ -61,6 +63,7 @@ const List<Check> checks = [
   Check('rests', _all, checkRests),
   Check('rests-unseen', _all, checkRestsUnseen),
   Check('reduce-motion', _all, _reduceMotion),
+  Check('rebuild-paints', _liesOnPage, _rebuildPaints),
   Check('contrast-light', _ownLook, _contrastLight),
   Check('contrast-dark', _ownLook, _contrastDark),
   Check('contrast-light-increased', _ownLook, _contrastLightIncreased),
@@ -70,6 +73,7 @@ const List<Check> checks = [
   Check('barrier-hides-behind', _presents, _barrierHides),
   Check('barrier-label', _dismissible, _barrierLabel),
   Check('overlay-inert-closing', _presents, _inertClosing),
+  Check('language-switch', _all, _languageSwitch),
 ];
 
 /// The name of the leak check, run apart because leaks are collected after
@@ -79,6 +83,8 @@ const String leakCheck = 'no-leaks';
 bool _all(Entry e) => true;
 
 bool _inline(Entry e) => e.kind != Kind.overlay;
+
+bool _liesOnPage(Entry e) => _inline(e) && !e.fillsPage;
 
 bool _takesInput(Entry e) => e.kind != Kind.display;
 
@@ -249,6 +255,75 @@ Future<void> _rtlTextScale(WidgetTester tester, Entry entry) async {
   );
   if (entry.presents) await present(tester, entry, probe);
 }
+
+// What a MaterialApp lays around its navigator and a Scaffold around its body,
+// and what else a page may set for its own text.
+const _foreignText = TextStyle(
+  inherit: false,
+  color: Color(0xFFFF00FF),
+  fontFamily: 'monospace',
+  fontSize: 48,
+  fontWeight: FontWeight.w900,
+  fontStyle: FontStyle.italic,
+  letterSpacing: 0.25,
+  wordSpacing: 0.5,
+  height: 1.5,
+  leadingDistribution: TextLeadingDistribution.even,
+  decoration: TextDecoration.underline,
+  decorationColor: Color(0xFFFFFF00),
+);
+
+// Text of a control looks and lies as it does on a glass page, whatever text
+// the app and the page around it set for their own.
+Future<void> _textOfItsOwn(WidgetTester tester, Entry entry) async {
+  Future<List<_DrawnText>> texts({TextStyle? around}) async {
+    await tester.pumpWidget(const SizedBox());
+    final probe = await pumpEntry(tester, entry, around: around);
+    if (entry.presents) await present(tester, entry, probe);
+    if (entry.kind == Kind.actions) {
+      await tester.drag(subject, const Offset(-120, 0));
+      await tester.pumpMotionFrames(entryFrames);
+    }
+    return [
+      for (final box in tester.allRenderObjects.whereType<RenderBox>())
+        if (box.hasSize)
+          ...switch (box) {
+            RenderParagraph(:final text) => [_drawnText(box, text)],
+            RenderEditable(:final text?) => [_drawnText(box, text)],
+            _ => const <_DrawnText>[],
+          },
+    ]..removeWhere((drawn) => drawn.text == openerLabel);
+  }
+
+  final own = await texts();
+  final foreign = await texts(around: _foreignText);
+  expect(foreign, hasLength(own.length));
+  for (final (index, drawn) in own.indexed) {
+    final there = foreign[index];
+    if (there.style != drawn.style) {
+      throw TestFailure(
+        '"${drawn.text}" takes the text style of the page around it',
+      );
+    }
+    if (there.rect != drawn.rect) {
+      throw TestFailure(
+        '"${drawn.text}" lies at ${there.rect} on a page with a text style '
+        'of its own, not at ${drawn.rect}',
+      );
+    }
+  }
+}
+
+typedef _DrawnText = ({String text, TextStyle style, Rect rect});
+
+_DrawnText _drawnText(RenderBox box, InlineSpan text) => (
+  text: text.toPlainText(),
+  style: text.style!.copyWith(inherit: true),
+  rect: MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  ),
+);
 
 // Labels hold at the default text size and again at the largest one,
 // right to left, where a label that follows the layout could drop out.
@@ -1631,6 +1706,53 @@ Future<void> _barrierLabel(WidgetTester tester, Entry entry) async {
   }
 }
 
+// What the widget shows and says by itself after the app's language changed is
+// what it does where it was built in that language, open presentations too.
+Future<void> _languageSwitch(WidgetTester tester, Entry entry) async {
+  Future<Set<String>> words({required String from, required String to}) async {
+    final probe = Probe();
+    Widget at(String language) => app(
+      entry,
+      probe,
+      wrap: (child) => Localizations(
+        locale: Locale(language),
+        delegates: const [
+          MarkedLanguage(),
+          DefaultWidgetsLocalizations.delegate,
+        ],
+        child: child,
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    phone.apply(tester);
+    await tester.pumpWidget(at(from));
+    await tester.pumpMotionFrames(entryFrames);
+    if (entry.presents) await present(tester, entry, probe);
+    await tester.pumpWidget(at(to));
+    await tester.pumpMotionFrames(entryFrames);
+    return {
+      for (final text in tester.allRenderObjects.whereType<RenderParagraph>())
+        text.text.toPlainText(),
+      for (final node in semanticsNodes(tester)) ...[
+        node.label,
+        node.value,
+        node.hint,
+        node.tooltip,
+        node.increasedValue,
+        node.decreasedValue,
+      ],
+    };
+  }
+
+  const marked = MarkedLanguage.name;
+  final built = await words(from: marked, to: marked);
+  final switched = await words(from: 'en', to: marked);
+  final stale = switched.difference(built);
+  if (stale.isNotEmpty) {
+    throw TestFailure('stays in the old language: "${stale.join('", "')}"');
+  }
+}
+
 Future<void> _inertClosing(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   final before = await _openFocused(tester, entry, probe);
@@ -1667,6 +1789,35 @@ Future<void> _startClosing(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pump(glassPumpStep);
   await tester.pump(glassPumpStep);
+}
+
+// An app builds a control again with whatever it changes beside it, and with
+// each value a finger gives it: every frame of a slider's drag. Where that
+// paints the page, all glass on it reads its backdrop anew.
+Future<void> _rebuildPaints(WidgetTester tester, Entry entry) async {
+  phone.apply(tester);
+  final rebuild = ValueNotifier(0);
+  addTearDown(rebuild.dispose);
+  var paints = 0;
+  await tester.pumpWidget(
+    app(entry, Probe(), rebuild: rebuild, onGroundPaint: () => paints++),
+  );
+  await tester.pumpMotionFrames(entryFrames);
+  Future<int> paintsOfRebuild() async {
+    paints = 0;
+    rebuild.value++;
+    await tester.pumpMotionFrames(3);
+    return paints;
+  }
+
+  // The first may find what the first build could not know, such as the scroll
+  // view a scroll indicator belongs to.
+  await paintsOfRebuild();
+  if (await paintsOfRebuild() > 0) {
+    throw TestFailure(
+      'a rebuild that changes nothing paints the page around it again',
+    );
+  }
 }
 
 Future<void> _motionClock(WidgetTester tester, Entry entry) async {

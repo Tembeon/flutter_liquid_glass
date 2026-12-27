@@ -1816,9 +1816,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 
   void _letGoFrom(double t, GlassPressMotion press) {
     if (!_active || press.isAtRest) return;
-    _press = own(GlassPressMotion(law: press.law))
-      ..size = _from.size
-      ..takeOver(t, press);
+    _press = own(GlassPressMotion(law: press.law))..takeOver(t, press);
     changed();
   }
 
@@ -1879,9 +1877,11 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
   void letGoFrom(double t, GlassPressMotion press) => _letGoFrom(t, press);
 
   /// Heads at [t] for a place inside the bounds [body] comes to rest at, on the
-  /// animation that takes it there, where it does not head for one. Under
-  /// Reduce Motion, where it does not fade on its way, it does once [body] is
-  /// over most of it: until the body is over it all it would draw a second one.
+  /// animation that takes it there, where it does not head for one: at its
+  /// size, but no larger than they are, as those of a union that loses a
+  /// member. Under Reduce Motion, where it does not fade on its way, it does
+  /// once [body] is over most of it: until the body is over it all it would
+  /// draw a second one.
   void keepIn(double t, GlassUnionMotion body) {
     if (traits.reduceMotion && _presence.target > 0) {
       final rect = _rect.valueAt(t);
@@ -1894,14 +1894,20 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
     final to = _rect.target;
     final rest = body._bounds.target;
     final animation = body._animation;
-    double within(double from, double end, double low, double high) =>
-        end > high ? math.max(high - end, low - from) : math.max(0, low - from);
-    final by = Offset(
-      within(to.left, to.right, rest.left, rest.right),
-      within(to.top, to.bottom, rest.top, rest.bottom),
-    );
-    if (animation == null || by.distance < 0.5) return;
-    _rect.retarget(t, to.shift(by), animation: animation);
+    (double, double) within(double from, double end, double low, double high) {
+      final length = math.min(end - from, high - low);
+      final start = math.max(low, math.min(from, high - length));
+      return (start, start + length);
+    }
+
+    final (left, right) = within(to.left, to.right, rest.left, rest.right);
+    final (top, bottom) = within(to.top, to.bottom, rest.top, rest.bottom);
+    final inside = Rect.fromLTRB(left, top, right, bottom);
+    final away =
+        (inside.topLeft - to.topLeft).distance +
+        (inside.bottomRight - to.bottomRight).distance;
+    if (animation == null || away < 0.5) return;
+    _rect.retarget(t, inside, animation: animation);
   }
 }
 
@@ -2958,6 +2964,9 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
 
+  /// Where the bounds come to rest, or null before they are placed.
+  Rect? get restBounds => followed(_placed ? _bounds.target : null);
+
   /// The body in [shape] as other glass goes on from it at [t].
   GlassHandOver handOverAt(double t, LiquidShape shape) => GlassHandOver(
     momentum: GlassIslandMomentum(
@@ -3055,10 +3064,10 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     );
   }
 
-  /// Moves the bounds by [offset] at once, where they head included,
+  /// Moves the bounds at once from where they head to where that is [carried],
   /// keeping their speed, as the space they are kept in moves under them.
-  void carry(Offset offset) {
-    if (_placed) _bounds.shift(_bounds.target, _bounds.target.shift(offset));
+  void carry(Rect Function(Rect bounds) carried) {
+    if (_placed) _bounds.shift(_bounds.target, carried(_bounds.target));
   }
 
   /// Carries the bounds with a layout that moved the islands' own [from] one

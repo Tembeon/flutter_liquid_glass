@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
@@ -110,6 +111,11 @@ class FusionTurns(
   /// at time [t].
   void start(double t, {required bool opening}) =>
       _turns.add((start: t, opening: opening));
+
+  /// Goes on with the envelopes [from] runs.
+  void goOnFrom(FusionTurns from) => _turns
+    ..clear()
+    ..addAll(from._turns);
 
   /// The fusion radius at time [t].
   double radiusAt(double t) {
@@ -441,19 +447,23 @@ final class MenuSource {
   ///
   /// [height] is the height the menu's first blob derives from, [rect]'s by
   /// default; [radius] is the corner radius of the shape, a capsule's by
-  /// default.
-  MenuSource(Rect rect, {double? height, this.radius})
+  /// default; [laidOutSize] is the size of a button drawn at another than its
+  /// own, [rect]'s by default.
+  MenuSource(Rect rect, {double? height, this.radius, Size? laidOutSize})
     : shape = rect,
       body = rect,
       origin = rect.center,
-      height = height ?? rect.height;
+      height = height ?? rect.height,
+      laidOutSize = laidOutSize ?? rect.size;
 
   MenuSource._capsule({
     required this.shape,
     required this.body,
     required this.origin,
     required this.height,
-  }) : radius = null;
+    required Size? laidOutSize,
+  }) : radius = null,
+       laidOutSize = laidOutSize ?? shape.size;
 
   /// The shape that morphs.
   final Rect shape;
@@ -471,6 +481,14 @@ final class MenuSource {
 
   /// The corner radius of [shape]; null for a capsule's.
   final double? radius;
+
+  /// The size the source is laid out at, whatever [shape] it is drawn at now,
+  /// as while it grows into its place or its page scales.
+  ///
+  /// A press lifts the source by it, as it does the source's own glass: by the
+  /// size of a shape that has only begun to grow, it would lift it several
+  /// times too far.
+  final Size laidOutSize;
 }
 
 /// A capsule of a bar: all of it morphs and shrinks to a square, while the
@@ -488,6 +506,7 @@ final class MenuCapsuleSource({
 
   /// Whether the tapped item is the only one in the capsule.
   required final bool alone,
+  super.laidOutSize,
 }) extends MenuSource {
   /// The capsule's [capsule] rect with its tapped [item]'s slot in it.
   ///
@@ -511,12 +530,14 @@ extension MenuSourceCarried on MenuSource {
     );
     Rect rect(Rect r) =>
         Rect.fromPoints(point(r.topLeft), point(r.bottomRight));
+    final laidOut = Size(laidOutSize.width * sx, laidOutSize.height * sy);
     return switch (this) {
       final MenuCapsuleSource capsule => MenuCapsuleSource(
         capsule: rect(shape),
         item: rect(body),
         height: height * sy,
         alone: capsule.alone,
+        laidOutSize: laidOut,
       ),
       _ => MenuSource(
         rect(shape),
@@ -525,6 +546,37 @@ extension MenuSourceCarried on MenuSource {
           final radius? => radius * math.min(sx, sy),
           null => null,
         },
+        laidOutSize: laidOut,
+      ),
+    };
+  }
+
+  /// This source on its way to what it is by now, [to]: 0 is this one, 1 that
+  /// one.
+  MenuSource toward(MenuSource to, double share) {
+    if (share >= 1) return to;
+    final shape = Rect.lerp(this.shape, to.shape, share)!;
+    final height = lerpDouble(this.height, to.height, share)!;
+    final laidOut = Size.lerp(laidOutSize, to.laidOutSize, share);
+    return switch (to) {
+      final MenuCapsuleSource capsule => MenuCapsuleSource(
+        capsule: shape,
+        item: Rect.lerp(body, to.body, share)!,
+        height: height,
+        alone: capsule.alone,
+        laidOutSize: laidOut,
+      ),
+      _ => MenuSource(
+        shape,
+        height: height,
+        radius: radius == null && to.radius == null
+            ? null
+            : lerpDouble(
+                radius ?? this.shape.shortestSide / 2,
+                to.radius ?? to.shape.shortestSide / 2,
+                share,
+              ),
+        laidOutSize: laidOut,
       ),
     };
   }

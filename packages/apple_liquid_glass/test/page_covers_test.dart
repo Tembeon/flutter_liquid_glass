@@ -66,10 +66,21 @@ void main() {
       ..put(c, a)
       ..put(d, a);
     expect(covers.over(b).value, [c]);
-    expect(covers.over(a).value, [b, c, d]);
+    expect(covers.over(a).value, [b, d]);
     covers.lift(c);
     expect(covers.over(b).value, isEmpty);
     expect(covers.over(a).value, [b, d]);
+  });
+
+  test('and moves the one below by itself until it is gone', () {
+    covers
+      ..put(b, a)
+      ..put(c, b);
+    b.active = false;
+    covers.put(c, a);
+    expect(covers.over(a).value, [b]);
+    covers.forget(b);
+    expect(covers.over(a).value, [c]);
   });
 
   test('of two pages popped in a row the upper one never covers the last', () {

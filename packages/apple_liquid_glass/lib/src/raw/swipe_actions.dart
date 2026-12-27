@@ -6,12 +6,14 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/held_stop.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
     show SwipeActionsMotionInternal, SwipeButton, SwipeLook, SwipeStrip;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
@@ -193,6 +195,9 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 
   /// Opens the row on [side]'s actions, as a list row's delete control does.
   ///
+  /// With the keyboard, the focus goes from the row to the side's first
+  /// action, and back as the row closes, by Escape too.
+  ///
   /// Nothing happens while the side has no actions, an action's confirm is
   /// pending or a full swipe has swept the row off, or once the row has left
   /// its list.
@@ -309,11 +314,19 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// buttons with their labels, one Tab stop each, before the row, and Space and
 /// Enter press the focused one.
 ///
+/// The context menu key and Shift+F10 open the row the keyboard focus is in,
+/// on its [trailing] actions first and on the [leading] ones with the next
+/// press, and give the focus to the side's first action; Escape closes the row
+/// and gives it back. A row that holds no control is a Tab stop of its own for
+/// that, under its [focusDecoration]. Where a context menu takes the keys,
+/// around the row or in it, they open that menu.
+///
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
 /// (swipe actions passport, "Geometry" and "Look"). NEAR: how UIKit fits
-/// actions wider than the row is not measured.
+/// actions wider than the row is not measured. NEAR, ours: the keys that open
+/// the row and where the focus goes; iOS gives these keys to no row.
 ///
 /// See also:
 ///
@@ -354,6 +367,10 @@ class const RawGlassSwipeActions({
   /// What shows behind the open strip, or null for what lies under the
   /// row.
   final Color? revealColor,
+
+  /// What is drawn over the row, and moves with it, while the row is a Tab stop
+  /// of its own and has the focus; null for nothing.
+  final Decoration? focusDecoration,
 
   /// The spring the row opens, closes and settles on in place of the measured
   /// one, unless Reduce Motion is on; null for that.
@@ -420,6 +437,13 @@ class const RawGlassSwipeActions({
       )
       ..add(ColorProperty('swipedColor', swipedColor, defaultValue: null))
       ..add(ColorProperty('revealColor', revealColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Decoration>(
+          'focusDecoration',
+          focusDecoration,
+          defaultValue: null,
+        ),
+      )
       ..add(DiagnosticsProperty<Spring>('spring', spring, defaultValue: null))
       ..add(
         DiagnosticsProperty<Spring>(
@@ -745,6 +769,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   final Map<_ActionId, MotionSelection<double>> _shown = {};
   final _swipeKey = GlobalKey(debugLabel: 'swipe');
   final _zones = InputZonesController<_ActionId>();
+  final _focus = HeldStopNode(debugLabel: 'GlassSwipeActions');
+  bool _focused = false;
   _OpenRow? _group;
   _RowAt? _at;
   ScrollableState? _list;
@@ -765,8 +791,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final from = _stand;
     _stand = next;
     if (next is! _Shown) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_keyed);
       _group?.closed(this);
     } else if (from is! _Shown) {
+      FocusManager.instance.addEarlyKeyEventHandler(_keyed);
       _group?.opened(this);
     }
     if (next.side == from.side) return;
@@ -808,6 +836,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   void initState() {
     super.initState();
     widget.controller?._hold(this);
+    _focus.addListener(_focusChanged);
+    _menuKeys.add();
   }
 
   @override
@@ -863,6 +893,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _swiped.removeRenderListener(_tellSwiped);
     _follow(null);
     _hearLift(null);
+    if (_awaited != null) _strip.removeListener(_giveFocus);
+    FocusManager.instance.removeEarlyKeyEventHandler(_keyed);
+    _menuKeys.remove();
+    _focus.dispose();
     _zones.dispose();
     _unstretched.dispose();
     _compact.trailing.dispose();
@@ -949,17 +983,84 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     widget.controller?._hold(this);
   }
 
-  void _openTo(GlassSwipeSide side) {
-    if (_stand.taken ||
-        _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
-      return;
-    }
+  void _openTo(GlassSwipeSide side, {bool byKeys = false}) {
+    if (_stand.taken || _actionsAt(side).isEmpty) return;
     final now = _motion.clock.now;
     _move(_Open(side), () {
       _motion.open(now, side: side);
       _stands(_Open(side, asks: _stand.asks));
     });
     _buildActions();
+    _awaitFocus(side, byKeys: byKeys);
+  }
+
+  List<GlassSwipeAction> _actionsAt(GlassSwipeSide side) =>
+      _actionsOf(leading: side == GlassSwipeSide.leading);
+
+  // Opens the row for a key, on the trailing actions first and on the other
+  // side's with the next; false for a row with no actions. NEAR, ours: iOS
+  // lists a row's actions under Full Keyboard Access alone.
+  bool _openByKeys() {
+    if (widget.trailing.isEmpty && widget.leading.isEmpty) return false;
+    if (_stand is _Dragged) return true;
+    final open = _stand.side;
+    final next = [
+      GlassSwipeSide.trailing,
+      GlassSwipeSide.leading,
+    ].where((side) => side != open && _actionsAt(side).isNotEmpty).firstOrNull;
+    if (next != null) _openTo(next, byKeys: true);
+    return true;
+  }
+
+  void _focusChanged() {
+    if (_focus.hasPrimaryFocus == _focused || !mounted) return;
+    setState(() => _focused = _focus.hasPrimaryFocus);
+  }
+
+  // What had the focus as the row opened to a side, and the action that takes
+  // it once it shows: the row carries off what the keyboard stood on, a list's
+  // delete control among them. The focus goes back as the action goes. NEAR:
+  // not measured with a keyboard.
+  ({FocusNode from, _ActionId to})? _awaited;
+
+  void _awaitFocus(GlassSwipeSide side, {required bool byKeys}) {
+    final from = FocusManager.instance.primaryFocus;
+    if (!byKeys && (!KeyboardUse.inUse || !_holds(from))) return;
+    if (_awaited == null) _strip.addListener(_giveFocus);
+    _awaited = (
+      from: from!,
+      to: (index: 0, leading: side == GlassSwipeSide.leading),
+    );
+  }
+
+  // Escape closes the open row the keyboard is in, ahead of what lies around
+  // it. A row at rest, of which a page has thousands, hears no key. NEAR: not
+  // measured with a keyboard.
+  KeyEventResult _keyed(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        _stand.asks ||
+        !_holds(FocusManager.instance.primaryFocus)) {
+      return KeyEventResult.ignored;
+    }
+    _close();
+    return KeyEventResult.handled;
+  }
+
+  bool _holds(FocusNode? node) => identical(
+    node?.context?.findAncestorStateOfType<_RawGlassSwipeActionsState>(),
+    this,
+  );
+
+  void _giveFocus() {
+    if (_awaited case (:final from, :final to)
+        when _stand is _Open &&
+            from.hasPrimaryFocus &&
+            !_zones.requestFocus(to)) {
+      return;
+    }
+    _awaited = null;
+    _strip.removeListener(_giveFocus);
   }
 
   void _buildActions() {
@@ -1237,6 +1338,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     );
     final swipe = _Swipe(
       key: _swipeKey,
+      stop: _focus,
+      region: context.findRenderObject,
       strip: _ActionStrip(
         revealColor: widget.revealColor,
         motion: _motion,
@@ -1258,6 +1361,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         swiped: _swiped,
         rtl: rtl,
         color: widget.swipedColor,
+        focus: _focused ? widget.focusDecoration : null,
         child: widget.child,
       ),
     );
@@ -1268,6 +1372,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           semantics: SemanticsProperties(label: action.title, button: true),
         );
     final actions = [...widget.trailing, ...widget.leading];
+    _focus.stops = actions.isNotEmpty && MotionDragScope.takesFocusAt(context);
     // The row's region neither activates nor adjusts, so the actions'
     // zones inside it keep their Space and Enter. A row with no actions
     // takes no swipe, focus or action, as UIKit's table view leaves a row
@@ -1278,6 +1383,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         enabled: actions.isNotEmpty,
         interactions: _interactions,
         statesController: widget.statesController,
+        focusNode: _focus,
         child: InputZones<_ActionId>(
           zones: [
             if (_actions != _Actions.unbuilt) ...[
@@ -1306,6 +1412,43 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         ),
       ),
     );
+  }
+}
+
+/// Opens the row around [context] on its actions as the context menu keys do,
+/// for a list that has the focus in its rows' place; false where there is none
+/// with actions.
+@internal
+bool openSwipedRow(BuildContext context) =>
+    context
+        .findAncestorStateOfType<_RawGlassSwipeActionsState>()
+        ?._openByKeys() ??
+    false;
+
+final _menuKeys = _MenuKeys();
+
+/// The context menu keys for the rows, which one listener hears for all of
+/// them: a row at rest, of which a page has thousands, binds none. They come
+/// here once nothing around the focus has a menu to open.
+class _MenuKeys() {
+  int _rows = 0;
+
+  void add() {
+    if (_rows++ == 0) FocusManager.instance.addLateKeyEventHandler(_keyed);
+  }
+
+  void remove() {
+    if (--_rows == 0) FocusManager.instance.removeLateKeyEventHandler(_keyed);
+  }
+
+  KeyEventResult _keyed(KeyEvent event) {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    return event is KeyDownEvent &&
+            focus != null &&
+            ContextMenuIntent.isAskedBy(event) &&
+            openSwipedRow(focus)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 }
 

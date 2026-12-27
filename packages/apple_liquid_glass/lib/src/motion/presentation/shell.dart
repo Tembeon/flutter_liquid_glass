@@ -15,8 +15,10 @@ import 'package:flutter/widgets.dart';
 /// blocks the semantics painted before it in its semantics container, which is
 /// the shell's to choose.
 ///
-/// With a [label] and a policy that lets an outside tap through, screen readers
-/// find it after the content as a dismiss target where the platform offers one.
+/// With a [label], or one of the presentation's own
+/// ([Presentation.barrierLabelOf]), and a policy that lets an outside tap
+/// through, screen readers find it after the content as a dismiss target where
+/// the platform offers one.
 @internal
 class const PresentationBarrier({
   /// The presentation's session.
@@ -37,7 +39,9 @@ class const PresentationBarrier({
     valueListenable: session.modal,
     builder: (context, modal, _) {
       if (!modal) return const SizedBox.shrink();
-      final dismissible = session.presentation.dismiss.allows(
+      final presentation = session.presentation;
+      final label = this.label ?? presentation.barrierLabelOf?.call(context);
+      final dismissible = presentation.dismiss.allows(
         DismissTrigger.outsideTap,
       );
       final Widget barrier = ModalBarrier(
@@ -85,6 +89,10 @@ class const PresentationRoot({
 
   /// The tap region group of the content and what counts as inside it.
   final Object? tapRegion,
+
+  /// Called for each touch that lands on the page while the presentation is
+  /// not modal, before a dismissal by it; null hears none.
+  final void Function(PointerDownEvent event)? pageTouched,
   super.key,
 }) extends StatelessWidget {
   /// The root around [child].
@@ -93,7 +101,9 @@ class const PresentationRoot({
   @override
   Widget build(BuildContext context) {
     final presentation = session.presentation;
-    final label = presentation.semanticLabel;
+    final label =
+        presentation.semanticLabel ??
+        presentation.semanticLabelOf?.call(context);
     final root = Semantics(
       scopesRoute: true,
       namesRoute: label != null,
@@ -125,23 +135,24 @@ class const PresentationRoot({
         : TextFieldTapRegion(child: _told(root));
   }
 
-  // Hears a tap outside where the presentation asks for one, and the clicks
-  // that move the keys where the page beside it is live.
+  // Hears a tap outside where the presentation asks for one, and where the
+  // page beside it is live the touches there and the clicks that move the keys.
   Widget _told(Widget root) {
     final presentation = session.presentation;
     final dismisses = presentation.dismissesOnOutsideTap;
-    final shares =
-        presentation.takesFocus &&
-        (presentation.changesModality || !session.modal.value);
-    if (!dismisses && !shares) return root;
+    final live = presentation.changesModality || !session.modal.value;
+    final shares = presentation.takesFocus && live;
+    final pageTouched = live ? this.pageTouched : null;
+    if (!dismisses && !shares && pageTouched == null) return root;
     return Builder(
       builder: (context) => TapRegion(
         groupId: tapRegion,
         onTapInside: shares ? (event) => _clickedInside(context, event) : null,
         onTapOutside: (event) {
           if (session.modal.value) return;
+          pageTouched?.call(event);
           if (dismisses) return dismiss(DismissTrigger.outsideTap);
-          _clickedOutside(context, event);
+          if (shares) _clickedOutside(context, event);
         },
         child: root,
       ),

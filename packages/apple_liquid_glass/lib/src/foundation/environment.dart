@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Display;
+import 'dart:ui' show Display, FlutterView;
 
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:flutter/foundation.dart';
@@ -309,7 +309,11 @@ final class const GlassEnvironment({
           given?.barColumn ??
           reported?.barColumn ??
           _barColumnOf(MediaQuery.viewPaddingOf(context)),
-      occlusions: given?.occlusions ?? reported?.occlusions ?? const [],
+      occlusions:
+          given?.occlusions ??
+          reported?.occlusions ??
+          _debugOcclusionsOf(context) ??
+          const [],
       windowCornerRadius:
           given?.windowCornerRadius ??
           MediaQuery.maybeDisplayCornerRadiiOf(context)?.topLeft.x,
@@ -582,4 +586,23 @@ class const _GlassEnvironmentScope({
       barColumn != oldWidget.barColumn ||
       !listEquals(occlusions, oldWidget.occlusions) ||
       windowCornerRadius != oldWidget.windowCornerRadius;
+}
+
+final _debugOcclusions = Expando<List<Rect>>();
+
+List<Rect>? _debugOcclusionsOf(BuildContext context) {
+  if (kReleaseMode) return null;
+  final view = View.maybeOf(context);
+  return view == null ? null : _debugOcclusions[view];
+}
+
+/// Covers [view] with [occlusions], in points, as a device's hardware does,
+/// where no platform reports any ([GlassEnvironment.occlusions]), or uncovers
+/// it with null: how a test lays a window out, as `GlassTestWindow.apply` of
+/// `apple_liquid_glass_test` does before the tree is built.
+///
+/// Does nothing in release builds, as Flutter's members for tests do.
+void debugSetGlassOcclusions(FlutterView view, List<Rect>? occlusions) {
+  if (kReleaseMode) return;
+  _debugOcclusions[view] = occlusions;
 }

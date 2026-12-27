@@ -9,6 +9,7 @@ class const _OverlayView({
   required final _Part part,
   required final GlassAnchor anchor,
   required final FocusNode days,
+  required final FocusNode wheels,
 }) extends StatefulWidget {
   @override
   State<_OverlayView> createState() => _OverlayViewState();
@@ -59,6 +60,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   VoidCallback? _cancelReconcile;
   GlassCompactDatePicker? _shown;
   bool? _shownTwentyFour;
+  _PickerLanguage? _shownLanguage;
 
   DatePickerMotion get _motion => widget.motion;
 
@@ -78,7 +80,9 @@ class _OverlayViewState() extends State<_OverlayView> {
     widget.config.addListener(_hostChanged);
     _cancelReady = _motion.clock.schedulePublish(() {
       _cancelReady = null;
-      if (mounted) setState(() => _contentReady = true);
+      if (!mounted) return;
+      setState(() => _contentReady = true);
+      if (_part == _Part.time) widget.wheels.requestFocus();
     });
   }
 
@@ -164,6 +168,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final shown = _shown;
     if (_value == value &&
         _twentyFour == _shownTwentyFour &&
+        _config.language == _shownLanguage &&
         shown != null &&
         _showsAlike(shown, _picker)) {
       return;
@@ -192,6 +197,7 @@ class _OverlayViewState() extends State<_OverlayView> {
           minuteInterval: _picker.minuteInterval,
           use24HourFormat: _twentyFour,
           style: _picker.style,
+          focusNode: widget.wheels,
           onChanged: _pick,
         )
       : GlassDatePicker(
@@ -210,6 +216,7 @@ class _OverlayViewState() extends State<_OverlayView> {
   Widget build(BuildContext context) {
     _shown = _picker;
     _shownTwentyFour = _twentyFour;
+    final language = _shownLanguage = _config.language;
     final look = GlassDatePickerStyleInternal.resolve(context, _picker.style);
     final text = GlassTextScale.of(
       context,
@@ -248,8 +255,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final shown = content(part);
     final padding = GlassInsets.paddingAboveKeyboardOf(context);
     final displayFeatures = MediaQuery.displayFeaturesOf(context);
-    final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
-    return Stack(
+    final overlay = Stack(
       children: [
         Positioned.fill(
           child: ExcludeSemantics(
@@ -272,7 +278,7 @@ class _OverlayViewState() extends State<_OverlayView> {
               frame: _frame,
               padding: padding,
               displayFeatures: displayFeatures,
-              direction: direction,
+              direction: language.direction,
               glass: glass,
               content: shown,
               leaving: from != null && _switching.value ? content(from) : null,
@@ -281,6 +287,7 @@ class _OverlayViewState() extends State<_OverlayView> {
         ),
       ],
     );
+    return language.around(overlay);
   }
 }
 

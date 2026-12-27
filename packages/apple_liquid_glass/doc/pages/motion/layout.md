@@ -351,8 +351,8 @@ Widget build(BuildContext context) => SizedBox(
 - The tile is laid out in each frame of the change, so its text wraps and its corners stay round. The layout
   around it is not, and nothing is built. A tile that keeps its size costs nothing more.
 - Its content has to fit every size between the two. A bouncy spring goes a little past them.
-- Inside its own `setState` a tile has the new size at the end of a change that is under way. Change the size
-  from the widget that builds the layout.
+- Rows are as wide as their list whatever they show. Give them the `axis` along which their size changes, and
+  they have the other one at once.
 
 A glass surface that turns from one shape into another takes its frame itself: see
 [Draw a child yourself](#draw-a-child-yourself).
@@ -575,8 +575,8 @@ The layout knows its children by their keys. `item` is a child as it is drawn no
 will end up, `bounds` the box around all that are there to stay, and `isLeaving` and `presence` tell of
 those that come and go. For a row under a finger, `holdItem` draws a child at the rect you say, whatever
 the layout does meanwhile, and `releaseItem` sends it to its place on the `animation` you give, or at
-once without one. `placeItem` puts a child somewhere for it to spring back, and `shiftItem` moves one
-along with something that moves in every frame.
+once without one. `placeItem` puts a child somewhere for it to spring back. `shiftItem` moves one
+along with something that moves in every frame, and `refitItem` with something that changes its size.
 
 `LayoutMotion` needs no widgets. Call `layout` with a time and a map of rects, and it is a layout
 animation for a render object or a test.
@@ -616,6 +616,7 @@ Set values from it, not state: a build has already happened in this frame.
 ### MotionItemSize
 
 - `child`: `Widget`. The child, whose size changes.
+- `axis`: `Axis?`. The axis along which the child takes the size of its frame; null takes both.
 
 ### SliverMotionList
 

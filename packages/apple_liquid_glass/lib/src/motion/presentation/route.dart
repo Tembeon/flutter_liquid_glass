@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -261,7 +262,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void _letGo(_Gesture gesture) {
     gesture.phase = _GesturePhase.returns;
     final motion = _session.motion;
-    if (!isActive || isDismissing || !isInSight || motion == null) {
+    // One that another route replaces is on the screen, and goes back there,
+    // until that one covers it.
+    if (isDismissing || !isInSight || motion == null) {
       return _endGesture();
     }
     // A motion that keeps what a finger does to it apart from its presence is
@@ -325,19 +328,21 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return covering;
   }
 
-  // Out of sight nothing shows of the way back, and nothing is left to show
-  // below: the navigator's gesture would only keep the touches from the page
-  // that came over.
+  // Out of sight nothing shows of the way in or back, and nothing is left to
+  // show below: the push would only keep the pages that were taken from under
+  // this one, as its motion stands still until it shows, and the navigator's
+  // gesture the touches from the page that came over.
   void _sightChanged() {
+    if (isInSight) return;
+    _completeSettle();
     final gesture = _gesture;
-    if (gesture == null || isInSight) return;
+    if (gesture == null) return;
     final held = gesture.phase == _GesturePhase.held;
     if (held && gesture is _BackGesture) gesture.end(commits: false);
     if (!held || gesture is _BackGesture) _endGesture();
   }
 
   void _didOpen() {
-    if (!isActive) return;
     _completeSettle();
     switch (_gesture) {
       case null:
@@ -563,7 +568,8 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   bool get barrierDismissible => false;
 
   /// What screen readers call the barrier: the [presentation]'s
-  /// [Presentation.barrierLabel] by default.
+  /// [Presentation.barrierLabel] by default. Where it is null the barrier asks
+  /// [Presentation.barrierLabelOf].
   @override
   String? get barrierLabel => presentation.barrierLabel;
 
@@ -680,6 +686,31 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     return true;
   }
 
+  // The fingers that came down on the live page beside the presentation.
+  final Set<int> _onPage = {};
+
+  void _pageTouched(PointerDownEvent down) {
+    final router = GestureBinding.instance.pointerRouter;
+    late final PointerRoute ends;
+    ends = (event) {
+      if (event is! PointerUpEvent && event is! PointerCancelEvent) return;
+      router.removeRoute(down.pointer, ends);
+      _onPage.remove(down.pointer);
+    };
+    if (_onPage.add(down.pointer)) router.addRoute(down.pointer, ends);
+  }
+
+  // A navigator cancels every touch on it as a route goes. These are the
+  // page's, which was live and stays: a finger whose scroll closes a popover
+  // goes on with the scroll.
+  void _leavePageTouches() {
+    if (navigator case final navigator?) {
+      for (final pointer in _onPage) {
+        keepTouch(navigator.context, pointer);
+      }
+    }
+  }
+
   /// Completes the push with [result], or with the one the route already
   /// closes with: a dismissal says what the route ends in, and what removes it
   /// before its close is over only cuts the close short.
@@ -687,6 +718,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void didComplete(T? result) {
     final kept = isDismissing ? _session.result as T? : result ?? currentResult;
     _session.result = kept;
+    _leavePageTouches();
     super.didComplete(kept);
   }
 
@@ -769,13 +801,13 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 /// SwiftUI: `.sheet`, `.alert`, `.popover`. Flutter: a [PopupRoute].
 ///
 /// The route owns the lifecycle and the content owns the motion. The push
-/// completes when the motion's open comes to rest and the route goes when
-/// its close first reaches its end; the route starts the close through
-/// [leave] once it is popped. Only the status of [animation]
-/// follows the motion, its value stays 1, so nothing the route builds
-/// rebuilds as the motion runs. The push's transition completes at the
-/// open's rest, so a `pushReplacement` keeps the replaced route until the
-/// new one is in place. The future of `Navigator.push` completes at the
+/// completes when the motion's open comes to rest, or as the route goes out of
+/// sight before that, and the route goes when its close first reaches its end;
+/// the route starts the close through [leave] once it is popped. Only the
+/// status of [animation] follows the motion, its value stays 1, so nothing the
+/// route builds rebuilds as the motion runs. The push's transition completes
+/// at the open's rest, so a `pushReplacement` keeps the replaced route until
+/// the new one is in place. The future of `Navigator.push` completes at the
 /// pop, as the close starts; for a route dismissed under another, when it
 /// leaves the navigator.
 ///
@@ -936,6 +968,7 @@ class _ContentRootState() extends State<_ContentRoot> {
         session: route._session,
         allows: (trigger) => route.isActive && route._allows(trigger),
         dismiss: route.dismiss,
+        pageTouched: route._pageTouched,
         edges: () =>
             route.traversalEdgeBehavior ??
             route.navigator?.widget.routeTraversalEdgeBehavior,

@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
@@ -446,28 +447,31 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           children: [
             MotionTransition(
               translateY: _lift,
-              child: Padding(
-                padding: EdgeInsets.only(bottom: keyboard),
-                child: GlassKeyboardInsets(
-                  data: media.copyWith(
-                    padding: media.padding.copyWith(top: top, bottom: below),
-                  ),
-                  height: widget.resizeToAvoidBottomInset
-                      ? 0
-                      : media.viewInsets.bottom,
-                  restHeight: widget.resizeToAvoidBottomInset
-                      ? 0
-                      : GlassKeyboard.of(context).restHeight,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    sortKey: const OrdinalSortKey(1),
-                    child: capsule == null
-                        ? content
-                        : MotionTransition(
-                            translateY: capsule.content,
-                            child: content,
-                          ),
+              child: LiftedRoom(
+                lift: _lift,
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: keyboard),
+                  child: GlassKeyboardInsets(
+                    data: media.copyWith(
+                      padding: media.padding.copyWith(top: top, bottom: below),
+                    ),
+                    height: widget.resizeToAvoidBottomInset
+                        ? 0
+                        : media.viewInsets.bottom,
+                    restHeight: widget.resizeToAvoidBottomInset
+                        ? 0
+                        : GlassKeyboard.of(context).restHeight,
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      sortKey: const OrdinalSortKey(1),
+                      child: capsule == null
+                          ? content
+                          : MotionTransition(
+                              translateY: capsule.content,
+                              child: content,
+                            ),
+                    ),
                   ),
                 ),
               ),
