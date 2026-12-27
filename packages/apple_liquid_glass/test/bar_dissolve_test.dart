@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -84,6 +86,22 @@ final class _Screen(final WidgetTester tester) {
 
   Future<({int r, int g, int b, int a})> at(Offset point) =>
       boundaryPixelAt(tester, find.byKey(_screen), point);
+
+  // How red each point of the line through the middle of the item is.
+  Future<List<double>> line() async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(_screen),
+    );
+    final image = await imageNextTask(tester, boundary.toImage);
+    final bytes = (await tester.runAsync(image.toByteData))!;
+    final start = _middle.dy.toInt() * image.width;
+    final reds = [
+      for (var i = start; i < start + image.width; i++)
+        (bytes.getUint8(4 * i) - bytes.getUint8(4 * i + 1)) / 255,
+    ];
+    image.dispose();
+    return reds;
+  }
 
   // The shares of red and green at the middle of the item, frame by frame.
   Future<List<({double red, double green})>> course(int frames) async => [
@@ -253,6 +271,81 @@ void main() {
       }
       expect(completes ? seen.last.red : seen.last.green, greaterThan(0.99));
     });
+  }
+
+  for (final direction in TextDirection.values) {
+    for (final way in ['push', 'pop', 'swipe that pops', 'swipe let go of']) {
+      testWidgets('what both pages draw alike goes to where it stands on the '
+          'next in no single frame: a $way (${direction.name})', (
+        tester,
+      ) async {
+        const item = GlassBarItem.custom(
+          key: _key,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SizedBox.square(
+              dimension: 20,
+              child: ColoredBox(color: _red),
+            ),
+          ),
+        );
+        final screen = _Screen(tester);
+        await screen.pump(_page(item), textDirection: direction);
+        final page = _page(item, trailing: [barIcon('a'), barIcon('b')]);
+        if (way != 'push') {
+          screen.push(page);
+          await tester.settleMotion();
+        }
+        var last = await screen.line();
+        final first = last;
+        Future<void> frames(int count) async {
+          for (var i = 0; i < count; i++) {
+            await tester.pump(glassPumpStep);
+            final line = await screen.line();
+            var changed = 0.0;
+            for (var x = 0; x < line.length; x++) {
+              changed += (line[x] - last[x]).abs();
+            }
+            // Of the 40 points that change where all of it goes at once.
+            expect(changed, lessThan(12));
+            last = line;
+          }
+        }
+
+        switch (way) {
+          case 'push':
+            screen.push(page);
+          case 'pop':
+            screen.navigator.currentState!.pop();
+          default:
+            final (edge, side) = switch (direction) {
+              TextDirection.ltr => (3.0, 1.0),
+              TextDirection.rtl => (399.0, -1.0),
+            };
+            final finger = await tester.startGesture(Offset(edge, 500));
+            for (var i = 0; i < 10; i++) {
+              await finger.moveBy(Offset(20 * side, 0));
+              await frames(1);
+            }
+            if (way == 'swipe let go of') {
+              for (var i = 0; i < 6; i++) {
+                await finger.moveBy(Offset(-30 * side, 0));
+                await frames(1);
+              }
+            }
+            await finger.up();
+        }
+        await frames(40);
+        expect(last.reduce((sum, red) => sum + red), closeTo(20, 1));
+        expect(
+          listEquals(
+            [for (final red in last) red > 0.5],
+            [for (final red in first) red > 0.5],
+          ),
+          way == 'swipe let go of',
+        );
+      });
+    }
   }
 
   testWidgets('what both pages draw alike stands still, and a page that '
