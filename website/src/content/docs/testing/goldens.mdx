@@ -38,9 +38,10 @@ void main() {
 
 `setUpGlassGoldens` sets the file up in one line. It loads the fonts your app bundles, its icon fonts
 among them, loads the glass, and takes the debug banner off. Before each test it starts a fresh motion
-clock, lays the view out as the `window`, and gives the platform the `locale` you name. It works as
-well in the `testExecutable` of a `flutter_test_config.dart`, for every file of a folder. A date the
-page reads from `DateTime.now` is yours to fix.
+clock, has liquid glass draw as if no test had drawn any before, lays the view out as the `window`, and
+gives the platform the `locale` you name. It works as well in the `testExecutable` of a
+`flutter_test_config.dart`, for every file of a folder. A date the page reads from `DateTime.now` is
+yours to fix.
 
 Run `flutter test --update-goldens` to write the picture, look at it, and commit it. Later runs
 compare against it pixel for pixel.

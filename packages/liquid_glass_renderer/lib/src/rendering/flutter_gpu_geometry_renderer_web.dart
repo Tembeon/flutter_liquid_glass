@@ -49,6 +49,9 @@ class FlutterGpuGeometryRenderer {
   /// No pass is submitted on the web.
   static bool? debugPassesWait = false;
 
+  /// No page is drawn on the web.
+  static void resetPages() {}
+
   /// No image is taken of an atlas on the web.
   static bool lacksPasses(Image image) => false;
 
