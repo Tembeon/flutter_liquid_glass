@@ -216,6 +216,28 @@ source, as a detail beside a list, leaves it alone.
 
 <Params of="GlassZoomSource" />
 
+### Keep the photo in its place
+
+On the page the stretched child lies at the top, as the cover of the page that opens under it. Where the page
+shows the same photo elsewhere, wrap that one in a `GlassZoomTarget`. The zoom then keeps one over the other, and
+a single photo grows and shrinks. A square thumbnail that shows the middle of a photo lies over that middle.
+
+All of the photo counts, also what goes past the page's edges. So the target goes inside what crops the photo:
+
+```dart {4}
+FittedBox(
+  fit: BoxFit.cover,
+  clipBehavior: Clip.antiAlias,
+  child: GlassZoomTarget(child: Image(image: photo.image)),
+)
+```
+
+Crop with `Clip.antiAlias`. `Clip.hardEdge` cuts at whole pixels, so a page that zooms shows a thin line of its
+ground beside the photo.
+
+In a pager wrap each photo. The zoom goes by the one that shows most, also while the pages still turn. The
+[photo viewer](/gallery/photo-viewer/) does that.
+
 ### Open it by a finger
 
 With `openRoute` the source opens the page itself: on a tap, with Space or Enter, and for a screen

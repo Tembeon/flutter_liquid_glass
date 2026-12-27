@@ -83,7 +83,11 @@ class const PhotoPage(final ImageProvider photo, {super.key})
         ),
       ],
     ),
-    child: Image(image: photo, fit: BoxFit.cover),
+    child: FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.antiAlias,
+      child: GlassZoomTarget(child: Image(image: photo)),
+    ),
   );
 }
 // #enddocregion

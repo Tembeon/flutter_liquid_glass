@@ -488,6 +488,9 @@ Windows and Linux, with fake glass on the web.
 - **A zoom that covers what lies under it:** the page fades in over its source,
   which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
   growing page where the source's child does not reach.
+- **One photo from the grid to the page:** `GlassZoomTarget` marks what the page
+  shows of its source, such as the photo in the middle of a viewer, and the
+  zoom keeps the two one over the other, also as a pager turns.
 - **A second build of a source:** `MotionCopy` around what a presentation of
   your own draws a second time keeps the sources and identities in it where the
   first one stands, as a context menu with a `previewBuilder` does. A `Matched`

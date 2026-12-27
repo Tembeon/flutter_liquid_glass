@@ -80,8 +80,10 @@ class const PhotoPage(final Photo photo, {super.key}) extends StatelessWidget {
         ),
       ],
     ),
-    child: SizedBox.expand(
-      child: Image(image: photo.image, fit: BoxFit.cover),
+    child: FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.antiAlias,
+      child: GlassZoomTarget(child: Image(image: photo.image)),
     ),
   );
 }
