@@ -898,8 +898,8 @@ class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {
   FocusNode? _ownFocus;
   _ReorderItem? _item;
 
-  // The frame that moves the row lays it out where it goes, and draws it where
-  // it was.
+  // After the frame: the one that moves the row lays it out where it goes, and
+  // draws it where it was, on the way there.
   void _followRow() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final item = _item;
     if (!mounted || item == null) return;
