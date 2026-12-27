@@ -164,6 +164,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     };
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
+    if (layer.addedColor case final added?) {
+      return SiteAsk.inPlace(drawn: at.shown(clip), paints: added);
+    }
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
       return shaderFilterAsk(
         clip: clip,
@@ -196,13 +199,14 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   }
 
   @override
-  void beginFate(SiteFate fate) {
+  bool beginFate(SiteFate fate) {
     if (fate.runtimeType != _fate.runtimeType) _layer.markStandInChanged();
     _fate = fate;
     if (fate is HiddenFate) {
       _layer.sharePlannedBackdrop(null);
       _showNothing();
     }
+    return false;
   }
 
   void _showNothing() {
@@ -490,6 +494,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   @override
   void addOutput(SceneOut out, CornerRead outer) {
+    if (_layer.addedColor case final added?) {
+      out.picture(added);
+      return;
+    }
     final fate = _fate;
     if (fate is! LeadFate) return;
     final read = fate.read;

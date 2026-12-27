@@ -261,16 +261,13 @@ class FlutterGpuGeometryRenderer {
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
   ///
-  /// Whether it submitted any, which an image taken now may lack
-  /// ([lacksPasses]).
-  static bool flush() {
-    if (_openPages.isEmpty) return false;
+  /// An image taken now may lack them ([lacksPasses]).
+  static void flush() {
     // Each leaves the list first: where one throws, the next flush draws the
     // others.
     while (_openPages.isNotEmpty) {
       _openPages.removeAt(0).flush();
     }
-    return true;
   }
 
   /// Whether [image], taken with `toImageSync` since the last [flush] in the
@@ -290,8 +287,14 @@ class FlutterGpuGeometryRenderer {
 
   /// Whether a submitted pass waits for the thread's next task, or null while
   /// it is not known.
-  @visibleForTesting
+  ///
+  /// What counts what a phone draws sets it to false
+  /// (`LiquidGlassFrameReports.asOnDevice`), before its glass loads or while it
+  /// does: a phone's engine rasters on a thread of its own,
+  /// where [lacksPasses] is false for every image, whichever way this engine
+  /// goes and whenever that is learned.
   static bool? get debugPassesWait => _PassOrder._waits;
+  static set debugPassesWait(bool? value) => _PassOrder._waits = value;
 
   /// Waits until [debugPassesWait] is known, for a run of tests whose first
   /// image is to be drawn as every later one.

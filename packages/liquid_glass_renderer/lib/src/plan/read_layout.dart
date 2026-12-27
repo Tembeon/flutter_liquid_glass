@@ -371,8 +371,8 @@ final class FrostNeed extends CopyNeed {
 /// (read_source_fuzz.txt, seed 7). Glass blurs from the levels beside its
 /// copy, which stays unfrosted, as does the copy of a band that glass draws.
 ///
-/// Where the frost's program is not loaded yet the copy is drawn unfrosted
-/// and the shader frosts it.
+/// Where the frost's program did not load the copy is drawn unfrosted and the
+/// shader frosts it.
 ///
 /// NEAR: the frost drawn into the copy weighs every pixel of the copy it
 /// reaches (_latticeTaps in copy_frost.dart), where the shader's own taps

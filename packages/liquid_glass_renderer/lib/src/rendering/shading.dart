@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
@@ -913,33 +914,11 @@ final class FinalLayout {
   }
 }
 
-/// The final programs, one per [FinalShaderVariant.all], and where the
-/// uniforms of each lie, which all its shaders share.
-@internal
-final class FinalPrograms {
-  /// Holds [_programs], in the order of [FinalShaderVariant.all].
-  FinalPrograms(this._programs)
-    : assert(
-        _programs.length == FinalShaderVariant.all.length,
-        'a program for every variant',
-      ),
-      _layouts = List.filled(_programs.length, null);
-
-  final List<ui.FragmentProgram> _programs;
-
-  final List<FinalLayout?> _layouts;
-
-  FinalLayout _layoutOf(int variant, ui.FragmentShader shader) =>
-      _layouts[variant] ??= FinalLayout(
-        shader,
-        FinalShaderVariant.all[variant],
-      );
-}
-
 /// The glass's final shaders and the code that writes their draws.
 ///
-/// A shader is made as the first draw takes its variant: a layer draws with one
-/// or two of them, and each is the engine's to allocate.
+/// A shader is made as the first draw takes its variant, its program loaded
+/// where no other glass did: a layer draws with one or two of them, and each is
+/// the engine's to allocate.
 ///
 /// A shader filter takes its uniforms when it is first converted, which a
 /// scene may do frames after it was made, and a paint when it records. So
@@ -947,10 +926,14 @@ final class FinalPrograms {
 /// draw written to the same shader cannot reach it.
 @internal
 final class GlassShading {
-  /// Shades with shaders of [_programs], which [dispose] lets go of.
-  GlassShading(this._programs);
+  /// Shades with shaders of its own, which [dispose] lets go of.
+  GlassShading();
 
-  final FinalPrograms _programs;
+  // Where the uniforms of each variant's program lie, for all its shaders.
+  static final List<FinalLayout?> _layouts = List.filled(
+    FinalShaderVariant.all.length,
+    null,
+  );
 
   final _shaders = <int, ui.FragmentShader>{};
 
@@ -960,7 +943,14 @@ final class GlassShading {
 
   /// The shader of [variant], a place in [FinalShaderVariant.all].
   ui.FragmentShader shaderOf(int variant) =>
-      _shaders[variant] ??= _programs._programs[variant].fragmentShader();
+      _shaders[variant] ??= _newShader(variant);
+
+  static ui.FragmentShader _newShader(int variant) {
+    final key = FinalShaderVariant.assetKeys[variant];
+    final program = GlassShaderPrograms.load(key);
+    if (program == null) throw StateError('$key did not load.');
+    return program.fragmentShader();
+  }
 
   /// Disposes of its shaders.
   void dispose() {
@@ -984,7 +974,10 @@ final class GlassShading {
 
   ui.FragmentShader _write(GlassDraw draw) {
     final shader = shaderOf(draw.variant);
-    final layout = _programs._layoutOf(draw.variant, shader);
+    final layout = _layouts[draw.variant] ??= FinalLayout(
+      shader,
+      FinalShaderVariant.all[draw.variant],
+    );
     assert(
       (layout.shape != null) == (draw.geometry.source is ComputedGeometry),
       'A draw takes the variant of its geometry.',
