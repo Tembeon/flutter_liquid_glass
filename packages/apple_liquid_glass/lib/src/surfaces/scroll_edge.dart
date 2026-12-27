@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -480,13 +481,13 @@ class RenderScrollEdge({
   }
 
   // The fade this band lays over the content of its details' mask: where, in
-  // [ancestor]'s coordinates, and the shader that fades the content there by
+  // [content]'s coordinates, and the shader that fades the content there by
   // the band's fade at its presence; null while the band does not show.
-  ({Rect rect, Shader shader})? _contentFade(RenderObject ancestor) {
+  ({Rect rect, Shader shader})? _contentFade(RenderObject content) {
     final presence = this.presence;
     if (presence <= 0.001 || !hasSize) return null;
     final rect = MatrixUtils.transformRect(
-      getTransformTo(ancestor),
+      transformBetween(this, content),
       Offset.zero & bandSize,
     );
     return (

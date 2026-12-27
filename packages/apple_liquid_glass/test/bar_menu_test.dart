@@ -567,6 +567,243 @@ void main() {
     });
   });
 
+  group('a menu goes with the page of its item, whose place in the bar goes '
+      'to', () {
+    Widget page(
+      String name,
+      GlassBarItem? Function(String page) item, {
+      required bool toolbar,
+    }) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text('Page $name'),
+        trailing: [if (!toolbar) ?item(name)],
+      ),
+      toolbar: toolbar ? GlassToolbar(items: [?item(name)]) : null,
+      child: const SizedBox.expand(),
+    );
+
+    List<GlassMenuEntry> rows(String page) => [
+      GlassMenuItem(title: 'Rename $page', onPressed: () {}),
+      if (page == 'two') const GlassMenuItem(title: 'Archive two'),
+    ];
+
+    final items = <String, GlassBarItem? Function(String page)>{
+      'another item': (page) => GlassBarItem(
+        label: Text('Menu $page'),
+        menuChildren: rows(page),
+      ),
+      'the same item': (page) => GlassBarItem(
+        label: const Text('Menu'),
+        menuChildren: rows(page),
+      ),
+      'an item with no menu': (page) => GlassBarItem(
+        label: Text('Menu $page'),
+        onPressed: page == 'two' ? null : () {},
+        menuChildren: page == 'two' ? rows(page) : null,
+      ),
+      'no item': (page) => page == 'two'
+          ? GlassBarItem(label: Text('Menu $page'), menuChildren: rows(page))
+          : null,
+    };
+    final leaves = <String, void Function(NavigatorState, Widget next)>{
+      'popped': (navigator, _) => navigator.pop(),
+      'covered': (navigator, next) =>
+          navigator.push(GlassPageRoute<void>(builder: (_) => next)).ignore(),
+    };
+
+    for (final MapEntry(key: other, value: item) in items.entries) {
+      for (final MapEntry(key: how, value: leave) in leaves.entries) {
+        for (final (variant, rtl, reduced, toolbar) in [
+          ('', false, false, false),
+          (', right to left', true, false, false),
+          (', under Reduce Motion', false, true, false),
+          (', in a toolbar', false, false, true),
+        ]) {
+          Future<void Function()> stage(WidgetTester tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            final navigator = GlobalKey<NavigatorState>();
+            await tester.pumpWidget(
+              GlassTestApp(
+                home: Directionality(
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  child: MotionTraitsOverride(
+                    reduceMotion: reduced,
+                    prefersCrossFade: reduced,
+                    child: Navigator(
+                      key: navigator,
+                      onGenerateInitialRoutes: (_, _) => [
+                        for (final name in ['one', 'two'])
+                          GlassPageRoute<void>(
+                            builder: (_) => page(name, item, toolbar: toolbar),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.settleMotion();
+            final button = find.textContaining('Menu').last;
+            await tester.tapAt(tester.getCenter(button));
+            return () => leave(
+              navigator.currentState!,
+              page('three', item, toolbar: toolbar),
+            );
+          }
+
+          testWidgets('$other, as the page is $how$variant', (tester) async {
+            final go = await stage(tester);
+            await tester.settleMotion();
+            expect(find.text('Rename two'), findsOneWidget);
+            expect(_capsules(tester), [1], reason: 'the back button alone');
+            // The button is back under the menu that fades over it.
+            final probe = GlassContinuityProbe(tester)
+              ..cuts = ((jump) =>
+                  jump.frame == 1 &&
+                  jump.value == 'appears' &&
+                  jump.widget.startsWith('"Menu'))
+              ..sample();
+            go();
+            while (find.text('Rename two').evaluate().isNotEmpty) {
+              await probe.pump(1);
+              // Those it had, and none of the other page's.
+              expect(
+                find.text('Archive two'),
+                find.text('Rename two').evaluate().isEmpty
+                    ? findsNothing
+                    : findsOneWidget,
+              );
+              expect(find.text('Rename one'), findsNothing);
+              expect(find.text('Rename three'), findsNothing);
+              expect(probe.frame, lessThan(80));
+            }
+            await probe.pump(40);
+            expect(probe.takeJumps(), isEmpty);
+            await tester.settleMotion();
+            expect(_capsules(tester), [
+              if (how == 'covered') 1,
+              if (other != 'no item') 1,
+            ]);
+          });
+
+          testWidgets('$other, as the page is $how before the menu opens'
+              '$variant', (tester) async {
+            final go = await stage(tester);
+            await tester.pump(glassPumpStep);
+            expect(find.text('Rename two'), findsNothing);
+            go();
+            for (var frame = 0; frame < 60; frame++) {
+              await tester.pump(glassPumpStep);
+              expect(find.textContaining('Rename'), findsNothing);
+            }
+            await tester.settleMotion();
+            expect(_capsules(tester), [
+              if (how == 'covered') 1,
+              if (other != 'no item') 1,
+            ]);
+          });
+        }
+      }
+    }
+
+    for (final (how, act) in <(String, Future<void> Function(WidgetTester))>[
+      ('chosen', (tester) => tester.tap(find.text('Rename two'))),
+      (
+        'run by its keys',
+        (tester) => tester.sendKeyEvent(LogicalKeyboardKey.delete),
+      ),
+    ]) {
+      for (final MapEntry(key: way, value: leave) in leaves.entries) {
+        testWidgets('but into its button where a row of its own is what has '
+            'the page $way, $how', (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final navigator = GlobalKey<NavigatorState>();
+          Widget page(String name) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: Text('Page $name'),
+              trailing: [
+                GlassBarItem(
+                  label: Text('Menu $name'),
+                  menuChildren: [
+                    GlassMenuItem(
+                      title: 'Rename $name',
+                      shortcut: name == 'two'
+                          ? const KeyShortcut(LogicalKeyboardKey.delete)
+                          : null,
+                      onPressed: () =>
+                          leave(navigator.currentState!, page('three')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          );
+          await tester.pumpWidget(
+            GlassTestApp(
+              home: Navigator(
+                key: navigator,
+                onGenerateInitialRoutes: (_, _) => [
+                  for (final name in ['one', 'two'])
+                    GlassPageRoute<void>(builder: (_) => page(name)),
+                ],
+              ),
+            ),
+          );
+          await tester.settleMotion();
+          await tester.tap(find.text('Menu two').last);
+          await tester.settleMotion();
+          final row = tester.getCenter(find.text('Rename two'));
+          final probe = GlassContinuityProbe(tester)..sample();
+          await act(tester);
+          await probe.pump(12);
+          expect(
+            (tester.getCenter(find.text('Rename two')) - row).distance,
+            greaterThan(2),
+            reason: 'one that fades stands still',
+          );
+          await probe.pump(100);
+          expect(probe.takeJumps(), isEmpty);
+          expect(find.text('Rename two'), findsNothing);
+        });
+      }
+    }
+
+    testWidgets('and the item that stands there opens its own', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Navigator(
+            key: navigator,
+            onGenerateInitialRoutes: (_, _) => [
+              for (final name in ['one', 'two'])
+                GlassPageRoute<void>(
+                  builder: (_) => page(
+                    name,
+                    items['the same item']!,
+                    toolbar: false,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final button = tester.getCenter(find.text('Menu').last);
+      await tester.tapAt(button);
+      await tester.settleMotion();
+      navigator.currentState!.pop();
+      await tester.pumpMotionFrames(12);
+      await tester.tapAt(button);
+      await tester.settleMotion();
+      expect(find.text('Rename one'), findsOneWidget);
+      expect(find.text('Archive two'), findsNothing);
+    });
+  });
+
   group('while the menu closes', () {
     var plain = 0;
     var below = 0;

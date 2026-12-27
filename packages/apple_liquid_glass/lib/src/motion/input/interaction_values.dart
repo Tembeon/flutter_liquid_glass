@@ -15,8 +15,9 @@ enum InteractionRole() {
   /// the finger drags along one of its [Interaction.dragAxes] that the scroll
   /// view does not scroll; its claims hold the touch against the scroll.
   ///
-  /// Under an interaction that contends with controls
-  /// (`PointerDownInput.contested`) only its recognition does.
+  /// Under an interaction that contends with controls its claims wait until
+  /// nothing there can take the touch any more
+  /// (`PointerDownInput.contestedAxes`); its recognition holds it at once.
   control,
 
   /// Hears the touch as a control does, but its claims are ignored: a

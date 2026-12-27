@@ -6,6 +6,10 @@ packages:
   - "packages/**/example/"
 
 command:
+  bootstrap:
+    # Two `pub get` that install one package at a time read each other's
+    # half-written hash and fail ("Cached version ... has wrong hash").
+    runPubGetInParallel: false
   version:
     updateGitTagRefs: true
     workspaceChangelog: false

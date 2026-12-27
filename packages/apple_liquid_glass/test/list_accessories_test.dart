@@ -106,7 +106,9 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: const Offset(-100, -100));
-    await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('More info')));
+    await mouse.moveTo(
+      tester.getCenter(find.bySemanticsLabel('More info, Info')),
+    );
     await tester.pump();
     expect(states.value, {WidgetState.hovered});
     await mouse.moveTo(const Offset(-100, -100));
@@ -169,7 +171,9 @@ void main() {
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: const Offset(-100, -100));
       await mouse.moveTo(
-        tester.getCenter(find.bySemanticsLabel(insert ? 'Insert' : 'Delete')),
+        tester.getCenter(
+          find.bySemanticsLabel(insert ? 'Insert, Row' : 'Delete, Row'),
+        ),
       );
       await tester.pump();
       expect(states.value, {WidgetState.hovered});

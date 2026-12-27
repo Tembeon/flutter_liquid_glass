@@ -180,7 +180,8 @@ final class _OffClick(final _MenuHost<StatefulWidget> _host)
     final motion = _host._motion!;
     return down.buttons == kSecondaryButton &&
         motion.areaAt(at) == MenuArea.off &&
-        !motion.onPreview(at);
+        !motion.onPreview(at) &&
+        !_host._isBeside(at);
   }
 
   @override
@@ -252,8 +253,8 @@ class _MenuKey(final _MenuHost<StatefulWidget> _host)
 
   @override
   void invoke(MenuItemIntent intent) {
-    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
     if (_host._isOpen && !intent.item.keepsMenuOpen) _host._close();
+    if (intent.item.onPressed case final onPressed?) tellApp(onPressed);
   }
 }
 
