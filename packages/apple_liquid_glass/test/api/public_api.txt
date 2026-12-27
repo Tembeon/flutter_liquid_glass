@@ -4524,20 +4524,11 @@ abstract interface class GlassSheetCapsule implements Listenable
   GlassSheetCapsule()
   abstract double get height
   abstract double get share
-base class GlassSheetController extends ChangeNotifier
+base class GlassSheetController extends ChangeNotifier implements GlassSheet
   GlassSheetController()
-  void animateTo(GlassSheetDetent detent)
-  GlassSheetDetent get detent
-  List<GlassSheetDetent> get detents
-  void invalidateDetents()
   bool get isAttached
-  GlassSheetDetent? get largestUndimmedDetent
   ValueListenable<Rect?> get rect
-  void setDetents(
-    List<GlassSheetDetent> detents, {
-    GlassSheetDetent? selected,
-    GlassSheetDetent? largestUndimmedDetent,
-  })
+  overrides: animateTo, detent, detents, invalidateDetents, largestUndimmedDetent, setDetents
 final class GlassSheetDetent
   const GlassSheetDetent.custom(
     double? Function(GlassSheetDetentContext) resolver, {
