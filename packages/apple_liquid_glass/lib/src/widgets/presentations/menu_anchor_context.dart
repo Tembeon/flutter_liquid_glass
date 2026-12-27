@@ -1214,34 +1214,24 @@ bool _holdsStop(FocusNode node) =>
     node.descendants.any((node) => node.canRequestFocus && !node.skipTraversal);
 
 /// What the ring and the hover wash around a context menu's anchor follow:
-/// its region's states, focused only while the anchor itself has the focus,
-/// and not hovered while it holds a Tab stop, whose control answers the
-/// pointer itself.
+/// its region's states, not hovered while it holds a Tab stop, whose control
+/// answers the pointer itself.
 class _AnchorStates(
   final ValueListenable<Set<WidgetState>> _states,
   final FocusNode _focus,
 ) extends ChangeNotifier implements ValueListenable<Set<WidgetState>> {
   this {
     _states.addListener(notifyListeners);
-    _focus.addListener(notifyListeners);
   }
 
   @override
-  Set<WidgetState> get value {
-    final focused = _focus.hasPrimaryFocus;
-    final hovered = !_holdsStop(_focus);
-    return {
-      for (final state in _states.value)
-        if ((state != WidgetState.focused || focused) &&
-            (state != WidgetState.hovered || hovered))
-          state,
-    };
-  }
+  Set<WidgetState> get value => _holdsStop(_focus)
+      ? _states.value.difference(const {WidgetState.hovered})
+      : _states.value;
 
   @override
   void dispose() {
     _states.removeListener(notifyListeners);
-    _focus.removeListener(notifyListeners);
     super.dispose();
   }
 }

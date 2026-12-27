@@ -80,9 +80,10 @@ export 'package:apple_liquid_glass/motion/input.dart'
 /// (`InputPort.forward`), mapped into its own coordinates. It publishes its
 /// states to [statesController]: the [states] its control says, disabled
 /// while it is not [enabled], and while it is the states input keeps
-/// (pressed, hovered, dragged, and focused while the focus should show:
-/// when the keyboard was used last, as `InkWell` does, so a tap that
-/// focuses lights no ring).
+/// (pressed, hovered, dragged, and focused while the region itself has the
+/// focus, not a control inside it, and the focus should show: when the
+/// keyboard was used last, as `InkWell` does, so a tap that focuses lights no
+/// ring).
 ///
 /// See also:
 ///
@@ -349,7 +350,8 @@ class _InputRegionState() extends State<InputRegion> {
     if (widget.statesController case final states?) _hold(states);
     // A node that comes with its focus, from a region this one takes the place
     // of, has no change of it to tell.
-    _target.hasFocus = widget.focusNode?.hasFocus ?? false;
+    _target.hasFocus = _focus.hasPrimaryFocus;
+    _focus.addListener(_focusChanged);
     _states.addListener(_statesChanged);
     KeyboardUse.changes.addListener(_publish);
     _line.port = widget.port;
@@ -397,7 +399,9 @@ class _InputRegionState() extends State<InputRegion> {
       _shown = const {};
     }
     if (oldWidget.focusNode != widget.focusNode) {
-      _target.hasFocus = _focus.hasFocus;
+      (oldWidget.focusNode ?? _ownFocus)?.removeListener(_focusChanged);
+      _focus.addListener(_focusChanged);
+      _target.hasFocus = _focus.hasPrimaryFocus;
     } else {
       _publish();
     }
@@ -417,13 +421,16 @@ class _InputRegionState() extends State<InputRegion> {
     _leaves = true;
     _target.dispose();
     KeyboardUse.changes.removeListener(_publish);
+    _focus.removeListener(_focusChanged);
     _ownStates?.dispose();
     _ownFocus?.dispose();
     super.dispose();
   }
 
-  void _focusChanged(bool focused) {
-    _target.hasFocus = focused;
+  // The focus of a control inside the region is that control's to show. The
+  // node also tells here whether Tab stops at it, which the semantics say.
+  void _focusChanged() {
+    _target.hasFocus = _focus.hasPrimaryFocus;
     _box?.markNeedsSemanticsUpdate();
   }
 
@@ -470,7 +477,6 @@ class _InputRegionState() extends State<InputRegion> {
       // that disables it: Focus learns it a frame later.
       includeSemantics: false,
       skipTraversal: widget.focusNode == null ? target.skipsTraversal : null,
-      onFocusChange: _focusChanged,
       child: ContestScope(
         contest: target.contest,
         goesFirst: target.goesFirst,
