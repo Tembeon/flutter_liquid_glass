@@ -325,14 +325,16 @@ class _RawLiquidGlass extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) {
     return RenderLiquidGlass(
-      shape: shape,
-      shadows: shadows,
-      place: place,
-      appearance: appearance,
-      tint: tint,
-      visibility: visibility,
-      devicePixelRatio: devicePixelRatio,
-    )..live = live;
+        shape: shape,
+        shadows: shadows,
+        place: place,
+        appearance: appearance,
+        tint: tint,
+        visibility: visibility,
+        devicePixelRatio: devicePixelRatio,
+      )
+      ..live = live
+      ..hiddenInSliver = () => hiddenInSliver(context);
   }
 
   @override
