@@ -629,7 +629,7 @@ final Map<String, ChangedControl> changedControls = {
       'onChanged': _segments(enabled: false),
       'semanticLabel': _segments(label: 'other'),
     },
-    unseen: {..._controls, 'onReselected'},
+    unseen: {..._controls, 'onReselected', 'allowsContinuousInteraction'},
   ),
   'GlassSlider': ChangedControl(
     _slider(),

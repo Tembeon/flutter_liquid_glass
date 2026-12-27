@@ -127,9 +127,11 @@ abstract base class Interaction({
   /// [dragAxes], or both where it names none.
   ///
   /// A finger that drags a control along another axis is the control's, as a
-  /// sheet that goes up and down leaves a segmented control its lens. An
-  /// interaction that no travel brings the touch, as a hold, contends along
-  /// none: the empty set.
+  /// sheet that goes up and down leaves a segmented control its lens. One that
+  /// contends along none, the empty set, leaves every control the drags it
+  /// follows ([dragAxes]): a hold, which no travel brings the touch, and the
+  /// swipe of a row, which takes the finger from a button and not from a
+  /// slider.
   Set<Axis> get contestedAxes =>
       dragAxes.isEmpty ? const {Axis.horizontal, Axis.vertical} : dragAxes;
 
