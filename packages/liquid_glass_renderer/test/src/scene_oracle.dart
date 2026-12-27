@@ -4,8 +4,9 @@ import 'dart:ui';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
     show PathShapeBody;
+import 'package:liquid_glass_renderer/src/painting/rounded_superellipse_parameters.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
+import 'package:liquid_glass_renderer/src/painting/shape_row.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'path_outlines.dart';
@@ -104,14 +105,14 @@ final class OracleShape {
   late final List<double> _upper = type == RawShapeType.squirclePair
       ? _pair.top.floats
       : type == RawShapeType.path
-      ? ShapeSet.pathRow(field!, Size(width, height), unitsPerPixel: 1)
+      ? ShapeRow.pathFloatsOf(field!, Size(width, height), unitsPerPixel: 1)
       : roundedSuperellipseParameters(Size(width, height), radius).floats;
 
   late final List<double> _lower = type == RawShapeType.squirclePair
       ? _pair.geometryBottomFloats
-      : List.filled(ShapeSet.squircleFloats, 0);
+      : List.filled(ShapeRow.squircleFloats, 0);
 
-  List<double> get row => ShapeSet.row(
+  List<double> get row => ShapeRow.floatsOf(
     type: type,
     width: width,
     height: height,

@@ -271,6 +271,11 @@ Override what your style needs:
 | `GlassRenderer.buildMagnifier` | a loupe's enlarged page | a backdrop filter |
 | `GlassRenderer.buildBackdropFill` | a fill that recolors what lies under it | its fallback color |
 
+The islands of a container fuse only where `buildGroup` has them fuse. A renderer that builds
+`FlatGlassSurface` for its bodies gets the necks from `const FlatGlassRenderer().buildGroup(context, details)`.
+One that paints its own finds the shape of a joined body with
+[`LiquidGlassFusion`](renderer/blending#paint-the-joined-body-yourself).
+
 It also answers two questions. `GlassRenderer.darkensClearGlass` says whether its clear glass is dark
 whatever lies under it, as iOS's is under Increase Contrast and Reduce Transparency, and a clear button
 then writes in white. By default it is not.

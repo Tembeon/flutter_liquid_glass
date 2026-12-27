@@ -498,8 +498,8 @@ void main() {
     });
 
     testWidgets('a row whose text wraps or whose detail goes under it in '
-        'editing takes its height at once on the way in, and moves its text '
-        'and detail without a jump (${direction.name})', (tester) async {
+        'editing moves its text, its detail and the rows below without a jump '
+        '(${direction.name})', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final ltr = direction == TextDirection.ltr;
       // From the row's start to the text's, and from its end to the detail's.
@@ -560,10 +560,7 @@ void main() {
             await tester.pump(glassPumpStep);
             final (textNow, endNow) = (text(), end());
             expect((textNow - lastText).abs(), lessThan(8));
-            // Into editing the row takes its height at once, out of it from
-            // when its text gets the room; a row that has it anyway keeps one.
             if (below() != laid) {
-              expect(editing, isFalse, reason: '"$title", frame $frame');
               expect(title, isNot('Title'));
               expect((below() - laid).abs(), lessThan(8));
               laid = below();
@@ -769,6 +766,146 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   }
+
+  for (final direction in TextDirection.values) {
+    for (final image in [false, true]) {
+      testWidgets('the words of a row stay where they stand while its text '
+          'wraps anew and its detail goes under it in editing'
+          '${image ? ', beside an image' : ''} (${direction.name})', (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final editing = ValueNotifier(false);
+        addTearDown(editing.dispose);
+        var pressed = 0;
+        await tester.pumpWidget(
+          listHost(
+            textScaler: const TextScaler.linear(1.35),
+            Directionality(
+              textDirection: direction,
+              child: ValueListenableBuilder(
+                valueListenable: editing,
+                builder: (_, on, _) => GlassListEditing<int>(
+                  editing: on,
+                  child: GlassListSection(
+                    ids: const [0, 1],
+                    onReorderItem: (_, _) {},
+                    children: [
+                      GlassListRow(
+                        leading: image
+                            ? GestureDetector(
+                                key: const ValueKey('image'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => pressed++,
+                                child: const SizedBox.square(dimension: 20),
+                              )
+                            : null,
+                        title: GestureDetector(
+                          onTap: () => pressed++,
+                          child: const Text('Stop 0'),
+                        ),
+                        subtitle: const Text('far from 0'),
+                        detail: const Text('0 km'),
+                        accessories: [
+                          GlassListAccessory.delete(onPressed: () {}),
+                          const GlassListAccessory.reorder(),
+                        ],
+                      ),
+                      const GlassListRow(title: Text('Below')),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        double top(String text) => tester.getTopLeft(find.text(text)).dy;
+        final (title, subtitle) = (top('Stop 0'), top('far from 0'));
+        for (final on in [true, false]) {
+          final from = top('Below');
+          withSpring(Spring.smooth, () => editing.value = on);
+          await tester.pump();
+          var last = from;
+          var most = 0.0;
+          for (var frame = 0; frame < 60; frame++) {
+            final reason = 'editing $on, frame $frame';
+            expect(top('Stop 0'), moreOrLessEquals(title), reason: reason);
+            expect(
+              top('far from 0'),
+              moreOrLessEquals(subtitle),
+              reason: reason,
+            );
+            most = math.max(most, (top('Below') - last).abs());
+            last = top('Below');
+            pressed = 0;
+            await tester.tap(find.text('Stop 0'));
+            expect(pressed, 1, reason: reason);
+            if (image) {
+              final shown = find.byKey(const ValueKey('image'));
+              expect(
+                tester.getCenter(shown).dy,
+                moreOrLessEquals(
+                  tester.getCenter(find.byType(GlassListRow).first).dy,
+                  epsilon: 1e-6,
+                ),
+                reason: reason,
+              );
+              await tester.tap(shown);
+              expect(pressed, 2, reason: reason);
+            }
+            await tester.pump(glassPumpStep);
+          }
+          final way = (last - from).abs();
+          expect(way, greaterThan(18), reason: 'the row wraps anew');
+          expect(most, lessThan(way / 4));
+        }
+        expect(top('Stop 0'), title);
+      });
+    }
+  }
+
+  testWidgets('a row whose content grows with its room out of editing moves '
+      'the rows below at the pace of the change', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final editing = ValueNotifier(true);
+    addTearDown(editing.dispose);
+    await tester.pumpWidget(
+      listHost(
+        ValueListenableBuilder(
+          valueListenable: editing,
+          builder: (_, on, _) => GlassListEditing<int>(
+            editing: on,
+            child: GlassListSection(
+              ids: const [0, 1],
+              children: [
+                GlassListRow(
+                  title: const AspectRatio(aspectRatio: 2, child: SizedBox()),
+                  accessories: [GlassListAccessory.delete(onPressed: () {})],
+                ),
+                const GlassListRow(title: Text('Below')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double top() => tester.getTopLeft(find.text('Below')).dy;
+    final from = top();
+    withSpring(Spring.smooth, () => editing.value = false);
+    var last = from;
+    var most = 0.0;
+    for (var frame = 0; frame < 60; frame++) {
+      await tester.pump(glassPumpStep);
+      most = math.max(most, (top() - last).abs());
+      last = top();
+    }
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    final way = last - from;
+    expect(way, greaterThan(18));
+    expect(most, lessThan(way / 4));
+  });
 
   testWidgets('a row on its way out of editing is as tall as its text at once '
       'when that gets larger', (tester) async {

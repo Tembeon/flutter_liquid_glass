@@ -325,6 +325,7 @@ class _GlassToasterState() extends State<GlassToaster> {
 
   @override
   Widget build(BuildContext context) {
+    assert(debugCheckToasterInApp(context), 'a place for the toasts');
     final routes = _routesScope;
     return _ToasterScope(
       state: this,

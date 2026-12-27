@@ -773,7 +773,7 @@ void main() {
           if (_focusEncloses(find.text('button $place'))) place,
       ]);
     }
-    expect(walked, ['without a place', '1', '2', '5']);
+    expect(walked, ['1', '2', '5', 'without a place']);
   });
 
   for (final (where, window) in [

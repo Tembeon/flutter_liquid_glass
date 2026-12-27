@@ -283,7 +283,7 @@ final class MenuMotion._({
   late final MotionValue<double> _radius;
   late final GlassPressMotion _press = own(
     GlassPressMotion(
-      size: _source.shape.size,
+      size: _source.laidOutSize,
       law: FlexLaw(stretches: false, activationDelay: _tuning.pressDelay),
     ),
   );
@@ -523,7 +523,7 @@ final class MenuMotion._({
     _sourceAt = null;
     _bounds = bounds;
     _padding = padding;
-    _press.size = source.shape.size;
+    _press.size = source.laidOutSize;
     _root = _build(reversed: _reversed);
     _rootHeight.snap(now, _visibleRoot(_root));
     _place(_press.scaleAt(now));
@@ -554,7 +554,7 @@ final class MenuMotion._({
     if (from == null || from == at || _phase == _Phase.idle) return;
     advance(t);
     _source = _source.carried(from, at);
-    _press.size = _source.shape.size;
+    _press.size = _source.laidOutSize;
     _prefetchedFrom = null;
     _frameMemo = null;
     changed();
@@ -575,7 +575,7 @@ final class MenuMotion._({
       at(t + 0.1, (_) {}, slot: _sourceSlot);
     }
     _source = source;
-    _press.size = source.shape.size;
+    _press.size = source.laidOutSize;
     _prefetchedFrom = null;
     _frameMemo = null;
     changed();
