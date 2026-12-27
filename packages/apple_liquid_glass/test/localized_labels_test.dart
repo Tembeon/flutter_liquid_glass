@@ -8,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 final class const _German() extends DefaultGlassLocalizations {
   @override
+  String get alertLabel => 'Hinweis';
+
+  @override
   String get searchLabel => 'Suche';
 
   @override
@@ -27,7 +30,7 @@ class const _GermanDelegate()
   bool shouldReload(_GermanDelegate old) => false;
 }
 
-Widget _app(Widget child) => MediaQuery(
+Widget _app(Widget child, {bool german = true}) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
     devicePixelRatio: 3,
@@ -36,9 +39,9 @@ Widget _app(Widget child) => MediaQuery(
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: Localizations(
-      locale: const Locale('de'),
-      delegates: const [
-        _GermanDelegate(),
+      locale: Locale(german ? 'de' : 'en'),
+      delegates: [
+        if (german) const _GermanDelegate(),
         DefaultWidgetsLocalizations.delegate,
       ],
       child: GlassTestScope(child: child),
@@ -53,6 +56,34 @@ Future<void> _phone(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('an open alert without words of its own is named in the language '
+      'the app changes to', (tester) async {
+    await _phone(tester);
+    late BuildContext page;
+    final navigator = Navigator(
+      onGenerateRoute: (_) => PageRouteBuilder<void>(
+        pageBuilder: (context, _, _) {
+          page = context;
+          return const SizedBox();
+        },
+      ),
+    );
+    await tester.pumpWidget(_app(navigator, german: false));
+    unawaited(
+      showGlassAlert<Object>(
+        context: page,
+        title: const SizedBox.square(dimension: 24),
+        actions: const [GlassAlertCancel(child: Text('OK'))],
+      ),
+    );
+    await tester.pumpMotionFrames(60);
+    expect(find.bySemanticsLabel('Alert'), findsOneWidget);
+    await tester.pumpWidget(_app(navigator));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Hinweis'), findsOneWidget);
+    expect(find.bySemanticsLabel('Alert'), findsNothing);
+  });
+
   testWidgets('the search circle of the tab bar reads the localized label', (
     tester,
   ) async {

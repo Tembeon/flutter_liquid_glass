@@ -322,7 +322,6 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     final reopening = _overlay?.presence == PresenceStatus.leaving;
     final days = FocusNode(debugLabel: 'GlassCompactDatePicker days');
     final wheels = FocusNode(debugLabel: 'GlassCompactDatePicker wheels');
-    final loc = GlassLocalizations.of(context);
     await showPresentation<void>(
       context,
       PresentationRoute(
@@ -338,7 +337,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
           },
           semanticLabel: widget.semanticLabel,
           semanticsRole: SemanticsRole.dialog,
-          barrierLabel: loc.datePickerDismissLabel,
+          barrierLabelOf: (context) =>
+              GlassLocalizations.of(context).datePickerDismissLabel,
           initialFocus: part == _Part.date ? days : null,
           builder: (context, motion) => GlassPresentationBoundary(
             level: GlassInterfaceLevel.elevated,
