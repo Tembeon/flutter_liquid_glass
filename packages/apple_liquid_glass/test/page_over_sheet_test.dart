@@ -75,7 +75,7 @@ double _shown(WidgetTester tester) {
   var shown = 1.0;
   var child = tester.renderObject(find.byKey(_home, skipOffstage: false));
   for (var o = child.parent; o != null; o = o.parent) {
-    if (o case final MotionFadeHost host) shown *= host.fadeOf(child);
+    shown *= MotionVeil.fadeBy(o, child);
     child = o;
   }
   return shown;
