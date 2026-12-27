@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/scroll_cache.dart';
 import 'fixtures/frames.dart';
 
 /// Changes longer than what a list lays out: a row that shows goes out over the
@@ -158,7 +158,7 @@ class _Walk(
                   controller: scroll,
                   scrollDirection: axisDirectionToAxis(direction),
                   reverse: axisDirectionIsReversed(direction),
-                  scrollCacheExtent: ScrollCacheExtent.pixels(cache),
+                  scrollCacheExtent: scrollCache(cache),
                   slivers: [
                     SliverMotionList<int>(
                       ids: ids,

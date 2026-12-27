@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/foundation.dart';
@@ -1113,6 +1115,64 @@ void main() {
       expect(focus.hasPrimaryFocus, isTrue);
       expect(states.value, isNot(contains(WidgetState.focused)));
     }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('one region shows the focus, the innermost that has it', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final states = [WidgetStatesController(), WidgetStatesController()];
+      final nodes = [FocusNode(), FocusNode()];
+      for (final each in [...states, ...nodes]) {
+        addTearDown(each.dispose);
+      }
+      Widget region(int i, String label, Widget child) => InputRegion(
+        interactions: [PressInteraction()],
+        statesController: states[i],
+        focusNode: nodes[i],
+        semantics: SemanticsProperties(label: label, button: true),
+        child: child,
+      );
+      await tester.pumpWidget(
+        _widgetsApp(
+          region(
+            0,
+            'row',
+            SizedBox(
+              width: 200,
+              height: 40,
+              child: Center(
+                child: region(
+                  1,
+                  'switch',
+                  const SizedBox(width: 40, height: 20),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      List<bool> shown() => [
+        for (final each in states) each.value.contains(WidgetState.focused),
+      ];
+      List<bool> told() => [
+        for (final label in ['row', 'switch'])
+          tester
+                  .getSemantics(find.bySemanticsLabel(label))
+                  .getSemanticsData()
+                  .flagsCollection
+                  .isFocused ==
+              Tristate.isTrue,
+      ];
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      for (final i in [0, 1, 0, 1]) {
+        nodes[i].requestFocus();
+        await tester.pump();
+        expect(shown(), [i == 0, i == 1]);
+        await tester.pump();
+        expect(told(), [i == 0, i == 1]);
+      }
+      semantics.dispose();
+    });
   });
 
   group('mouse buttons and wheel', () {

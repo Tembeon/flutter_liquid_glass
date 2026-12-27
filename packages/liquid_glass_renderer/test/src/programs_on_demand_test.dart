@@ -97,6 +97,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(held(), loaded, reason: 'the page moves');
     }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(held(), loaded, reason: 'what the GPU blends is asked first');
     while (_loaded().length < FullGlass.programs.length) {
       await tester.pump(const Duration(milliseconds: 100));
       expect(held(), ++loaded);
