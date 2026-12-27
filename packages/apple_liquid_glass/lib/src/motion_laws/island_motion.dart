@@ -2959,7 +2959,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
 
   /// Where the bounds come to rest, or null before they are placed.
-  Rect? get restBounds => _placed ? _bounds.target : null;
+  Rect? get restBounds => followed(_placed ? _bounds.target : null);
 
   /// The body in [shape] as other glass goes on from it at [t].
   GlassHandOver handOverAt(double t, LiquidShape shape) => GlassHandOver(
