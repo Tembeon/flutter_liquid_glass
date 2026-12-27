@@ -64,7 +64,7 @@ export 'src/surfaces/island.dart'
         withGlassContainerAnimation;
 export 'src/surfaces/magnifier.dart'
     show
-        FlatMagnifier,
+        FlatGlassMagnifier,
         GlassFrame,
         GlassMagnifier,
         GlassMagnifierDetails,

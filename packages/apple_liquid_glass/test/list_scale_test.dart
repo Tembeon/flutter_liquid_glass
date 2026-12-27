@@ -7,13 +7,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
 
-/// An id that counts how often a map or a set asked for it.
+/// An id that counts how often a map or a set asked for it, and how often it
+/// was compared with another.
 @immutable
 class const _Id(final int value) {
   static int asked = 0;
+  static int compared = 0;
 
   @override
-  bool operator ==(Object other) => other is _Id && other.value == value;
+  bool operator ==(Object other) {
+    compared++;
+    return other is _Id && other.value == value;
+  }
 
   @override
   int get hashCode {
@@ -34,8 +39,9 @@ Widget _rows(List<_Id> ids) => listHost(
   ),
 );
 
-Widget _section(List<_Id> ids) => listHost(
+Widget _section(List<_Id> ids, {ScrollController? controller}) => listHost(
   CustomScrollView(
+    controller: controller,
     slivers: [
       GlassSliverListSection(
         ids: ids,
@@ -100,6 +106,25 @@ void main() {
       final asked = await _askedToBuild(tester, next);
       await tester.settleMotion();
       expect(asked, lessThan(10 * 5000), reason: 'a row that $change');
+    }
+  });
+
+  testWidgets('a scroll compares the ids of the rows about, not the thousands '
+      'out of view, down and up', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final ids = [for (var i = 0; i < 5000; i++) _Id(i)];
+    await tester.pumpWidget(_section(ids, controller: controller));
+    controller.jumpTo(controller.position.maxScrollExtent / 2);
+    await tester.pump();
+
+    for (final (way, by) in [('down', 100.0), ('up', -100.0)]) {
+      _Id.compared = 0;
+      for (var i = 0; i < 20; i++) {
+        controller.jumpTo(controller.offset + by);
+        await tester.pump();
+      }
+      expect(_Id.compared, lessThan(10000), reason: way);
     }
   });
 

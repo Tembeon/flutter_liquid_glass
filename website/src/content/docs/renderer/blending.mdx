@@ -96,11 +96,13 @@ meet, and put glass that never touches it outside.
 ## Paint the joined body yourself
 
 A widget that draws a plain fill in place of glass can join its bodies the same way.
-`LiquidGlassFusion.of` takes the shapes where they lie and gives back each body that some of them run
-together into: which shapes it is of, its outline and, for each color you hand it, the part of the body
-that is in it. A shape that stands clear of the others is in none of them.
+`LiquidGlassFusion.of`, from `rendering.dart`, takes the shapes where they lie and gives back each body
+that some of them run together into: which shapes it is of, its outline and, for each color you hand it,
+the part of the body that is in it. A shape that stands clear of the others is in none of them.
 
 ```dart
+import 'package:liquid_glass_renderer/rendering.dart';
+
 class JoinedDots extends CustomPainter {
   const JoinedDots(this.left);
 

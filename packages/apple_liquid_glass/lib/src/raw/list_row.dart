@@ -239,7 +239,7 @@ class _RawGlassListRowState()
     with
         ControlStates<RawGlassListRow>,
         RowActionsClaim<RawGlassListRow>,
-        RawTooltipClaim<RawGlassListRow> {
+        RawGlassTooltipClaim<RawGlassListRow> {
   // The look keeps its state as the row comes to act or no longer does, which
   // editing turns off and on.
   final _look = GlobalKey();
