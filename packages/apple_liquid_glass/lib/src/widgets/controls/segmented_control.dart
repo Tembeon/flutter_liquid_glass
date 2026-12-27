@@ -145,10 +145,10 @@ final class const GlassSegmentedControlStyle({
 /// `.pickerStyle(.segmented)`. Flutter: `CupertinoSlidingSegmentedControl`.
 ///
 /// Pass one [GlassSegment] per choice, each with its value and label, and
-/// the selected value as [value] (null selects none); set it again in
-/// [onChanged], or the control returns to it. With [onChanged] and
-/// [onReselected] both null the control is disabled; a single
-/// [GlassSegment] turns off through its `enabled`. Segments share the
+/// the selected value as [value] (null selects none, or the segment whose
+/// value is null); set it again in [onChanged], or the control returns to it.
+/// With [onChanged] and [onReselected] both null the control is disabled; a
+/// single [GlassSegment] turns off through its `enabled`. Segments share the
 /// width equally, or take their labels' widths with [proportionalWidth].
 /// [style], usually built with [styleFrom], changes colors and label
 /// styles, and its metrics the control's size.
@@ -244,6 +244,9 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   /// The value of the selected segment, or null for none
   /// (`UISegmentedControl.noSegment`); see [RawGlassSelector.selectedIndex].
+  ///
+  /// Where a segment's value is null, as in a control of a nullable type, null
+  /// selects that segment.
   final T? value;
 
   /// Called with the value of the segment the user selects; with [onReselected]
@@ -367,6 +370,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       );
 
   int? get _selectedIndex {
+    if (_momentary) return null;
     for (var i = 0; i < segments.length; i++) {
       if (segments[i].value == value) return i;
     }
@@ -403,7 +407,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     return RawGlassSelector(
       itemCount: segments.length,
       itemKeys: [for (final segment in segments) ValueKey<T>(segment.value)],
-      selectedIndex: value == null ? null : _selectedIndex,
+      selectedIndex: _selectedIndex,
       onChanged: onChanged == null
           ? null
           : (index) => onChanged(segments[index].value),
