@@ -87,10 +87,22 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
   void _lifted() => widget.lift.value = -widget.travel * _shown.value;
 
   @override
-  void begin(double t, {required double keyboard}) => _motion.present(t);
+  void begin(double t, {required double keyboard}) {
+    _heading = 1;
+    _motion.present(t);
+  }
 
   @override
-  void end(double t) => _motion.dismiss(t);
+  void end(double t) {
+    _heading = 0;
+    _motion.dismiss(t);
+  }
+
+  // Where the presentation comes to rest.
+  double _heading = 0;
+
+  double _growth() =>
+      StackedSearchMetrics.closeRoom * (_shown.value - _heading);
 
   GlassSearchController? get _controller => switch (widget.field) {
     GlassSearchField(:final GlassSearchController controller) => controller,
@@ -116,7 +128,10 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
           GlassColors.tertiarySystemFill,
           context,
         ),
-        children: [parts.field, parts.close],
+        children: [
+          SearchFieldGrowth(growth: _growth, child: parts.field),
+          parts.close,
+        ],
       ),
     ),
   );
@@ -143,6 +158,9 @@ abstract final class StackedSearchMetrics() {
   ///
   /// Measured on the iOS 27.2 simulator (search passport, "Stacked field").
   static const double closeGap = 11;
+
+  /// What the close button and the space before it take from the field.
+  static const double closeRoom = fieldHeight + closeGap;
 
   /// The share of the field's fold at which its text is gone.
   ///
@@ -279,9 +297,7 @@ class _RenderStackedLayout({
     final side = _side;
     const h = StackedSearchMetrics.fieldHeight;
     final width =
-        size.width -
-        2 * side -
-        (h + StackedSearchMetrics.closeGap) * shown.value;
+        size.width - 2 * side - StackedSearchMetrics.closeRoom * shown.value;
     final left = _rtl ? size.width - side - width : side;
     return Rect.fromLTWH(left, 0, math.max(0, width), h);
   }

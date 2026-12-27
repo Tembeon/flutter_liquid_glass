@@ -200,6 +200,10 @@ final class BarItemMotion({
   // ([handOver]).
   final Map<Object, MotionValue<double>> _handed = {};
 
+  // How much of what an item shows now has come in the place of what it showed
+  // before ([turn]).
+  final Map<Object, MotionValue<double>> _turned = {};
+
   final Map<_Capsule, ({MotionValue<double> w, MotionValue<double> h})>
   _pulses = {};
   bool _hasLayout = false;
@@ -236,6 +240,15 @@ final class BarItemMotion({
 
   @override
   void didAdvance(double t) {
+    // Before a dip that is over is forgotten: what it hid has turned by then.
+    _turned.removeWhere((id, shown) {
+      final dip = _stands(id) ? _dipOf(_known[id]!) : null;
+      if (dip == null ? _stands(id) && !shown.settledAt(t) : dip < 0.5) {
+        return false;
+      }
+      disown(shown);
+      return true;
+    });
     for (final c in _all) {
       if (c.apart && !_capsules.isLeaving(c) && _capsules.presenceRests(c)) {
         c.part = _Part.rides;
@@ -826,6 +839,34 @@ final class BarItemMotion({
     return true;
   });
 
+  /// Has [item] go over, with the change at [t], to what another page shows in
+  /// it: that comes in as the items of the change do, and what the item showed
+  /// goes by the rest. An item that fades out where it was and in where it goes
+  /// takes the one along and brings the other.
+  void turn(double t, Object item) {
+    if (_turned.remove(item) case final shown?) disown(shown);
+    _turned[item] =
+        own(
+          MotionValue<double>(0, converter: MotionConverter.opacity),
+        )..animate(
+          t,
+          1,
+          animation: _spec.contentAnimation,
+          delay: _spec.contentDelay,
+        );
+  }
+
+  /// How much of what [item] shows now has come in ([turn]), or null once all
+  /// of it has.
+  double? turnOf(Object item) {
+    final t = now;
+    final shown = _turned[item];
+    if (shown == null) return null;
+    final dip = _dipOf(_known[item]!);
+    if (dip != null) return dip < 0.5 ? 0 : 1;
+    return shown.valueAt(t).clamp(0.0, 1.0);
+  }
+
   static bool _alike(BarItemFrame a, BarItemFrame b) =>
       (a.center - b.center).distance < MotionRest.length &&
       (a.presence - b.presence).abs() < 1e-3 &&
@@ -835,6 +876,13 @@ final class BarItemMotion({
   void _dropRest(_Item item) {
     if (item.rest?.left case final left?) disown(left);
     item.rest = null;
+  }
+
+  // Which of two items comes first along their capsule, across a bar's row or
+  // down a column.
+  static int _along((Object, Rect) a, (Object, Rect) b) {
+    final across = a.$2.left.compareTo(b.$2.left);
+    return across != 0 ? across : a.$2.top.compareTo(b.$2.top);
   }
 
   /// Where the items that change in place meet: in a capsule that
@@ -852,10 +900,10 @@ final class BarItemMotion({
       final before = [
         for (final MapEntry(key: id, value: item) in _known.entries)
           if (item.capsule == capsule && !_goes(id)) (id, _items.laidOut(id)!),
-      ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
+      ]..sort(_along);
       final after = [
         for (final item in layout[k].items) (item.id, item.rect),
-      ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
+      ]..sort(_along);
       if (before.length != after.length) continue;
       final was = {for (final (id, _) in before) id};
       final now = {for (final (id, _) in after) id};
@@ -1229,10 +1277,8 @@ final class BarItemMotion({
         if (!leaving || !riding) presence *= q.clamp(0.0, 1.0);
         blur = math.max(blur, capsule.look.appearBlur * (1 - q));
       }
-      if (item.dip case (:final was, :final from)?) {
-        final way = from >= 1
-            ? 1.0
-            : ((q.clamp(0.0, 1.0) - from) / (1 - from)).clamp(0.0, 1.0);
+      if (item.dip case (:final was, from: _)?) {
+        final way = _dipOf(item)!;
         if (way < 0.5) center = was.center;
         presence = way < 0.5 ? was.presence * (1 - 2 * way) : 2 * way - 1;
       }
@@ -1249,6 +1295,16 @@ final class BarItemMotion({
       way: _wayOf(item, id),
     );
     return rest == null ? frame : _wearing(frame, rest);
+  }
+
+  // How far [item] is on its way out of where it was and into where it goes,
+  // gone at the half, or null where it does not change its place so.
+  double? _dipOf(_Item item) {
+    final _Item(:capsule, :dip) = item;
+    if (dip == null || !capsule.apart) return null;
+    if (dip.from >= 1) return 1;
+    final presence = _capsules.presence(capsule).clamp(0.0, 1.0);
+    return ((presence - dip.from) / (1 - dip.from)).clamp(0.0, 1.0);
   }
 
   BarItemFrame _wearing(BarItemFrame frame, _Rest rest) {

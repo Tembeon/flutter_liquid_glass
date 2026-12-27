@@ -67,18 +67,10 @@ extension GlassCostTester on WidgetTester {
         'off. Run it with: flutter test --enable-impeller',
       );
     }
-    final reports = <LiquidGlassFrameReport>[];
-    final copies = debugLiquidGlassReadsCopies;
-    LiquidGlassFrameReports.addListener(reports.add);
-    // A device draws glass from copies of the page, a test by default does not.
-    debugLiquidGlassReadsCopies = true;
-    try {
+    final reports = await LiquidGlassFrameReports.asOnDevice(() async {
       await action();
       await pump();
-    } finally {
-      debugLiquidGlassReadsCopies = copies;
-      LiquidGlassFrameReports.removeListener(reports.add);
-    }
+    });
     if (reports.every((report) => report.reads.isEmpty)) {
       throw TestFailure(
         'No frame drew glass that reads the page. GlassTestApp and '
