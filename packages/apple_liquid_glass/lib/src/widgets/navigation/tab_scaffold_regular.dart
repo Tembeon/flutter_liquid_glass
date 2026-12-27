@@ -537,6 +537,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
   void _carryFocus() {
     final shown = widget.sidebarShown;
     if (!(shown ? _showFocus : _hideFocus).hasFocus) return;
+    // After the frame: it builds the button the focus goes to, and where the
+    // focus is moves nothing.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || widget.sidebarShown != shown) return;
       final to = shown ? _hideFocus : _showFocus;
