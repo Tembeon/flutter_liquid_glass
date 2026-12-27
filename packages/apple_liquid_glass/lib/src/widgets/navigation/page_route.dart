@@ -723,16 +723,6 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
 void giveZoomLook(MotionSource source, Widget look, {required Object by}) =>
     _shownAs(source).give(GlassZoomSource(source: source, child: look), by);
 
-// What the page of the [GlassZoomSource] of [source] scales it by on the
-// screen now, as a page that recedes does; 1 where none shows it.
-double _scaleOf(MotionSource source) {
-  final box = _zoomSources[source]?.state?.context.findRenderObject();
-  if (box == null || !box.attached) return 1;
-  final across = box.getTransformTo(null).getColumn(0);
-  final scale = Offset(across.x, across.y).distance;
-  return scale > 0 ? scale : 1;
-}
-
 /// Whether [source] shows a glass control that is the source itself, as a
 /// `GlassButton` given as one is: a presentation zooming out of [source]
 /// then grows out of its glass ([zoomGlassOf]). A build may ask: it reads
