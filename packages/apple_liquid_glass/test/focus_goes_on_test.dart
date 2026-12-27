@@ -381,6 +381,106 @@ void main() {
     }
   });
 
+  group('in a tab', () {
+    late GlassTabController tabs;
+    late GlobalKey<NavigatorState> navigator;
+    late Map<String, BuildContext> pages;
+
+    Future<void> pumpTabs(WidgetTester tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      tabs = GlassTabController();
+      addTearDown(tabs.dispose);
+      navigator = GlobalKey<NavigatorState>();
+      pages = {};
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: GlassTabScaffold(
+            controller: tabs,
+            tabs: [
+              for (final name in ['First', 'Second'])
+                GlassTab(
+                  id: name,
+                  icon: const GlassCloseIcon(),
+                  label: Text(name),
+                  builder: (context) {
+                    pages[name] = context;
+                    return _page(name);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    Future<void> select(WidgetTester tester, String tab) async {
+      tabs.selectedTab = tab;
+      await tester.settleMotion();
+    }
+
+    testWidgets('the first Tab comes to a control of a page that had the '
+        'keyboard before, once what covered the tabs has gone', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpTabs(tester);
+      await select(tester, 'Second');
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Over')),
+      );
+      await tester.settleMotion();
+      await select(tester, 'First');
+      navigator.currentState!.pop();
+      await tester.settleMotion();
+
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(_focused(tester), 'Button of First');
+      semantics.dispose();
+    });
+
+    for (final (name, close) in <(String, void Function(BuildContext))>[
+      ('popped', (page) => Navigator.of(page).pop()),
+      (
+        'removed',
+        (page) => Navigator.of(page).removeRoute(ModalRoute.of(page)!),
+      ),
+    ]) {
+      testWidgets('a page below one that is $name has the keyboard on nothing '
+          'again', (tester) async {
+        await pumpTabs(tester);
+        final before = FocusManager.instance.primaryFocus;
+        late BuildContext next;
+        Navigator.of(pages['First']!).push(
+          GlassPageRoute<void>(
+            builder: (context) {
+              next = context;
+              return _page('Next');
+            },
+          ),
+        );
+        await tester.settleMotion();
+        expect(FocusManager.instance.primaryFocus, isNot(same(before)));
+        await _press(tester, LogicalKeyboardKey.keyA);
+        close(next);
+        await tester.settleMotion();
+        expect(FocusManager.instance.primaryFocus, same(before));
+      });
+    }
+
+    testWidgets('a page has the keyboard on nothing again as its window is '
+        'used again', (tester) async {
+      await pumpTabs(tester);
+      final before = FocusManager.instance.primaryFocus;
+      await _press(tester, LogicalKeyboardKey.keyA);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.settleMotion();
+      expect(FocusManager.instance.primaryFocus, isNot(same(before)));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.settleMotion();
+      expect(FocusManager.instance.primaryFocus, same(before));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
   testWidgets('a menu brought back as it closes has the keyboard on a row '
       'again', (tester) async {
     final menu = GlassMenuController();
