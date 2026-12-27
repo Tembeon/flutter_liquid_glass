@@ -4,7 +4,7 @@
 // through, what stands in it at rest is what a fresh one shows there.
 //
 // A failure names its seed and lists the changes. To run more of them:
-// --dart-define=WINDOW_SEEDS=40, from another seed with WINDOW_FROM.
+// --dart-define=WINDOW_SEEDS=40, from another seed with FROM.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -16,8 +16,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/walk_from.dart';
+
 const _seeds = int.fromEnvironment('WINDOW_SEEDS', defaultValue: 1);
-const _from = int.fromEnvironment('WINDOW_FROM');
 
 const _icon = SizedBox.square(dimension: 20);
 const _content = ValueKey('presented');
@@ -767,7 +768,7 @@ void main() {
       '${scene.name} rests where a fresh window has it, whatever its window '
       'went through',
       (tester) async {
-        for (var seed = _from; seed < _from + _seeds; seed++) {
+        for (var seed = walkFrom; seed < walkFrom + _seeds; seed++) {
           await _run(tester, scene, seed * _scenes.length + index);
         }
       },
