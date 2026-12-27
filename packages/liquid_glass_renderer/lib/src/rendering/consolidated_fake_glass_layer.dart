@@ -248,7 +248,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       for (final body in _bodies) _backdropClass(body.shape.appearance),
     ];
     final outset = materialOutset;
-    if (!encodedInputsMatch(frameShapes.geometries) ||
+    if (!encodedInputsMatch ||
         !listEquals(_cachedClipClasses, classes) ||
         _cachedOutset != outset) {
       if (field == null) {
@@ -324,15 +324,16 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         for (final join in this.joins)
           if (join.members.any(body.contains)) join,
       ];
-      final hasPath = body.any(
-        (place) => frameShapes.drawn[place].body != null,
-      );
-      if (joins.isEmpty && hasPath) {
+      final ownPath = body.any((place) {
+        final drawn = frameShapes.drawn[place];
+        return drawn.body != null || drawn.isCut;
+      });
+      if (joins.isEmpty && ownPath) {
         combined.add(_shapeOutline(body.single));
         continue;
       }
       // Where others draw a part of a join, no shape reaches into it.
-      if (hasPath || joins.any((join) => !_drawsAllOf(join, body))) {
+      if (ownPath || joins.any((join) => !_drawsAllOf(join, body))) {
         combined.add(_pieced(body, joins));
         continue;
       }
@@ -353,11 +354,13 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   Path _shapeOutline(int place) {
     final drawn = frameShapes.drawn[place];
     if (drawn.body case final body?) {
-      return body.path.transform(drawn.toLayer.storage);
+      return drawn.cutTo(body.path.transform(drawn.toLayer.storage));
     }
-    return drawn.shape.shape
-        .getOuterPath(Offset.zero & drawn.shape.renderObject.paintSize)
-        .transform(_unmirrored(drawn).storage);
+    return drawn.cutTo(
+      drawn.shape.shape
+          .getOuterPath(Offset.zero & drawn.shape.renderObject.paintSize)
+          .transform(_unmirrored(drawn).storage),
+    );
   }
 
   bool _drawsAllOf(GlassJoin join, List<int> body) =>
@@ -500,8 +503,9 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       final leftOut = _leftOut(place, drawn, quads);
       canvas
         ..save()
-        ..translate(offset.dx, offset.dy)
-        ..transform(drawn.toLayer.storage);
+        ..translate(offset.dx, offset.dy);
+      if (drawn.cut case final cut?) canvas.clipRRect(cut);
+      canvas.transform(drawn.toLayer.storage);
       if (drawn.field case final field?) {
         paintFakeGlassFieldBody(
           canvas,
@@ -571,6 +575,11 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         for (final appearance in appearances)
           fakeGlassSurfaceTint(_look, appearance).a,
       ]);
+      final cuts = [
+        for (final member in join.members) ?frameShapes.drawn[member].cut,
+      ];
+      if (cuts.isNotEmpty) canvas.save();
+      cuts.forEach(canvas.clipRRect);
       paintFakeGlassJoin(
         canvas,
         shaders: _fieldShaders,
@@ -587,6 +596,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
         look: _look,
         devicePixelRatio: devicePixelRatio,
       );
+      if (cuts.isNotEmpty) canvas.restore();
     }
     canvas.restore();
   }

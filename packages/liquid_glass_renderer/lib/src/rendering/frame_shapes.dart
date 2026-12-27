@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
 /// What a glass layer's last painted frame committed to the retained layer
 /// tree.
@@ -36,7 +37,7 @@ typedef ShapeBasis = ({Offset axisX, Offset axisY, double determinant});
 /// One shape a layer's committed frame draws.
 @internal
 final class FrameShape {
-  FrameShape._(this.committed, this.shape, this.basis);
+  FrameShape._(this.committed, this.shape, this.basis, this._within);
 
   /// The geometry that holds [shape], built by the glass itself or by the
   /// blend group it joins.
@@ -47,6 +48,39 @@ final class FrameShape {
 
   /// How the shape's axes map into the layer, invertibly.
   final ShapeBasis basis;
+
+  // What the clips around the shape, and not around every shape of its layer,
+  // leave to draw in, in the layer's coordinates; null where there are none.
+  final RRect? _within;
+
+  /// The box the clips around the shape, and not around every shape of its
+  /// layer, cut it to, in the layer's coordinates; null where they take nothing
+  /// of its silhouette.
+  ///
+  /// The clips around every shape are layers around the glass
+  /// (`RetainedGlassClip`). These cut the shape as it is drawn.
+  late final RRect? cut = switch (_within) {
+    final within?
+        when !shapeCutHolds(
+          within,
+          MatrixUtils.transformRect(toLayer, shape.renderObject.drawnBounds),
+        ) =>
+      within,
+    _ => null,
+  };
+
+  /// Whether its own clips [cut] it.
+  bool get isCut => cut != null;
+
+  /// [silhouette], this shape's in the layer, without what the [cut] takes.
+  Path cutTo(Path silhouette) => switch (cut) {
+    final cut? => Path.combine(
+      PathOperation.intersect,
+      silhouette,
+      Path()..addRRect(cut),
+    ),
+    null => silhouette,
+  };
 
   /// The outline of a [LiquidPathShape] at the size it draws, or null for any
   /// other shape.
@@ -252,8 +286,12 @@ final class FrameShapes {
     return encodesGeometry ? GlassFrameState.idle : GlassFrameState.empty;
   }
 
-  /// Takes [geometries] as the committed frame.
-  void commit(List<CommittedGeometry> geometries) {
+  /// Takes [geometries] as the committed frame, each shape cut to what
+  /// [cutOf] gives ([FrameShape.cut]).
+  void commit(
+    List<CommittedGeometry> geometries, {
+    RRect? Function(RenderBox shape)? cutOf,
+  }) {
     _geometries
       ..clear()
       ..addAll(geometries);
@@ -265,7 +303,12 @@ final class FrameShapes {
         if (!shape.shows) continue;
         final basis = _basis(shape, committed.toLayer);
         if (basis == null) continue;
-        final drawn = FrameShape._(committed, shape, basis);
+        final drawn = FrameShape._(
+          committed,
+          shape,
+          basis,
+          cutOf?.call(shape.renderObject),
+        );
         if (drawn.body != null && drawn.field == null) continue;
         _drawn.add(drawn);
         final side = steadySide(drawn.restingShortSide);

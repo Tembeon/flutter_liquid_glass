@@ -3,8 +3,10 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 part 'package:liquid_glass_renderer/src/rendering/geometry_tiling_atlas.dart';
@@ -242,7 +244,8 @@ final class Tiling {
   double? motionTo(ShapeSet shapes) => _moved(this.shapes, shapes);
 
   // The greatest distance between the centers of [from]'s shapes and
-  // [to]'s, or null unless they are the same shapes but for their centers.
+  // [to]'s, or of their cuts, or null unless they are the same shapes but for
+  // their centers, cut to the same boxes.
   static double? _moved(ShapeSet from, ShapeSet to) {
     if (from.count != to.count) return null;
     bool apart(double a, double b) => (a - b).abs() > 1e-6 * (1 + a.abs());
@@ -266,6 +269,13 @@ final class Tiling {
       final dy = from.at(i, ShapeLane.centerY) - to.at(i, ShapeLane.centerY);
       final distance = dx * dx + dy * dy;
       if (distance > farthest) farthest = distance;
+      final cut = from.cuts[i];
+      final cutTo = to.cuts[i];
+      if (cut == null && cutTo == null) continue;
+      if (cut == null || cutTo == null) return null;
+      final by = cutTo.outerRect.topLeft - cut.outerRect.topLeft;
+      if (!isShapeCutMoved(cutTo, cut, by)) return null;
+      if (by.distanceSquared > farthest) farthest = by.distanceSquared;
     }
     return sqrt(farthest);
   }

@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_parameters.dart';
+import 'package:liquid_glass_renderer/src/rendering/shape_cut.dart';
 
 /// Half-extents along the matte axes of a shape with local half-size
 /// [halfSize] mapped by the affine basis ([axisX], [axisY]). The geometry
@@ -60,6 +61,7 @@ final class ShapeSet {
     required this.restingHalves,
     required this.appearances,
     required this.fields,
+    required this.cuts,
   });
 
   ShapeSet._unmodifiable({
@@ -71,6 +73,7 @@ final class ShapeSet {
     required List<double> restingHalves,
     required List<WornAppearance> appearances,
     required List<LiquidGlassField?> fields,
+    required List<RRect?> cuts,
   }) : this._(
          shapes: List.unmodifiable(shapes),
          superellipses: List.unmodifiable(superellipses),
@@ -80,6 +83,7 @@ final class ShapeSet {
          restingHalves: List.unmodifiable(restingHalves),
          appearances: List.unmodifiable(appearances),
          fields: List.unmodifiable(fields),
+         cuts: List.unmodifiable(cuts),
        );
 
   /// The [drawn] shapes of a frame, in their order; the first shape of each
@@ -105,6 +109,8 @@ final class ShapeSet {
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
     final fields = <LiquidGlassField?>[];
+    final cuts = <RRect?>[];
+    final toMatte = Matrix4.diagonal3Values(dpr, dpr, 1);
 
     var groupStart = 0;
     var largestArea = 0.0;
@@ -170,6 +176,8 @@ final class ShapeSet {
       final outline = shape.shape;
       final field = pathsAsBoxes ? null : frameShape.field;
       fields.add(field);
+      final cut = pathsAsBoxes ? null : frameShape.cut;
+      cuts.add(cut == null ? null : mapShapeCut(toMatte, cut));
       if (field != null) {
         superellipses.addAll(pathRow(field, localSize, unitsPerPixel: dpr));
         superellipsesLower.addAll(List<double>.filled(squircleFloats, 0));
@@ -254,6 +262,7 @@ final class ShapeSet {
       restingHalves: restingHalves,
       appearances: appearances,
       fields: fields,
+      cuts: cuts,
     );
   }
 
@@ -268,6 +277,7 @@ final class ShapeSet {
     final restingHalves = <double>[];
     final appearances = <WornAppearance>[];
     final fields = <LiquidGlassField?>[];
+    final cuts = <RRect?>[];
     for (final (set, by) in sets) {
       final from = shapes.length;
       shapes.addAll(set.shapes);
@@ -287,6 +297,7 @@ final class ShapeSet {
       restingHalves.addAll(set.restingHalves);
       appearances.addAll(set.appearances);
       fields.addAll(set.fields);
+      cuts.addAll(set.cuts.map((cut) => cut?.shift(by)));
     }
     return ShapeSet._unmodifiable(
       shapes: shapes,
@@ -297,6 +308,7 @@ final class ShapeSet {
       restingHalves: restingHalves,
       appearances: appearances,
       fields: fields,
+      cuts: cuts,
     );
   }
 
@@ -309,6 +321,7 @@ final class ShapeSet {
     List<double>? superellipsesLower,
     List<WornAppearance>? appearances,
     List<LiquidGlassField?>? fields,
+    List<RRect?>? cuts,
   }) {
     final count = shapes.length ~/ rowFloats;
     final squircles = List<double>.unmodifiable(
@@ -329,6 +342,7 @@ final class ShapeSet {
         appearances ?? List.filled(count, WornAppearance.unlit),
       ),
       fields: List.unmodifiable(fields ?? List.filled(count, null)),
+      cuts: List.unmodifiable(cuts ?? List.filled(count, null)),
     );
   }
 
@@ -342,6 +356,7 @@ final class ShapeSet {
     restingHalves: [],
     appearances: [],
     fields: [],
+    cuts: [],
   );
 
   /// How far iOS 27 turns the optical normal of large regular glass from its
@@ -468,8 +483,16 @@ final class ShapeSet {
   /// for every other shape.
   final List<LiquidGlassField?> fields;
 
+  /// What the clips around each shape, and not around every other of its
+  /// layer, leave of it, in device pixels of the matte ([FrameShape.cut]); null
+  /// for a shape they cut nothing off.
+  final List<RRect?> cuts;
+
   /// Whether any shape is a path.
   bool get hasPaths => fields.any((field) => field != null);
+
+  /// Whether any shape is cut ([cuts]).
+  bool get hasCuts => cuts.any((cut) => cut != null);
 
   /// How many shapes the set has.
   int get count => appearances.length;
@@ -608,6 +631,7 @@ final class ShapeSet {
           restingHalves: restingHalves.sublist(0, most),
           appearances: appearances.sublist(0, most),
           fields: fields.sublist(0, most),
+          cuts: cuts.sublist(0, most),
         );
 }
 

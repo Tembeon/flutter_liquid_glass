@@ -16,7 +16,11 @@ import 'shared.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  void holdsTiles({required bool paths, required int scenes}) {
+  void holdsTiles({
+    required bool paths,
+    required int scenes,
+    bool cuts = false,
+  }) {
     var constants = 0;
     var cut = 0;
     var crowds = 0;
@@ -24,7 +28,7 @@ void main() {
       final random = Random(9000 + scene);
       final width = 40 + random.nextInt(400);
       final height = 40 + random.nextInt(300);
-      final shapes = randomOracleScene(
+      final whole = randomOracleScene(
         random,
         count: switch (scene % 4) {
           0 => 1,
@@ -37,6 +41,14 @@ void main() {
         largest: [60.0, 240.0, 600.0][random.nextInt(3)],
         paths: paths,
       );
+      final shapes = cuts
+          ? cutAtRandom(
+              random,
+              whole,
+              width: width.toDouble(),
+              height: height.toDouble(),
+            )
+          : whole;
       final reach = GlassReach(
         inward: [2.0, 12.0, 40.0, 80.0][random.nextInt(4)],
         outward: [1.0, 2.0, 5.0, 12.0][random.nextInt(4)],
@@ -52,17 +64,16 @@ void main() {
         slack: slack,
       );
       // With slack, the tiling as it serves the shapes once they moved.
+      Offset drift() => Offset.fromDirection(
+        random.nextDouble() * 2 * pi,
+        random.nextDouble() * slack * 0.999,
+      );
       final drawn = [
         for (final shape in shapes)
           if (slack == 0)
             shape
           else
-            shape.movedBy(
-              Offset.fromDirection(
-                random.nextDouble() * 2 * pi,
-                random.nextDouble() * slack * 0.999,
-              ),
-            ),
+            shape.movedBy(drift(), cutBy: cuts ? drift() : Offset.zero),
       ];
       final tiling = slack == 0
           ? tiled
@@ -157,6 +168,73 @@ void main() {
   test(
     'constant tiles and shape lists hold with paths among the shapes',
     () => holdsTiles(paths: true, scenes: 80),
+  );
+
+  test(
+    'constant tiles and shape lists hold for shapes that clips cut',
+    () => holdsTiles(paths: true, scenes: 160, cuts: true),
+  );
+
+  test(
+    'shapes that clips cut are drawn as the scene has them, and nothing past '
+    'the cut',
+    () async {
+      final renderer = await createGeometryRenderer();
+      var drawn = 0;
+      var cutOff = 0;
+      for (var scene = 0; scene < 40; scene++) {
+        const width = 260;
+        const height = 200;
+        final random = Random(700 + scene);
+        final whole = randomOracleScene(
+          random,
+          count: 1 + scene % 9,
+          width: width.toDouble(),
+          height: height.toDouble(),
+          largest: 160,
+          paths: scene.isOdd,
+        );
+        final shapes = cutAtRandom(
+          random,
+          whole,
+          width: width.toDouble(),
+          height: height.toDouble(),
+        );
+        const reach = GlassReach(inward: 12, outward: 5);
+        final atlas = await AtlasTexels.read(
+          renderer
+              .renderAtlas(
+                Tiling.shapes(
+                  encodeOracle(shapes),
+                  width: width,
+                  height: height,
+                  reach: reach,
+                ),
+              )
+              .image,
+        );
+        for (var y = 0; y < height; y++) {
+          for (var x = y % 2; x < width; x += 2) {
+            final exact = sceneAt(shapes, x + 0.5, y + 0.5).distance;
+            final inward = atlas.inwardAt(x, y);
+            final bool holds;
+            if (exact > reach.outward) {
+              holds = inward < 0.05 - reach.outward;
+              if (sceneAt(whole, x + 0.5, y + 0.5).distance < 0) cutOff++;
+            } else if (exact < -reach.inward) {
+              holds = inward > reach.inward - 0.05;
+            } else {
+              holds = (inward + exact).abs() <= 0.05;
+              drawn++;
+            }
+            if (!holds) fail('$inward at $x, $y of scene $scene: $shapes');
+          }
+        }
+      }
+      expect(drawn, greaterThan(50000));
+      expect(cutOff, greaterThan(50000));
+    },
+    skip: expectFlutterGpuFallback,
   );
 
   group('a coarse tile reads', () {

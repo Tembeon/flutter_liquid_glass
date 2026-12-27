@@ -320,9 +320,9 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   // Whether the final shader would light other glass with the glow of [lit]: it
   // fences a path's to the path's box, which other shapes, and what they fuse
-  // with it, may lie in.
+  // with it, may lie in, and one of a shape that is cut to the whole shape.
   bool _glowsOverOthers(FrameShape lit) {
-    if (lit.body == null) return false;
+    if (lit.body == null && !lit.isCut) return false;
     Rect boxOf(FrameShape drawn) => MatrixUtils.transformRect(
       drawn.toLayer,
       drawn.shape.renderObject.drawnBounds,
@@ -679,7 +679,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       paintRetainedEffect(context, offset, _keepsRetainedEffect);
       return;
     }
-    if (_geometryStale || _geometry == null) {
+    if (_geometryStale || _geometry == null || !encodedCutsMatch) {
       final marked = needsGeometryUpdate;
       _markGeometryCurrent();
       if (!_reusesGeometry(geometryBounds, marked: marked)) {
@@ -1238,6 +1238,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       field: _drawsFields,
       looks: looks != null,
       leans: shapes.leans,
+      cut: shapes.hasCuts,
     );
     renderer.releaseAtlas();
     if (geometryKindOf([census]) is ComputedShape) {
