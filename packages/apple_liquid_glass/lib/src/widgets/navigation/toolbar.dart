@@ -74,8 +74,10 @@ final class const GlassToolbarStyle({
 /// Where the window has iPhone Duo's column of bars, which an app asks for with
 /// `GlassScope.barColumnBehavior`, the items with an icon stand down it, each a
 /// circle of its own, up from the tabs at its foot or from 24 points above the
-/// window's bottom. Items with text, an app's own and the search field stay at
-/// the bottom, beside the column.
+/// window's bottom. Where they have no room there beside the navigation bar's,
+/// all of them go into the menu of the ellipsis that ends that bar's group.
+/// Items with text, an app's own and the search field stay at the bottom,
+/// beside the column.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
@@ -110,8 +112,9 @@ final class const GlassToolbarStyle({
 /// search's spring (search passport, "Bottom search toolbar"). Fitted to iPhone
 /// 16 Pro frames: the change of the items (bars passport, "Per-segment
 /// transitions") and the delays of the bottom search (search passport, "Bottom
-/// search toolbar"). Not ported: the column's overflow menu, into which UIKit
-/// puts these items before the navigation bar's.
+/// search toolbar"). NEAR: a toolbar of the column going into the menu whole
+/// where some of its items would fit, and the ellipsis of a page of a toolbar
+/// alone, at the column's top.
 ///
 /// See also:
 ///

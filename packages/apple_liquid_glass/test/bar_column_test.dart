@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -53,7 +55,7 @@ class _GlyphState() extends State<_Glyph> {
 
 void main() {
   for (final pose in _poses) {
-    final (:window, column: _, cluster: _, :left, tops: [first, second]) = pose;
+    final (:window, column: _, :left, tops: [first, second]) = pose;
     final foot = window.size.height - 24;
 
     testWidgets("$window: a page's icons stand down the column, the navigation "
@@ -91,7 +93,7 @@ void main() {
   // The text item's width in the bars passport differs with the test's font:
   // only where its capsule ends is measured.
   for (final pose in [duoCover, duoInner]) {
-    final (:window, column: _, cluster: _, :left, tops: [first, second]) = pose;
+    final (:window, column: _, :left, tops: [first, second]) = pose;
     final GlassTestWindow(:size) = window;
     // Where the column starts.
     final end = size.width - 84;
@@ -261,6 +263,74 @@ void main() {
     });
   }
 
+  // The row stops where iOS has it, 24 points of it still in the window.
+  for (final (name, bar) in [
+    (
+      'a title of two lines and a button with text',
+      const GlassNavigationBar(
+        title: Text('Title'),
+        subtitle: Text('Subtitle'),
+        trailing: [GlassBarItem(label: Text('Edit'), onPressed: _nothing)],
+      ),
+    ),
+    (
+      'a large title of two lines on a color',
+      const GlassNavigationBar(
+        largeTitle: Text('Large'),
+        largeSubtitle: Text('Subtitle'),
+        style: GlassNavigationBarStyle(backgroundColor: Color(0xFFFF0000)),
+      ),
+    ),
+  ]) {
+    testWidgets('a scroll leaves nothing in the window of $name', (
+      tester,
+    ) async {
+      final app = GlobalKey();
+      duoCover.window.apply(tester);
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: app,
+          child: duoApp(
+            GlassPageScaffold(
+              navigationBar: bar,
+              child: ListView(
+                children: [
+                  for (var i = 0; i < 40; i++) const SizedBox(height: 60),
+                ],
+              ),
+            ),
+            duoCover,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      Future<Set<int>> colors() async {
+        final pixels = await tester.runAsync(() async {
+          final image =
+              await (app.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final bytes = await image.toByteData();
+          image.dispose();
+          return bytes!.buffer.asUint32List();
+        });
+        final width = duoCover.window.size.width.toInt();
+        return {
+          for (var y = 0; y < 82; y++)
+            ...Uint32List.sublistView(pixels!, y * width, y * width + 382),
+        };
+      }
+
+      expect(await colors(), hasLength(greaterThan(1)));
+      await tester.scrollGlassContent(find.byType(ListView), 300);
+      await tester.settleMotion();
+      expect(await colors(), hasLength(1));
+      await tester.scrollGlassContent(find.byType(ListView), -300);
+      await tester.settleMotion();
+      expect(await colors(), hasLength(greaterThan(1)));
+    });
+  }
+
   testWidgets('a search field under the title ends where the row does, folds '
       'first and then takes the row with it', (tester) async {
     for (final direction in TextDirection.values) {
@@ -299,6 +369,37 @@ void main() {
       await tester.settleMotion();
       expect(tester.getRect(find.text('Page')).top, title.top - 58);
       expect(_at(tester, 'add'), const Offset(394 + 24, 174 + 24));
+    }
+  });
+
+  testWidgets('a search field that comes to a scrolled page folds in place of '
+      'the row, and gives it back as it goes', (tester) async {
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    Widget page({required bool searched}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        largeTitle: const Text('Page'),
+        searchField: searched ? GlassSearchField(controller: search) : null,
+      ),
+      child: ListView(
+        controller: scroll,
+        children: const [SizedBox(height: 2000)],
+      ),
+    );
+    await _pump(tester, duoCover, page(searched: false));
+    double title() => tester.getTopLeft(find.text('Page')).dy;
+    final rest = title();
+    scroll.jumpTo(30);
+    await tester.pump();
+    expect(title(), rest - 30);
+    for (final searched in [true, false]) {
+      await tester.pumpWidget(duoApp(page(searched: searched), duoCover));
+      for (final frame in ['first', 'settled']) {
+        expect(title(), searched ? rest : rest - 30, reason: '$frame frame');
+        await tester.settleMotion();
+      }
     }
   });
 
@@ -456,7 +557,6 @@ void main() {
     const classic = (
       window: GlassTestWindows.duoCoverClassic,
       column: GlassBarColumn(side: GlassBarColumnSide.right, reservedWidth: 0),
-      cluster: Rect.fromLTWH(266, 0, 200, 82),
       left: 0.0,
       tops: <double>[],
     );
@@ -482,6 +582,127 @@ void main() {
     await tester.pumpWidget(duoApp(page, classic));
     expect(_at(tester, 'back'), const Offset(44, 48));
     expect(_at(tester, 'add'), const Offset(262 - 24, 48));
+  });
+
+  testWidgets('a page goes back while the menu of its button closes into the '
+      'group the chevron joins', (tester) async {
+    Widget page() => _page(
+      trailing: [
+        const GlassBarItem(
+          key: ValueKey('more'),
+          icon: SizedBox.square(dimension: 22),
+          semanticLabel: 'more',
+          menuChildren: [GlassMenuItem(title: 'Copy')],
+        ),
+      ],
+    );
+    await _pump(tester, duoInner, page());
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final frames in [2, 8, 16]) {
+      navigator.push(GlassPageRoute<void>(builder: (_) => page())).ignore();
+      await tester.settleMotion();
+      await tester.tap(find.bySemanticsLabel('more').last);
+      await tester.settleMotion();
+      expect(find.text('Copy'), findsOneWidget);
+      await tester.tapAt(const Offset(400, 500));
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(microseconds: 16667));
+      }
+      navigator.pop();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: '$frames frames in');
+      expect(find.text('Copy'), findsNothing);
+    }
+  });
+
+  testWidgets('under Reduce Motion the items of a page dissolve on as the page '
+      'below changes its own', (tester) async {
+    final extra = ValueNotifier(true);
+    addTearDown(extra.dispose);
+    Widget page(Color color) => ValueListenableBuilder(
+      valueListenable: extra,
+      builder: (_, on, _) => _page(
+        trailing: [
+          for (final name in [if (on) 'extra', 'add', 'share'])
+            GlassBarItem(
+              key: ValueKey(name),
+              icon: SizedBox.square(
+                dimension: 22,
+                child: ColoredBox(color: color),
+              ),
+              semanticLabel: name,
+              onPressed: _nothing,
+            ),
+        ],
+      ),
+    );
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    const below = Color(0xFF305070);
+    const over = Color(0xFF705030);
+    await _pump(tester, duoCover, page(below));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    // The items fade out where they were for the first half of the pop.
+    for (final frames in [4, 8, 13]) {
+      extra.value = true;
+      navigator.push(GlassPageRoute<void>(builder: (_) => page(over))).ignore();
+      await tester.settleMotion();
+      final probe = GlassContinuityProbe(tester)..sample();
+      navigator.pop();
+      await probe.pump(frames);
+      extra.value = false;
+      await probe.pump(60);
+      expect(probe.takeJumps(), isEmpty, reason: '$frames frames in');
+      await tester.settleMotion();
+    }
+  });
+
+  testWidgets('a page that comes to have no column shows its large title '
+      'alone from the first frame on', (tester) async {
+    double titleShown() {
+      final look = tester.widget<MotionTransition>(
+        find
+            .ancestor(
+              of: find.text('Page'),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is MotionTransition && widget.pose != null,
+              ),
+            )
+            .first,
+      );
+      return look.pose!.value.opacity;
+    }
+
+    final page = _page(
+      largeTitle: const Text('Large'),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: const [SizedBox(height: 2000)],
+      ),
+    );
+    for (final pose in [duoInner, duoCover]) {
+      await _pump(tester, pose, page);
+      final classic = (
+        window: pose == duoInner
+            ? GlassTestWindows.duoInnerClassic
+            : GlassTestWindows.duoCoverClassic,
+        column: const GlassBarColumn(
+          side: GlassBarColumnSide.right,
+          reservedWidth: 0,
+        ),
+        left: 0.0,
+        tops: const <double>[],
+      );
+      classic.window.apply(tester);
+      await tester.pumpWidget(duoApp(page, classic));
+      final large = tester.getTopLeft(find.text('Large'));
+      expect(titleShown(), 0);
+      await tester.settleMotion();
+      expect(titleShown(), 0);
+      expect(tester.getTopLeft(find.text('Large')), large);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }
 

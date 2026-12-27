@@ -127,12 +127,14 @@ class GlassTestApp extends StatelessWidget
     GlobalKey<NavigatorState>? navigatorKey,
     GlassThemeData theme = ...,
     GlassTraitsOverrideData traits = ...,
+    GlassBarColumnBehavior barColumnBehavior = ...,
     GlassKeyboardReader? keyboardReader,
     GlassRenderer renderer = ...,
     TextDirection textDirection = ...,
     Widget Function(BuildContext, Widget?)? builder,
     Key? key,
   })
+  final GlassBarColumnBehavior barColumnBehavior
   final Widget Function(BuildContext, Widget?)? builder
   final Widget home
   final GlassKeyboardReader? keyboardReader
@@ -169,12 +171,14 @@ final class GlassTestWindow
     Size? display,
     double devicePixelRatio = ...,
     List<DisplayFeature> displayFeatures = ...,
+    List<Rect> occlusions = ...,
   })
   void apply(WidgetTester tester)
   final double devicePixelRatio
   final Size display
   final List<DisplayFeature> displayFeatures
   final String name
+  final List<Rect> occlusions
   final EdgeInsets padding
   final Size size
   overrides: ==, hashCode, toString

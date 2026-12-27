@@ -34,6 +34,10 @@ part of 'tab_bar.dart';
 /// leading edge to as far inside the group's trailing end, where the keyboard
 /// covers it.
 ///
+/// In a `GlassTabScaffold` whose tabs stand in a sidebar or in iPhone Duo's
+/// column of bars, the search tab is one tab more, and the field stands in the
+/// navigation bar of the search page.
+///
 /// Fitted to iPhone 16 Pro frames: the springs and delays of the morph and of
 /// the focus (search tab bar passport, "Spec"). Measured on the iOS 27.2
 /// simulator: the search of a bar with an accessory (search tab bar passport,

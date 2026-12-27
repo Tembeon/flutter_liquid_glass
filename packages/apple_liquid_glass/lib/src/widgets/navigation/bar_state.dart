@@ -1138,7 +1138,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         }
       }
       if (_navigation) {
-        final room = _titleRoomOf(_overflows[page], layout);
+        final room = _titleRoomOf(page, layout);
         final comes = page._comes;
         page._comes = false;
         if (page.inlineTitle.room.value != room) {
@@ -1919,6 +1919,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
     final search = _searchOf(page);
+    final searchRoom = _searchRoomOf(page);
     final (standsIn, standsAt) = switch (search?.stand) {
       _SearchFocused(:final keyboard) => (
         _focusedInset,
@@ -1966,17 +1967,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
-    if (page._column case (:final place, look: _)? when _column) {
-      return (
-        layout: layoutGlassColumn(
-          top: specs(runs.first),
-          bottom: specs(runs.last),
-          room: place.room,
-          metrics: metrics,
-        ),
-        overflow: null,
-      );
-    }
     var leading = specs(runs.first);
     var trailing = runs.length > 1
         ? specs(runs.last)
@@ -2007,6 +1997,32 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
                   !item.sharesBackground)
             id,
     };
+    if (_sides(page) case final sides? when _column) {
+      final (:groups, overflowed: items) = layoutGlassColumn(
+        fixed: specs(sides.fixed),
+        leading: specs(sides.leading),
+        trailing: specs(sides.trailing),
+        toolbar: trailing,
+        leadingPriorities: priorities(sides.leading),
+        trailingPriorities: priorities(sides.trailing),
+        more: moreSpec,
+        room: page._column!.place.room,
+        metrics: metrics,
+        apart: apart(sides.trailing),
+      );
+      return (
+        layout: groups,
+        overflow: items.isEmpty
+            ? null
+            : (
+                items: items,
+                more: true,
+                titleMenu: false,
+                titleFolds: false,
+                truncatedTitle: null,
+              ),
+      );
+    }
     // The buttons the overflow menu has no row for.
     final unlisted = {
       for (final run in runs)
@@ -2069,7 +2085,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         more: moreSpec,
         width: width,
         leadingInset: sideInset,
-        trailingInset: sideInset,
+        trailingInset: sideInset + searchRoom,
         metrics: metrics,
         title: natural,
         titleKind: titleItem
@@ -2104,7 +2120,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       width: width,
       top: rowTop,
       leadingInset: side,
-      trailingInset: side,
+      trailingInset: side + searchRoom,
       metrics: metrics,
       textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     );
@@ -2190,15 +2206,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // no room for a plain title, or a title with a menu has none left;
   // a title with a menu truncated keeps only its width of it.
   GlassTitleRoom _titleRoomOf(
-    _Overflow? overflow,
+    GlassPageBarLink page,
     List<GlassBarCapsuleLayout> layout,
   ) {
+    final overflow = _overflows[page];
     if (overflow != null &&
         (overflow.titleFolds ||
             (overflow.items.isNotEmpty && !overflow.titleMenu))) {
       return (start: sideInset, end: sideInset);
     }
-    final room = _roomOf(layout);
+    final room = _roomOf(layout, searchRoom: _searchRoomOf(page));
     final title = overflow?.truncatedTitle;
     if (title == null || room.end - room.start <= title) return room;
     return rtl
@@ -2206,10 +2223,17 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         : (start: room.start, end: room.start + title);
   }
 
-  GlassTitleRoom _roomOf(List<GlassBarCapsuleLayout> layout) {
+  // What a search field at the trailing end of [page]'s row takes from it.
+  double _searchRoomOf(GlassPageBarLink page) =>
+      _navigation ? page._declaration?.searchRoom ?? 0 : 0;
+
+  GlassTitleRoom _roomOf(
+    List<GlassBarCapsuleLayout> layout, {
+    required double searchRoom,
+  }) {
     const padding = _titleControlPadding;
-    var start = sideInset;
-    var end = width - sideInset;
+    var start = sideInset + (rtl ? searchRoom : 0);
+    var end = width - sideInset - (rtl ? 0 : searchRoom);
     for (final capsule in layout) {
       final leading = capsule.segment == GlassBarSegment.leading;
       if (leading != rtl) {
