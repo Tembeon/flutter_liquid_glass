@@ -74,7 +74,7 @@ final List<Scene> _handScenes = [
           GlassBarItem(
             key: const ValueKey('Edit'),
             label: Text(s.on('done') ? 'Edit' : 'Done'),
-            onPressed: () => s.turn('done'),
+            onPressed: () => _sprung(s, () => s.turn('done')),
           ),
         ],
       ),
@@ -101,7 +101,7 @@ final List<Scene> _handScenes = [
                     key: ValueKey(i),
                     id: i,
                     title: Text('Stop $i'),
-                    subtitle: i % 3 == 0 ? Text('a long way from $i') : null,
+                    subtitle: i % 3 == 0 ? Text('far from $i') : null,
                     detail: i.isOdd ? Text('$i km') : null,
                     onPressed: () {},
                     accessories: [
@@ -153,8 +153,10 @@ final List<Scene> _handScenes = [
       ),
     ),
     {
-      'editing': (s) => s.turn('done'),
-      'chooses': (s) => s.turn('chooses'),
+      'editing': (s) => _sprung(s, () => s.turn('done')),
+      'chooses': (s) {
+        if (s.on('done')) s.turn('chooses');
+      },
       'outline': (s) => _sprung(s, () => s.turn('open')),
       'delete last': (s) {
         if (s.order.length > 1) _delete(s, s.order.last);

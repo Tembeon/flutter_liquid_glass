@@ -202,9 +202,25 @@ class _Walk(
             scene.name == 'a photo caught by a finger' &&
             jump.value == 'reveal' &&
             jump.widget.contains('GlassZoomSource') ||
-        // The handles of a selection go with it at once.
-        jump.value == 'vanishes' &&
+        // The handles of a selection go with it at once, and come so under
+        // Reduce Motion.
+        (jump.value == 'vanishes' ||
+                jump.value == 'appears' && jump.frame < reducedUntil) &&
             jump.widget.contains('_SelectionHandleOverlay') ||
+        // The clear button of a field goes with the focus at once, and gives
+        // its room to the text.
+        jump.frame < ringed &&
+            scene.types &&
+            const {'left', 'right'}.contains(jump.value) &&
+            jump.widget.contains('_Editable <') ||
+        // "The accessories hide and show at once" (`GlassListEditing`).
+        jump.frame < _edited &&
+            const {'appears', 'vanishes'}.contains(jump.value) &&
+            jump.widget.contains('GlassListRowMark') ||
+        // Items that find no more room in a bar go into its menu at once, as
+        // they do in a new window, and so they come back out of it.
+        _overflowed.contains(jump.frame) &&
+            jump.widget.contains(RegExp('_Bar|_MoreGlyph|_Bodies')) ||
         // "It ends at once with its place: where a page covers the portal"
         // (`PresentationPortal`): the menu of a page another comes in over.
         jump.frame < _pagesMoving &&
@@ -225,7 +241,9 @@ class _Walk(
             const {'left', 'right'}.contains(jump.value) &&
             jump.widget.startsWith(RegExp('"(F|f)oreign')) ||
         // Cut to its room it is another text, in the middle under its title.
-        jump.widget.startsWith('"A subtitle"') &&
+        jump.widget.startsWith(
+              RegExp('"(A subtitle${_divides ? '|[^"]* large' : ''})"'),
+            ) &&
             const {'left', 'right'}.contains(jump.value) ||
         // "One materializing out materializes in from its own start"
         // (`GlassIslandMotion.comeBack`).
@@ -351,6 +369,12 @@ class _Walk(
   int wheeled = 0;
   int turnedAt = -9;
   int uncut = -1;
+  int _edited = -1;
+  bool _editing = false;
+  double _scrolled = 0;
+  int _dividedUntil = -1;
+  int _inBars = 0;
+  final Set<int> _overflowed = {};
   int _refaded = -1;
   int _itemsChanged = -100;
   String _items = '';
@@ -449,7 +473,7 @@ class _Walk(
     // A tab or the search's page stands in place of another at once, and shows
     // as it was left for up to two frames more.
     final front = (stage.tabs.selectedTab, stage.search.isOpen);
-    if (front != this.front && scene.name.contains('tabs')) {
+    if (front != this.front && (scene.name.contains('tabs') || _divides)) {
       uncut = probe.frame + 4;
     }
     // A page takes the room of a sidebar at once (`GlassTabScaffold`), and the
@@ -535,6 +559,10 @@ class _Walk(
     if (movedUnseen && (!unseen || nested < _nested)) uncut = probe.frame + 4;
     movedUnseen = unseen;
     _nested = nested;
+    if (stage.on('done') != _editing) {
+      _editing = !_editing;
+      _edited = probe.frame + 3;
+    }
     if (probe.frame < uncut) cut = true;
     if (stage.reduced) reducedUntil = probe.frame + 60;
     final Object? error = tester.takeException();
@@ -547,12 +575,32 @@ class _Walk(
     }
     // What a finger drew past its end turns back as it lifts.
     final let = probe.frame < _liftedUntil ? _lifted : 0.0;
-    probe.sample(step: step, cut: cut, driven: math.max(driven, let));
+    probe.sample(
+      step: step,
+      cut: cut,
+      driven: math.max(_revealed(), math.max(driven, let)),
+    );
     cut = false;
+    if (_divides) {
+      final items = probe.drawn.where((draw) => draw.contains('_BarItem'));
+      if (items.length != _inBars && probe.frame < _dividedUntil) {
+        _overflowed.add(probe.frame);
+      }
+      _inBars = items.length;
+    }
     if (_trace case [final from, final to]
         when probe.frame >= from && probe.frame <= to) {
       debugPrint('---- ${probe.frame}\n${probe.drawn.join('\n')}');
     }
+  }
+
+  // How far the page went to show the caret of a field, all of it in 100 ms.
+  double _revealed() {
+    if (!scene.types || !stage.scroll.hasClients) return 0;
+    final position = stage.scroll.position;
+    final by = (position.pixels - _scrolled).abs();
+    _scrolled = position.pixels;
+    return position.isScrollingNotifier.value ? by : 0;
   }
 
   // The folders of the mail whose number of letters stands under their name.
@@ -627,6 +675,8 @@ class _Walk(
     for (final (at, what) in log)
       if (at <= frame && at > frame - 90) '    after $at: $what',
   ].join('\n');
+
+  bool get _divides => scene.deeds.contains(Deed.divide);
 
   bool get _isMac => scene.platform == TargetPlatform.macOS;
 
@@ -1026,6 +1076,7 @@ class _Walk(
     at = tester.getCenter(find.byElementPredicate((it) => it == divider));
     log.add((probe.frame, 'takes the divider at $at'));
     final finger = await _touch(at);
+    _dividedUntil = probe.frame + 1000;
     ringed = probe.frame + 3;
     for (var i = 0; i < 1 + random.nextInt(3); i++) {
       final by = random.nextInt(3) == 0 ? 700 : 240;
@@ -1035,6 +1086,7 @@ class _Walk(
       await frames(random.nextInt(3) == 0 ? 40 : random.nextInt(8));
     }
     await finger.up(timeStamp: now());
+    _dividedUntil = probe.frame + 40;
     log.add((probe.frame, 'lets go'));
   }
 
