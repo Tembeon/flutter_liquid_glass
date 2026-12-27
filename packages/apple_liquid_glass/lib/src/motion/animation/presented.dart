@@ -43,10 +43,13 @@ base mixin Presented on Motion {
   /// same [leave] unless a motion says otherwise.
   bool leaveWithPage(double t) => leave(t);
 
-  /// Whether the presentation's source hides while it shows, read as the
-  /// presentation commits, once its traits are set, and again as it starts to
-  /// leave: a motion that does not grow out of its source leaves it in place,
-  /// and one that does not go back into it shows it at once.
+  /// Whether the presentation's source hides while it shows: a motion that
+  /// does not grow out of its source leaves it in place, one that does not go
+  /// back into it shows it at once, and one that does hides it then.
+  ///
+  /// Read as the presentation commits, once its traits are set, as a finger
+  /// takes it (`PresentationHandle.beginInteraction`), which only hides the
+  /// source, and as it starts to leave.
   bool get hidesSource => true;
 }
 

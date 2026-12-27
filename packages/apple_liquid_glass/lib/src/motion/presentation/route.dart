@@ -178,6 +178,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   @mustCallSuper
   void beginInteraction() {
     if (!isActive || isDismissing) return;
+    _session.hideSource();
     switch (_gesture) {
       case null:
         _beginGesture(_Gesture());
