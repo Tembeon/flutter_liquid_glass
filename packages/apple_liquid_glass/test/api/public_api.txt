@@ -9912,6 +9912,7 @@ final class PointerScrollInput extends InteractionInput
   })
   Offset get globalPosition
   final PointerDeviceKind kind
+  static const double oneScroll
   final Offset position
   final Offset scrollDelta
 final class PointerUpInput extends TouchInput
