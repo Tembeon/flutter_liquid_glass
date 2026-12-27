@@ -136,6 +136,15 @@ const double _cardShadowOpacity = 0.04;
 const double _cardShadowRadius = 12;
 const double _cardShadowOffset = -3;
 
+/// How far inward a finger on a page's edge goes before the page has it,
+/// though it moves the page from [NavigationPopMotion.edgeHysteresis] on: over
+/// a scroll view that would take it sooner, as on Android, no farther than
+/// that.
+double _edgeSlopOf(PointerDownInput down) =>
+    down.innerScrollAxes.contains(Axis.horizontal)
+    ? math.min(NavigationPopMotion.edgeHysteresis, down.arenaSlop)
+    : NavigationPopMotion.edgeHysteresis;
+
 /// The interactive pop: a touch on the page that moves along it toward
 /// the trailing side drags the page, and its release pops or returns the
 /// page as UIKit predicts. A touch on the leading edge begins after
@@ -155,6 +164,7 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
   Offset _last = Offset.zero;
   double _downTime = 0;
   bool _fromEdge = false;
+  double _edgeSlop = NavigationPopMotion.edgeHysteresis;
   bool _dragging = false;
   double _out = 0;
   late NavigationPopMotion _predictor;
@@ -178,6 +188,10 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
       _last.dx - _start.dx > -InteractionSession.panHysteresis;
 
   @override
+  bool goesBeforeScrolls(Axis axis) =>
+      axis == Axis.horizontal && goesBeforeDrags;
+
+  @override
   bool accepts(PointerDownInput down) => super.accepts(down) && _slide._canPop;
 
   @override
@@ -198,6 +212,7 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
                   _slide._portraitWidth,
                   phone: _slide._phone,
                 );
+        if (_fromEdge) _edgeSlop = _edgeSlopOf(input);
         _dragging = false;
         _predictor = NavigationPopMotion(_width);
         _predictor.addPosition(input.time, position.dx);
@@ -217,7 +232,8 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
                 _touching = false;
                 return const InteractionUpdate(fails: true);
               }
-              break;
+              if (travel <= _edgeSlop) break;
+              return const InteractionUpdate(verdict: .recognized);
             }
           } else {
             final across = (position.dy - _start.dy).abs();
