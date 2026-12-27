@@ -2,6 +2,7 @@
 // where both stand in the same one, and stands over it as a first sheet where
 // it is of another width or at another side. So does a sheet of a navigator
 // inside a sheet, in any window: it stands in that sheet's content.
+// Wherever two sheets do not stack, the upper one dims what lies below it.
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -266,4 +267,75 @@ void main() {
       });
     }
   }
+
+  testWidgets('a sheet of the window over one in a column of a split view dims '
+      'the page', (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    final inColumn = GlobalKey();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassSplitView(
+          primary: Navigator(
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => SizedBox.expand(key: inColumn),
+            ),
+          ),
+          secondary: const SizedBox.expand(),
+        ),
+      ),
+    );
+    final below = _Sheet()
+      ..show(
+        inColumn.currentContext!,
+        _page,
+        GlassSheetDetent.medium,
+        level: PresentationLevel.page,
+      );
+    await tester.settleMotion();
+    expect(pageDimOpacities(tester), [_dim]);
+    final above = _Sheet()..show(below.context, _page, GlassSheetDetent.medium);
+    await tester.settleMotion();
+    expect(above.drawnIn(tester).width, isNot(below.drawnIn(tester).width));
+    expect(pageDimOpacities(tester), [_dim, _dim]);
+  });
+
+  testWidgets('a sheet pushed on a navigator inside the one it is shown from '
+      'dims that navigator', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final nested = GlobalKey<NavigatorState>();
+    final beside = GlobalKey();
+    await tester.pumpWidget(
+      GlassTestApp(navigatorKey: navigator, home: const SizedBox()),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: navigator.currentContext!,
+        builder: (_) => Column(
+          children: [
+            SizedBox(key: beside, height: 44),
+            Expanded(
+              child: Navigator(
+                key: nested,
+                onGenerateRoute: (_) => PageRouteBuilder<void>(
+                  pageBuilder: (_, _, _) => const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    nested.currentState!
+        .push(
+          glassSheetRoute<void>(
+            context: beside.currentContext!,
+            builder: (_) => const SizedBox.expand(),
+          ),
+        )
+        .ignore();
+    await tester.settleMotion();
+    expect(pageDimOpacities(tester), [_dim, _dim]);
+  });
 }
