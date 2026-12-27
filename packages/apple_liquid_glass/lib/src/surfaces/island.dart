@@ -72,10 +72,11 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// nothing swells, an island slides from its neighbour at full size and
 /// materializes by its opacity alone.
 ///
-/// A window that takes another size is no change of the app's: whatever its new
-/// layout moves, brings in or takes out is there in the same frame, unless the
-/// app changes it in a transaction of its own. An island on its way goes on
-/// from as far from its new place.
+/// A window that takes another size is no change of the app's, nor is text that
+/// turns to read the other way or takes another size: whatever the new layout
+/// moves, brings in or takes out is there in the same frame, unless the app
+/// changes it in a transaction of its own. An island on its way goes on from as
+/// far from its new place.
 ///
 /// Layout that moves an island frame after frame with no transaction, as an
 /// implicit animation does, carries it along after the first frame rather than
