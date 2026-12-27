@@ -342,18 +342,22 @@ abstract final class ZoomFrame() {
   /// proportions the page has there. A part that is larger than the page, as
   /// the middle of a photo that fills the page from edge to edge, ends where
   /// the page goes on or the other way around: the container shows no more
-  /// than one of them fills.
+  /// than one of them fills, and by as much of the look as is drawn, [look],
+  /// from 0 to 1.
   static Rect shownAround(
     Rect part, {
     required Size page,
     required Size frame,
     required double reach,
+    required double look,
   }) {
     final whole = Offset.zero & page;
     final even = Rect.lerp(part, whole, reach)!;
     final shape = frame.width / frame.height;
     double filled(Rect rect) => math.min(rect.width, rect.height * shape);
-    final width = math.min(even.width, math.max(filled(whole), filled(part)));
+    final alone = filled(whole);
+    final both = math.max(alone, filled(part));
+    final width = math.min(even.width, lerpDouble(alone, both, look)!);
     final height = width / shape;
     double before(double start, double rest) =>
         rest == 0 ? 0.5 : (start / rest).clamp(0.0, 1.0);
