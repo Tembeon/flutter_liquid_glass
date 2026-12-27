@@ -95,6 +95,7 @@ const _rules = LayerRules(
           'layer another stands in for, an old layer of the same kind to use '
           'again.',
       allowedIn: {
+        'lib/src/rendering/fade_seed_layer.dart',
         'lib/src/rendering/follower_transform.dart',
         'lib/src/rendering/glass_frames.dart',
         'lib/src/rendering/held_clips.dart',

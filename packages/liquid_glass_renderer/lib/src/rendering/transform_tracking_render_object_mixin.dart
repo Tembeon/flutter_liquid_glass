@@ -142,6 +142,10 @@ mixin TransformTrackingRenderObjectMixin on RenderProxyBox {
   /// ([FrameSite.readOwnBackdrop]).
   void onReadingAlone() {}
 
+  /// The layer it reads its own backdrop in this frame, or null while it reads
+  /// none ([FrameSite.reader]).
+  Layer? get backdropReader;
+
   /// Whether this frame may run [onResting] in place of [onPreparing] when
   /// nothing changed around the object.
   bool get mayRest => true;
@@ -243,6 +247,9 @@ class TransformTrackingLayer extends OffsetLayer implements FrameSite {
 
   @override
   void endFrame() => _composited = null;
+
+  @override
+  Layer? get reader => _tracked?.backdropReader;
 
   // It draws nothing: where it lies is all a planner reads of it.
   @override

@@ -69,15 +69,6 @@ enum _Arrangement {
     besideContent => [(const Rect.fromLTRB(22, 48, 138, 112), null)],
     filter => [(const Rect.fromLTRB(56, 48, 184, 112), null)],
   };
-
-  /// Whether what the fade holds reads its backdrop right.
-  ///
-  /// The engine fades a lone layer that can take the fade's opacity, as a
-  /// glass layer's seed and a filter can, by drawing it with that opacity
-  /// over the real backdrop. A fade that paints more gets a pass of its own,
-  /// which starts empty, and glass inside it reads that empty pass, as
-  /// Flutter's `BackdropFilter` does there.
-  bool get readsRight => this != pair && this != besideContent;
 }
 
 void _fadeTest(
@@ -95,10 +86,8 @@ void _fadeTest(
     _Arrangement.overBackdropFilter =>
       'a ${fake ? "fake" : "real"} glass layer over a BackdropFilter',
   };
-  final readsRight = arrangement.readsRight;
   testWidgets(
-    '$subject ${readsRight ? "retains its blur" : "reads an empty pass"} '
-    'and leaves the frame opaque under '
+    '$subject retains its blur and leaves the frame opaque under '
     '${animated ? "FadeTransition" : "Opacity"}',
     (tester) async {
       final oldSize = (binding.captureWidth, binding.captureHeight);
@@ -235,26 +224,14 @@ void _fadeTest(
             'animated=$animated alpha=$alpha '
             'retained=$measured expected=$expected',
           );
-          if (readsRight) {
-            expect(
-              (measured - expected).abs(),
-              lessThan(0.08),
-              reason:
-                  'Blur must fade continuously at opacity $alpha, '
-                  'not disappear as soon as native opacity creates a '
-                  'surface.',
-            );
-          } else if (alpha >= 0.5) {
-            expect(
-              (measured - expected).abs(),
-              greaterThan(0.1),
-              reason:
-                  'Glass under a fade that paints more '
-                  'than it reads the empty pass the README declares; if it '
-                  'now reads its backdrop, the README and this test move '
-                  'with the engine.',
-            );
-          }
+          expect(
+            (measured - expected).abs(),
+            lessThan(0.08),
+            reason:
+                'Blur must fade continuously at opacity $alpha, '
+                'not disappear as soon as native opacity creates a '
+                'surface.',
+          );
         }
       }
     },
