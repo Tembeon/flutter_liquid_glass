@@ -49,8 +49,9 @@ final class const SessionOutput({
 /// A control or content hears a touch at once outside a scroll view and
 /// [scrollDelay] after contact inside one, or sooner once the finger drags
 /// along one of its [Interaction.dragAxes] that no scroll view around
-/// scrolls; a gesture hears it at contact. A touch released while held back
-/// is delivered with its release, so a quick tap still activates. A touch
+/// scrolls; a gesture hears it at contact, and so does one that does not wait
+/// for scrolls ([Interaction.waitsForScrolls]). A touch released while held
+/// back is delivered with its release, so a quick tap still activates. A touch
 /// that a scroll takes while held back never reaches content; one already
 /// delivered is cancelled. When an interaction recognizes its gesture, the
 /// others are cancelled for the rest of the touch. Claims of content are
@@ -165,7 +166,8 @@ final class InteractionSession(List<Interaction> interactions) {
   double _deliveryTime(Interaction interaction, PointerDownInput down) =>
       switch (interaction.role) {
         InteractionRole.gesture => down.contactTime,
-        _ when down.scrollAxes.isEmpty => down.time,
+        _ when down.scrollAxes.isEmpty || !interaction.waitsForScrolls =>
+          down.time,
         _ => down.contactTime + scrollDelay,
       };
 

@@ -1096,24 +1096,28 @@ void main() {
       expect(value.value! as double, greaterThan(0));
     });
 
-    testWidgets('a vertical drag that starts on a slider thumb scrolls the '
-        'page and leaves the value', (tester) async {
-      final value = ValueNotifier<Object?>(0.5);
-      addTearDown(value.dispose);
-      final scroll = ScrollController();
-      addTearDown(scroll.dispose);
-      final now = await push(
-        tester,
-        holding(_tracking.first, value),
-        scroll: scroll,
-      );
-      final thumb = tester.getCenter(find.byKey(key));
-      await _swipe(tester, now, thumb, const Offset(0, -150));
-      await tester.settleMotion();
-      expect(scroll.offset, greaterThan(0));
-      expect(value.value, 0.5);
-      expect(find.text('Home'), findsNothing);
-    });
+    for (final control in _tracking) {
+      final holds = control.name == 'slider thumb';
+      testWidgets('a vertical drag that starts on a ${control.name} '
+          '${holds ? 'leaves the page where it is' : 'scrolls the page'}, '
+          'and leaves the value', (tester) async {
+        final value = ValueNotifier<Object?>(control.initial);
+        addTearDown(value.dispose);
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final now = await push(
+          tester,
+          holding(control, value),
+          scroll: scroll,
+        );
+        final box = tester.getRect(find.byKey(key));
+        await _swipe(tester, now, control.grab(box), const Offset(0, -150));
+        await tester.settleMotion();
+        expect(scroll.offset, holds ? 0 : greaterThan(0));
+        expect(value.value, control.initial);
+        expect(find.text('Home'), findsNothing);
+      });
+    }
 
     for (final (from, label) in [
       ('its empty room', null),

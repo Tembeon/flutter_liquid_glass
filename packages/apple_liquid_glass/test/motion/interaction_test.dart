@@ -22,9 +22,14 @@ final class _Value() extends Interaction {
 }
 
 /// A press whose finger the region follows sideways, as a switch's knob.
-final class _Knob({super.onHighlightChanged}) extends PressInteraction {
+base class _Knob({super.onHighlightChanged}) extends PressInteraction {
   @override
   Set<Axis> get dragAxes => const {Axis.horizontal};
+}
+
+final class _Handle({super.onHighlightChanged}) extends _Knob {
+  @override
+  bool get waitsForScrolls => false;
 }
 
 final class _Wheel() extends Interaction {
@@ -522,6 +527,38 @@ void main() {
       );
       expect(session.advance(0.15).disposition, GestureDisposition.accepted);
       expect(highlights, [true]);
+    });
+
+    test('a control that does not wait for scrolls hears the touch in a '
+        'scroll view at contact and claims then, alone and before another', () {
+      for (final join in <Interaction Function(Interaction)>[
+        (handle) => handle,
+        (handle) => handle.exclusively(TapInteraction()),
+        (handle) => handle.sequenced(TapInteraction()),
+      ]) {
+        final highlights = <double>[];
+        final session = InteractionSession([
+          join(
+            _Handle(
+              onHighlightChanged: (t, {required highlighted}) =>
+                  highlights.add(t),
+            ),
+          ),
+        ]);
+        expect(
+          session
+              .handle(
+                pointerDown(
+                  1,
+                  regionCenter,
+                  scroll: {Axis.vertical, Axis.horizontal},
+                ),
+              )
+              .disposition,
+          GestureDisposition.accepted,
+        );
+        expect(highlights, [1]);
+      }
     });
 
     test('a control that follows a sideways drag hears the touch in a '

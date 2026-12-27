@@ -68,6 +68,9 @@ final class _Exclusive(final Interaction a, final Interaction b)
       a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
 
   @override
+  bool get waitsForScrolls => a.waitsForScrolls;
+
+  @override
   Set<Axis> get dragAxes => {...a.dragAxes, ...b.dragAxes};
 
   @override
@@ -242,6 +245,9 @@ final class _Sequenced(final Interaction a, final Interaction b)
   @override
   bool goesBeforeScrolls(Axis axis) =>
       a.goesBeforeScrolls(axis) || b.goesBeforeScrolls(axis);
+
+  @override
+  bool get waitsForScrolls => a.waitsForScrolls;
 
   @override
   Set<Axis> get dragAxes => a.dragAxes;
