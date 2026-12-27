@@ -72,7 +72,7 @@ void main() {
     });
   }
 
-  // Glass of the layer kinds always draws in a layer. A flat body takes one as
+  // Glass of the layer kinds always draws in a layer. Flat glass takes one as
   // the press first moves it.
   final glass = <GlassRenderer, int>{
     const LiquidGlassRenderer(): 0,
@@ -80,31 +80,56 @@ void main() {
     const FlatGlassRenderer(): 1,
   };
 
+  final pair = Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      GlassButton(onPressed: () {}, child: const Text('Add')),
+      GlassButton(onPressed: () {}, child: const Text('Remove')),
+    ],
+  );
+  final buttons = <String, Widget>{
+    'a glass button': GlassButton(onPressed: () {}, child: const Text('Add')),
+    'two glass buttons that run together': GlassContainer(
+      spacing: 40,
+      child: pair,
+    ),
+    'two glass buttons that run together in a clip': GlassContainer(
+      spacing: 40,
+      child: ClipRect(
+        child: Padding(padding: const EdgeInsets.all(40), child: pair),
+      ),
+    ),
+  };
+
   for (final MapEntry(key: renderer, value: turns) in glass.entries) {
-    testWidgets('a glass button of $renderer leaves the page around it as it '
-        'was painted through a press', (tester) async {
-      final paints = await pumpPage(
-        tester,
-        GlassButton(onPressed: () {}, child: const Text('Add')),
-        renderer: renderer,
-      );
-      final at = tester.getCenter(find.byType(GlassButton));
-      final body = tester.getRect(find.text('Add'));
-      paints();
-      final finger = await tester.startGesture(at);
-      await tester.pumpMotionFrames(40);
-      expect(tester.getRect(find.text('Add')), isNot(body));
-      expect(paints(), turns, reason: 'pressed');
-      for (var i = 0; i < 10; i++) {
-        await finger.moveBy(const Offset(2, 1));
-        await tester.pump(glassPumpStep);
-      }
-      expect(paints(), 0, reason: 'the finger pulls it');
-      await finger.up();
-      await tester.settleMotion();
-      expect(tester.getRect(find.text('Add')), body);
-      expect(paints(), turns, reason: 'it came to rest');
-    });
+    for (final MapEntry(key: name, value: control) in buttons.entries) {
+      testWidgets('$name of $renderer leaves the page around it as it was '
+          'painted through a press', (tester) async {
+        final paints = await pumpPage(
+          tester,
+          FittedBox(fit: BoxFit.none, child: control),
+          renderer: renderer,
+        );
+        await tester.settleMotion();
+        final label = find.text('Add');
+        final body = tester.getRect(label);
+        paints();
+        final finger = await tester.startGesture(tester.getCenter(label));
+        await tester.pumpMotionFrames(40);
+        expect(tester.getRect(label), isNot(body));
+        expect(paints(), turns, reason: 'pressed');
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(2, 1));
+          await tester.pump(glassPumpStep);
+        }
+        expect(paints(), 0, reason: 'the finger pulls it');
+        await finger.up();
+        await tester.settleMotion();
+        expect(tester.getRect(label), body);
+        expect(paints(), turns, reason: 'it came to rest');
+      });
+    }
   }
 
   final hovered = <String, Widget>{

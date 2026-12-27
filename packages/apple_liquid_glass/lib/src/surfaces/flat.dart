@@ -369,7 +369,8 @@ class RenderFlatGlass({
   required var ValueListenable<GlassFrame> _frame,
   required var FlatGlassLook _look,
   required var _FlatJoins _joins,
-}) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
+}) extends RenderProxyBox
+    with RenderMotionFollowMixin, RenderGlassBodyContent, _FlatLayer {
   /// Creates a body that follows [frame].
   this {
     _hear();
@@ -411,42 +412,31 @@ class RenderFlatGlass({
 
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
-  bool _layered = false;
-
-  // Whether the body draws in a layer of its own: while its frame moves, fades
-  // or blurs it, so the page around it stays as it was painted. A lens stands
-  // off its box at rest too, and moves in the layer of its control.
-  bool _wantsLayer() {
+  // Whether its frame moves, fades or blurs it. A lens stands off its box at
+  // rest too, and moves in the layer of its control.
+  bool get _moves {
     final frame = _frame.value;
-    final moves = frame.rect != null || frame.scaleX != 1 || frame.scaleY != 1;
-    return moves && _look.liftRim == null ||
+    final stands = frame.rect == null && frame.scaleX == 1 && frame.scaleY == 1;
+    return !stands && _look.liftRim == null ||
         frame.opacity < 1 ||
         GlassFrame.visibleBlur(frame.blur) > 0 ||
         GlassFrame.visibleBlur(frame.contentBlur) > 0;
   }
 
+  @override
+  bool get _wantsLayer =>
+      _moves || (identical(_drawer, this) && _shared!.moves);
+
   void _framed() {
     _takeLayer();
+    _drawer?._takeLayer();
     _markPaint();
     bodyFramed();
   }
 
-  void _takeLayer() {
-    final layered = _wantsLayer();
-    if (layered == _layered) return;
-    _layered = layered;
-    markNeedsCompositingBitsUpdate();
-  }
-
-  @override
-  bool get isRepaintBoundary => _layered;
-
-  // What draws the body is not always this.
   void _markPaint() {
     markNeedsPaint();
-    if (_shared case final shared?) {
-      (shared.painter ?? _group!).markNeedsPaint();
-    }
+    _drawer?.markNeedsPaint();
   }
 
   // The group of surfaces it belongs to, and the body it runs together into
@@ -454,11 +444,15 @@ class RenderFlatGlass({
   _RenderFlatGroup? _group;
   _SharedBody? _shared;
 
+  // What draws the body it runs together into.
+  _FlatLayer? get _drawer => switch (_shared) {
+    null => null,
+    final shared => shared.painter ?? _group,
+  };
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    // Not as it is made: a box that starts as a repaint boundary has to be one
-    // in its first paint still.
     _takeLayer();
     _group = _RenderFlatGroup.around(this)?..members.add(this);
   }
@@ -490,6 +484,7 @@ class RenderFlatGlass({
     final last = _shared;
     if (identical(value, last)) return;
     _shared = value;
+    _takeLayer();
     if (last == null ||
         value == null ||
         identical(last.painter, this) ||
