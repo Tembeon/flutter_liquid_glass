@@ -109,7 +109,9 @@ final class LiquidZoom._({
   /// too, and [outline] draws.
   required final RRect drop,
 
-  /// Where the source is.
+  /// Where the source's glass is, which its content is drawn scaled from to
+  /// [drop]: at a size the source takes meanwhile as the sheet is back in it
+  /// ([ZoomLookSize]).
   required final Rect source,
 
   /// The radius, in logical pixels, of the blur that fuses the sheet's
@@ -342,7 +344,7 @@ final class _SheetZoom(
         drop,
         Radius.circular(math.min(_glass!.radius ?? round, round)),
       ),
-      source: _glassRect,
+      source: _contentRect(t),
       fusion: _fusions.radiusAt(t),
       look: _look.valueAt(t).clamp(0.0, 1.0),
       zoom: this,
@@ -385,12 +387,14 @@ final class _SheetZoom(
       _sourceShows = geometry != null;
       if (phase == _ZoomPhase.closing) _fadeOut(t);
     }
+    final left = _ride.leftBy(t, geometry);
     if (geometry == null) return;
     final size = _source?.rect.size;
     _source = geometry;
     _layLook(t);
     if (phase != _ZoomPhase.closing) return;
-    if (geometry.rect.size == size) return;
+    if (geometry.rect.size == size && left == Offset.zero) return;
+    _closeSource = _closeSource!.shift(left);
     final source = Rect.fromCenter(
       center: _closeSource!.center,
       width: _sourceRect.width,
@@ -429,14 +433,19 @@ final class _SheetZoom(
   void _layLook(double t) => _lookSize.follow(
     t,
     _source!.laidOutSize,
-    drawn: phase != _ZoomPhase.none && !_liquid && _look.valueAt(t) > 0,
-    back: phase == _ZoomPhase.closing ? _animation.width : null,
+    drawn: phase != _ZoomPhase.none && _look.valueAt(t) > 0,
+    back: phase != _ZoomPhase.closing
+        ? null
+        : _liquid
+        ? LiquidZoomTuning.sourceBack.width
+        : _animation.width,
   );
 
-  // Where the source stood as the close began, in the container's
-  // coordinates: what the closing sheet heads to, drawn moved along with
-  // the source since.
+  // Where the source stood as the close began, in the container's coordinates,
+  // and wherever it was placed at once since: what the closing sheet heads to,
+  // drawn moved along with the rest of the source's way ([SourceRide]).
   Rect? _closeSource;
+  final _ride = SourceRide();
 
   // How far the closing sheet is drawn moved along with the source at [t]
   // ([ZoomFrame.carried]).
@@ -484,6 +493,18 @@ final class _SheetZoom(
 
   // The source's glass, in the container's coordinates.
   Rect get _glassRect => _glass!.insets.deflateRect(_sourceRect);
+
+  // The source's glass, as large as the source is to its content at [t].
+  Rect _contentRect(double t) {
+    final glass = _glassRect;
+    final (at, laidOut) = (_lookSize.valueAt(t), _source!.laidOutSize);
+    if (at == laidOut || laidOut.isEmpty) return glass;
+    return Rect.fromCenter(
+      center: glass.center,
+      width: glass.width * at.width / laidOut.width,
+      height: glass.height * at.height / laidOut.height,
+    );
+  }
 
   // The circle at the center of [glass] a liquid zoom grows out of and
   // shrinks into.
