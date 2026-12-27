@@ -86,6 +86,14 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// partly away springs to the nearer end. A phone held sideways has the
 /// inline title alone, and no large one.
 ///
+/// Where the window has iPhone Duo's column of bars, which an app asks for with
+/// `GlassScope.barColumnBehavior`, the items with an icon stand down it, the
+/// back button first, then [leading] and [trailing], in a group of their own
+/// each under the status cluster. The row keeps the titles at its leading end,
+/// 20 points in, a [largeTitle] on it at 28 points, and the items with text and
+/// an app's own before the column; it goes away with the content, 58 points of
+/// it, and the column stays.
+///
 /// Where the bar's items leave the title no room, it truncates, down to
 /// 75 points for a title wider than that, and then goes, as iOS 27's bar
 /// decides. When [trailing] has no room beside [leading] even then, the
@@ -132,7 +140,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// "Overflow, styles, title menu, back modes"; fold passport, "Tabs of
 /// navigation controllers"). The overflow counts each glyph's own width, as
 /// UIKit does, so seven 22 point icons fit where seven SF Symbols of 25.67
-/// points do not. A fit to two readings on that simulator, at the default text
+/// points do not. Measured on that simulator too: the items in the Duo's column
+/// and what the row keeps beside it (fold passport, "The vertical bar column").
+/// NEAR there: a subtitle, a title menu and a title item beside the column, and
+/// fixed spaces between its items, which it leaves out. Not ported there: the
+/// overflow menu, so more items than the column has room for lie over each
+/// other. A fit to two readings on that simulator, at the default text
 /// size and at the third accessibility one, and NEAR between and beyond them:
 /// the height of the large title's area. NEAR, not confirmed on the iOS 27.2
 /// simulator: the leading side's overflow; a title menu's section in the
@@ -438,7 +451,10 @@ class const GlassNavigationBar({
   /// An app's own control on the row stands inside it to line up with the bar's
   /// items, after the window buttons on the same gap.
   static EdgeInsets itemPaddingOf(BuildContext context) {
-    final sides = BarRoom.navigationRowOf(context).sides;
+    final sides = BarRoom.navigationRowOf(
+      context,
+      besideColumn: _standsBesideColumn(context),
+    ).sides;
     return EdgeInsets.only(left: sides.left, right: sides.right);
   }
 
@@ -453,7 +469,15 @@ class const GlassNavigationBar({
 
   // The height of that area in the window of [context].
   double _largeIn(BuildContext context) =>
-      _hasLarge(context) ? _largeAt(GlassTextScale.of(context)) : 0;
+      _hasLarge(context) && !_standsBesideColumn(context)
+      ? _largeAt(GlassTextScale.of(context))
+      : 0;
+
+  // Whether the row at [context] stands beside iPhone Duo's column, which has
+  // the bar's buttons: it is left with the titles, a large one among them, and
+  // goes away with the content.
+  static bool _standsBesideColumn(BuildContext context) =>
+      GlassPageBarLink.columnOf(context) != null;
 
   // Whether the large title stands in the window of [context], in its area or
   // in the row: a phone held sideways has the inline title in its place, as
@@ -487,21 +511,27 @@ class const GlassNavigationBar({
     navigationRowHeight + _scrolledUnderAfter(_largeAt(), searchField),
   );
 
-  /// The window's row ([heightOf]) and what the content scrolls under first
-  /// ([scrolledUnderAfterOf]).
+  /// The window's row ([heightOf]), and the large title and the search field
+  /// under it.
   @override
   double extentOf(BuildContext context) =>
-      heightOf(context) + scrolledUnderAfterOf(context);
+      heightOf(context) + _underRowAt(context);
+
+  // What the bar has under its row at [context], which it scrolls away first.
+  double _underRowAt(BuildContext context) =>
+      _scrolledUnderAfter(_largeIn(context), _fieldOf(context));
 
   @override
   GlassBarEdge get edge => GlassBarEdge.navigation;
 
   /// The large title and the search field the bar scrolls away first: its
   /// [searchField], or the one a container gives the pages under it, such as
-  /// a tab scaffold's search page beside its tab sidebar.
+  /// a tab scaffold's search page beside its tab sidebar. Beside iPhone Duo's
+  /// column of bars the row goes after them.
   @override
   double scrolledUnderAfterOf(BuildContext context) =>
-      _scrolledUnderAfter(_largeIn(context), _fieldOf(context));
+      _underRowAt(context) +
+      (_standsBesideColumn(context) ? heightOf(context) : 0);
 
   @override
   State<GlassNavigationBar> createState() => _GlassNavigationBarState();
@@ -647,6 +677,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // The height of the row in the bar's window ([GlassNavigationBar.heightOf]).
   double _rowHeight = navigationRowHeight;
 
+  // Whether the row goes away with the content, with the window's column beside
+  // it.
+  bool _besideColumn = false;
+
   // The height of the large title's area at the page's text size, and whether
   // it and [_large] have been read.
   double _largeHeight = 0;
@@ -686,6 +720,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _leave(except: rows);
     _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
+    _besideColumn = GlassNavigationBar._standsBesideColumn(context);
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
     final searching = PageLift.searchingOf(context);
@@ -739,9 +774,21 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void _rise() {
     final f = _searching?.value ?? 0;
     final travel = _rowHeight + _largeHeight;
-    _rowRise.value = -travel * f;
+    _rowRise.value = -math.max(travel * f, _scrolledAway);
     _pageLift?.value = math.min(-travel * f, _fieldLift.value);
   }
+
+  // How far the content has the row away beside the column: point by point once
+  // the search field under it has folded, until it has gone.
+  //
+  // Measured on the iOS 27.2 simulator (fold passport, "Hidden tab bar and
+  // minimize"), where it goes to.
+  double get _scrolledAway => _besideColumn
+      ? ((_scrolledBy?.value ?? 0) - _fieldFold).clamp(0.0, _rowHeight)
+      : 0;
+
+  double get _fieldFold =>
+      _field == null ? 0 : StackedSearchMetrics.addedHeight;
 
   void _searched() {
     _rise();
@@ -807,7 +854,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _scrolled();
   }
 
-  void _moved() => _offset.write(_clock.now, _scrolledBy?.value ?? 0);
+  void _moved() {
+    _offset.write(_clock.now, _scrolledBy?.value ?? 0);
+    if (_besideColumn) _rise();
+  }
 
   // The large title moves with the content once a stacked search field
   // has folded away.
@@ -863,16 +913,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     Color color,
     BuildContext context,
   ) {
-    final scale = GlassTextScale.of(
-      context,
-      max: _Metrics.inBarTitleMax / _Metrics.largeTitle.fontSize!,
-    ).inRow;
+    final (:style, :max) = _besideColumn
+        ? (style: _Metrics.columnTitle, max: _Metrics.columnTitleMax)
+        : (style: _Metrics.largeTitle, max: _Metrics.inBarTitleMax);
+    final scale = GlassTextScale.of(context, max: max / style.fontSize!).inRow;
     return scale.apply(
       DefaultTextStyle(
         style: scale.resolve(
-          _Metrics.largeTitle
-              .merge(look.largeTitleTextStyle)
-              .copyWith(color: color),
+          style.merge(look.largeTitleTextStyle).copyWith(color: color),
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -881,6 +929,27 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           child: RowActionsText(child: title),
         ),
       ),
+    );
+  }
+
+  // The large title in the row beside the column, with the subtitle and the
+  // menu it has elsewhere.
+  Widget _columnTitle(
+    Widget title,
+    GlassNavigationBarStyle look,
+    Color color,
+    BuildContext context,
+  ) {
+    final line = _inBarTitle(title, look, color, context);
+    return _withMenu(
+      switch (widget.largeSubtitle) {
+        null => line,
+        final subtitle => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [line, _largeSubtitle(subtitle, context)],
+        ),
+      },
     );
   }
 
@@ -907,8 +976,15 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
             )
           : _subtitled(title, subtitle, look, color, context),
     );
+    return widget.titleMenu == null
+        ? RowActionsText(child: block)
+        : _withMenu(block);
+  }
+
+  // The title [block] as the button of its menu, where it has one.
+  Widget _withMenu(Widget block) {
     final menu = widget.titleMenu;
-    if (menu == null) return RowActionsText(child: block);
+    if (menu == null) return block;
     return GlassMenuAnchor(
       menuChildren: menu,
       builder: (context, controller, _) => RawGlassButton(
@@ -969,6 +1045,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: _besideColumn
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         _line(
           context,
@@ -1016,7 +1095,9 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     );
     final metrics = look.metrics!;
     final color = GlassDynamicColor.resolve(look.foregroundColor!, context);
-    final inBar = widget.largeTitleInBar ? widget.largeTitle : null;
+    final inBar = widget.largeTitleInBar || _besideColumn && _large
+        ? widget.largeTitle
+        : null;
     final title = widget.title ?? widget.largeTitle;
     final largeTitle = _large && inBar == null ? widget.largeTitle : null;
     final largeScale = GlassTextScale.of(
@@ -1038,6 +1119,13 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       "A navigation bar takes no search item: its search is searchField.",
     );
     if (GlassTabShown.of(context)) {
+      final worn = glassBarLookAt(
+        context,
+        look.itemStyle,
+        metrics,
+        glass: look.glass,
+        itemBuilder: widget.itemBuilder,
+      );
       link.host.declare(
         link,
         GlassBarDeclaration(
@@ -1068,13 +1156,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           regularWidth:
               GlassEnvironment.of(context).horizontalSizeClass ==
               GlassSizeClass.regular,
-          look: glassBarLookAt(
-            context,
-            look.itemStyle,
-            metrics,
-            glass: look.glass,
-            itemBuilder: widget.itemBuilder,
-          ),
+          look: worn,
+          column: glassBarColumnPartAt(context, worn),
         ),
         by: this,
       );
@@ -1083,10 +1166,17 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _bar.withdraw(aside: _aside);
     }
     final standalone = _bar.standalone;
-    final (top: rowTop, :sides) = BarRoom.navigationRowOf(context);
+    final (top: rowTop, :sides) = BarRoom.navigationRowOf(
+      context,
+      besideColumn: _besideColumn,
+    );
     final inset = BarRoom.navigationInsetOf(context);
     final margin = BarRoom.navigationMarginOf(context);
-    final below = BarRoom.sidesOf(context, inset: margin);
+    final below = BarRoom.sidesOf(
+      context,
+      inset: margin,
+      besideColumn: _besideColumn,
+    );
     final capsuleCenter = metrics.capsuleHeight / 2;
     final row = SizedBox(
       height: _rowHeight,
@@ -1121,11 +1211,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                   inset: inset,
                   capsuleCenter: capsuleCenter,
                   covered: GlassBarInset.of(context),
-                  leading: true,
+                  leads: true,
+                  top: _besideColumn ? null : _Metrics.inBarTitleTop,
                 ),
                 child: GlassBarTitleNode(
                   link: link,
-                  child: _inBarTitle(inBar, look, color, context),
+                  child: _besideColumn
+                      ? _columnTitle(inBar, look, color, context)
+                      : _inBarTitle(inBar, look, color, context),
                 ),
               ),
             )
@@ -1143,7 +1236,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     inset: inset,
                     capsuleCenter: capsuleCenter,
                     covered: GlassBarInset.of(context),
-                    line: _lineStart,
+                    line: _besideColumn ? null : _lineStart,
+                    leads: _besideColumn,
                   ),
                   child: MotionTransition(
                     opacity: link.inlineTitle.shown,
@@ -1296,6 +1390,16 @@ abstract final class _Metrics() {
   // top below the row's top, and its size at the accessibility sizes.
   static const double inBarTitleTop = 11.67;
   static const double inBarTitleMax = 38;
+
+  // A large title in the row beside iPhone Duo's column: its size, and at the
+  // accessibility sizes (fold passport, "Tabs of navigation controllers", iOS
+  // 27.2 simulator).
+  static const columnTitle = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+  );
+  static const double columnTitleMax = 32;
 
   /// The inline title: UIKit's headline, 17 points semibold, in the line
   /// box UIKit's bar labels lay out in.
