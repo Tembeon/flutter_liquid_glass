@@ -189,6 +189,9 @@ final class GeneratedLayers {
           8,
           8,
         );
+      case BackdropFilterLayer() when _random.nextBool():
+        final sigma = _random.nextInt(2) * 2.0;
+        layer.filter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
       case ContainerLayer():
         if (_random.nextBool() || layer.firstChild == null) {
           layer.append(_node(3));

@@ -26,8 +26,9 @@ base class TapInteraction({
   double? interval,
 
   /// Called when the taps complete, or on an activation input, with the
-  /// time.
-  final void Function(double t)? onTap,
+  /// time and where the last tap lifted, in the region's coordinates: the
+  /// centre of the region for a key or a screen reader's tap.
+  final void Function(double t, Offset position)? onTap,
 }) extends Interaction {
   /// Creates a tap of [count] taps, each within [slop] of the first and
   /// [interval] seconds of the last; the interval defaults to Flutter's
@@ -87,14 +88,14 @@ base class TapInteraction({
           return const InteractionUpdate(verdict: .claimed);
         }
         _taps = 0;
-        tellApp(() => onTap?.call(input.time));
+        tellApp(() => onTap?.call(input.time, input.position));
         return InteractionUpdate.activated(input, verdict: .recognized);
       case PointerCancelInput() when input.pointer == down?.pointer:
         _down = null;
         _taps = 0;
         return const InteractionUpdate(fails: true);
       case ActivateInput():
-        tellApp(() => onTap?.call(input.time));
+        tellApp(() => onTap?.call(input.time, input.position));
         return InteractionUpdate.activated(input);
       default:
         return InteractionUpdate.none;

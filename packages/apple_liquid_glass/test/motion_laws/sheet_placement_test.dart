@@ -23,6 +23,7 @@ void main() {
       final regularWidth = random.nextBool();
       final regularHeight = random.nextBool();
       final phone = random.nextBool();
+      final duo = phone && random.nextBool();
       final form = random.nextBool();
       final keyboard = random.nextBool() ? 0.0 : random.nextDouble() * 500;
       final stance = SheetStance.of(
@@ -32,17 +33,21 @@ void main() {
         regularWidth: regularWidth,
         regularHeight: regularHeight,
         phone: phone,
+        duo: duo,
         form: form,
         screen: window.longestSide,
         keyboard: keyboard,
       );
       final reason =
           'case $n: $window $padding $regularWidth $regularHeight '
-          '$phone $form $keyboard';
+          '$phone $duo $form $keyboard';
       if (phone) {
         expect(
           stance,
-          anyOf(isA<EdgeAttachedSheetStance>(), isA<FullScreenSheetStance>()),
+          anyOf(
+            duo ? isA<InsetSheetStance>() : isA<EdgeAttachedSheetStance>(),
+            isA<FullScreenSheetStance>(),
+          ),
           reason: reason,
         );
       }
@@ -53,7 +58,8 @@ void main() {
       }
       final frame = switch (stance) {
         FloatingSheetStance(:final frame) ||
-        FormSheetStance(:final frame) => frame,
+        FormSheetStance(:final frame) ||
+        InsetSheetStance(:final frame) => frame,
         EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
       };
       if (frame == null) continue;

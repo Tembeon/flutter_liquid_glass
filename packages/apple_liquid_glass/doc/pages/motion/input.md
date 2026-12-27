@@ -217,8 +217,8 @@ Two methods join interactions into one:
 
 ```dart
 late final List<Interaction> _photo = [
-  TapInteraction(count: 2, onTap: (t) => _like())
-      .exclusively(TapInteraction(onTap: (t) => _open())),
+  TapInteraction(count: 2, onTap: (t, at) => _like())
+      .exclusively(TapInteraction(onTap: (t, at) => _open())),
 ];
 ```
 

@@ -135,6 +135,7 @@ export 'src/raw/sheet.dart'
         GlassSheetSizing,
         GlassSheetStackHost,
         GlassStackHost,
+        InsetSheetStance,
         RawGlassSheet,
         RawGlassSheetBackgroundBuilder,
         RawGlassSheetBackgroundDetails,

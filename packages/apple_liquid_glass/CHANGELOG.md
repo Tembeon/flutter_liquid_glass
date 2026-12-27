@@ -23,6 +23,10 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
+  `contact`. A control of yours that feeds one gives it
+  `PointerDownInput.contactTime`, so that in a scroll view the motion counts
+  the finger's rest from the touch.
 - A `Spring.settling` moves as UIKit's spring for that duration and damping
   ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
   at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
@@ -49,6 +53,9 @@ Windows and Linux, with fake glass on the web.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffController` hands the finger back.
+- `TapInteraction.onTap` hears where the tap was beside its time, as
+  `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
+  `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
 - The actions of a swiped row come in whole, scaled about their middles, as on
@@ -106,11 +113,20 @@ Windows and Linux, with fake glass on the web.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
+- Collapsed, the button back to the primary column on the first page of a
+  `Navigator` in the secondary one is that page's back button, with its name and
+  its hint, and `automaticallyImplyLeading: false` hides it. It still stands
+  beside the page's own `leading`.
+- The back button a split view, an arrangement or a tab scaffold gives a page is
+  read as the title of the page it goes back to, as every other one is, and no
+  longer as "Back". `previousPageTitle` still names it otherwise.
 - `WiggleSymbolEffect` takes a `direction`, a `WiggleDirection`, in place of
   `horizontal`, which `dart fix` turns into one where it is `true` or `false`.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
+  on an iPhone Duo: a `switch` over the stances needs a case for it.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
