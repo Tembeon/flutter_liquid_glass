@@ -183,10 +183,11 @@ a time:
 
 ```bash
 cd packages/liquid_glass_renderer/example
-flutter drive --driver=test_driver/backdrop_seed_driver.dart \
-  --target=integration_test/visibility_frame_device_test.dart -d macos \
-  --enable-impeller --enable-flutter-gpu
+bash ../../../tool/ci/device_tests.sh integration_test/visibility_frame_device_test.dart
 ```
+
+The script runs `flutter drive` and reads its log too: the exit code of `flutter drive` alone
+is 0 where a `setUpAll` or a plain `test` failed.
 
 They run behind the apps in use: a build from `integration_test/` never comes to the front
 and draws with its window unseen (`RUNS_UNSEEN` in `macos/Runner/Configs/AppInfo.xcconfig`),
@@ -216,6 +217,6 @@ Shader source files are in `packages/liquid_glass_renderer/lib/assets/shaders/`:
 - Main shader files: `*.frag`
 - Shared utilities: `*.glsl` (`render.glsl`, `liquid_glass_final_render_core.glsl`, `shape_sdf.glsl`, the shapes' distances for real glass and fake glass alike; Flutter GPU includes in `gpu/`: `sdf.glsl`, `geometry_encoding.glsl`)
 - `shader_constants.glsl`, the `*_lanes.glsl` files, the `liquid_glass_final_render*.frag` stubs, the `gpu/tile_*_fragment.glsl` stubs and `liquid_glass_renderer.shaderbundle.json` are generated from `lib/src/painting/shader_constants.dart`, `FinalShaderVariant` and `AtlasShader`, where the numbers, uniform layouts and variants Dart and the shaders share live. Don't edit them: change the table and run `flutter test --enable-impeller --enable-flutter-gpu --dart-define=UPDATE_SHADER_CONSTANTS=true test/shader_constants_test.dart test/src/final_shader_variant_test.dart test/src/atlas_shaders_test.dart`
-- Flutter GPU shaders are built by `hook/build.dart` from the shaderbundle json, whose bundles (`AtlasBundle`) it compiles side by side and an app reads as its backend draws them. The hook compiles again only where the shaders, itself or `impellerc` changed since `build/shaderbundles.json` was written
+- Flutter GPU shaders are built by `hook/build.dart` from the shaderbundle json, whose bundles (`AtlasBundle`) it compiles side by side and an app reads as its glass first draws with them. The hook compiles again only where the shaders, itself or `impellerc` changed since `build/shaderbundles.json` was written
 
 The shaders `pubspec.yaml` lists (`fake_glass_surface.frag`, `fake_glass_field_surface.frag`, `bent_content.frag`) are compiled by the Flutter tool (they support SkSL for Skia/web). The `liquid_glass_final_render*` shaders are compiled by `hook/build.dart` into `build/shaderbundles/*.iplr` for all Impeller runtime stages and loaded via `FragmentProgram.fromAsset`. Edit `.frag` files and run `flutter run` to hot reload changes (though shaders typically require full restart).
