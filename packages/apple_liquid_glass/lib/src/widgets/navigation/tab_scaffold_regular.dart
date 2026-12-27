@@ -155,6 +155,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
   late final _dismiss = TapInteraction(
     onTap: (_, _) => widget.onSidebar(false),
   );
+  // The button that shows the side, and the side's own.
+  final _showFocus = FocusNode(debugLabel: 'GlassTabScaffold show sidebar');
+  final _hideFocus = FocusNode(debugLabel: 'GlassTabScaffold hide sidebar');
   // The content's leading inset, made for whether the side stands beside
   // the content and whether the layout is beside.
   late MotionSelection<double> _inset;
@@ -526,6 +529,19 @@ class _RegularChromeState() extends State<_RegularChrome> {
   void didUpdateWidget(_RegularChrome oldWidget) {
     super.didUpdateWidget(oldWidget);
     _aimAll();
+    if (widget.sidebarShown != oldWidget.sidebarShown) _carryFocus();
+  }
+
+  // The side's button and the one that shows the side are one to a reader: the
+  // keyboard goes on from the button that takes the pressed one's place.
+  void _carryFocus() {
+    final shown = widget.sidebarShown;
+    if (!(shown ? _showFocus : _hideFocus).hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.sidebarShown != shown) return;
+      final to = shown ? _hideFocus : _showFocus;
+      if (to.context != null) to.requestFocus();
+    });
   }
 
   @override
@@ -535,6 +551,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
         value.removeListener(_rest);
       }
     }
+    _showFocus.dispose();
+    _hideFocus.dispose();
     super.dispose();
   }
 
@@ -719,6 +737,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                               shown,
                               _SidebarButton(
                                 onPressed: () => widget.onSidebar(true),
+                                focusNode: _showFocus,
                                 look: widget.look,
                               ),
                             ),
@@ -751,6 +770,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                                   onToggle: widget.toggle?.onPressed,
                                   toggleSemanticLabel:
                                       widget.toggle?.semanticLabel,
+                                  toggleFocusNode: _hideFocus,
                                   railWidth: widget.railWidth,
                                   minWidth: widget.minSidebarWidth,
                                   panel: null,
