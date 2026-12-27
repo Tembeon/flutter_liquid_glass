@@ -13300,11 +13300,15 @@ class RawGlassReorderHandle extends StatefulWidget
     required Widget child,
     String? semanticLabel,
     bool enabled = ...,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     Key? key,
   })
   final Widget child
   final bool enabled
+  final FocusNode? focusNode
   final String? semanticLabel
+  final WidgetStatesController? statesController
   overrides: createState, debugFillProperties
 class RawGlassSearchField extends StatefulWidget
   const RawGlassSearchField({

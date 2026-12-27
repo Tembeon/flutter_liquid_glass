@@ -330,12 +330,36 @@ class const _EditMarkPainter({
 /// UIKit's reorder control in the first 27 points of its region: three
 /// lines 20.67 long and 1.33 thick, 4.67 apart, centered on the row (list
 /// API passport, simulator pixels).
-class const _Grip({required final Color color}) extends StatelessWidget {
+class const _Grip({
+  required final bool enabled,
+  required final String semanticLabel,
+  required final Color color,
+  required final Color? focusColor,
+}) extends StatefulWidget {
   @override
-  Widget build(BuildContext context) => SizedBox.expand(
-    child: Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: GlassListRowMark.reorder(color: color),
+  State<_Grip> createState() => _GripState();
+}
+
+class _GripState() extends State<_Grip> with ControlStates<_Grip> {
+  @override
+  WidgetStatesController? get statesController => null;
+
+  @override
+  Widget build(BuildContext context) => RawGlassReorderHandle(
+    enabled: widget.enabled,
+    semanticLabel: widget.semanticLabel,
+    statesController: widgetStates,
+    child: SizedBox.expand(
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: GlassHighlightPaint(
+          statesListenable: widgetStates,
+          focusColor: widget.focusColor,
+          hoverColor: const Color(0x00000000),
+          shape: const LiquidRoundedSuperellipse(radius: 6),
+          child: GlassListRowMark.reorder(color: widget.color),
+        ),
+      ),
     ),
   );
 }
