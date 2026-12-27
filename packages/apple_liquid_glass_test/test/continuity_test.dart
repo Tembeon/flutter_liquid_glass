@@ -1642,6 +1642,44 @@ void main() {
   );
 
   testWidgets(
+    'leaves alone the last row of a list that sets off over the edge with it, '
+    'and names one that goes from a list that stays',
+    (tester) async {
+      Widget list(double top, {int rows = 5}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 432 + top,
+              height: 168 - top,
+              child: ListView(
+                itemExtent: 40,
+                padding: EdgeInsets.zero,
+                children: [for (var i = 0; i < rows; i++) Text('row $i')],
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        await run(tester, [
+          for (final top in [0.0, 0.0, 0.0, 24.0, 60.0, 96.0, 130.0, 160.0])
+            list(top),
+        ]),
+        isEmpty,
+      );
+      expect(
+        await run(tester, [
+          for (final rows in [5, 5, 5, 4, 4, 4]) list(0, rows: rows),
+        ]),
+        isNotEmpty,
+      );
+    },
+  );
+
+  testWidgets(
     'leaves alone a zoom that rides on a scroll that stands for a frame '
     'as a finger lets go, and names it where the scroll does not',
     (tester) async {
@@ -2855,6 +2893,49 @@ void main() {
       probe.drawn.singleWhere((line) => line.contains('field')),
       contains(': 70.0, 50.0, '),
     );
+  });
+
+  testWidgets('reads nothing of a follower whose target is not painted', (
+    tester,
+  ) async {
+    final link = LayerLink();
+    Widget field({required bool shown, bool alone = false}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 70,
+            top: 50,
+            child: Offstage(
+              offstage: !shown,
+              child: CompositedTransformTarget(
+                link: link,
+                child: const Text('field'),
+              ),
+            ),
+          ),
+          CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: alone,
+            offset: const Offset(0, -20),
+            child: const RepaintBoundary(child: Text('handle')),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(field(shown: true));
+    final probe = GlassContinuityProbe(tester)..sample();
+    String handle() =>
+        probe.drawn.singleWhere((line) => line.contains('handle'));
+    expect(handle(), contains(': 70.0, 30.0, '));
+
+    await tester.pumpWidget(field(shown: false));
+    probe.sample();
+    expect(probe.drawn, isEmpty);
+
+    await tester.pumpWidget(field(shown: false, alone: true));
+    probe.sample();
+    expect(handle(), contains(': 0.0, 0.0, '));
   });
 
   testWidgets('reads what changes once a frame is over in the next one', (

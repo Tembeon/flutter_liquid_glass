@@ -207,8 +207,20 @@ class _Draws() extends ClipContext implements PaintingContext {
           ..multiply(layer.transform ?? Matrix4.identity());
       case LeaderLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
-      case FollowerLayer():
-        by.multiply(layer.getLastTransform() ?? Matrix4.identity());
+      case FollowerLayer(:final unlinkedOffset):
+        // Without the layer it follows it shows nothing, or all in a place of
+        // its own (`FollowerLayer.addToScene`).
+        if (layer.link.leader == null && !(layer.showWhenUnlinked ?? true)) {
+          alpha = 0;
+        }
+        by.multiply(
+          layer.getLastTransform() ??
+              Matrix4.translationValues(
+                unlinkedOffset?.dx ?? 0,
+                unlinkedOffset?.dy ?? 0,
+                0,
+              ),
+        );
       case OffsetLayer():
         by.translateByDouble(layer.offset.dx, layer.offset.dy, 0, 1);
     }
