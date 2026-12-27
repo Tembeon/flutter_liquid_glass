@@ -31,6 +31,8 @@ class _ZoomState() extends State<_Zoom> {
       radius: at.radius,
       fade: m.fade,
       look: m.lookOpacity,
+      lookOnTop: m.isLookOnTop,
+      background: _backgroundOf(host.source),
       content: at.content,
       lookAt: at.look,
       dimming: m.dimming,
@@ -38,7 +40,7 @@ class _ZoomState() extends State<_Zoom> {
       rests: rests,
     );
   });
-  late final _lookSize = motion.select((m) => m.source.size);
+  late final _lookSize = motion.select((m) => m.lookSize);
   late final _shared = MatchedZoom(progress: motion.select((m) => m.reach));
 
   bool _begun = false;
@@ -128,7 +130,6 @@ class _ZoomState() extends State<_Zoom> {
       child: _ZoomBox(
         pose: _pose,
         lookSize: _lookSize,
-        source: host.source,
         page: size,
         dimColor:
             GlassDynamicColor.maybeResolve(
@@ -171,6 +172,8 @@ typedef _ZoomPose = ({
   double radius,
   double fade,
   double look,
+  bool lookOnTop,
+  Color? background,
   ZoomPlacement content,
   ZoomPlacement lookAt,
   double dimming,
@@ -178,13 +181,12 @@ typedef _ZoomPose = ({
   bool rests,
 });
 
-/// The zoom's container over the page underneath: the page, and the source's
-/// look over it, placed, clipped and faded by the [pose], with the dimming
-/// or the commit's cover and the container's shadow under them.
+/// The zoom's container over the page underneath: the source's look and the
+/// page, placed, clipped and faded by the [pose], with the dimming or the
+/// commit's cover and the container's shadow under them.
 class const _ZoomBox({
   required final ValueListenable<_ZoomPose> pose,
   required final ValueListenable<Size> lookSize,
-  required final MotionSource source,
   required final Size page,
   required final Color dimColor,
   required final Color coverColor,
@@ -194,7 +196,6 @@ class const _ZoomBox({
   _RenderZoom createRenderObject(BuildContext context) => _RenderZoom(
     pose: pose,
     lookSize: lookSize,
-    source: source,
     page: page,
     dimColor: dimColor,
     coverColor: coverColor,
@@ -203,7 +204,6 @@ class const _ZoomBox({
   @override
   void updateRenderObject(BuildContext context, _RenderZoom renderObject) {
     renderObject.pose = pose;
-    renderObject.source = source;
     renderObject.lookSize = lookSize;
     renderObject.page = page;
     renderObject.dimColor = dimColor;
@@ -221,7 +221,6 @@ class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderZoom({
   required var ValueListenable<_ZoomPose> _pose,
   required var ValueListenable<Size> _lookSize,
-  required var MotionSource source,
   required var Size _page,
   required var Color _dimColor,
   required var Color _coverColor,
@@ -231,7 +230,6 @@ class _RenderZoom({
         RenderMotionFollowMixin {
   this {
     _hear();
-    _readSource();
   }
 
   final _clip = LayerHandle<ClipRRectLayer>();
@@ -280,42 +278,8 @@ class _RenderZoom({
 
   void _hear() => motionFollow.hear([
     (_pose, _posed),
-    (_lookSize, _sourceResized),
+    (_lookSize, markNeedsLayout),
   ]);
-
-  // The source recedes with the page underneath it, a scale the look takes
-  // in paint: only a source laid out at another size, as in a window turned
-  // since, lays the look out again.
-  void _sourceResized() {
-    _readSource();
-    final look = _look;
-    if (look != null && _fits(look)) return;
-    markNeedsLayout();
-  }
-
-  // The size the source is laid out at, read as the source is told: a layout
-  // may not ask another box where it is.
-  Size _ownSize = Size.zero;
-
-  void _readSource() => _ownSize = _lookSize.value / _scaleOf(source);
-
-  // The look as last laid out, and the size it was laid out at.
-  RenderBox? _laidLook;
-  Size _laidLookSize = Size.zero;
-
-  bool _fits(RenderBox look) {
-    if (!identical(look, _laidLook)) return false;
-    final laid = _laidLookSize;
-    final source = _lookSize.value;
-    if (laid.isEmpty || source.isEmpty) return laid == source;
-    return (laid.aspectRatio - source.aspectRatio).abs() <=
-            1e-3 * source.aspectRatio &&
-        (laid.width - _ownSize.width).abs() <= _scaleLag * laid.width;
-  }
-
-  // How far, of its size, the source's own size is off as read: its page draws
-  // it at the scale of the frame before.
-  static const double _scaleLag = 0.05;
 
   // The page's semantics move with it once it rests or leaves its rest, as
   // a screen reader reads a page that stands still.
@@ -346,15 +310,7 @@ class _RenderZoom({
   void performLayout() {
     size = constraints.biggest;
     firstChild?.layout(BoxConstraints.tight(_page));
-    final look = _look;
-    if (look != null && !_fits(look)) {
-      // At the source's own size, not at the one a page that scales it shows it
-      // at: its text would break elsewhere, and be as much larger once the
-      // page is back.
-      look.layout(BoxConstraints.tight(_ownSize));
-      _laidLook = look;
-      _laidLookSize = _ownSize;
-    }
+    _look?.layout(BoxConstraints.tight(_lookSize.value));
   }
 
   static Matrix4 _placed(Rect rect, ZoomPlacement placement) {
@@ -363,18 +319,6 @@ class _RenderZoom({
     final transform = Matrix4.translationValues(at.dx, at.dy, 0);
     transform.scaleByDouble(scale, scale, 1, 1);
     return transform;
-  }
-
-  // The look as the pose places it, scaled from the size it was laid out
-  // at to the source's size now.
-  Matrix4 _lookPlaced(_ZoomPose pose) {
-    final ZoomPlacement(:scale, :shift) = pose.lookAt;
-    final laid = _laidLookSize.width;
-    final source = _lookSize.value.width;
-    return _placed(
-      pose.rect,
-      ZoomPlacement(scale: laid > 0 ? scale * source / laid : 0, shift: shift),
-    );
   }
 
   RRect _container(_ZoomPose pose) =>
@@ -387,7 +331,7 @@ class _RenderZoom({
     transform.multiply(
       identical(child, firstChild)
           ? _placed(pose.rect, pose.content)
-          : _lookPlaced(pose),
+          : _placed(pose.rect, pose.lookAt),
     );
   }
 
@@ -466,6 +410,8 @@ class _RenderZoom({
       pose.rect,
       _container(pose),
       (context, offset) {
+        _paintBackground(context, offset, pose);
+        if (!pose.lookOnTop) _paintLook(context, offset, pose);
         _paintFaded(
           context,
           offset,
@@ -475,22 +421,39 @@ class _RenderZoom({
           _contentFade,
           _contentPlace,
         );
-        if (_look case final look?) {
-          _paintFaded(
-            context,
-            offset,
-            look,
-            pose.look,
-            _lookPlaced(pose),
-            _lookFade,
-            _lookPlace,
-          );
-        } else {
-          _lookFade.layer = null;
-          _lookPlace.layer = null;
-        }
+        if (pose.lookOnTop) _paintLook(context, offset, pose);
       },
       oldLayer: _clip.layer,
+    );
+  }
+
+  void _paintBackground(
+    PaintingContext context,
+    Offset offset,
+    _ZoomPose pose,
+  ) {
+    final color = pose.background;
+    if (color == null || pose.look <= 0) return;
+    final paint = Paint();
+    paint.color = color.withValues(alpha: color.a * pose.look);
+    context.canvas.drawRect(pose.rect.shift(offset), paint);
+  }
+
+  void _paintLook(PaintingContext context, Offset offset, _ZoomPose pose) {
+    final look = _look;
+    if (look == null) {
+      _lookFade.layer = null;
+      _lookPlace.layer = null;
+      return;
+    }
+    _paintFaded(
+      context,
+      offset,
+      look,
+      pose.look,
+      _placed(pose.rect, pose.lookAt),
+      _lookFade,
+      _lookPlace,
     );
   }
 

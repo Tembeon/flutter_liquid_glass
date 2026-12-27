@@ -14,7 +14,9 @@ import 'package:meta/meta.dart';
 /// steady frames (steps from [shortestStep] to [longestStep]), fixed for
 /// the grid's life; it
 /// carries over to the next grid until new steps replace it, so a motion
-/// after a pause predicts from its first frame. [snap] moves a time to the
+/// after a pause predicts from its first frame. Before the first three steady
+/// steps it is spaced by the display's own period, so the first motion of all
+/// predicts from its first frame too. [snap] moves a time to the
 /// nearest node within [reach], so a dropped frame lands on a node a
 /// multiple of the period later; otherwise (a pause, a changed or variable
 /// rate, a drift, a test's arbitrary pump) the time stays as it is and
@@ -23,9 +25,21 @@ import 'package:meta/meta.dart';
 /// Fidelity: NEAR. A frame is sampled up to [reach] (1 ms) from its vsync
 /// time stamp, typically tens of microseconds, and shown at the same vsync.
 @internal
-class FrameGrid() {
+class FrameGrid({
+  /// The period in seconds a display says it draws at.
+  required final double Function() _displayPeriod,
+}) {
   /// How far, in seconds, a time may move onto the grid.
   static const double reach = 0.001;
+
+  /// How far, in seconds, a time may move onto a grid no frame has confirmed
+  /// yet: as far as the time stamps of a display's frames jitter. A step
+  /// farther off is another rate's.
+  static const double displayReach = 0.0001;
+
+  /// The resolution of frame time stamps, in seconds: a node closer to a time
+  /// than this is that time.
+  static const double stampStep = 0.000001;
 
   /// The shortest gap, in seconds, between two frames that is a frame's
   /// step: a 250 Hz display's.
@@ -42,8 +56,8 @@ class FrameGrid() {
   double? _period;
   double _last = 0;
 
-  /// The grid's spacing in seconds, or null before three steady steps.
-  double? get period => _period;
+  /// The grid's spacing in seconds: the display's before three steady steps.
+  double get period => _period ?? _displayPeriod();
 
   /// [t] on the frame grid, or [t] itself when no node is within [reach].
   double snap(double t) {
@@ -59,12 +73,17 @@ class FrameGrid() {
       }
     }
     final anchor = _anchor;
-    final period = _period;
-    if (anchor == null || period == null) return _restart(t);
+    if (anchor == null) return _restart(t);
+    final period = this.period;
     final k = ((t - anchor) / period).round();
     final node = anchor + k * period;
-    if (k < 1 || (node - t).abs() >= reach || node < _last) return _restart(t);
-    return _last = (node - t).abs() < 1e-9 ? t : node;
+    final confirmed = _period != null;
+    final off = (node - t).abs();
+    if (k < 1 || off >= (confirmed ? reach : displayReach) || node < _last) {
+      return _restart(t);
+    }
+    final at = off < stampStep ? t : node;
+    return confirmed ? _last = at : _restart(at);
   }
 
   double _restart(double t) {

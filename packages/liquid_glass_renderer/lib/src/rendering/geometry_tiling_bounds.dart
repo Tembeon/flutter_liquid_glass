@@ -239,10 +239,10 @@ final class _ShapeBounds {
       c * ((column + 0.5) * cell - centerX) +
       d * ((row + 0.5) * cell - centerY);
 
-  // A box shape whose axes are the buffer's bounds a tile from its column
+  // A shape whose axes are the buffer's has a tile's preimage from its column
   // and its row alone: per column the |x| of the preimage's point nearest
   // the center, then of its farthest, and per row the same of |y|.
-  bool _separable = false;
+  bool _aligned = false;
   Float64List _columnsX = _none;
   Float64List _rowsY = _none;
   static final Float64List _none = Float64List(0);
@@ -253,7 +253,7 @@ final class _ShapeBounds {
       path.prepare(columns, rows);
       return;
     }
-    if (_ellipse || b != 0 || c != 0) return;
+    if (b != 0 || c != 0) return;
     Float64List table(int count, double inverse, double center, double extent) {
       final table = Float64List(count * 2);
       for (var i = 0; i < count; i++) {
@@ -264,7 +264,7 @@ final class _ShapeBounds {
       return table;
     }
 
-    _separable = true;
+    _aligned = true;
     _columnsX = table(columns, a, centerX, _extentX);
     _rowsY = table(rows, d, centerY, _extentY);
   }
@@ -280,7 +280,7 @@ final class _ShapeBounds {
     // the axes is its nearest point.
     final double qx;
     final double qy;
-    if (_separable) {
+    if (_aligned) {
       qx = _columnsX[column * 2];
       qy = _rowsY[row * 2];
     } else {
@@ -325,10 +325,13 @@ final class _ShapeBounds {
   double upperOverTile(int column, int row) {
     if (path case final path?) return path.upperOverTile(column, row);
     if (innerRadius == double.infinity) return double.infinity;
-    if (_separable) {
+    if (_aligned) {
+      final x = _columnsX[column * 2 + 1];
+      final y = _rowsY[row * 2 + 1];
+      if (_ellipse) return _upperOfEllipse(_ellipsesOut(x, y), _squared(x, y));
       return _roundedBox(
-                _columnsX[column * 2 + 1],
-                _rowsY[row * 2 + 1],
+                x,
+                y,
                 halfWidth - inset,
                 halfHeight - inset,
                 innerRadius,
@@ -358,25 +361,36 @@ final class _ShapeBounds {
       );
       return distance * distanceScale + _slack;
     }
+    return _upperOfEllipse(
+      max(
+        max(_ellipsesOut(x + ux, y + uy), _ellipsesOut(x - ux, y - uy)),
+        max(_ellipsesOut(x + vx, y + vy), _ellipsesOut(x - vx, y - vy)),
+      ),
+      max(
+        max(_squared(x + ux, y + uy), _squared(x - ux, y - uy)),
+        max(_squared(x + vx, y + vy), _squared(x - vx, y - vy)),
+      ),
+    );
+  }
+
+  static double _squared(double x, double y) => x * x + y * y;
+
+  // How many ellipses out from the center (x, y) lies, squared.
+  double _ellipsesOut(double x, double y) =>
+      _squared(x / halfWidth, y / halfHeight);
+
+  // The bound over points up to [ellipses2] ([_ellipsesOut]) and
+  // [distance2] ([_squared]) from the center.
+  //
+  // An ellipse holds its copy scaled by rho about the center (the copy
+  // through the point) grown by (1 - rho) times its minor semi-axis, and
+  // the circle of its minor semi-axis. Both bounds are convex.
+  double _upperOfEllipse(double ellipses2, double distance2) {
     if (halfWidth <= 0 || halfHeight <= 0) return double.infinity;
-    // An ellipse holds its copy scaled by rho about the center (the copy
-    // through the point) grown by (1 - rho) times its minor semi-axis, and
-    // the circle of its minor semi-axis. Both bounds are convex.
     final minor = min(halfWidth, halfHeight);
-    var rho = 0.0;
-    var radius = 0.0;
-    for (final (px, py) in [
-      (x + ux, y + uy),
-      (x - ux, y - uy),
-      (x + vx, y + vy),
-      (x - vx, y - vy),
-    ]) {
-      final rx = px / halfWidth;
-      final ry = py / halfHeight;
-      rho = max(rho, sqrt(rx * rx + ry * ry));
-      radius = max(radius, sqrt(px * px + py * py));
-    }
-    return (rho <= 1 ? (rho - 1) * minor : radius - minor) * distanceScale +
+    final rho = sqrt(ellipses2);
+    return (rho <= 1 ? (rho - 1) * minor : sqrt(distance2) - minor) *
+            distanceScale +
         _slack;
   }
 
@@ -469,7 +483,7 @@ final class _ShapeBounds {
   /// [foldsOverTile] say of it, held against [near].
   @pragma('vm:unsafe:no-bounds-checks')
   int over(int column, int row, _Near near) {
-    if (!_separable) {
+    if (!_aligned || _ellipse) {
       final lower = lowerOverTile(column, row);
       var flags = 0;
       if (lower < near.seamReach) flags |= _Near.seam;

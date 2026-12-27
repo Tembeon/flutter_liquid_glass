@@ -622,8 +622,8 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   bool _laidOut = false;
   late final _bar = GlassBarClient(this);
 
-  // The bar's place beside others of its page, or null outside such parts.
-  GlassBarPlace? _place;
+  // The rows of bars beside each other that the bar stands in.
+  List<GlassBarRow> _rows = const [];
   late final _fade = MotionValue<double>(
     1,
     converter: MotionConverter.opacity,
@@ -676,9 +676,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _bar.resolve(context, aside: _aside);
-    final place = GlassBarPlace.maybeOf(context);
-    if (!identical(place?.row, _place?.row)) _place?.row.leaves(this);
-    _place = place;
+    final places = GlassBarSupplement.maybeOf(context)?.places;
+    final rows = [for (final place in places ?? <GlassBarPlace>[]) place.row];
+    _leave(except: rows);
+    _rows = rows;
     _rowHeight = GlassNavigationBar.heightOf(context);
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
@@ -696,6 +697,12 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _active = active;
     active?.addListener(_follow);
     _follow();
+  }
+
+  void _leave({List<GlassBarRow> except = const []}) {
+    for (final row in _rows) {
+      if (!except.contains(row)) row.leaves(this);
+    }
   }
 
   @override
@@ -752,7 +759,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void deactivate() {
     _bar.withdraw(aside: _aside);
-    _place?.row.leaves(this);
+    _leave();
     // Before a bar that comes in its place lifts the page for itself.
     _pageLift?.value = 0;
     _pageLift = null;
@@ -1008,12 +1015,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final background = look.backgroundColor;
     final link = _bar.target;
     final given = GlassBarSupplement.maybeOf(context);
-    final leads = _place?.leads(this) ?? true;
-    final trails = _place?.trails(leads: leads) ?? true;
-    final around = leads ? given : null;
-    final hasPageBelow = _bar.link?.hasPageBelow ?? false;
-    final supplement = hasPageBelow ? null : around;
-    final trailingSupplement = hasPageBelow || !trails ? null : given?.trailing;
+    for (final place in given?.places ?? const <GlassBarPlace>[]) {
+      place.leads(this);
+    }
+    final first = (_bar.link?.hasPageBelow ?? false) ? null : given;
+    final back = first?.back?.leadingIn(this);
     assert(
       ![...widget.leading, ...widget.trailing].any(
         (entry) => entry is GlassBarSearchItem,
@@ -1024,22 +1030,23 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       link.host.declare(
         link,
         GlassBarDeclaration(
-          beforeBack: around?.beforeBack,
-          leadingSupplement: supplement?.leading,
+          beforeBack: given?.beforeBack?.leadingIn(this),
           leading: widget.leading,
           trailing: [
             ...widget.trailing,
-            if (trailingSupplement case final item?) ...[
+            if (first?.trailing?.trailingIn(this) case final item?) ...[
               if (widget.trailing.isNotEmpty) const GlassBarSpacer(),
               item,
             ],
           ],
           automaticallyImplyLeading: widget.automaticallyImplyLeading,
-          leadingSupplementsBack: widget.leadingSupplementsBackButton,
+          leadingSupplementsBack:
+              widget.leadingSupplementsBackButton ||
+              back != null && first!.backStays,
           previousPageTitle: widget.previousPageTitle,
           backButtonDisplayMode: widget.backButtonDisplayMode,
           backButtonTooltip: widget.backButtonTooltip,
-          back: supplement?.back,
+          back: back,
           title: switch (title) {
             Text(:final data?) => data,
             _ => null,
@@ -1086,7 +1093,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                 size: size,
                 child: GlassBarView(
                   host: standalone,
-                  only: GlassBarKind.navigation,
+                  kind: GlassBarKind.navigation,
                   sides: sides,
                 ),
               ),

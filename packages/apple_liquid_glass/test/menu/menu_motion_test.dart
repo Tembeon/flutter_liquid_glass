@@ -20,6 +20,32 @@ void main() {
     expect(_motion().needsFullFrameRate, isTrue);
   });
 
+  test('a frame a hair earlier draws the kicks a hair earlier', () {
+    MenuMotion closing() => _motion()
+      ..open(0)
+      ..advance(1)
+      ..close(1);
+    const hair = 0.00002;
+    final onTime = closing();
+    final early = closing();
+    var peak = 0.0;
+    for (var frame = 1; frame < 60; frame++) {
+      final time = 1 + frame / 125;
+      onTime.advance(time);
+      early.advance(time - hair);
+      final reason = '$time';
+      // The menu's sets off at some 2000 points a second.
+      expect(early.menuKick, closeTo(onTime.menuKick, 0.05), reason: reason);
+      expect(
+        early.buttonKick,
+        closeTo(onTime.buttonKick, 0.05),
+        reason: reason,
+      );
+      peak = math.max(peak, onTime.menuKick.abs());
+    }
+    expect(peak, greaterThan(10));
+  });
+
   test('a close from code starts at the time it is given, and the menu is '
       'gone once the close has run', () {
     final motion = _motion();

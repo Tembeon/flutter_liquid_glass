@@ -32,7 +32,7 @@ final class _ZoomPull(final _GlassZoomSourceState _source) extends Interaction {
 
   // The buttons on a mini player leave a pull to it, and a tap to them.
   @override
-  bool get contendsWithControls => true;
+  bool get contendsWithControls => _asked != null;
 
   double _along(Offset v) {
     final way = ZoomPull.alongOf(_direction);

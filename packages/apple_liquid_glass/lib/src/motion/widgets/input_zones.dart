@@ -971,7 +971,7 @@ class _InputZonesState<T extends Object>() extends State<InputZones<T>> {
         excludeChildSemantics: widget.excludeChildSemantics,
         children: [
           ContestScope(
-            contested: _base.contestsBelow,
+            contest: _base.contest,
             goesFirst: _base.goesFirst,
             child: widget.child,
           ),

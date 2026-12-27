@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
+import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
@@ -443,10 +444,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
                 label(1),
               ],
             )
-          : Align(
+          : CenteredControl(
               alignment: AlignmentDirectional.centerStart,
-              widthFactor: 1,
-              heightFactor: 1,
               child: parts.length > 1
                   ? _LabelRow(children: [label(0), label(1)])
                   : label(0),

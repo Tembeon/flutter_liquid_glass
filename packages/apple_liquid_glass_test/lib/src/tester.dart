@@ -271,7 +271,8 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
-  /// Taps the tab [GlassFinders.glassTab] finds for [tab] and waits.
+  /// Taps the tab [GlassFinders.glassTab] finds for [tab], its id or what it
+  /// reads, and waits.
   ///
   /// Where the tabs stand in a sidebar hidden behind its button, as a
   /// `GlassTabScaffold` keeps them in a narrow window, it taps the button
@@ -282,7 +283,7 @@ extension GlassTester on WidgetTester {
   /// other tab it then taps in the bar turned back. A bar minimized into its
   /// circle it opens by a tap on the circle first. It fails where a page
   /// hides the bar (`GlassPageScaffold.hidesTabBar`).
-  Future<void> selectGlassTab(Object tab) async {
+  Future<void> selectGlassTab(String tab) async {
     final semantics = await _readSemantics();
     try {
       final searching = find.ancestor(
@@ -313,7 +314,11 @@ extension GlassTester on WidgetTester {
       }
       final target = find.glassTab(tab);
       if (target.evaluate().isEmpty) {
-        throw FlutterError('No tab of $tab shows on screen.');
+        throw FlutterError(
+          'No tab of $tab shows on screen. selectGlassTab takes the id of a '
+          'tab or what it reads, its semanticLabel or its label'
+          '${_shown(glassTabsShown())}.',
+        );
       }
       await _expandTabBar(target, tab);
       await _tap(_reached(target.first));
@@ -816,15 +821,15 @@ extension GlassTester on WidgetTester {
   /// with a `GlassListAccessory.delete`, as a finger does: taps its minus,
   /// which opens the row on its Delete action, taps that action and waits.
   ///
-  /// The minus is found by what a screen reader reads for it, Delete in the
-  /// app's `GlassLocalizations`. Where the accessory has a `confirm`, the
-  /// Delete action asks it before it deletes.
+  /// The minus is found by what a screen reader reads for it, Delete and the
+  /// row's title in the app's `GlassLocalizations`. Where the accessory has a
+  /// `confirm`, the Delete action asks it before it deletes.
   Future<void> deleteGlassRow(Finder row) async {
     final listRow = _rowOf(row);
     final label = GlassLocalizations.of(element(listRow)).deleteLabel;
     await _tapLabeled(
       listRow,
-      label,
+      _rowControlLabel(listRow, label),
       'The row shows no delete control: its list does not edit, or the row '
       'lists no GlassListAccessory.delete.',
     );
@@ -846,13 +851,16 @@ extension GlassTester on WidgetTester {
   /// Taps the plus of the row [row] finds, a `GlassListRow` in a list that
   /// edits with a `GlassListAccessory.insert`, and waits.
   ///
-  /// The plus is found by what a screen reader reads for it, Insert in the
-  /// app's `GlassLocalizations`.
+  /// The plus is found by what a screen reader reads for it, Insert and the
+  /// row's title in the app's `GlassLocalizations`.
   Future<void> insertGlassRow(Finder row) async {
     final listRow = _rowOf(row);
     await _tapLabeled(
       listRow,
-      GlassLocalizations.of(element(listRow)).insertLabel,
+      _rowControlLabel(
+        listRow,
+        GlassLocalizations.of(element(listRow)).insertLabel,
+      ),
       'The row shows no insert control: its list does not edit, or the row '
       'lists no GlassListAccessory.insert.',
     );
@@ -991,7 +999,7 @@ extension GlassTester on WidgetTester {
   /// `GlassListAccessory.detail`, and waits.
   ///
   /// The button is found by what a screen reader reads for it: the
-  /// accessory's `semanticLabel`, or More info in the app's
+  /// accessory's `semanticLabel`, or More info and the row's title in the app's
   /// `GlassLocalizations`. An outline row's chevron, which stands in the
   /// same place, is toggled by [toggleGlassOutlineRow].
   Future<void> tapGlassRowDetail(Finder row) async {
@@ -1007,8 +1015,7 @@ extension GlassTester on WidgetTester {
         .first;
     await _tapLabeled(
       listRow,
-      widget<RawGlassListRow>(raw).infoSemanticLabel ??
-          GlassLocalizations.of(element(listRow)).moreInfoLabel,
+      widget<RawGlassListRow>(raw).infoSemanticLabel!,
       'The row shows no info button: it lists no GlassListAccessory.detail, '
       'or its list edits.',
     );
@@ -1354,8 +1361,16 @@ extension GlassTester on WidgetTester {
   /// or its title, where the bar draws it and waits; the bar, not the item's
   /// own box, takes the touch.
   Future<void> tapGlassBarItem(Object item) async {
+    final found = find.glassBarItem(item);
+    if (found.evaluate().isEmpty) {
+      throw FlutterError(
+        'No bar item of $item shows on screen. tapGlassBarItem takes the key '
+        'of an item or what it reads, its semanticLabel or its label'
+        '${_shown(glassBarItemsShown())}.',
+      );
+    }
     final shown = _oneOf(
-      find.glassBarItem(item),
+      found,
       item is LocalKey
           ? 'shown bar item of the key $item'
           : 'shown bar item titled $item',
@@ -2605,6 +2620,14 @@ extension on WidgetTester {
     ),
   );
 
+  // What a screen reader reads for the control [name] of [listRow].
+  String _rowControlLabel(Finder listRow, String name) {
+    final row = widget<GlassListRow>(listRow);
+    return GlassLocalizations.of(
+      element(listRow),
+    ).rowControlLabel(name, glassLabelTextOf(row.title ?? row.child));
+  }
+
   // Taps the control inside [outer] a screen reader reads as [label], or
   // fails with [missing].
   Future<void> _tapLabeled(Finder outer, String label, String missing) async {
@@ -2632,7 +2655,7 @@ extension on WidgetTester {
   // circle, which offers a screen reader the selected tab alone; a hidden
   // bar offers it none. A sidebar's row and a prominent tab stand in no
   // selector.
-  Future<void> _expandTabBar(Finder target, Object tab) async {
+  Future<void> _expandTabBar(Finder target, String tab) async {
     final bar = find.ancestor(
       of: target.first,
       matching: find.byType(RawGlassSelector),
@@ -2710,6 +2733,10 @@ extension on WidgetTester {
     };
     return labels.isEmpty ? ': none is open' : ' among ${labels.join(', ')}';
   }
+
+  // The [names] a finder takes now, for a failure that gave it another.
+  String _shown(Set<String> names) =>
+      names.isEmpty ? '; none shows' : ': ${names.join(', ')}';
 
   // The middle of the menu entry titled [title], once it shows.
   Future<Offset> _scrolledToEntry(String title) => _scrolledTo(
