@@ -496,14 +496,17 @@ class const _RouteBack({
     final route = ModalRoute.of(context);
     final own =
         (route?.impliesAppBarDismissal ?? false) &&
-        !identical(outer?.back?.from?.route, route);
+        !identical(outer?.back?.value.from?.route, route);
     return GlassBarSupplement(
       trailing: outer?.trailing,
       beforeBack: outer?.beforeBack,
       back: own
-          ? GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context))
+          ? GlassBarGift(
+              GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context)),
+            )
           : outer?.back,
       backStays: !own && (outer?.backStays ?? false),
+      places: outer?.places ?? const [],
       child: child,
     );
   }
