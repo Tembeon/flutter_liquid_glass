@@ -17,7 +17,7 @@ class _TitleLayout(
   required final double inset,
 
   /// How far below the row's top the capsules are centered, and with them
-  /// a centered title: they sit at the top of the row, the title's center
+  /// a title with no [top]: they sit at the top of the row, the title's center
   /// on theirs on an iPhone and an iPad (device recordings, iOS 27.2
   /// simulator). On iPhone Duo the title's line is not measured (NEAR).
   required final double capsuleCenter,
@@ -30,10 +30,13 @@ class _TitleLayout(
   /// Where the title's own line starts, or null to go after its block.
   final _TitleLine? line,
 
-  /// Whether the title stands at the leading side, its top
-  /// [_Metrics.inBarTitleTop] below the row's, as a large title in the bar
-  /// does, rather than centered.
-  final bool leading = false,
+  /// Whether the title stands at the leading side, as a large title in the
+  /// bar does and every one beside iPhone Duo's column, rather than centered.
+  final bool leads = false,
+
+  /// How far below the row's top the title stands, or null on the line of the
+  /// capsules.
+  final double? top,
 }) extends SingleChildLayoutDelegate {
   this : super(relayout: link.inlineTitle.room.inFrame);
 
@@ -71,30 +74,23 @@ class _TitleLayout(
 
   Offset _placeOf(Size size, Size childSize) {
     final room = _roomIn(size);
-    if (leading) {
-      return Offset(
-        direction == TextDirection.rtl
-            ? room.end - childSize.width
-            : room.start,
-        _Metrics.inBarTitleTop,
-      );
-    }
+    final first = direction == TextDirection.rtl
+        ? room.end - childSize.width
+        : room.start;
+    final top = this.top ?? capsuleCenter - childSize.height / 2;
+    if (leads) return Offset(first, top);
     final box = _boxIn(size);
     final center = (box.left + box.right) / 2;
     final half = childSize.width / 2;
     final fits =
         center - half >= room.start - 0.01 && center + half <= room.end + 0.01;
-    final left = fits
-        ? center - half
-        : direction == TextDirection.rtl
-        ? room.end - childSize.width
-        : room.start;
-    return Offset(left, capsuleCenter - childSize.height / 2);
+    return Offset(fits ? center - half : first, top);
   }
 
   @override
   bool shouldRelayout(_TitleLayout oldDelegate) =>
-      leading != oldDelegate.leading ||
+      leads != oldDelegate.leads ||
+      top != oldDelegate.top ||
       !identical(line, oldDelegate.line) ||
       !identical(link, oldDelegate.link) ||
       direction != oldDelegate.direction ||

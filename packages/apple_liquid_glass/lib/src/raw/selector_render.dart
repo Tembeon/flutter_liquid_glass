@@ -201,27 +201,33 @@ class _RenderSelectorRow({
     }
   }
 
-  // UIKit sizes a tab by its regular title, not its bolder selected one.
-  List<double> _itemExtents(double height) => _ItemExtents([
-    for (final (regular, selected) in _live)
-      if (_selectorLayout is TabBarSelectorLayout)
-        () => regular.getMaxIntrinsicWidth(height)
-      else
-        () => math.max(
-          regular.getMaxIntrinsicWidth(height),
-          selected.getMaxIntrinsicWidth(height),
-        ),
-  ]);
+  // UIKit sizes a tab by its regular title, not its bolder selected one, and
+  // the tabs of a column by neither.
+  List<double> _itemExtents() {
+    final height = _height;
+    return _ItemExtents([
+      for (final (regular, selected) in _live)
+        switch (_selectorLayout) {
+          TabColumnSelectorLayout() => () => 0,
+          TabBarSelectorLayout() => () => regular.getMaxIntrinsicWidth(height),
+          SegmentedSelectorLayout() => () => math.max(
+            regular.getMaxIntrinsicWidth(height),
+            selected.getMaxIntrinsicWidth(height),
+          ),
+        },
+    ]);
+  }
 
   // Read only under a collapse, which only a tab bar takes.
   GlassTabBarMetrics get _tabBarMetrics => switch (_selectorLayout) {
     TabBarSelectorLayout(:final metrics) => metrics,
-    SegmentedSelectorLayout() => GlassTabBarMetrics.compact,
+    SegmentedSelectorLayout() ||
+    TabColumnSelectorLayout() => GlassTabBarMetrics.compact,
   };
 
-  double get _height => _selectorLayout.height;
+  double get _height => _selectorLayout.heightOf(_keys.length);
 
-  double _natural() => _selectorLayout.natural(_itemExtents(_height));
+  double _natural() => _selectorLayout.natural(_itemExtents());
 
   @override
   double computeMinIntrinsicWidth(double height) => _natural();
@@ -235,21 +241,22 @@ class _RenderSelectorRow({
   @override
   double computeMaxIntrinsicHeight(double width) => _height;
 
-  SelectorGeometry _geometry(BoxConstraints constraints) {
-    final layout = _selectorLayout;
-    return layout.geometry(
-      constraints.hasBoundedWidth ? constraints.maxWidth : double.infinity,
-      constraints.constrain,
-      _itemExtents(layout.height),
-    );
-  }
+  SelectorGeometry _geometry(BoxConstraints constraints) =>
+      _selectorLayout.geometry(
+        constraints.hasBoundedWidth ? constraints.maxWidth : double.infinity,
+        constraints.constrain,
+        _itemExtents(),
+      );
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) =>
       _geometry(constraints).size;
 
-  Rect _shown(Rect slot) =>
-      _direction == TextDirection.rtl ? mirroredIn(slot, size.width) : slot;
+  bool get _mirrored =>
+      _direction == TextDirection.rtl &&
+      _selectorLayout.axis == Axis.horizontal;
+
+  Rect _shown(Rect slot) => _mirrored ? mirroredIn(slot, size.width) : slot;
 
   // The box's offset in its box ancestors, up to the first that is not a
   // box (a sliver under a scroll, which moves without a layout), or from the
@@ -325,7 +332,7 @@ class _RenderSelectorRow({
       laidOut.geometry,
       laidOut.rects,
       shift: origin - laidOut.origin,
-      mirrored: _direction == TextDirection.rtl,
+      mirrored: _mirrored,
       animation:
           MotionTransaction.layoutAnimation ??
           (_accessoryChanged ? SelectorMotionInternal.accessorySpring : null),
@@ -503,9 +510,9 @@ class _RenderSelectorRow({
         slots,
         shares,
         frame: frame,
-        zoom: _selectorLayout is TabBarSelectorLayout
-            ? 1 + _tabBarMagnification * lift
-            : 1.0,
+        zoom: _selectorLayout is SegmentedSelectorLayout
+            ? 1.0
+            : 1 + _tabBarMagnification * lift,
       );
     }
     if (morph != 0) _paintGlyph(context, offset, slots, morph, lift);

@@ -3,6 +3,7 @@ part of 'bar.dart';
 class const _BarItems({
   required final _Bar bar,
   required final InputZonesController<Object> zones,
+  required final double sideInset,
   required final double bottomInset,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
@@ -10,7 +11,7 @@ class const _BarItems({
   _RenderBarItems createRenderObject(BuildContext context) => _RenderBarItems(
     bar,
     rtl: context.isRightToLeft,
-    sideInset: glassBarSideInsetOf(context, bar.kind),
+    sideInset: sideInset,
     bottomInset: bottomInset,
     zones: zones,
     look: GlassHighlightLook.of(context),
@@ -20,7 +21,7 @@ class const _BarItems({
   @override
   void updateRenderObject(BuildContext context, _RenderBarItems renderObject) {
     renderObject.rtl = context.isRightToLeft;
-    renderObject.sideInset = glassBarSideInsetOf(context, bar.kind);
+    renderObject.sideInset = sideInset;
     renderObject.bottomInset = bottomInset;
     renderObject.zones = zones;
     renderObject.look = GlassHighlightLook.of(context);
@@ -177,9 +178,10 @@ class _RenderBarItems(
     size = constraints.biggest;
     // A toolbar's box reaches above and below its row while its search
     // stands away; its items stand in the row.
-    final row = bar.kind == GlassBarKind.toolbar
-        ? bar.metrics.capsuleHeight
-        : size.height;
+    final row = switch (bar.kind) {
+      GlassBarKind.navigation => size.height,
+      GlassBarKind.toolbar || GlassBarKind.column => bar.metrics.capsuleHeight,
+    };
     final widths = <Object, double>{};
     var child = firstChild;
     while (child != null) {

@@ -52,7 +52,7 @@ void main() {
     fragColor = vec4($expression, 1.0);
 }
 ''';
-  final program = _programs[code] ??= await _compiled(code);
+  final program = _programs[code] ??= await compiledProgram(code);
   final texels = Float32List(inputs.length * rows * 4)
     ..fillRange(0, inputs.length * rows * 4, 1);
   for (final (column, input) in inputs.indexed) {
@@ -166,7 +166,8 @@ vec3 realScene(vec2 p) {
 final _programs = <String, ui.FragmentProgram>{};
 var _probes = 0;
 
-Future<ui.FragmentProgram> _compiled(String source) async {
+/// The fragment program of [source], compiled as the build compiles an asset.
+Future<ui.FragmentProgram> compiledProgram(String source) async {
   // The engine loads a program from its assets alone.
   final assets = Platform.environment['UNIT_TEST_ASSETS']!;
   final name = 'shader_probe_${pid}_${_probes++}';

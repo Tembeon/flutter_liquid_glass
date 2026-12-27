@@ -1036,6 +1036,14 @@ bool _samePlace(Rect? a, Rect? b, {double within = 1e-6}) =>
           (a.right - b.right).abs() < within &&
           (a.bottom - b.bottom).abs() < within;
 
+// [rect] with each edge moved as that of [from] to that of [to].
+Rect _with(Rect rect, {required Rect from, required Rect to}) => Rect.fromLTRB(
+  rect.left + to.left - from.left,
+  rect.top + to.top - from.top,
+  rect.right + to.right - from.right,
+  rect.bottom + to.bottom - from.bottom,
+);
+
 // How far the edge that goes farthest goes from [a] to [b].
 double _farthest(Rect a, Rect b) => [
   a.left - b.left,
@@ -1077,6 +1085,11 @@ final class _Frame(var _Ledger last) {
   // those of them that slide there, which a union of theirs follows.
   final moved = <_GlassIslandState, LayoutCarry>{};
   final slid = <_GlassIslandState>{};
+
+  // The box each island had, and how far of the way from there to the one it
+  // has its glass went along: the body of its union goes as far. Not of one
+  // whose identity flies, as its glass is not in its box.
+  final along = <_GlassIslandState, ({Rect from, Rect to})>{};
 
   // The islands that came back while their glass shrank into a neighbour, whose
   // glass grows again or goes into the union they came back to.
@@ -2681,6 +2694,18 @@ class _GlassContainerState()
         );
       }
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
+      if (!reshaped) {
+        slot.motion.resized(
+          from: _boundsOf(previous.values)!,
+          to: _boundsOf([
+            for (final MapEntry(key: member, value: rect) in previous.entries)
+              switch (_frame.along[member]) {
+                (:final from, :final to) => _with(rect, from: from, to: to),
+                null => rect,
+              },
+          ])!,
+        );
+      }
       final moved = !reshaped && shown.keys.any(_frame.slid.contains);
       final change = !(reshaped || moved) ? null : _change();
       final animation = moved ? change?.moveAnimation : change?.animation;
@@ -3642,6 +3667,7 @@ class _GlassContainerState()
     };
     _FrameChange? change;
     final now = _clock.now;
+    frame.along.clear();
     late final changed =
         MotionTransaction.layoutAnimation != null ||
         widget.controller?._asked != null ||
@@ -3664,21 +3690,23 @@ class _GlassContainerState()
       if (box == null || laidOut == null) continue;
       if (!_samePlace(frame.last.boxOf(island), box)) _recordAfterFrame();
       final was = places[island]?.laidOut;
-      if (was == null || _samePlace(was, laidOut)) continue;
-      _recordAfterFrame();
-      final step = _farthest(was, laidOut);
-      final last = frame.last.moving[island] ?? LayoutCarry(at: now);
+      if (was == null) continue;
       final flies = island._motion.flies;
-      final went = changed
-          ? 0.0
-          : flies
-          ? step
-          : last.along(step, now);
-      frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+      final stays = _samePlace(was, laidOut);
+      final along = stays
+          ? laidOut
+          : _goAlong(island, from: was, to: laidOut, changed: changed);
+      if (places[island]?.box case final stood? when !flies) {
+        frame.along[island] = (
+          from: stood,
+          to: _with(box, from: laidOut, to: along),
+        );
+      }
+      if (stays) continue;
+      _recordAfterFrame();
       if (flies) continue;
-      final along = Rect.lerp(was, laidOut, went / step)!;
       island._motion.resized(now, from: was.size, to: along.size);
-      if (went == step) continue;
+      if (along == laidOut) continue;
       change ??= _change();
       final animation = change.moveAnimation;
       island._motion.slide(
@@ -3690,6 +3718,27 @@ class _GlassContainerState()
       );
       if (animation != null) frame.slid.add(island);
     }
+  }
+
+  // How far of the way [from] where layout had [island] [to] where it has it
+  // now the glass goes along with it: a change that is one for sure slides it
+  // all the way.
+  Rect _goAlong(
+    _GlassIslandState island, {
+    required Rect from,
+    required Rect to,
+    required bool changed,
+  }) {
+    final now = _clock.now;
+    final last = _frame.last.moving[island] ?? LayoutCarry(at: now);
+    final step = _farthest(from, to);
+    final went = changed
+        ? 0.0
+        : island._motion.flies
+        ? step
+        : last.along(step, now);
+    _frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+    return went == step ? to : Rect.lerp(from, to, went / step)!;
   }
 
   // Whether layout has [island], which leaves and is still built, elsewhere
