@@ -302,6 +302,11 @@ class GlassPageRoute<T>({
   bool _presenting = false;
   Route<Object?>? _previous;
 
+  // Whether a sheet or another route between this page and the one below went
+  // while this one moves. That one stood in its place under them, and stays
+  // there until this one covers it: it would jump to where this one has it.
+  bool _apart = false;
+
   // The time of the finger's lift that committed a swipe's pop.
   double? _lifted;
 
@@ -320,6 +325,11 @@ class GlassPageRoute<T>({
           slides: !_zooms && _transition == null,
         );
     super.install();
+    animation!.addStatusListener((status) {
+      if (!_apart || !status.isCompleted) return;
+      _apart = false;
+      _stack.put(this, _previous! as GlassPageRoute<Object?>);
+    });
   }
 
   @override
@@ -364,10 +374,13 @@ class GlassPageRoute<T>({
   @override
   void didChangePrevious(Route<Object?>? previousRoute) {
     super.didChangePrevious(previousRoute);
+    final parted = !_presenting && (_apart || _previous is! GlassPageRoute);
     _previous = previousRoute;
+    _apart = false;
     if (previousRoute is GlassPageRoute) {
       if (_presenting) _comesBackOver(previousRoute);
-      _stack.put(this, previousRoute);
+      _apart = parted && _progress.value < 1;
+      _stack.put(this, _apart ? null : previousRoute);
     } else {
       _stack.put(this, null);
     }
