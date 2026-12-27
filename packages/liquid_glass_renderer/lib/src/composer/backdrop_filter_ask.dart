@@ -121,6 +121,7 @@ SiteAsk backdropFilterAsk({
     ),
     role: bandLook == null ? null : BandSiteRole(bandLook),
     noJoin: bandLook == null ? NoJoin.noGeometry : null,
+    covers: bandLook?.covers ?? false,
     paints: paints,
   );
 }
