@@ -255,7 +255,6 @@ export 'surfaces.dart'
         GlassMagnifier,
         GlassMaterialContext,
         GlassMaterialScope,
-        GlassMerge,
         GlassRenderer,
         GlassRendererScope,
         GlassSurface,

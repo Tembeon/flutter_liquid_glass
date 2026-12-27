@@ -13,9 +13,6 @@ class const _SelectorRow({
   required final List<Object> ghosts,
   required final GlassSelectorCollapse? collapse,
 
-  /// Whether an item is selected, so the lens shows.
-  required final bool hasSelection,
-
   /// Whether the last child is the lens.
   required final bool hasLensChild,
 
@@ -36,7 +33,6 @@ class const _SelectorRow({
         keys: keys,
         ghosts: ghosts,
         collapse: collapse,
-        hasSelection: hasSelection,
         hasLensChild: hasLensChild,
         lensContent: lensContent,
         direction: Directionality.maybeOf(context) ?? TextDirection.ltr,
@@ -53,7 +49,6 @@ class const _SelectorRow({
     renderObject.keys = keys;
     renderObject.ghosts = ghosts;
     renderObject.collapse = collapse;
-    renderObject.hasSelection = hasSelection;
     renderObject.hasLensChild = hasLensChild;
     renderObject.lensContent = lensContent;
     renderObject.direction =

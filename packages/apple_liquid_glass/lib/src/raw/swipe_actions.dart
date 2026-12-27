@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/held_stop.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
@@ -1319,8 +1320,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       ..leadingCount = leading.length
       ..spring = widget.spring
       ..actionSpring = widget.actionSpring
-      ..stagger =
-          widget.stagger.inMicroseconds / Duration.microsecondsPerSecond;
+      ..stagger = widget.stagger.inClockSeconds;
     Widget action(int i, {required bool leading}) => ExcludeSemantics(
       child: widget.actionBuilder(
         context,

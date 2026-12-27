@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:meta/meta.dart';
@@ -108,9 +109,7 @@ final class const ListRowPlanner({
       LayoutPlanner.flip(
         insert: rowAnimation.insert,
         remove: rowAnimation.remove ?? rowAnimation.insert,
-        stagger:
-            rowAnimation.stagger.inMicroseconds /
-            Duration.microsecondsPerSecond,
+        stagger: rowAnimation.stagger.inClockSeconds,
       ).plan(
         LayoutChange(
           time: change.time,

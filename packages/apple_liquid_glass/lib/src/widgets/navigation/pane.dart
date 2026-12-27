@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeature;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/reading_parts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -38,7 +39,11 @@ import 'package:flutter/widgets.dart';
 /// - Its bars: their rows start past [covered] and the window buttons, and
 ///   they keep the navigation bar of the window around the pane, as a split
 ///   view's columns keep the window's whatever their own width: its size, and
-///   along a top the pane reaches the line it stands on.
+///   along a top the pane reaches the line it stands on. A pane that fills the
+///   box around it shows the bars of the page it is on. Any other pane has bars
+///   of its own, which the pages beside it do not change; of the panes along
+///   the top the leading one shows that page's back button, unless the page
+///   has a navigation bar itself.
 /// - Its place in the reading order: a screen reader and Tab go through all of
 ///   it, its bars included, before what stands beside it.
 ///
@@ -109,22 +114,28 @@ class GlassPane extends StatelessWidget {
   final Size? within;
 
   @override
-  Widget build(BuildContext context) => ReadingPart(
-    child: switch ((frame, within)) {
-      (final frame?, final within?) => GlassBandPane(
-        frame: frame,
-        within: within,
-        covered: covered,
-        child: child,
+  Widget build(BuildContext context) {
+    final sides = (left: left, top: top, right: right, bottom: bottom);
+    return ReadingPart(
+      child: _PaneBars(
+        sides: sides,
+        child: switch ((frame, within)) {
+          (final frame?, final within?) => GlassBandPane(
+            frame: frame,
+            within: within,
+            covered: covered,
+            child: child,
+          ),
+          _ => _writePane(
+            context,
+            sides: sides,
+            covered: covered,
+            child: child,
+          ),
+        },
       ),
-      _ => _writePane(
-        context,
-        sides: (left: left, top: top, right: right, bottom: bottom),
-        covered: covered,
-        child: child,
-      ),
-    },
-  );
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -145,6 +156,75 @@ class GlassPane extends StatelessWidget {
       )
       ..add(DiagnosticsProperty<Rect>('frame', frame, defaultValue: null))
       ..add(DiagnosticsProperty<Size>('within', within, defaultValue: null));
+  }
+}
+
+/// Gives the bars of a pane that does not fill the box around it bars of their
+/// own, in the row of the page's: the one that leads there has what the page's
+/// bar would have, its back button first.
+class const _PaneBars({
+  required final _Sides sides,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_PaneBars> createState() => _PaneBarsState();
+}
+
+class _PaneBarsState() extends State<_PaneBars> {
+  GlassBarRow? _row;
+
+  @override
+  void dispose() {
+    _row?.forget(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A page put under this one gives it a back button.
+    ModalRoute.canPopOf(context);
+    final around = GlassBarSupplement.maybeOf(context);
+    final (:left, :top, :right, :bottom) = widget.sides;
+    if (left && top && right && bottom) {
+      return GlassOwnBars(
+        own: false,
+        child: GlassBarSupplement(
+          trailing: around?.trailing,
+          beforeBack: around?.beforeBack,
+          back: around?.back,
+          backStays: around?.backStays ?? false,
+          places: around?.places ?? const [],
+          child: widget.child,
+        ),
+      );
+    }
+    final row = GlassPageBarLink.rowOf(context);
+    if (!identical(row, _row)) _row?.forget(this);
+    _row = row;
+    final ltr = Directionality.of(context) == TextDirection.ltr;
+    final place = row == null
+        ? null
+        : GlassBarPlace(
+            row,
+            at: row.placeOf(this, atLeadingTop: top && (ltr ? left : right)),
+            alone: false,
+            turn: row.turn,
+            stacked: true,
+          );
+    GlassBarGift<T>? given<T extends Object>(GlassBarGift<T>? gift) =>
+        place == null ? gift : gift?.at(place);
+    final page = GlassPageBarLink.maybeOf(context);
+    final pops = page != null && page.hasPageBelow;
+    return GlassOwnBars(
+      child: GlassBarSupplement(
+        trailing: pops ? null : given(around?.trailing),
+        beforeBack: given(around?.beforeBack),
+        back: given(pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back),
+        backStays: !pops && (around?.backStays ?? false),
+        places: [...?around?.places, ?place],
+        child: widget.child,
+      ),
+    );
   }
 }
 

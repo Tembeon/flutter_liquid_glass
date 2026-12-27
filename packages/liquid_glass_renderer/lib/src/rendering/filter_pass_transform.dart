@@ -158,42 +158,11 @@ Offset passOriginAround(Layer layer, double devicePixelRatio) =>
       null => Offset.zero,
     };
 
-/// A pixel that shows nothing, which a backdrop read adds to the pass it runs
-/// in ([passCornerIn]), and where in the reading layer's coordinates.
+/// The pixel of [drawPassCorner] at the origin, for a layer that draws in
+/// [pass] to add where it has the pass begin.
 @internal
-typedef PassCorner = ({Offset at, ui.Picture picture});
-
-/// The pixel a backdrop read of [layer] adds to the pass [around] it, or null
-/// where it adds none.
-///
-/// The engine begins a pass at what is drawn in it: a read whose filter counts
-/// from there ([passOriginAround]) puts the pixel at its corner. A read that
-/// does not, without [countsFromPass], needs one only where the engine might
-/// leave the pass out ([drawPassCorner]), and puts it at its own corner, where
-/// the pass grows by nothing.
-///
-/// A read faded into its pass adds none: beside the pixel it would no longer be
-/// all that the opacity holds, and the opacity would open a pass that starts
-/// empty. The pass is given the pixel itself (`PassCornerPin`).
-@internal
-PassCorner? passCornerIn(
-  PassAround around,
-  ContainerLayer layer,
-  double devicePixelRatio, {
-  required bool countsFromPass,
-}) {
-  final (layer: pass, :faded) = around;
-  if (faded) return null;
-  final savesClip = layerDraws(pass).savesClip;
-  if (!countsFromPass && !savesClip) return null;
-  final toLayer = invertPlane(layerToScreenNow(layer, devicePixelRatio));
-  if (toLayer == null) return null;
-  final corner = passOriginIn(countsFromPass ? pass : layer, devicePixelRatio);
-  return (
-    at: MatrixUtils.transformPoint(toLayer, corner),
-    picture: savesClip ? _keptPassCorner : _passCorner,
-  );
-}
+ui.Picture passCornerPicture(ContainerLayer pass) =>
+    layerDraws(pass).savesClip ? _keptPassCorner : _passCorner;
 
 final ui.Picture _passCorner = _drawPixel(Offset.zero, times: 1);
 final ui.Picture _keptPassCorner = _drawPixel(Offset.zero, times: 2);
