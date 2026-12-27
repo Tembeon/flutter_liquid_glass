@@ -250,20 +250,29 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
         child: widget.child,
       );
     }
-    return LayerGlass(settings: settings, child: layer);
+    return LayerGlass(settings: settings, theme: theme, child: layer);
   }
 }
 
-/// The settings of the nearest `LiquidGlassLayer`, which its shapes need
-/// only to know there is one: they wear its face and cast its shadows
-/// through the raw layer, which a live frame writes into.
+/// The settings and the theme of the nearest `LiquidGlassLayer`, which its
+/// shapes need only to know there is one: they wear its face and cast its
+/// shadows through the raw layer, which a live frame writes into.
 @internal
 class LayerGlass extends InheritedWidget {
-  /// The glass of a layer of [settings].
-  const LayerGlass({required this.settings, required super.child, super.key});
+  /// The glass of a layer of [settings] under [theme].
+  const LayerGlass({
+    required this.settings,
+    required this.theme,
+    required super.child,
+    super.key,
+  });
 
   /// The layer's settings.
   final LiquidGlassSettings settings;
+
+  /// The theme the layer draws all of its glass under
+  /// ([LiquidGlassTheme.of]).
+  final LiquidGlassThemeData theme;
 
   /// The glass of the nearest layer above [context], or null; [context]
   /// rebuilds when its settings change.

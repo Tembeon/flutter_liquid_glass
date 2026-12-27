@@ -47,7 +47,8 @@ lists the changes that need a hand.
 - **What is missing is named.** Where Flutter GPU is off, the error and
   `LiquidGlassUnavailableSupport.reason` say so, with the line that turns it
   on for the platform the app runs on. The warnings about costly glass name
-  the widget the app wrote, such as a button.
+  the widget the app wrote, such as a button, and so does the one about a
+  `LiquidGlassTheme` between a layer and its glass, which changes nothing.
 - **`LiquidGlassBackdropFilter`:** frost, an image filter or your own
   shader (`LiquidGlassFilterEffect`) under a panel.
 - **`LiquidGlass.live` and `LiquidGlassLayer.live`:** glass whose shape,
