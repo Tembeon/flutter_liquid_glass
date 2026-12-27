@@ -145,12 +145,12 @@ class _SelectTab(final _GlassTabScaffoldState _state)
 ///  * [GlassToggleSidebarIntent], which shows and hides the sidebar.
 ///  * [GlassTabController], which holds the selected tab.
 final class const GlassSelectTabIntent._({
-  /// The id of the tab to select ([GlassTab.id]), or null for the tab at
-  /// [position].
+  /// The id ([GlassTab.id]) of the tab a [GlassSelectTabIntent.new] selects;
+  /// null in a [GlassSelectTabIntent.at].
   final String? tab,
 
-  /// The position of the tab to select in [GlassTabScaffold.tabs], or null
-  /// for the tab [tab].
+  /// The position in [GlassTabScaffold.tabs] of the tab a
+  /// [GlassSelectTabIntent.at] selects; null in a [GlassSelectTabIntent.new].
   final int? position,
 }) extends Intent {
   /// Creates the intent of selecting the tab [tab].
