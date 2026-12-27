@@ -199,7 +199,8 @@ final class DirtyLog {
     var leastGrowth = double.infinity;
     for (var i = 0; i < _count; i++) {
       final span = _rects[i];
-      final growth = _area(span.expandToInclude(rect)) - _area(span);
+      final growth =
+          rects.areaOf(span.expandToInclude(rect)) - rects.areaOf(span);
       if (growth < leastGrowth) {
         least = i;
         leastGrowth = growth;
@@ -208,8 +209,6 @@ final class DirtyLog {
     _orders[least] = math.min(_orders[least], order);
     _rects[least] = _rects[least].expandToInclude(rect);
   }
-
-  static double _area(Rect rect) => rect.width * rect.height;
 
   /// What is left of [room] once every span before [before] that meets it is
   /// cut off, each along the side that leaves the most: a rect around [keep].
@@ -224,12 +223,17 @@ final class DirtyLog {
         continue;
       }
       final Rect(left: l, top: t, right: r, bottom: b) = left;
-      left = [
-        if (span.right <= keep.left) Rect.fromLTRB(span.right, t, r, b),
-        if (span.left >= keep.right) Rect.fromLTRB(l, t, span.left, b),
-        if (span.bottom <= keep.top) Rect.fromLTRB(l, span.bottom, r, b),
-        if (span.top >= keep.bottom) Rect.fromLTRB(l, t, r, span.top),
-      ].fold(keep, (most, part) => _area(part) > _area(most) ? part : most);
+      left =
+          [
+            if (span.right <= keep.left) Rect.fromLTRB(span.right, t, r, b),
+            if (span.left >= keep.right) Rect.fromLTRB(l, t, span.left, b),
+            if (span.bottom <= keep.top) Rect.fromLTRB(l, span.bottom, r, b),
+            if (span.top >= keep.bottom) Rect.fromLTRB(l, t, r, span.top),
+          ].fold(
+            keep,
+            (most, part) =>
+                rects.areaOf(part) > rects.areaOf(most) ? part : most,
+          );
     }
     return left;
   }

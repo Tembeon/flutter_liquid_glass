@@ -956,9 +956,8 @@ final class GlassPainter implements ReadPainter {
     Rect quad, {
     required Rect? painted,
   }) {
-    double area(Rect rect) => rect.width * rect.height;
     final glass = painted?.intersect(quad) ?? quad;
-    final beside = glass.isEmpty ? 0.0 : area(quad) - area(glass);
+    final beside = glass.isEmpty ? 0.0 : areaOf(quad) - areaOf(glass);
     final within = beside >= PlanPolicy.leastLeftOut ? glass : null;
     final covered = [
       for (final box in read.covered)
@@ -972,7 +971,7 @@ final class GlassPainter implements ReadPainter {
       covered: [for (final rect in covered) onCanvas(rect)],
       pixels:
           ((within == null ? 0.0 : beside) +
-                  covered.fold(0.0, (sum, rect) => sum + area(rect)))
+                  covered.fold(0.0, (sum, rect) => sum + areaOf(rect)))
               .round(),
     );
   }
