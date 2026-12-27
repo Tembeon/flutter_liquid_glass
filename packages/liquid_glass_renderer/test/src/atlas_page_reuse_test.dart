@@ -419,22 +419,35 @@ void runAtlasPageReuseTests() {
     skip: skipProperGlassTests,
   );
 
-  testWidgets(
-    'the spare pages go as memory runs short, and the glass stays',
-    (tester) async {
-      useDpr3(tester);
-      await pumpChangingGlass(tester);
-      final image = _layer(tester).debugPageImage!;
-      // The passes hold their buffers until the GPU has run them.
-      await tester.runAsync(image.toByteData);
-      tester.binding.handleMemoryPressure();
-      expect(FlutterGpuGeometryRenderer.debugSparePages, 0);
-      expect(image.debugDisposed, isFalse);
-      await tester.pumpWidget(_scene(131));
-      expect(_layer(tester).debugPageImage, isNotNull);
-    },
-    skip: skipProperGlassTests,
-  );
+  for (final (once, happen) in <(String, void Function(WidgetTester))>[
+    ('memory runs short', (tester) => tester.binding.handleMemoryPressure()),
+    (
+      'the app leaves the screen',
+      (tester) => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.hidden,
+      ),
+    ),
+  ]) {
+    testWidgets(
+      'the spare pages go as $once, and the glass stays',
+      (tester) async {
+        useDpr3(tester);
+        await pumpChangingGlass(tester);
+        final image = _layer(tester).debugPageImage!;
+        // The passes hold their buffers until the GPU has run them.
+        await tester.runAsync(image.toByteData);
+        happen(tester);
+        expect(FlutterGpuGeometryRenderer.debugSparePages, 0);
+        expect(image.debugDisposed, isFalse);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpWidget(_scene(131));
+        expect(_layer(tester).debugPageImage, isNotNull);
+      },
+      skip: skipProperGlassTests,
+    );
+  }
 
   testWidgets(
     'renders within one frame never draw over the page of an earlier one',

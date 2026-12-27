@@ -352,6 +352,10 @@ class const GlassTextField({
   /// A disabled or read only field shows none.
   final GlassClearButtonMode clearButtonMode = GlassClearButtonMode.never,
 
+  /// What accessibility reads for the clear button; the localized "Clear
+  /// text" when null.
+  final String? clearSemanticLabel,
+
   /// Whether the text shows as dots, as a password does.
   final bool obscureText = false,
 
@@ -757,6 +761,7 @@ class const GlassTextField({
             prefix: prefix,
             suffix: suffix,
             clearButtonMode: clearButtonMode,
+            clearSemanticLabel: clearSemanticLabel,
             expands: expands,
           ),
     );
@@ -844,6 +849,13 @@ class const GlassTextField({
           'clearButtonMode',
           clearButtonMode,
           defaultValue: GlassClearButtonMode.never,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'clearSemanticLabel',
+          clearSemanticLabel,
+          defaultValue: null,
         ),
       )
       ..add(
@@ -1097,6 +1109,7 @@ class const _TextFieldLook({
   required final Widget? prefix,
   required final Widget? suffix,
   required final GlassClearButtonMode clearButtonMode,
+  required final String? clearSemanticLabel,
   required final bool expands,
 }) extends StatelessWidget {
   @override
@@ -1321,6 +1334,7 @@ class const _TextFieldLook({
               excluding: clearButtonMode == GlassClearButtonMode.whileEditing,
               child: GlassClearButton.textField(
                 onPressed: clear,
+                semanticLabel: clearSemanticLabel,
                 focusColor: style.focusColor,
                 hoverColor: style.hoverColor,
                 fontSize: scale.scaler.scale(text.fontSize ?? _textRole.size),

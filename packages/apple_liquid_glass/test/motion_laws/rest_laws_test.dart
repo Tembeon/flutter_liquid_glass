@@ -729,7 +729,7 @@ void main() {
         commands: {
           'change': change,
           'change again': change,
-          'drift': (t) => motion.setDrift(_bar(random), random.nextDouble()),
+          'drift': (t) => motion.setDrift(t, _bar(random), random.nextDouble()),
           'end drift': motion.endDrift,
         },
         letGo: motion.endDrift,
@@ -916,12 +916,17 @@ void main() {
   _settlesOnItsState('a sidebar', (clock, random) {
     final motion = TabSidebarMotion(side: 320, clock: clock);
     var out = false;
+    var beside = false;
     var side = 320.0;
     return (
       motion: motion,
       commands: {
         'morph': (t) => motion.morph(t, toSidebar: out = random.nextBool()),
         'jump': (t) => motion.jump(t, toSidebar: out = random.nextBool()),
+        'make room': (t) =>
+            motion.makeRoom(t, beside: beside = random.nextBool()),
+        'jump room': (t) =>
+            motion.jumpRoom(t, beside: beside = random.nextBool()),
         'fold': (t) => motion.fold(t, to: side = random.nextInt(2) * 320),
         'jump side': (t) =>
             motion.jumpSide(t, to: side = random.nextInt(2) * 320),
@@ -930,6 +935,7 @@ void main() {
       rest: () => {
         'across': (motion.across, _flag(out)),
         'down': (motion.down, _flag(out)),
+        'room': (motion.room, _flag(beside)),
         'side': (motion.side, side),
       },
     );

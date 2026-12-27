@@ -19,7 +19,8 @@ part of 'flutter_gpu_geometry_renderer_native.dart';
 /// an atlas in is a spare for later flushes, up to [_maxSpares] of them: a
 /// page drawn every frame alternates between two. The spares stay while any
 /// glass holds an atlas here, and go once none has for
-/// [FlutterGpuGeometryRenderer.keepUnusedFrames] or memory runs short.
+/// [FlutterGpuGeometryRenderer.keepUnusedFrames], the app leaves the screen
+/// or memory runs short.
 final class _Pages {
   _Pages({
     required this._passes,

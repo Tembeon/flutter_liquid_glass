@@ -445,6 +445,19 @@ void main() {
     expect(controller.text, isEmpty);
     expect(changes, ['']);
     expect(button, findsNothing);
+
+    controller.text = 'Ann';
+    await tester.pumpWidget(
+      _app(
+        GlassTextField(
+          controller: controller,
+          clearButtonMode: GlassClearButtonMode.always,
+          clearSemanticLabel: 'Clear the name',
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel('Clear the name'), findsOneWidget);
+    expect(find.bySemanticsLabel('Clear text'), findsNothing);
   });
 
   testWidgets('a padding of its own stands around the text, the label and the '
@@ -1227,7 +1240,10 @@ void main() {
     'passed selection controls replace the handles on a touch screen and '
     'bring them to a pointer',
     (tester) async {
-      final handles = LollipopControls(const Color(0xFFFF0000));
+      final handles = LollipopControls(
+        const Color(0xFFFF0000),
+        text: GlobalKey(),
+      );
       await tester.pumpWidget(
         _app(GlassTextField(selectionControls: handles)),
       );

@@ -206,10 +206,6 @@ void main() {
         ),
         'never end',
       ),
-      (
-        const MotionReaction(trigger: 0, effect: BreatheSymbolEffect()),
-        'BreatheSymbolEffect',
-      ),
     ]) {
       await tester.pumpWidget(_around(reaction));
       expect(

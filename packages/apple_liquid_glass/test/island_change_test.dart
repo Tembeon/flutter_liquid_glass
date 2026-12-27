@@ -375,6 +375,28 @@ void main() {
     );
   });
 
+  testWidgets('a union waits out the delay of its change wherever it stands '
+      'and however wide it is', (tester) async {
+    for (final (start, gap) in [(16.0, 8.0), (16.0, 10.33), (1 / 3, 7.7)]) {
+      await _delays(
+        tester,
+        row: IslandRow(
+          ids: const ['ab', 'cdef'],
+          united: true,
+          start: start,
+          gap: gap,
+        ),
+        next: const ['ab', 'cdef', 'gh'],
+        read: () => [
+          for (final body in _bodies(tester)) ...[
+            ..._numbers(body.rect),
+            body.scaleX,
+          ],
+        ],
+      );
+    }
+  });
+
   testWidgets('inside withoutAnimation the change cuts; inside withSpring the '
       'containers still run their own animation, while layout follows the '
       'enclosing spring', (tester) async {

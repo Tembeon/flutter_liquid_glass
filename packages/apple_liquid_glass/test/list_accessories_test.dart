@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -349,5 +350,42 @@ void main() {
       ),
     );
     expect(tester.takeException(), isA<AssertionError>());
+  });
+
+  testWidgets('a row with a switch leaves the focus ring to the one of the two '
+      'that has the focus', (tester) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    final row = FocusNode();
+    addTearDown(row.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Wi-Fi'),
+              onPressed: () {},
+              focusNode: row,
+              statesController: states,
+              accessories: [
+                GlassListAccessory.custom(
+                  GlassSwitch(value: true, onChanged: (_) {}),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final shown = <(bool, bool)>[];
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.settleMotion();
+      shown.add((
+        row.hasPrimaryFocus,
+        states.value.contains(WidgetState.focused),
+      ));
+    }
+    expect(shown, [(true, true), (false, false), (true, true), (false, false)]);
   });
 }

@@ -346,7 +346,7 @@ class _RawGlassSliderState()
         ControlStates<RawGlassSlider>,
         ControlledValue<RawGlassSlider>,
         RowActionsClaim<RawGlassSlider>,
-        RawTooltipClaim<RawGlassSlider> {
+        RawGlassTooltipClaim<RawGlassSlider> {
   late final SliderMotion _motion = _bound(
     SliderMotion(
       width: 0,

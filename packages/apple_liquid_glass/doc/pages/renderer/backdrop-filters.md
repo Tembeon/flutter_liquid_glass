@@ -264,8 +264,8 @@ class RenderSoftEdge(var LiquidGlassFrostBand _band, var double _ratio)
 }
 ```
 
-A band is an effect of the layer and not of the widget, because someone has to paint its fade. The
-render object above does all of it:
+A band is an effect of the layer and not of the widget, because someone has to paint its fade. Both are in
+`rendering.dart`. The render object above does all of it:
 
 1. It mixes in `LiquidGlassBackdropFilterHost` and returns its layer from
    `LiquidGlassBackdropFilterHost.backdropFilterLayer`. Without the mixin nothing plans
@@ -362,10 +362,10 @@ class RenderFadedTop extends RenderProxyBox {
 }
 ```
 
-Putting the page in takes a read of the screen. With the composer it happens only in frames in which
-something inside reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether this is one.
-Without it, it happens in every frame that has a fade. Meanwhile everything the layer holds is cut to
-`LiquidGlassSeededMaskLayer.seedClip`, so give it the viewport and not less.
+Putting the page in takes a read of the screen. It happens only in frames in which something inside
+reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether the last one did. In such
+frames everything the layer holds is cut to `LiquidGlassSeededMaskLayer.seedClip`, so give it the
+viewport and not less.
 
 ## Without the composer
 
