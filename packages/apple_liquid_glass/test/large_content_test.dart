@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/duo_column.dart';
 import 'support/tab_bar.dart';
 
 const _largest = TextScaler.linear(53 / 17);
@@ -175,6 +176,70 @@ void main() {
       await _frames(tester, 0.2);
       expect(_card, findsNothing);
     });
+
+    testWidgets(
+      "a tab held in an iPhone Duo's column, and a button of the page "
+      'above it, show theirs in the middle of the window',
+      (tester) async {
+        duoCover.window.apply(tester);
+        tester.platformDispatcher.textScaleFactorTestValue = 53 / 17;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final log = <String>[];
+        await tester.pumpWidget(
+          duoApp(
+            GlassTabScaffold(
+              tabs: [
+                for (final name in _names)
+                  GlassTab(
+                    id: name,
+                    icon: SizedBox.square(
+                      key: Key('glyph $name'),
+                      dimension: 24,
+                    ),
+                    label: Text(name),
+                    builder: (context) => GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(
+                        trailing: [
+                          GlassBarItem(
+                            icon: const SizedBox.square(
+                              key: Key('glyph Share'),
+                              dimension: 24,
+                            ),
+                            semanticLabel: 'Share',
+                            onPressed: () => log.add('Share'),
+                          ),
+                        ],
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+              ],
+            ),
+            duoCover,
+          ),
+        );
+        await tester.settleMotion();
+        Offset glyph(String name) =>
+            tester.getCenter(find.byKey(Key('glyph $name')).first);
+        final window = duoCover.window.size;
+
+        final tab = await _hold(tester, glyph('Mail'));
+        expect(_shown(tester), 'Mail');
+        expect(_cardRect(tester).center, window.center(Offset.zero));
+        await tab.up();
+        await tester.settleMotion();
+        expect(_card, findsNothing);
+        expect(_selectedTab(tester), 'Mail');
+
+        final button = await _hold(tester, glyph('Share'));
+        expect(_shown(tester), 'Share');
+        expect(_cardRect(tester).center, window.center(Offset.zero));
+        await button.up();
+        await tester.settleMotion();
+        expect(_card, findsNothing);
+        expect(log, ['Share']);
+      },
+    );
 
     testWidgets('a held tab shows nothing below the accessibility sizes', (
       tester,

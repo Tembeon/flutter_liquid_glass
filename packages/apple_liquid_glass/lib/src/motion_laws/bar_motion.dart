@@ -837,6 +837,13 @@ final class BarItemMotion({
     item.rest = null;
   }
 
+  // Which of two items comes first along their capsule, across a bar's row or
+  // down a column.
+  static int _along((Object, Rect) a, (Object, Rect) b) {
+    final across = a.$2.left.compareTo(b.$2.left);
+    return across != 0 ? across : a.$2.top.compareTo(b.$2.top);
+  }
+
   /// Where the items that change in place meet: in a capsule that
   /// continues with as many items as before, of which some stay where
   /// they stand in its row, an item that takes the place of one that
@@ -852,10 +859,10 @@ final class BarItemMotion({
       final before = [
         for (final MapEntry(key: id, value: item) in _known.entries)
           if (item.capsule == capsule && !_goes(id)) (id, _items.laidOut(id)!),
-      ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
+      ]..sort(_along);
       final after = [
         for (final item in layout[k].items) (item.id, item.rect),
-      ]..sort((a, b) => a.$2.left.compareTo(b.$2.left));
+      ]..sort(_along);
       if (before.length != after.length) continue;
       final was = {for (final (id, _) in before) id};
       final now = {for (final (id, _) in after) id};

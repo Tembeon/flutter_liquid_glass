@@ -37,10 +37,12 @@ typedef _Overflow = ({
 
 // A button the bar builds: an item of a page or the back button.
 final class _Button {
-  _Button.item(this.item, this.kind, {this.fills = false}) : back = null;
+  _Button.item(this.item, this.kind, {this.fills = false, this.look})
+    : back = null;
   _Button.back(_Back this.back)
     : item = null,
       kind = GlassBarButtonKind.back,
+      look = null,
       fills = false;
 
   final GlassBarItem? item;
@@ -51,6 +53,10 @@ final class _Button {
   // a title item, laid out as wide as its capsule settles, or a search
   // field, laid out as wide as it is drawn in each frame.
   final bool fills;
+
+  // What draws it, or null for the look of its bar: a toolbar's item in a
+  // column keeps the toolbar's.
+  final GlassBarLook? look;
 
   // What the app says of it in its hint, or null for nothing.
   String? get tooltip => switch (item) {
@@ -70,13 +76,16 @@ final class _Back({
   required final String? below,
   required final GlassBackButtonDisplayMode mode,
   required final String? tooltip,
+  // Whether a title has room beside the chevron, as it has none in a column.
+  required final bool roomForTitle,
   required final VoidCallback onPressed,
 }) {
   // What the button shows beside its chevron: only a previous page title
   // the page gives. On an iPhone UIKit 27.2 draws the chevron alone in
   // every mode whatever the page below is called; a short given title
   // showed beside it on iOS 27.0 (bars passport, back button).
-  String? get shown => mode == GlassBackButtonDisplayMode.title ? title : null;
+  String? get shown =>
+      roomForTitle && mode == GlassBackButtonDisplayMode.title ? title : null;
 
   // What assistive technology reads: in the title mode the page below's
   // name even when the chevron shows alone (a choice, not measured),
@@ -193,7 +202,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   GlassBarLook? _lookOf(GlassPageBarLink? page) => switch (kind) {
     GlassBarKind.navigation => page?._declaration?.look,
     GlassBarKind.toolbar => page?._toolbarLook,
+    GlassBarKind.column => page?._column?.look,
   };
+
+  // What draws the item [id]: its own look, else the bar's.
+  GlassBarLook? _lookIn(Object id) => buttons[id]?.look ?? look;
 
   // The look the bar wore at its last layout.
   GlassBarLook? _worn;
@@ -210,12 +223,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     return _lookOf(slide?.shows ?? host._shown) ?? _worn;
   }
 
-  /// The tint of [item]'s capsule when it is prominent: its own, adjusted
-  /// as `GlassTheme.tintOf` adjusts the theme's, else the [look]'s.
-  Color? prominentTintOf(BuildContext context, GlassBarItem? item) =>
-      switch (item) {
+  /// The tint of the capsule of [id] when it is prominent: its own, adjusted
+  /// as `GlassTheme.tintOf` adjusts the theme's, else its look's.
+  Color? prominentTintOf(BuildContext context, Object id) =>
+      switch (buttons[id]?.item) {
         GlassBarButton(:final tint?) => GlassTheme.tintOf(context, color: tint),
-        _ => look?.tint,
+        _ => _lookIn(id)?.tint,
       };
 
   // The frames follow the motion while the bar's items are on screen.
@@ -228,6 +241,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   bool get _navigation => kind == GlassBarKind.navigation;
+
+  // Whether its groups stand under one another, down iPhone Duo's column.
+  bool get _column => kind == GlassBarKind.column;
+
+  // The search [page]'s toolbar has in this bar.
+  _PageSearch? _searchOf(GlassPageBarLink page) =>
+      kind == GlassBarKind.toolbar ? page._search : null;
 
   // Whether the bar stood on a sliding page's layout at its last layout.
   bool _slid = false;
@@ -429,9 +449,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _glassOf(context, item, prominent[capsule]);
 
   Glass _glassOf(BuildContext context, Object item, bool? prominent) {
+    final look = _lookIn(item);
     final glass = look?.glass ?? const Glass.regular();
     return switch (prominent) {
-      true => glass.withTint(prominentTintOf(context, buttons[item]?.item)),
+      true => glass.withTint(prominentTintOf(context, item)),
       false => glass.withTint(look?.disabledTint),
       null => glass,
     };
@@ -530,18 +551,26 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     );
   }
 
-  /// The box [item] takes input in: its slot across the capsule's height,
-  /// where the motion paints it now, without its scale; a search field's as
-  /// wide as it is drawn.
+  /// The box [item] takes input in: its slot across the capsule's height, or
+  /// across its width in a column, where the motion paints it now, without its
+  /// scale; a search field's as wide as it is drawn.
   Rect? zoneRectOf(Object item) {
     final frame = itemFrames[item];
     if (frame == null) return null;
+    final across = metrics.capsuleHeight;
+    if (_column) {
+      return Rect.fromCenter(
+        center: frame.center,
+        width: across,
+        height: frame.size.height,
+      );
+    }
     return Rect.fromCenter(
       center: frame.center,
       width: (buttons[item]?.field ?? false)
           ? frame.drawn.width
           : math.max(frame.size.width, widths[item] ?? 0),
-      height: metrics.capsuleHeight,
+      height: across,
     );
   }
 
@@ -604,6 +633,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     bool leaves = true,
   }) {
     if (identical(this.zones, zones)) this.zones = null;
+    // A column the window has again stands as the page then has it.
+    if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
       if (identical(input.largeContent.stage, largeContent)) {
@@ -746,7 +777,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   /// The space between the bar's box and its outer capsules, as the bar's
-  /// view last measured it ([glassBarSideInsetOf]).
+  /// view last measured it ([_BarItems.sideInset]).
   double sideInset = 0;
 
   /// The space between a toolbar's capsules and the bottom of the screen,
@@ -771,10 +802,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   double get rowTop => raise;
 
   /// The tuning of a change on a push or a pop: a navigation bar's own
-  /// timing; for a toolbar, the standard timing of an item replacement (an
-  /// approximation: a toolbar's push is filmed on the simulator only).
-  BarTransition get pushSpec =>
-      _navigation ? BarTransition.navigation : BarTransition.standard;
+  /// timing, whose items a column has too; for a toolbar, the standard timing
+  /// of an item replacement (an approximation: a toolbar's push is filmed on
+  /// the simulator only).
+  BarTransition get pushSpec => switch (kind) {
+    GlassBarKind.navigation || GlassBarKind.column => BarTransition.navigation,
+    GlassBarKind.toolbar => BarTransition.standard,
+  };
 
   /// The tuning of a change as [page] comes or goes: every bar of a page
   /// that [crossFades] changes in place ([BarTransition.crossFade]),
@@ -788,13 +822,17 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     bool popping = false,
   }) => crossFades
       ? BarTransition.crossFade
-      : _navigation && !page._slides
-      ? BarTransition.zoom
-      : !_navigation && popping
-      ? BarTransition.toolbarPop
-      : pushSpec;
+      : kind == GlassBarKind.toolbar
+      ? popping
+            ? BarTransition.toolbarPop
+            : pushSpec
+      : page._slides
+      ? pushSpec
+      : BarTransition.zoom;
 
   void enqueue(_Change change) {
+    // A column that no window shows lays none of them out.
+    if (_column && !(view?.mounted ?? false)) changes.clear();
     changes.add(change);
     rebuild();
   }
@@ -929,7 +967,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // A bar that had no width, as that of a child its arrangement hid, showed
     // nothing: whatever changed meanwhile or with it stands as it shows.
     final hidden = this.width == 0;
-    final turned = hidden || rtl != this.rtl;
+    // A column has no ends its groups would go with: it stands anew.
+    final turned = hidden || _column || rtl != this.rtl;
     final wider = turned ? 0.0 : width - this.width;
     final inwards = turned ? 0.0 : sideInset - this.sideInset;
     this.width = width;
@@ -1152,7 +1191,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     islandLayout = layout;
     islandSlices = {
       for (final capsule in layout)
-        for (final (item, slice) in _slicesOf(capsule)) item: slice,
+        for (final (item, slice) in slicesOf(capsule)) item: slice,
     };
     switch (step) {
       case _Change():
@@ -1245,6 +1284,31 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// Each item's slice of its capsule in [islandLayout], where its island
   /// stands, in the bar's coordinates.
   Map<Object, Rect> islandSlices = const {};
+
+  /// Each item's box in [capsule]: the capsule cut halfway between its items,
+  /// across a row and down a column, so the boxes together are the capsule.
+  List<(Object, Rect)> slicesOf(GlassBarCapsuleLayout capsule) {
+    final down = _column;
+    double start(Rect rect) => down ? rect.top : rect.left;
+    double end(Rect rect) => down ? rect.bottom : rect.right;
+    final items = [...capsule.items]
+      ..sort((a, b) => start(a.rect).compareTo(start(b.rect)));
+    final rect = capsule.rect;
+    double cut(int k) => switch (k) {
+      0 => start(rect),
+      _ when k == items.length => end(rect),
+      _ => (end(items[k - 1].rect) + start(items[k].rect)) / 2,
+    };
+    return [
+      for (final (k, item) in items.indexed)
+        (
+          item.id,
+          down
+              ? Rect.fromLTRB(rect.left, cut(k), rect.right, cut(k + 1))
+              : Rect.fromLTRB(cut(k), rect.top, cut(k + 1), rect.bottom),
+        ),
+    ];
+  }
 
   final Set<_RenderLean> _leanBoxes = {};
 
@@ -1435,12 +1499,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _rebuildIslands();
   }
 
-  // The space between the bar's box and a focused search, and its outer
-  // capsules: the search's own inset, where the bar's is the rest's.
-  double get _focusedInset => math.max(
-    0,
-    sideInset - (SearchTuning.restInset - SearchTuning.focusedSideInset),
-  );
+  // The space between the bar's box and a focused search, which stands closer
+  // to its sides than the items at rest.
+  double get _focusedInset =>
+      math.min(sideInset, SearchTuning.focusedSideInset);
 
   /// [page]'s search turned toward the focus or back, with the keyboard
   /// [keyboard] high: the bar lays the page out focused or at rest, and the
@@ -1499,7 +1561,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// again) starts where its search stands, with no turn, and whatever change
   /// heads to the page heads to that layout.
   void standAsControlled(GlassPageBarLink page) {
-    final search = _navigation ? null : page._search;
+    final search = _searchOf(page);
     if (search == null || search.slot != null) return;
     final open = search.controller?.isOpen ?? false;
     search
@@ -1608,7 +1670,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }) {
     final metrics = _lookOf(page)?.metrics ?? this.metrics;
     final gaps = _made(page).gaps;
-    final search = _navigation ? null : page._search;
+    final search = _searchOf(page);
     final (standsIn, standsAt) = switch (search?.stand) {
       _SearchFocused(:final keyboard) => (
         _focusedInset,
@@ -1651,6 +1713,17 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
+    if (page._column case (:final place, look: _)? when _column) {
+      return (
+        layout: layoutGlassColumn(
+          top: specs(runs.first),
+          bottom: specs(runs.last),
+          room: place.room,
+          metrics: metrics,
+        ),
+        overflow: null,
+      );
+    }
     var leading = specs(runs.first);
     var trailing = runs.length > 1
         ? specs(runs.last)
@@ -1681,7 +1754,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
                   !item.sharesBackground)
             id,
     };
-    if (!_navigation) {
+    if (kind == GlassBarKind.toolbar) {
       final overflow = overflowGlassToolbar(
         leading: leading,
         center: center,

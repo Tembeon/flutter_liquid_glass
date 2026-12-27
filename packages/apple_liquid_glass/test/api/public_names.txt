@@ -865,6 +865,7 @@ TabBarLayout
 TabBarMinimizeMotion
 TabBarSelectorLayout
 TabCircleMotion
+TabColumnSelectorLayout
 TabSidebarMotion
 TapInteraction
 TextLoupeMotion
