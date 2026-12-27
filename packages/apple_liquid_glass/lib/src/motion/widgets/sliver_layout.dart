@@ -1330,18 +1330,16 @@ class _RenderSliverHost(
     _seen = scroll + constraints.cacheOrigin + constraints.remainingCacheExtent;
     // The length of a list whose end was not laid out is an estimate, which
     // changes as the list scrolls: only a change of its rows moves its end, and
-    // only from past what shows now.
+    // only from past what was laid out and what shows now, which another list
+    // or the scroll on its way back may have moved.
     final changed = !identical(ids, _ids);
-    final moves = ended
-        ? _ended || changed
-        : _ended &&
-              changed &&
-              seen >= scroll + constraints.remainingPaintExtent;
+    final moves = changed ? ended || _ended : ended && _ended;
     if (length != _length && ids != null && moves && state.moves) {
+      final past = math.max(seen, scroll + constraints.remainingPaintExtent);
       state.motion.holdEnd(
         state.motion.clock.now,
         constraints.offsetOf(
-          (ended ? length : math.min(length, seen)) - _length,
+          (ended ? length : math.min(length, past)) - _length,
         ),
       );
       _scrollBack = ScrollBack.start(this, drawn: length + lag);
