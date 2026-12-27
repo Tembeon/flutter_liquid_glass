@@ -118,6 +118,7 @@ class const PresentationRoot({
           modal: session.modal,
           edges: edges,
           child: _FocusIn(
+            session: session,
             focusNode: presentation.focusNode,
             initialFocus: presentation.initialFocus,
             child: child,
@@ -259,13 +260,16 @@ class _EdgesState() extends State<_Edges> {
 }
 
 /// Moves the focus into the content whenever the shell's scope holds it
-/// itself, or the focus comes in onto the presentation's node (a
-/// presentation brought back while it left, whose nodes inside dropped out
-/// of the scope's history): to the presentation's node first, so the focus
-/// falls back to it when a focused node inside goes, then to the named
-/// node, or to the first focusable one while the keyboard is in use. What
-/// the content focuses itself wins.
+/// itself: to the presentation's node, so the focus falls back to it when a
+/// focused node inside goes. On the way in it goes on to the named node, or to
+/// the first focusable one while the keyboard is in use. What the content
+/// focuses itself wins.
+///
+/// The way in is where the presentation gets the focus first, and where one
+/// brought back while it left gets it again. What closes over it only gives
+/// the focus back: it stays on the presentation's node if it was there.
 class const _FocusIn({
+  required final PresentationSession session,
   required final FocusNode? focusNode,
   required final FocusNode? initialFocus,
   required final Widget child,
@@ -277,7 +281,7 @@ class const _FocusIn({
 class _FocusInState() extends State<_FocusIn> {
   FocusNode? _made;
   FocusScopeNode? _scope;
-  bool _held = false;
+  bool _entered = false;
 
   FocusNode get _node =>
       widget.focusNode ??
@@ -304,7 +308,7 @@ class _FocusInState() extends State<_FocusIn> {
     if (identical(scope, _scope)) return;
     _scope?.removeListener(_caught);
     _scope = scope;
-    _held = scope?.hasFocus ?? false;
+    _entered = scope?.hasFocus ?? false;
     scope?.addListener(_caught);
   }
 
@@ -315,16 +319,20 @@ class _FocusInState() extends State<_FocusIn> {
   void _caught() {
     final scope = _scope;
     if (scope == null) return;
-    final entered = scope.hasFocus && !_held;
-    _held = scope.hasFocus;
+    if (!scope.hasFocus) {
+      if (widget.session.isDismissing) _entered = false;
+      return;
+    }
+    final enters = !_entered;
+    _entered = true;
     final node = _node;
-    if (!scope.hasPrimaryFocus && !(entered && node.hasPrimaryFocus)) return;
+    if (!scope.hasPrimaryFocus && !(enters && node.hasPrimaryFocus)) return;
     assert(
       node.context != null,
       "A presentation's focusNode is attached inside its content.",
     );
     node.requestFocus();
-    if (!entered) return;
+    if (!enters) return;
     final named = widget.initialFocus;
     if (named != null && named.context != null && named.canRequestFocus) {
       named.requestFocus();
