@@ -577,7 +577,60 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
     super.dispose();
   }
 
-  InputZone<Object> _zoneOf(BuildContext context, Object id, _Button button) {
+  // The items of the page the bar shows, a list for each run, as the band last
+  // built them.
+  GlassPageBarLink? _page;
+  List<List<Object>> _runs = const [];
+
+  /// The item that takes the focus from one its page has replaced, as Done does
+  /// from Edit: null where no item goes with the focus, or none takes its
+  /// place.
+  Object? _takesFocus() {
+    final page = bar.host._shown;
+    final before = identical(page, _page) ? _runs : const <List<Object>>[];
+    final after = [
+      if (page != null)
+        for (final run in bar._made(page).runs)
+          [
+            for (final capsule in run)
+              for (final (id, _) in capsule) id,
+          ],
+    ];
+    _page = page;
+    _runs = after;
+    final focused = _zones.focusedZone;
+    if (focused == null || after.any((run) => run.contains(focused))) {
+      return null;
+    }
+    final at = before.indexWhere((run) => run.contains(focused));
+    if (at < 0 || after.isEmpty) return null;
+    // Runs count from the end they stand at.
+    final trailing = at > 0 && at == before.length - 1;
+    final run = trailing
+        ? after.last
+        : at < after.length
+        ? after[at]
+        : const <Object>[];
+    final was = before[at];
+    final place = was.indexOf(focused);
+    final previous = was.take(place).where(run.contains).lastOrNull;
+    final next = was.skip(place + 1).where(run.contains).firstOrNull;
+    final between = [
+      for (final id
+          in run
+              .take(next == null ? run.length : run.indexOf(next))
+              .skip(previous == null ? 0 : run.indexOf(previous) + 1))
+        if (!was.contains(id)) id,
+    ];
+    return trailing ? between.lastOrNull : between.firstOrNull;
+  }
+
+  InputZone<Object> _zoneOf(
+    BuildContext context,
+    Object id,
+    _Button button, {
+    required bool takesFocus,
+  }) {
     final input = bar.inputOf(id);
     final item = button.item;
     final action = _actionOf(button);
@@ -599,6 +652,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       enabled: action.enabled,
       states: {if (selected) WidgetState.selected},
       focusNode: item is GlassBarButton ? item.focusNode : null,
+      autofocus: takesFocus,
       reach: glassButtonReach,
       semantics: SemanticsProperties(
         label: switch (button.back) {
@@ -706,6 +760,13 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
       bar.keepInputs(roster.keys);
       _largeContent.follow(context);
       _contents.follow(roster);
+      var taking = _takesFocus();
+      if (roster[taking] case final button? when _actionOf(button).enabled) {
+        // The focus rests in the scope around the bar until the item shows.
+        FocusManager.instance.primaryFocus?.unfocus();
+      } else {
+        taking = null;
+      }
       final (:sides, :inset, :bottom) = widget.row ?? _rowOf(context, bar);
       final items = InputZones<Object>(
         // An item no page declares any more is leaving: it gets no zone,
@@ -716,7 +777,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           for (final MapEntry(key: id, value: button) in roster.entries)
             if (button.item case GlassBarButton() || null
                 when bar.reachableIds.contains(id))
-              _zoneOf(context, id, button),
+              _zoneOf(context, id, button, takesFocus: id == taking),
         ],
         frameOf: bar.zoneFrameOf,
         frames: bar.frames,

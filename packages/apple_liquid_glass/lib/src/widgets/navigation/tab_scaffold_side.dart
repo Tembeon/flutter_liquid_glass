@@ -186,12 +186,14 @@ Widget _circle({
   required VoidCallback? onPressed,
   required String semanticLabel,
   required Widget child,
+  FocusNode? focusNode,
   Color? color,
 }) => SizedBox.square(
   dimension: _Regular.circle,
   child: GlassButton(
     onPressed: onPressed,
     semanticLabel: semanticLabel,
+    focusNode: focusNode,
     style: GlassButton.styleFrom(
       minimumSize: const Size.square(_Regular.circle),
       padding: EdgeInsets.zero,
@@ -206,13 +208,19 @@ Widget _circle({
 // side morphs from.
 class const _SidebarButton({
   required final VoidCallback onPressed,
+  required final FocusNode focusNode,
   required final GlassTabBarStyle look,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RawGlassButton(
     onPressed: onPressed,
+    focusNode: focusNode,
     semanticLabel: GlassLocalizations.of(context).showSidebarLabel,
-    builder: (context, details) => Center(child: details.label),
+    builder: (context, details) => GlassHighlightPaint(
+      statesListenable: details.statesListenable,
+      hoverColor: const Color(0x00000000),
+      child: Center(child: details.label),
+    ),
     child: IconTheme.merge(
       data: IconThemeData(
         color: StateColors(context, const {})(look.foregroundColor),

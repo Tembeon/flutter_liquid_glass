@@ -5992,6 +5992,7 @@ class GlassTabSidebar extends StatefulWidget
     GlassTabBarAction? action,
     void Function()? onToggle,
     String? toggleSemanticLabel,
+    FocusNode? toggleFocusNode,
     double railWidth = ...,
     double? minWidth,
     GlassTabSidebarPanel? panel = ...,
@@ -6028,6 +6029,7 @@ class GlassTabSidebar extends StatefulWidget
     double? rowHeight,
     EdgeInsetsGeometry? padding,
   })
+  final FocusNode? toggleFocusNode
   final String? toggleSemanticLabel
   final Widget? topBackground
   overrides: createState, debugFillProperties

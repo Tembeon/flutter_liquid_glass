@@ -136,6 +136,9 @@ class const GlassTabSidebar({
   /// Sidebar on the rail and Hide Sidebar elsewhere.
   final String? toggleSemanticLabel,
 
+  /// The focus node of the sidebar's button, or null for its own.
+  final FocusNode? toggleFocusNode,
+
   /// The width at which, and below which, the sidebar is a rail.
   final double railWidth = GlassTabLayout.defaultRailWidth,
 
@@ -265,6 +268,13 @@ class const GlassTabSidebar({
         StringProperty(
           'toggleSemanticLabel',
           toggleSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'toggleFocusNode',
+          toggleFocusNode,
           defaultValue: null,
         ),
       )
@@ -648,6 +658,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                       (open == 0
                           ? strings.showSidebarLabel
                           : strings.hideSidebarLabel),
+                  focusNode: widget.toggleFocusNode,
                   color: tint,
                   child: const GlassSidebarGlyph(),
                 ),
