@@ -144,7 +144,9 @@ class _RegularChromeState() extends State<_RegularChrome> {
     () => _shareOf(_down) * _widths.openAt(_side.value),
     clock: _clock,
   );
-  late final _dismiss = TapInteraction(onTap: (_) => widget.onSidebar(false));
+  late final _dismiss = TapInteraction(
+    onTap: (_, _) => widget.onSidebar(false),
+  );
   // The content's leading inset, made for whether the side stands beside
   // the content and whether the layout is beside.
   late MotionSelection<double> _inset;
