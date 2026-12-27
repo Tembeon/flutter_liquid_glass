@@ -124,6 +124,13 @@ late MotionValue<Offset> center;
 # lib/src/motion/input/port.dart
 void open(double t) {}
 
+# lib/src/motion/animation/layout_carry.dart
+var _carry = const LayoutCarry();
+late MotionValue<double> _place;
+late double from;
+late double to;
+late double t;
+
 # lib/src/motion/animation/loop.dart
 late bool moving;
 

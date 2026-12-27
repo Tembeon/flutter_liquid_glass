@@ -3,30 +3,33 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// An item a container adds at an end of the navigation bar of the first
-/// page of its content, the page with no glass page below it, such as a
-/// split view's sidebar button in its primary column; it stands in a
-/// capsule of its own, at the end, beside the page's own items. An item
+/// What a container adds to the navigation bar of the first page of its
+/// content, the page with no glass page below it: an item at the trailing
+/// end, such as a split view's sidebar button in its primary column, in a
+/// capsule of its own beside the page's items, and a back button. An item
 /// [beforeBack] stands on every page's bar.
 @internal
 class const GlassBarSupplement({
   required super.child,
 
-  /// The item at the leading end, or null for none.
-  final GlassBarItem? leading,
-
   /// The item at the trailing end, or null for none.
   final GlassBarItem? trailing,
 
-  /// Goes back from the first page of [child], which gets a back button
+  /// The way back of the first page of [child], which gets a back button
   /// for it, such as a tab scaffold pushed as a page gives the first pages
   /// of its tabs; null for none.
-  final VoidCallback? back,
+  final GlassWayBack? back,
+
+  /// Whether the back button of [back] stands beside the page's own leading
+  /// items, where one a page below gives goes for them: a page written for a
+  /// column beside another has no button of its own back to that one.
+  final bool backStays = false,
 
   /// The item at the leading end of every page's bar, before its back
   /// button or its own leading items, as UIKit's split view keeps its
@@ -35,8 +38,8 @@ class const GlassBarSupplement({
   final GlassBarItem? beforeBack,
   super.key,
 }) extends InheritedWidget {
-  /// Adds [leading] and [trailing] to the bar of the first page of [child],
-  /// and [beforeBack] to the bar of every page of it.
+  /// Adds [trailing] and the button of [back] to the bar of the first page of
+  /// [child], and [beforeBack] to the bar of every page of it.
   this;
 
   /// The supplement around [context], or null for none.
@@ -45,9 +48,9 @@ class const GlassBarSupplement({
 
   @override
   bool updateShouldNotify(GlassBarSupplement oldWidget) =>
-      leading != oldWidget.leading ||
       trailing != oldWidget.trailing ||
       back != oldWidget.back ||
+      backStays != oldWidget.backStays ||
       beforeBack != oldWidget.beforeBack;
 }
 

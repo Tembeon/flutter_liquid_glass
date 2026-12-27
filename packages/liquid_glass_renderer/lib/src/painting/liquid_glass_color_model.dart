@@ -35,7 +35,7 @@ sealed class LiquidGlassColorModel {
     double? contourStrength,
     double? contourDirectionality,
     double? bevelShadowStrength,
-  }) = LiquidGlassDirectColorModel._;
+  }) = LiquidGlassDirectColorModel;
 
   /// The face of iOS 27 regular glass (`Glass.regular`), which follows the
   /// size of the glass, the Liquid Glass slider and Increase Contrast.
@@ -61,7 +61,9 @@ sealed class LiquidGlassColorModel {
 /// The [LiquidGlassColorModel] that applies its numbers directly
 /// ([LiquidGlassColorModel.direct]).
 final class LiquidGlassDirectColorModel extends LiquidGlassColorModel {
-  const LiquidGlassDirectColorModel._({
+  /// The direct model, as [LiquidGlassColorModel.direct] makes it, with its
+  /// values to read and to [copyWith].
+  const LiquidGlassDirectColorModel({
     this.saturation = 1,
     this.transmissionGamma = 1,
     this.vibrancy = 0,
@@ -102,6 +104,26 @@ final class LiquidGlassDirectColorModel extends LiquidGlassColorModel {
   /// The strength of the inner shadow the rim casts, or null for regular
   /// glass's.
   final double? bevelShadowStrength;
+
+  /// A copy with the given values replaced. A strength given replaces this
+  /// one; a model that takes regular glass's again is made anew.
+  LiquidGlassDirectColorModel copyWith({
+    double? saturation,
+    double? transmissionGamma,
+    double? vibrancy,
+    double? glintStrength,
+    double? contourStrength,
+    double? contourDirectionality,
+    double? bevelShadowStrength,
+  }) => LiquidGlassDirectColorModel(
+    saturation: saturation ?? this.saturation,
+    transmissionGamma: transmissionGamma ?? this.transmissionGamma,
+    vibrancy: vibrancy ?? this.vibrancy,
+    glintStrength: glintStrength ?? this.glintStrength,
+    contourStrength: contourStrength ?? this.contourStrength,
+    contourDirectionality: contourDirectionality ?? this.contourDirectionality,
+    bevelShadowStrength: bevelShadowStrength ?? this.bevelShadowStrength,
+  );
 
   @override
   bool operator ==(Object other) =>

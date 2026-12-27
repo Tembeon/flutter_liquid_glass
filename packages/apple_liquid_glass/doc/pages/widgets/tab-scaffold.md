@@ -439,8 +439,9 @@ GlassTabScaffold(
 - **The edge.** The sidebar's edge takes the focus, and the arrows step its width.
 - **Focus.** Each tab remembers its own. If the focus is in a page when the tab changes, it moves to
   where it was in the new tab.
-- **Text size.** The rows of the sidebar grow with the text size setting. The bar does not: at the
-  accessibility sizes a held tab [shows large](guide/accessibility#what-stays-small) in the middle of the window.
+- **Text size.** The rows of the sidebar grow with the text size setting, and a title too wide for its row
+  shrinks to fit. The bar does not grow: at the accessibility sizes a held tab
+  [shows large](guide/accessibility#what-stays-small) in the middle of the window.
 
 ## Test it
 
