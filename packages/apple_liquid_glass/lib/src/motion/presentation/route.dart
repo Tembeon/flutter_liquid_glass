@@ -262,7 +262,9 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   void _letGo(_Gesture gesture) {
     gesture.phase = _GesturePhase.returns;
     final motion = _session.motion;
-    if (!isActive || isDismissing || !isInSight || motion == null) {
+    // One that another route replaces is on the screen, and goes back there,
+    // until that one covers it.
+    if (isDismissing || !isInSight || motion == null) {
       return _endGesture();
     }
     // A motion that keeps what a finger does to it apart from its presence is
@@ -310,7 +312,6 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   }
 
   void _didOpen() {
-    if (!isActive) return;
     _completeSettle();
     switch (_gesture) {
       case null:
