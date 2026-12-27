@@ -2,12 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 
-/// Loads and compiles every shader the renderer can use on this platform.
+/// Readies glass on this platform, so that it draws as itself from its first
+/// frame.
 ///
-/// Shaders otherwise load on first use, so the first glass on screen paints
-/// its fallback for a frame or two: fake glass without its surface shader,
-/// real glass as fake glass. Glass layers mounted after the returned future
-/// completes render real glass from their first frame.
+/// Full glass otherwise loads once the first glass layer has shown, which
+/// paints fake glass for a frame or two; on the web, fake glass without its
+/// surface shader. Glass layers mounted after the returned future completes
+/// render real glass from their first frame.
+///
+/// The engine compiles each shader it loads, and the first frame waits for
+/// it. So a shader loads as glass first draws with it, and the others follow
+/// after the first frame, one at a time while no frame is asked for.
 ///
 /// This can be awaited before `runApp`, including on Android: loading GPU
 /// resources does not depend on rendering a frame. Acquiring the engine's
@@ -15,7 +20,7 @@ import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 ///
 /// The first glass frame still creates its GPU pipelines, which stalls it on a
 /// mid-range Android phone when none are cached. With [warmUp] the precache
-/// draws every shader it loads once, offscreen, the way glass draws it (as
+/// loads every shader and draws it once, offscreen, the way glass draws it (as
 /// backdrop filters and as paints), with the shadows of glass under them, so
 /// that frame finds its pipelines created. Pipelines are cached on disk, so
 /// this spares only the first launch after an install or a cleared cache, while

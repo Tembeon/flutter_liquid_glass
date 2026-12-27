@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
-import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
 import 'shared.dart';
@@ -17,10 +16,7 @@ void main() {
     await tester.runAsync(() => precacheLiquidGlass(warmUp: true));
     expect(
       debugWarmUpDraws?.programs,
-      unorderedEquals([
-        for (final program in FullGlass.programs)
-          if (!_copyPrograms.contains(program)) program,
-      ]),
+      unorderedEquals(FullGlass.programs),
     );
     // Every final shader alone and over each frost sigma, the band's frost,
     // the fake glass filters twice each; two shadows per glass shape.
@@ -34,20 +30,3 @@ void main() {
     expect(debugWarmUpDraws, isNull, reason: 'the pipelines exist');
   }, skip: skipProperGlassTests);
 }
-
-// Drawn only where the installed planning draws copies
-// (`GlassPlanning.warmUp`).
-final _copyPrograms = {
-  for (final program in [
-    ShaderProgram.backdropFrost,
-    ShaderProgram.backdropFrostSquare,
-    ShaderProgram.backdropFrostAxis,
-    ShaderProgram.copyLevels,
-    ShaderProgram.copyLevelsCover,
-    ShaderProgram.copyLevelsRows,
-    ShaderProgram.copyLevelsFillRows,
-    ShaderProgram.copyLevelsFillRowsCover,
-    ShaderProgram.backdropBand,
-  ])
-    program.key,
-};

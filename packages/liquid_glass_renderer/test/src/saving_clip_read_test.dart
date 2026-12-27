@@ -37,7 +37,7 @@ final _readers = <String, Widget Function()>{
   ),
   "an app's shader": () => _filter(
     LiquidGlassFilterEffect.shader(
-      GlassShaderPrograms.cached(ShaderProgram.backdropFrost.key)!,
+      GlassShaderPrograms.load(ShaderProgram.backdropFrost.key)!,
       reach: 6,
     ),
   ),
