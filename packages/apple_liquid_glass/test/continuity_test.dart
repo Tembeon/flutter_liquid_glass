@@ -1066,7 +1066,12 @@ void main() {
             Navigator.of(context).push(
               GlassPageRoute<void>(
                 source: source,
-                builder: (_) => const Text('shown'),
+                // Under a page with no ground the whole page below goes in one
+                // frame as it is in, and the look of the source with it.
+                builder: (_) => const ColoredBox(
+                  color: Color(0xFFFFFFFF),
+                  child: Text('shown'),
+                ),
               ),
             ),
           ),
