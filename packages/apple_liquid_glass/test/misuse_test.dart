@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
@@ -69,6 +70,34 @@ void main() {
       ),
       throwsA(asserts('got 1 ids for an itemCount of 2')),
     );
+  });
+
+  test('a layout given a motion and a planner says the planner is the '
+      "motion's", () {
+    const planner = LayoutPlanner.flip();
+    final motion = LayoutMotion(clock: ManualMotionClock());
+    for (final both in <Object Function()>[
+      () => MotionLayout(
+        planner: planner,
+        motion: motion,
+        layoutBuilder: (context, children) => Column(children: children),
+        children: const [],
+      ),
+      () => SliverMotionList(
+        ids: const <String>[],
+        itemBuilder: (_, _) => const SizedBox(),
+        planner: planner,
+        motion: motion,
+      ),
+      () => SliverMotionDragList(
+        items: const <String>[],
+        itemBuilder: (_, _) => const SizedBox(),
+        planner: planner,
+        motion: motion,
+      ),
+    ]) {
+      expect(both, throwsA(asserts('give the planner to the motion')));
+    }
   });
 
   group('showing', () {

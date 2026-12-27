@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/fixtures/work_meter.dart';
 import 'support/windows.dart';
 
 const _header = 30.0;
@@ -151,6 +152,124 @@ void main() {
     expect(tester.getTopLeft(find.text('Header')).dy, moreOrLessEquals(-10));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('sections past the view are left as they are, but for one whose '
+      'sliver follows the scroll', (tester) async {
+    await phone(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final heard = <double>[];
+    await tester.pumpWidget(
+      _app(
+        CustomScrollView(
+          controller: controller,
+          slivers: [
+            GlassPinnedSection(
+              header: const SizedBox(height: _header),
+              slivers: [
+                SliverLayoutBuilder(
+                  builder: (context, constraints) {
+                    heard.add(constraints.scrollOffset);
+                    return const SliverToBoxAdapter(
+                      child: SizedBox(height: 200),
+                    );
+                  },
+                ),
+              ],
+            ),
+            for (var section = 0; section < 60; section++)
+              GlassPinnedSection(
+                header: SizedBox(height: _header, child: Text('$section')),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.all(8),
+                    sliver: SliverMotionList<int>(
+                      ids: [for (var row = 0; row < _rows; row++) row],
+                      itemBuilder: (context, row) =>
+                          const SizedBox(height: _row),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+    controller.jumpTo(30000);
+    await tester.settleMotion();
+    heard.clear();
+    final meter = await WorkMeter.watch(() async {
+      for (var i = 0; i < 10; i++) {
+        controller.jumpTo(controller.offset + 4);
+        await tester.pump();
+      }
+    });
+    expect(
+      meter.laidOut.where((type) => type == 'RenderSliverPadding').length / 10,
+      lessThan(5),
+    );
+    expect(heard, [for (var i = 1; i <= 10; i++) 30000.0 - _header + 4 * i]);
+  });
+
+  for (final reverse in [false, true]) {
+    testWidgets('sections before the view tell where they stand, '
+        '${reverse ? 'in a list from the bottom up' : 'as it scrolls on'}', (
+      tester,
+    ) async {
+      await phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      const foot = 20.0;
+      const length = _header + _rows * _row + foot;
+      await tester.pumpWidget(
+        _app(
+          CustomScrollView(
+            controller: controller,
+            reverse: reverse,
+            slivers: [
+              for (var section = 0; section < 60; section++)
+                GlassPinnedSection(
+                  header: SizedBox(
+                    key: ValueKey('header $section'),
+                    height: _header,
+                  ),
+                  slivers: [
+                    SliverMotionList<int>(
+                      ids: [for (var row = 0; row < _rows; row++) row],
+                      itemBuilder: (context, row) =>
+                          const SizedBox(height: _row),
+                    ),
+                    SliverToBoxAdapter(
+                      child: SizedBox(key: ValueKey(section), height: foot),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      );
+      final view = tester.getRect(find.byType(CustomScrollView));
+      for (final offset in [12000.0, 12400.0, 25000.0, 3000.0]) {
+        controller.jumpTo(offset);
+        await tester.pump();
+        await tester.pump();
+        for (var section = 0; (section + 1) * length < offset; section++) {
+          // The header that pinned went with the end of its section.
+          for (final key in [
+            ValueKey(section),
+            ValueKey('header $section'),
+          ]) {
+            final at = tester.getRect(find.byKey(key, skipOffstage: false));
+            expect(
+              reverse ? view.bottom - at.top : at.bottom - view.top,
+              moreOrLessEquals((section + 1) * length - offset, epsilon: 1e-6),
+              reason: '$key at $offset',
+            );
+          }
+        }
+      }
+    });
+  }
 
   testWidgets('a bar taller than what is left of the page, as over a keyboard '
       'in a phone held sideways, lays the headers under it out', (

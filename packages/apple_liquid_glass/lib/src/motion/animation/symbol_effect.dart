@@ -114,6 +114,7 @@ final class const _Forever() extends SymbolEffectRepeat {
 ///
 ///  * [SymbolEffectMotion], which plays effects.
 ///  * `MotionSymbol`, which shows them on a child.
+///  * [DiscreteSymbolEffect], one that leaves the symbol as it was.
 ///  * [SymbolEffectOptions], how an effect plays.
 @immutable
 sealed class const SymbolEffect() {
@@ -134,6 +135,24 @@ sealed class const SymbolEffect() {
 
   // u runs from 0 to 1 through one cycle.
   MotionPose _poseAt(double u);
+}
+
+/// An effect that plays once and leaves the symbol as it was: a bounce, a
+/// wiggle or a turn.
+///
+/// SwiftUI: `DiscreteSymbolEffect`.
+///
+/// See also:
+///
+///  * `MotionReaction`, which plays one each time a value changes.
+///  * [SymbolEffectOptions.repeat], which plays it more often.
+@immutable
+sealed class const DiscreteSymbolEffect() extends SymbolEffect {
+  /// Creates a discrete effect.
+  this;
+
+  @override
+  _Play get _play => _Play.once;
 }
 
 enum _Play() {
@@ -187,7 +206,7 @@ enum WiggleDirection() {
 final class const BounceSymbolEffect({
   /// Whether the first peak scales up or down.
   final SymbolEffectDirection direction = SymbolEffectDirection.up,
-}) extends SymbolEffect {
+}) extends DiscreteSymbolEffect {
   /// Creates a bounce effect scaling [direction] (up by default).
   this;
 
@@ -214,9 +233,6 @@ final class const BounceSymbolEffect({
       KeyframeStop(1, 1),
     ],
   );
-
-  @override
-  _Play get _play => _Play.once;
 
   @override
   double get cycleDuration => _cycle;
@@ -259,7 +275,7 @@ final class const BounceSymbolEffect({
 final class const WiggleSymbolEffect({
   /// Which way the symbol shakes.
   final WiggleDirection direction = WiggleDirection.horizontal,
-}) extends SymbolEffect {
+}) extends DiscreteSymbolEffect {
   /// Creates a wiggle effect shaking along [direction] (from side to side by
   /// default).
   this;
@@ -278,9 +294,6 @@ final class const WiggleSymbolEffect({
       KeyframeStop(1, 0),
     ],
   );
-
-  @override
-  _Play get _play => _Play.once;
 
   @override
   double get cycleDuration => _cycle;
@@ -328,15 +341,12 @@ final class const WiggleSymbolEffect({
 final class const RotateSymbolEffect({
   /// Whether rotation runs clockwise (`+2*pi`) or counter-clockwise (`-2*pi`).
   final bool clockwise = true,
-}) extends SymbolEffect {
+}) extends DiscreteSymbolEffect {
   /// Creates a rotation effect (clockwise by default).
   this;
 
   /// The turn's progress over the cycle.
   static const Curve turn = Cubic(0.1, 0, 0.5, 1);
-
-  @override
-  _Play get _play => _Play.once;
 
   @override
   double get cycleDuration => 2.02;

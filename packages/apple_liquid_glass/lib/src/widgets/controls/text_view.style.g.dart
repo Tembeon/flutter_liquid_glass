@@ -10,16 +10,20 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassTextViewStyle(
-      textStyle: GlassStyle.mergeStates(
-        self.textStyle,
-        other.textStyle,
-        merge: GlassStyle.mergeTextStyles,
+      foregroundColor: GlassStyle.mergeStates(
+        self.foregroundColor,
+        other.foregroundColor,
       ),
       placeholderColor: GlassStyle.mergeStates(
         self.placeholderColor,
         other.placeholderColor,
       ),
       cursorColor: GlassStyle.mergeStates(self.cursorColor, other.cursorColor),
+      textStyle: GlassStyle.mergeStates(
+        self.textStyle,
+        other.textStyle,
+        merge: GlassStyle.mergeTextStyles,
+      ),
       padding: self.padding ?? other.padding,
       focusColor: self.focusColor ?? other.focusColor,
     );
@@ -27,17 +31,19 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassTextViewStyle copyWith({
-    WidgetStateProperty<TextStyle?>? textStyle,
+    WidgetStateProperty<Color?>? foregroundColor,
     WidgetStateProperty<Color?>? placeholderColor,
     WidgetStateProperty<Color?>? cursorColor,
+    WidgetStateProperty<TextStyle?>? textStyle,
     EdgeInsetsGeometry? padding,
     Color? focusColor,
   }) {
     final self = _self;
     return GlassTextViewStyle(
-      textStyle: textStyle ?? self.textStyle,
+      foregroundColor: foregroundColor ?? self.foregroundColor,
       placeholderColor: placeholderColor ?? self.placeholderColor,
       cursorColor: cursorColor ?? self.cursorColor,
+      textStyle: textStyle ?? self.textStyle,
       padding: padding ?? self.padding,
       focusColor: focusColor ?? self.focusColor,
     );
@@ -48,11 +54,11 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassTextViewStyle(
-      textStyle: WidgetStateProperty.lerp<TextStyle?>(
-        self.textStyle,
-        other.textStyle,
+      foregroundColor: WidgetStateProperty.lerp<Color?>(
+        self.foregroundColor,
+        other.foregroundColor,
         t,
-        GlassStyle.lerpTextStyle,
+        GlassDynamicColor.lerp,
       ),
       placeholderColor: WidgetStateProperty.lerp<Color?>(
         self.placeholderColor,
@@ -65,6 +71,12 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
         other.cursorColor,
         t,
         GlassDynamicColor.lerp,
+      ),
+      textStyle: WidgetStateProperty.lerp<TextStyle?>(
+        self.textStyle,
+        other.textStyle,
+        t,
+        GlassStyle.lerpTextStyle,
       ),
       padding: GlassStyle.lerpNullable(EdgeInsetsGeometry.lerp)(
         self.padding,
@@ -80,9 +92,10 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassTextViewStyle &&
-        other.textStyle == self.textStyle &&
+        other.foregroundColor == self.foregroundColor &&
         other.placeholderColor == self.placeholderColor &&
         other.cursorColor == self.cursorColor &&
+        other.textStyle == self.textStyle &&
         other.padding == self.padding &&
         other.focusColor == self.focusColor;
   }
@@ -91,9 +104,10 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
-      self.textStyle,
+      self.foregroundColor,
       self.placeholderColor,
       self.cursorColor,
+      self.textStyle,
       self.padding,
       self.focusColor,
     );
@@ -104,9 +118,9 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
     super.debugFillProperties(properties);
     final self = _self;
     properties.add(
-      DiagnosticsProperty<WidgetStateProperty<TextStyle?>>(
-        'textStyle',
-        self.textStyle,
+      DiagnosticsProperty<WidgetStateProperty<Color?>>(
+        'foregroundColor',
+        self.foregroundColor,
         defaultValue: null,
       ),
     );
@@ -121,6 +135,13 @@ base mixin _$GlassTextViewStyle on GlassStyle<GlassTextViewStyle> {
       DiagnosticsProperty<WidgetStateProperty<Color?>>(
         'cursorColor',
         self.cursorColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<WidgetStateProperty<TextStyle?>>(
+        'textStyle',
+        self.textStyle,
         defaultValue: null,
       ),
     );

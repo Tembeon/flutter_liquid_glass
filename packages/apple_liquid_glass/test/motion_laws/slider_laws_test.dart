@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _width = 300;
@@ -96,6 +97,71 @@ void main() {
           hasLength(lessThanOrEqualTo(drags)),
           reason: reason,
         );
+      }
+    });
+  }
+
+  for (final (name, ticks, snaps) in [
+    ('a continuous slider', 0, true),
+    ('a slider of five stops', 5, true),
+    ('a slider whose ticks only catch the value', 5, false),
+  ]) {
+    test('$name stands where it stood as a finger comes, starts to drag, '
+        'lifts or is taken, and as the app sends it to a value', () {
+      for (var seed = 0; seed < 400; seed++) {
+        final random = math.Random(seed);
+        final slider = _slider(ticks: ticks, snaps: snaps);
+        final (:motion, :clock, events: _) = slider;
+        double? finger;
+        final done = <String>[];
+        void stands(String what, VoidCallback act) {
+          final thumb = motion.thumbCenter;
+          final stretch = motion.stretch;
+          act();
+          done.add(what);
+          final reason = 'seed $seed: ${done.join(', ')}';
+          expect(motion.thumbCenter, closeTo(thumb, 1e-6), reason: reason);
+          expect(motion.stretch, closeTo(stretch, 1e-6), reason: reason);
+        }
+
+        for (var k = 0; k < 10; k++) {
+          final held = finger;
+          switch (random.nextInt(4)) {
+            case 0 when held == null:
+              final x = finger = motion.thumbCenter;
+              stands('down', () => motion.pointerDown(clock.now, x));
+            case 1 when held != null:
+              final taken = random.nextInt(4) == 0;
+              stands(
+                taken ? 'cancel' : 'up',
+                () => taken
+                    ? motion.pointerCancel(clock.now)
+                    : motion.pointerUp(clock.now, held),
+              );
+              finger = null;
+            case 2 when ticks == 0 || !snaps:
+              final to = random.nextDouble();
+              stands(
+                'to $to',
+                () => motion.setValue(clock.now, to, animated: true),
+              );
+            case 3 when held != null:
+              final way = random.nextDouble() * 12 - 6;
+              var x = held;
+              for (var i = 0; i < 12; i++) {
+                x += way;
+                if (motion.isDragging) {
+                  motion.pointerMove(clock.now, x);
+                } else {
+                  stands('move', () => motion.pointerMove(clock.now, x));
+                }
+                _run(slider, 1 / 120);
+              }
+              done.add('by ${way * 12}');
+              finger = x;
+          }
+          _run(slider, random.nextDouble() * 0.2);
+        }
       }
     });
   }

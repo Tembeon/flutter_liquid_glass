@@ -1,5 +1,47 @@
 part of 'sheet.dart';
 
+/// Tells the sheet that its container is laid out, in the frame that did it,
+/// wherever its law stands in another size or was last told of another place.
+class const _SheetMeasure({
+  required final _SheetViewState view,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderSheetMeasure createRenderObject(BuildContext context) =>
+      _RenderSheetMeasure(view);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSheetMeasure renderObject,
+  ) => renderObject._measure();
+}
+
+class _RenderSheetMeasure(final _SheetViewState _view)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  _SheetPlace? _told;
+
+  void _measure() {
+    if (hasSize && _differs) markNeedsLayout();
+  }
+
+  bool get _differs => _told != _view._place || size != _view._size;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (_differs) scheduleResolve();
+  }
+
+  @override
+  void resolve() {
+    if (!_differs) return;
+    _told = _view._place;
+    _view._sized(size);
+  }
+}
+
 /// Lays the sheet out as tall as its frame and draws it moved, scaled and
 /// clipped to its body and its glass by the frame, laying out again only when
 /// its height changes.
@@ -176,6 +218,7 @@ class const _SheetDragHandlePart({
   required final RawGlassSheetDragHandleBuilder? builder,
   required final bool shown,
   required final List<GlassSheetDetent> detents,
+  required final ValueListenable<Set<WidgetState>> statesListenable,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -187,6 +230,7 @@ class const _SheetDragHandlePart({
         shown: shown,
         detent: GlassSheet.of(context).detent,
         detents: detents,
+        statesListenable: statesListenable,
       ),
     );
   }

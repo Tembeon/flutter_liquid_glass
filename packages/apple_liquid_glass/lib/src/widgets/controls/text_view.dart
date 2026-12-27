@@ -17,11 +17,11 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 
 /// The look of a [GlassTextView], like Flutter's `ButtonStyle`.
 ///
-/// [textStyle], [placeholderColor] and [cursorColor] resolve against the
-/// view's states (focused, hovered, disabled) and fall through, state by
-/// state, from this style to the theme's to the view's defaults: a null for a
-/// state leaves that state to the next one, and the text styles a state
-/// resolves to on more than one of them merge attribute by attribute.
+/// [foregroundColor], [placeholderColor], [cursorColor] and [textStyle] resolve
+/// against the view's states (focused, hovered, disabled) and fall through,
+/// state by state, from this style to the theme's to the view's defaults: a
+/// null for a state leaves that state to the next one, and the text styles a
+/// state resolves to on more than one of them merge attribute by attribute.
 ///
 /// See also:
 ///
@@ -31,11 +31,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/text_view.style.g.dart';
 ///    error and fill a text view does not draw.
 @immutable
 final class const GlassTextViewStyle({
-  /// The text style of the text: the theme's body style, 17 points regular,
-  /// in the label of [GlassTheme.colorsOf], by default.
-  ///
-  /// Measured on the iOS 27.2 simulator (text field passport, "Text view").
-  final WidgetStateProperty<TextStyle?>? textStyle,
+  /// The color of the text; the label of [GlassTheme.colorsOf] by default.
+  final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The color of [GlassTextView.placeholder]; by default UIKit's
   /// placeholderText at standard contrast, whatever the contrast, as a text
@@ -49,6 +46,15 @@ final class const GlassTextViewStyle({
   ///
   /// Measured (text field passport, "Caret, selection, marked text colours").
   final WidgetStateProperty<Color?>? cursorColor,
+
+  /// The text style of the text and the placeholder: the theme's body style,
+  /// 17 points regular, by default.
+  ///
+  /// Its color does nothing: [foregroundColor] colors the text and
+  /// [placeholderColor] the placeholder.
+  ///
+  /// Measured on the iOS 27.2 simulator (text field passport, "Text view").
+  final WidgetStateProperty<TextStyle?>? textStyle,
 
   /// The space between the view's edges and its text; by default 8 at the
   /// top and the bottom and 5 at the sides.
@@ -282,7 +288,9 @@ class const GlassTextView({
   /// Creates a text view.
   this;
 
-  /// A style from plain values; a null value keeps the default.
+  /// A style from plain values: `disabledForegroundColor` applies to a
+  /// disabled view, the other values to every state, and a null value keeps the
+  /// default.
   ///
   /// ```dart
   /// GlassTextView(
@@ -293,15 +301,21 @@ class const GlassTextView({
   /// )
   /// ```
   static GlassTextViewStyle styleFrom({
-    TextStyle? textStyle,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
     Color? placeholderColor,
     Color? cursorColor,
+    TextStyle? textStyle,
     EdgeInsetsGeometry? padding,
     Color? focusColor,
   }) => GlassTextViewStyle(
-    textStyle: GlassStyle.allOrNull(textStyle),
+    foregroundColor: GlassStyle.enabledOrDisabled(
+      foregroundColor,
+      disabledForegroundColor,
+    ),
     placeholderColor: GlassStyle.allOrNull(placeholderColor),
     cursorColor: GlassStyle.allOrNull(cursorColor),
+    textStyle: GlassStyle.allOrNull(textStyle),
     padding: padding,
     focusColor: focusColor,
   );
@@ -577,14 +591,14 @@ class _GlassTextViewState() extends State<GlassTextView> {
 
   static GlassTextViewStyle _defaults(BuildContext context) =>
       GlassTextViewStyle(
-        textStyle: WidgetStatePropertyAll(
-          GlassTheme.textStyleOf(
-            context,
-            _textRole,
-          ).copyWith(color: GlassTheme.colorsOf(context).label),
+        foregroundColor: WidgetStatePropertyAll(
+          GlassTheme.colorsOf(context).label,
         ),
         placeholderColor: const WidgetStatePropertyAll(TextPlaceholder.color),
         cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
+        textStyle: WidgetStatePropertyAll(
+          GlassTheme.textStyleOf(context, _textRole),
+        ),
         padding: GlassTextView._textInset,
       );
 
@@ -667,11 +681,10 @@ class _GlassTextViewState() extends State<GlassTextView> {
     final states = details.states;
     final scale = GlassTextScale.of(context, role: _textRole);
     final resolve = StateColors(context, states);
-    final given = look.textStyle!.resolve(states)!;
     final text = scale.resolve(
-      given.copyWith(
-        color: GlassDynamicColor.maybeResolve(given.color, context),
-      ),
+      look.textStyle!
+          .resolve(states)!
+          .copyWith(color: resolve(look.foregroundColor)),
     );
     final placeholder = widget.placeholder;
     return Padding(

@@ -88,7 +88,7 @@ class _PlacesState() extends State<_Places> {
             itemCount: things[name]!.length,
             itemBuilder: (context, i) => _card(context, things[name]![i]),
             drag: GlassListDrag<String>(
-              label: name,
+              semanticLabel: name,
               carries: _carries,
               onDrop: (drop) => _drop(name, drop),
             ),
@@ -96,7 +96,7 @@ class _PlacesState() extends State<_Places> {
         else
           SliverMotionDragList<String>(
             items: things[name]!,
-            label: name,
+            semanticLabel: name,
             carries: _carries,
             margin: const EdgeInsets.all(4),
             borderRadius: BorderRadius.zero,
@@ -124,7 +124,7 @@ class _PlacesState() extends State<_Places> {
         width: double.infinity,
         child: MotionDragLayout<String>(
           items: things['tray']!,
-          label: 'tray',
+          semanticLabel: 'tray',
           itemBuilder: (context, item) => SizedBox(
             width: 90,
             height: 36,
@@ -139,7 +139,7 @@ class _PlacesState() extends State<_Places> {
         ),
       ),
       MotionDropTarget<String>(
-        label: 'trash',
+        semanticLabel: 'trash',
         onDrop: (drop) => setState(() {
           trash.addAll(drop.items);
           things = {
