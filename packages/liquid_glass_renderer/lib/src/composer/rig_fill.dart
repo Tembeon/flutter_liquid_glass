@@ -10,7 +10,6 @@ import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
-import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
@@ -252,32 +251,18 @@ final class FakeRigFill extends RigFill {
       show(drawn);
       return;
     }
-    final device = copy.place.coveredBy(shown);
-    final still = finished.of(
+    final still = finished.ofCopy(
       finisher,
       key,
+      copy: copy,
+      shown: shown,
+      at: at,
+      devicePixelRatio: dpr,
       stillSince: stillSince,
-      device: device,
       bounds: painted.clip,
-      shown: shown.scaled(dpr),
-      draw: (canvas) {
-        final picture = _images.record(
-          copy,
-          copy.place.logical(device),
-          Matrix4.diagonal3Values(dpr, dpr, 1),
-          frost: frost,
-        );
-        canvas.drawPicture(picture);
-        picture.dispose();
-      },
-      show: (image) {
-        final recorder = ui.PictureRecorder();
-        final canvas = Canvas(recorder)
-          ..clipPath(outline)
-          ..transform(at.deviceToLocal(dpr).storage);
-        image(canvas);
-        return recorder.endRecording();
-      },
+      outline: outline,
+      record: (shown, screenToCanvas) =>
+          _images.record(copy, shown, screenToCanvas, frost: frost),
     );
     show(still ?? drawn);
   }
