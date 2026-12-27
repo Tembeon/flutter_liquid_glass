@@ -336,8 +336,8 @@ class FlutterGpuGeometryRenderer {
   static bool _countingFrames = false;
 
   /// Counts scene-submitting frames for page reuse, and lets go of what no
-  /// glass has used for [keepUnusedFrames] of them or once the system runs
-  /// short of memory.
+  /// glass has used for [keepUnusedFrames] of them, once the app is off the
+  /// screen or once the system runs short of memory.
   ///
   /// Renders outside a frame, as in unit tests, do not advance the count,
   /// so their pages are never reused.
@@ -360,7 +360,7 @@ class FlutterGpuGeometryRenderer {
       _scratch.dropUnused(_completedFrames - keepUnusedFrames);
     });
     if (RendererBinding.instance case final WidgetsBinding binding) {
-      binding.addObserver(_MemoryPressure());
+      binding.addObserver(_SparesObserver());
     }
   }
 
@@ -489,11 +489,24 @@ extension FlutterGpuGeometryRendererAtlas on FlutterGpuGeometryRenderer {
   }
 }
 
-/// Lets go of the spare pages and scratch buffers as the system runs short
-/// of memory: the garbage collector frees a texture nothing refers to.
-final class _MemoryPressure with WidgetsBindingObserver {
+/// Lets go of the spare pages and scratch buffers as the app leaves the
+/// screen, where no frame counts how long they go unused, and as the system
+/// runs short of memory.
+///
+/// The garbage collector frees a texture nothing refers to, and the engine
+/// runs it before the app hears that memory is short: Android and iOS then
+/// free what the app let go of as it left, and only later what it lets go of
+/// as it hears.
+final class _SparesObserver with WidgetsBindingObserver {
   @override
   void didHaveMemoryPressure() => FlutterGpuGeometryRenderer._dropSpares();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden) {
+      FlutterGpuGeometryRenderer._dropSpares();
+    }
+  }
 }
 
 /// What a draw of a field atlas binds besides the shapes.
