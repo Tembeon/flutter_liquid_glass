@@ -3054,10 +3054,10 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     );
   }
 
-  /// Moves the bounds by [offset] at once, where they head included,
+  /// Moves the bounds at once from where they head to where that is [carried],
   /// keeping their speed, as the space they are kept in moves under them.
-  void carry(Offset offset) {
-    if (_placed) _bounds.shift(_bounds.target, _bounds.target.shift(offset));
+  void carry(Rect Function(Rect bounds) carried) {
+    if (_placed) _bounds.shift(_bounds.target, carried(_bounds.target));
   }
 
   /// Carries the bounds with a layout that moved the islands' own [from] one

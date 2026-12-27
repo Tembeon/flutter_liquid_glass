@@ -448,7 +448,7 @@ class _RenderHost(var _MotionLayoutState state, var Object? _raised)
       math.max(0, width),
       math.max(0, height),
     );
-    motion.refit(motion.clock.now, ghost.id, fitted);
+    motion.refitItem(motion.clock.now, ghost.id, fitted);
     if (fitted.size != rect.size) {
       ghost.lastConstraints = BoxConstraints.tight(fitted.size);
     }

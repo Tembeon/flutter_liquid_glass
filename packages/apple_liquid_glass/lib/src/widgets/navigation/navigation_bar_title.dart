@@ -63,28 +63,32 @@ class _TitleLayout(
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    final place = _placeOf(size, childSize);
+    final (:place, :centered) = _placeOf(size, childSize);
     final inset = line?.inset ?? 0;
-    link.inlineTitle.stands(switch (direction) {
-      TextDirection.ltr => place.dx + inset,
-      TextDirection.rtl => place.dx + childSize.width - inset,
-    }, from: direction);
+    link.inlineTitle.stands(
+      switch (direction) {
+        TextDirection.ltr => place.dx + inset,
+        TextDirection.rtl => place.dx + childSize.width - inset,
+      },
+      from: direction,
+      centered: centered,
+    );
     return place;
   }
 
-  Offset _placeOf(Size size, Size childSize) {
+  ({Offset place, bool centered}) _placeOf(Size size, Size childSize) {
     final room = _roomIn(size);
     final first = direction == TextDirection.rtl
         ? room.end - childSize.width
         : room.start;
     final top = this.top ?? capsuleCenter - childSize.height / 2;
-    if (leads) return Offset(first, top);
+    if (leads) return (place: Offset(first, top), centered: false);
     final box = _boxIn(size);
     final center = (box.left + box.right) / 2;
     final half = childSize.width / 2;
     final fits =
         center - half >= room.start - 0.01 && center + half <= room.end + 0.01;
-    return Offset(fits ? center - half : first, top);
+    return (place: Offset(fits ? center - half : first, top), centered: fits);
   }
 
   @override
