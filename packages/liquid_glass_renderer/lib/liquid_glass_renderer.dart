@@ -7,9 +7,9 @@
 ///
 /// Those who build on the renderer import two more libraries by name, each
 /// with the values that only it takes: `rendering`, the backdrop filter layer
-/// and its render object and bent content, and `composer`, the frame's
-/// composer, which is off until it is installed, and the report of what a
-/// frame's glass took.
+/// and its render object, bent content and the body close shapes form, and
+/// `composer`, the frame's composer, which is off until it is installed, and
+/// the report of what a frame's glass took.
 library;
 
 export 'painting.dart'
