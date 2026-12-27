@@ -114,15 +114,19 @@ Windows and Linux, with fake glass on the web.
   `apple_liquid_glass_test` does it for you.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
-- `PointerDownInput.contested` answers for the touch as it goes on, no longer
-  for its down alone, and what makes one passes `contestedAxes`, the axes along
-  which gestures around may still take the touch: `contestedAxes: () => {}` in
-  place of `contested: true`, for a hold, and `() => {Axis.vertical}` for a sheet.
+- `PointerDownInput.contestedAxes`, the axes along which gestures around may
+  still take the touch, is in place of `contested`, and answers for the touch as
+  it goes on: `contestedAxes != null` where you read `contested`, and where you
+  make one `contestedAxes: () => {}` in place of `contested: true`, for a hold,
+  and `() => {Axis.vertical}` for a sheet.
 - A gesture of your own that has `contendsWithControls` and gives its touch up on
   a move says for which in `Interaction.contendsAt`, or a control inside waits
   until it has. It leaves a control inside the drags along an axis that is not
-  among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
-  names none, both: one that takes a finger that rests answers with none there.
+  among its `Interaction.contestedAxes`, by default its `dragAxes`: one that
+  takes a dragging finger from the controls inside names its axes there.
+- `MatchedZoomScope` is no longer an `InheritedWidget`: what you draw of a zoom's
+  source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
+  one of your own around it.
 - A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
   after the finger rested there. A control of your own in such a row keeps the
   finger that drags it where its interaction names the axis in

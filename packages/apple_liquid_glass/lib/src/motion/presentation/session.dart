@@ -75,7 +75,7 @@ final class PresentationSession({
     );
     motion.traits = environment.traits;
     final source = presentation.source;
-    source?.presentationStarted();
+    source?.debugPresentationStarted();
     source?.givePull(environment.time, motion);
     _source = source;
     _sourceShown = motion.select((motion) => motion.sourceShown)
@@ -188,7 +188,7 @@ final class PresentationSession({
   /// presentation [result]; false when nothing is committed.
   bool end() {
     if (_motion == null) return false;
-    _source?.presentationEnded();
+    _source?.debugPresentationEnded();
     releaseSource();
     _source = null;
     _sourceShown?.removeListener(_sourceShownChanged);

@@ -6,7 +6,6 @@ import 'package:apple_liquid_glass/src/motion/input/interaction_values.dart';
 import 'package:apple_liquid_glass/src/motion/input/press_interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/travel_limit.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 
 /// A press held still long enough.
 ///
@@ -103,9 +102,6 @@ base class LongPressInteraction({
 
   @override
   double? get nextDue => _armDue ?? _due;
-
-  @override
-  Set<Axis> get contestedAxes => const {};
 
   bool _strays(PointerDownInput down, PointerMoveInput move) =>
       !_recognized &&

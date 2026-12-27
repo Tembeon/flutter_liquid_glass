@@ -16,9 +16,9 @@ import 'package:flutter/widgets.dart';
 /// The controls that build a widget of the app's twice have one around the
 /// second build: a tab bar and a segmented control around what their lens
 /// shows, a navigation bar around a large title in its row, `GlassContextMenu`
-/// around the lifted copy of the held view, and a page or a sheet that zooms
-/// out of a source around that one's look. A control or a presentation of your
-/// own that does so puts one there itself, with [standsIn] where what it draws
+/// around the lifted copy of the held view, and a `MatchedZoomScope` around the
+/// look of a zoom's source. A control or a presentation of your own that builds
+/// a second one puts it in a copy itself, with [standsIn] where what it draws
 /// is where the source is by then, as a card that is lifted.
 ///
 /// A copy that is a picture, drawn for the eye alone, has an [ExcludeFocus]

@@ -9213,7 +9213,7 @@ base class LongPressInteraction extends Interaction
   final void Function(double)? onFail
   final void Function(double)? onStart
   @protected int? get pointer
-  overrides: advance, contendsAt, contendsWithControls, contestedAxes, handle, nextDue, takes
+  overrides: advance, contendsAt, contendsWithControls, handle, nextDue, takes
 final class LongPressStartEvent extends InteractionEvent
   const LongPressStartEvent({required double time, required InputSource source})
 final class MatchMembership
@@ -9272,7 +9272,7 @@ enum MatchedZoomPart
   source,
   look,
   page,
-class MatchedZoomScope extends InheritedWidget
+class MatchedZoomScope extends StatelessWidget
   const MatchedZoomScope({
     required MotionSource source,
     required MatchedZoomPart part,
@@ -9280,11 +9280,12 @@ class MatchedZoomScope extends InheritedWidget
     MatchedZoom? zoom,
     Key? key,
   })
+  final Widget child
   static MatchedZoomScope? maybeOf(BuildContext context)
   final MatchedZoomPart part
   final MotionSource source
   final MatchedZoom? zoom
-  overrides: debugFillProperties, updateShouldNotify
+  overrides: build, debugFillProperties
 abstract base class Motion extends MotionPart
   Motion({MotionClock? clock})
   void advance(double t)
@@ -9759,7 +9760,7 @@ base class PinchInteraction extends Interaction
   final double slop
   final bool trackpadPinches
   final bool wheelZooms
-  overrides: advance, contendsWithControls, contestedAxes, dragAxes, dragged, handle, nextDue, takes
+  overrides: advance, contendsWithControls, dragAxes, dragged, handle, nextDue, takes
 final class PinchInteractionDetails
   const PinchInteractionDetails({
     required double time,
@@ -9851,7 +9852,6 @@ final class PointerDownInput extends TouchInput
   double get arenaSlop
   final int buttons
   final double contactTime
-  bool get contested
   Set<Axis>? get contestedAxes
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
@@ -10338,6 +10338,7 @@ class SliverJumpList extends SliverList
     bool addSemanticIndexes = ...,
   })
   const SliverJumpList({required SliverChildDelegate delegate, Key? key})
+  static bool landsEndIn(RenderSliver sliver)
   overrides: createRenderObject, updateRenderObject
 class SliverMotionDragList (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliverMotionList (see package:apple_liquid_glass/apple_liquid_glass.dart)

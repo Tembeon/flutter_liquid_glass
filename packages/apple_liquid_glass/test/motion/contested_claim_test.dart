@@ -31,13 +31,9 @@ final class _Thumb(final Axis axis) extends PressInteraction {
   Set<Axis> get dragAxes => {axis};
 }
 
-/// A drag that takes the controls inside its region and names no axis it
-/// follows.
+/// A drag any way, which takes the controls inside its region.
 final class _AnyWay({super.onStart}) extends DragInteraction {
   this : super(slop: 4, contendsWithControls: true);
-
-  @override
-  Set<Axis> get dragAxes => const {};
 }
 
 Widget _region(List<Interaction> interactions, Widget child) =>
@@ -271,8 +267,8 @@ void main() {
     });
   });
 
-  test('contestedAxes: the axes a drag follows, both where it names none, and '
-      'none for a hold or a pinch of two fingers', () {
+  test('contestedAxes: the axes a drag follows, and none for a hold or a pinch '
+      'of two fingers', () {
     const both = {Axis.horizontal, Axis.vertical};
     LongPressInteraction hold({bool contends = true}) =>
         LongPressInteraction(contendsWithControls: contends);
@@ -281,7 +277,6 @@ void main() {
     for (final (name, interaction, axes) in [
       ('a drag along an axis', drag(), const {Axis.vertical}),
       ('a drag any way', DragInteraction(contendsWithControls: true), both),
-      ('one that names no axis', _AnyWay(), both),
       ('a hold', hold(), const <Axis>{}),
       ('a pinch', PinchInteraction(), const <Axis>{}),
       (

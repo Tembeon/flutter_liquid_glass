@@ -132,8 +132,8 @@ abstract base class Interaction({
   bool get contendsWithControls => false;
 
   /// The axes along which this interaction, where it [contendsWithControls],
-  /// takes a dragging finger from the controls inside its region: its
-  /// [dragAxes], or both where it names none.
+  /// takes a dragging finger from the controls inside its region: by default
+  /// its [dragAxes].
   ///
   /// A finger that drags a control along another axis is the control's, as a
   /// sheet that goes up and down leaves a segmented control its lens. One that
@@ -141,8 +141,7 @@ abstract base class Interaction({
   /// follows ([dragAxes]): a hold, which no travel brings the touch, and the
   /// swipe of a row, which takes the finger from a button and not from a
   /// slider.
-  Set<Axis> get contestedAxes =>
-      dragAxes.isEmpty ? const {Axis.horizontal, Axis.vertical} : dragAxes;
+  Set<Axis> get contestedAxes => dragAxes;
 
   /// Whether this interaction still contends for the touch it follows once the
   /// finger makes [move]; by default as long as it [contendsWithControls].
