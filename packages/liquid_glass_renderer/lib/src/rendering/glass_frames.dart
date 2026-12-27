@@ -43,11 +43,6 @@ abstract interface class GlassPlanner {
     bool inImage = false,
   });
 
-  /// The view's scene holds none of its glass, as where a page without any
-  /// covers it: lets go of what the last plan drew. The plan of the frame
-  /// glass is back in shows it anew.
-  void leftScene();
-
   /// Lets go of what it holds.
   void dispose();
 }
@@ -83,9 +78,6 @@ final class DirectReads implements GlassPlanner {
       site.endFrame();
     }
   }
-
-  @override
-  void leftScene() {}
 
   @override
   void dispose() {}
@@ -253,6 +245,9 @@ final class GlassFrames extends PipelineOwner {
 
   GlassPlanner? _held;
   GlassPlanning? _heldFrom;
+
+  // Whether [_held] planned a scene, of which it holds what it drew.
+  bool _hasPlanned = false;
 
   GlassPlanner get _planner {
     if (_held case final held?) return held;
@@ -551,13 +546,19 @@ final class GlassFrames extends PipelineOwner {
       _putStandIns();
       _planFrame(root);
     } else {
-      _held?.leftScene();
       // The glass painted, and what stands around it then left it out: its
       // atlases are drawn all the same.
       FlutterGpuGeometryRenderer.flush();
+      // All the glass is under a page that has none, for as long as that is
+      // read: the planner would hold its images and layers all the while, and
+      // its plan stand for a scene that is back as it was, with empty slots.
+      if (_hasPlanned) _dropPlanner();
     }
     for (final tracked in _tracked) {
       tracked.noteScene();
+    }
+    for (final host in _hosts) {
+      host.backdropFilterLayer?.noteScene();
     }
   }
 
@@ -580,6 +581,7 @@ final class GlassFrames extends PipelineOwner {
 
   void _planFrame(ContainerLayer root) {
     _inPlan = true;
+    _hasPlanned = true;
     final clock = kReleaseMode ? null : (Stopwatch()..start());
     try {
       // A tracked object's poll may paint it again while the plan's facts are
@@ -673,10 +675,16 @@ final class GlassFrames extends PipelineOwner {
     }
   }
 
-  @override
-  void dispose() {
+  // The next plan makes another, which holds nothing yet.
+  void _dropPlanner() {
     _held?.dispose();
     _held = null;
+    _hasPlanned = false;
+  }
+
+  @override
+  void dispose() {
+    _dropPlanner();
     super.dispose();
   }
 
