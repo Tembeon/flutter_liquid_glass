@@ -549,6 +549,11 @@ final class ClipNode extends OpenNode {
   StateChain? _chainParent;
   int _seen = 0;
 
+  // What [_shape] last said that it holds of a few rects, the latest last. Most
+  // of what covers glass in a clip stands in it from one frame to the next, and
+  // a corner takes a native object for each point it is asked of.
+  final _holds = <({Rect rect, double inset, Rect? held})>[];
+
   ClipShape? _shapeOf(Object? clip) =>
       clip == _clipOfLayer ? _shape : shapeOfLayerClip(clip);
 
@@ -581,11 +586,24 @@ final class ClipNode extends OpenNode {
     }
     final back = outside.toLocal();
     if (back == null) return null;
-    final held = shape.heldIn(
+    final held = _heldOf(
+      shape,
       MatrixUtils.transformRect(back, rect),
       inset * back.getMaxScaleOnAxis(),
     );
     return held == null ? null : outside.placing(held);
+  }
+
+  Rect? _heldOf(ClipShape shape, Rect rect, double inset) {
+    final at = _holds.indexWhere(
+      (last) => last.rect == rect && last.inset == inset,
+    );
+    if (at < 0 && _holds.length == 4) _holds.removeAt(0);
+    final last = at < 0
+        ? (rect: rect, inset: inset, held: shape.heldIn(rect, inset))
+        : _holds.removeAt(at);
+    _holds.add(last);
+    return last.held;
   }
 
   // Flutter's clips push their children's context with the clip's bounds,
@@ -629,6 +647,7 @@ final class ClipNode extends OpenNode {
       edited = true;
       _shape = shape;
       _behavior = behavior;
+      _holds.clear();
     }
     if (shape == null || behavior == Clip.none) {
       return world.inherit(outside);
