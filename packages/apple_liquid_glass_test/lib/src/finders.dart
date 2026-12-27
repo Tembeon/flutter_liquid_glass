@@ -16,35 +16,106 @@ bool isGlassMenuItem(SemanticsNode node) => const {
 String? _readingOf(GlassTabDestination destination) =>
     destination.semanticLabel ?? glassLabelTextOf(destination.label);
 
-bool _isTabOf(GlassTabDestination destination, Object tab) =>
+bool _isTabOf(GlassTabDestination destination, String tab) =>
     destination.id == tab || _readingOf(destination) == tab;
 
-bool _isTab(Element element, Object tab) {
+// The tabs [element] shows: one, or each of several that share a label.
+Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
   final widget = element.widget;
   if (widget is GlassTabSidebarRow) {
-    return _isTabOf(widget.details.destination, tab);
+    yield widget.details.destination;
+    return;
   }
   final bar = element.findAncestorWidgetOfExactType<GlassTabBar>();
-  if (bar == null) return false;
+  if (bar == null) return;
   for (final destination in bar.destinations) {
-    if (!_isTabOf(destination, tab)) continue;
-    if (identical(destination.label, widget)) return true;
+    if (identical(destination.label, widget)) {
+      yield destination;
+      continue;
+    }
     // A title too wide for its room is set again, its glyphs closer.
     if ((widget, destination.label) case (final Text title, final Text label)
         when title.data != null &&
             title.data == label.data &&
             element.findAncestorWidgetOfExactType<RawGlassSelector>() != null) {
-      return true;
+      yield destination;
+      continue;
     }
     // A prominent tab's circle draws its glyph alone, read as the tab.
     if (destination.prominent &&
         element is RenderObjectElement &&
         element.renderObject.debugSemantics?.label == _readingOf(destination)) {
-      return true;
+      yield destination;
     }
   }
-  return false;
 }
+
+/// The tabs [GlassFinders.glassTab] finds now, each as it takes it, by its id
+/// and by what it reads, for a failure that looked for another.
+Set<String> glassTabsShown() => {
+  for (final element
+      in find
+          .byElementPredicate((element) => _tabsAt(element).isNotEmpty)
+          .evaluate())
+    for (final tab in _tabsAt(element))
+      ?_named(switch (tab.id) {
+        final id? => "'$id'",
+        null => null,
+      }, _readingOf(tab)),
+};
+
+/// The bar items [GlassFinders.glassBarItem] finds now, each as it takes it,
+/// by its key and by what it reads, for a failure that looked for another.
+Set<String> glassBarItemsShown() {
+  bool shows(Object item) => find.glassBarItem(item).evaluate().isNotEmpty;
+  final entries = [
+    for (final bar
+        in find
+            .byWidgetPredicate(
+              (widget) =>
+                  widget is GlassNavigationBar || widget is GlassToolbar,
+            )
+            .evaluate())
+      ...switch (bar.widget) {
+        GlassNavigationBar(:final leading, :final trailing) => [
+          ...leading,
+          ...trailing,
+        ],
+        GlassToolbar(:final items) => items,
+        _ => const <GlassBarEntry>[],
+      },
+  ];
+  return {
+    for (final item in entries.whereType<GlassBarItem>())
+      ?_named(
+        switch (item.key) {
+          final key? when shows(key) => '$key',
+          _ => null,
+        },
+        switch (item) {
+          GlassBarButton(
+            :final semanticLabel,
+            :final label,
+            :final icon,
+            :final tooltip,
+          ) =>
+            [
+              semanticLabel,
+              glassLabelTextOf(label),
+              glassLabelTextOf(icon),
+              tooltip,
+            ].nonNulls.where(shows).firstOrNull,
+          _ => null,
+        },
+      ),
+  };
+}
+
+String? _named(String? identity, String? reading) => switch (reading) {
+  null => identity,
+  _ when identity == null => '"$reading"',
+  _ => '$identity ("$reading")',
+};
 
 /// Finders for the widgets of `apple_liquid_glass`.
 extension GlassFinders on CommonFinders {
@@ -68,8 +139,8 @@ extension GlassFinders on CommonFinders {
   /// navigation bar of the tab's page. A sidebar's rows of an app's own
   /// `rowBuilder` are not found. An id equal to another tab's reading finds
   /// both tabs.
-  Finder glassTab(Object tab, {bool skipOffstage = true}) => byElementPredicate(
-    (element) => _isTab(element, tab),
+  Finder glassTab(String tab, {bool skipOffstage = true}) => byElementPredicate(
+    (element) => _tabsAt(element).any((shown) => _isTabOf(shown, tab)),
     description: 'the tab $tab',
     skipOffstage: skipOffstage,
   );

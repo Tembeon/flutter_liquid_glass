@@ -819,7 +819,7 @@ const _glassBans = [
     r'(?=(?:\w+\.)?on[A-Z]\w*(?:\?\.call|!)?\()'
     r'(?<!\b(?:tellApp|notifyChanged|runOutsideBuild|tell|_ask)\(\s*\(\)\s*=>\s*'
     r'(?:ListReorder\.giveWay\(\s*\(\)\s*=>\s*)?\(?)'
-    r'(?<!\bon[A-Z]\w*:\s*\(\w*\)\s*=>\s*)'
+    r'(?<!\bon[A-Z]\w*:\s*\((?:\w+(?:,\s*\w+)*)?\)\s*=>\s*)'
     r'(?:\bwidget\.on[A-Z]\w*(?:\?\.call|!)?\(|'
     r'(?<![.\w])(?:(?!super\.|widget\.)\w+\.)?on[A-Z]\w*(?:\?\.call|!)\(|'
     r'\b(?:action|entry|item|_spec|_owner)\.on[A-Z]\w*\()',

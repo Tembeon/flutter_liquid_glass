@@ -23,6 +23,7 @@ final class PresentationSession({
   this;
 
   Presented? _motion;
+  MotionSource? _source;
   VoidCallback? _lease;
   bool _isDismissing = false;
   bool _disposed = false;
@@ -71,7 +72,7 @@ final class PresentationSession({
     );
     motion.traits = environment.traits;
     final source = presentation.source;
-    source?.debugTellHolders();
+    source?.presentationStarted();
     source?.givePull(environment.time, motion);
     final lease = motion.hidesSource ? source?.lease() : null;
     if (source != null && motion is Sourced) {
@@ -79,6 +80,7 @@ final class PresentationSession({
     }
     motion.open(environment.time);
     _motion = motion;
+    _source = source;
     _lease = lease;
     result = null;
     _setDismissing(false);
@@ -160,6 +162,8 @@ final class PresentationSession({
   /// presentation [result]; false when nothing is committed.
   bool end() {
     if (_motion == null) return false;
+    _source?.presentationEnded();
+    _source = null;
     _lease?.call();
     _lease = null;
     _modality?.removeListener(_modalityChanged);

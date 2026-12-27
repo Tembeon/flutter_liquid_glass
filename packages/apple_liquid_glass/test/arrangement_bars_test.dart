@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -309,8 +310,9 @@ void main() {
       semanticLabel: name,
       onPressed: () {},
     );
+    var left = 0;
     Widget around({Widget? primary}) => GlassBarSupplement(
-      leading: item('in'),
+      back: GlassWayBack(() => left++, from: null),
       trailing: item('out'),
       child: GlassArrangement(
         primary: primary ?? _page('Boxes'),
@@ -323,22 +325,24 @@ void main() {
     final inbox = tester.getRect(find.byKey(const ValueKey('Inbox')));
     void once(String name) =>
         expect(find.byKey(ValueKey(name)).hitTestable(), findsOneWidget);
-    once('in');
+    Rect back() => tester.getRect(find.backButton().hitTestable());
     once('out');
-    expect(at(tester, 'in'), lessThan(70));
+    expect(back().left, lessThan(70));
     expect(at(tester, 'out'), greaterThan(inbox.right - 70));
     expect(at(tester, 'boxes'), inInclusiveRange(70, inbox.left));
 
     // Alone over a compact window the one bar has both.
     _resize(tester, _narrow);
     await tester.settleMotion();
-    once('in');
     once('out');
-    expect(at(tester, 'in'), lessThan(70));
+    expect(back().left, lessThan(70));
     expect(at(tester, 'out'), greaterThan(_narrow.width - 120));
+    await tester.tapAt(back().center);
+    await tester.settleMotion();
+    expect(left, 1);
 
-    // On a page of its own the back button leads, and the container's items
-    // stay with the page below.
+    // On a page of its own the back button is the page's, and what the
+    // container gives stays with the page below.
     _resize(tester, _wide);
     await tester.settleMotion();
     navigator.currentState!.push<void>(
@@ -347,8 +351,10 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    expect(find.byKey(const ValueKey('in')).hitTestable(), findsNothing);
     expect(find.byKey(const ValueKey('out')).hitTestable(), findsNothing);
-    expect(find.backButton().hitTestable(), findsOneWidget);
+    await tester.tapAt(back().center);
+    await tester.settleMotion();
+    expect(left, 1);
+    once('out');
   });
 }

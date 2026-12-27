@@ -475,14 +475,22 @@ final class const PointerScaleInput({
 final class const ActivateInput({
   required super.time,
 
+  /// Where a touch would have been, in the region's coordinates: the centre
+  /// of the region an input host was asked through.
+  required final Offset position,
+
   /// Where it came from.
   @override final InputSource source = InputSource.keyboard,
 }) extends InteractionInput {
-  /// Creates an activation.
+  /// Creates an activation at [position].
   this;
 
   @override
-  InteractionInput _shifted(Offset offset) => this;
+  InteractionInput _shifted(Offset offset) => ActivateInput(
+    time: time,
+    position: position + offset,
+    source: source,
+  );
 }
 
 /// The region's value was asked to step without a touch: by a key or an

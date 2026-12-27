@@ -126,7 +126,7 @@ void main() {
       _app(
         _region([
           PressInteraction(onTap: (_) => log.add('press')),
-          TapInteraction(onTap: (_) => log.add('tap')),
+          TapInteraction(onTap: (_, _) => log.add('tap')),
           LongPressInteraction(onStart: (_) => log.add('hold')),
           _drag(log, trackpadPans: false),
         ]),
