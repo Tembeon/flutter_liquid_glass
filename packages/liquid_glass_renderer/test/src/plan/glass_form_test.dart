@@ -15,6 +15,7 @@ import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 
 import 'generated_layers.dart';
 
@@ -617,6 +618,112 @@ void main() {
         isNull,
       );
     });
+
+    test('a site in a seeded mask hides what lies under it where no fade '
+        'reaches, a pixel off the fades', () {
+      const card = Rect.fromLTWH(20, 100, 300, 200);
+      const matrix = <double>[
+        0.9, 0, 0, 0, -12, //
+        0, 0.9, 0, 0, -12, //
+        0, 0, 0.9, 0, -12, //
+        0, 0, 0, 1, 0, //
+      ];
+      Rect? cover(
+        List<Rect> fades, {
+        ContainerLayer Function(Layer mask)? around,
+      }) {
+        final shader = ui.Gradient.linear(
+          Offset.zero,
+          const Offset(0, 40),
+          const [Color(0xFF000000), Color(0x00000000)],
+        );
+        final mask = LiquidGlassSeededMaskLayer()
+          ..fades = [
+            for (final rect in fades)
+              LiquidGlassMaskFade(rect: rect, shader: shader),
+          ]
+          ..seedClip = _screen
+          ..append(
+            LiquidGlassBackdropFilterLayer(
+              effect: const LiquidGlassFilterEffect.colorMatrix(matrix),
+              clip: card,
+            ),
+          );
+        final root = ContainerLayer()..append(around?.call(mask) ?? mask);
+        final form = GlassForm()
+          ..lower(root, 1, _screen)
+          ..askSites(const ViewPixels(1));
+        return form.coverOf(form.sites.single);
+      }
+
+      expect(cover([]), card.deflate(1));
+      expect(
+        cover([const Rect.fromLTRB(0, 0, 400, 60)]),
+        card.deflate(1),
+        reason: 'a fade beside the card',
+      );
+      expect(
+        cover([const Rect.fromLTRB(0, 0, 400, 150)]),
+        const Rect.fromLTRB(21, 151, 319, 299),
+      );
+      expect(
+        cover([
+          const Rect.fromLTRB(0, 0, 400, 150),
+          const Rect.fromLTRB(0, 280, 400, 400),
+        ]),
+        const Rect.fromLTRB(21, 151, 319, 279),
+      );
+      expect(
+        cover([const Rect.fromLTRB(0, 0, 60, 400)]),
+        const Rect.fromLTRB(61, 101, 319, 299),
+        reason: 'a fade along the side',
+      );
+      expect(cover([const Rect.fromLTRB(0, 0, 400, 400)]), isNull);
+      expect(
+        cover(
+          [const Rect.fromLTRB(0, 0, 400, 150)],
+          around: (mask) => TransformLayer(
+            transform: Matrix4.translationValues(5, 7, 0),
+          )..append(mask),
+        ),
+        const Rect.fromLTRB(26, 158, 324, 306),
+      );
+      expect(
+        cover(
+          [const Rect.fromLTRB(0, 0, 400, 150)],
+          around: (mask) => OpacityLayer(alpha: 128)..append(mask),
+        ),
+        isNull,
+      );
+    });
+
+    test(
+      'a ground in a seeded mask hides nothing, whatever the fades reach',
+      () {
+        final mask = LiquidGlassSeededMaskLayer()
+          ..fades = [
+            LiquidGlassMaskFade(
+              rect: const Rect.fromLTRB(0, 0, 400, 20),
+              shader: ui.Gradient.linear(
+                Offset.zero,
+                const Offset(0, 20),
+                const [Color(0xFF000000), Color(0x00000000)],
+              ),
+            ),
+          ]
+          ..seedClip = _screen
+          ..append(
+            LiquidGlassGroundLayer(_screen, color: const Color(0xFFFFFFFF)),
+          );
+        final form = GlassForm()
+          ..lower(ContainerLayer()..append(mask), 1, _screen);
+        const under = Rect.fromLTWH(20, 100, 300, 200);
+        expect(
+          form.groundUnder(9, under, under, glass: 9, drawn: under),
+          isNull,
+        );
+      },
+    );
 
     test('what may read the screen lies between two orders', () {
       final root = ContainerLayer()

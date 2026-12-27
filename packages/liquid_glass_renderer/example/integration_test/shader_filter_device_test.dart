@@ -44,7 +44,7 @@ const _screens = <_Screen>[
 /// (`placed`) or reads only around each fragment.
 typedef _Shader = ({
   String asset,
-  List<double> floats,
+  Map<String, List<double>> uniforms,
   double reach,
   bool tinted,
   bool placed,
@@ -53,21 +53,25 @@ typedef _Shader = ({
 const _shaders = <_Shader>[
   (
     asset: 'shaders/pixelate.frag',
-    floats: [12],
+    uniforms: {
+      'uCell': [12],
+    },
     reach: 12,
     tinted: false,
     placed: true,
   ),
   (
     asset: 'shaders/aberration.frag',
-    floats: [6],
+    uniforms: {
+      'uShift': [6],
+    },
     reach: 6,
     tinted: false,
     placed: false,
   ),
   (
     asset: 'shaders/tint.frag',
-    floats: [],
+    uniforms: {},
     reach: 0,
     tinted: true,
     placed: true,
@@ -126,13 +130,13 @@ void main() {
           screen.box.right * dpr,
           screen.box.bottom * dpr,
         );
-        final flutterShader = program.fragmentShader()
-          ..setFloat(2, onDevice.left)
-          ..setFloat(3, onDevice.top)
-          ..setFloat(4, onDevice.right)
-          ..setFloat(5, onDevice.bottom);
-        for (var i = 0; i < shader.floats.length; i++) {
-          flutterShader.setFloat(6 + i, shader.floats[i]);
+        final flutterShader = program.fragmentShader();
+        flutterShader
+            .getUniformVec4('uRect')
+            .set(onDevice.left, onDevice.top, onDevice.right, onDevice.bottom);
+        for (final MapEntry(key: name, value: [value])
+            in shader.uniforms.entries) {
+          flutterShader.getUniformFloat(name).set(value);
         }
         if (tint != null) flutterShader.setImageSampler(1, tint);
         addTearDown(flutterShader.dispose);
@@ -140,7 +144,7 @@ void main() {
         final effect = LiquidGlassFilterEffect.shader(
           program,
           reach: shader.reach,
-          floats: shader.floats,
+          uniforms: shader.uniforms,
           images: [?tint],
         );
 
