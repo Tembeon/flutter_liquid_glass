@@ -135,7 +135,7 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
 
   /// The shape's transform to this group, or null while the shape is not
   /// painted (see [isGlassShapePainted]).
-  Matrix4? _paintedTransform(RenderObject shape) =>
+  Matrix4? _paintedTransform(LiquidGlassShapeRenderObject shape) =>
       isGlassShapePainted(shape, this) ? transformToNow(shape, this) : null;
 
   @override

@@ -79,7 +79,7 @@ typedef LayerDefaults = ({
 });
 
 /// A render object that contributes one glass shape to a geometry pass.
-mixin LiquidGlassShapeRenderObject on RenderBox {
+mixin LiquidGlassShapeRenderObject on RenderLiquidGlassGeometry {
   /// The shadows the shape casts, which its layer paints before it shades
   /// the glass, or null where it casts its layer's.
   List<ShapeShadow>? get shadows;
@@ -167,6 +167,11 @@ abstract class RenderLiquidGlassGeometry extends RenderProxyBox {
     markGeometryToRebuild();
     markNeedsPaint();
   }
+
+  /// Whether a sliver above it hides it, keeps its place and says so nowhere
+  /// in the render tree, or null where nothing knows: asked as a frame's
+  /// shapes are gathered.
+  ValueGetter<bool>? hiddenInSliver;
 
   GeometryRenderLink? _renderLink;
 
