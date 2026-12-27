@@ -164,79 +164,50 @@ abstract final class LiquidZoomTuning() {
   static const Spring crossfade = Spring.response(0.207, dampingRatio: 0.98);
 }
 
-/// The frame law of a zoom out of a source: how far the container has come
-/// from the source toward what it zooms into, and how its corners and its
-/// content follow it there.
+/// The frame law of a zoom out of a source: how its container's corners and its
+/// content follow it on its way to what it zooms into and back, at a reach of 0
+/// on the source and of 1 there.
+///
+/// The reach is the zoom's own course, on a spring as its frame is, rather than
+/// read from the frame: a finger that holds the zoom small has not brought it
+/// back, and a source about as large as what it opens leaves the frame's size
+/// nothing to tell.
 @internal
 abstract final class ZoomFrame() {
-  /// The change of an axis, in points, from which its share tells the whole of
-  /// [reach]; an axis that changes less tells as much less.
-  ///
-  /// NEAR: no zoom out of a source about as wide as its page is captured. From
-  /// 8 points to 64 a frame lands on such a source alike.
-  static const double _tellingChange = 16;
+  /// How far a container that zooms back into a source, which has moved from
+  /// [from] to [source] since, is drawn moved along with it at [reach]: the
+  /// source's move as far as the zoom has gone back, so that at its end the
+  /// container rides the source as one, as a menu closing into a moving source
+  /// does.
+  static Offset carried(Rect from, Rect source, double reach) =>
+      (source.center - from.center) * (1 - reach.clamp(0.0, 1.0));
 
-  /// How far [frame] has come from [source] toward [target]: the mean of its
-  /// width's and its height's share, 0 at the source and 1 at the target.
-  ///
-  /// An axis the zoom hardly changes tells little of the way: a spring's rest
-  /// alone swings its share from one end to the other. What the two axes leave
-  /// untold, for a source about as large as its target, [course] tells: how far
-  /// the zoom has run, from 0 to 1, whatever the frame.
-  static double reach(
-    Rect frame,
-    Size source,
-    Size target, {
-    required double course,
-  }) {
-    var told = 0.0;
-    var come = 0.0;
-    for (final (v, a, b) in [
-      (frame.width, source.width, target.width),
-      (frame.height, source.height, target.height),
-    ]) {
-      if (a == b) continue;
-      final weight = math.min(1, (b - a).abs() / _tellingChange);
-      told += weight;
-      come += weight * ((v - a) / (b - a)).clamp(0.0, 1.0);
-    }
-    return told < 1 ? come + (1 - told) * course : come / told;
-  }
-
-  /// How far a frame closing into a source that has moved from [from] to
-  /// [source] since the close began is drawn moved along with it, at
-  /// [frame], coming from [far]: the source's move as far as the frame has
-  /// shrunk into it, so that from the source's size on the frame rides the
-  /// source as one, as a menu closing into a moving source does. One that comes
-  /// from about that size rides it from the start.
-  static Offset carried(Rect frame, Rect from, Rect source, Size far) =>
-      (source.center - from.center) *
-      (1 - reach(frame, source.size, far, course: 0));
-
-  /// How fast [carried] moves a frame whose size changes by [growth] a second,
-  /// with the source where it is.
+  /// How fast [carried] moves the container where [reach] changes by [speed] a
+  /// second, with the source where it is.
   static Offset carriedVelocity(
-    Rect frame,
-    Size growth,
     Rect from,
     Rect source,
-    Size far,
-  ) {
-    const step = 1e-4;
-    final next = Rect.fromCenter(
-      center: frame.center,
-      width: frame.width + growth.width * step,
-      height: frame.height + growth.height * step,
-    );
-    return (carried(next, from, source, far) -
-            carried(frame, from, source, far)) /
-        step;
-  }
+    double reach,
+    double speed,
+  ) => reach < 0 || reach > 1
+      ? Offset.zero
+      : (source.center - from.center) * -speed;
 
-  /// The container's corner radius at [reach], from the source's [from] to
-  /// [to].
-  static double radius(double from, double to, double reach) =>
-      lerpDouble(from, to, reach)!;
+  /// The radius of a container's corners at [reach], from the source's [from]
+  /// to [to].
+  ///
+  /// The corners are those of what the container zooms into, which it shows at
+  /// [scale], and turn into the source's at [sourceScale], its scale there. So
+  /// one that a finger holds small has them as much smaller.
+  static double radius(
+    double from,
+    double to,
+    double reach, {
+    required double scale,
+    required double sourceScale,
+  }) => sourceScale > 0
+      ? lerpDouble(from / sourceScale, to, reach)! * scale
+      : lerpDouble(from, to, reach)!;
 
   /// Where a body that no press moves is drawn, in parts of the place it rests
   /// in ([pressed]): all of it.

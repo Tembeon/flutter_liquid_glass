@@ -145,7 +145,7 @@ _Apart? _apart(
   if (!_lookFits(read, site, basis.screen)) {
     return _Apart.otherLook;
   }
-  if (read.shapes + site.ask.look.shapes > basis.policy.maxShapes) {
+  if (!read.holdsShapesOf(site.ask.look, maxShapes: basis.policy.maxShapes)) {
     return _Apart.atlasFull;
   }
   if (site.ask.glows > 0 && read.glows + site.ask.glows > glowSlotCount) {
@@ -250,6 +250,7 @@ String _note(
   for (final read in reads) {
     read.clipsToGlass = _clipsToGlass(read, basis.policy);
   }
+  _findCovers(scene, basis, reads);
   return (
     GlassPlan(
       reads,
@@ -276,6 +277,40 @@ bool _clipsToGlass(GlassRead read, PlanPolicy policy) {
     }
   }
   return area(read.drawn) > glass * policy.clipDeadRatio;
+}
+
+// Finds where the sites painted over the glass of each of [reads] hide it
+// ([GlassRead.covered]).
+//
+// What reads the screen between the two would show the glass left out.
+//
+// An image of a layer may hold the glass and not what hides it.
+void _findCovers(PlanScenery scene, PlanBasis basis, List<GlassRead> reads) {
+  if (basis.inImage) return;
+  final view = ViewPixels(basis.devicePixelRatio);
+  for (var at = 0; at < reads.length; at++) {
+    final read = reads[at]..covered = const [];
+    final lead = read.lead;
+    if (!lead.ask.covers || read.source is BackdropRead) continue;
+    // Reads that share an image are told of no ground ([_chooseShared]).
+    final ground = read.ground ?? _groundOf(scene, basis, read);
+    if (ground == null) continue;
+    final cover = scene.coverOf(lead)?.intersect(ground.shown);
+    if (cover == null || cover.isEmpty) continue;
+    for (var i = at - 1; i >= 0; i--) {
+      final under = reads[i];
+      if (under.source is BackdropRead && meets(under.footprint, cover)) break;
+      if (under.source is! ImageRead || under.lead.ask.pointwise) continue;
+      final hidden = view.wholeIn(cover.intersect(view.outward(under.drawn)));
+      if (hidden.isEmpty ||
+          hidden.width * hidden.height < PlanPolicy.leastLeftOut ||
+          under.covered.any((other) => meets(other.rect, hidden.rect))) {
+        continue;
+      }
+      if (scene.readsScreenBetween(under.lead.order, lead.order)) break;
+      under.covered = [...under.covered, hidden];
+    }
+  }
 }
 
 /// Whether [last] stands for a frame of [scene] under [basis]: its sites
@@ -391,6 +426,7 @@ void _showAgain(GlassRead read, {required bool changed}) {
       ..movedBy = by;
     _showAgain(read, changed: by == null);
   }
+  _findCovers(scene, basis, last.reads);
   return (
     GlassPlan(
       last.reads,
@@ -630,7 +666,7 @@ void _decideFates(
     final offScreen = !view.holdsPixels(
       site.drawnInClip.intersect(basis.screen),
     );
-    if (site.ask.hidden || offScreen && !basis.inImage) {
+    if (site.ask.hidden || site.ask.inPlace || offScreen && !basis.inImage) {
       fates.add(const HiddenFate());
       continue;
     }
@@ -667,13 +703,7 @@ void _decideFates(
       }
     }
     if (joined != null) {
-      joined.members.add(site);
-      joined
-        ..shapes += site.ask.look.shapes
-        ..glows += site.ask.glows;
-      joined.footprint = joined.footprint.expandToInclude(site.ask.reads);
-      joined.drawn = joined.drawn.expandToInclude(site.ask.drawn);
-      joined.askedShare = math.min(joined.askedShare, site.ask.look.need.share);
+      joined.join(site);
       if (limit == ReadLimit.sceneOnly) {
         joined
           ..limit = limit

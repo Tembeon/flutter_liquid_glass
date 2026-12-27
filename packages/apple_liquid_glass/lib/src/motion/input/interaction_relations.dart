@@ -10,9 +10,23 @@ extension InteractionInternal on Interaction {
   /// Whether the interaction hears every finger on the region.
   bool get takesSeveral => takes.contains(InputKind.pinch);
 
-  /// Whether [down] is no trackpad's pan, or the interaction takes those.
+  /// Whether the interaction takes the kind of touch [down] starts: a
+  /// trackpad's pan if it takes those, and a mouse's press on text it selects
+  /// ([PointerDownInput.selectsText]) unless it wants the drag itself.
   bool takesKind(PointerDownInput down) =>
-      !down.isTrackpadPan || takes.contains(InputKind.trackpadPan);
+      (!down.isTrackpadPan || takes.contains(InputKind.trackpadPan)) &&
+      !(_drags && down.selectsText);
+
+  // Whether a drag brings the interaction its touch, from the controls in the
+  // region too.
+  bool get _drags => switch (this) {
+    // Each of the two is asked for itself.
+    _Exclusive() || _Sequenced() => false,
+    _ =>
+      role == InteractionRole.gesture &&
+          (dragAxes.isNotEmpty ||
+              contendsWithControls && contestedAxes.isNotEmpty),
+  };
 }
 
 /// The earlier of two due times, either of which may be none.
@@ -30,6 +44,16 @@ final class _Exclusive(final Interaction a, final Interaction b)
   @override
   bool get contendsWithControls =>
       a.contendsWithControls || b.contendsWithControls;
+
+  @override
+  bool contendsAt(PointerMoveInput move) =>
+      !_aFailed && a.contendsAt(move) || b.contendsAt(move);
+
+  @override
+  Set<Axis> get contestedAxes => {
+    if (!_aFailed && a.contendsWithControls) ...a.contestedAxes,
+    if (b.contendsWithControls) ...b.contestedAxes,
+  };
 
   @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;
@@ -185,6 +209,15 @@ final class _Sequenced(final Interaction a, final Interaction b)
   @override
   bool get contendsWithControls =>
       a.contendsWithControls || b.contendsWithControls;
+
+  @override
+  bool contendsAt(PointerMoveInput move) => _handedOn || !a.contendsWithControls
+      ? contendsWithControls
+      : a.contendsAt(move);
+
+  @override
+  Set<Axis> get contestedAxes =>
+      (_handedOn || !a.contendsWithControls ? b : a).contestedAxes;
 
   @override
   bool get goesBeforeDrags => a.goesBeforeDrags || b.goesBeforeDrags;

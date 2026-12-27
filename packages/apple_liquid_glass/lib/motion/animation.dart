@@ -48,6 +48,7 @@ export '../src/motion/animation/layout.dart'
         LayoutPlan,
         LayoutPlanner,
         LayoutStaying;
+export '../src/motion/animation/layout_carry.dart' show LayoutCarry;
 export '../src/motion/animation/listen.dart'
     show RenderListenable, RenderListening;
 export '../src/motion/animation/loop.dart' show MotionLoop;

@@ -25,7 +25,7 @@ final class PlanPolicy {
   /// Creates a policy.
   const PlanPolicy({
     this.maxPasses = 24,
-    this.maxShapes = geometryMaxShapesPerDraw,
+    this.maxShapes = 64,
     this.shaderBlurs = true,
     this.maxCopyShare = 4,
     this.maxFrostShare = 16,
@@ -39,7 +39,15 @@ final class PlanPolicy {
     this.forceSource,
   });
 
-  /// Shapes one shared atlas can hold.
+  /// How many shapes glass that shares a read has at most in its shared atlas:
+  /// past [geometryMaxShapesPerDraw], glass of one shape each
+  /// (`GlassRead.holdsShapesOf`).
+  ///
+  /// 64 buttons of 60 logical pixels, a screen of them at 2.625 device pixels
+  /// each, take an atlas of 930 x 820 texels of the 2048 x 2048 one may have.
+  /// Laying them out took 1.7 ms of the UI thread on the host, unoptimized,
+  /// and 16 of them 0.3: a page does it again only as a button comes, goes,
+  /// changes its size or moves against the rest.
   final int maxShapes;
 
   /// Passes a frame may issue before reads move to images. Counted as
@@ -166,6 +174,11 @@ final class PlanPolicy {
   /// The device pixels a quad cut to its glass keeps around each glass
   /// ([clipDeadRatio]), for its antialiased edge.
   static const double clipApron = 2;
+
+  /// The device pixels of glass over an image that are left out at least
+  /// where something hides them ([GlassRead.covered]) or nothing draws in
+  /// them: fewer save less than the clip around them takes.
+  static const int leastLeftOut = 16384;
 
   /// How many frames one glass changes while another stands before the two
   /// share no read (`SiteFacts.outOfStep`): beside glass over a video, one

@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show
         GlassBodyPart,
@@ -133,8 +134,8 @@ export 'package:apple_liquid_glass/src/surfaces/container_slot.dart'
 /// content for about half a second as it pulses, its glass fused in its
 /// group, none under Reduce Motion.
 ///
-/// Islands closer than the spacing fuse into one body only on liquid glass:
-/// fake glass and the flat renderer draw each island on its own.
+/// Islands closer than the spacing fuse into one body on liquid and fake
+/// glass; the flat renderer draws each island on its own.
 ///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
@@ -483,6 +484,8 @@ final class GlassContainerController() {
   bool _turnsUnions = false;
   bool _ownsChanges = false;
   Offset Function(Object union)? _unionsCarried;
+
+  bool get _carries => _carried != Offset.zero || _unionsCarried != null;
 
   // What [GlassContainerControllerInternal.carryUnions] asked, once, as
   // [_takeCarried].
@@ -938,54 +941,6 @@ typedef _Place = ({Rect? box, Rect? laidOut});
 /// they stood in the container.
 typedef _Drawn = Map<_UnionSlot, Map<_GlassIslandState, Rect>>;
 
-/// How a layout that moves an island with no change to account for it takes the
-/// glass along: at [speed], in points a second, in the frame at [at].
-///
-/// Nothing tells a layout that animates by itself from changes in one frame
-/// after another, where what an app shows brings about the next once it is
-/// laid out. So the first such frame slides the glass, and from the second on
-/// it goes along no faster than it can pick speed up ([along]) and slides the
-/// rest of the way: the glass of an animation hardly trails it, and that of a
-/// change is not in its new box at once. One that comes after a rest is a first
-/// frame again.
-@immutable
-final class const _Carry({
-  required final double at,
-  final double speed = 0,
-}) {
-  // The speed the glass takes up at once, and how long it takes to double one.
-  // No spring gives them: glass on a spring trails what it follows by a time of
-  // its own, by many steps however short they are. The first is a millimeter in
-  // a frame, which reads as a motion that starts and not as a jump; the second
-  // is as fast as an implicit animation over a phone's width speeds up past it
-  // (`Curves.fastOutSlowIn`, 300 points in 300 ms). NEAR, ours: iOS has none
-  // to measure, as a change with no animation cuts there.
-  static const double _atOnce = 400;
-  static const double _doubles = 1 / 60;
-
-  // How long after a frame the next is still the one after it, however late: a
-  // container that nothing moves draws none, and what layout moves after such a
-  // rest is a change of its own. Longer than a frame an app drops, and shorter
-  // than two things a person does.
-  static const double _rests = 0.1;
-
-  // How far of [step] the glass goes along in the frame at [t].
-  double along(double step, double t) {
-    final dt = t - at;
-    if (dt > _rests) return 0;
-    final speed = math.max(_atOnce, this.speed * math.pow(2, dt / _doubles));
-    return math.min(step, speed * dt);
-  }
-
-  // The frame at [t] took the glass [distance] along.
-  _Carry went(double distance, double t) =>
-      t > at ? _Carry(at: t, speed: distance / (t - at)) : this;
-
-  // A change of its own moved the island in the frame at [t]: a layout that
-  // animates meanwhile goes on after it.
-  _Carry past(double t) => _Carry(at: t, speed: t - at > _rests ? 0 : speed);
-}
-
 /// What a frame left of a container's islands, as the next one finds it: a
 /// value, moved whole into the coordinates of a container that grew around its
 /// islands and written by nothing.
@@ -1005,7 +960,7 @@ final class const _Ledger({
   final ({Rect rect, Size size})? host,
 
   // The islands layout moved, and how it takes each along.
-  final Map<_GlassIslandState, _Carry> moving = const {},
+  final Map<_GlassIslandState, LayoutCarry> moving = const {},
 }) {
   Rect? boxOf(_GlassIslandState? island) => places[island]?.box;
 
@@ -1059,9 +1014,8 @@ final class const _Ledger({
 
   // Whether [other] holds what this does. Where a container with no islands
   // stands is nothing a change finds: the first island that comes in finds it
-  // stood elsewhere and marks its frame. So does the next frame of one that was
-  // [carried] whole once its turn to resolve was over.
-  bool agreesWith(_Ledger other, {bool carried = false}) =>
+  // stood elsewhere and marks its frame.
+  bool agreesWith(_Ledger other) =>
       islands.length == other.islands.length &&
       places.entries.every((entry) {
         final now = other.places[entry.key];
@@ -1069,7 +1023,7 @@ final class const _Ledger({
             _samePlace(entry.value.laidOut, now?.laidOut);
       }) &&
       (islands.isEmpty ||
-          (carried || _samePlace(host?.rect, other.host?.rect)) &&
+          _samePlace(host?.rect, other.host?.rect) &&
               host?.size == other.host?.size);
 }
 
@@ -1081,6 +1035,14 @@ bool _samePlace(Rect? a, Rect? b, {double within = 1e-6}) =>
           (a.top - b.top).abs() < within &&
           (a.right - b.right).abs() < within &&
           (a.bottom - b.bottom).abs() < within;
+
+// [rect] with each edge moved as that of [from] to that of [to].
+Rect _with(Rect rect, {required Rect from, required Rect to}) => Rect.fromLTRB(
+  rect.left + to.left - from.left,
+  rect.top + to.top - from.top,
+  rect.right + to.right - from.right,
+  rect.bottom + to.bottom - from.bottom,
+);
 
 // How far the edge that goes farthest goes from [a] to [b].
 double _farthest(Rect a, Rect b) => [
@@ -1107,8 +1069,8 @@ final class _Frame(var _Ledger last) {
   // Whether [last] was moved to the size the container has now, whether the
   // frame resolved, and whether it may have moved what its ledger holds. A
   // frame marks itself where that changes: which islands there are, where one
-  // is as the resolve phase finds it or as it paints again after a later
-  // round, where the container stands, and what it writes here.
+  // is and where the container stands, as the resolve phase finds them and as
+  // its last round leaves them, and what it writes here.
   bool anchored = false;
   bool resolved = false;
   bool marked = false;
@@ -1121,8 +1083,13 @@ final class _Frame(var _Ledger last) {
 
   // The islands layout moved, as the ledger has them ([_Ledger.moving]), and
   // those of them that slide there, which a union of theirs follows.
-  final moved = <_GlassIslandState, _Carry>{};
+  final moved = <_GlassIslandState, LayoutCarry>{};
   final slid = <_GlassIslandState>{};
+
+  // The box each island had, and how far of the way from there to the one it
+  // has its glass went along: the body of its union goes as far. Not of one
+  // whose identity flies, as its glass is not in its box.
+  final along = <_GlassIslandState, ({Rect from, Rect to})>{};
 
   // The islands that came back while their glass shrank into a neighbour, whose
   // glass grows again or goes into the union they came back to.
@@ -1278,7 +1245,7 @@ class _GlassContainerState()
   final _waiting = <_GlassIslandState>{};
   final _bodyKey = GlobalKey(debugLabel: 'GlassContainer.body');
   final _standKey = GlobalKey(debugLabel: 'GlassContainer.stand');
-  // From the container to the screen as the last frame ended.
+  // From the container to the screen, as last read.
   Matrix4? _stoodOnScreen;
   @override
   GlassContainerSlot? get slot => _slot;
@@ -1293,6 +1260,9 @@ class _GlassContainerState()
   void didUpdateWidget(GlassContainer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.slot, oldWidget.slot)) _takeTurns();
+    // This may be the build of the frame's last round, after which nothing
+    // else has the container resolve.
+    if (widget.controller?._carries ?? false) _host?.scheduleResolve();
   }
 
   void _takeTurns() {
@@ -1939,9 +1909,6 @@ class _GlassContainerState()
       final host? when host.attached && host.hasSize => host,
       _ => null,
     };
-    if (_slot != null && host != null) {
-      _stoodOnScreen = host.getTransformTo(null);
-    }
     // One still leaving on its own glass stands there for no other, but goes
     // on from there if it comes back.
     _Place placeOf(_GlassIslandState island) {
@@ -1966,18 +1933,15 @@ class _GlassContainerState()
               box != null &&
                   frame.places[island]?.laidOut != null &&
                   !_samePlace(frame.places[island]!.laidOut, laidOut))
-            island: frame.moved[island] ?? _Carry(at: _clock.now),
+            island: frame.moved[island] ?? LayoutCarry(at: _clock.now),
       },
     );
     assert(
       frame.marked || frame.isStill,
       'A GlassContainer wrote a record in a frame that marked no change.',
     );
-    // A page that what a deeper host resolved moved carries the container after
-    // its own turn: it stands elsewhere than the resolve read.
-    final carried = !_samePlace(next.host?.rect, frame.host?.rect);
     assert(
-      frame.marked || next.agreesWith(frame.last, carried: carried),
+      frame.marked || next.agreesWith(frame.last),
       'A GlassContainer recorded islands that moved in a frame that marked '
       'no change.',
     );
@@ -2068,7 +2032,7 @@ class _GlassContainerState()
         _overDirty ||
         !_asks.isEmpty ||
         _islands.any((island) => island._motion.contentStands) ||
-        (widget.controller?._carried ?? Offset.zero) != Offset.zero ||
+        (widget.controller?._carries ?? false) ||
         _liveLeaving.any(
           (island) => island._motion.leaves || island._releaseLeave != null,
         ) ||
@@ -2081,6 +2045,12 @@ class _GlassContainerState()
     )) {
       return true;
     }
+    return _hasMoved(host);
+  }
+
+  // Whether an island or the container stands elsewhere than the frame has read
+  // it so far.
+  bool _hasMoved(_RenderIslandHost host) {
     // One that has left and is still built comes back from where it is.
     if (_islands.isEmpty && _liveLeaving.isEmpty) return false;
     final stood = _frame.host;
@@ -2096,6 +2066,14 @@ class _GlassContainerState()
         stood.rect != _standing(host);
   }
 
+  // Once the frame's resolve phase is over: a round after the container's last
+  // turn, or a deeper host in that one, may have moved an island or the
+  // container. The frame draws them there, so the next one starts from there
+  // and slides nothing.
+  void _markLateMoves(_RenderIslandHost host) {
+    if (!_frame.marked && _hasMoved(host)) _recordAfterFrame();
+  }
+
   // In the frame's resolve phase: a container that stands elsewhere, or at
   // another size, than it did as the last record was taken marks the frame.
   void _resolveStanding(_RenderIslandHost host) {
@@ -2109,10 +2087,14 @@ class _GlassContainerState()
 
   // Where [host] stands in the content of the scroll views above it, the
   // view's where there are none.
-  static Rect _standing(RenderBox host) => MatrixUtils.transformRect(
-    host.getTransformTo(null),
-    Offset.zero & host.size,
-  ).shift(scrollOffsetOf(host));
+  Rect _standing(RenderBox host) {
+    final toScreen = host.getTransformTo(null);
+    if (_slot != null) _stoodOnScreen = toScreen;
+    return MatrixUtils.transformRect(
+      toScreen,
+      Offset.zero & host.size,
+    ).shift(scrollOffsetOf(host));
+  }
 
   // Once a frame, after its layout and before anything the last frame
   // recorded is read: a container laid out at another size than in the
@@ -2712,6 +2694,18 @@ class _GlassContainerState()
         );
       }
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
+      if (!reshaped) {
+        slot.motion.resized(
+          from: _boundsOf(previous.values)!,
+          to: _boundsOf([
+            for (final MapEntry(key: member, value: rect) in previous.entries)
+              switch (_frame.along[member]) {
+                (:final from, :final to) => _with(rect, from: from, to: to),
+                null => rect,
+              },
+          ])!,
+        );
+      }
       final moved = !reshaped && shown.keys.any(_frame.slid.contains);
       final change = !(reshaped || moved) ? null : _change();
       final animation = moved ? change?.moveAnimation : change?.animation;
@@ -3657,8 +3651,8 @@ class _GlassContainerState()
   // change whose place layout moved slides from where it was drawn to its
   // new place, on the frame's move animation, with no swell (islands
   // passport: a reused island just moves). One that moved in the frame
-  // before too goes along as fast as it can ([_Carry]) and slides the rest of
-  // the way, unless the frame has a transaction or an island came or went in
+  // before too goes along as fast as it can ([LayoutCarry]) and slides the rest
+  // of the way, unless the frame has a transaction or an island came or went in
   // it: that is a change, whatever else animates. One whose identity flies is
   // moved by its flight. A carry is no move.
   void _resolveMoves(_RenderIslandHost host) {
@@ -3673,6 +3667,7 @@ class _GlassContainerState()
     };
     _FrameChange? change;
     final now = _clock.now;
+    frame.along.clear();
     late final changed =
         MotionTransaction.layoutAnimation != null ||
         widget.controller?._asked != null ||
@@ -3695,21 +3690,23 @@ class _GlassContainerState()
       if (box == null || laidOut == null) continue;
       if (!_samePlace(frame.last.boxOf(island), box)) _recordAfterFrame();
       final was = places[island]?.laidOut;
-      if (was == null || _samePlace(was, laidOut)) continue;
-      _recordAfterFrame();
-      final step = _farthest(was, laidOut);
-      final last = frame.last.moving[island] ?? _Carry(at: now);
+      if (was == null) continue;
       final flies = island._motion.flies;
-      final went = changed
-          ? 0.0
-          : flies
-          ? step
-          : last.along(step, now);
-      frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+      final stays = _samePlace(was, laidOut);
+      final along = stays
+          ? laidOut
+          : _goAlong(island, from: was, to: laidOut, changed: changed);
+      if (places[island]?.box case final stood? when !flies) {
+        frame.along[island] = (
+          from: stood,
+          to: _with(box, from: laidOut, to: along),
+        );
+      }
+      if (stays) continue;
+      _recordAfterFrame();
       if (flies) continue;
-      final along = Rect.lerp(was, laidOut, went / step)!;
       island._motion.resized(now, from: was.size, to: along.size);
-      if (went == step) continue;
+      if (along == laidOut) continue;
       change ??= _change();
       final animation = change.moveAnimation;
       island._motion.slide(
@@ -3721,6 +3718,27 @@ class _GlassContainerState()
       );
       if (animation != null) frame.slid.add(island);
     }
+  }
+
+  // How far of the way [from] where layout had [island] [to] where it has it
+  // now the glass goes along with it: a change that is one for sure slides it
+  // all the way.
+  Rect _goAlong(
+    _GlassIslandState island, {
+    required Rect from,
+    required Rect to,
+    required bool changed,
+  }) {
+    final now = _clock.now;
+    final last = _frame.last.moving[island] ?? LayoutCarry(at: now);
+    final step = _farthest(from, to);
+    final went = changed
+        ? 0.0
+        : island._motion.flies
+        ? step
+        : last.along(step, now);
+    _frame.moved[island] = changed ? last.past(now) : last.went(went, now);
+    return went == step ? to : Rect.lerp(from, to, went / step)!;
   }
 
   // Whether layout has [island], which leaves and is still built, elsewhere
@@ -4520,6 +4538,9 @@ class _RenderIslandHost(final _GlassContainerState _state)
     if (kDebugMode) debugIslandResolves++;
     _state._resolve(this);
   }
+
+  @override
+  void didResolve() => _state._markLateMoves(this);
 }
 
 /// One layer of a container's bodies, built in layout from the container's
@@ -5584,7 +5605,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (flown == null || box is! RenderBox || !box.attached) {
       return _restRectIn(host);
     }
-    return MatrixUtils.transformRect(box.getTransformTo(host), flown);
+    return MatrixUtils.transformRect(transformBetween(box, host), flown);
   }
 
   // Where in the island's box the glass [_shownRectIn] tells of starts.
@@ -5621,7 +5642,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
-      box.getTransformTo(ancestor),
+      transformBetween(box, ancestor),
       Offset.zero & box.size,
     );
   }
@@ -5929,8 +5950,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     // The glass keeps its layers, and what it turns from, as the island turns
     // interactive or no longer is.
     final keyed = KeyedSubtree(key: _surfaceKey, child: surface);
-    return _PaintMark(
-      container: container,
+    return _IslandBox(
       motion: _motion,
       // One with a frame of its own goes where that puts it.
       carries:
@@ -5953,10 +5973,8 @@ class _GlassIslandState() extends State<GlassIsland> {
   }
 }
 
-/// Marks its container's frame on each paint: an island painted again may
-/// have moved after its container resolved, in a later round of the frame.
-class const _PaintMark({
-  required final _GlassContainerState? container,
+/// The island's box as layout has it, whose size its motion takes.
+class const _IslandBox({
   required final GlassIslandMotion motion,
 
   /// Whether the island takes its content along from place to place.
@@ -5964,20 +5982,17 @@ class const _PaintMark({
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
-  _RenderPaintMark createRenderObject(BuildContext context) =>
-      _RenderPaintMark(container, motion, carries: carries);
+  _RenderIslandBox createRenderObject(BuildContext context) =>
+      _RenderIslandBox(motion, carries: carries);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderPaintMark renderObject,
-  ) => renderObject
-    ..container = container
-    ..carries = carries;
+    _RenderIslandBox renderObject,
+  ) => renderObject.carries = carries;
 }
 
-class _RenderPaintMark(
-  var _GlassContainerState? container,
+class _RenderIslandBox(
   final GlassIslandMotion _motion, {
   required var bool carries,
 }) extends RenderProxyBox implements MotionCarrier {
@@ -5991,12 +6006,6 @@ class _RenderPaintMark(
     super.performLayout();
     _motion.size = size;
     _center = size.center(Offset.zero);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    container?._recordAfterFrame();
-    super.paint(context, offset);
   }
 }
 

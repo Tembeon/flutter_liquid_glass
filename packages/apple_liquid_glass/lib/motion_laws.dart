@@ -178,7 +178,8 @@ export 'src/motion_laws/selector_motion.dart'
         SegmentedSelectorLayout,
         SelectorGeometry,
         SelectorLayout,
-        TabBarSelectorLayout;
+        TabBarSelectorLayout,
+        TabColumnSelectorLayout;
 export 'src/motion_laws/sheet_event.dart'
     show SheetDetentChanged, SheetDismissRefused, SheetDismissed, SheetEvent;
 export 'src/motion_laws/sheet_layout.dart'
@@ -189,6 +190,7 @@ export 'src/motion_laws/sheet_layout.dart'
         FullScreenSheetStance,
         GlassSheetDetent,
         GlassSizeClass,
+        InsetSheetStance,
         SheetDetentHeights,
         SheetLayout,
         SheetRecede,

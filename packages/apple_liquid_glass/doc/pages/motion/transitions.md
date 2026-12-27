@@ -1,7 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake, marquee, running text, scrolling text, ticker
-names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+names: MotionFadeHost, MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -446,6 +446,12 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 `SourceGeometryTransform` and `RectVelocityTransform` carry a rectangle and its speed through such a
 transform, for a flight that starts in one coordinate space and ends in another.
 
+A render object that fades a child with an opacity layer of its own says so by `MotionFadeHost`:
+`MotionFadeHost.fadeOf` answers how much of the child it draws, as `applyPaintTransform` answers where.
+What grew out of a source in that child then goes back into it as faint as the child is. The library's
+own transitions and pages answer it, and Flutter's `Opacity`, `FadeTransition` and their slivers are
+known without it.
+
 ## Reference
 
 ### MotionPosed
@@ -506,6 +512,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `blur`: `double`. The blur sigma, in logical pixels.
 - `isIdentity`: `bool`. Whether this pose changes nothing.
 
+- MotionFadeHost: A render object that draws a child fainter than the child is with an opacity layer of its own.
 - MotionHitPolicy: Where content that moves takes touches while it moves.
 - MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.

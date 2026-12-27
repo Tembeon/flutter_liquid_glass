@@ -20,7 +20,9 @@ import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart'
     show GlassTraitsInternal;
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/type_selection.dart';
+import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/list.dart'
     show ListRowEnds, listRowEndsOf, listRowLiftOf;
@@ -639,9 +641,19 @@ Widget _card(
 // which ends where the rows are drawn to end. A last row that slides out from
 // under the one above it brings the card's corners along, and the row above
 // gives its own up by as much as shows below it.
-class _CardPiece(final ValueListenable<ListRowEnds> _ends)
+//
+// Two of the same ends are equal, so a row built again keeps the one it has:
+// to stop following the ends and start again costs a fifth of what building
+// the row does.
+@immutable
+class const _CardPiece(final ValueListenable<ListRowEnds> _ends)
     extends CustomClipper<RSuperellipse> {
-  this : super(reclip: _ends.inFrame);
+  @override
+  void addListener(VoidCallback listener) => _ends.addRenderListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _ends.removeRenderListener(listener);
 
   @override
   RSuperellipse getClip(Size size) {
@@ -661,8 +673,14 @@ class _CardPiece(final ValueListenable<ListRowEnds> _ends)
   }
 
   @override
-  bool shouldReclip(_CardPiece oldClipper) =>
-      !identical(oldClipper._ends, _ends);
+  bool shouldReclip(_CardPiece oldClipper) => oldClipper != this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CardPiece && identical(other._ends, _ends);
+
+  @override
+  int get hashCode => identityHashCode(_ends);
 }
 
 /// One section of an inset grouped list, as iOS 27 settings screens draw
@@ -1211,7 +1229,17 @@ Widget _section(
         : itemBuilder(context, i),
   );
 
-  final indexOf = {for (final (i, id) in (ids ?? const []).indexed) id: i};
+  // Looked for from the last row found on: a list asks for its rows in their
+  // order, and only for those it shows.
+  var found = 0;
+  int? rowIndex(Object id) {
+    if (ids == null) return null;
+    var at = ids.indexOf(id, found);
+    if (at < 0) at = ids.indexOf(id);
+    if (at < 0) return null;
+    return found = at;
+  }
+
   final pins = !box && layout == GlassListLayout.plain && header != null;
   final scope = pins ? PinnedHeaderScope.maybeOf(context) : null;
   final slivers = [
@@ -1234,7 +1262,7 @@ Widget _section(
           label: header,
         ),
       ),
-    if (ids case final ids?)
+    if (ids != null)
       RawGlassList(
         key: _rowsKey,
         ids: ids,
@@ -1257,7 +1285,7 @@ Widget _section(
                 parted: parted,
                 rows: rows,
               ),
-        itemBuilder: (context, id) => piece(context, indexOf[id]),
+        itemBuilder: (context, id) => piece(context, rowIndex(id)),
       )
     else
       _SliverCardFill(
@@ -1284,6 +1312,7 @@ Widget _section(
     sliver: PinnedSectionLayout(
       headers: scope?.headers,
       gap: layout.headerGap,
+      staysOutOfView: true,
       slivers: slivers,
     ),
   );

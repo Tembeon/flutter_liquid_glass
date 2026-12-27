@@ -119,12 +119,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   Rect get _shown => _at.shown(_layer.clip);
 
-  Matrix4 get _deviceToLocal => _deviceToLocalAt(_at);
-
-  Matrix4 _deviceToLocalAt(SitePlacement at) {
-    final pixel = 1 / _layer.devicePixelRatio;
-    return at.toLocal()..scaleByDouble(pixel, pixel, 1, 1);
-  }
+  Matrix4 get _deviceToLocal => _at.deviceToLocal(_layer.devicePixelRatio);
 
   // The layer's frost as the screen sees it.
   LiquidGlassFrostFilterEffect? get _frost =>
@@ -164,6 +159,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     };
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
+    if (layer.addedColor case final added?) {
+      return SiteAsk.inPlace(drawn: at.shown(clip), paints: added);
+    }
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
       return shaderFilterAsk(
         clip: clip,
@@ -191,18 +189,20 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
               devicePixelRatio: dpr,
             ),
       devicePixelRatio: dpr,
+      keepsOpaque: backdropEffectKeepsOpaque(layer.effect),
       paints: (filter, band, layer.blendMode),
     );
   }
 
   @override
-  void beginFate(SiteFate fate) {
+  bool beginFate(SiteFate fate) {
     if (fate.runtimeType != _fate.runtimeType) _layer.markStandInChanged();
     _fate = fate;
     if (fate is HiddenFate) {
       _layer.sharePlannedBackdrop(null);
       _showNothing();
     }
+    return false;
   }
 
   void _showNothing() {
@@ -476,7 +476,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         show: (image) {
           final recorder = ui.PictureRecorder();
           final canvas = Canvas(recorder)
-            ..transform(_deviceToLocalAt(at).storage);
+            ..transform(at.deviceToLocal(dpr).storage);
           image(canvas);
           if (filtered) {
             FinishedGlass.holdOpen(canvas, copy.rect.scaled(dpr));
@@ -490,6 +490,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
 
   @override
   void addOutput(SceneOut out, CornerRead outer) {
+    if (_layer.addedColor case final added?) {
+      out.picture(added);
+      return;
+    }
     final fate = _fate;
     if (fate is! LeadFate) return;
     final read = fate.read;

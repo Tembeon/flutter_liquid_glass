@@ -6,10 +6,12 @@ part of 'sheet.dart';
 /// media the sheet stands in. Laid twice, it changes nothing the second time:
 /// the part it gives holds no band.
 ///
-/// UIKit's page sheet on the iPhone Duo half open floats at
-/// [8, 8, 459.5, 661], 8 short of the crease, in either reading direction
-/// (fold passport). A band across the view, in the laptop posture, leaves
-/// the sheet across it.
+/// UIKit's page sheet on the iPhone Duo half open stands in that part in
+/// either reading direction (fold passport). A band across the view, in the
+/// laptop posture, leaves the sheet across it.
+///
+/// The part is no window of its own: it keeps the size classes of the window it
+/// is a part of, and a bar column at the right stands past the band.
 @internal
 class const GlassSheetBand({required final Widget child, super.key})
     extends StatelessWidget {
@@ -23,11 +25,21 @@ class const GlassSheetBand({required final Widget child, super.key})
     // the sheet keeps the state of its content.
     final band = media.verticalBand;
     final width = band?.center.dx ?? media.size.width;
+    final environment = GlassEnvironment.of(context);
     return Padding(
       padding: EdgeInsets.only(right: media.size.width - width),
       child: MediaQuery(
         data: band == null ? media : _leftOf(band, media),
-        child: child,
+        child: GlassEnvironmentOverride(
+          horizontalSizeClass: environment.horizontalSizeClass,
+          verticalSizeClass: environment.verticalSizeClass,
+          barColumn:
+              band != null &&
+                  environment.barColumn.side == GlassBarColumnSide.right
+              ? GlassBarColumn.none
+              : environment.barColumn,
+          child: child,
+        ),
       ),
     );
   }
@@ -242,6 +254,9 @@ class _SheetViewState()
   _SheetPlace? _stands;
   _SheetPlace get _place => _stands!;
   SheetStance get _stance => _place.stance;
+  // The size of the container the law lays the sheet out in, null before it is
+  // measured.
+  late Size? _size = widget.sheet.motion.lastLayout?.size;
   bool get _fullScreen => _stance is FullScreenSheetStance;
   // The keyboard the sheet lays out over: where the guide sends it, the
   // keyboard's rest while UIKit announces it moving.
@@ -260,6 +275,10 @@ class _SheetViewState()
   // What the sheet dims what lies under it with, alpha included.
   final _dimming = ValueNotifier(const Color(0x00000000));
   double? _fitted;
+  // How tall a card that fits its content is: as its content, but where the
+  // keyboard covers some of the card, whose content may give it room. A card
+  // that followed it would leave more or less of itself to cover.
+  double? _cardHeight;
   // What measures it, anew each time [_fitted] is forgotten: one that stays
   // tells no height it has told.
   Key _fit = UniqueKey();
@@ -357,33 +376,61 @@ class _SheetViewState()
     }
   }
 
-  // Whether what the sheet was shown from draws itself under it: a card's
-  // sheet does not either.
+  // Whether the sheet stacks on the one below, and the one shown from it on
+  // the sheet, follows where each of them stands. A card takes no part in it
+  // wherever it goes, over a keyboard or as its content grows.
+  void _stoodElsewhere(SheetStance was) {
+    if (was is FormSheetStance && _stance is FormSheetStance) return;
+    widget.sheet.motion.restacked();
+    if (_stackedOn case GlassSheetStackHost(:final _sheet?)) {
+      _sheet._stack._moved();
+    }
+    if (_stack._shown case _SheetPresence(:final _sheet)) {
+      _sheet.widget.sheet.motion.restacked();
+    }
+  }
+
+  // Whether what the sheet was shown from draws itself under it.
   bool get _stacks =>
       _stacked &&
       switch (_stackedOn) {
-        GlassSheetStackHost(:final _sheet?) =>
-          _sheet._stance is! FormSheetStance,
+        GlassSheetStackHost(:final _sheet?) => _sheet._stack._takes(this),
         _ => true,
       };
 
   // Reads where the sheet stands and, where that or its detents changed, lays
   // it out there; whether it did.
   bool _stand({bool detentsChanged = false}) {
+    final fitsCard =
+        _spec.placement == GlassSheetPlacement.automatic &&
+        _detents.every((detent) => detent.isFitted);
     final place = _placeOf(
       context,
       _spec,
-      detented: _detents.any((detent) => !detent.isLarge),
+      detented: !fitsCard && _detents.any((detent) => !detent.isLarge),
       keyboard: _guide.target,
       overDocked: _overDocked,
+      cardHeight: fitsCard ? _cardHeight ?? double.infinity : null,
     );
     if (place == _stands && !detentsChanged) return false;
-    final was = _stands?.stance is FormSheetStance;
+    final size = _sizeAt(place);
+    final was = _stands?.stance;
     _stands = place;
     _restack();
-    if (was != _stance is FormSheetStance) _stack.restacked();
+    if (was != null && was != _stance) _stoodElsewhere(was);
     widget.sheet.motion.preferredRadius = place.cornerRadius;
-    return _layout(_now, widget.sheet.motion.lastLayout?.size);
+    return _layout(_now, size);
+  }
+
+  // The container's size at [place]: a window that changes its size lays out a
+  // container across it later in this frame, and the law hears of the size and
+  // the place that belong together. What layout finds otherwise it tells
+  // ([_SheetMeasure]).
+  Size? _sizeAt(_SheetPlace place) {
+    final was = _stands;
+    return was != null && was.window != place.window && _size == was.room
+        ? place.room
+        : _size;
   }
 
   @override
@@ -491,6 +538,7 @@ class _SheetViewState()
     if (refit) {
       _content = null;
       _fitted = null;
+      _cardHeight = null;
       _fit = UniqueKey();
     }
     _detent.point(
@@ -507,7 +555,7 @@ class _SheetViewState()
   // The position in [detents] of the detent nearest the height the sheet
   // rests at or heads to; the first before the sheet's first layout.
   int _nearestIn(List<GlassSheetDetent> detents) {
-    final size = widget.sheet.motion.lastLayout?.size;
+    final size = _size;
     if (size == null) return 0;
     final resolved = _layoutOf(
       size,
@@ -533,7 +581,7 @@ class _SheetViewState()
   @override
   void invalidateDetents() {
     if (_dismissing) return;
-    if (_layout(_now, widget.sheet.motion.lastLayout?.size, resolve: true)) {
+    if (_layout(_now, _size, resolve: true)) {
       _publish();
     }
   }
@@ -580,8 +628,9 @@ class _SheetViewState()
 
   // The container's size reaches the law in the frame's resolve phase, so
   // the sheet's first frame draws it where it starts.
-  void _sized(double t, Size size) {
+  void _sized(Size size) {
     if (!mounted) return;
+    final t = _now;
     _readPlace();
     _layout(t, size);
     _publish();
@@ -604,16 +653,35 @@ class _SheetViewState()
     final was = _fitted;
     final height = size.height;
     if (!mounted || was == height) return;
-    final container = widget.sheet.motion.lastLayout?.size;
+    final motion = widget.sheet.motion;
+    final first = !motion.isLaidOut;
     final step = _keyboardStep;
     if (was != null && step.at == _frameTime) {
       final by = height - was;
       _fitted = by.abs() <= step.by ? height : was + step.by * by.sign;
-      _layout(t, container, fittedOver: _liveKeyboard);
+      _layout(t, _size, fittedOver: _liveKeyboard);
     }
-    if (_fitted == height) return;
+    final refits = _fitted != height;
     _fitted = height;
-    _layout(t, container);
+    if (_fitCard()) {
+      motion.clock.schedulePublish(() {
+        if (mounted) setState(() {});
+      });
+    }
+    if (refits) _layout(t, _size);
+    if (first) _publish();
+  }
+
+  // Gives a card that fits its content the height of it, where it may take it;
+  // whether that moved the card.
+  bool _fitCard() {
+    if (_cardHeight == _fitted || _cardHeight != null && _keyboardCover > 0) {
+      return false;
+    }
+    _cardHeight = _fitted;
+    final was = _place;
+    _restand();
+    return _place != was;
   }
 
   SheetLayout _layoutOf(
@@ -642,7 +710,15 @@ class _SheetViewState()
     double? fittedOver,
   }) {
     if (size == null) return false;
+    _size = size;
     final motion = widget.sheet.motion;
+    // One that fits its content waits for the content's height, measured right
+    // after its container: it comes in as tall as it stands.
+    if (_fitted == null &&
+        !motion.isLaidOut &&
+        detents.any((detent) => detent.isFitted)) {
+      return false;
+    }
     // A form sheet's card has the one detent, its frame.
     if (_stance is FormSheetStance) {
       motion.layout(
@@ -772,9 +848,12 @@ class _SheetViewState()
       if (motion.dock > 0) {
         // A sheet stacked on this one presses it back as it comes in at
         // its largest, not while it floats over it: the top corners round
-        // to the display's.
+        // to the display's. NEAR, not measured: iPhone Duo's, which do not
+        // stand in the display's, stay as they are.
         final depth = stacked.entry * stacked.dock;
-        top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
+        if (_stance is! InsetSheetStance) {
+          top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
+        }
         if (!motion.traits.reduceMotion) {
           final recede = SheetLayout.recede(
             depth: depth,
@@ -999,9 +1078,29 @@ class _SheetViewState()
     );
   }
 
+  // What [insets] of the window's sides reach into a sheet that hangs from its
+  // bottom edge: on iPhone Duo what a band at the crease does, and nothing of
+  // the bar column, over which the sheet stands. NEAR for the band: measured on
+  // a split view's column, which keeps its content off the band's half, not on
+  // a sheet.
+  EdgeInsets _besideFrame(EdgeInsets insets) {
+    if (_stance case InsetSheetStance(:final frame)) {
+      final column = GlassEnvironment.of(context).barColumn.side;
+      return insets.copyWith(
+        left: column == GlassBarColumnSide.left
+            ? 0
+            : math.max(0, insets.left - frame.left),
+        right: column == GlassBarColumnSide.right
+            ? 0
+            : math.max(0, insets.right - frame.left),
+      );
+    }
+    return insets;
+  }
+
   // The scale of the sheet floating on a screen of this width: the target
   // keeps its 44 points on screen at the smallest scale the sheet rests at.
-  double _floatingScale(BuildContext context) => _place.detached != null
+  double _floatingScale(BuildContext context) => _place.frame != null
       ? 1
       : 1 - 2 * SheetMotion.floatingInset / MediaQuery.sizeOf(context).width;
 
@@ -1046,33 +1145,43 @@ class _SheetViewState()
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final content = _contentFor();
-    final detached = _place.detached;
     final motion = widget.sheet.motion;
     final keyboard = _coverOf(motion);
     _stepKeyboard(keyboard - _keyboardCover);
     _keyboardCover = keyboard;
+    _fitCard();
+    final frame = _place.frame;
     final inner = _sheetMedia(
       media,
-      size: switch (detached) {
+      size: switch (frame) {
         null => null,
-        final frame when _stance is FormSheetStance => frame.size,
+        final frame when _stance is FormSheetStance => Size(
+          frame.width,
+          _place.cardRoom ?? frame.height,
+        ),
         final frame => Size(frame.width, media.size.height),
       },
-      padding: detached != null
+      padding: _place.detached
           ? EdgeInsets.zero
-          : media.padding.copyWith(
+          : _besideFrame(media.padding).copyWith(
               top: 0,
               bottom: math.max(
                 0,
                 media.bottomPaddingWithoutKeyboard - keyboard,
               ),
             ),
-      viewPadding: detached != null
+      viewPadding: _place.detached
           ? EdgeInsets.zero
-          : media.viewPadding.copyWith(top: 0),
+          : _besideFrame(media.viewPadding).copyWith(top: 0),
       keyboard: keyboard,
       restKeyboard: motion.keyboardOverAtRest(_restKeyboard),
-      compactWidth: _stance is FormSheetStance,
+      compactWidth: switch (_stance) {
+        FormSheetStance() => true,
+        InsetSheetStance() => _spec.sizing == GlassSheetSizing.form,
+        EdgeAttachedSheetStance() ||
+        FloatingSheetStance() ||
+        FullScreenSheetStance() => false,
+      },
       // Most frames move the sheet and leave its content as it is: only the
       // chrome around it paints in them.
       child: Semantics(
@@ -1085,8 +1194,8 @@ class _SheetViewState()
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's
       // height less the safe area, which only layout knows.
-      builder: (context, constraints) => MotionMeasure(
-        onSize: _sized,
+      builder: (context, constraints) => _SheetMeasure(
+        view: this,
         child: Stack(
           key: _container,
           children: [
@@ -1125,7 +1234,9 @@ class _SheetViewState()
                             minHeight: 0,
                             maxHeight: math.max(
                               0,
-                              constraints.maxHeight - _place.padding.vertical,
+                              _place.cardRoom ??
+                                  constraints.maxHeight -
+                                      _place.padding.vertical,
                             ),
                             child: _mayFade(inner),
                           )
@@ -1163,15 +1274,9 @@ class _SheetViewState()
       child: _DetentScope(
         state: this,
         detent: _detent,
-        child: detached == null
+        child: frame == null
             ? sheet
-            : Padding(
-                padding: EdgeInsets.only(
-                  left: detached.left,
-                  right: media.size.width - detached.right,
-                ),
-                child: sheet,
-              ),
+            : Padding(padding: _place.beside, child: sheet),
       ),
     );
   }

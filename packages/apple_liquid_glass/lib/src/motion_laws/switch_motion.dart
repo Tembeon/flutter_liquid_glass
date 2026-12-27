@@ -156,7 +156,7 @@ final class SwitchMotion({
   static const _colorSlot = #color;
   double? _downX;
   double _anchor = 0;
-  double _downT = 0;
+  double _touchedAt = 0;
   double _downThumb = 0;
   double? _slop;
   bool _committed = false;
@@ -175,12 +175,16 @@ final class SwitchMotion({
   double get color => _color.valueAt(now).clamp(0.0, 1.0);
 
   /// A finger touched the switch at [x].
-  void pointerDown(double t, double x) {
+  ///
+  /// In a scroll view the switch hears of a touch that began before, at
+  /// [contact] (`PointerDownInput.contactTime`): how long the finger rested
+  /// before it drags counts from there.
+  void pointerDown(double t, double x, {double? contact}) {
     advance(t);
     _downX = x;
     changed();
     _anchor = x;
-    _downT = t;
+    _touchedAt = contact ?? t;
     _downThumb = _thumb.target;
     _slop = null;
     _committed = false;
@@ -201,7 +205,7 @@ final class SwitchMotion({
       _colorLater(t, on: !shown);
       _emit(SwitchShown(on: !shown));
     }
-    final slop = _slop ??= t - _downT < _deadZoneWindow
+    final slop = _slop ??= t - _touchedAt < _deadZoneWindow
         ? _deadZone * metrics.scale
         : 0;
     final dx = x - downX;

@@ -55,7 +55,8 @@ filter takes the whole frame offscreen, and glass that lies over it or inside it
 | --- | --- | --- |
 | `LiquidGlassFilterEffect.frost` | a blur, with a color matrix after it if you want one | in the frame, by the renderer's own shader |
 | `LiquidGlassFilterEffect.shader` | your own fragment shader | in the frame while the page moves, as a held image while it rests |
-| `LiquidGlassFilterEffect.image` with a `ColorFilter` | recoloring without a blur | the same as a shader |
+| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens |
+| `LiquidGlassFilterEffect.image` with another `ColorFilter` | recoloring with a blend mode | the same as a shader |
 | `LiquidGlassFilterEffect.image` with any other `ImageFilter` | what the others can't do | into an image, made again in every frame in which the page moves |
 
 The last row is the one to avoid over a scrolling list. A blur you have as an `ImageFilter.blur` is a
@@ -67,6 +68,13 @@ a Mac the two were at most 5 of 255 levels apart, and 0.6 on average.
 An image filter and a shader need a `reach`: how far past the box they read, in logical pixels. That is
 three sigmas for a blur and 0 for a color filter. Flutter can't tell the renderer, so you do. Too small a
 reach and the copy ends where the filter still reads.
+
+A matrix that adds the same to red, green and blue and changes nothing else is the cheapest filter there
+is: the renderer adds that color to what is on the screen and reads nothing. Glass under such a filter
+stays in the frame too, where any other color filter over glass makes the glass draw into an image first.
+A row that lights up on dark glass is one: `[1, 0, 0, 0, 22, 0, 1, 0, 0, 22, 0, 0, 1, 0, 22, 0, 0, 0, 1, 0]`.
+In an `Opacity`, or in anything else that draws its child offscreen, there is nothing to add to, and the
+matrix filters a copy as the others do.
 
 `LiquidGlassBackdropFilter.enabled` turns the filter off and leaves the child where it is.
 
@@ -238,6 +246,10 @@ composer decides which of the rest share a read of the screen.
 ### `LiquidGlassFilterEffect.frost`
 
 <Params of="LiquidGlassFilterEffect" constructor="frost" />
+
+### `LiquidGlassFilterEffect.colorMatrix`
+
+<Params of="LiquidGlassFilterEffect" constructor="colorMatrix" />
 
 ### `LiquidGlassFilterEffect.image`
 

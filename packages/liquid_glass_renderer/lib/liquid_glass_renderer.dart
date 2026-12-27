@@ -17,6 +17,7 @@ export 'painting.dart'
         LiquidGlassAvailableSupport,
         LiquidGlassBackdrop,
         LiquidGlassBody,
+        LiquidGlassColorMatrixFilterEffect,
         LiquidGlassColorModel,
         LiquidGlassCustomSettings,
         LiquidGlassDeviceClass,

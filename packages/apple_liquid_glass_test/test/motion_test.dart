@@ -309,8 +309,8 @@ void main() {
     final interactions = [
       TapInteraction(
         count: 2,
-        onTap: (t) => heard.add('two'),
-      ).exclusively(TapInteraction(onTap: (t) => heard.add('one'))),
+        onTap: (_, _) => heard.add('two'),
+      ).exclusively(TapInteraction(onTap: (_, _) => heard.add('one'))),
     ];
     await tester.pumpWidget(
       _app(

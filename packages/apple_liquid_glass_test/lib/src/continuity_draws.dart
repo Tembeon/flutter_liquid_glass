@@ -4,8 +4,12 @@ class _State(
   final Matrix4 transform,
   final Rect clip,
   final double alpha,
-  final double blur,
-);
+  final double blur, {
+
+  /// Where a clip with no antialiased edge cuts a picture that others draw the
+  /// rest of, and the clip around that.
+  final ({Rect at, Rect clip})? cut,
+});
 
 /// What a repaint boundary drew as it was last painted, to draw again while its
 /// layer still holds that: the frame shows it, whatever the boundary would draw
@@ -304,6 +308,7 @@ class _Draws() extends ClipContext implements PaintingContext {
     bool solid = false,
     Rect? held,
     Object? picture,
+    bool inPieces = false,
   }) {
     // A painter may go on with the paint it hands in.
     final look = paint == null ? null : Paint.from(paint);
@@ -317,6 +322,7 @@ class _Draws() extends ClipContext implements PaintingContext {
         solid: solid,
         held: held,
         picture: picture,
+        inPieces: inPieces,
       ),
     );
   }
@@ -330,6 +336,7 @@ class _Draws() extends ClipContext implements PaintingContext {
     required bool solid,
     required Rect? held,
     required Object? picture,
+    required bool inPieces,
   }) {
     // What a shader blends into the draws under it, a glint on glass or one
     // pass of a bent picture, is a part of how those look.
@@ -338,8 +345,11 @@ class _Draws() extends ClipContext implements PaintingContext {
       return;
     }
     final transform = _now.transform;
-    final at = MatrixUtils.transformRect(transform, bounds);
-    final shown = at.intersect(_now.clip);
+    final cut = inPieces ? _now.cut : null;
+    final clip = cut?.clip ?? _now.clip;
+    final whole = MatrixUtils.transformRect(transform, bounds);
+    final at = cut == null ? whole : whole.intersect(cut.at);
+    final shown = at.intersect(clip);
     final plain = paint == null || paint.shader != null;
     final color = plain ? null : _shownOf(paint);
     final alpha = _now.alpha * (color?.a ?? 1);
@@ -358,7 +368,7 @@ class _Draws() extends ClipContext implements PaintingContext {
         text: text,
         bounds: at,
         shown: shown,
-        clip: _now.clip,
+        clip: clip,
         alpha: alpha,
         scrolls: _scrolls.last,
         scroller: _scrollers.last,
@@ -654,13 +664,33 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     ),
   );
 
+  // What the last draw was cut around with no antialiased edge.
+  Rect? _cutOut;
+
   @override
   void clipRect(
     Rect rect, {
     ui.ClipOp clipOp = ui.ClipOp.intersect,
     bool doAntiAlias = true,
   }) {
-    if (clipOp == ui.ClipOp.intersect) _clip(rect);
+    if (clipOp != ui.ClipOp.intersect) {
+      if (!doAntiAlias) {
+        _cutOut = MatrixUtils.transformRect(_now.transform, rect);
+      }
+      return;
+    }
+    if (doAntiAlias) return _clip(rect);
+    _draws._do(() {
+      final _State(:transform, :clip, :alpha, :blur) = _now;
+      final at = MatrixUtils.transformRect(transform, rect);
+      _now = _State(
+        transform,
+        clip.intersect(at),
+        alpha,
+        blur,
+        cut: (at: at, clip: clip),
+      );
+    });
   }
 
   @override
@@ -711,9 +741,24 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   void drawPaint(Paint paint) =>
       _draws.add('paint', Offset.zero & _draws.window, paint: paint);
 
+  // Whether a shader draws its picture in several pieces with [paint], none
+  // antialiased: where one ends the next goes on, and no edge shows.
+  static bool _inPieces(Paint paint) =>
+      !paint.isAntiAlias && paint.shader is ui.FragmentShader;
+
+  // Whether [paint] fills with one color what the draw before was cut around,
+  // as the middle of a body whose shader draws its edges.
+  bool _fillsCut(Rect rect, Paint paint) =>
+      !paint.isAntiAlias &&
+      _fills(paint) &&
+      _cutOut == MatrixUtils.transformRect(_now.transform, rect);
+
   @override
-  void drawRect(Rect rect, Paint paint) =>
-      _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
+  void drawRect(Rect rect, Paint paint) {
+    // The piece between two bodies is no body, nor is the middle of one.
+    if (_inPieces(paint) || _fillsCut(rect, paint)) return;
+    _draws.add(_kind(paint), rect, paint: paint, solid: _fills(paint));
+  }
 
   @override
   void drawRRect(RRect rrect, Paint paint) => _draws.add(
@@ -765,9 +810,15 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
     paint: paint,
   );
 
+  // A body that others draw a piece of stands where it would whole: the path
+  // goes around their piece too.
   @override
-  void drawPath(Path path, Paint paint) =>
-      _draws.add(_kind(paint), _around(path), paint: paint);
+  void drawPath(Path path, Paint paint) => _draws.add(
+    _kind(paint),
+    _around(path),
+    paint: paint,
+    inPieces: _inPieces(paint),
+  );
 
   @override
   void drawShadow(

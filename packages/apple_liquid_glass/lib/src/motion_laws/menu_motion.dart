@@ -183,7 +183,8 @@ final class MenuMotion._({
       MotionValue<double>(
         0,
         spring: _tuning.openSpring,
-        restDistance: () => _progressRest,
+        restDistance: () =>
+            _phase == _Phase.idle ? double.infinity : _progressRest,
       ),
     );
     _kicks = own(_KickLoop(_tuning));
@@ -333,7 +334,9 @@ final class MenuMotion._({
   double _closeSource = 1;
   double _closeLive = 1;
   Ramp _contentFade = const Ramp();
-  bool _openPending = false;
+  // When a tap's opening comes due; null while none is pending.
+  double? _opensAt;
+  bool get _openPending => _opensAt != null;
   bool _returned = false;
   ({double t, Offset position})? _earlyRelease;
   _Pointer? _pointer;
@@ -575,12 +578,17 @@ final class MenuMotion._({
     changed();
   }
 
-  void _previewLaidOut(double t, Size size) {
+  void _attachedAgain(
+    double t, {
+    required Size preferred,
+    required double? accessory,
+  }) {
     if (_phase != _Phase.opening) return;
     advance(t);
     _attachment = MenuMotionInternal.attachmentTo(
       _attachment!.held,
-      preferred: size,
+      preferred: preferred,
+      accessory: accessory,
       bounds: _bounds,
       padding: _padding,
     );
@@ -976,11 +984,11 @@ final class MenuMotion._({
 
   /// The vertical kick of the menu shape, positive toward the side the
   /// menu opens to.
-  double get menuKick => followed(_kicks.menu.value);
+  double get menuKick => followed(_frame.menuKick);
 
   /// The vertical kick of the button shape, positive toward the side the
   /// menu opens to.
-  double get buttonKick => followed(_kicks.button.value);
+  double get buttonKick => followed(_frame.buttonKick);
 
   /// The menu shape: grows out of the button into the menu; stands at the
   /// menu's frame while it [fadesInPlace].
@@ -1140,7 +1148,8 @@ final class MenuMotion._({
   /// Closes the menu at time [t].
   void close(double t) {
     changed();
-    _openPending = false;
+    if (_phase == _Phase.idle) _fusion.settle();
+    _opensAt = null;
     unscheduleAll();
     _press.unscheduleAll();
     _flex.unscheduleAll();
@@ -1233,7 +1242,7 @@ final class MenuMotion._({
       return;
     }
     if (!_tuning.reach.hitRect(_source.body).contains(position)) return;
-    _pointer = _sourcePointer(position);
+    _pointer = _sourcePointer(position)..holdsAt = t + _tuning.holdDuration;
     _press.pointerDown(t, position - _source.shape.topLeft);
   }
 
@@ -1285,7 +1294,13 @@ final class MenuMotion._({
     _pointer = null;
     if (pointer == null) return;
     _relax(t);
-    if (pointer.fromButton) _press.release(t);
+    if (pointer.fromButton) _letGo(t);
+  }
+
+  // The finger that would have held the menu open is gone.
+  void _letGo(double t) {
+    _press.release(t);
+    if (_phase == _Phase.idle) _fusion.settle();
   }
 
   /// Closes the menu as a finger lifted off it at time [t] does: after
@@ -1302,14 +1317,24 @@ final class MenuMotion._({
     at(t + _tuning.backDelay, _back);
   }
 
-  /// Keeps the release, at time [t] and [position], of a touch made while
-  /// the menu waits to open ([isOpenPending]) for the opening, where it
-  /// counts as on iOS: on an action row it chooses that row
-  /// [MenuTuning.actionDelay] after the opening, and closes the menu
+  /// Takes the release, at time [t] and [position], of a touch made while the
+  /// menu waits to open ([isOpenPending]), which is the menu's as on iOS.
+  ///
+  /// A release before the opening counts there: on an action row it chooses
+  /// that row [MenuTuning.actionDelay] after the opening, and closes the menu
   /// [MenuTuning.earlyCloseDelay] after it; off the menu it only closes it.
+  /// One after the opening does what a finger lifted there does: it chooses the
+  /// row, or closes the menu from off it.
   void releaseBeforeOpen(double t, Offset position) {
     _take(t);
-    if (_openPending) _earlyRelease = (t: t, position: position);
+    if (_openPending) {
+      _earlyRelease = (t: t, position: position);
+      return;
+    }
+    if (_phase != _Phase.opening) return;
+    if (rowAt(position) case final row?) return _select(t, topCard, row);
+    _setHighlight(null, _highlightCard);
+    if (!_onMenu(position)) _closeAt(t + _tuning.dismissDelay);
   }
 
   /// Opens the menu as a tap released on the source at [t] does: after
@@ -1321,8 +1346,8 @@ final class MenuMotion._({
   void openAfterTap(double t) {
     _take(t);
     if (_phase == _Phase.opening || _openPending) return;
-    _openPending = true;
-    at(t + _tapOpenDelay, _open);
+    final opens = _opensAt = t + _tapOpenDelay;
+    at(opens, _open);
   }
 
   /// The touch was cancelled.
@@ -1333,7 +1358,7 @@ final class MenuMotion._({
     if (pointer == null) return;
     _relax(t);
     if (_phase == _Phase.opening) _setHighlight(null, _highlightCard);
-    if (pointer.fromButton) _press.release(t);
+    if (pointer.fromButton) _letGo(t);
   }
 
   void _dropChosenCard() => unschedule(_cardSlot);
@@ -1375,14 +1400,15 @@ final class MenuMotion._({
         _returned = true;
         _cutShort(t);
         _end(t);
-      } else if (_progress.restsAt(t) && _kicks.isAtRest && _fusionAtRest(t)) {
+      } else if (_progress.restsAt(t) &&
+          _kicks.isAtRest &&
+          _fusionAtRest(t) &&
+          _dim.restsAt(t)) {
         _end(t);
       }
     }
     _frameMemo = null;
-    if (_phase != _Phase.idle && drawsSource && !_fading) {
-      _prefetchSilhouette();
-    }
+    if (drawsSource) _prefetchSilhouette();
   }
 
   /// The final frame of a menu of [size] opened from a button whose frame
@@ -1430,11 +1456,13 @@ final class MenuMotion._({
   /// preview, its accessory and the menu fit inside the safe area minus
   /// [MenuAttachment.margin] that way, above it when they fit that
   /// way, and below it otherwise, the preview and the menu then shifting
-  /// together. If their whole column cannot fit, the preview stays inside
-  /// the safe top and the menu overlaps it at the safe bottom. Across, the menu
-  /// centers on the preview when that keeps [edgeMargin] from the safe
-  /// area and aligns with the preview's nearer edge otherwise; a preview
-  /// that leaves the safe area moves back into it.
+  /// together. A preview with an accessory above it has no menu there: the
+  /// column shifts instead. If their whole column cannot fit, the preview, or
+  /// its accessory, stays inside the safe top and the menu overlaps the
+  /// preview at the safe bottom. Across, the menu centers on the preview when
+  /// that keeps [edgeMargin] from the safe area and aligns with the preview's
+  /// nearer edge otherwise; a preview that leaves the safe area moves back
+  /// into it.
   static MenuPlacement placeAttached({
     required MenuAttachment attachment,
     required Size size,
@@ -1451,12 +1479,14 @@ final class MenuMotion._({
     final right = bounds.width - padding.right - margin;
     final columnTop = preview.top - attachment.accessory;
     final below = preview.bottom + gap + size.height;
-    final above = columnTop - gap - size.height;
+    final above = preview.top - gap - size.height;
     var down = true;
     var dy = 0.0;
     if (columnTop >= top && below <= bottom) {
       down = true;
-    } else if (above >= top && preview.bottom <= bottom) {
+    } else if (attachment.accessory == 0 &&
+        above >= top &&
+        preview.bottom <= bottom) {
       down = false;
     } else {
       dy = math.min(0, bottom - below);
@@ -1477,7 +1507,7 @@ final class MenuMotion._({
     x = math.max(left, math.min(x, right - size.width));
     final y = down
         ? math.min(shifted.bottom + gap, bottom - size.height)
-        : shifted.top - attachment.accessory - gap - size.height;
+        : shifted.top - gap - size.height;
     return MenuPlacement(
       rect: Rect.fromLTWH(x, y, size.width, size.height),
       down: down,
@@ -1492,19 +1522,24 @@ final class MenuMotion._({
     _progress.snap(t, 0);
   }
 
-  // The menu is off the screen at [t]: its next opening is a new one.
+  // The menu is off the screen at [t]: its next opening is a new one, and what
+  // only it showed moves no more, or its presentation would wait for that.
   void _end(double t) {
     _phase = _Phase.idle;
+    _dropAll();
     _setHighlight(null, 0);
     _stack.clear();
     _cardContainerActive = false;
     scrollOffset = 0;
     _kicks.rest();
+    _flex.rest(t);
+    _touchGlow.rest(t);
     _pull.snap(t, Offset.zero);
+    _rootHeight.snap(t, _visibleRoot(_root));
   }
 
-  void _open(double t, {double? sourceScale}) {
-    _openPending = false;
+  void _open(double t, {double? sourceScale, bool? reduced}) {
+    _opensAt = null;
     _returned = false;
     if (_phase == _Phase.opening) return;
     _sourceTaken = false;
@@ -1512,7 +1547,7 @@ final class MenuMotion._({
     final opacity = fresh ? 0.0 : _contentOpacityAt(t);
     if (fresh) {
       _opens?.call();
-      _reduced = traits.reduceMotion;
+      _reduced = reduced ?? traits.reduceMotion;
       _fading = _reduced && _tuning.reduced.open != null;
       _place(sourceScale ?? _press.scaleAt(t));
       _hangs = _frameAt(t).height > menuWidth;
@@ -1659,9 +1694,7 @@ extension MenuMotionInternal on MenuMotion {
   void goneWithPlace(double t) {
     advance(t);
     if (_phase == _Phase.idle) return;
-    _dropAll();
     _dim.snap(t, 0);
-    _relax(t);
     _cutShort(t);
     _end(t);
     _frameMemo = null;
@@ -1817,17 +1850,21 @@ extension MenuMotionInternal on MenuMotion {
   }
 
   /// Where a context menu stands beside a preview of [preferred] size, fitted
-  /// into the safe area and centered on the [held] view.
+  /// into the safe area and centered on the [held] view, under an [accessory]
+  /// so many points tall, or null for none.
   static MenuAttachment attachmentTo(
     Rect held, {
     required Size preferred,
+    required double? accessory,
     required Size bounds,
     required EdgeInsets padding,
   }) {
+    final above = accessory == null ? 0.0 : accessory + MenuTuning.contextGap;
     final fitted = MenuAttachment.fitPreview(
       preferred: preferred,
       bounds: bounds,
       padding: padding,
+      accessory: above,
     );
     return MenuAttachment(
       held: held,
@@ -1836,12 +1873,17 @@ extension MenuMotionInternal on MenuMotion {
         width: fitted.width,
         height: fitted.height,
       ),
+      accessory: above,
     );
   }
 
-  /// The preview of an open context menu was laid out at [size] at time [t]:
-  /// it and the menu stand by that size at once.
-  void previewLaidOut(double t, Size size) => _previewLaidOut(t, size);
+  /// The preview of an open context menu, or the [accessory] above it, was laid
+  /// out at another size at time [t]: they and the menu stand by it at once.
+  void attachedAgain(
+    double t, {
+    required Size preferred,
+    required double? accessory,
+  }) => _attachedAgain(t, preferred: preferred, accessory: accessory);
 
   /// The held view was taken out of the menu, as by a drag: it shows by itself
   /// again from the close that follows on.

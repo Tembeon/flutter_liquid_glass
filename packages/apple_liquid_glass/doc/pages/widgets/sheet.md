@@ -193,6 +193,9 @@ Widget build(BuildContext context) => Align(
 Give it content with a height of its own, such as a `Column` with `MainAxisSize.min`. A list takes all
 the room it is offered, so a fitted sheet around one stands at full height.
 
+Content that makes room for the keyboard, as a composer that folds its emoji panel does, keeps the
+sheet where it is: the sheet rises with the keyboard by what the content did not give.
+
 ### Work a height out
 
 `GlassSheetDetent.custom` calls you with the room there is and rests at the points you return. Return
@@ -517,6 +520,22 @@ the 11 and 13 inch iPads. `GlassSheetStyle.formSize` sets your own. The
 card doesn't follow a drag, but a flick down or a pull of 450 points closes it. Its content reads a
 compact width, so a page you built for a phone fits. On a phone the same call is an ordinary sheet.
 
+For a question or two the card can be as tall as what is in it. Pass `GlassSheetDetent.fitted` as its
+only detent: it grows and shrinks with its content about the middle of the window, and on a phone it is a
+sheet that fits the same content.
+
+```dart
+showGlassSheet<void>(
+  context: context,
+  sizing: GlassSheetSizing.form,
+  detents: const [GlassSheetDetent.fitted],
+  builder: (context) => const Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [Text('Water the fern?')],
+  ),
+);
+```
+
 Glass over a colorful page can make small gray text hard to read, and `backgroundColor` only shows once a sheet
 docks, which a card never does. For a payment or a contract, give the card a ground of its own:
 
@@ -529,8 +548,8 @@ GlassSheetStyle(
 
 ### Beside the page
 
-Give a form sheet a detent other than `GlassSheetDetent.large` and it stands as a column that drags
-between its heights. `placement` picks the side:
+Give a form sheet other detents, such as `medium` and `large`, and it stands as a column that drags
+between its heights. `placement` picks the side, and stands a sheet that fits its content there too:
 
 *Recording: A narrow glass sheet stands at the right of a wide window over a coast photo. A drag up takes it to full height and a drag down back to half.*
 
@@ -550,13 +569,20 @@ void _showLayers() => unawaited(
 );
 ```
 
-- `automatic`: The system's choice: the middle.
+- `automatic`: The system's choice: the middle, where a sheet of `GlassSheetDetent.fitted` alone is a card (`GlassSheetSizing.form`). Any other placement stands it on the window's bottom safe area.
 - `leading`: 25 points in from the window's leading side.
 - `center`: In the middle of the window.
 - `trailing`: 25 points in from the window's trailing side.
 
 In a phone held sideways there is no room to share, so a sheet covers the window at every detent. A
-drag down still closes it. On a phone with an upright fold it stands to the left of it.
+drag down still closes it.
+
+### On the iPhone Duo
+
+On a Duo a sheet keeps 8 points clear of the sides of the window even at full height, where it reaches
+the edges of any other phone. On the large display it is 653 points wide, in the middle, and the page
+stays visible beside it. Its content gets no safe area at the sides, so a bar column of the page takes
+nothing of it. Half open, the sheet stands to the left of the fold.
 
 ## Grow it out of what was tapped
 
@@ -684,6 +710,11 @@ sheet keeps its content above the keyboard; content without one reads what is co
 Call `showGlassSheet` with a context inside a sheet and the new one stacks on it. A full-height sheet
 steps back behind the new one, a shorter one hides once the new one stands. A context of the page
 below would put the new sheet over both without that.
+
+In a tablet's window a sheet of another width or at another side, such as a `GlassSheetSizing.form`
+sheet with detents over a page sheet, does not take the first one's place: the first stays as it is
+under it, dimmed with the page. A sheet shown at `PresentationLevel.page` from a page of a navigator
+inside a sheet stays within that sheet and dims it as a page.
 
 ## Open it by route
 
@@ -908,7 +939,7 @@ The background builder gets these, and the resolved `style`:
 
 - `frame`: `ValueListenable<GlassFrame>`. The outline of the glass in this frame: the top corners' radius and the bottom corners' of the moment, as the sheet rounds and squares them on its way between floating and docked.
 - `fill`: `ValueListenable<double>`. How far the sheet has turned from glass to its docked fill: 0 while it floats on glass, 1 once it docks opaque at its largest detent, between as it grows into the dock.
-- `stance`: `SheetStance`. Where the sheet stands in its window: hanging from the bottom edge, floating clear of the edges, as a form sheet's card, or covering the window.
+- `stance`: `SheetStance`. Where the sheet stands in its window: hanging from the bottom edge, across the window or short of its sides, floating clear of the edges, as a form sheet's card, or covering the window.
 
 `frame` and `fill` change in every frame of a drag, and the builder doesn't run for them. Listen to
 them: the painter above passes both to `repaint`. The handle's builder runs again as the detent changes:
@@ -1019,7 +1050,7 @@ taps the dimmed page.
 - GlassSheetDragHandleDetails: What a `GlassSheetDragHandleBuilder` builds the inside of a sheet's drag handle band from: the sheet's (`RawGlassSheetDragHandleDetails`) and its look.
 - GlassSheetMotionStyle: The springs and the release a glass sheet moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassSheetPlacement: Where a form sheet with detents stands in a tablet's regular window.
-- GlassSheetSizing: How a sheet sizes in a window regular in width and height on a tablet, as an iPad's is; on a phone, the iPhone Duo included, both sizings are the page sheet.
+- GlassSheetSizing: How a sheet sizes in a window regular in width and height on a tablet, as an iPad's is; on a phone both sizings are the page sheet, and on iPhone Duo the content of a form sheet reads a compact width.
 - GlassSheetStackHost: The stack a `RawGlassSheet` holds for what is shown from inside it.
 - GlassSheetStyle: The look of sheets, and of popovers that adapt to one; a null field leaves it to the theme's style, then the default.
 - RawGlassSheet: The behaviour of an iOS 27 sheet, around a background, a drag handle and content its builders draw: the core `showGlassSheet` builds its sheet on.

@@ -946,6 +946,47 @@ void main() {
     expect(probe.takeJumps(), isEmpty);
   });
 
+  testWidgets('a form that grows out of a pressed button keeps what the button '
+      'says on its glass', (tester) async {
+    const GlassTestWindow(
+      'wide',
+      size: Size(1194, 834),
+      padding: EdgeInsets.only(top: 24, bottom: 20),
+      devicePixelRatio: 2,
+    ).apply(tester);
+    final source = MotionSource();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) => Align(
+            alignment: const Alignment(0, 0.5),
+            child: GlassZoomSource(
+              source: source,
+              child: GlassButton(
+                onPressed: () => showGlassSheet<void>(
+                  context: context,
+                  sizing: GlassSheetSizing.form,
+                  source: source,
+                  builder: (_) => const Center(child: Text('Form')),
+                ),
+                child: const Text('New event'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final probe = await _atRest(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('New event')),
+    );
+    await _frames(tester, probe, 5);
+    await finger.up();
+    await _frames(tester, probe, 30);
+    expect(find.text('Form'), findsOneWidget);
+    expect(probe.takeJumps(), isEmpty);
+  });
+
   testWidgets('the footer of a sheet still zooming out of its source rides up '
       'with a keyboard that raises the sheet', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -1025,7 +1066,12 @@ void main() {
             Navigator.of(context).push(
               GlassPageRoute<void>(
                 source: source,
-                builder: (_) => const Text('shown'),
+                // Under a page with no ground the whole page below goes in one
+                // frame as it is in, and the look of the source with it.
+                builder: (_) => const ColoredBox(
+                  color: Color(0xFFFFFFFF),
+                  child: Text('shown'),
+                ),
               ),
             ),
           ),
@@ -2227,6 +2273,57 @@ void main() {
       expect(probe.takeJumps(), isEmpty, reason: 'after $frames frames');
     }
   });
+
+  for (final reduced in [false, true]) {
+    testWidgets("the navigation bar's items and title go from where they stand "
+        "as the toolbar's search opens again while they fade back in"
+        "${reduced ? ', under Reduce Motion' : ''}", (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+            child: child!,
+          ),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Mail'),
+              subtitle: const Text('Unread'),
+              trailing: [
+                GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+              ],
+            ),
+            toolbar: GlassToolbar(
+              items: [GlassBarSearchItem(controller: search)],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      final probe = await _atRest(tester);
+      for (final open in [3, 8, 60]) {
+        for (final closed in [1, 4, 6, 8, 11, 16]) {
+          search.openView();
+          await _frames(tester, probe, open);
+          search.closeView();
+          await _frames(tester, probe, closed);
+          // The cancel stands the bar back at its place at once.
+          probe.takeJumps();
+          search.openView();
+          await _frames(tester, probe, 60);
+          expect(
+            probe.takeJumps(),
+            isEmpty,
+            reason: 'open for $open frames, closed for $closed',
+          );
+          search.closeView();
+          await tester.settleMotion();
+        }
+      }
+    });
+  }
 
   for (final (reduced, frames) in const [(false, 6), (true, 6), (true, 18)]) {
     testWidgets('the page below stays on its way as another page comes over it '
