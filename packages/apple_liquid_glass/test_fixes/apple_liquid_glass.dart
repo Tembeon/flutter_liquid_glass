@@ -206,3 +206,10 @@ GlassSurfaceDetails unfocused(GlassSurfaceDetails details) =>
 Object swipeStates(GlassSwipeActionDetails details) => details.states;
 
 Object rowStates(GlassTabSidebarRowDetails details) => details.states;
+
+Widget fused() => const GlassGroup(
+  merge: GlassMerge.spacing(16),
+  child: SizedBox(),
+);
+
+Widget apart() => const GlassGroup(merge: GlassMerge.none(), child: SizedBox());

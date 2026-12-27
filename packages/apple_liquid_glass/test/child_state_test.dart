@@ -153,12 +153,6 @@ final Map<String, Map<String, _Change>> _changes = {
       child: _child,
     ),
   },
-  'GlassGroup': {
-    'merge': ({required on}) => GlassGroup(
-      merge: on ? const GlassMerge.spacing(20) : const GlassMerge.none(),
-      child: _child,
-    ),
-  },
   'GlassIsland': {
     'union': ({required on}) => GlassContainer(
       child: Row(

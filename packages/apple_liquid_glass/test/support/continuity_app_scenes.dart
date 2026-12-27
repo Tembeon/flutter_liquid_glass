@@ -606,7 +606,7 @@ class _MapState() extends State<_Map> {
           translateY: _ride,
           opacity: _shown,
           child: GlassGroup(
-            merge: const GlassMerge.spacing(16),
+            spacing: 16,
             child: Column(
               spacing: 10,
               children: [

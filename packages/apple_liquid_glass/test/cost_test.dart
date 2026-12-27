@@ -1571,7 +1571,7 @@ Widget _islandScene({required bool islands, bool empty = false}) {
         child: Center(
           child: islands || empty
               ? GlassContainer(spacing: 12, child: row)
-              : GlassGroup(merge: const GlassMerge.spacing(12), child: row),
+              : GlassGroup(spacing: 12, child: row),
         ),
       ),
     ),

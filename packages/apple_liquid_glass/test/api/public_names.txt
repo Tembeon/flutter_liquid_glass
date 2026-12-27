@@ -255,7 +255,6 @@ GlassMenuSectionHeader
 GlassMenuSelection
 GlassMenuStyle
 GlassMenuWidget
-GlassMerge
 GlassMonthYearPicker
 GlassNavigationBar
 GlassNavigationBarOverflow
