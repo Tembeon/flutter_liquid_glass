@@ -7,8 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _hint = 'Artists, songs and lyrics';
 
 /// The hint as a frame draws it: how many of its letters stand before the
-/// ellipsis, whether one ends it, and how far its line reaches past where the
-/// field's magnifier leaves off, in the reading direction.
+/// ellipsis, whether one ends it, and how far what shows of its line stands
+/// from the field's ends, in the reading direction.
 typedef _Drawn = ({int letters, bool cut, double start, double end});
 
 int _lettersIn(RenderParagraph hint) => [
@@ -27,10 +27,18 @@ _Drawn? _drawnIn(WidgetTester tester, Finder field) {
   final text = tester.renderObject<RenderParagraph>(hint);
   final host = tester.renderObject<RenderBox>(field);
   final box = Offset.zero & host.size;
-  final line = MatrixUtils.transformRect(
+  var line = MatrixUtils.transformRect(
     text.getTransformTo(host),
     Offset.zero & text.size,
   );
+  for (RenderObject child = text; child != host; child = child.parent!) {
+    final over = child.parent!;
+    if (over.describeApproximatePaintClip(child) case final clip?) {
+      line = line.intersect(
+        MatrixUtils.transformRect(over.getTransformTo(host), clip),
+      );
+    }
+  }
   final rtl = text.textDirection == TextDirection.rtl;
   return (
     letters: _lettersIn(text),
@@ -69,6 +77,11 @@ void _expectCutOnce(List<_Drawn> frames, {required _Drawn from}) {
     [for (final frame in frames) frame.start],
     everyElement(moreOrLessEquals(from.start, epsilon: 0.01)),
     reason: 'the first letter keeps its place in the field',
+  );
+  expect(
+    [for (final frame in frames) frame.end],
+    everyElement(greaterThanOrEqualTo(13)),
+    reason: 'the field says what it hides of the hint',
   );
   _expectEllipsis(to);
 }

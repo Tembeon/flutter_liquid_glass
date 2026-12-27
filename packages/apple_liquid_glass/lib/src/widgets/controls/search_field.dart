@@ -823,9 +823,16 @@ class _RenderRestingRoom({
     (child.parentData! as BoxParentData).offset = _startOf(child.size, size);
   }
 
+  // The part of the line that shows, or null for all of it. Only the sides cut:
+  // a tall script reaches past its line.
+  Rect? get _shown => (child?.size.width ?? 0) <= size.width
+      ? null
+      : Rect.fromLTRB(0, -size.height, size.width, 2 * size.height);
+
   @override
   void paint(PaintingContext context, Offset offset) {
-    if ((child?.size.width ?? 0) <= size.width) {
+    final shown = _shown;
+    if (shown == null) {
       _clip.layer = null;
       super.paint(context, offset);
       return;
@@ -833,12 +840,14 @@ class _RenderRestingRoom({
     _clip.layer = context.pushClipRect(
       needsCompositing,
       offset,
-      // Only the sides cut: a tall script reaches past its line.
-      Rect.fromLTRB(0, -size.height, size.width, 2 * size.height),
+      shown,
       super.paint,
       oldLayer: _clip.layer,
     );
   }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) => _shown;
 
   @override
   void dispose() {
