@@ -26,6 +26,7 @@ import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 const _frame = Duration(milliseconds: 16);
 const _update = bool.fromEnvironment('UPDATE_GLASS_WORK');
@@ -46,8 +47,10 @@ void main() {
     addTearDown(() => debugLiquidGlassReadsCopies = false);
     await tester.pumpWidget(const GalleryApp(home: StandHome()));
     // Glass over a photo that repaints reads it again, which a photo still on
-    // its way hides.
+    // its way hides, and a fill that darkens reads its backdrop until it is
+    // known what the GPU blends in place.
     await tester.runAsync(() async {
+      await precacheLiquidGlass();
       for (final wallpaper in Wallpaper.values) {
         await precacheImage(
           wallpaper.image,
