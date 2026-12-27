@@ -727,6 +727,11 @@ final class const GlassTextScale._(
       'reader: $_reader, locale: $_locale, inRow: $_inRow)';
 }
 
+/// The size body text is drawn at under the text size setting at [context].
+@internal
+double glassBodySizeAt(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(GlassTextRole.body.size);
+
 /// What a control of a height of its own asks of a scale.
 @internal
 extension GlassTextScaleInternal on GlassTextScale {
