@@ -5,6 +5,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_place.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart';
 import 'package:liquid_glass_renderer/src/widgets/glass_host.dart';
 import 'package:liquid_glass_renderer/src/widgets/glass_pixel_ratio.dart';
+import 'package:liquid_glass_renderer/src/widgets/hidden_in_place.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 
 const double _defaultBlend = 20;
@@ -104,7 +105,7 @@ class _RawLiquidGlassBlendGroup extends SingleChildRenderObjectWidget {
       devicePixelRatio: glassDevicePixelRatioOf(context),
       link: link,
       blend: blend,
-    );
+    )..hiddenInSliver = () => hiddenInSliver(context);
   }
 
   @override
