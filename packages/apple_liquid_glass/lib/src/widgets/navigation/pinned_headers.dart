@@ -422,12 +422,14 @@ class _RenderPinnedSection({
         : null;
   }
 
-  // How much further back [child] stands than at the last layout. A section
-  // left as it is before the view scrolls on, all but the header that pins, and
-  // what it holds is still asked where it stands, as by the focus on its way
-  // through the page.
-  double _scrolledOn(RenderSliver child) =>
-      _left == null || child is _RenderPinnedHeader
+  // How much further back [child] stands than the last layout put it, which is
+  // still asked for where it shows nothing, as by the focus on its way through
+  // the page. A section left as it is before the view scrolls on. The header
+  // that pins goes with the section's end, and the layout leaves it at the
+  // view's start however far on that is.
+  double _scrolledOn(RenderSliver child) => child is _RenderPinnedHeader
+      ? math.min(0, (geometry?.scrollExtent ?? 0) - constraints.scrollOffset)
+      : _left == null
       ? 0
       : _leftAt!.scrollOffset - constraints.scrollOffset;
 

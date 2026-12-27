@@ -3106,3 +3106,154 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'of'
+
+  - title: 'Rename to RawGlassSwipeGroup'
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart']
+      class: 'SwipeGroup'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassSwipeGroup'
+
+  - title: 'Rename to RawGlassTooltipScope'
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart']
+      class: 'RawTooltipScope'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassTooltipScope'
+
+  - title: 'Rename to RawGlassTooltipClaim'
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart']
+      mixin: 'RawTooltipClaim'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassTooltipClaim'
+
+  - title: 'Rename to FlatGlassMagnifier'
+    date: 2026-12-26
+    element:
+      uris: ['surfaces.dart']
+      class: 'FlatMagnifier'
+    changes:
+      - kind: 'rename'
+        newName: 'FlatGlassMagnifier'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassListDrag'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'GlassListDrag'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'SliverMotionDragList'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'SliverMotionDragList'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDragLayout'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'MotionDragLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['motion/widgets.dart', 'motion.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'MotionDropTarget'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabDrop'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'label'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'semanticLabel'"
+    date: 2026-12-26
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'label'
+      inClass: 'GlassTabDrop'
+    changes:
+      - kind: 'rename'
+        newName: 'semanticLabel'
+
+  - title: "Rename to 'live'"
+    date: 2026-12-26
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: 'written'
+      inClass: 'GlassSurface'
+    changes:
+      - kind: 'rename'
+        newName: 'live'
