@@ -400,6 +400,9 @@ Windows and Linux, with fake glass on the web.
   and one of the same identity in the page, the full-screen page or the sheet
   that zooms out of it are one part, which goes with the zoom, under a finger
   too. `MatchedZoom` does it for a presentation of your own.
+- **A zoom that covers what lies under it:** the page fades in over its source,
+  which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
+  growing page where the source's child does not reach.
 - **A second build of a source:** `MotionCopy` around what a presentation of
   your own draws a second time keeps the sources and identities in it where the
   first one stands, as a context menu with a `previewBuilder` does.
