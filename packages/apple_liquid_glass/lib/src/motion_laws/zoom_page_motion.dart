@@ -918,6 +918,9 @@ final class ZoomPageMotion({
     _closeSource = _source;
     _fadeOut(t);
     if (covers && (!_lookOver || _look.valueAt(t) < MotionRest.opacity)) {
+      // Nothing shows of the look yet: the size the source took meanwhile is
+      // its own from the first frame.
+      _lookSize.follow(t, _sourceLaidOut, drawn: false);
       _coversLook = _hasSource && _outgrowsPage(t);
       _lookOver = !_coversLook;
       _look.snap(t, _lookOver ? 0 : 1);

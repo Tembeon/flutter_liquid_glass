@@ -155,6 +155,60 @@ void main() {
     });
   }
 
+  for (final (what, open) in [
+    ..._presentations,
+    (
+      'a page with the thing the source shows in it, larger than itself',
+      (BuildContext _, MotionSource source) => GlassPageRoute<void>(
+        source: source,
+        builder: (_) => const ColoredBox(
+          color: Color(0xFFFFFFFF),
+          child: OverflowBox(
+            maxWidth: 1600,
+            maxHeight: 900,
+            child: GlassZoomTarget(child: SizedBox(width: 1600, height: 900)),
+          ),
+        ),
+      ),
+    ),
+  ]) {
+    for (final changes in [4, 12, 30]) {
+      testWidgets(
+        'a source that takes another size $changes frames after $what '
+        'opens is laid out so the whole way back',
+        (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final source = MotionSource();
+          final app = GlobalKey<NavigatorState>();
+          final card = ValueNotifier(_cardSize);
+          addTearDown(card.dispose);
+          await tester.pumpWidget(
+            GlassTestApp(
+              navigatorKey: app,
+              home: Center(
+                child: ValueListenableBuilder(
+                  valueListenable: card,
+                  builder: (_, size, _) => _cardOf(source, size),
+                ),
+              ),
+            ),
+          );
+          final navigator = app.currentState!;
+          unawaited(navigator.push(open(navigator.context, source)));
+          for (var frame = 0; frame < changes; frame++) {
+            await tester.pump(glassPumpStep);
+          }
+          card.value = const Size(120, 160);
+          for (var frame = changes; frame < 40; frame++) {
+            await tester.pump(glassPumpStep);
+          }
+          navigator.pop();
+          expect(await _laid(tester), {const Size(120, 160)});
+        },
+      );
+    }
+  }
+
   for (final (what, open) in _presentations) {
     for (final (way, goes) in [('comes', false), ('goes', true)]) {
       for (final (how, away) in [
