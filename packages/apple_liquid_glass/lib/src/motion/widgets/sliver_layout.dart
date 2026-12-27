@@ -1054,13 +1054,14 @@ class _RenderSliverRows({required super.childManager})
     }
     // As far back as the scroll stands, which is further on than the rows are
     // laid out for while the end of the list is on its way.
-    final moved = math.max(offset - to, -constraints.scrollOffset - ahead);
-    if (moved.abs() < precisionErrorTolerance) offset = to;
+    final by = math.max(offset - to, -constraints.scrollOffset - ahead);
+    if (by.abs() < precisionErrorTolerance) offset = to;
+    final moved = ScrollBack.takesAlong(_host, by);
     _placeOf(row).layoutOffset = offset;
     for (var at = childBefore(row); at != null; at = childBefore(at)) {
       _placeOf(at).layoutOffset = offset -= paintExtentOf(at);
     }
-    return moved.abs() < precisionErrorTolerance ? 0 : moved;
+    return moved;
   }
 }
 
@@ -1312,8 +1313,8 @@ class _RenderSliverHost(
     if (isPast && _reachesEnd) {
       // What follows the list stays where it is, and the rows that leave stay
       // before the view.
-      final moved = laid.scrollExtent - _length;
-      if (moved.abs() > precisionErrorTolerance) {
+      final moved = ScrollBack.takesAlong(this, laid.scrollExtent - _length);
+      if (moved != 0) {
         _goAlong(moved);
         _ids = state._ids;
         geometry = SliverGeometry(scrollOffsetCorrection: moved);
