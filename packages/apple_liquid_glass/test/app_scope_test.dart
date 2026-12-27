@@ -92,7 +92,7 @@ void main() {
   });
 
   testWidgets(
-    "a MaterialApp's warning lines do not reach text on glass pages",
+    "a MaterialApp's warning font and lines do not reach text on glass pages",
     (
       tester,
     ) async {
@@ -120,7 +120,8 @@ void main() {
           .renderObject<RenderParagraph>(find.text('Hello'))
           .text
           .style!;
-      expect(style.decoration, TextDecoration.none);
+      expect(style.decoration ?? TextDecoration.none, TextDecoration.none);
+      expect(style.fontFamily, isNot('monospace'));
       expect(style.fontSize, 17);
     },
   );

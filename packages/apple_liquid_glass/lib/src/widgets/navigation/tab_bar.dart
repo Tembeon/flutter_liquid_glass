@@ -604,7 +604,10 @@ class const GlassTabBar({
 
   /// A title beside its glyph, in a wide bar: 12 points, no text style's
   /// size, at every text size (tab bar passport).
-  static const _wideTitle = TextStyle(fontSize: 12);
+  static const _wideTitle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+  );
   static const _wideSelectedTitle = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,

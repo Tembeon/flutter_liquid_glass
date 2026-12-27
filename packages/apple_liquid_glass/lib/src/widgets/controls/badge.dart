@@ -179,12 +179,12 @@ class GlassBadge extends StatelessWidget {
         decoration: ShapeDecoration(color: fill, shape: const StadiumBorder()),
         child: ExcludeSemantics(
           child: scale.apply(
-            GlassTextOfRole(
-              style: drawn,
+            Text(
+              label,
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              child: Text(label),
+              style: drawn.alone,
             ),
           ),
         ),

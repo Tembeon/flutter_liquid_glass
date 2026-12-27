@@ -42,6 +42,35 @@ void main() {
       }),
     );
   }
+
+  testWidgets('text of a role wears the color and the shadows of the photo it '
+      'stands on, and nothing else', (tester) async {
+    const shadows = [Shadow(blurRadius: 8)];
+    await tester.pumpWidget(
+      GlassApp(
+        home: DefaultTextStyle.merge(
+          style: const TextStyle(
+            color: Color(0xFFFFFFFF),
+            shadows: shadows,
+            fontFamily: 'AppFont',
+            letterSpacing: 4,
+          ),
+          child: const GlassDefaultTextStyle(
+            role: GlassTextRole.headline,
+            child: Text('Over a photo'),
+          ),
+        ),
+      ),
+    );
+    final style = tester
+        .renderObject<RenderParagraph>(find.text('Over a photo'))
+        .text
+        .style!;
+    expect(style.color, const Color(0xFFFFFFFF));
+    expect(style.shadows, shadows);
+    expect(style.fontFamily, isNot('AppFont'));
+    expect(style.letterSpacing, isNot(4));
+  });
 }
 
 final Widget _page = Center(

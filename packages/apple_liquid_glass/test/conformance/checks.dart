@@ -261,7 +261,6 @@ const _foreignText = TextStyle(
   wordSpacing: 0.5,
   height: 1.5,
   leadingDistribution: TextLeadingDistribution.even,
-  shadows: [Shadow(offset: Offset(2, 2))],
   decoration: TextDecoration.underline,
   decorationColor: Color(0xFFFFFF00),
 );

@@ -263,9 +263,9 @@ enum GlassTextRole(
 /// platform's. Merged over the style around it, it would take what a page of
 /// another library sets for its own text: a Material `Scaffold` a line height,
 /// a letter spacing and a font, a `MaterialApp` the monospaced font of its
-/// warning. Only the color comes from around it where [style] has none, since
-/// what glass lies on decides it. How the text wraps and ends does too, as
-/// `DefaultTextStyle.merge` takes it.
+/// warning. Only the color and the shadows come from around it where [style]
+/// has none, since what the text lies on decides them. How the text wraps and
+/// ends does too, as `DefaultTextStyle.merge` takes it.
 @internal
 class const GlassTextOfRole({
   required final TextStyle style,
@@ -280,9 +280,10 @@ class const GlassTextOfRole({
   Widget build(BuildContext context) {
     final around = DefaultTextStyle.of(context);
     return DefaultTextStyle(
-      style: style.color == null
-          ? style.copyWith(color: around.style.color)
-          : style,
+      style: style.copyWith(
+        color: style.color ?? around.style.color,
+        shadows: style.shadows ?? around.style.shadows,
+      ),
       textAlign: textAlign ?? around.textAlign,
       softWrap: softWrap ?? around.softWrap,
       overflow: overflow ?? around.overflow,
@@ -308,9 +309,9 @@ extension GlassOwnTextStyle on TextStyle {
 ///
 /// The role's style is the theme's ([GlassTheme.textStyleOf]): an app's
 /// override of the role in [GlassThemeData.textTheme] applies. Of the text
-/// style around it the text takes the color alone, where neither the role nor
-/// [style] has one: a Material page's font, line height and letter spacing
-/// stay with its own text.
+/// style around it the text takes the color and the shadows alone, where
+/// neither the role nor [style] has them: a Material page's font, line height
+/// and letter spacing stay with its own text.
 ///
 /// Text below takes the role's size at the ambient text size setting
 /// instead of Flutter's single linear scale; other sizes below scale by the
