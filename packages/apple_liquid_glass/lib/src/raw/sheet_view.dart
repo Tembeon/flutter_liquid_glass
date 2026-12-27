@@ -976,6 +976,9 @@ class _SheetViewState()
   Widget _mayFade(Widget child) =>
       _spec.sourceContent == null ? child : _Shown(shown: _shown, child: child);
 
+  Widget _underLook(Widget child) =>
+      _spec.sourceLook == null ? child : _UnderLook(look: _look, child: child);
+
   // The sheet's background drawn in the outline of a liquid zoom, on glass,
   // for a sheet whose source may be glass of its own.
   Widget? _liquidBackgroundFor() {
@@ -1213,10 +1216,10 @@ class _SheetViewState()
                                   constraints.maxHeight -
                                       _place.padding.vertical,
                             ),
-                            child: _mayFade(inner),
+                            child: _underLook(_mayFade(inner)),
                           )
                         else
-                          _mayFade(inner),
+                          _underLook(_mayFade(inner)),
                         if (!_fullScreen &&
                             _stance is! FormSheetStance &&
                             (_spec.showDragHandle || detents.length > 1))

@@ -297,6 +297,26 @@ class _RenderZoomLook(
   }
 }
 
+/// The sheet's content under the source's look ([_ZoomLook]), which shows as
+/// much of it as it leaves uncovered.
+class const _UnderLook({
+  required final ValueListenable<_LookPose?> look,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderUnderLook createRenderObject(BuildContext context) =>
+      _RenderUnderLook(look);
+}
+
+class _RenderUnderLook(
+  // The view's own selection, which lives as long as the view.
+  final ValueListenable<_LookPose?> _look,
+) extends RenderProxyBox implements MotionFadeHost {
+  @override
+  double fadeOf(RenderObject child) =>
+      1 - (_look.value?.opacity ?? 0).clamp(0.0, 1.0);
+}
+
 // Fades the sheet's content in as the sheet grows out of a glass source and
 // out as it shrinks back into it (SheetMotionLiquid.liquid).
 class const _Shown({
@@ -310,9 +330,12 @@ class const _Shown({
 class _RenderShown(
   // The view's own selection, which lives as long as the view.
   final ValueListenable<double> _shown,
-) extends RenderProxyBox {
+) extends RenderProxyBox implements MotionFadeHost {
   final _fade = LayerHandle<OpacityLayer>();
   bool _fading = false;
+
+  @override
+  double fadeOf(RenderObject child) => _shown.value.clamp(0.0, 1.0);
 
   void _changed() {
     final fading = _shown.value < 1;
