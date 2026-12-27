@@ -218,7 +218,7 @@ class _GlassSharedBarsState() extends State<GlassSharedBars> {
         children: [
           ReadingPart(
             order: 1,
-            child: _LinkScope(link: _host.standaloneLink, child: widget.child),
+            child: _BarScope(link: _host.standaloneLink, child: widget.child),
           ),
           ReadingPart(
             order: 0,
