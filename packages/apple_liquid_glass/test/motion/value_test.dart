@@ -3,6 +3,8 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion/animation/value.dart'
+    show MotionValueCourse;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +38,53 @@ void main() {
       expect(owner.now, greaterThan(0.5));
       expect(owner.x.valueAt(owner.now), closeTo(0, 0.01));
     });
+
+    for (final (name, change) in <(String, void Function(MotionValue<double>))>[
+      ('a spring', (value) => value.retarget(0, 100, spring: spring)),
+      (
+        'a curve over a spring',
+        (value) => value
+          ..retarget(0, 60, spring: spring)
+          ..animate(
+            0.1,
+            100,
+            animation: const TimingCurve.easeInOut(duration: 0.4),
+          ),
+      ),
+      (
+        'a simulation',
+        (value) => value.animate(0, 100, animation: const _Glide()),
+      ),
+      (
+        'a change that waits',
+        (value) => value
+          ..retarget(0, 60, spring: spring)
+          ..retarget(0, 100, spring: spring, delay: 0.3),
+      ),
+    ]) {
+      test('a value that goes a part of the way of another on $name is there '
+          'as that one is', () {
+        final value = MotionValue<double>(0);
+        change(value);
+        final part = MotionValue<double>(0)..valueAt(0.2);
+        value.valueAt(0.2);
+        final now = value.target;
+        part.goAlong(value, by: (now, 500), share: 0.25);
+        for (var t = 0.2; t < 3; t += 0.05) {
+          expect(
+            part.valueAt(t) - 500,
+            closeTo((value.valueAt(t) - now) * 0.25, 1e-9),
+            reason: 'at $t',
+          );
+          expect(
+            part.velocityAt(t),
+            closeTo(value.velocityAt(t) * 0.25, 1e-9),
+            reason: 'at $t',
+          );
+          expect(part.reach(t), lessThanOrEqualTo(value.reach(t) + 1e-9));
+        }
+      });
+    }
 
     test('a retarget continues from the current value and velocity', () {
       final value = MotionValue<double>(0);
