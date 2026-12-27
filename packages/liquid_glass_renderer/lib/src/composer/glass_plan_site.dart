@@ -920,6 +920,7 @@ final class GlassPainter implements ReadPainter {
       stillSince: stillSince,
       device: painted,
       bounds: bounds,
+      shown: null,
       draw: (canvas) => glass.shading.paintRect(canvas, drawn.$2, drawn.$1),
       show: (image) {
         final recorder = ui.PictureRecorder();
