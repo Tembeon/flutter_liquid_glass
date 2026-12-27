@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -147,6 +148,9 @@ final class const GlassSectionIndexMetrics({
 /// the last the last; past the strip's ends it picks nothing until it comes
 /// back, and lifting picks nothing more. The keys that change a value and a
 /// screen reader's increase and decrease step from title to title.
+///
+/// The mouse wheel and two fingers on a trackpad scroll [child] over the strip
+/// as they do beside it.
 ///
 /// Each pick calls [onSelected] and jumps to the section [sectionForTitle]
 /// names, at once, putting its top at the strip's top, as UIKit puts the
@@ -437,7 +441,7 @@ class _RawGlassSectionIndexState()
     final background = widget.backgroundBuilder;
     return _SectionsScope(
       sections: _sections,
-      child: Stack(
+      child: _StripOverList(
         children: [
           ScrollConfiguration(
             behavior: _behaviorFor(context),
@@ -480,6 +484,52 @@ class _RawGlassSectionIndexState()
         ],
       ),
     );
+  }
+}
+
+/// The list, its first child, under the strip, its last, which leaves the
+/// wheel and two fingers on a trackpad to the list, as UIKit's index lies
+/// inside the table it scrolls.
+class const _StripOverList({super.children}) extends Stack {
+  @override
+  RenderStack createRenderObject(BuildContext context) =>
+      _RenderStripOverList(textDirection: Directionality.of(context));
+}
+
+class _RenderStripOverList({super.textDirection}) extends RenderStack {
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    bool hits(RenderBox child, BoxHitTestResult result) =>
+        result.addWithPaintOffset(
+          offset: (child.parentData! as StackParentData).offset,
+          position: position,
+          hitTest: (result, at) => child.hitTest(result, position: at),
+        );
+    if (!hits(lastChild!, result)) return hits(firstChild!, result);
+    final under = BoxHitTestResult();
+    hits(firstChild!, under);
+    for (final entry in under.path) {
+      result.add(HitTestEntry(_ScrollTarget(entry)));
+    }
+    return true;
+  }
+}
+
+/// What lies under the strip at [under], which hears only what scrolls.
+class _ScrollTarget(final HitTestEntry under) implements HitTestTarget {
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    switch (event) {
+      case PointerSignalEvent() ||
+          PointerPanZoomStartEvent() ||
+          PointerPanZoomUpdateEvent() ||
+          PointerPanZoomEndEvent():
+        under.target.handleEvent(
+          event.transformed(under.transform!.multiplied(entry.transform!)),
+          under,
+        );
+      default:
+    }
   }
 }
 
