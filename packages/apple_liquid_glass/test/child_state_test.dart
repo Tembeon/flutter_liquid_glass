@@ -674,6 +674,7 @@ const Map<String, String> _another = {
   'GlassContextMenu.accessoryAlignment': 'where the accessory stands',
   'GlassContextMenu.accessoryBuilder': 'shown while the menu is open',
   'GlassContextMenu.previewBuilder': 'shown while the menu is open',
+  'GlassLargeContentViewer.icon': 'shown while the child is held',
   'GlassListRow.child': 'it stands in place of the titles',
   'GlassListRow.detail, title': 'a row has a title or a child',
   'GlassListRow.leading, title': 'a row has a title or a child',
@@ -738,6 +739,7 @@ const Map<String, String> _given = {
   'GlassFloatingTabBar.tabBar!':
       'const GlassTabBar(destinations: '
       'heldDestinations, selectedIndex: 0, onDestinationSelected: null)',
+  'GlassLargeContentViewer.icon!': 'heldOther',
   'GlassListRow.title!': 'heldOther',
   'GlassListSection.ids!': "const ['a']",
   'GlassListSelection.ids!': "const ['a']",

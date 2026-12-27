@@ -388,7 +388,7 @@ extension _BarRuns on _Bar {
   // leading items do; a toolbar and a column build theirs once their layout
   // folded an item, which rebuilds the bar.
   bool _mayOverflow(GlassPageBarLink page) {
-    if (!_navigation) return _overflows.containsKey(page);
+    if (!_navigation) return _overflows[page]?.more ?? false;
     final sides = _sides(page);
     if (sides == null) return false;
     return sides.leading.isNotEmpty ||
@@ -414,6 +414,11 @@ extension _BarRuns on _Bar {
       GlassBarButtonKind.icon,
     );
   }
+
+  // Whether the overflow menu has a row for [item]: an app's own content has
+  // only the one the app gives it.
+  static bool _hasOverflowRow(GlassBarItem item) =>
+      item is GlassBarButton || item.menuRepresentation != null;
 
   // The row of an item in the overflow menu, as UIKit's: its own
   // menuRepresentation; else its title (or semantic label) and icon, its

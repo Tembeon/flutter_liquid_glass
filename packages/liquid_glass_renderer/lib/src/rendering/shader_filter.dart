@@ -70,6 +70,7 @@ final class ShaderEffectFilter {
 
   ui.FragmentProgram? _program;
   ui.FragmentShader? _shader;
+  AppShaderUniforms? _uniforms;
   final HeldFilters<(LiquidGlassShaderFilterEffect, Rect)> _filters;
 
   // The effect whose uniforms the shader last refused.
@@ -81,25 +82,26 @@ final class ShaderEffectFilter {
   /// The filter of [effect] whose `uRect` is [rect], in the fragments of the
   /// texture the engine binds as its input.
   ///
-  /// An effect the shader refuses, with an image the app disposed of or more
-  /// uniforms than it declares, is reported once and filters nothing. Thrown
-  /// on, the error would fail the plan of every glass of the view, which then
-  /// gives up its copies.
+  /// An effect the shader refuses, with an image the app disposed of or a
+  /// uniform it does not declare, is reported once and filters nothing.
+  /// Thrown on, the error would fail the plan of every glass of the view,
+  /// which then gives up its copies.
   ui.ImageFilter of(LiquidGlassShaderFilterEffect effect, Rect rect) {
     if (!identical(effect.program, _program)) {
       _filters.clear();
       _shader?.dispose();
-      _shader = effect.program.fragmentShader();
+      final shader = effect.program.fragmentShader();
+      _shader = shader;
+      _uniforms = AppShaderUniforms(shader);
       _program = effect.program;
     }
     if (effect == _refused) return _unfiltered;
-    final shader = _shader!;
     try {
       return _filters.of((effect, rect), () {
-        putAppShaderUniforms(shader, rect, effect.floats, effect.images);
+        _uniforms!.put(rect, effect.uniforms, effect.images);
         // The engine's own sampling of the input, as in a BackdropFilter.
         if (!kReleaseMode) GlassWork.filters++;
-        return _holdingNow(ui.ImageFilter.shader(shader));
+        return _holdingNow(ui.ImageFilter.shader(_shader!));
       });
     } on Object catch (error, stackTrace) {
       _refused = effect;
@@ -121,6 +123,7 @@ final class ShaderEffectFilter {
   void dispose() {
     _shader?.dispose();
     _shader = null;
+    _uniforms = null;
     _program = null;
     _refused = null;
     _filters.clear();

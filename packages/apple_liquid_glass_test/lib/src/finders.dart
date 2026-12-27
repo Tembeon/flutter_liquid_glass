@@ -110,17 +110,17 @@ Set<String> glassTabsShown() => {
 };
 
 /// The bar items [GlassFinders.glassBarItem] finds now, each as it takes it,
-/// by its key and by what it reads, for a failure that looked for another.
+/// by its key and by what it reads, for a failure that looked for another: the
+/// button of a bar's overflow menu last.
 Set<String> glassBarItemsShown() {
   bool shows(Object item) => find.glassBarItem(item).evaluate().isNotEmpty;
+  final bars = find
+      .byWidgetPredicate(
+        (widget) => widget is GlassNavigationBar || widget is GlassToolbar,
+      )
+      .evaluate();
   final entries = [
-    for (final bar
-        in find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget is GlassNavigationBar || widget is GlassToolbar,
-            )
-            .evaluate())
+    for (final bar in bars)
       ...switch (bar.widget) {
         GlassNavigationBar(:final leading, :final trailing) => [
           ...leading,
@@ -153,6 +153,9 @@ Set<String> glassBarItemsShown() {
           _ => null,
         },
       ),
+    for (final bar in bars)
+      if (GlassLocalizations.of(bar).moreLabel case final more when shows(more))
+        '"$more"',
   };
 }
 
@@ -167,6 +170,11 @@ extension GlassFinders on CommonFinders {
   /// Finds [item] of a navigation bar or toolbar, as the bar draws it: its
   /// `GlassBarItem.key`, or the title a screen reader reads for it, its
   /// `semanticLabel` or else the text of its label.
+  ///
+  /// An item the bar has no room for is not found: it is a row in the menu of
+  /// the bar's overflow button, titled More in English.
+  /// `tester.pickGlassMenuItem(find.glassBarItem('More'), 'Delete')` picks it
+  /// there.
   Finder glassBarItem(Object item, {bool skipOffstage = true}) =>
       byWidgetPredicate(
         (widget) => debugIsGlassBarItem(widget, item),

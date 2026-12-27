@@ -99,7 +99,8 @@ typedef PassAround = ({ContainerLayer layer, bool faded});
 ///
 /// An opacity that holds the read alone opens none: the engine has the read
 /// take the opacity on. Whether one that holds more does is for what its
-/// pictures draw to say, and is taken for granted.
+/// pictures draw to say, and is taken for granted: it is given a layer that
+/// opens one by itself (`FadeSeedLayer`).
 @internal
 PassAround? passAround(Layer layer) {
   var held = layer;

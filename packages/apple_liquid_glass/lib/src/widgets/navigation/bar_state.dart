@@ -353,12 +353,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   // The key of [item] where it stands alone in its capsule of the islands'
-  // layout: its island takes the key's identity in the host's namespace.
+  // layout: its island takes the key's identity in the host's namespace. A
+  // [bare] item has no island, so nothing takes its key.
   LocalKey? _loneKeyOf(Object item) {
     if (host._shown?._coveredByForeign ?? false) return null;
     final key = _explicitKeyOf(item);
     if (key == null) return null;
-    return _placeOf(item)?.items.length == 1 ? key : null;
+    final place = _placeOf(item);
+    if (place == null || place.items.length != 1) return null;
+    return bare.contains(place.id) ? null : key;
   }
 
   // The capsule of the islands' layout [item] stands in, null for an item
@@ -650,12 +653,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The band that owned [zones] goes, or shows another bar unless it
   /// [leaves]: the bar's zones go with it.
-  void letGo(InputZonesController<Object> zones, {bool leaves = true}) {
+  void letGo(
+    InputZonesController<Object> zones,
+    LargeContentStage<Object> largeContent, {
+    bool leaves = true,
+  }) {
     if (identical(this.zones, zones)) this.zones = null;
     // A column the window has again stands as the page then has it.
     if (_column) width = 0;
     for (final input in _inputs.values) {
       if (identical(input._zones, zones)) input.detach(leaves: leaves);
+      if (identical(input.largeContent.stage, largeContent)) {
+        input.largeContent.stage = null;
+      }
     }
   }
 
@@ -1831,6 +1841,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               ),
       );
     }
+    // The buttons the overflow menu has no row for.
+    final unlisted = {
+      for (final run in runs)
+        for (final capsule in run)
+          for (final (id, button) in capsule)
+            if (button.item case final item?
+                when !_BarRuns._hasOverflowRow(item))
+              id,
+    };
     if (kind == GlassBarKind.toolbar) {
       final overflow = overflowGlassToolbar(
         leading: leading,
@@ -1847,14 +1866,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         trailingInset: side,
         metrics: metrics,
         apart: apart(runs.expand((run) => run)),
+        unlisted: unlisted,
       );
-      if (overflow.more) {
+      if (overflow.overflowed.isNotEmpty) {
         leading = overflow.leading;
         center = overflow.center;
         trailing = overflow.trailing;
         overflowed = (
           items: overflow.overflowed,
-          more: true,
+          more: overflow.more,
           titleMenu: false,
           titleFolds: false,
           truncatedTitle: null,
@@ -1893,6 +1913,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
             : GlassBarTitleKind.text,
         regularWidth: declaration.regularWidth,
         apart: apart(sides.trailing),
+        unlisted: unlisted,
       );
       leading = overflow.leading;
       trailing = overflow.trailing;
@@ -1999,8 +2020,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The space between an inline title and the capsules beside it.
   static const double _titleControlPadding = 12;
 
-  // The room of a page's title in [layout]: none once the bar has
-  // overflowed for a plain title, or a title with a menu has none left;
+  // The room of a page's title in [layout]: none once an item of the bar has
+  // no room for a plain title, or a title with a menu has none left;
   // a title with a menu truncated keeps only its width of it.
   GlassTitleRoom _titleRoomOf(
     GlassPageBarLink page,
@@ -2008,7 +2029,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   ) {
     final overflow = _overflows[page];
     if (overflow != null &&
-        (overflow.titleFolds || (overflow.more && !overflow.titleMenu))) {
+        (overflow.titleFolds ||
+            (overflow.items.isNotEmpty && !overflow.titleMenu))) {
       return (start: sideInset, end: sideInset);
     }
     final room = _roomOf(layout, searchRoom: _searchRoomOf(page));
