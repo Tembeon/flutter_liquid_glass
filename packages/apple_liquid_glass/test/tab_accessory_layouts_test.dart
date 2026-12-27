@@ -46,7 +46,7 @@ void main() {
     );
     Widget scaffold(Widget accessory, {GlassTabBarStyle? style}) =>
         GlassTabScaffold(
-          style: style,
+          tabBarStyle: style,
           bottomAccessory: accessory,
           tabs: [
             for (final name in ['One', 'Two'])

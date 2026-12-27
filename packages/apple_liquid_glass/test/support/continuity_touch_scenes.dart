@@ -535,7 +535,7 @@ final List<Scene> _touchScenes = [
         if (!s.on('no search')) s.search.openView();
       },
       '!search closes': (s) => s.search.closeView(),
-      '!sidebar': (s) => s.tabs.sidebarShown = !(s.tabs.sidebarShown ?? true),
+      '!sidebar': (s) => s.tabs.showsSidebar = !(s.tabs.showsSidebar ?? true),
       'push': (s) {
         final tab = s.tabs.selectedTab ?? 'Tab 0';
         final depth = s.tabs.pagesOf(tab).length;
@@ -641,7 +641,7 @@ final List<Scene> _touchScenes = [
         if (!s.on('action')) s.search.openView();
       },
       '!search closes': (s) => s.search.closeView(),
-      '!sidebar': (s) => s.tabs.sidebarShown = !(s.tabs.sidebarShown ?? true),
+      '!sidebar': (s) => s.tabs.showsSidebar = !(s.tabs.showsSidebar ?? true),
       '!first': (s) {
         final tab = s.tabs.selectedTab ?? 'Tab 0';
         final depth = s.tabs.pagesOf(tab).length;

@@ -3912,25 +3912,25 @@ final Map<String, Map<String, _Change>> _written = {
           ? GlassTabBarMinimizeBehavior.values.last
           : GlassTabBarMinimizeBehavior.values.first,
     ),
-    'style': ({required on}) => GlassTabScaffold(
+    'tabBarStyle': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      style: on ? const GlassTabBarStyle() : null,
+      tabBarStyle: on ? const GlassTabBarStyle() : null,
     ),
-    'semanticLabel': ({required on}) => GlassTabScaffold(
+    'tabBarSemanticLabel': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      semanticLabel: on ? 'other' : null,
+      tabBarSemanticLabel: on ? 'other' : null,
     ),
-    'statesController': ({required on}) => GlassTabScaffold(
+    'tabBarStatesController': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      statesController: on ? heldStates : null,
+      tabBarStatesController: on ? heldStates : null,
     ),
-    'focusNode': ({required on}) => GlassTabScaffold(
+    'tabBarFocusNode': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,
       bottomAccessory: _child,
-      focusNode: on ? heldFocus : null,
+      tabBarFocusNode: on ? heldFocus : null,
     ),
     'backgroundColor': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,

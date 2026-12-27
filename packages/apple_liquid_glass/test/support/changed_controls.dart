@@ -401,7 +401,10 @@ Widget _toolbar({
   ],
   Widget Function(BuildContext, GlassBarItemDetails)? builder,
 }) => GlassPageScaffold(
-  toolbar: GlassToolbar(items: items, itemBuilder: builder),
+  toolbar: GlassToolbar(
+    items: items,
+    style: GlassToolbar.styleFrom(itemBuilder: builder),
+  ),
   child: _box,
 );
 
@@ -429,7 +432,7 @@ Widget _bar({
     titleItemWidth: titleItemWidth,
     largeTitle: largeTitle,
     largeSubtitle: largeSubtitle,
-    itemBuilder: builder,
+    style: GlassNavigationBar.styleFrom(itemBuilder: builder),
   ),
   child: ListView(children: const [_box]),
 );
@@ -984,9 +987,9 @@ final Map<String, ChangedControl> changedControls = {
           GlassBarItem(icon: Text('B'), onPressed: _nothing),
         ],
       ),
-      'itemBuilder': _toolbar(builder: _built),
+      'style.itemBuilder': _toolbar(builder: _built),
     },
-    unseen: {'style', 'closeSemanticLabel'},
+    unseen: {'closeSemanticLabel'},
   ),
   'GlassNavigationBar': ChangedControl(
     _bar(),
@@ -1011,10 +1014,9 @@ final Map<String, ChangedControl> changedControls = {
       'titleMenu': _bar(
         titleMenu: const [GlassMenuItem(title: 'Copy', onPressed: _nothing)],
       ),
-      'itemBuilder': _bar(builder: _built),
+      'style.itemBuilder': _bar(builder: _built),
     },
     unseen: {
-      'style',
       'titleItem',
       'titleItemWidth',
       'largeTitleInBar',
@@ -1431,8 +1433,6 @@ editedBuilders = {
     ),
   ])
     'LiquidPathShape in $name': (widget, null),
-  'GlassNavigationBar.itemBuilder': (_bar(builder: _code), null),
-  'GlassToolbar.itemBuilder': (_toolbar(builder: _code), null),
   'GlassBarItemStyle.builder': (
     _themed(
       const GlassNavigationBarStyle(

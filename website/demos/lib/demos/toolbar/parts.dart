@@ -38,8 +38,8 @@ class const TicketPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     toolbar: GlassToolbar(
-      itemBuilder: _captioned,
       style: GlassToolbar.styleFrom(
+        itemBuilder: _captioned,
         metrics: GlassBarMetrics.toolbar.copyWith(
           capsuleHeight: 64,
           buttonHeight: 54,

@@ -89,7 +89,6 @@ GlassBarColumn
 GlassBarColumnBehavior
 GlassBarColumnSide
 GlassBarCustomItem
-GlassBarEdge
 GlassBarEntry
 GlassBarItem
 GlassBarItemBuilder
@@ -99,6 +98,7 @@ GlassBarItemLayout
 GlassBarItemPriority
 GlassBarItemStyle
 GlassBarMetrics
+GlassBarScrollEdge
 GlassBarSearchItem
 GlassBarSegment
 GlassBarSpacer

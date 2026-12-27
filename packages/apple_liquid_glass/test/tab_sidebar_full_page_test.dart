@@ -181,14 +181,14 @@ void main() {
           'into its rail and back: $name', (tester) async {
         final app = _App(tester, direction: direction, list: list);
         await app.pump();
-        app.controller.sidebarRail = true;
+        app.controller.showsSidebarAsRail = true;
         await tester.pump();
         final folds = await app.follow('folding', frames: 60);
         expect(folds.first, 280);
         expect(folds[8], inExclusiveRange(72, 280), reason: 'on a spring');
         expect(folds.last, moreOrLessEquals(72, epsilon: 0.1));
         await tester.settleMotion();
-        app.controller.sidebarRail = false;
+        app.controller.showsSidebarAsRail = false;
         await tester.pump();
         final opens = await app.follow('opening', frames: 60);
         expect(opens.first, 72);
@@ -202,7 +202,7 @@ void main() {
   ) async {
     final app = _App(tester, reduceMotion: true);
     await app.pump();
-    app.controller.sidebarRail = true;
+    app.controller.showsSidebarAsRail = true;
     await tester.pump();
     await app.follow('folding', frames: 60);
     await tester.settleMotion();

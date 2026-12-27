@@ -1634,7 +1634,7 @@ class const _BarItem({
             SizedBox(width: metrics.backChevronInset),
         ],
       );
-      final builder = barLook?.itemBuilder;
+      final builder = barLook?.itemStyle?.builder;
       if (builder == null) return drawn;
       final item = GlassBarButton(
         icon: const GlassBackChevron(),
@@ -1679,7 +1679,7 @@ class const _BarItem({
             tint: tint,
             selected: selected,
           );
-    final builder = barLook?.itemBuilder;
+    final builder = barLook?.itemStyle?.builder;
     if (builder == null || item is! GlassBarButton) return drawn;
     return _built(
       id,

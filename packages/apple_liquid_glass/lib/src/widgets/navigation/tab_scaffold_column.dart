@@ -71,7 +71,7 @@ class _ColumnChromeState() extends State<_ColumnChrome> {
         top: null,
         topExtent: media.padding.top,
         scrolledUnderAfter: 0,
-        bottom: accessory ? GlassBarEdge.floating : null,
+        bottom: accessory ? GlassBarScrollEdge.floating : null,
         bottomExtent: bottom,
         background: widget.background,
       ),
