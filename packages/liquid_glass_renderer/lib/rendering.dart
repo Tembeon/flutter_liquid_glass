@@ -15,8 +15,9 @@
 /// body that shapes close to each other run together into, for what paints it
 /// with no glass.
 /// `debugPaintLiquidGlassGeometry` paints the geometry in place of the glass,
-/// and `debugPlansImagesAsFrames` has a test's image of the whole view draw
-/// glass as the frame does.
+/// `debugPlansImagesAsFrames` has a test's image of the whole view draw
+/// glass as the frame does, and `debugResetLiquidGlass` has its glass draw the
+/// same whatever tests ran before it.
 ///
 /// It shows the values that only these take, which the main import leaves out:
 /// the bands of a scroll edge (`LiquidGlassFrostBand`) and the bends of content
@@ -43,7 +44,8 @@ export 'src/rendering/bent_content.dart'
         LiquidGlassContentBend,
         LiquidGlassOutlineRings;
 export 'src/rendering/debug.dart' show debugPaintLiquidGlassGeometry;
-export 'src/rendering/glass_frames.dart' show debugPlansImagesAsFrames;
+export 'src/rendering/glass_frames.dart'
+    show debugPlansImagesAsFrames, debugResetLiquidGlass;
 export 'src/rendering/glass_joins.dart'
     show LiquidGlassFusion, LiquidGlassPlacedShape;
 export 'src/rendering/ground_layer.dart' show LiquidGlassGroundLayer;
