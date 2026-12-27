@@ -188,14 +188,20 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
-  testWidgets("a sheet's fusion with its button is computed ahead though the "
-      'tap that opened it still lifts the button', (tester) async {
+  testWidgets("a sheet's fusion with its button is computed ahead from the "
+      "app's first sheet on, though the tap that opened it still lifts the "
+      'button', (tester) async {
     MenuFusion.debugPrefetch = true;
+    MenuFusion.debugReset();
     addTearDown(() {
       MenuFusion.debugPrefetch = null;
+      MenuFusion.debugReset();
       FusionWorker.reset();
+      tester.view.display.resetRefreshRate();
     });
     GlassTestWindows.iPhone.apply(tester);
+    tester.view.display.refreshRate = 60;
+    const frame = Duration(microseconds: 16667);
     // The frames a sheet opened by [open] fuses with its button, those served
     // from a fusion computed ahead and those that had to wait for theirs.
     Future<({int served, int here})> fusions(
@@ -217,10 +223,12 @@ void _cases() {
       final here = MenuFusion.debugFusedHere;
       await open(page, link);
       for (var i = 0; i < 40; i++) {
-        await tester.pump(glassPumpStep);
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)),
-        );
+        await tester.pump(frame);
+        await tester.runAsync(() async {
+          while (!FusionWorker.debugIsIdle) {
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+          }
+        });
       }
       return (
         served: MenuFusion.debugServedAhead - served,
@@ -231,19 +239,26 @@ void _cases() {
     final still = await fusions((page, link) async {
       _show(page, link);
     });
-    final tapped = await fusions((page, link) async {
-      final finger = await tester.startGesture(_button.center);
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
-      await finger.up();
-    });
+    expect(still.here, 0, reason: '$still');
     expect(still.served, greaterThan(20), reason: '$still');
-    expect(
-      tapped.served,
-      greaterThanOrEqualTo(still.served - 4),
-      reason: '$tapped after a tap, $still without one',
-    );
+    for (final (held, roll) in const [
+      (0, Offset.zero),
+      (1, Offset.zero),
+      (3, Offset(1.5, -1)),
+      (12, Offset.zero),
+      (12, Offset(-2, 1)),
+    ]) {
+      final tapped = await fusions((page, link) async {
+        final finger = await tester.startGesture(_button.center);
+        for (var i = 0; i < held; i++) {
+          await tester.pump(frame);
+        }
+        await finger.moveBy(roll);
+        await finger.up();
+      });
+      expect(tapped.here, 0, reason: '$tapped after $held frames and $roll');
+      expect(tapped.served, greaterThan(20), reason: '$tapped');
+    }
   });
 
   testWidgets('a sheet dragged down from its large detent shrinks into the '

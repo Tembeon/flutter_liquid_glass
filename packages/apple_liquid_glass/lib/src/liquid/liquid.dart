@@ -164,9 +164,10 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
   Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details) =>
       LiquidMagnifier(details: details);
 
-  // The renderer's backdrop filter, so where the frame's composer is
-  // installed it filters a copy of what lies under it; under Reduce
-  // Transparency the fallback, as iOS draws cells opaque there.
+  // The renderer's backdrop filter: a matrix that lightens, as a cell's in
+  // dark, adds to the frame with no read, and any other filters a copy of what
+  // lies under it where the frame's composer is installed. Under Reduce
+  // Transparency the fallback, which reads nothing.
   @override
   Widget buildBackdropFill(
     BuildContext context,
@@ -178,10 +179,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
     final strength = details.strength;
     if (strength == null) {
       return LiquidGlassBackdropFilter(
-        effect: LiquidGlassFilterEffect.image(
-          ColorFilter.matrix(details.matrix),
-          reach: 0,
-        ),
+        effect: LiquidGlassFilterEffect.colorMatrix(details.matrix),
         child: const SizedBox.expand(),
       );
     }
@@ -192,10 +190,7 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
         final share = strength.value;
         return LiquidGlassBackdropFilter(
           enabled: share > 0,
-          effect: LiquidGlassFilterEffect.image(
-            ColorFilter.matrix(details.matrixAt(share)),
-            reach: 0,
-          ),
+          effect: LiquidGlassFilterEffect.colorMatrix(details.matrixAt(share)),
         );
       },
       child: const SizedBox.expand(),

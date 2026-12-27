@@ -430,7 +430,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       return null;
     }
     return MatrixUtils.transformRect(
-      glass.getTransformTo(control),
+      transformBetween(glass, control),
       Offset.zero & glass.size,
     );
   }
@@ -514,6 +514,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   // that has opened by then.
   void _sourceDown(int pointer, double t, Offset global) {
     if (!widget.enabled || _pointer != null || _isOpen) return;
+    MenuFusion.warmUp();
     _prepare();
     _pointerDown(pointer, t, global);
     _held = pointer;

@@ -90,8 +90,7 @@ final class LiquidGlassPlacedShape {
 /// `LiquidGlassSilhouette` are for one shape's.
 @immutable
 final class LiquidGlassFusion {
-  LiquidGlassFusion._(this.members, this._distances, this._blend, this._bounds)
-    : outline = _outlineOf(_distances, members, _blend, _bounds);
+  LiquidGlassFusion._(this.members, this._distances, this._blend, this._bounds);
 
   /// The bodies [shapes] form, given in the order they are painted, where they
   /// come closer to each other than [blend]. A shape that stands clear of all
@@ -144,7 +143,10 @@ final class LiquidGlassFusion {
   final List<int> members;
 
   /// The outline of the body, in the coordinates its shapes were placed in.
-  final Path outline;
+  ///
+  /// It is traced as it is first read, which takes most of the time a fusion
+  /// does: finding which shapes run together takes little.
+  late final Path outline = _outlineOf(_distances, members, _blend, _bounds);
 
   final ShapeDistances _distances;
   final double _blend;

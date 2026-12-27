@@ -331,7 +331,7 @@ void main() {
       ]),
     );
     final semantics = tester.ensureSemantics();
-    await tester.tap(find.bySemanticsLabel('Delete'));
+    await tester.tap(find.bySemanticsLabel('Delete, One'));
     semantics.dispose();
     await tester.settleMotion();
     expect(find.text('Delete').hitTestable(), findsOneWidget);

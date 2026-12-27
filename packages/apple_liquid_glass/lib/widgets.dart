@@ -85,6 +85,7 @@ export 'src/widgets/controls/date_picker.dart'
         GlassTimePicker;
 export 'src/widgets/controls/date_picker_style.dart'
     show
+        GlassDateBounds,
         GlassDatePickerLabelBuilder,
         GlassDatePickerLabelDetails,
         GlassDatePickerMonthYearDetails,
@@ -129,6 +130,7 @@ export 'src/widgets/controls/page_control.dart'
         GlassPageControlBackground,
         GlassPageControlDetails,
         GlassPageControlIndicators,
+        GlassPageControlPose,
         GlassPageControlStyle,
         GlassPageControlTimer;
 export 'src/widgets/controls/picker.dart'
@@ -152,6 +154,7 @@ export 'src/widgets/controls/refresh_control.dart'
         GlassRefreshControlStyle,
         GlassRefreshController,
         GlassRefreshDetails,
+        GlassRefreshSpin,
         GlassSliverRefreshControl;
 export 'src/widgets/controls/scroll_indicator.dart'
     show
@@ -224,9 +227,13 @@ export 'src/widgets/navigation/arrangement.dart'
     show
         GlassArrangement,
         GlassArrangementLayout,
+        GlassArrangementPlacement,
         GlassArrangementState,
+        GlassDimension,
+        GlassDimensionRange,
         GlassOverlayArrangement,
-        GlassSplitArrangement;
+        GlassSplitArrangement,
+        GlassSplitProperties;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBarItem;
 export 'src/widgets/navigation/bar_entry.dart'
@@ -378,6 +385,7 @@ export 'src/widgets/presentations/menu_anchor.dart'
         MenuSource;
 export 'src/widgets/presentations/menu_entries.dart'
     show
+        GlassMenuAccessoryAlignment,
         GlassMenuDeferred,
         GlassMenuDivider,
         GlassMenuElementSize,
@@ -427,6 +435,7 @@ export 'src/widgets/presentations/popover.dart'
         GlassPopoverBackgroundBuilder,
         GlassPopoverDetails,
         GlassPopoverStyle,
+        PopoverShape,
         glassPopoverRoute,
         showGlassPopover;
 export 'src/widgets/presentations/sheet.dart'
@@ -450,6 +459,7 @@ export 'src/widgets/presentations/sheet.dart'
         GlassSheetPlacement,
         GlassSheetSizing,
         GlassSheetStyle,
+        InsetSheetStance,
         Projection,
         RawGlassSheetBackgroundDetails,
         RawGlassSheetDragHandleDetails,

@@ -151,7 +151,7 @@ final upgraded = LiquidGlassTheme.merge(
 | `LiquidGlassAppearance(...)`, `appearance:`, `defaultAppearance:` | the tint goes to `LiquidGlass.tint`, the color model to the layer's settings, the visibility to a `LiquidGlassVisibility`. Without a color model it wore `LiquidGlassColorModel.direct()` |
 | `LiquidGlassColorModel(parameters)` | one of its named constructors. The parameter types are gone |
 | `LiquidGlass(shadows: ...)` | `LiquidGlassShadow` values in the `shadows` of custom glass, with the fields your `BoxShadow` had |
-| `settings.copyWith(...)`, `settings.blur` | only `LiquidGlassCustomSettings` has fields and a `copyWith` |
+| `settings.copyWith(...)`, `settings.blur` | only `LiquidGlassCustomSettings` has fields and a `copyWith`. [Write custom glass under that type](renderer/settings#read-and-copy-it) to use them |
 
 Shapes that wore different color models go on layers of their own.
 

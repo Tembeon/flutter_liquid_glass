@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart' hide Image;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 /// A label [left] from the view's left edge at [opacity].
 Widget _label(double left, {double opacity = 1}) => Directionality(
@@ -2494,6 +2494,64 @@ void main() {
     expect(
       probe.takeJumps().map((jump) => jump.value),
       containsAll(['left', 'right']),
+    );
+  });
+
+  testWidgets('leaves alone shapes of fake glass that run together and part, '
+      'and names one that jumps out of the other', (tester) async {
+    Widget glass(double left) => GlassTestApp(
+      home: LiquidGlassTheme(
+        data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: LiquidGlassLayer(
+          child: LiquidGlassBlendGroup(
+            blend: 36,
+            child: Stack(
+              children: [
+                for (final (place, tint) in [
+                  (Offset(left, 103.4), const Color(0xFFFF2D55)),
+                  (const Offset(230, 100), const Color(0xFF0A84FF)),
+                ])
+                  Positioned(
+                    left: place.dx,
+                    top: place.dy,
+                    child: LiquidGlass(
+                      tint: tint,
+                      shape: const LiquidOval(),
+                      child: const SizedBox.square(dimension: 116),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(glass(20));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    Future<void> go(double from, double to, double step) async {
+      final steps = ((to - from) / step).abs().round();
+      for (var i = 1; i <= steps; i++) {
+        await tester.pumpWidget(
+          glass(from + (to - from) * i / steps),
+          duration: glassPumpStep,
+        );
+        probe.sample();
+      }
+    }
+
+    await go(20, 190, 1.3);
+    await go(190, 20, 3.1);
+    expect(probe.takeJumps(), isEmpty);
+
+    await go(20, 150, 2);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(glass(110), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value).toSet(),
+      {'left', 'right'},
     );
   });
 

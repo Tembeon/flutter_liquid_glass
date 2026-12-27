@@ -634,6 +634,33 @@ void main() {
       );
     });
 
+    testWidgets('one padding in another counts with it', (tester) async {
+      expect(
+        await openPage(
+          tester,
+          GlassContentScroll(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.only(top: 20),
+                    sliver: SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Container(height: 2000),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        [contains('EdgeInsets.fromLTRB(16.0, 20.0, 16.0, 0.0)')],
+      );
+    });
+
     testWidgets('content clear of the bar, or meant to run under it, is not', (
       tester,
     ) async {
@@ -650,6 +677,49 @@ void main() {
         CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: Container(height: 2000)),
+          ],
+        ),
+        CustomScrollView(
+          slivers: [
+            SliverSafeArea(
+              top: false,
+              minimum: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: Builder(
+                builder: (context) => SliverPadding(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top,
+                  ),
+                  sliver: SliverToBoxAdapter(child: Container(height: 2000)),
+                ),
+              ),
+            ),
+          ],
+        ),
+        CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverOpacity(
+                    opacity: 0.5,
+                    sliver: SliverSafeArea(
+                      sliver: SliverToBoxAdapter(
+                        child: Container(height: 2000),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          children: [
+            RepaintBoundary(
+              child: SafeArea(child: Container(height: 2000)),
+            ),
           ],
         ),
       ]) {

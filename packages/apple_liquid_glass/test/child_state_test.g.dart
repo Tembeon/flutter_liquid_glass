@@ -694,6 +694,13 @@ final Map<String, Map<String, _Change>> _written = {
         carriesChild: on,
       ),
     ),
+    'controller': ({required on}) => GlassContainer(
+      child: GlassIsland.live(
+        frame: MotionSelection(() => const GlassFrame()),
+        child: _child,
+        controller: on ? heldIsland : null,
+      ),
+    ),
     'transition': ({required on}) => GlassContainer(
       child: GlassIsland.live(
         frame: MotionSelection(() => const GlassFrame()),
@@ -1623,6 +1630,14 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: _child,
+        largeTitle: heldOther,
+        backButtonTooltip: on ? 'other' : null,
+      ),
+      child: heldOther,
+    ),
     'searchField': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: _child,
@@ -1749,6 +1764,15 @@ final Map<String, Map<String, _Change>> _written = {
       ),
       child: heldOther,
     ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        subtitle: _child,
+        largeTitle: heldOther,
+        backButtonTooltip: on ? 'other' : null,
+      ),
+      child: heldOther,
+    ),
     'searchField': ({required on}) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: heldOther,
@@ -1856,6 +1880,14 @@ final Map<String, Map<String, _Change>> _written = {
         backButtonDisplayMode: on
             ? GlassBackButtonDisplayMode.values.last
             : GlassBackButtonDisplayMode.values.first,
+      ),
+      child: heldOther,
+    ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: _child,
+        backButtonTooltip: on ? 'other' : null,
       ),
       child: heldOther,
     ),
@@ -1974,6 +2006,15 @@ final Map<String, Map<String, _Change>> _written = {
         backButtonDisplayMode: on
             ? GlassBackButtonDisplayMode.values.last
             : GlassBackButtonDisplayMode.values.first,
+      ),
+      child: heldOther,
+    ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        largeSubtitle: _child,
+        backButtonTooltip: on ? 'other' : null,
       ),
       child: heldOther,
     ),
@@ -2110,6 +2151,15 @@ final Map<String, Map<String, _Change>> _written = {
         backButtonDisplayMode: on
             ? GlassBackButtonDisplayMode.values.last
             : GlassBackButtonDisplayMode.values.first,
+        searchField: _child,
+      ),
+      child: heldOther,
+    ),
+    'backButtonTooltip': ({required on}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: heldOther,
+        largeTitle: heldOther,
+        backButtonTooltip: on ? 'other' : null,
         searchField: _child,
       ),
       child: heldOther,
@@ -4786,6 +4836,11 @@ final Map<String, Map<String, _Change>> _written = {
             source: heldSource,
             child: _child,
           ),
+    'backgroundColor': ({required on}) => GlassZoomSource(
+      source: heldSource,
+      child: _child,
+      backgroundColor: on ? heldColor : null,
+    ),
     'isPreview': ({required on}) => GlassZoomSource(
       source: heldSource,
       child: _child,
@@ -4795,6 +4850,105 @@ final Map<String, Map<String, _Change>> _written = {
       source: heldSource,
       child: _child,
       openRoute: on ? _route : null,
+    ),
+  },
+  'Matched, child': {
+    'namespace': ({required on}) => Matched(
+      id: 'other',
+      namespace: on ? heldNamespace : null,
+      child: _child,
+    ),
+    'role': ({required on}) => Matched(
+      id: 'other',
+      role: on ? MatchRole.values.last : MatchRole.values.first,
+      child: _child,
+    ),
+    'policy': ({required on}) => on
+        ? Matched(
+            id: 'other',
+            policy: const MatchPolicy(
+              animation: RectAnimation.all(Spring.bouncy),
+            ),
+            child: _child,
+          )
+        : Matched(
+            id: 'other',
+            child: _child,
+          ),
+    'borderRadius': ({required on}) => on
+        ? Matched(
+            id: 'other',
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+            child: _child,
+          )
+        : Matched(
+            id: 'other',
+            child: _child,
+          ),
+    'participant': ({required on}) => Matched(
+      id: 'other',
+      participant: on ? heldParticipant : null,
+      child: _child,
+    ),
+    'hitPolicy': ({required on}) => Matched(
+      id: 'other',
+      hitPolicy: on
+          ? MotionHitPolicy.values.last
+          : MotionHitPolicy.values.first,
+      child: _child,
+    ),
+    'semanticsPolicy': ({required on}) => Matched(
+      id: 'other',
+      semanticsPolicy: on
+          ? MotionSemanticsPolicy.values.last
+          : MotionSemanticsPolicy.values.first,
+      child: _child,
+    ),
+  },
+  'MotionContentTransition, child': {
+    'transition': ({required on}) => on
+        ? MotionContentTransition(
+            child: _child,
+            transition: const ContentTransition.fade(),
+          )
+        : MotionContentTransition(
+            child: _child,
+          ),
+    'animation': ({required on}) => on
+        ? MotionContentTransition(
+            child: _child,
+            animation: Spring.smooth,
+          )
+        : MotionContentTransition(
+            child: _child,
+          ),
+    'alignment': ({required on}) => on
+        ? MotionContentTransition(
+            child: _child,
+            alignment: Alignment.topLeft,
+          )
+        : MotionContentTransition(
+            child: _child,
+          ),
+    'clipBehavior': ({required on}) => on
+        ? MotionContentTransition(
+            child: _child,
+            clipBehavior: Clip.hardEdge,
+          )
+        : MotionContentTransition(
+            child: _child,
+          ),
+    'hitPolicy': ({required on}) => MotionContentTransition(
+      child: _child,
+      hitPolicy: on
+          ? MotionHitPolicy.values.last
+          : MotionHitPolicy.values.first,
+    ),
+    'semanticsPolicy': ({required on}) => MotionContentTransition(
+      child: _child,
+      semanticsPolicy: on
+          ? MotionSemanticsPolicy.values.last
+          : MotionSemanticsPolicy.values.first,
     ),
   },
   'MotionDragSource, child': {
@@ -4978,6 +5132,11 @@ final Map<String, Map<String, _Change>> _written = {
       semanticsPolicy: on
           ? MotionSemanticsPolicy.values.last
           : MotionSemanticsPolicy.values.first,
+      child: _child,
+    ),
+    'onEnd': ({required on}) => MotionPosed(
+      pose: const MotionPose(opacity: 0.5),
+      onEnd: on ? () {} : null,
       child: _child,
     ),
   },
@@ -5222,6 +5381,23 @@ final Map<String, Map<String, _Change>> _written = {
       value: 1.0,
       builder: (_, _, child) => child!,
       converter: on ? MotionConverter.opacity : null,
+      child: _child,
+    ),
+  },
+  'MotionVisibility, child': {
+    'maintainPaint': ({required on}) => MotionVisibility(
+      visible: heldFlag,
+      maintainPaint: on,
+      child: _child,
+    ),
+    'maintainInteractivity': ({required on}) => MotionVisibility(
+      visible: heldFlag,
+      maintainInteractivity: on,
+      child: _child,
+    ),
+    'maintainSemantics': ({required on}) => MotionVisibility(
+      visible: heldFlag,
+      maintainSemantics: on,
       child: _child,
     ),
   },

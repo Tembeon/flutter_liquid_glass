@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
@@ -252,6 +254,64 @@ void main() {
       expect(motion.height, closeTo(medium, 1e-9));
     });
 
+    group('the content gives room to', () {
+      SheetLayout over(double keyboard, {required double fitted}) =>
+          SheetLayout(
+            size: _layout.size,
+            padding: _layout.padding,
+            detents: const [GlassSheetDetent.fitted],
+            selected: GlassSheetDetent.fitted,
+            fittedHeight: fitted,
+            keyboard: keyboard,
+          );
+      SheetMotion shown() => SheetMotion.presented()
+        ..open(0)
+        ..layout(0, over(0, fitted: 500))
+        ..advance(3);
+
+      for (final springs in [false, true]) {
+        test('leaves the sheet as tall as it was in every frame '
+            '(${springs ? 'announced' : 'frame by frame'})', () {
+          final motion = shown();
+          final rest = motion.height;
+          var live = 0.0;
+          for (var i = 0; i <= 30; i++) {
+            final t = 3 + i / 60;
+            final now = springs
+                ? 300 * criticalStep(0.2667, i / 60)
+                : math.min<double>(300, i * 15);
+            final keyboard = springs ? 300.0 : now;
+            motion
+              ..layout(
+                t,
+                over(keyboard, fitted: 500 - live),
+                keyboardSprings: springs,
+              )
+              ..layout(
+                t,
+                over(keyboard, fitted: 500 - now),
+                keyboardSprings: springs,
+                fittedOver: now,
+              );
+            live = now;
+            expect(motion.height, closeTo(rest, 0.5), reason: 'frame $i');
+          }
+        });
+      }
+
+      test('takes the sheet no further than the content went, nor against '
+          'it', () {
+        final motion = shown();
+        final rest = motion.height;
+        motion
+          ..layout(3, over(100, fitted: 500))
+          ..layout(3, over(100, fitted: 460), fittedOver: 100);
+        expect(motion.height, closeTo(rest + 60, 1e-9));
+        motion.layout(3, over(100, fitted: 480), fittedOver: 0);
+        expect(motion.height, closeTo(rest + 60, 1e-9));
+      });
+    });
+
     test('raises a sheet that turns out of the full screen under it', () {
       final motion = _shown();
       final turned = SheetLayout(
@@ -437,7 +497,7 @@ void main() {
         ),
       );
       expect(motion.bottomRadius, 32);
-      expect(motion.topRadiusFor(32), 32);
+      expect(motion.topRadius, 32);
       motion.animateTo(3, 1);
       motion.advance(6);
       expect(
@@ -486,6 +546,43 @@ void main() {
     });
   });
 
+  test("the top corners are 38 on the window's bottom edge, where a capsule's "
+      'are half its height, 32 clear of it, the radius the app prefers where '
+      "it gives one and the display's in full screen", () {
+    const peek = GlassSheetDetent.height(80);
+    const detents = [peek, GlassSheetDetent.medium, GlassSheetDetent.large];
+    const card = Rect.fromLTWH(0, 76, 936, 738);
+    SheetLayout layoutOf(SheetStance stance) => SheetLayout(
+      size: const Size(936, 834),
+      padding: const EdgeInsets.only(top: 76, bottom: 20),
+      detents: detents,
+      selected: GlassSheetDetent.medium,
+      stance: stance,
+    );
+    for (final (stance, own, atPeek) in [
+      (const EdgeAttachedSheetStance(), 38.0, 40.0),
+      (const FloatingSheetStance(card), 32.0, 32.0),
+    ]) {
+      final motion = SheetMotion.presented(displayRadius: 62)
+        ..open(0)
+        ..layout(0, layoutOf(stance))
+        ..advance(3);
+      expect(motion.topRadius, own, reason: '$stance');
+      motion.preferredRadius = 24;
+      expect(motion.topRadius, 24, reason: '$stance');
+      motion.preferredRadius = null;
+      expect(motion.topRadius, own, reason: '$stance');
+      motion
+        ..animateTo(3, 0)
+        ..advance(6);
+      expect(motion.topRadius, moreOrLessEquals(atPeek), reason: '$stance');
+      motion
+        ..layout(6, layoutOf(const FullScreenSheetStance()))
+        ..advance(9);
+      expect(motion.topRadius, 62, reason: '$stance');
+    }
+  });
+
   test('a floating sheet keeps its top below the safe area in a window of any '
       'proportions', () {
     for (final size in const [Size(402, 874), Size(700, 391), Size(980, 391)]) {
@@ -522,5 +619,73 @@ void main() {
         }
       }
     }
+  });
+
+  group("on iPhone Duo, short of the window's sides", () {
+    const detents = [
+      GlassSheetDetent.height(70),
+      GlassSheetDetent.medium,
+      GlassSheetDetent.large,
+    ];
+    SheetMotion shown(Size window, int detent) {
+      final frame = SheetLayout.insetFrame(
+        window,
+        const EdgeInsets.only(bottom: 34),
+      );
+      final motion = SheetMotion.presented();
+      motion.open(0);
+      motion.layout(
+        0,
+        SheetLayout(
+          size: Size(frame.width, window.height),
+          padding: EdgeInsets.only(top: frame.top, bottom: 34),
+          detents: detents,
+          selected: detents[detent],
+          stance: InsetSheetStance(frame),
+        ),
+      );
+      motion.advance(3);
+      return motion;
+    }
+
+    test('floats as wide as it docks, and scales only for a capsule its '
+        'frame does not hold clear of the sides', () {
+      for (final (window, scales) in [
+        (const Size(466, 678), const <double>[410 / 450, 1, 1]),
+        (const Size(951, 669), const <double>[1, 1, 1]),
+      ]) {
+        for (var i = 0; i < detents.length; i++) {
+          final motion = shown(window, i);
+          final rect = motion.visibleRect(window.height);
+          final reason = '$window at ${detents[i]}';
+          expect(motion.scale, moreOrLessEquals(scales[i]), reason: reason);
+          expect(
+            window.height - rect.bottom,
+            moreOrLessEquals(const <double>[28, 8, 0][i]),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test('docks as the bottom gap closes, its bottom corners turning square '
+        'in step', () {
+      const window = Size(951, 669);
+      final motion = shown(window, 1);
+      final from = motion.height;
+      motion.animateTo(3, 2);
+      var steps = 0;
+      for (var t = 3.0; t < 4; t += 1 / 60) {
+        motion.advance(t);
+        final way = (motion.height - from) / (661 - from);
+        if (way >= 0.999) break;
+        steps++;
+        final rect = motion.visibleRect(window.height);
+        expect(rect.width, 653);
+        expect(669 - rect.bottom, moreOrLessEquals(8 * (1 - way)));
+        expect(motion.bottomRadius, moreOrLessEquals(40 * (1 - way)));
+      }
+      expect(steps, greaterThan(10));
+    });
   });
 }

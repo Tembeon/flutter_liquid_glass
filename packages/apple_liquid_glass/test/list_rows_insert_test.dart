@@ -113,6 +113,30 @@ class const _Names({
 }
 
 void main() {
+  testWidgets('a row built again goes on being clipped as it was, and follows '
+      'the ends of its card no second time', (tester) async {
+    await tester.pumpWidget(const _Notes(notes: ['a', 'b', 'c']));
+    final list = tester.state<_NotesState>(find.byType(_Notes));
+    List<CustomClipper<RSuperellipse>> clippers() => [
+      for (final note in ['a', 'b', 'c'])
+        ...tester
+            .renderObjectList<RenderClipRSuperellipse>(
+              find.ancestor(
+                of: find.byKey(ValueKey(note)),
+                matching: find.byType(ClipRSuperellipse),
+              ),
+            )
+            .map((clip) => clip.clipper)
+            .nonNulls,
+    ];
+    final before = clippers();
+    expect(before, hasLength(3));
+
+    list.change(['a', 'b', 'c']);
+    await tester.pump();
+    expect(clippers(), [for (final clipper in before) same(clipper)]);
+  });
+
   testWidgets('a row inserted inside withSpring pushes the rows below it '
       'down on a spring', (tester) async {
     await tester.pumpWidget(const _Notes(notes: ['a', 'b', 'c']));
@@ -502,6 +526,51 @@ void main() {
       });
     }
   }
+
+  testWidgets('a section scrolled to its end whose rows leave until it is '
+      'shorter than the view goes back to its start on their spring', (
+    tester,
+  ) async {
+    final notes = [for (var i = 0; i < 16; i++) 'note $i'];
+    await tester.pumpWidget(
+      _Notes(notes: notes, footer: const Text('Footer')),
+    );
+    final scroll = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await tester.pump();
+    final list = tester.state<_NotesState>(find.byType(_Notes));
+    withSpring(_spring, () => list.change([...notes.take(7), notes.last]));
+    await tester.pump(glassPumpStep);
+    double last() => tester.getBottomLeft(find.byKey(ValueKey(notes.last))).dy;
+    final gap = tester.getTopLeft(find.text('Footer')).dy - last();
+    final (from, way) = (last(), scroll.pixels);
+    expect(way, greaterThan(100));
+    final lasts = <double>[];
+    final lefts = <double>[];
+    while (tester.binding.hasScheduledFrame) {
+      await tester.pump(glassPumpStep);
+      lasts.add(last());
+      lefts.add(scroll.pixels / way);
+      expect(
+        tester.getTopLeft(find.text('Footer')).dy - last(),
+        moreOrLessEquals(gap, epsilon: 0.05),
+      );
+    }
+    expect(lefts.length, greaterThan(20));
+    expect(lefts.last, 0);
+    for (final (i, left) in lefts.indexed) {
+      expect(
+        lasts[i],
+        moreOrLessEquals(lasts.last + (from - lasts.last) * left, epsilon: 0.2),
+        reason: 'frame $i',
+      );
+    }
+    // On the way in every frame of it, and not there at once.
+    expect(lefts.take(12).toSet(), hasLength(12));
+    expect(lefts[5], inExclusiveRange(0.1, 0.9));
+  });
 
   testWidgets('a deleted last row slides up under the row above it with the '
       'end of the list, as opaque as it was', (tester) async {

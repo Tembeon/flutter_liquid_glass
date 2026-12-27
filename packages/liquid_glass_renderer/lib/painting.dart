@@ -36,6 +36,7 @@ export 'src/painting/liquid_glass_backdrop_cause.dart'
 export 'src/painting/liquid_glass_backdrop_effect.dart'
     show
         LiquidGlassBackdropEffect,
+        LiquidGlassColorMatrixFilterEffect,
         LiquidGlassFilterEffect,
         LiquidGlassFrostBand,
         LiquidGlassFrostFill,

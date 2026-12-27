@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -291,6 +290,31 @@ void main() {
     await tester.pump();
     expect(focus.hasPrimaryFocus, isTrue);
     expect(states.value, {WidgetState.focused});
+  });
+
+  testWidgets('a screen reader hears that the search circle has focus', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final focus = FocusNode(debugLabel: 'Search');
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(_app(search, focus: focus));
+    final circle = find.semantics.byLabel('Search');
+    expect(circle, isSemantics(isFocusable: true, isFocused: false));
+    focus.requestFocus();
+    await tester.pump();
+    expect(
+      circle,
+      isSemantics(
+        isButton: true,
+        isFocusable: true,
+        isFocused: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
   });
 
   testWidgets('the search circle lifts under a finger as a glass button '

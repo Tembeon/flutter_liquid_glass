@@ -41,6 +41,7 @@ const _detents = [
   [GlassSheetDetent.height(120), GlassSheetDetent.medium],
   [GlassSheetDetent.height(200), GlassSheetDetent.fraction(0.7)],
   [GlassSheetDetent.fitted, GlassSheetDetent.large],
+  [GlassSheetDetent.fitted],
 ];
 
 /// One sheet of the walk, as the app last asked it to be.
@@ -92,7 +93,7 @@ final class _Sheet(
       'heights ${motion.heights.map(n)}, ${n(motion.height)} high',
       'dock ${n(motion.dock)}, fill ${n(motion.fill)}',
       'dimming ${n(motion.dimming)}',
-      'corners ${n(motion.topRadiusFor(38))}, ${n(motion.bottomRadius)}',
+      'corners ${n(motion.topRadius)}, ${n(motion.bottomRadius)}',
       'media ${media.size}, ${media.padding}, ${media.viewPadding}',
       'keyboard ${n(media.viewInsets.bottom)}',
       '${GlassEnvironment.of(element).horizontalSizeClass}',

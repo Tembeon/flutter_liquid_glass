@@ -33,7 +33,7 @@ class _BareSheetState() extends State<BareSheet> {
   late final _glass = widget.motion.select(
     (sheet) => GlassFrame(
       shape: LiquidRoundedSuperellipse(
-        radius: sheet.topRadiusFor(28) * sheet.scale,
+        radius: sheet.topRadius * sheet.scale,
       ),
       rect: sheet.visibleRect(_height),
     ),
@@ -121,7 +121,7 @@ class const SheetDemo({super.key}) extends StatefulWidget {
 }
 
 class _SheetDemoState() extends State<SheetDemo> {
-  final _motion = SheetMotion.presented();
+  final _motion = SheetMotion.presented()..preferredRadius = 28;
 
   @override
   Widget build(BuildContext context) => LawStage(

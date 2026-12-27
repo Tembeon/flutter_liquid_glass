@@ -15,7 +15,8 @@ final class const SheetZoom({
   /// 1.
   required final double reach,
 
-  /// The source's size.
+  /// The size the source is laid out at, however large it shows
+  /// ([SourceGeometry.laidOutSize]): its look is laid out at it.
   required final Size source,
 
   /// The source's corner radius.
@@ -302,11 +303,12 @@ final class _SheetZoom(
       rect,
       source.size,
       Size(_far.width, _far.height * laid),
+      course: shade,
     );
     return SheetZoom(
       rect: rect,
       reach: reach.clamp(0.0, 1.0),
-      source: source.size,
+      source: _source!.laidOutSize,
       sourceRadius: _source!.borderRadius.topLeft.x,
       look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
     );
@@ -349,7 +351,6 @@ final class _SheetZoom(
   void _prefetch() {
     if (!MenuFusion.prefetches || _restingBottom == 0) return;
     final period = _sheet.clock.framePeriod;
-    if (period == null) return;
     final t = _now;
     for (var frame = 1; frame <= MenuFusion.prefetchFrames; frame++) {
       final ahead = t + period * frame;
@@ -360,6 +361,7 @@ final class _SheetZoom(
         zoom.sheet(_restingTop, _restingBottom),
         zoom.glass._pressed(zoom.drop, at: ahead),
         radius,
+        at: ahead,
       );
     }
   }

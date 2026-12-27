@@ -143,6 +143,9 @@ GlassBarItem(
   the button while the focus is anywhere in the page, also when the button has moved into the menu behind the
   ellipsis. Don't bind it again. With a `shortcut` alone the hint says the button's title.
 
+The back button is the bar's own: its hint is the bar's
+[`backButtonTooltip`](widgets/navigation-bar#the-back-button).
+
 ## Share a capsule or not
 
 *Recording: A bar with bold and italic in one capsule, a link in its own, a round portrait without glass and a tinted send button.*
@@ -561,7 +564,9 @@ morph, the menu, the touch and what a screen reader hears. It calls the builder 
 `child` is what the bar would have drawn, with its badge and its selected capsule. Wrap it to add to
 the stock look, as the [captions of a toolbar](widgets/toolbar#make-it-yours) do, or draw `item.icon`
 yourself to replace it, as the dashes above do. A navigation bar builds its back button with it too,
-with `isBackButton` set. Custom items skip the builder.
+with `isBackButton` set. Custom items skip the builder. The hint stays the bar's as well: a
+`GlassTooltip` you build in here hangs from the glyph and covers the capsule's edge, so give the item a
+`tooltip`.
 
 ### Change how they come and go
 

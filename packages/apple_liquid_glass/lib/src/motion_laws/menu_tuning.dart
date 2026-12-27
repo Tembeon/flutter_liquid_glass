@@ -438,8 +438,14 @@ class const MenuTuning({
   /// The opacity of the rows of a card under an open card.
   final double parentRowOpacity = 0.5,
 
-  /// The width a card starts at, centered on its row.
-  final double cardStartWidth = 230,
+  /// How far in from each side of its row a card starts, as the row's
+  /// highlight stands.
+  ///
+  /// Measured on the device in the menu of 250 points, whose cards start 230
+  /// wide (menu-api passport, "Measured"). NEAR: menus of another width, as
+  /// the accessibility text sizes and a narrow window make them, are not
+  /// measured.
+  final double cardStartInset = 10,
 
   /// How far above its row's center an open card's top sits: the header
   /// centers 5 pt above the row.
@@ -646,7 +652,7 @@ class const MenuTuning({
     keptActionDelay: keptActionDelay,
     parentScale: parentScale,
     parentRowOpacity: parentRowOpacity,
-    cardStartWidth: cardStartWidth,
+    cardStartInset: cardStartInset,
     cardLead: cardLead,
     cardRowsFadeIn: cardRowsFadeIn,
     cardRowsFadeOut: cardRowsFadeOut,
@@ -727,6 +733,12 @@ class const MenuTuning({
   /// Measured on the iOS 27 simulator: a 390 point card in a 402 point
   /// window fits to 370 (context-menu passport, "Viewport fitting").
   static const double contextMargin = 16;
+
+  /// The space UIKit leaves between an open context preview and its menu, in
+  /// points.
+  ///
+  /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
+  static const double contextGap = 16;
 
   /// How far, in points, a finger on a context menu's preview moves before it
   /// pulls the preview.

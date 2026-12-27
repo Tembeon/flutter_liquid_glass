@@ -25,8 +25,12 @@ sealed class _Origin() {}
 // A touch whose velocity the line tracks from its own events.
 sealed class _Tracked(final PanVelocityTracker tracker) extends _Origin {}
 
-// On the box, with the gesture arena and the scroll views around it.
-final class _Landed(super.tracker) extends _Tracked;
+// On the box and on [inside] in it, with the gesture arena and the scroll views
+// around it.
+final class _Landed(
+  final Iterable<HitTestTarget> inside,
+  super.tracker,
+) extends _Tracked;
 
 // Outside any box, on a screen of [screen], with no scroll view, host or
 // arena around it.
@@ -314,9 +318,9 @@ abstract class PointerLine<P extends InputTarget>() {
     }
   }
 
-  /// Takes a pointer event of the box: a down, an event of a touch the
-  /// line follows, or the wheel.
-  void pointer(PointerEvent event) {
+  /// Takes a pointer event of the box, which came to [hit]: a down, an event
+  /// of a touch the line follows, or the wheel.
+  void pointer(PointerEvent event, LineHitTestEntry hit) {
     switch (event) {
       case PointerScrollEvent() when _wheelZooms && _zooms(event.localPosition):
         _zoom(
@@ -331,7 +335,8 @@ abstract class PointerLine<P extends InputTarget>() {
         final time = clock.stamp(event.timeStamp);
         clock.input(
           time,
-          () => _heard(event, time, _Landed(_trackerAt(time, event))),
+          () =>
+              _heard(event, time, _Landed(hit.inside, _trackerAt(time, event))),
         );
       case _ when _touches.containsKey(event.pointer):
         final time = clock.stamp(event.timeStamp);
@@ -400,6 +405,24 @@ abstract class PointerLine<P extends InputTarget>() {
 
   /// Whether the line follows the touch of [pointer].
   bool follows(int pointer) => _touches.containsKey(pointer);
+
+  /// The axes along which [target] may still take the touch of [pointer] from
+  /// the controls inside it, or null once it may not: it never heard the touch
+  /// or gave it up, or does on the move being dispatched, which reaches the
+  /// controls first.
+  Set<Axis>? contest(InputTarget target, int pointer) {
+    final touch = _touches[pointer];
+    if (touch == null || !touch.competes(target)) return null;
+    return target.session.contest(pointer, _unheard(touch, target));
+  }
+
+  // The move being dispatched, which the pointer's route has not brought
+  // [target] yet.
+  PointerMoveInput? _unheard(_Touch<P> touch, InputTarget target) =>
+      switch (touch.routed) {
+        final PointerMoveInput move => target.local(move) as PointerMoveInput,
+        _ => null,
+      };
 
   /// Takes an event of a touch that came to no box, in global coordinates
   /// on a [screen] of that size: a down starts a touch the line follows
@@ -561,17 +584,31 @@ abstract class PointerLine<P extends InputTarget>() {
     kind: kind,
     buttons: buttons,
     scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
-    innerScrollAxes: () => switch (box) {
-      final box? => _scrollAxesUnder(box, position, kind),
-      null => const {},
-    },
-    contested: origin is! _Captured && ContestScope.of(context, listen: false),
+    innerScrollAxes: () => _scrollAxesUnder(context, switch (origin) {
+      _Landed(:final inside) => inside,
+      _HandedOn() => _targetsAt(position),
+      _Captured() => const [],
+    }, kind),
+    contestedAxes: origin is _Captured
+        ? null
+        : () => mounted
+              ? ContestScope.contestAround(
+                  context,
+                )?.call(pointer, landing: !follows(pointer))
+              : null,
     waitsForGestureAround: origin is _Captured
         ? null
         : ContestScope.goesFirstAround(context),
     gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
   );
+
+  // What a touch handed on, which landed elsewhere, comes onto in the box.
+  Iterable<HitTestTarget> _targetsAt(Offset position) {
+    final result = BoxHitTestResult();
+    box?.hitTest(result, position: position);
+    return result.path.map((entry) => entry.target);
+  }
 
   // The box as it is now, in the coordinates [toLocal] maps global ones
   // to, which a touch keeps from its down.
@@ -813,9 +850,11 @@ abstract class PointerLine<P extends InputTarget>() {
   void _lost(int pointer) {
     final touch = _touches[pointer];
     if (touch == null || touch.member == null) return;
-    _leave(touch);
     final base = touch.base;
     final part = touch.part;
+    final toBase = base == null ? null : _unheard(touch, base);
+    final toPart = part == null ? null : _unheard(touch, part);
+    _leave(touch);
     touch.baseSeat?.competes = false;
     touch.partSeat?.competes = false;
     // Observers keep hearing a touch another gesture took.
@@ -823,6 +862,10 @@ abstract class PointerLine<P extends InputTarget>() {
     if (part != null && !part.session.observes(pointer)) touch.partSeat = null;
     if (touch.base == null && touch.part == null) _touches.remove(pointer);
     final time = clock.now;
+    // A hold whose finger strays on the move that a control inside took the
+    // touch on gave it up by itself.
+    if (toBase != null) base?.answer(base.session.concede(toBase));
+    if (toPart != null) part?.answer(part.session.concede(toPart));
     base?.answer(base.session.lost(time, pointer));
     part?.answer(part.session.lost(time, pointer));
   }
@@ -876,6 +919,31 @@ abstract class PointerLine<P extends InputTarget>() {
   }
 }
 
+/// A hit on the box of a [PointerLine] that says what else it hit inside it.
+///
+/// The box is not hit again to find that out once an event comes: what lies
+/// inside heard the event first and may take no touch by then, as a text that
+/// keeps to one finger does not.
+@internal
+final class LineHitTestEntry(
+  super.target,
+  super.localPosition,
+  final HitTestResult _result, {
+
+  /// Where in the result what lies inside the box begins.
+  required final int _from,
+}) extends BoxHitTestEntry {
+  /// Hits [target] at [localPosition] after all that lies inside it, which is
+  /// in `result` from its entry `from` on.
+  this;
+
+  final int _to = _result.path.length;
+
+  /// What was hit inside the box, the innermost first.
+  Iterable<HitTestTarget> get inside =>
+      _result.path.take(_to).skip(_from).map((entry) => entry.target);
+}
+
 /// An input host's place in the gesture arena for one pointer: it waits for
 /// the host to resolve it and tells the host when it won the pointer and
 /// when another gesture took it.
@@ -912,46 +980,74 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
   return axes;
 }
 
-/// The axes of the scroll views in [box] at [position] that a drag of a
-/// [kind] of pointer scrolls: they take it along their axes first.
+/// The axes of the scroll views under [context] that a drag of a [kind] of
+/// pointer on [touched] scrolls: they take it along their axes first.
 Set<Axis> _scrollAxesUnder(
-  RenderBox box,
-  Offset position,
+  BuildContext context,
+  Iterable<HitTestTarget> touched,
   PointerDeviceKind kind,
-) {
-  final result = BoxHitTestResult();
-  box.hitTest(result, position: position);
-  final axes = <Axis>{};
-  for (final HitTestEntry(:target) in result.path) {
-    // Between its rows a scroll view is hit at its gesture detector alone,
-    // around the viewport.
-    var inside = target;
-    final passed = <HitTestTarget>[];
-    if (inside is RenderPointerListener) {
-      while (inside is RenderProxyBox && inside.child != null) {
-        inside = inside.child!;
-        passed.add(inside);
-      }
-    }
-    if (inside is! RenderViewportBase) continue;
-    final offset = inside.offset;
-    if (offset is! ScrollPosition ||
-        !offset.hasContentDimensions ||
-        !offset.physics.shouldAcceptUserOffset(offset)) {
-      continue;
-    }
-    if (offset.context case final ScrollableState scrollable) {
-      // A detector of the app's own around the whole scroll view does not say
-      // that a touch reaches it: it may ignore pointers there.
-      if (passed.contains(scrollable.context.findRenderObject())) continue;
-      final behavior =
-          scrollable.widget.scrollBehavior ??
-          ScrollConfiguration.of(scrollable.context);
-      if (!behavior.dragDevices.contains(kind)) continue;
-    }
-    axes.add(axisDirectionToAxis(offset.axisDirection));
+) => {
+  for (final scrollable in _scrollablesUnder(context, touched))
+    if (_scrollsWith(scrollable, kind)) scrollable.position.axis,
+};
+
+// As the scroll view itself decides whether its gesture detector drags.
+bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
+  final position = scrollable.position;
+  if (!position.hasContentDimensions ||
+      !position.physics.shouldAcceptUserOffset(position)) {
+    return false;
   }
-  return axes;
+  final behavior =
+      scrollable.widget.scrollBehavior ??
+      ScrollConfiguration.of(scrollable.context);
+  return behavior.dragDevices.contains(kind);
+}
+
+/// The scroll views under [context] whose gesture detectors are among
+/// [touched].
+///
+/// They are looked for among the elements: no viewport names its scroll view,
+/// and the one of a [SingleChildScrollView] is private to Flutter.
+List<ScrollableState> _scrollablesUnder(
+  BuildContext context,
+  Iterable<HitTestTarget> touched,
+) {
+  final targets = Set<Object?>.identity()..addAll(touched);
+  final top = context.findRenderObject();
+  // The boxes touched and those around them, some of which, as a transform, a
+  // hit test does not name.
+  final way = Set<RenderObject>.identity();
+  for (final target in targets) {
+    var at = target is RenderObject ? target : null;
+    while (at != null && way.add(at) && !identical(at, top)) {
+      at = at.parent;
+    }
+  }
+  final found = <ScrollableState>[];
+  final missed = Set.of(way);
+  void look(Element element, {required bool everywhere}) {
+    if (element case RenderObjectElement(:final renderObject)) {
+      missed.remove(renderObject);
+      if (!everywhere && !way.contains(renderObject)) return;
+    }
+    if (element case StatefulElement(state: final ScrollableState scrollable)
+        when targets.contains(
+          scrollable.notificationContext?.findRenderObject(),
+        )) {
+      found.add(scrollable);
+    }
+    element.visitChildren((child) => look(child, everywhere: everywhere));
+  }
+
+  context.visitChildElements((child) => look(child, everywhere: false));
+  // A box can lie elsewhere than its element, as what an [OverlayPortal]
+  // shows lies in the overlay.
+  if (missed.isNotEmpty) {
+    found.clear();
+    context.visitChildElements((child) => look(child, everywhere: true));
+  }
+  return found;
 }
 
 /// Tells the frame cadence how fast a followed pointer moves.

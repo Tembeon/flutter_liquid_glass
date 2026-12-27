@@ -136,7 +136,12 @@ A row with no callback is plain content. It takes no touch and does not dim.
 
 `GlassTextFieldRow` lines a [text field](/widgets/text-field/) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. `GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
+the field's. So is its name: `labelText`, or `semanticLabel` where only an icon or the placeholder says
+what the field is for. `leading` is for the icon. A word there names nothing to a screen reader, and in
+large text it takes the field's room. A field also works as the `title` of a `GlassListRow`, for a row
+that needs a `detail`, a `subtitle` or `accessories` beside it.
+
+`GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
 Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then
@@ -266,7 +271,7 @@ level: 0 at the top, one more for each step in, and null for a row that is not p
 Your app keeps what is open and leaves the rows under a closed one out of `ids`. In `withSpring` they
 slide out from under their parent and back. `expanded` turns the chevron of
 `GlassListAccessory.outlineDisclosure`, a 44 point button that a screen reader reads as Expand or
-Collapse.
+Collapse with the row's title.
 
 Each level moves the row further in, 10 points from the second level on. For a row outside an outline,
 `indentationLevel` does the same.
@@ -373,7 +378,8 @@ is a sliver too, and [the editing page](/widgets/list-editing/) builds one.
 ## Accessibility
 
 - **Screen reader.** A row reads as one button with its texts. A row that `isSelected` and one with a
-  checkmark read as selected. Section headers read as headings.
+  checkmark read as selected. Section headers read as headings. An info button and an outline's chevron
+  read with the row's title, as "More info, Fern", or what you give as their `semanticLabel`.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
   row shows a ring inside its edges and a light fill of the tint. A list to
   [select in](/widgets/list-editing/#select-with-a-mouse-and-keys) is one stop, with the arrows inside.

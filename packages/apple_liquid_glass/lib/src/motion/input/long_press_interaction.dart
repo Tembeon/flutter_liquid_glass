@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/src/motion/input/interaction_values.dart';
 import 'package:apple_liquid_glass/src/motion/input/press_interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/travel_limit.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 /// A press held still long enough.
 ///
@@ -22,7 +23,9 @@ import 'package:flutter/foundation.dart';
 ///
 /// A press that [contendsWithControls] takes the touch from the controls
 /// inside its region once it arms or is recognized, as a context menu takes
-/// it from a button under the finger.
+/// it from a button under the finger. A finger that travels beyond
+/// [allowableMovement] before that is the control's from then on, against what
+/// lies around the press too.
 ///
 /// The accessibility long press reaches it too ([LongPressInput]): between
 /// touches it is a press recognized and released at once, [onStart] then
@@ -48,9 +51,10 @@ base class LongPressInteraction({
   final double? armAfter,
 
   /// Whether the press takes touches from the controls inside its region
-  /// ([Interaction.contendsWithControls]): their claims do not hold a touch
-  /// below it, so the press holds it once it arms or is recognized, unless
-  /// a control recognizes its gesture first.
+  /// ([Interaction.contendsWithControls]): their claims wait below it, so the
+  /// press holds the touch once it arms or is recognized, unless a control
+  /// recognizes its gesture first, the finger drags the control, or it travels
+  /// beyond [allowableMovement].
   @override final bool contendsWithControls = false,
 
   /// Called when the press arms, at its due time: [armAfter] after contact.
@@ -101,6 +105,24 @@ base class LongPressInteraction({
   double? get nextDue => _armDue ?? _due;
 
   @override
+  Set<Axis> get contestedAxes => const {};
+
+  bool _strays(PointerDownInput down, PointerMoveInput move) =>
+      !_recognized &&
+      allowableMovement.strays(
+        down,
+        origin: down.position,
+        position: move.position,
+        regionBox: move.regionBox,
+      );
+
+  @override
+  bool contendsAt(PointerMoveInput move) {
+    final down = _down;
+    return super.contendsAt(move) && (down == null || !_strays(down, move));
+  }
+
+  @override
   InteractionUpdate handle(InteractionInput input) {
     final down = _down;
     switch (input) {
@@ -117,16 +139,9 @@ base class LongPressInteraction({
         return advance(input.time);
       case PointerMoveInput()
           when down != null && input.pointer == down.pointer:
-        if (_recognized ||
-            !allowableMovement.strays(
-              down,
-              origin: down.position,
-              position: input.position,
-              regionBox: input.regionBox,
-            )) {
-          return InteractionUpdate.none;
-        }
-        return _fail(input.time);
+        return _strays(down, input)
+            ? _fail(input.time)
+            : InteractionUpdate.none;
       case PointerUpInput() when input.pointer == down?.pointer:
         if (_recognized) {
           _reset();

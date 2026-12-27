@@ -22,8 +22,7 @@ part of 'flutter_gpu_geometry_renderer_native.dart';
 /// [FlutterGpuGeometryRenderer.keepUnusedFrames] or memory runs short.
 final class _Pages {
   _Pages({
-    required this._pipelines,
-    required this._onePerTarget,
+    required this._passes,
     required this._offsets,
     required int uniformSize,
     required this._fieldOffsets,
@@ -35,9 +34,10 @@ final class _Pages {
   static const int _maxSpares = 3;
   static const int _shrinkAfter = 30;
 
-  final _TilePipelines _pipelines;
-
-  final List<_TilePipelines>? _onePerTarget;
+  /// What each pass over a page draws with: one pass writes every target, or
+  /// where a pass takes one color attachment, one writes each by
+  /// [AtlasTarget].
+  final List<_TilePipelines> _passes;
   final _GeometryUniformOffsets _offsets;
   final _TileFieldUniformOffsets _fieldOffsets;
   final int _lookCount;
@@ -416,18 +416,14 @@ final class _Pages {
       // its quads once for the geometry and once for each look, each pass
       // on a command buffer of its own as every pass here is; the first
       // carries the page's field copies, the last reports the reads.
-      final onePerTarget = _lookCount == 0 ? null : _onePerTarget;
-      final passes = onePerTarget == null ? 1 : _lookCount + 1;
-      for (var target = 0; target < passes; target++) {
-        final pipelines = onePerTarget == null
-            ? _pipelines
-            : onePerTarget[target];
+      final onePerTarget = _passes.length > 1;
+      for (final (target, pipelines) in _passes.indexed) {
         final commands =
             (target == 0 ? page.commands : null) ??
             gpu.gpuContext.createCommandBuffer();
         page.commands = null;
         final pass = commands.createRenderPass(
-          onePerTarget == null ? page.renderTarget : page.renderTargets[target],
+          onePerTarget ? page.renderTargets[target] : page.renderTarget,
         )..setPrimitiveType(gpu.PrimitiveType.triangle);
         gpu.RenderPipeline? bound;
         for (final draw in _draws) {
@@ -470,7 +466,7 @@ final class _Pages {
             )
             ..draw(6, instanceCount: draw.count);
         }
-        if (target == passes - 1) {
+        if (target == _passes.length - 1) {
           commands.submit(completionCallback: _reads.submitted());
         } else {
           commands.submit();
@@ -507,7 +503,7 @@ final class _Pages {
       _draws.add((
         first: _drawFrom,
         count: count,
-        shapes: field == null || _pipelines.fieldShapes != null
+        shapes: field == null || _passes.first.fieldShapes != null
             ? _scratch(_uniformData)
             : null,
         field: field,

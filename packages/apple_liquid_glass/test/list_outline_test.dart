@@ -255,7 +255,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(listHost(const _Outline()));
     final card = tester.getRect(find.byType(GlassListRow).first);
-    final button = find.bySemanticsLabel('Expand');
+    final button = find.bySemanticsLabel('Expand, Plants');
     expect(button, findsOneWidget);
     final box = tester.getRect(button);
     expect(box.width, moreOrLessEquals(44));
@@ -265,7 +265,7 @@ void main() {
     await tester.tap(button);
     await tester.pump();
     expect(find.text('Fern'), findsOneWidget);
-    expect(find.bySemanticsLabel('Collapse'), findsOneWidget);
+    expect(find.bySemanticsLabel('Collapse, Plants'), findsOneWidget);
     semantics.dispose();
   });
 
