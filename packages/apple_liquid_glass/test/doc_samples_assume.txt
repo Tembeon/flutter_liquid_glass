@@ -124,6 +124,13 @@ late MotionValue<Offset> center;
 # lib/src/motion/input/port.dart
 void open(double t) {}
 
+# lib/src/motion/animation/layout_carry.dart
+var _carry = const LayoutCarry();
+late MotionValue<double> _place;
+late double from;
+late double to;
+late double t;
+
 # lib/src/motion/animation/loop.dart
 late bool moving;
 
@@ -575,6 +582,11 @@ void deleteTrip() {}
 
 # lib/src/widgets/presentations/edit_menu.dart
 void define() {}
+
+# lib/src/widgets/presentations/menu_anchor_context.dart
+late List<String> reactions;
+late void Function(String emoji) react;
+late GlassMenuController menu;
 
 # lib/src/widgets/presentations/pop_up_button.dart
 late String sort;

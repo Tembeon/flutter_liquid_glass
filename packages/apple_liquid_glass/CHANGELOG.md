@@ -23,6 +23,10 @@ Windows and Linux, with fake glass on the web.
 
 ### If you took the package from Git before
 
+- `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
+  `contact`. A control of yours that feeds one gives it
+  `PointerDownInput.contactTime`, so that in a scroll view the motion counts
+  the finger's rest from the touch.
 - A `Spring.settling` moves as UIKit's spring for that duration and damping
   ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
   at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
@@ -60,6 +64,9 @@ Windows and Linux, with fake glass on the web.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffController` hands the finger back.
+- `TapInteraction.onTap` hears where the tap was beside its time, as
+  `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
+  `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
 - The actions of a swiped row come in whole, scaled about their middles, as on
@@ -80,6 +87,15 @@ Windows and Linux, with fake glass on the web.
   `GlassLocalizations` itself have to give it.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
+- `PointerDownInput.contested` answers for the touch as it goes on, no longer
+  for its down alone, and what makes one passes `contestedAxes`, the axes along
+  which gestures around may still take the touch: `contestedAxes: () => {}` in
+  place of `contested: true`, for a hold, and `() => {Axis.vertical}` for a sheet.
+- A gesture of your own that has `contendsWithControls` and gives its touch up on
+  a move says for which in `Interaction.contendsAt`, or a control inside waits
+  until it has. It leaves a control inside the drags along an axis that is not
+  among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
+  names none, both: one that takes a finger that rests answers with none there.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
@@ -111,11 +127,20 @@ Windows and Linux, with fake glass on the web.
 - The columns of a `GlassSplitView` are `resizable` unless told otherwise, as
   the sidebar of a `GlassTabScaffold` is: pass `resizable: false` for a line that
   stays where it is.
+- Collapsed, the button back to the primary column on the first page of a
+  `Navigator` in the secondary one is that page's back button, with its name and
+  its hint, and `automaticallyImplyLeading: false` hides it. It still stands
+  beside the page's own `leading`.
+- The back button a split view, an arrangement or a tab scaffold gives a page is
+  read as the title of the page it goes back to, as every other one is, and no
+  longer as "Back". `previousPageTitle` still names it otherwise.
 - `WiggleSymbolEffect` takes a `direction`, a `WiggleDirection`, in place of
   `horizontal`, which `dart fix` turns into one where it is `true` or `false`.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `SheetStance` has one more kind, `InsetSheetStance`, for the card a sheet is
+  on an iPhone Duo: a `switch` over the stances needs a case for it.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
   other law does, and `drainEvents` and `hasEvents` are gone. `onEvent` runs
   inside the command that raises the event: collect them in a list and act on
@@ -153,6 +178,11 @@ Windows and Linux, with fake glass on the web.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
+- A screen reader hears which row a control of a `GlassListRow` acts on:
+  "Delete, Note", "Reorder, Note", "More info, Network", "Expand, Garden". A
+  test of yours that finds one by "Delete" alone names the row too, or uses
+  `apple_liquid_glass_test`, whose actions do. A `semanticLabel` you gave stays,
+  and `GlassLocalizations.rowControlLabel` is how a language joins the two.
 - What scrolls in a `GlassSurface`, a `GlassIsland` or a popover over a page no
   longer moves the page's bars, and none of them lies over it: a list in a
   `GlassContentScroll` there dissolves at the rim instead, and a
@@ -215,6 +245,10 @@ Windows and Linux, with fake glass on the web.
 - Under Increase Contrast and Reduce Transparency, a `GlassButton.clear` writes
   in white on real and fake glass, which these turn dark. A renderer of your own
   says whether its clear glass is, with `GlassRenderer.darkensClearGlass`.
+- In a tablet's or a desktop's window, a `GlassSheetSizing.form` sheet whose only
+  detent is `GlassSheetDetent.fitted` is a card as tall as its content in the
+  middle of the window, where it was a column at the bottom. For the column, name
+  its place: `placement: GlassSheetPlacement.center`.
 
 ### New
 
@@ -315,6 +349,10 @@ Windows and Linux, with fake glass on the web.
 - **Presentations:** menus and context menus, alerts, action sheets,
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
+- **Reactions above a held view:** `GlassContextMenu.accessoryBuilder` puts a
+  view of the app's own above the lifted one, on the edge
+  `accessoryAlignment` names. It comes and goes with the menu, which then
+  always stands below, also for a right click.
 - `GlassSwipeActions` with actions on the leading side alone leaves `trailing`
   out.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.
@@ -401,6 +439,9 @@ Windows and Linux, with fake glass on the web.
   and one of the same identity in the page, the full-screen page or the sheet
   that zooms out of it are one part, which goes with the zoom, under a finger
   too. `MatchedZoom` does it for a presentation of your own.
+- **A zoom that covers what lies under it:** the page fades in over its source,
+  which stays whole meanwhile, and `GlassZoomSource.backgroundColor` fills the
+  growing page where the source's child does not reach.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).

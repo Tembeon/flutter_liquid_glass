@@ -189,6 +189,7 @@ export 'src/motion_laws/sheet_layout.dart'
         FullScreenSheetStance,
         GlassSheetDetent,
         GlassSizeClass,
+        InsetSheetStance,
         SheetDetentHeights,
         SheetLayout,
         SheetRecede,

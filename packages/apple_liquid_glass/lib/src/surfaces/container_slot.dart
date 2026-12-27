@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -446,7 +447,7 @@ class RenderSlotStand(
     }
     final pages = _pages;
     if (pages == null || !(_route?.isCurrent ?? false)) return release();
-    final at = pages.$1.getTransformTo(pages.$2);
+    final at = transformBetween(pages.$1, pages.$2);
     _still = at == _pageAt ? _still + 1 : 0;
     if (_still == _framesAtRest) return release();
     _pageAt = at;
@@ -509,7 +510,7 @@ class RenderSlotStand(
     final toStage = Matrix4.tryInvert(stage.getTransformTo(null));
     return toStage
       ?..multiply(pages.$2.getTransformTo(null))
-      ..multiply(getTransformTo(pages.$1));
+      ..multiply(transformBetween(this, pages.$1));
   }
 
   bool get _moved => _placeOnStage() != _drawnAt;
@@ -519,8 +520,8 @@ class RenderSlotStand(
   Matrix4? get _back {
     final pages = _stage == null ? null : _pages;
     if (pages == null) return null;
-    return Matrix4.tryInvert(getTransformTo(pages.$2))
-      ?..multiply(getTransformTo(pages.$1));
+    return Matrix4.tryInvert(transformBetween(this, pages.$2))
+      ?..multiply(transformBetween(this, pages.$1));
   }
 
   @override

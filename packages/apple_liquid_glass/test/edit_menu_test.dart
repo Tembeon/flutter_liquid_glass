@@ -125,6 +125,9 @@ Widget _app(
   List<String>? defined,
   double top = 0,
   bool readOnly = false,
+  FocusNode? focusNode,
+  UndoHistoryController? undoController,
+  EditableTextContextMenuBuilder? contextMenuBuilder,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
@@ -143,8 +146,10 @@ Widget _app(
         child: GlassTextField(
           controller: controller,
           readOnly: readOnly,
+          focusNode: focusNode,
+          undoController: undoController,
           contextMenuBuilder: defined == null
-              ? null
+              ? contextMenuBuilder
               : (context, editable) => GlassEditMenu.editableText(
                   editableTextState: editable,
                   buttonItems: [
@@ -380,6 +385,125 @@ void main() {
     await tester.settleMotion();
     expect(offered(), containsAll(['Cut', 'Copy']));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('on iOS the menu over an input of the app without the focus is '
+      "UIKit's from the package's own responder", (tester) async {
+    final menu = _fakeAndroidMenu();
+    final controller = TextEditingController(text: 'Hello world');
+    final focus = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(supportsShowingSystemContextMenu: true),
+          child: GlassTestScope(child: child!),
+        ),
+        home: Center(
+          child: EditableText(
+            controller: controller,
+            focusNode: focus,
+            style: const TextStyle(fontSize: 17),
+            cursorColor: const Color(0xFF000000),
+            backgroundCursorColor: const Color(0xFF000000),
+            contextMenuBuilder: (context, editable) =>
+                GlassEditMenu.editableText(editableTextState: editable),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final text = tester.state<EditableTextState>(find.byType(EditableText));
+
+    text.toggleToolbar();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SystemContextMenu), findsNothing);
+    expect(menu.shown.single.closed, isFalse);
+    text.hideToolbar();
+    await tester.pump();
+    expect(menu.shown.single.closed, isTrue);
+
+    focus.requestFocus();
+    await tester.pump();
+    text.showToolbar();
+    await tester.pump();
+    expect(find.byType(SystemContextMenu), findsOneWidget);
+    expect(menu.shown, hasLength(1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  for (final given in [false, true]) {
+    testWidgets('a finger that lifts off a field that lost the focus under it '
+        "brings up no edit menu${given ? ' of the app' : ''}", (tester) async {
+      final menu = _fakeAndroidMenu();
+      final controller = TextEditingController(text: 'some words to begin');
+      final focus = FocusNode();
+      final undo = UndoHistoryController();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      addTearDown(undo.dispose);
+      var built = 0;
+      await tester.pumpWidget(
+        _app(
+          controller,
+          focusNode: focus,
+          undoController: undo,
+          contextMenuBuilder: given
+              ? (context, editable) {
+                  built++;
+                  return GlassEditMenu.editableText(
+                    editableTextState: editable,
+                  );
+                }
+              : null,
+        ),
+      );
+      // Flutter's undo keeps what stood for half a second under a caret.
+      focus.requestFocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final word =
+          tester.getTopLeft(find.byType(EditableText)) + const Offset(60, 11);
+      await tester.tapAt(word);
+      await tester.pump(const Duration(milliseconds: 50));
+      final finger = await tester.startGesture(word);
+      await tester.pump(const Duration(milliseconds: 150));
+      for (var i = 0; i < 4; i++) {
+        await finger.moveBy(const Offset(12, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'typed',
+          selection: TextSelection.collapsed(offset: 5),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      focus.unfocus();
+      await tester.pump();
+      undo.undo();
+      await tester.pump();
+      expect(controller.text, 'some words to begin');
+      expect(focus.hasFocus, isFalse);
+
+      built = 0;
+      menu.shown.clear();
+      await finger.up();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(built, 0);
+      expect(menu.shown, isEmpty);
+      expect(find.byType(SystemContextMenu), findsNothing);
+      expect(find.byType(GlassEditMenu), findsNothing);
+    }, variant: const TargetPlatformVariant({.iOS, .android}));
+  }
 
   for (final (name, open) in <(String, Future<void> Function(WidgetTester))>[
     ('a double tap', _doubleTap),

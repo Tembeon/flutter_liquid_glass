@@ -1,6 +1,6 @@
 part of 'flutter_gpu_geometry_renderer_native.dart';
 
-/// The pipelines of an atlas pass that writes one set of looks, with their
+/// The pipelines of an atlas pass that writes one set of targets, with their
 /// uniform slots: one for shapes, one for shapes with paths among them, one for
 /// a field. Without looks a field pass reads no shapes, so it has no shape
 /// slot.
@@ -26,18 +26,18 @@ typedef _GeometryUniformOffsets = ({
   int lookResponses,
 });
 
-/// The geometry shader bundle, loaded once ([load]): the pipelines and the
-/// pages every renderer on it ([FlutterGpuGeometryRenderer.new]) places its
-/// atlases in.
+/// The geometry's shader bundles ([AtlasBundle]), loaded once ([load]): the
+/// pipelines and the pages every renderer on them
+/// ([FlutterGpuGeometryRenderer.new]) places its atlases in.
 @internal
 final class GeometryBundle {
   GeometryBundle._(this._pages);
 
   factory GeometryBundle._compile(
-    gpu.Shader Function(String name) shader, {
+    _AtlasShaders shaders, {
     required bool oneTargetPerPass,
   }) {
-    final vertex = shader(AtlasShader.vertex);
+    final vertex = shaders.shared(AtlasShader.vertex);
     gpu.RenderPipeline pipeline(gpu.Shader fragment) =>
         gpu.gpuContext.createRenderPipeline(
           vertex,
@@ -45,15 +45,11 @@ final class GeometryBundle {
           vertexLayout: _tileVertexLayout,
         );
     _TilePipelines of(AtlasLooks looks, {AtlasTarget? only}) {
-      final shapes = shader(
-        AtlasShader(AtlasBody.shapes, looks, only: only).name,
-      );
-      final paths = shader(
-        AtlasShader(AtlasBody.paths, looks, only: only).name,
-      );
-      final field = shader(
-        AtlasShader(AtlasBody.field, looks, only: only).name,
-      );
+      gpu.Shader shader(AtlasBody body) =>
+          shaders.of(AtlasShader(body, looks, only: only));
+      final shapes = shader(AtlasBody.shapes);
+      final paths = shader(AtlasBody.paths);
+      final field = shader(AtlasBody.field);
       final hasLooks = looks != AtlasLooks.none;
       return (
         shapes: pipeline(shapes),
@@ -68,14 +64,21 @@ final class GeometryBundle {
       );
     }
 
-    final pipelines = [for (final looks in AtlasLooks.values) of(looks)];
-    final onePerTarget = oneTargetPerPass
-        ? List<_TilePipelines>.unmodifiable([
-            for (final target in AtlasTarget.values)
-              of(AtlasLooks.all, only: target),
-          ])
-        : null;
-    final fieldSlot = pipelines.first.fieldUniforms;
+    final plain = of(AtlasLooks.none);
+    final onePerTarget = [
+      if (oneTargetPerPass)
+        for (final target in AtlasTarget.values)
+          of(AtlasLooks.all, only: target),
+    ];
+    List<_TilePipelines> passesOf(AtlasLooks looks) => List.unmodifiable(
+      switch (looks) {
+        AtlasLooks.none => [plain],
+        _ when oneTargetPerPass => onePerTarget.take(1 + looks.count),
+        _ => [of(looks)],
+      },
+    );
+
+    final fieldSlot = plain.fieldUniforms;
     int tileField(String name) =>
         fieldSlot.getMemberOffsetInBytes(name) ??
         (throw StateError('The field shader has no uniform member $name.'));
@@ -85,8 +88,7 @@ final class GeometryBundle {
       gridShift: tileField('uGridShift'),
       fieldSize: tileField('uFieldSize'),
     );
-    // The pass with looks reads every member.
-    final slot = pipelines[AtlasLooks.all.index].shapesUniforms;
+    final slot = plain.shapesUniforms;
     int member(String name) =>
         slot.getMemberOffsetInBytes(name) ??
         (throw StateError('The tile shaders have no uniform member $name.'));
@@ -101,10 +103,9 @@ final class GeometryBundle {
     );
     return GeometryBundle._(
       List.unmodifiable([
-        for (final targets in AtlasLooks.values)
+        for (final looks in AtlasLooks.values)
           _Pages(
-            pipelines: pipelines[targets.index],
-            onePerTarget: onePerTarget,
+            passes: passesOf(looks),
             offsets: offsets,
             uniformSize:
                 slot.sizeInBytes ??
@@ -113,7 +114,7 @@ final class GeometryBundle {
             fieldUniformSize:
                 fieldSlot.sizeInBytes ??
                 (throw StateError('The field shader has no uniform block.')),
-            lookCount: targets.count,
+            lookCount: looks.count,
           ),
       ]),
     );
@@ -129,31 +130,31 @@ final class GeometryBundle {
     }
   }
 
-  /// Loads the bundle at [assetKey]; a later call for the same bundle gives
-  /// back what the first one loaded.
-  static Future<GeometryBundle> load(String assetKey) async {
-    if (_loaded[assetKey] case final bundle?) return bundle;
-    final failure = await _loading.of(assetKey, () => _load(assetKey));
+  /// Loads the bundles the backend draws with; a later call gives back what
+  /// the first one loaded.
+  static Future<GeometryBundle> load() async {
+    if (_loaded case final bundle?) return bundle;
+    final failure = await _loading.of(AtlasBundle.plain.key, _load);
     if (failure != null) {
       Error.throwWithStackTrace(failure.error, failure.stackTrace);
     }
-    return _loaded[assetKey]!;
+    return _loaded!;
   }
 
-  static Future<AsyncError?> _load(String assetKey) async {
+  static Future<AsyncError?> _load() async {
     try {
-      final library = await gpu.ShaderLibrary.fromAsset(assetKey);
-      gpu.Shader shader(String name) =>
-          library?[name] ??
-          (throw StateError(
-            'LiquidGlass requires Flutter GPU. Run with Flutter 3.47 or newer '
-            'and enable Flutter GPU for the target platform.',
-          ));
-      final backend = _GpuBackend.of(shader(AtlasShader.backend));
+      final shaders = _AtlasShaders();
+      await shaders.load(AtlasBundle.plain);
+      final backend = _GpuBackend.of(shaders.shared(AtlasShader.backend));
       _GpuBackend.current = backend;
-      _loaded[assetKey] ??= GeometryBundle._compile(
-        shader,
-        oneTargetPerPass: backend.oneColorAttachmentPerPass,
+      final oneTargetPerPass = backend.oneColorAttachmentPerPass;
+      for (final bundle
+          in oneTargetPerPass ? AtlasBundle.only : const [AtlasBundle.looks]) {
+        await shaders.load(bundle);
+      }
+      _loaded ??= GeometryBundle._compile(
+        shaders,
+        oneTargetPerPass: oneTargetPerPass,
       );
       unawaited(_PassOrder.learn());
       return null;
@@ -163,7 +164,9 @@ final class GeometryBundle {
   }
 
   static final _loading = ZoneLoads<AsyncError?>();
-  static final Map<String, GeometryBundle> _loaded = {};
+  static GeometryBundle? _loaded;
+
+  static List<_Pages> get _loadedPages => _loaded?._pages ?? const [];
 
   final List<_Pages> _pages;
 
@@ -185,6 +188,26 @@ final class GeometryBundle {
     }
     return LiquidGlassDeviceClass.capable;
   }
+}
+
+/// The shaders of the bundles loaded so far.
+final class _AtlasShaders {
+  final Map<AtlasBundle, gpu.ShaderLibrary?> _libraries = {};
+
+  Future<void> load(AtlasBundle bundle) async =>
+      _libraries[bundle] = await gpu.ShaderLibrary.fromAsset(bundle.key);
+
+  /// The one of [name] that every backend's passes share.
+  gpu.Shader shared(String name) => _named(name, AtlasBundle.plain);
+
+  gpu.Shader of(AtlasShader shader) => _named(shader.name, shader.bundle);
+
+  gpu.Shader _named(String name, AtlasBundle bundle) =>
+      _libraries[bundle]?[name] ??
+      (throw StateError(
+        'LiquidGlass requires Flutter GPU. Run with Flutter 3.47 or newer '
+        'and enable Flutter GPU for the target platform.',
+      ));
 }
 
 /// Byte offsets of the tile field pass's uniform members.

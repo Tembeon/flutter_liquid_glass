@@ -174,6 +174,45 @@ void main() {
     expect(again.lookOpacity, closeTo(1, 0.01));
   });
 
+  test('a page pushed again over one that a finger pulled out and let go shows '
+      'as much of its content as that did', () {
+    double seen(ZoomPageMotion page) =>
+        page.fade * (page.isLookOnTop ? 1 - page.lookOpacity : 1);
+
+    for (final after in [0.0, 0.03, 0.06, 0.1, 0.15]) {
+      final t = 1 + after;
+      final page = opened(reduceMotion: false);
+      page
+        ..pullStarted(0, AxisDirection.up)
+        ..open(0)
+        ..pullMoved(0, 0)
+        ..pullMoved(0.01, 140)
+        ..advance(1)
+        ..leave(1)
+        ..advance(t);
+      expect(page.isLookOnTop, isTrue);
+      final before = seen(page);
+      page.advance(t + 0.001);
+      final speed = seen(page) - before;
+      final again =
+          ZoomPageMotion(
+              page: Offset.zero & const Size(402, 874),
+              clock: page.clock,
+            )
+            ..landing = page
+            ..sourceMoved(t + 0.001, source)
+            ..open(t + 0.001);
+      expect(again.isLookOnTop, isFalse);
+      expect(seen(again), closeTo(before + speed, 1e-6), reason: '$after');
+      again.advance(t + 0.002);
+      expect(
+        seen(again),
+        closeTo(before + 2 * speed, 0.002),
+        reason: '$after: it goes on as fast',
+      );
+    }
+  });
+
   test('a sheet that leaves on its way out of its source goes back into it '
       'though Reduce Motion was turned on meanwhile', () {
     final sheet = presented()..advance(0.2);

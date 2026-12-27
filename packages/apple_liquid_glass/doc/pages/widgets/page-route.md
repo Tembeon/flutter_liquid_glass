@@ -373,11 +373,24 @@ Widget _thumbnail(Photo photo) => GestureDetector(
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
-The thumbnail crossfades into the page as it grows, and the page below dims and steps back a little.
+The page fades in over the thumbnail as it grows, and the page below dims and steps back a little.
 `borderRadius` is the thumbnail's own corner radius, so the page's corners start from it. A glass
 control as the child, such as a `GlassButton`, brings its corners along. Clip around the
 `GlassZoomSource`, never inside it: the page stretches the child over itself as it grows, and a clip
 inside would show its own rounded corners there.
+
+The growing page is soon taller than the stretched child, which stays at its top. Give the source of a card
+the card's color as `backgroundColor`, and it fills the rest until the page has faded in there. Without one
+the page below shows through there for a moment, which suits a photo or glass.
+
+```dart {3}
+GlassZoomSource(
+  source: source,
+  backgroundColor: GlassColors.secondarySystemGroupedBackground,
+  borderRadius: BorderRadius.circular(16),
+  child: const Text('Dear all'),
+)
+```
 
 Make one `MotionSource` per thumbnail and keep it: it is an identity, like a `LayerLink`. If its
 thumbnail is not on the screen when you push, because the list scrolled it away or a link opened the
@@ -389,6 +402,7 @@ source, as a detail beside a list, leaves it alone.
 - `source`: `MotionSource`. The source the page is pushed or the sheet shown with.
 - `child`: `Widget`. The widget the page grows out of and lands in; the zoom draws it while it crossfades into the page.
 - `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The source's corners, which the zoom's corners turn from into the display's; a glass control as `child` gives its own in their place.
+- `backgroundColor`: `Color?`. The color `child` stands on, as a card's; null for a source with none, as glass or a photo.
 - `isPreview`: `bool`, by default `false`. Whether `child` is a context menu's lifted preview, which a page pushed with `source` commits out of as UIKit commits a tapped preview: the preview fills the growing container and fades out over its first 0.14 s while the screen behind gives way to the page's background, in place of the zoom's crossfade and dim. `GlassContextMenu` marks its own preview; an app's own preview marks it here.
 - `openRoute`: `ValueGetter<Route<Object?>>?`. Makes the route that the source opens as a button: a `GlassPageRoute`, a `glassFullScreenRoute` or a `glassSheetRoute`, with `source` as its source. Null for a source that something else opens, such as the button around it.
 - `pullToOpen`: `AxisDirection?`. The way on the screen a finger pulls the source to open it, such as [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a mini player at the bottom; null for a source that opens on a tap alone. It needs `openRoute`.

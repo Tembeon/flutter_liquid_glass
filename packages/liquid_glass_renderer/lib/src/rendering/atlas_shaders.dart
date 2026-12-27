@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
+import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:meta/meta.dart';
 
 /// What an atlas pass writes beside the atlas, by [Tiling.looks]: no look,
@@ -59,7 +60,42 @@ enum AtlasBody {
   final String suffix;
 }
 
-/// A fragment shader of the atlas passes, in the geometry shader bundle.
+/// A Flutter GPU shader bundle of the atlas passes.
+///
+/// The compiler takes the shaders of a bundle one after another and most of a
+/// minute for them all, so the build hook compiles the bundles side by side.
+/// An app reads those its backend draws with: [plain] first, whose
+/// [AtlasShader.backend] says which, then [looks] or every one of [only].
+@internal
+enum AtlasBundle {
+  /// The passes without looks, and what each backend's passes share.
+  plain('atlas'),
+
+  /// The passes that write looks beside the atlas.
+  looks('atlas_looks'),
+
+  /// The passes of shapes that write one target alone.
+  shapesOnly('atlas_shapes_only'),
+
+  /// The passes of shapes with paths among them that write one target alone.
+  pathsOnly('atlas_paths_only'),
+
+  /// The passes of a fused body that write one target alone.
+  fieldOnly('atlas_field_only');
+
+  const AtlasBundle(this.stem);
+
+  /// The bundles of the passes that write one target alone.
+  static const List<AtlasBundle> only = [shapesOnly, pathsOnly, fieldOnly];
+
+  /// Its name in the manifest, and its file's without the extension.
+  final String stem;
+
+  /// Its asset key.
+  String get key => shaderBundleKey(stem);
+}
+
+/// A fragment shader of the atlas passes, in one of their shader bundles.
 @internal
 @immutable
 final class AtlasShader {
@@ -95,19 +131,25 @@ final class AtlasShader {
         AtlasShader(body, AtlasLooks.all, only: target),
   ];
 
-  /// The geometry shader bundle's manifest,
-  /// liquid_glass_renderer.shaderbundle.json: [vertex], [backend], then [all].
-  static String get bundle {
-    final manifest = {
-      vertex: {'type': 'vertex', 'file': '${_folder}tile_vertex.glsl'},
-      backend: {
-        'type': 'fragment',
-        'file': '${_folder}backend_fragment.glsl',
-      },
-      for (final shader in all)
-        shader.name: {'type': 'fragment', 'file': shader.file},
+  /// The contents of [shaderBundleManifest]: the shaders of each
+  /// [AtlasBundle], [vertex] and [backend] among the plain one's.
+  static String get manifest {
+    final bundles = {
+      for (final bundle in AtlasBundle.values)
+        bundle.stem: {
+          if (bundle == AtlasBundle.plain) ...{
+            vertex: {'type': 'vertex', 'file': '${_folder}tile_vertex.glsl'},
+            backend: {
+              'type': 'fragment',
+              'file': '${_folder}backend_fragment.glsl',
+            },
+          },
+          for (final shader in all)
+            if (shader.bundle == bundle)
+              shader.name: {'type': 'fragment', 'file': shader.file},
+        },
     };
-    return '${const JsonEncoder.withIndent('    ').convert(manifest)}\n';
+    return '${const JsonEncoder.withIndent('    ').convert(bundles)}\n';
   }
 
   static const String _folder = 'lib/assets/shaders/gpu/';
@@ -120,6 +162,17 @@ final class AtlasShader {
     ] else if (looks != AtlasLooks.none)
       looks.suffix,
   ];
+
+  /// The bundle that holds it.
+  AtlasBundle get bundle => switch ((only, looks)) {
+    (null, AtlasLooks.none) => AtlasBundle.plain,
+    (null, _) => AtlasBundle.looks,
+    _ => switch (body) {
+      AtlasBody.shapes => AtlasBundle.shapesOnly,
+      AtlasBody.paths => AtlasBundle.pathsOnly,
+      AtlasBody.field => AtlasBundle.fieldOnly,
+    },
+  };
 
   /// Its name in the bundle.
   String get name => 'Tile${_parts.join()}Fragment';

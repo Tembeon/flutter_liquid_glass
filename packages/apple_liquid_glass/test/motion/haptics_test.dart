@@ -202,7 +202,7 @@ void main() {
           player: haptics,
           child: Center(
             child: InputRegion(
-              interactions: [TapInteraction(onTap: (_) {})],
+              interactions: [TapInteraction(onTap: (_, _) {})],
               child: Builder(
                 builder: (context) {
                   leaf = context;

@@ -90,21 +90,25 @@ extension _SheetGeometry on SheetMotion {
     return (_dockStart * (h - _heights[_index]) / span).clamp(0.0, 1.0);
   }
 
+  // How far a sheet that floats [inset] over the bottom stands in from its
+  // container's sides.
+  double _sideOf(double inset) => _layout?.sideInsetOf(inset) ?? inset;
+
   // A window that shrinks to nothing, as a minimized one does, has no room
   // for the insets: the sheet fills it unscaled.
-  bool _roomFor(double inset) => width > 2 * inset;
+  bool _roomFor(double inset) => width > 2 * _sideOf(inset);
 
   double _scaleFor(double dock, double inset) =>
-      _roomFor(inset) ? 1 - 2 * inset / width * (1 - dock) : 1;
+      _roomFor(inset) ? 1 - 2 * _sideOf(inset) / width * (1 - dock) : 1;
 
-  // The translation that keeps the floating sheet's bottom gap the side
-  // inset: under a finger from the height the sheet has, as UIKit's does at
+  // The translation that keeps the floating sheet's bottom gap [inset]:
+  // under a finger from the height the sheet has, as UIKit's does at
   // every frame; in a settle that docks or undocks it from the floating
   // height, whose rest frame the change runs from or to.
   double _shiftFor(double h, double dock, double inset) {
     if (!_roomFor(inset)) return 0;
     final reference = dock > 0 && _drag == null ? _floating : h;
-    return inset * (reference / width - 1) * (1 - dock);
+    return (_sideOf(inset) * reference / width - inset) * (1 - dock);
   }
 
   double _capsuleAt(double t) =>
@@ -154,8 +158,11 @@ extension _SheetGeometry on SheetMotion {
   // what the flex's movement follows.
   double _centreAt(double t) => _offset.valueAt(t) - _height.valueAt(t) / 2;
 
-  double _driftAt(double t) =>
-      _insetAt(t) * (1 - _dockAt(t)) * _drift.valueAt(t);
+  // One that stands in from the window's sides rises straight up, its capsule
+  // on iPhone Duo's cover display too (iOS 27.2 simulator).
+  double _driftAt(double t) => _stance is InsetSheetStance
+      ? 0
+      : _insetAt(t) * (1 - _dockAt(t)) * _drift.valueAt(t);
 
   // Under a finger the shift follows the height's law; in a change between
   // two floating detents it runs from the frame the change started from to

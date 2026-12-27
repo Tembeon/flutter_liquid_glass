@@ -169,7 +169,9 @@ void main() {
     expect(log, ['inserted', 'pressed']);
   });
 
-  testWidgets('the controls read as Delete and Insert buttons', (tester) async {
+  testWidgets('the controls read as Delete and Insert buttons of their row', (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       listHost(
@@ -190,7 +192,7 @@ void main() {
         ),
       ),
     );
-    for (final label in ['Delete', 'Insert']) {
+    for (final label in ['Delete, One', 'Insert, Two']) {
       final data = tester
           .getSemantics(find.bySemanticsLabel(label))
           .getSemanticsData();
@@ -249,7 +251,7 @@ void main() {
     await tester.tap(find.text('B'));
     await tester.settleMotion();
     expect(selection.value, {'a', 'c'});
-    expect(find.bySemanticsLabel('Delete'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^Delete')), findsNothing);
   });
 
   testWidgets('a row without a value or an edit callback keeps its own '
@@ -843,7 +845,11 @@ void main() {
     // mark's opacity comes to 0.
     for (var frames = 18; frames < 32; frames++) {
       await turn(on: true, frames: 60);
-      expect(find.semantics.byLabel('Delete'), findsOne, reason: '$frames');
+      expect(
+        find.semantics.byLabel('Delete, Note'),
+        findsOne,
+        reason: '$frames',
+      );
       await turn(on: false, frames: frames);
     }
     semantics.dispose();
@@ -870,7 +876,7 @@ void _expectRead(
   void visit(SemanticsNode node) {
     if (node.indexInParent case final index?) readIndexes.add(index);
     for (final title in ['One', 'Two', 'Three']) {
-      if (node.label.contains(title)) readLabels.add(title);
+      if (node.label.split('\n').contains(title)) readLabels.add(title);
     }
     node.visitChildren((child) {
       visit(child);

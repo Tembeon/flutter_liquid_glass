@@ -188,11 +188,24 @@ same source to the route.
   alt="A tap on a photo in a grid zooms it to a full page. A finger then pulls the page down, it shrinks under the finger, and lands back in its place in the grid."
 />
 
-The thumbnail crossfades into the page as it grows, and the page below dims and steps back a little.
+The page fades in over the thumbnail as it grows, and the page below dims and steps back a little.
 `borderRadius` is the thumbnail's own corner radius, so the page's corners start from it. A glass
 control as the child, such as a `GlassButton`, brings its corners along. Clip around the
 `GlassZoomSource`, never inside it: the page stretches the child over itself as it grows, and a clip
 inside would show its own rounded corners there.
+
+The growing page is soon taller than the stretched child, which stays at its top. Give the source of a card
+the card's color as `backgroundColor`, and it fills the rest until the page has faded in there. Without one
+the page below shows through there for a moment, which suits a photo or glass.
+
+```dart {3}
+GlassZoomSource(
+  source: source,
+  backgroundColor: GlassColors.secondarySystemGroupedBackground,
+  borderRadius: BorderRadius.circular(16),
+  child: const Text('Dear all'),
+)
+```
 
 Make one `MotionSource` per thumbnail and keep it: it is an identity, like a `LayerLink`. If its
 thumbnail is not on the screen when you push, because the list scrolled it away or a link opened the

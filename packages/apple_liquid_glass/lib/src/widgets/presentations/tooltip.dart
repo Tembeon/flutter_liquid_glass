@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/anchored_placement.dart'
     show AnchoredPlacement;
@@ -682,7 +683,7 @@ class _RenderTipPlace(var _TipPlace _place)
     final box = _place.childBox();
     if (box == null || !hasSize || !_place.overlay.mounted) return _placed;
     final anchor = MatrixUtils.transformRect(
-      box.getTransformTo(this),
+      transformBetween(box, this),
       _place.region ?? Offset.zero & box.size,
     );
     return (

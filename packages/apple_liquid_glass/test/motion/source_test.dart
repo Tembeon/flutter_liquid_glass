@@ -126,6 +126,34 @@ void main() {
     }
   });
 
+  testWidgets('a box shown at another size than it is laid out at answers '
+      'both', (tester) async {
+    final source = MotionSource();
+    Future<SourceGeometry> shown(Matrix4 transform) async {
+      await tester.pumpWidget(
+        Transform(
+          transform: transform,
+          child: _boxes(source, first: true, second: false),
+        ),
+      );
+      return source.geometry!;
+    }
+
+    expect(
+      await shown(Matrix4.translationValues(0.1, 0.7, 0)),
+      SourceGeometry(rect: _first.shift(const Offset(0.1, 0.7))),
+    );
+    final smaller = await shown(Matrix4.diagonal3Values(0.5, 0.5, 1));
+    expect(smaller.rect, const Rect.fromLTWH(5, 10, 15, 20));
+    expect(smaller.laidOutSize, _first.size);
+    expect(smaller, isNot(SourceGeometry(rect: smaller.rect)));
+    final moved = smaller.shift(const Offset(3, 4));
+    expect(moved.rect, const Rect.fromLTWH(8, 14, 15, 20));
+    expect(moved.laidOutSize, _first.size);
+    final back = smaller.transformed(Matrix4.diagonal3Values(2, 2, 1));
+    expect(back, const SourceGeometry(rect: _first));
+  });
+
   testWidgets('a box a global key moves in a build joins after the others: '
       'it answers where the source is', (tester) async {
     final source = MotionSource();
