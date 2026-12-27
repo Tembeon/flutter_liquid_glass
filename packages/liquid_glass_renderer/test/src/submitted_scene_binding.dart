@@ -16,6 +16,19 @@ class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
     Duration? duration,
     EnginePhase newPhase = EnginePhase.sendSemanticsUpdate,
   ]) async {
+    final captures = captureNextScene;
+    await _pumpWithTasks(duration, newPhase);
+    // A scene whose images lack their glass is drawn again at once, in an app
+    // too, and the scene a test asks for is the whole one.
+    if (captures && !captureNextScene && frameLacksGlass) {
+      final lacking = await runAsync(() => captured!);
+      lacking!.dispose();
+      armCapture();
+      await _pumpWithTasks(null, newPhase);
+    }
+  }
+
+  Future<void> _pumpWithTasks(Duration? duration, EnginePhase newPhase) async {
     await super.pump(duration, newPhase);
     await runAsync(() => afterTasks(() {}));
     // What loaded in that real time, as the first test of a process still
