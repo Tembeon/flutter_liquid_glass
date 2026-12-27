@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart'
     show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
@@ -30,6 +31,7 @@ import 'package:apple_liquid_glass/src/raw/list.dart'
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace, openSwipedRow;
+import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;

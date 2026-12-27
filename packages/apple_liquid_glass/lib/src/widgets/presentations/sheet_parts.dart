@@ -171,7 +171,7 @@ class const GlassSheetDragHandle({
   @override
   Widget build(BuildContext context) => GlassHighlightPaint(
     statesListenable: details.statesListenable,
-    hoverColor: const Color(0x00000000),
+    hoverColor: GlassHighlightsInternal.noHover,
     child: DecoratedBox(
       decoration: ShapeDecoration(
         color: details.shown

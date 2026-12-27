@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/text_menu.dart';
 import 'package:flutter/foundation.dart';
@@ -373,7 +374,7 @@ final class CaretPress(
 
   static const _travel = TravelLimit.distance(8);
 
-  static final double _doubleTap = kDoubleTapTimeout.inMicroseconds / 1e6;
+  static final double _doubleTap = kDoubleTapTimeout.inClockSeconds;
 
   // How far [point] lies from [rect]; 0 inside it.
   static double _distance(Rect rect, Offset point) => Offset(

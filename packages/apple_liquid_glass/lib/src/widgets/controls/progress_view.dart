@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/wall_time.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -313,8 +314,7 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
   void _runTimer(ProgressMotion motion) {
     final end = widget.end;
     if (widget.start == null || end == null) return;
-    final left =
-        end.difference(_now).inMicroseconds / Duration.microsecondsPerSecond;
+    final left = end.difference(_now).inClockSeconds;
     motion.run(
       _clock.now,
       _fraction,
