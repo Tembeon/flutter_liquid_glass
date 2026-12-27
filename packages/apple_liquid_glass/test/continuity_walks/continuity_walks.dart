@@ -24,7 +24,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart' show MotionClock;
 import 'package:apple_liquid_glass/widgets.dart'
-    show GlassListRow, GlassZoomSource;
+    show GlassListRow, GlassMenuRow, GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -209,6 +209,11 @@ class _Walk(
             (jump.value == 'vanishes' && jump.widget.contains('GlassMenuRow') ||
                 jump.value == 'appears' &&
                     jump.widget.contains('_CapsuleLook')) ||
+        // "Their menus go with it: one that shows fades out where it stands"
+        // (`_Bar.dropMenus`), over its button, which is back at once.
+        jump.frame < _menuDropped &&
+            jump.value == 'appears' &&
+            jump.widget.contains('_ItemSource') ||
         // A list of pages that changes while they are on their way.
         jump.frame < mixedUntil &&
             const {'appears', 'vanishes', 'opacity'}.contains(jump.value) ||
@@ -317,6 +322,8 @@ class _Walk(
   int mixedUntil = 0;
   int switchedUntil = 0;
   int _pagesMoving = 0;
+  int _menuDropped = 0;
+  Route<void>? _page;
   bool pushed = false;
   bool _drawn = false;
   Object? top;
@@ -467,6 +474,15 @@ class _Walk(
     final navigator = stage.navigator.currentState;
     final pushed = navigator?.canPop() ?? false;
     final drawn = navigator?.userGestureInProgress ?? false;
+    Route<void>? page;
+    navigator?.popUntil((route) {
+      page = route;
+      return true;
+    });
+    if (page != _page && find.byType(GlassMenuRow).evaluate().isNotEmpty) {
+      _menuDropped = probe.frame + 4;
+    }
+    _page = page;
     Object? top = stage.pages;
     stage.nested.currentState?.popUntil((route) {
       top = (route, stage.pages);
