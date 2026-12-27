@@ -479,6 +479,7 @@ GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
+GlassTitleItemWidth
 GlassToast
 GlassToastAction
 GlassToastEntry
@@ -807,6 +808,7 @@ ScrollHandoff
 ScrollHandoffController
 ScrollIndicatorMotion
 ScrollStep
+ScrollThrough
 ScrollToTopCurve
 ScrubChangeEvent
 SearchMotion

@@ -108,17 +108,6 @@ class BackdropRig {
     _filter.layer?.backdropKey = group ?? key;
   }
 
-  /// Has [seed], which seeds the fractional-opacity pass the glass paints
-  /// in, read the backdrop the filter layer reads.
-  ///
-  /// Impeller then takes the backdrop once for both. A filter that reads a
-  /// backdrop of its own inside the seed's read draws through texels another
-  /// pass left: transparent where a clip of an earlier frame was, or that
-  /// frame's pixels.
-  void keySeed(BackdropFilterLayer seed) {
-    seed.backdropKey = _filter.layer?.backdropKey ?? key;
-  }
-
   // A filter made after the clip was painted goes into the clip: a retained
   // refresh does not paint.
   BackdropFilterLayer _newFilterLayer() {

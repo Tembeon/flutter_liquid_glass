@@ -69,6 +69,9 @@ Windows and Linux, with fake glass on the web.
   `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `GlassSheetDragHandleDetails` has a `statesListenable`, which a test that makes
+  one has to give. A drag handle of your own shows with it that the keyboard is
+  there, in a `GlassHighlightPaint` for one.
 - The actions of a swiped row come in whole, scaled about their middles, as on
   iOS: a look of your own is laid out at its full width from the start.
   `SwipeActionsMotion.buttons` places them, each with a `center`, a `width`, a
@@ -96,6 +99,10 @@ Windows and Linux, with fake glass on the web.
   until it has. It leaves a control inside the drags along an axis that is not
   among its `Interaction.contestedAxes`, by default its `dragAxes` or, where it
   names none, both: one that takes a finger that rests answers with none there.
+- A swipe of a row with `GlassSwipeActions` begins on a button in it too, also
+  after the finger rested there. A control of your own in such a row keeps the
+  finger that drags it where its interaction names the axis in
+  `Interaction.dragAxes`.
 - `showGlassToast` takes the toast itself: `toast: GlassToast(...)` in place of
   `builder: (context, toast) => GlassToast(...)`. A toast of your own dismisses
   itself with `GlassToastEntry.of(context).dismiss()`, and one that changes
@@ -467,7 +474,8 @@ Windows and Linux, with fake glass on the web.
   growing page where the source's child does not reach.
 - **A second build of a source:** `MotionCopy` around what a presentation of
   your own draws a second time keeps the sources and identities in it where the
-  first one stands, as a context menu with a `previewBuilder` does.
+  first one stands, as a context menu with a `previewBuilder` does. A `Matched`
+  in a tab's icon, in a segment or in a large title shows by that.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).
@@ -577,6 +585,8 @@ Windows and Linux, with fake glass on the web.
   `GlassFullScreenTransition.content` gives a full-screen page the same.
 - `GlassBarItemStyle.transition`: the items of a navigation bar or a toolbar come
   and go in a `ContentTransition` of your own.
+- `GlassNavigationBar.titleItemWidth` makes a title item as wide as its content,
+  or keeps it to a width of its own in the room the bar's buttons leave.
 - `GlassTextFieldStyle` styles the label, the helper and the error of a field,
   `GlassDatePickerStyle.backgroundColor` tints the glass a compact picker opens,
   and `GlassListContextMenu` takes a `style` for its rows' menus.

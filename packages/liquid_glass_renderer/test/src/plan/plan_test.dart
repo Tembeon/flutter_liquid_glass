@@ -290,20 +290,21 @@ List<Object?> _decided(GlassRead read) => [
   ],
 ];
 
-Object _remembered(PlanLedger ledger) => {
-  for (final MapEntry(:key, value: memo) in ledger.reads.entries)
-    key: [
-      memo.changedAt,
-      memo.misses,
-      memo.boughtAt,
-      memo.boughtEarly,
-      memo.seenAt,
-      memo.nested,
-      memo.lastFootprint,
-      memo.layout?.room,
-      memo.fresh,
-      memo.stale,
-    ],
+Object _remembered(PlanLedger ledger, _Scene scene) => {
+  for (final WritableSiteFacts(:id) in scene.sites)
+    if (ledger.memoOf(id) case final memo?)
+      id: [
+        memo.changedAt,
+        memo.misses,
+        memo.boughtAt,
+        memo.boughtEarly,
+        memo.seenAt,
+        memo.nested,
+        memo.lastFootprint,
+        memo.layout?.room,
+        memo.fresh,
+        memo.stale,
+      ],
 };
 
 void main() {
@@ -1480,7 +1481,11 @@ void main() {
             planned++;
             plan = _plan(scene, basis: basis, ledger: keeping, frame: frame);
           }
-          expect(_remembered(keeping), _remembered(fresh), reason: reason);
+          expect(
+            _remembered(keeping, scene),
+            _remembered(fresh, scene),
+            reason: reason,
+          );
         }
       }
       expect(kept, greaterThan(planned));
