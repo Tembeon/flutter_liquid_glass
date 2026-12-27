@@ -23,6 +23,10 @@ abstract final class GeometryBundle {
       throw UnsupportedError('Flutter GPU is not available on the web.');
 
   /// Throws: no bundle loads on the web to make pipelines of.
+  Iterable<Object> get fusedPipelines =>
+      throw UnsupportedError('Flutter GPU is not available on the web.');
+
+  /// Throws: no bundle loads on the web to make pipelines of.
   Iterable<Object> get pipelines =>
       throw UnsupportedError('Flutter GPU is not available on the web.');
 }

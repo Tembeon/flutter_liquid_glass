@@ -311,29 +311,63 @@ final class FullGlassReady extends FullGlass {
   /// thread, where Metal compiles its shaders and Android unpacks megabytes of
   /// them. Loaded before the first frame, every one of them held it up; loaded
   /// as glass first draws with it, one holds up the frame a menu opens in.
+  ///
+  /// So what a menu opens with comes first: one program and the pipelines of
+  /// shapes that fuse. On a page that never rests, as under a spinner, those
+  /// load between two of its frames; the rest there loads as it is drawn with.
   @visibleForTesting
   Future<void> loadOthersAtRest() async {
+    await _loadProgram(_fused.assetKey, patience: _patience);
+    await _makePipelines(_bundle.fusedPipelines, patience: _patience);
     for (final program in FullGlass.programs) {
-      if (GlassShaderPrograms.cached(program) != null) continue;
-      await _rest();
-      await GlassShaderPrograms.precacheShader(program);
+      await _loadProgram(program);
     }
-    final pipelines = _bundle.pipelines.iterator;
+    await _makePipelines(_bundle.pipelines);
+  }
+
+  // What glass whose shapes fuse in one look draws with.
+  static final FinalShaderVariant _fused =
+      FinalShaderVariant.all[FinalShaderVariant.indexOf(
+        FinalShaderKind.single,
+        FinalShaderModels.all,
+      )];
+
+  static Future<void> _loadProgram(String program, {Duration? patience}) async {
+    if (GlassShaderPrograms.cached(program) != null) return;
+    await _rest(patience);
+    await GlassShaderPrograms.precacheShader(program);
+  }
+
+  static Future<void> _makePipelines(
+    Iterable<Object> pipelines, {
+    Duration? patience,
+  }) async {
+    final making = pipelines.iterator;
     do {
-      await _rest();
-    } while (pipelines.moveNext());
+      await _rest(patience);
+    } while (making.moveNext());
   }
 
   /// How long the app has the engine to itself between two of what
   /// [loadOthersAtRest] loads: several times what one takes.
   static const Duration _between = Duration(milliseconds: 100);
 
-  static Future<void> _rest() async {
+  /// How long what fused glass draws with waits for a page to rest: with all
+  /// of it a menu opens two seconds after the first frame at the latest, about
+  /// as soon as anybody asks for one.
+  static const Duration _patience = Duration(milliseconds: 500);
+
+  // Waits until no frame is asked for, or for [patience] and the end of the
+  // frame that was asked for by then: the most time until the next.
+  static Future<void> _rest(Duration? patience) async {
     final scheduler = SchedulerBinding.instance;
+    var waited = _between;
     await Future<void>.delayed(_between);
     while (scheduler.hasScheduledFrame) {
       await scheduler.endOfFrame;
+      if (patience != null && waited >= patience) return;
       await Future<void>.delayed(_between);
+      waited += _between;
     }
   }
 }

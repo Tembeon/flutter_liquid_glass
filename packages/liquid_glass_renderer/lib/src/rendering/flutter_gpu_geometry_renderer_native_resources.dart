@@ -169,7 +169,16 @@ final class GeometryBundle {
 
   final List<_Pages> _pages;
 
+  // Those without looks first.
   final Set<_TilePipelines> _passes;
+
+  /// The [pipelines] of shapes that fuse in one look, as a menu does with the
+  /// button it opens out of: the shapes and the field of a fusion.
+  Iterable<Object> get fusedPipelines sync* {
+    final plain = _passes.first;
+    yield plain.shapes;
+    yield plain.field;
+  }
 
   /// Its pipelines, each made as it is reached if no atlas was drawn with it
   /// yet.
