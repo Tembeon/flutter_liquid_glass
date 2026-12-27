@@ -353,12 +353,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   // The key of [item] where it stands alone in its capsule of the islands'
-  // layout: its island takes the key's identity in the host's namespace.
+  // layout: its island takes the key's identity in the host's namespace. A
+  // [bare] item has no island, so nothing takes its key.
   LocalKey? _loneKeyOf(Object item) {
     if (host._shown?._coveredByForeign ?? false) return null;
     final key = _explicitKeyOf(item);
     if (key == null) return null;
-    return _placeOf(item)?.items.length == 1 ? key : null;
+    final place = _placeOf(item);
+    if (place == null || place.items.length != 1) return null;
+    return bare.contains(place.id) ? null : key;
   }
 
   // The capsule of the islands' layout [item] stands in, null for an item
