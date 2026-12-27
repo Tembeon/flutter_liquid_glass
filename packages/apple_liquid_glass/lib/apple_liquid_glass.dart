@@ -161,6 +161,7 @@ export 'motion.dart'
     show
         AdjustRange,
         BounceSymbolEffect,
+        DiscreteSymbolEffect,
         KeyframeMode,
         KeyframeStop,
         LayoutPlanner,
