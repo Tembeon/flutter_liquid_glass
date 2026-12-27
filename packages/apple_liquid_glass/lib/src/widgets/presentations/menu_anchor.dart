@@ -227,11 +227,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// source, or null for none.
   RenderBox? _sourceContent() => null;
 
-  /// How present the place of the source is that [_sourceLook] pictures.
-  double get _sourceFade => switch (_sourceLook) {
-    MenuFadingLook(:final presence) => presence.clamp(0.0, 1.0),
-    _ => 1,
-  };
+  /// How present the source is: as what it stands in is, and as
+  /// [_sourceLook] pictures it there.
+  double get _sourceFade =>
+      _motion!.sourceOpacity *
+      switch (_sourceLook) {
+        MenuFadingLook(:final presence) => presence.clamp(0.0, 1.0),
+        _ => 1,
+      };
 
   /// Whether the menu draws the whole source, which has no glass of its
   /// own: the menu's glass then appears as the source fades.
