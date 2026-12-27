@@ -1,7 +1,7 @@
 ---
 title: Swipe actions
 words: Dismissible, Slidable, swipe to delete, swipeActions, swipe action with a menu, snooze
-names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, SwipeGroup
+names: GlassSwipeAction, GlassSwipeActionBuilder, GlassSwipeActionButton, GlassSwipeActionDetails, GlassSwipeActions, GlassSwipeActionsController, GlassSwipeActionsMotionStyle, GlassSwipeActionsStyle, RawGlassSwipeActions, RawGlassSwipeGroup
 ---
 
 # Swipe actions
@@ -124,8 +124,12 @@ The row follows the finger after 25 points. Let go while it moves faster than 50
 it settles the way it was going. Let go slower and it opens when more than half of the buttons show. A
 tap on the open row, a touch elsewhere or a scroll closes it.
 
+A swipe may begin on a button in the row, which then hears no tap. A control that a finger drags, a
+slider or a [segmented control](widgets/segmented-control#inside-a-swiped-row) for one, keeps the finger
+that goes along it.
+
 Every [list section](widgets/list) keeps one of its rows open at a time. Rows that stand elsewhere
-get the same from a `SwipeGroup` around them.
+get the same from a `RawGlassSwipeGroup` around them.
 
 ## Decide what a full swipe does
 
@@ -709,4 +713,4 @@ testWidgets('a letter is deleted', (tester) async {
 - GlassSwipeActionsMotionStyle: The springs a swiped row and its actions move on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassSwipeActionsStyle: The look of a `GlassSwipeActions` row, like Flutter's `ButtonStyle`.
 - RawGlassSwipeActions: A row that a finger swipes sideways to show its actions, with the behavior of iOS 27's swipe actions and no look of its own beyond the colors it is given: `actionBuilder` draws each action.
-- SwipeGroup: The swiped rows of one list section, of which one is open at a time: a `RawGlassSwipeActions` in `child` that starts to open closes the one open before it.
+- RawGlassSwipeGroup: The swiped rows of one list section, of which one is open at a time: a `RawGlassSwipeActions` in `child` that starts to open closes the one open before it.

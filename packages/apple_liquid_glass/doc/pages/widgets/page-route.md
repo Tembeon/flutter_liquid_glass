@@ -261,6 +261,20 @@ Widget build(BuildContext context) => PopScope(
 );
 ```
 
+In a list of pages, `GlassPage` takes the same answer itself, as `canPop` and `onPopInvoked`. The one who
+owns the list then decides, and the page need not know:
+
+```dart
+GlassPage<void>(
+  key: const ValueKey('draft'),
+  canPop: saved,
+  onPopInvoked: (didPop, result) {
+    if (!didPop) askToDiscard();
+  },
+  child: const DraftPage(),
+)
+```
+
 A page that refuses doesn't move under a finger either. No swipe begins on it, and
 `onPopInvokedWithResult` isn't called for one. So set `canPop` to false only while there is something
 to lose, or the swipe is gone for good.
@@ -563,6 +577,8 @@ in place. `context.push` slides a new one over it.
 - `name`: `String?`. The name of the route (e.g., "/settings").
 - `arguments`: `Object?`. The arguments passed to this route.
 - `restorationId`: `String?`. Restoration ID to save and restore the state of the [`Route`](https://api.flutter.dev/flutter/widgets/Route-class.html) configured by this page.
+- `canPop`: `bool`, by default `true`. When false, blocks the associated route from being popped.
+- `onPopInvoked`: `PopInvokedWithResultCallback<T>`. Called after a pop on the associated route was handled.
 
 ## In a tab, or over the tabs
 

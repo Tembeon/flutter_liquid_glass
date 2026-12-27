@@ -192,8 +192,7 @@ void runSeededNestedTests(SubmittedSceneCapture binding) {
               'the glass returns.',
         );
       },
-      // flutter_tester mis-renders the fading frames of this scene.
-      skip: (!fake && skipProperGlassTests) || binding.isFlutterTester,
+      skip: !fake && skipProperGlassTests,
     );
   }
 }

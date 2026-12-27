@@ -241,7 +241,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final from = _fromPart;
     // The menu's material: over black the native overlay reads 32 gray on an
     // iPhone 16 Pro film, as the native menu does.
-    final glass = GlassSurface.written(
+    final glass = GlassSurface.live(
       role: GlassRole.panel,
       glass: Glass.regular(tint: look.backgroundColor),
       frame: _frame,

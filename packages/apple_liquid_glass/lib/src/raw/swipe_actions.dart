@@ -165,9 +165,9 @@ final class const GlassSwipeActionDetails({
 ///
 /// It notifies its listeners as [openSide] changes: when a swipe starts to
 /// open the row or [open] runs, and when a close begins (a tap away, a
-/// scroll, another row of its [SwipeGroup], [close], a release that closes)
-/// or a full swipe performs. A row taking the controller or letting go of
-/// it changes [openSide] too; as that happens while the tree builds or
+/// scroll, another row of its [RawGlassSwipeGroup], [close], a release that
+/// closes) or a full swipe performs. A row taking the controller or letting go
+/// of it changes [openSide] too; as that happens while the tree builds or
 /// unmounts, the controller notifies after the frame.
 ///
 /// The newest row given the controller holds it, and a row lets go of it
@@ -292,21 +292,26 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 /// stands on its own ground again, with no corners. In a right-to-left context
 /// the sides swap.
 ///
+/// A swipe may begin on a control in the row that only a tap answers, as a
+/// button or a page control whose dots the finger does not scrub: the row takes
+/// the finger, and the control hears no tap. One that a drag moves, as a slider
+/// or a segmented control, keeps the finger that drags it.
+///
 /// A tap on the open row away from its actions closes it, and the row's content
 /// does not hear it; so does a scroll of the scroll view around the row, a
-/// swipe of another row of the same [SwipeGroup], or a drag that picks the row
-/// up (`MotionDragSource`). A row that closes under the
-/// finger that drags it stays closed until the next touch. A row that leaves
-/// its list (`MotionLayout`) open, under a finger or swept off, or as the
-/// answer to its action, goes on off its place, and the first action of its
-/// side covers it as the rows below close up; one already on its way home goes
-/// on closing. Neither turns round unless the row comes back into the list. A
-/// [controller] opens and closes the row from code and hears which side is
-/// open. Accessibility offers the actions as custom actions of the row, as
-/// UIKit does, which is also how iOS's Full Keyboard Access reaches them. A
-/// closed row's actions take no input and are no Tab stops; an open row's
-/// actions are buttons with their labels, one Tab stop each, before the row,
-/// and Space and Enter press the focused one.
+/// swipe of another row of the same [RawGlassSwipeGroup], or a drag that picks
+/// the row up (`MotionDragSource`). A row that closes under the finger that
+/// drags it stays closed until the next touch. A row that leaves its list
+/// (`MotionLayout`) open, under a finger or swept off, or as the answer to its
+/// action, goes on off its place, and the first action of its side covers it as
+/// the rows below close up; one already on its way home goes on closing.
+/// Neither turns round unless the row comes back into the list. A [controller]
+/// opens and closes the row from code and hears which side is open.
+/// Accessibility offers the actions as custom actions of the row, as UIKit
+/// does, which is also how iOS's Full Keyboard Access reaches them. A closed
+/// row's actions take no input and are no Tab stops; an open row's actions are
+/// buttons with their labels, one Tab stop each, before the row, and Space and
+/// Enter press the focused one.
 ///
 /// Fidelity. Measured: the 25 point start, the release rule and the full
 /// swipe's commit (swipe actions passport, "The swipe handler's rules").
@@ -319,7 +324,7 @@ base class GlassSwipeActionsController() extends ChangeNotifier {
 ///  * `GlassSwipeActions`, the row of the iOS look built on it.
 ///  * [GlassSwipeAction], one of its actions.
 ///  * [SwipeActionsMotion], how the row and its actions move.
-///  * [SwipeGroup], which keeps one row of a list open.
+///  * [RawGlassSwipeGroup], which keeps one row of a list open.
 ///  * [Dismissible], which asks for a key as this does in a list whose rows
 ///    come and go: without one the row after a removed one takes its place
 ///    swept off.
@@ -462,7 +467,7 @@ class const RawGlassSwipeActions({
 ///
 ///  * [RawGlassSwipeActions], the rows it groups.
 ///  * `GlassListSection`, which groups its rows with one.
-class const SwipeGroup({
+class const RawGlassSwipeGroup({
   /// The subtree holding the rows.
   required final Widget child,
   super.key,
@@ -471,10 +476,10 @@ class const SwipeGroup({
   this;
 
   @override
-  State<SwipeGroup> createState() => _SwipeGroupState();
+  State<RawGlassSwipeGroup> createState() => _RawGlassSwipeGroupState();
 }
 
-class _SwipeGroupState() extends State<SwipeGroup> {
+class _RawGlassSwipeGroupState() extends State<RawGlassSwipeGroup> {
   final _open = _OpenRow();
 
   @override
@@ -497,8 +502,8 @@ class const _OpenRowScope({required final _OpenRow open, required super.child})
   bool updateShouldNotify(_OpenRowScope oldWidget) => false;
 }
 
-/// The place of a row of a list among the rows of its [SwipeGroup], the first
-/// at 0.
+/// The place of a row of a list among the rows of its [RawGlassSwipeGroup], the
+/// first at 0.
 @internal
 class const SwipePlace({
   required final int index,
@@ -524,7 +529,7 @@ typedef _RowAt = ({Element row, int index});
 typedef _Swiped = ({_RawGlassSwipeActionsState by, _RowAt? at});
 
 /// The line under a row of a list, which hides while that row or the next one
-/// of its [SwipeGroup] is swiped.
+/// of its [RawGlassSwipeGroup] is swiped.
 @internal
 @immutable
 final class const SwipeLine._({
@@ -1374,21 +1379,40 @@ final class _SwipeDrag({
     : super(
         axis: Axis.horizontal,
         slop: SwipeActionsMotion.slop,
+        contendsWithControls: true,
         followsTextDirection: true,
       );
 
   PanVelocityTracker _speed = PanVelocityTracker();
   int? _finger;
+  Offset _landed = Offset.zero;
 
   Offset position = Offset.zero;
 
   double get velocity => _speed.velocity.dx;
+
+  // A control that a drag moves keeps the finger: the row takes it from those
+  // that only a tap answers, as a button.
+  @override
+  Set<Axis> get contestedAxes => const {};
+
+  // A finger that goes up or down the list is no swipe, and the control under
+  // it holds it against the scroll.
+  @override
+  bool contendsAt(PointerMoveInput move) {
+    final travel = move.globalPosition - _landed;
+    final sideways =
+        travel.dy.abs() < InteractionSession.panHysteresis ||
+        travel.dx.abs() > travel.dy.abs();
+    return sideways && super.contendsAt(move);
+  }
 
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput() when _finger == null && accepts(input):
         _finger = input.pointer;
+        _landed = input.globalPosition;
         _speed = PanVelocityTracker();
         _follow(input.time, input.globalPosition);
         onDown();

@@ -506,7 +506,8 @@ A `planner` changes how rows come and go. `ListRowPlanner`, the default, is what
 
 - **Screen reader.** The minus, the plus and the grip read with the title of their row, as "Delete, Fern".
   The grip offers Move up and Move down, which move the row one place, call `onReorderItem` and say
-  where the row stands then. A selected row reads as selected.
+  where the row stands then. With a keyboard, Tab reaches the grip, and the up and down arrows do the same.
+  A selected row reads as selected.
 - **Keys.** The minus, the plus and each row that can be selected are Tab stops. Space or Enter
   presses them, and the minus hands the focus to the button that confirms it. The rows of a
   `GlassListSelection` are [one stop](#select-with-a-mouse-and-keys), and a screen reader reads each row the
@@ -581,3 +582,5 @@ testWidgets('a song leaves the queue', (tester) async {
 - `child`: `Widget`. What shows the handle, such as the three lines of UIKit's grip.
 - `semanticLabel`: `String?`. What a screen reader reads for the handle.
 - `enabled`: `bool`, by default `true`. Whether the handle drags its row; turned off while a finger drags, the drag is cancelled and the rows go back.
+- `statesController`: `WidgetStatesController?`. Carries the handle's states, focused while the keyboard is on it, which `child` shows.
+- `focusNode`: `FocusNode?`. The handle's focus node, or null for its own.

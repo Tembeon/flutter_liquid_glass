@@ -542,6 +542,7 @@ final class SliderMotion({
     if (!press.dragging) {
       final travel = x - press.downX;
       if (!begin && travel.abs() < panSlop) return;
+      _stopProgrammatic(t);
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
       if (ticks >= 2 && !_detented) {
@@ -555,6 +556,7 @@ final class SliderMotion({
       press.value = _value;
       return;
     }
+    _stopProgrammatic(t);
     final raw = press.from + (x - press.anchor) / width;
     final travel = raw * width;
     _past = travel - travel.clamp(0.0, width);
