@@ -478,6 +478,7 @@ GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
+GlassTitleItemWidth
 GlassToast
 GlassToastAction
 GlassToastEntry
@@ -646,6 +647,7 @@ MotionDrop
 MotionDropPhase
 MotionDropTarget
 MotionEdgeScroll
+MotionFadeHost
 MotionFollow
 MotionHaptic
 MotionHapticCall
@@ -804,6 +806,7 @@ ScrollHandoff
 ScrollHandoffController
 ScrollIndicatorMotion
 ScrollStep
+ScrollThrough
 ScrollToTopCurve
 ScrubChangeEvent
 SearchMotion
@@ -927,6 +930,7 @@ showGlassToast
 showMotionFlight
 showPresentation
 tabBarGroupGeometry
+textLocaleOf
 withAnimation
 withGlassContainerAnimation
 withSpring

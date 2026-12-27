@@ -1228,15 +1228,20 @@ Widget _section(
         : itemBuilder(context, i),
   );
 
-  // Looked for from the last row found on: a list asks for its rows in their
-  // order, and only for those it shows.
+  // Looked for from the last row found, on both sides of it: a list asks for
+  // its rows in their order, up or down, and only for those it shows.
   var found = 0;
   int? rowIndex(Object id) {
     if (ids == null) return null;
-    var at = ids.indexOf(id, found);
-    if (at < 0) at = ids.indexOf(id);
-    if (at < 0) return null;
-    return found = at;
+    var after = math.min(found, ids.length);
+    var before = after - 1;
+    while (before >= 0 || after < ids.length) {
+      if (after < ids.length && ids[after] == id) return found = after;
+      if (before >= 0 && ids[before] == id) return found = before;
+      after++;
+      before--;
+    }
+    return null;
   }
 
   final pins = !box && layout == GlassListLayout.plain && header != null;
@@ -1311,6 +1316,7 @@ Widget _section(
     sliver: PinnedSectionLayout(
       headers: scope?.headers,
       gap: layout.headerGap,
+      staysOutOfView: true,
       slivers: slivers,
     ),
   );

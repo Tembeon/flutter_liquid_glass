@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apple_liquid_glass_test/src/whole_image.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,7 +89,7 @@ final class CapturingView(
     final root = RendererBinding.instance.renderViews
         .firstWhere((renderView) => identical(renderView.flutterView, this))
         .debugLayer!;
-    _last = (ui.SceneBuilder()..addRetained(root.engineLayer!)).build();
+    _last = wholeScene(root.engineLayer!);
   }
 
   /// Pumps an empty view: a view keeps what it holds by a global key, so
@@ -142,6 +143,21 @@ Future<RgbaPixels> readPixels(
   );
 }
 
+/// The image [RenderRepaintBoundary.toImage] takes of [boundary], but whole
+/// ([wholeImage]) and in a task of its own ([imageNextTask]).
+Future<ui.Image> boundaryImage(
+  WidgetTester tester,
+  RenderRepaintBoundary boundary, {
+  double pixelRatio = 1,
+}) => imageNextTask(
+  tester,
+  () => wholeImage(
+    boundary.debugLayer! as OffsetLayer,
+    Offset.zero & boundary.size,
+    pixelRatio: pixelRatio,
+  ),
+);
+
 /// The pixels of the [RepaintBoundary] [boundary] finds, drawn at
 /// [pixelRatio].
 Future<RgbaPixels> boundaryPixels(
@@ -150,10 +166,7 @@ Future<RgbaPixels> boundaryPixels(
   double pixelRatio = 1,
 }) async {
   final box = tester.renderObject<RenderRepaintBoundary>(boundary);
-  final image = await imageNextTask(
-    tester,
-    () => box.toImage(pixelRatio: pixelRatio),
-  );
+  final image = await boundaryImage(tester, box, pixelRatio: pixelRatio);
   try {
     return await readPixels(tester, image, pixelRatio: pixelRatio);
   } finally {
@@ -179,7 +192,8 @@ Future<({int r, int g, int b, int a})> boundaryPixelAt(
   ).intersect(Offset.zero & box.size);
   final image = await imageNextTask(
     tester,
-    () => (box.debugLayer! as OffsetLayer).toImage(
+    () => wholeImage(
+      box.debugLayer! as OffsetLayer,
       around,
       pixelRatio: pixelRatio,
     ),
