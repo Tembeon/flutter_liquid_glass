@@ -360,6 +360,12 @@ class _RawGlassSelectorState()
     TabBarSelectorLayout() || TabColumnSelectorLayout() => false,
   };
 
+  bool get _drags => switch (widget.layout) {
+    SegmentedSelectorLayout(:final allowsContinuousInteraction) =>
+      allowsContinuousInteraction,
+    TabBarSelectorLayout() || TabColumnSelectorLayout() => true,
+  };
+
   // Whether the selector has built, so a change of its selection animates.
   bool _hasBuilt = false;
 
@@ -602,7 +608,7 @@ class _RawGlassSelectorState()
             : null,
       );
     }
-    if (_noneDown) return;
+    if (_noneDown || !_drags) return;
     _motion.move(input.time, _x(input.position), input.position);
   }
 
