@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Keeps the pictures the goldens would be compared with.
-final class _Pictures extends GoldenFileComparator {
+final class _Pictures() extends GoldenFileComparator {
   final taken = <Uint8List>[];
 
   @override
