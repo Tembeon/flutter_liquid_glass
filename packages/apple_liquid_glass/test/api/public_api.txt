@@ -11704,6 +11704,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   void select(double t, int index)
   GlassOutline? get silhouette
   MenuSource get source
+  double get sourceOpacity
   MenuLayout? Function(MenuTarget)? submenuLayout
   Rect? targetRect(int index)
   GlassTouchGlow? get touchGlow
