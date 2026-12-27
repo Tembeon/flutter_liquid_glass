@@ -543,7 +543,9 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       }
       shared ??= delta;
     }
-    if (!canTranslate) return null;
+    if (!canTranslate || !_activeClips.holds(this, shapeRenderObjects)) {
+      return null;
+    }
     if (record) {
       // A shape that moved by the shared translation keeps its geometry.
       for (final geometry in current) {
