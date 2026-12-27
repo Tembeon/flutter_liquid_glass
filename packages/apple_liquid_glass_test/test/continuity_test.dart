@@ -2646,6 +2646,45 @@ void main() {
     );
   });
 
+  testWidgets('leaves alone fake glass that grows until its middle is drawn '
+      'apart, and names one that grows at once', (tester) async {
+    Widget glass(double side) => GlassTestApp(
+      home: LiquidGlassTheme(
+        data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+        child: Center(
+          child: LiquidGlassLayer(
+            child: LiquidGlass(
+              tint: const Color(0xFF0A84FF),
+              shape: const LiquidRoundedSuperellipse(radius: 24),
+              child: SizedBox.square(dimension: side),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(glass(60));
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester)..sample();
+    for (final side in [
+      for (var side = 62.0; side <= 200; side += 2) side,
+      for (var side = 198.0; side >= 60; side -= 2) side,
+    ]) {
+      await tester.pumpWidget(glass(side), duration: glassPumpStep);
+      probe.sample();
+    }
+    await probe.pump(4);
+    expect(probe.takeJumps(), isEmpty);
+
+    await probe.pump(4);
+    await tester.pumpWidget(glass(200), duration: glassPumpStep);
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value).toSet(),
+      {'left', 'top', 'right', 'bottom'},
+    );
+  });
+
   testWidgets('takes a light for as much of it as is bright', (tester) async {
     Future<Set<String>> lit(List<double> levels) async => {
       for (final jump in await run(tester, [
