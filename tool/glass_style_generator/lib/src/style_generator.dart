@@ -92,15 +92,21 @@ class _Reader {
     final lerp = element.getMethod('lerp');
     if (lerp == null || !lerp.isStatic) {
       throw StyleError(
-        '$name is a nested style, which lerps between two nullable styles. '
+        '$name is no GlassStyle, and lerps between two nullable values. '
         'Declare it:\n'
         '  static $name? lerp($name? a, $name? b, double t) =>\n'
         '      _\$lerp$name(a, b, t);',
         element: element,
       );
     }
-    return NestedStyleClass(name, fields);
+    return _mergesFieldByField(node)
+        ? NestedStyleClass(name, fields)
+        : ValueClass(name, fields);
   }
+
+  // Whether another value can fill what an instance of [node] leaves null.
+  bool _mergesFieldByField(ClassDeclaration node) =>
+      _declaredFields(node).every((field) => field.type?.question != null);
 
   // The instance fields [node] declares, in order: the declaring parameters
   // of its primary constructor, then the fields of its body.
@@ -221,7 +227,10 @@ class _Reader {
         : element.name!;
     if (element is ClassElement && _inPackage(element, _package)) {
       if (_isGlassStyle(element)) return const GlassStyleRule();
-      if (await requested(element) != null) return NestedStyleRule(name);
+      if (await requested(element) case final node?
+          when _mergesFieldByField(node)) {
+        return NestedStyleRule(name);
+      }
     }
     if ([type, ...type.allSupertypes].any(
       (t) => _isFlutter(t.element, 'ShapeBorder'),

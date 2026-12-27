@@ -753,38 +753,9 @@ final class const GlassToastMetrics({
 
   /// The widest a toast of the stack grows, 400 by default.
   final double maxWidth = 400,
-}) with Diagnosticable {
+}) with Diagnosticable, _$GlassToastMetrics {
   /// Describes a toast's geometry; a field left out takes its default.
   this;
-
-  /// These metrics with the given fields replaced.
-  GlassToastMetrics copyWith({
-    double? cornerRadius,
-    double? iconSize,
-    double? iconGap,
-    double? actionGap,
-    double? leadingInset,
-    double? leadingInsetWithIcon,
-    double? verticalInset,
-    double? actionInset,
-    double? trailingInset,
-    double? margin,
-    double? gap,
-    double? maxWidth,
-  }) => GlassToastMetrics(
-    cornerRadius: cornerRadius ?? this.cornerRadius,
-    iconSize: iconSize ?? this.iconSize,
-    iconGap: iconGap ?? this.iconGap,
-    actionGap: actionGap ?? this.actionGap,
-    leadingInset: leadingInset ?? this.leadingInset,
-    leadingInsetWithIcon: leadingInsetWithIcon ?? this.leadingInsetWithIcon,
-    verticalInset: verticalInset ?? this.verticalInset,
-    actionInset: actionInset ?? this.actionInset,
-    trailingInset: trailingInset ?? this.trailingInset,
-    margin: margin ?? this.margin,
-    gap: gap ?? this.gap,
-    maxWidth: maxWidth ?? this.maxWidth,
-  );
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
   /// at the middle.
@@ -792,78 +763,7 @@ final class const GlassToastMetrics({
     GlassToastMetrics? a,
     GlassToastMetrics? b,
     double t,
-  ) {
-    if (identical(a, b)) return a;
-    if (a == null || b == null) return t < 0.5 ? a : b;
-    return GlassToastMetrics(
-      cornerRadius: lerpDouble(a.cornerRadius, b.cornerRadius, t)!,
-      iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
-      iconGap: lerpDouble(a.iconGap, b.iconGap, t)!,
-      actionGap: lerpDouble(a.actionGap, b.actionGap, t)!,
-      leadingInset: lerpDouble(a.leadingInset, b.leadingInset, t)!,
-      leadingInsetWithIcon: lerpDouble(
-        a.leadingInsetWithIcon,
-        b.leadingInsetWithIcon,
-        t,
-      )!,
-      verticalInset: lerpDouble(a.verticalInset, b.verticalInset, t)!,
-      actionInset: lerpDouble(a.actionInset, b.actionInset, t)!,
-      trailingInset: lerpDouble(a.trailingInset, b.trailingInset, t)!,
-      margin: lerpDouble(a.margin, b.margin, t)!,
-      gap: lerpDouble(a.gap, b.gap, t)!,
-      maxWidth: lerpDouble(a.maxWidth, b.maxWidth, t)!,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassToastMetrics &&
-      other.cornerRadius == cornerRadius &&
-      other.iconSize == iconSize &&
-      other.iconGap == iconGap &&
-      other.actionGap == actionGap &&
-      other.leadingInset == leadingInset &&
-      other.leadingInsetWithIcon == leadingInsetWithIcon &&
-      other.verticalInset == verticalInset &&
-      other.actionInset == actionInset &&
-      other.trailingInset == trailingInset &&
-      other.margin == margin &&
-      other.gap == gap &&
-      other.maxWidth == maxWidth;
-
-  @override
-  int get hashCode => Object.hash(
-    cornerRadius,
-    iconSize,
-    iconGap,
-    actionGap,
-    leadingInset,
-    leadingInsetWithIcon,
-    verticalInset,
-    actionInset,
-    trailingInset,
-    margin,
-    gap,
-    maxWidth,
-  );
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties
-      ..add(DoubleProperty('cornerRadius', cornerRadius))
-      ..add(DoubleProperty('iconSize', iconSize))
-      ..add(DoubleProperty('iconGap', iconGap))
-      ..add(DoubleProperty('actionGap', actionGap))
-      ..add(DoubleProperty('leadingInset', leadingInset))
-      ..add(DoubleProperty('leadingInsetWithIcon', leadingInsetWithIcon))
-      ..add(DoubleProperty('verticalInset', verticalInset))
-      ..add(DoubleProperty('actionInset', actionInset))
-      ..add(DoubleProperty('trailingInset', trailingInset))
-      ..add(DoubleProperty('margin', margin))
-      ..add(DoubleProperty('gap', gap))
-      ..add(DoubleProperty('maxWidth', maxWidth));
-  }
+  ) => _$lerpGlassToastMetrics(a, b, t);
 }
 
 /// The look of a [GlassToast]; a null field leaves it to the theme's style,

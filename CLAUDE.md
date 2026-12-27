@@ -245,6 +245,8 @@ The project uses `build_runner` for code generation. Always run `melos run gener
 `merge`, `copyWith`, `lerp`, `==`, `hashCode` and diagnostics from `tool/glass_style_generator`: a style mixes in `_$` and
 its own name, and its library holds the generated `<library>.style.g.dart` part. Each field merges
 and lerps by its type (the rules are the table in `tool/glass_style_generator/test/emit_test.dart`).
+The controls' metrics (`GlassSliderMetrics` and the like) ask the same way for all of it but `merge`:
+their fields are never null, so there is nothing to fill.
 Regenerate after changing a style's fields (`dart run build_runner build` in the package); CI
 regenerates and fails on a diff.
 
