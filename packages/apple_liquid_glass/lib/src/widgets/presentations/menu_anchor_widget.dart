@@ -430,7 +430,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       return null;
     }
     return MatrixUtils.transformRect(
-      glass.getTransformTo(control),
+      transformBetween(glass, control),
       Offset.zero & glass.size,
     );
   }

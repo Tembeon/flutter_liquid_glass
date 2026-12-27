@@ -599,7 +599,7 @@ class _GlassAlertState<T extends Object>()
       return null;
     }
     final slot = _slot(index, block.size.width);
-    final rect = MatrixUtils.transformRect(block.getTransformTo(card), slot);
+    final rect = MatrixUtils.transformRect(transformBetween(block, card), slot);
     return InputZoneFrame(
       rect,
       borderRadius: BorderRadius.circular(_buttonRadius),
