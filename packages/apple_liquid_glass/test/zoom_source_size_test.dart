@@ -21,10 +21,10 @@ final _look = find.byType(ZoomSourceLook);
 Widget _opened(BuildContext _) =>
     const ColoredBox(color: Color(0xFFFFFFFF), child: SizedBox.expand());
 
-Widget _cardOf(MotionSource source) => GlassZoomSource(
+Widget _cardOf(MotionSource source, [Size size = _cardSize]) => GlassZoomSource(
   source: source,
   child: SizedBox.fromSize(
-    size: _cardSize,
+    size: size,
     child: const ColoredBox(
       key: _card,
       color: Color(0xFF3478F6),
@@ -35,6 +35,29 @@ Widget _cardOf(MotionSource source) => GlassZoomSource(
 
 Route<void> _sheet(BuildContext context, MotionSource source) =>
     glassSheetRoute<void>(context: context, source: source, builder: _opened);
+
+final _presentations =
+    <(String, Route<void> Function(BuildContext, MotionSource))>[
+      ('a sheet', _sheet),
+      (
+        'a sheet at the medium detent',
+        (context, source) => glassSheetRoute<void>(
+          context: context,
+          source: source,
+          detents: const [GlassSheetDetent.medium],
+          builder: _opened,
+        ),
+      ),
+      (
+        'a page',
+        (_, source) => GlassPageRoute<void>(source: source, builder: _opened),
+      ),
+      (
+        'a full screen page',
+        (_, source) =>
+            glassFullScreenRoute<void>(source: source, builder: _opened),
+      ),
+    ];
 
 // The sizes the look is laid out at, frame by frame until the motion rests; a
 // sheet at rest gives it none.
@@ -51,28 +74,7 @@ Future<Set<Size>> _laid(WidgetTester tester) async {
 }
 
 void main() {
-  for (final (what, open)
-      in <(String, Route<void> Function(BuildContext, MotionSource))>[
-        ('a sheet', _sheet),
-        (
-          'a sheet at the medium detent',
-          (context, source) => glassSheetRoute<void>(
-            context: context,
-            source: source,
-            detents: const [GlassSheetDetent.medium],
-            builder: _opened,
-          ),
-        ),
-        (
-          'a page',
-          (_, source) => GlassPageRoute<void>(source: source, builder: _opened),
-        ),
-        (
-          'a full screen page',
-          (_, source) =>
-              glassFullScreenRoute<void>(source: source, builder: _opened),
-        ),
-      ]) {
+  for (final (what, open) in _presentations) {
     for (final scale in [0.8, 1.0, 1.13]) {
       testWidgets('$what zooms out of a source shown at $scale of its size and '
           'back, its look laid out as the source is and drawn as it shows', (
@@ -151,5 +153,64 @@ void main() {
       expect(await _laid(tester), {rest.size});
       expect(source.geometry!.rect, rest);
     });
+  }
+
+  for (final (what, open) in _presentations) {
+    for (final (way, goes) in [('comes', false), ('goes', true)]) {
+      for (final (how, away) in [
+        ('grows', false),
+        ('is away and comes back larger', true),
+      ]) {
+        testWidgets('the look of a source that $how as $what $way out of it '
+            'goes on at the size it is drawn at', (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final source = MotionSource();
+          final app = GlobalKey<NavigatorState>();
+          final card = ValueNotifier<Size?>(_cardSize);
+          addTearDown(card.dispose);
+          await tester.pumpWidget(
+            GlassTestApp(
+              navigatorKey: app,
+              home: Align(
+                alignment: const Alignment(0, -0.5),
+                child: ValueListenableBuilder(
+                  valueListenable: card,
+                  builder: (_, size, _) =>
+                      size == null ? const SizedBox() : _cardOf(source, size),
+                ),
+              ),
+            ),
+          );
+          final navigator = app.currentState!;
+          unawaited(navigator.push(open(navigator.context, source)));
+          if (goes) {
+            await tester.settleMotion();
+            navigator.pop();
+          }
+          await tester.pump();
+
+          final drawn = <double>[];
+          for (var frame = 0; frame < 60; frame++) {
+            if (frame == 4 && away) card.value = null;
+            if (frame == (away ? 7 : 4)) card.value = const Size(320, 200);
+            await tester.pump(glassPumpStep);
+            for (final look in _look.evaluate()) {
+              final scale = look.renderObject!.getTransformTo(null).entry(0, 0);
+              // What is at rest draws none: a page has it stand unscaled, and a
+              // sheet gives it no size.
+              if (scale != 1 && !look.size!.isEmpty) drawn.add(scale);
+            }
+          }
+          expect(drawn.length, greaterThan(12));
+          for (final (i, next) in drawn.skip(1).indexed) {
+            expect(next / drawn[i], inInclusiveRange(0.82, 1.22), reason: '$i');
+          }
+          await tester.settleMotion();
+          if (goes) {
+            expect(tester.getSize(find.byKey(_card)), const Size(320, 200));
+          }
+        });
+      }
+    }
   }
 }

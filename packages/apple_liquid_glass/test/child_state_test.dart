@@ -549,6 +549,17 @@ final Map<String, _Change> _parts = {
     ),
     child: _other,
   ),
+  'GlassNavigationBar, the width of a title item': ({required on}) =>
+      GlassPageScaffold(
+        navigationBar: GlassNavigationBar(
+          title: _other,
+          titleItem: const GlassBarItem.custom(child: _child),
+          titleItemWidth: on
+              ? const GlassTitleItemWidth.fitted()
+              : const GlassTitleItemWidth.fill(),
+        ),
+        child: _other,
+      ),
   'GlassListSection, layout': ({required on}) => GlassListSection(
     layout: on ? GlassListLayout.plain : GlassListLayout.insetGrouped,
     children: const [GlassListRow(title: _child)],
@@ -590,7 +601,7 @@ const Map<String, String> _steady = {
   'MotionItemSize': 'always one box around the child',
   'RawGlassListRow': 'its builder makes the content',
   'RawGlassPopover': 'shown once',
-  'SwipeGroup': 'always one scope around the child',
+  'RawGlassSwipeGroup': 'always one scope around the child',
   'VisibleTickerMode': 'always one ticker mode around the child',
 };
 
@@ -663,6 +674,7 @@ const Map<String, String> _another = {
   'GlassContextMenu.accessoryAlignment': 'where the accessory stands',
   'GlassContextMenu.accessoryBuilder': 'shown while the menu is open',
   'GlassContextMenu.previewBuilder': 'shown while the menu is open',
+  'GlassLargeContentViewer.icon': 'shown while the child is held',
   'GlassListRow.child': 'it stands in place of the titles',
   'GlassListRow.detail, title': 'a row has a title or a child',
   'GlassListRow.leading, title': 'a row has a title or a child',
@@ -676,6 +688,7 @@ const Map<String, String> _another = {
   'GlassNavigationBar.largeTitle, title': 'it stands in for a title too',
   'GlassNavigationBar.largeTitleInBar': 'it stands in place of the title',
   'GlassNavigationBar.titleItem': 'it stands in place of the title',
+  'GlassNavigationBar.titleItemWidth': 'the width of what stands there',
   'GlassScope.keyboardReader': 'one for the life of the scope',
   'GlassSectionIndexTarget': 'always one sliver around the sliver',
   'GlassSliverListSection.drag': 'the rows of a drag lie in things to pick up',
@@ -726,6 +739,7 @@ const Map<String, String> _given = {
   'GlassFloatingTabBar.tabBar!':
       'const GlassTabBar(destinations: '
       'heldDestinations, selectedIndex: 0, onDestinationSelected: null)',
+  'GlassLargeContentViewer.icon!': 'heldOther',
   'GlassListRow.title!': 'heldOther',
   'GlassListSection.ids!': "const ['a']",
   'GlassListSelection.ids!': "const ['a']",

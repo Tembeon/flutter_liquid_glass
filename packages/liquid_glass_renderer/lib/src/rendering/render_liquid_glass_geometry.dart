@@ -467,6 +467,11 @@ class ShapeGeometry {
   /// coordinates.
   final Matrix4? shapeToGeometry;
 
+  /// Whether the shape has a look to show ([DrawnAppearance.shows]) and an
+  /// area to show it in: without one it is all edge, which a distance field
+  /// draws as a hairline.
+  bool get shows => appearance.shows && !renderObject.paintSize.isEmpty;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

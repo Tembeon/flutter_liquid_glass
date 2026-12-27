@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/slider_motion.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _width = 300;
@@ -96,6 +97,71 @@ void main() {
           hasLength(lessThanOrEqualTo(drags)),
           reason: reason,
         );
+      }
+    });
+  }
+
+  for (final (name, ticks, snaps) in [
+    ('a continuous slider', 0, true),
+    ('a slider of five stops', 5, true),
+    ('a slider whose ticks only catch the value', 5, false),
+  ]) {
+    test('$name stands where it stood as a finger comes, starts to drag, '
+        'lifts or is taken, and as the app sends it to a value', () {
+      for (var seed = 0; seed < 400; seed++) {
+        final random = math.Random(seed);
+        final slider = _slider(ticks: ticks, snaps: snaps);
+        final (:motion, :clock, events: _) = slider;
+        double? finger;
+        final done = <String>[];
+        void stands(String what, VoidCallback act) {
+          final thumb = motion.thumbCenter;
+          final stretch = motion.stretch;
+          act();
+          done.add(what);
+          final reason = 'seed $seed: ${done.join(', ')}';
+          expect(motion.thumbCenter, closeTo(thumb, 1e-6), reason: reason);
+          expect(motion.stretch, closeTo(stretch, 1e-6), reason: reason);
+        }
+
+        for (var k = 0; k < 10; k++) {
+          final held = finger;
+          switch (random.nextInt(4)) {
+            case 0 when held == null:
+              final x = finger = motion.thumbCenter;
+              stands('down', () => motion.pointerDown(clock.now, x));
+            case 1 when held != null:
+              final taken = random.nextInt(4) == 0;
+              stands(
+                taken ? 'cancel' : 'up',
+                () => taken
+                    ? motion.pointerCancel(clock.now)
+                    : motion.pointerUp(clock.now, held),
+              );
+              finger = null;
+            case 2 when ticks == 0 || !snaps:
+              final to = random.nextDouble();
+              stands(
+                'to $to',
+                () => motion.setValue(clock.now, to, animated: true),
+              );
+            case 3 when held != null:
+              final way = random.nextDouble() * 12 - 6;
+              var x = held;
+              for (var i = 0; i < 12; i++) {
+                x += way;
+                if (motion.isDragging) {
+                  motion.pointerMove(clock.now, x);
+                } else {
+                  stands('move', () => motion.pointerMove(clock.now, x));
+                }
+                _run(slider, 1 / 120);
+              }
+              done.add('by ${way * 12}');
+              finger = x;
+          }
+          _run(slider, random.nextDouble() * 0.2);
+        }
       }
     });
   }
@@ -251,5 +317,104 @@ void main() {
       motion.pointerMove(clock.now, caught + SliderMotion.panSlop + 0.01);
       expect(motion.position, closeTo(shown, 1e-3), reason: '$frame');
     }
+  });
+
+  group('the stretch past an end goes back without a jump', () {
+    // Dragged 60 points past the end, or let go there and [after] seconds on
+    // its way back.
+    _Slider pulled({double? after}) {
+      final slider = _slider(value: 0.9);
+      final (:motion, :clock, events: _) = slider;
+      final from = motion.thumbCenter;
+      motion.pointerDown(clock.now, from);
+      for (var i = 1; i <= 20; i++) {
+        motion.pointerMove(clock.now, from + 5 * i);
+        _run(slider, 1 / 120);
+      }
+      if (after != null) {
+        _run(slider, 0.1);
+        motion.pointerUp(clock.now, from + 100);
+        _run(slider, after);
+      }
+      return slider;
+    }
+
+    // What the stretch does from here to its rest, a millisecond a step.
+    void returns(_Slider slider, String reason) {
+      final (:motion, :clock, events: _) = slider;
+      var last = motion.stretch;
+      for (var i = 0; i < 1500; i++) {
+        clock.advanceTo(clock.now + 0.001);
+        motion.advance(clock.now);
+        expect(motion.stretch, closeTo(last, 0.35), reason: '$reason, $i ms');
+        last = motion.stretch;
+      }
+      expect(last, closeTo(0, 1e-6), reason: reason);
+    }
+
+    test('under a finger that catches the thumb, held or dragged back', () {
+      for (final after in [0.0, 0.01, 0.05, 0.1, 0.2]) {
+        for (final drags in [true, false]) {
+          final reason = '$after s after the release, drags: $drags';
+          final slider = pulled(after: after);
+          final (:motion, :clock, events: _) = slider;
+          final stretch = motion.stretch;
+          expect(stretch, greaterThan(0.5), reason: reason);
+          final x = motion.thumbCenter;
+          motion.pointerDown(clock.now, x);
+          expect(motion.stretch, closeTo(stretch, 1e-9), reason: reason);
+          if (drags) {
+            motion
+              ..pointerMove(clock.now, x - SliderMotion.panSlop)
+              ..pointerMove(clock.now, x - SliderMotion.panSlop - 1);
+            expect(motion.isDragging, isTrue);
+            expect(motion.value, lessThan(1));
+            expect(motion.stretch, closeTo(stretch, 1e-9), reason: reason);
+          }
+          returns(slider, reason);
+        }
+      }
+    });
+
+    test('under a finger that catches a fling as it bounces off the end', () {
+      for (var frame = 1; frame <= 30; frame++) {
+        final slider = _slider(value: 0.667);
+        final (:motion, :clock, events: _) = slider;
+        final from = motion.thumbCenter;
+        motion.pointerDown(clock.now, from);
+        for (var i = 1; i <= 30; i++) {
+          _run(slider, 1 / 120);
+          motion.pointerMove(clock.now, from + i * 400 / 120);
+        }
+        motion.pointerUp(clock.now, from + 100);
+        _run(slider, frame / 120);
+        final stretch = motion.stretch;
+        final shown = motion.position;
+        motion.pointerDown(clock.now, motion.thumbCenter);
+        expect(motion.stretch, closeTo(stretch, 1e-9), reason: '$frame');
+        expect(motion.position, closeTo(shown, 1e-9), reason: '$frame');
+        returns(slider, 'frame $frame');
+      }
+    });
+
+    test('beside a thumb the app sends to another value', () {
+      for (final after in [null, 0.0, 0.05, 0.1]) {
+        final slider = pulled(after: after);
+        final (:motion, :clock, events: _) = slider;
+        final stretch = motion.stretch;
+        expect(stretch, greaterThan(0.5));
+        motion.setValue(clock.now, 0.3, animated: true);
+        expect(motion.stretch, closeTo(stretch, 1e-9), reason: '$after');
+        returns(slider, '$after');
+        expect(motion.position, closeTo(0.3, 1e-6));
+      }
+    });
+
+    test('and goes at once with a thumb the app puts elsewhere', () {
+      final slider = pulled();
+      slider.motion.setValue(slider.clock.now, 0.3);
+      expect(slider.motion.position, 0.3);
+      expect(slider.motion.stretch, 0);
+    });
   });
 }

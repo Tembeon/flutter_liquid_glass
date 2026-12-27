@@ -61,6 +61,56 @@ void main() {
     }
   }
 
+  testWidgets('a segment pressed again right after a tap holds its lens up '
+      'under the finger', (tester) async {
+    final now = pinDeviceTime(tester);
+    var value = 0;
+    late GlassSelectorDetails details;
+    await tester.pumpWidget(
+      listHost(
+        StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: GlassSegmentedControl<int>(
+              value: value,
+              onChanged: (to) => setState(() => value = to),
+              style: GlassSegmentedControlStyle(
+                builder: (context, given) {
+                  details = given;
+                  return given.items(
+                    lens: GlassSelectorLens(details: given),
+                  );
+                },
+              ),
+              segments: [
+                for (var i = 0; i < 4; i++)
+                  GlassSegment(value: i, label: Text('$i')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('2').first);
+    final tap = await tester.createGesture();
+    await tap.down(at, timeStamp: now());
+    await tester.pump(glassPumpStep * 3);
+    await tap.up(timeStamp: now());
+    await tester.pump(glassPumpStep * 6);
+    expect(value, 2);
+
+    final hold = await tester.createGesture();
+    await hold.down(at, timeStamp: now());
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var frame = 0; frame < 40; frame++) {
+      await tester.pump(glassPumpStep);
+      expect(details.lens.value.lift, greaterThan(0.9), reason: '$frame');
+    }
+    await hold.up(timeStamp: now());
+    await tester.settleMotion();
+    expect(details.lens.value.lift, lessThan(GlassFrame.restingLift));
+    expect(value, 2);
+  });
+
   for (final springs in [true, false]) {
     testWidgets('the lens goes to the value the app sets without a leap, '
         '${springs ? 'in a spring, ' : ''}however long a finger has rested on '

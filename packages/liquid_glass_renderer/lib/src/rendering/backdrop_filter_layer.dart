@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/rendering/color_shift.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
@@ -17,6 +18,15 @@ import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
 import 'package:liquid_glass_renderer/src/rendering/layer_draws.dart';
 import 'package:liquid_glass_renderer/src/rendering/pass_corner.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
+
+export 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart'
+    show
+        LiquidGlassBackdropEffect,
+        LiquidGlassFrostBand,
+        LiquidGlassFrostFill,
+        LiquidGlassFrostTaper,
+        LiquidGlassHardFrostBand,
+        LiquidGlassSoftFrostBand;
 
 /// A backdrop filter of [effect] over [clip].
 ///
@@ -233,8 +243,31 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (frost != null && frost == _resolved?.frost) return false;
     _resolved = resolveBackdropEffect(_effect, devicePixelRatio: dpr);
     _movedFilter = null;
+    _shift = colorShiftOf(_effect);
     return true;
   }
+
+  // How far the layer may shift the colors of the frame in place of a read of
+  // the backdrop ([colorShiftOf]), and whether it does where it lies this
+  // frame.
+  double? _shift;
+  bool _shifts = false;
+  final _colorShift = ColorShift();
+
+  void _placeShift() {
+    final shift = _shift;
+    final shifts =
+        shift != null &&
+        ColorShift.draws(shift) &&
+        _blendMode == BlendMode.srcOver &&
+        !drawnInPass(this);
+    if (shifts == _shifts) return;
+    _shifts = shifts;
+    markNeedsAddToScene();
+  }
+
+  // [_shift] of what lies in the layer's clip.
+  ui.Picture get _shifted => _colorShift.over(_clip, _shift!);
 
   // Whether the layer leaves its backdrop as it was, so reads none: its band
   // only fades, or the engine drops its filter ([engineKeeps]).
@@ -246,9 +279,13 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
             null => false,
           });
 
+  // Whether the layer shifts the frame's colors in place and reads nothing.
+  bool get _shiftsInPlace => _shifts && !_readsAlone;
+
   // Whether the layer has a filter to draw where no stand-in draws it.
   bool get _filters =>
       !_leavesBackdrop &&
+      !_shiftsInPlace &&
       (_effect is! LiquidGlassShaderFilterEffect || FullGlass.shaderFilters);
 
   LiquidGlassFrostBand? get _band => switch (_effect) {
@@ -276,6 +313,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
 
   SceneStandIn? _standIn;
 
+  // Whether the layer was in its view's scene in the last frame.
+  bool _inScene = false;
+
   // The clips other than rects that the layers above add, outermost first,
   // which the backdrop read adds again around itself (see [HeldClip]).
   List<HeldClip> _heldClips = const [];
@@ -287,7 +327,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   void _setReadsAlone(bool value) {
     if (value == _readsAlone) return;
     _readsAlone = value;
-    if (_standIn != null) markNeedsAddToScene();
+    if (_standIn != null || _shifts) markNeedsAddToScene();
   }
 
   void _prepare(ViewPixels view, SiteWalk? walk) {
@@ -297,7 +337,8 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       _devicePixelRatio = dpr;
       if (_band != null && _resolve()) markNeedsAddToScene();
     }
-    final held = _leavesBackdrop
+    _placeShift();
+    final held = _leavesBackdrop || _shifts
         ? const <HeldClip>[]
         : heldClipsAround(this, parent);
     if (!listEquals(held, _heldClips)) {
@@ -323,22 +364,22 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     markNeedsAddToScene();
   }
 
-  // The pixel the read adds to the pass it runs in ([passCornerAround]).
+  // The pixel the read adds to the pass it runs in ([passCornerIn]).
   PassCorner? _passCorner;
   final _pin = PassCornerPin();
 
   void _placePassCorner() {
     final counts = _effect is LiquidGlassShaderFilterEffect;
-    final corner = passCornerAround(
-      this,
-      _devicePixelRatio,
-      countsFromPass: counts,
-    );
-    if (counts) {
-      _pin.pin(this, _devicePixelRatio);
-    } else {
-      _pin.release();
-    }
+    final around = counts || drawsInOwnPass ? passAround(this) : null;
+    _pin.pin(around, this, _devicePixelRatio, countsFromPass: counts);
+    final corner = around == null
+        ? null
+        : passCornerIn(
+            around,
+            this,
+            _devicePixelRatio,
+            countsFromPass: counts,
+          );
     if (corner == _passCorner) return;
     _passCorner = corner;
     markNeedsAddToScene();
@@ -387,6 +428,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       if (standIn.drawsChildren) addChildrenToScene(builder);
       return;
     }
+    if (_shiftsInPlace) builder.addPicture(Offset.zero, _shifted);
     if (!_filters) {
       addChildrenToScene(builder);
       return;
@@ -567,6 +609,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     }
     _narrowReads.clear();
     _shaderFilter.dispose();
+    _colorShift.dispose();
     super.dispose();
   }
 }
@@ -618,6 +661,10 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// children are all it adds.
   bool get leavesBackdrop => _leavesBackdrop;
 
+  /// What shifts the frame's colors in place of the layer's read of the
+  /// backdrop, or null where it reads one.
+  ui.Picture? get shiftInPlace => _shiftsInPlace ? _shifted : null;
+
   /// Whether the layer reads its own backdrop, which draws what it holds in
   /// the pass of that read.
   bool get drawsInOwnPass =>
@@ -649,6 +696,13 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// What the view's planner adds in the layer's place, if it draws it.
   SceneStandIn? get standIn => _standIn;
   set standIn(SceneStandIn? value) => _standIn = value;
+
+  /// Notes, once a frame is planned, whether the frame's scene holds this
+  /// layer.
+  void noteScene() {
+    if (_inScene && !attached) _standIn?.leftScene();
+    _inScene = attached;
+  }
 
   /// Has the layer added to the scene again: what its [standIn] adds
   /// changed.
@@ -704,6 +758,9 @@ final class _FilterSite implements FrameSite {
 
   @override
   void endFrame() {}
+
+  @override
+  Layer? get reader => _layer.drawsInOwnPass ? _layer : null;
 }
 
 /// A [BackdropFilterLayer] that reads no more of the backdrop than its clip

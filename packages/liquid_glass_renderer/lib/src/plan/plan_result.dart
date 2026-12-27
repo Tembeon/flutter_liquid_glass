@@ -6,6 +6,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -272,6 +273,11 @@ final class GlassRead {
   /// ([PlanPolicy.clipDeadRatio]).
   bool clipsToGlass = false;
 
+  /// The device pixels of the screen a site painted over its glass hides
+  /// ([SiteAsk.covers]), which the glass drawn from an image of it leaves out:
+  /// rects apart from each other. A copy that holds its glass holds it whole.
+  List<DeviceBox> covered = const [];
+
   /// Whether every glass drawn from it blurs what it shows by [flatBlur]
   /// or more, so its copy leaves out what that blur hides: a blur of what
   /// lies under it.
@@ -356,7 +362,8 @@ sealed class SiteFate {
   const SiteFate();
 }
 
-/// Idle, or on no pixel of the screen inside its clips.
+/// Idle, on no pixel of the screen inside its clips, or painted in place with
+/// no read ([SiteAsk.inPlace]).
 final class HiddenFate extends SiteFate {
   /// Creates the fate.
   const HiddenFate();

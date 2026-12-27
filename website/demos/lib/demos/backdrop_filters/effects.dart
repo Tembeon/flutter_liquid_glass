@@ -10,15 +10,13 @@ const _gray = [
   0.0, 0.0, 0.0, 1.0, 0.0,
 ];
 
-const _filter = ColorFilter.matrix(_gray);
-
 final effects = {
   'Frost': const LiquidGlassFilterEffect.frost(sigma: 12),
   'Frost without color': LiquidGlassFilterEffect.frost(
     sigma: 12,
     colorMatrix: _gray,
   ),
-  'Color filter': const LiquidGlassFilterEffect.image(_filter, reach: 0),
+  'Color filter': const LiquidGlassFilterEffect.colorMatrix(_gray),
 };
 // #enddocregion
 

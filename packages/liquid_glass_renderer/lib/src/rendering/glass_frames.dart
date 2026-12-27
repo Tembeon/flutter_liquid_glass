@@ -7,12 +7,14 @@ import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/idle_backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
+import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
 
@@ -87,7 +89,11 @@ final class DirectReads implements GlassPlanner {
 @internal
 final class GlassPlanning {
   /// Creates a planning.
-  const GlassPlanning({required this.newPlanner, this.warmUp});
+  const GlassPlanning({
+    required this.newPlanner,
+    this.programs = const [],
+    this.warmUp,
+  });
 
   /// The planning where none is installed: each glass reads its own
   /// backdrop ([DirectReads]), and the warm-up draws full glass alone.
@@ -95,6 +101,9 @@ final class GlassPlanning {
 
   /// Makes the planner of one view's glass.
   final GlassPlanner Function() newPlanner;
+
+  /// The programs the reads it plans draw with, beside those of the glass.
+  final List<ShaderProgram> programs;
 
   /// What the planner adds to the warm-up, if anything.
   final CopyWarmUp? warmUp;
@@ -237,6 +246,9 @@ final class GlassFrames extends PipelineOwner {
 
   GlassPlanner? _held;
   GlassPlanning? _heldFrom;
+
+  // Whether [_held] planned a scene, of which it holds what it drew.
+  bool _hasPlanned = false;
 
   GlassPlanner get _planner {
     if (_held case final held?) return held;
@@ -538,9 +550,16 @@ final class GlassFrames extends PipelineOwner {
       // The glass painted, and what stands around it then left it out: its
       // atlases are drawn all the same.
       FlutterGpuGeometryRenderer.flush();
+      // All the glass is under a page that has none, for as long as that is
+      // read: the planner would hold its images and layers all the while, and
+      // its plan stand for a scene that is back as it was, with empty slots.
+      if (_hasPlanned) _dropPlanner();
     }
     for (final tracked in _tracked) {
       tracked.noteScene();
+    }
+    for (final host in _hosts) {
+      host.backdropFilterLayer?.noteScene();
     }
   }
 
@@ -563,11 +582,13 @@ final class GlassFrames extends PipelineOwner {
 
   void _planFrame(ContainerLayer root) {
     _inPlan = true;
+    _hasPlanned = true;
     final clock = kReleaseMode ? null : (Stopwatch()..start());
     try {
       // A tracked object's poll may paint it again while the plan's facts are
       // filled.
       _plan(_planner, root, painted: () => _painted, sites: _sites());
+      _seedFades();
       _painted = false;
       _failures = 0;
     } on Object catch (error, stackTrace) {
@@ -576,6 +597,20 @@ final class GlassFrames extends PipelineOwner {
       if (_inFrame) _planned = SchedulerBinding.instance.currentFrameTimeStamp;
       _inPlan = false;
       if (clock != null) census.planMicroseconds += clock.elapsedMicroseconds;
+    }
+  }
+
+  final _fades = FadeSeeds();
+
+  // Has the fades that glass or a filter which reads its own backdrop shares
+  // with other content start on that backdrop, where the engine would have them
+  // start empty.
+  void _seedFades() {
+    if (debugSeedsOpacities) return;
+    if (_view.rootNode case RenderView(:final configuration)) {
+      _fades.place(_sites(), ViewPixels(configuration.devicePixelRatio));
+      // The atlases a site placed anew.
+      FlutterGpuGeometryRenderer.flush();
     }
   }
 
@@ -656,10 +691,16 @@ final class GlassFrames extends PipelineOwner {
     }
   }
 
-  @override
-  void dispose() {
+  // The next plan makes another, which holds nothing yet.
+  void _dropPlanner() {
     _held?.dispose();
     _held = null;
+    _hasPlanned = false;
+  }
+
+  @override
+  void dispose() {
+    _dropPlanner();
     super.dispose();
   }
 
@@ -789,6 +830,7 @@ final class GlassFrames extends PipelineOwner {
         sites: frames?._sites() ?? const [],
         inImage: true,
       );
+      frames?._seedFades();
     } finally {
       planner.dispose();
     }

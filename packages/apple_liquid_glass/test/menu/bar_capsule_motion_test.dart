@@ -39,6 +39,31 @@ void main() {
       expect(motion.isOpen, isTrue);
     });
 
+    test('is lifted by the size its capsule is laid out at, however little of '
+        'it shows yet', () {
+      const at = Offset(364, 84);
+      double liftOf(Rect capsule) {
+        final motion = MenuMotion(
+          source: MenuCapsuleSource(
+            capsule: capsule,
+            item: Rect.fromCenter(center: at, width: 36, height: 44),
+            height: 36,
+            alone: true,
+            laidOutSize: _alone.size,
+          ),
+          bounds: const Size(402, 874),
+          itemCount: 4,
+        )..pointerDown(0, at);
+        return (motion..advance(0.2)).pressScale;
+      }
+
+      expect(liftOf(_alone), greaterThan(1.3));
+      expect(
+        liftOf(Rect.fromCenter(center: at, width: 9, height: 9)),
+        liftOf(_alone),
+      );
+    });
+
     test('lands in the same place whichever item opens it', () {
       for (final x in [255.0, 309.0, 364.0]) {
         final at = Offset(x, 84);
@@ -141,6 +166,59 @@ void main() {
       final menu = motion.menuRect.center;
       expect(last.center.dx, closeTo(at.dx + 0.25 * (menu.dx - at.dx), 0.01));
       expect(last.center.dy, closeTo(at.dy + 0.25 * (menu.dy - at.dy), 0.01));
+    });
+  });
+
+  group('a menu growing out of a capsule in the column of an iPhone Duo', () {
+    const group = Rect.fromLTWH(394, 174, 48, 256);
+
+    MenuMotion open(double item) {
+      final at = Offset(group.center.dx, item);
+      final motion = MenuMotion(
+        source: MenuCapsuleSource(
+          capsule: group,
+          item: Rect.fromCenter(center: at, width: 48, height: 52),
+          height: 38,
+          alone: false,
+        ),
+        bounds: const Size(466, 678),
+        padding: const EdgeInsets.only(right: 84, bottom: 34),
+        itemCount: 3,
+      );
+      _tap(motion, at);
+      motion.advance(3);
+      return motion;
+    }
+
+    test('shrinks the source to a square of its width, not of its height', () {
+      final motion = open(200);
+      final last = motion.buttonBlob;
+      expect(last.rect.width, closeTo(12, 0.01));
+      expect(last.rect.height, closeTo(12, 0.01));
+      expect(last.radius, closeTo(6, 0.01));
+    });
+
+    test('stands beside the tapped item, not at the end of the group', () {
+      for (final (item, top) in [(200.0, 174.0), (252.0, 226.0)]) {
+        final motion = open(item);
+        expect(motion.menuRect.top, closeTo(top, 0.01));
+        expect(motion.menuRect.right, 382);
+      }
+      final last = open(404);
+      expect(last.menuRect.bottom, closeTo(430, 0.01));
+    });
+
+    test('takes its whole height again as the menu closes', () {
+      final motion = open(200)..closeAfterRelease(3.05);
+      var t = 3.05;
+      Rect? last;
+      while (t < 6) {
+        t += 1 / 120;
+        motion.advance(t);
+        if (motion.isClosing) last = motion.buttonBlob.rect;
+      }
+      expect(last!.top - group.top, closeTo(0, 0.35));
+      expect(last.bottom - group.bottom, closeTo(0, 0.35));
     });
   });
 }

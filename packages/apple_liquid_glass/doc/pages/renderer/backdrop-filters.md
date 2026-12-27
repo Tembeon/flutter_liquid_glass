@@ -1,7 +1,7 @@
 ---
 title: Backdrop filters
 words: BackdropFilter, ImageFilter, blur, progressive blur, gaussian blur, BackdropGroup
-names: LiquidGlassBackdropEffect, LiquidGlassBackdropFilter, LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer, LiquidGlassFilterEffect, LiquidGlassFrostBand, LiquidGlassFrostFill, LiquidGlassFrostFilterEffect, LiquidGlassFrostTaper, LiquidGlassHardFrostBand, LiquidGlassImageFilterEffect, LiquidGlassMaskFade, LiquidGlassSeededMaskLayer, LiquidGlassShaderFilterEffect, LiquidGlassSoftFrostBand, RenderLiquidGlassBackdropFilter
+names: LiquidGlassBackdropEffect, LiquidGlassBackdropFilter, LiquidGlassBackdropFilterHost, LiquidGlassBackdropFilterLayer, LiquidGlassColorMatrixFilterEffect, LiquidGlassFilterEffect, LiquidGlassFrostBand, LiquidGlassFrostFill, LiquidGlassFrostFilterEffect, LiquidGlassFrostTaper, LiquidGlassHardFrostBand, LiquidGlassImageFilterEffect, LiquidGlassMaskFade, LiquidGlassSeededMaskLayer, LiquidGlassShaderFilterEffect, LiquidGlassSoftFrostBand, RenderLiquidGlassBackdropFilter
 ---
 
 # Backdrop filters
@@ -79,15 +79,13 @@ const _gray = [
   0.0, 0.0, 0.0, 1.0, 0.0,
 ];
 
-const _filter = ColorFilter.matrix(_gray);
-
 final effects = {
   'Frost': const LiquidGlassFilterEffect.frost(sigma: 12),
   'Frost without color': LiquidGlassFilterEffect.frost(
     sigma: 12,
     colorMatrix: _gray,
   ),
-  'Color filter': const LiquidGlassFilterEffect.image(_filter, reach: 0),
+  'Color filter': const LiquidGlassFilterEffect.colorMatrix(_gray),
 };
 
 class const EffectCard({
@@ -138,7 +136,8 @@ class const EffectRow({super.key}) extends StatelessWidget {
 | --- | --- | --- |
 | `LiquidGlassFilterEffect.frost` | a blur, with a color matrix after it if you want one | in the frame, by the renderer's own shader |
 | `LiquidGlassFilterEffect.shader` | your own fragment shader | in the frame while the page moves, as a held image while it rests |
-| `LiquidGlassFilterEffect.image` with a `ColorFilter` | recoloring without a blur | the same as a shader |
+| `LiquidGlassFilterEffect.colorMatrix` | recoloring without a blur | the same as a shader, or not at all where the matrix only lightens or darkens |
+| `LiquidGlassFilterEffect.image` with another `ColorFilter` | recoloring with a blend mode | the same as a shader |
 | `LiquidGlassFilterEffect.image` with any other `ImageFilter` | what the others can't do | into an image, made again in every frame in which the page moves |
 
 The last row is the one to avoid over a scrolling list. A blur you have as an `ImageFilter.blur` is a
@@ -150,6 +149,13 @@ a Mac the two were at most 5 of 255 levels apart, and 0.6 on average.
 An image filter and a shader need a `reach`: how far past the box they read, in logical pixels. That is
 three sigmas for a blur and 0 for a color filter. Flutter can't tell the renderer, so you do. Too small a
 reach and the copy ends where the filter still reads.
+
+A matrix that adds the same to red, green and blue and changes nothing else is the cheapest filter there
+is: the renderer adds that color to what is on the screen and reads nothing. Glass under such a filter
+stays in the frame too, where any other color filter over glass makes the glass draw into an image first.
+A row that lights up on dark glass is one: `[1, 0, 0, 0, 22, 0, 1, 0, 0, 22, 0, 0, 1, 0, 22, 0, 0, 0, 1, 0]`.
+In an `Opacity`, or in anything else that draws its child offscreen, there is nothing to add to, and the
+matrix filters a copy as the others do.
 
 `LiquidGlassBackdropFilter.enabled` turns the filter off and leaves the child where it is.
 
@@ -165,14 +171,14 @@ Some filters can't use a copy, and read the screen even with the composer:
 
 ## Run your own shader
 
-Write the shader as you would for `ImageFilter.shader`, with one more uniform after the size:
+Write the shader as you would for `ImageFilter.shader`, with one more uniform, `uRect`:
 
 ```glsl
 #include <flutter/runtime_effect.glsl>
 
 uniform vec2 uSize;       // the size of the input, set by the engine
 uniform vec4 uRect;       // your filter's box in fragments, set by the renderer
-uniform float uStrength;  // yours, from float index 6
+uniform float uStrength;  // yours, as many as you like, in any order
 
 uniform sampler2D uInput; // what lies under the filter, set by the engine
 
@@ -190,12 +196,14 @@ void main() {
 Future<LiquidGlassFilterEffect> loadMagnifier() async => LiquidGlassFilterEffect.shader(
   await FragmentProgram.fromAsset('shaders/magnify.frag'),
   reach: 0,
-  floats: const [24],
+  uniforms: const {'uStrength': [24]},
 );
 ```
 
-`LiquidGlassShaderFilterEffect.floats` fill your uniforms from index 6 on, and
-`LiquidGlassShaderFilterEffect.images` your samplers after `uInput`.
+`LiquidGlassShaderFilterEffect.uniforms` give each uniform of yours all of its floats by its name: a
+`vec4 uColor` takes `'uColor': [1, 0, 0, 1]`, and one you leave out is 0. Where the shader declares no
+uniform of a name, or one of another size, the error says so and the filter draws nothing.
+`LiquidGlassShaderFilterEffect.images` fill your samplers after `uInput`, in the order you declare them.
 
 Place everything against `uRect`. Fragment zero is the corner of the screen when the shader filters the
 backdrop and another place when it filters a copy, so a ripple around a fixed coordinate would jump
@@ -258,8 +266,8 @@ class RenderSoftEdge(var LiquidGlassFrostBand _band, var double _ratio)
 }
 ```
 
-A band is an effect of the layer and not of the widget, because someone has to paint its fade. The
-render object above does all of it:
+A band is an effect of the layer and not of the widget, because someone has to paint its fade. Both are in
+`rendering.dart`. The render object above does all of it:
 
 1. It mixes in `LiquidGlassBackdropFilterHost` and returns its layer from
    `LiquidGlassBackdropFilterHost.backdropFilterLayer`. Without the mixin nothing plans
@@ -356,10 +364,10 @@ class RenderFadedTop extends RenderProxyBox {
 }
 ```
 
-Putting the page in takes a read of the screen. With the composer it happens only in frames in which
-something inside reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether this is one.
-Without it, it happens in every frame that has a fade. Meanwhile everything the layer holds is cut to
-`LiquidGlassSeededMaskLayer.seedClip`, so give it the viewport and not less.
+Putting the page in takes a read of the screen. It happens only in frames in which something inside
+reads its backdrop, and `LiquidGlassSeededMaskLayer.seeded` says whether the last one did. In such
+frames everything the layer holds is cut to `LiquidGlassSeededMaskLayer.seedClip`, so give it the
+viewport and not less.
 
 ## Without the composer
 
@@ -385,6 +393,10 @@ composer decides which of the rest share a read of the screen.
 - `sigma`: `double`. The blur's sigma, in logical pixels.
 - `colorMatrix`: `List<double>?`. The color matrix applied after the blur, row by row, as [`ui.ColorFilter.matrix`](https://api.flutter.dev/flutter/dart-ui/ColorFilter/ColorFilter.matrix.html) takes it; null for none.
 
+### `LiquidGlassFilterEffect.colorMatrix`
+
+- `matrix`: `List<double>`. The color matrix, row by row.
+
 ### `LiquidGlassFilterEffect.image`
 
 - `filter`: `ImageFilter`. The filter.
@@ -394,7 +406,7 @@ composer decides which of the rest share a read of the screen.
 
 - `program`: `FragmentProgram`. The fragment program the renderer makes its shaders from.
 - `reach`: `double`. How far past the filter's rect, in logical pixels, the shader reads.
-- `floats`: `List<double>`, by default `const []`. The shader's uniforms after `uSize` and `uRect`, from float index 6.
+- `uniforms`: `Map<String, List<double>>`, by default `const {}`. The floats of the shader's own uniforms, by the names it declares.
 - `images`: `List<Image>`, by default `const []`. The shader's samplers after the input, from the second.
 
 ### `LiquidGlassBackdropFilterLayer`
@@ -405,11 +417,12 @@ composer decides which of the rest share a read of the screen.
 
 ### The kinds of effect
 
-- LiquidGlassFilterEffect: A `LiquidGlassBackdropEffect` that filters what lies under its clip and adds nothing over it, as `LiquidGlassBackdropFilter` and `RenderLiquidGlassBackdropFilter` draw it: any image filter (`LiquidGlassFilterEffect.image`), a blur and a color matrix the renderer can draw with a shader of its own (`LiquidGlassFilterEffect.frost`), or a fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
+- LiquidGlassFilterEffect: A `LiquidGlassBackdropEffect` that filters what lies under its clip and adds nothing over it, as `LiquidGlassBackdropFilter` and `RenderLiquidGlassBackdropFilter` draw it: any image filter (`LiquidGlassFilterEffect.image`), a color matrix (`LiquidGlassFilterEffect.colorMatrix`), a blur and a color matrix the renderer can draw with a shader of its own (`LiquidGlassFilterEffect.frost`), or a fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
 - LiquidGlassFrostBand: The band of a scroll edge: what lies under it frosted, and a fade over the frost, along the top or the bottom edge of the screen.
 
 Each constructor of these two makes a type of its own, which you meet when you switch over an effect:
 
+- LiquidGlassColorMatrixFilterEffect: A color matrix (`LiquidGlassFilterEffect.colorMatrix`): what `LiquidGlassFilterEffect.image` draws of a [`ui.ColorFilter.matrix`](https://api.flutter.dev/flutter/dart-ui/ColorFilter/ColorFilter.matrix.html), but the renderer can tell what the matrix does.
 - LiquidGlassFrostFilterEffect: A Gaussian blur followed by a color matrix (`LiquidGlassFilterEffect.frost`). Where the frame's composer is installed, the renderer draws it from an unblurred copy at a fraction of the screen's pixels, frosted by a shader as it is drawn, wherever a copy serves and the frost is narrow enough for the shader; otherwise the copy is filtered.
 - LiquidGlassImageFilterEffect: A `LiquidGlassFilterEffect` that is any image filter (`LiquidGlassFilterEffect.image`).
 - LiquidGlassShaderFilterEffect: A fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
@@ -421,7 +434,8 @@ Each constructor of these two makes a type of its own, which you meet when you s
 - LiquidGlassBackdropFilter: Applies `effect` to what is painted under it, within its own bounds, and paints [`child`](https://api.flutter.dev/flutter/widgets/SingleChildRenderObjectWidget/child.html) over that: what a [`BackdropFilter`](https://api.flutter.dev/flutter/widgets/BackdropFilter-class.html) inside a [`ClipRect`](https://api.flutter.dev/flutter/widgets/ClipRect-class.html) draws.
 - LiquidGlassBackdropFilterHost: A render object that holds a `LiquidGlassBackdropFilterLayer`.
 - LiquidGlassBackdropFilterLayer: A backdrop filter of `effect` over `clip`.
-- LiquidGlassFilterEffect: A `LiquidGlassBackdropEffect` that filters what lies under its clip and adds nothing over it, as `LiquidGlassBackdropFilter` and `RenderLiquidGlassBackdropFilter` draw it: any image filter (`LiquidGlassFilterEffect.image`), a blur and a color matrix the renderer can draw with a shader of its own (`LiquidGlassFilterEffect.frost`), or a fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
+- LiquidGlassColorMatrixFilterEffect: A color matrix (`LiquidGlassFilterEffect.colorMatrix`): what `LiquidGlassFilterEffect.image` draws of a [`ui.ColorFilter.matrix`](https://api.flutter.dev/flutter/dart-ui/ColorFilter/ColorFilter.matrix.html), but the renderer can tell what the matrix does.
+- LiquidGlassFilterEffect: A `LiquidGlassBackdropEffect` that filters what lies under its clip and adds nothing over it, as `LiquidGlassBackdropFilter` and `RenderLiquidGlassBackdropFilter` draw it: any image filter (`LiquidGlassFilterEffect.image`), a color matrix (`LiquidGlassFilterEffect.colorMatrix`), a blur and a color matrix the renderer can draw with a shader of its own (`LiquidGlassFilterEffect.frost`), or a fragment shader of the app's (`LiquidGlassFilterEffect.shader`).
 - LiquidGlassFrostBand: The band of a scroll edge: what lies under it frosted, and a fade over the frost, along the top or the bottom edge of the screen.
 - LiquidGlassFrostFill: A wide blur a `LiquidGlassFrostBand` mixes into its own, as iOS 27's scroll edge does: each channel moves toward the fill by `lighten` where the fill is lighter and by `darken` where it is darker, then the fill covers `cover` of the result.
 - LiquidGlassFrostFilterEffect: A Gaussian blur followed by a color matrix (`LiquidGlassFilterEffect.frost`). Where the frame's composer is installed, the renderer draws it from an unblurred copy at a fraction of the screen's pixels, frosted by a shader as it is drawn, wherever a copy serves and the frost is narrow enough for the shader; otherwise the copy is filtered.

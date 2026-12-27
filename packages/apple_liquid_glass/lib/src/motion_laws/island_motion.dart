@@ -1816,9 +1816,7 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 
   void _letGoFrom(double t, GlassPressMotion press) {
     if (!_active || press.isAtRest) return;
-    _press = own(GlassPressMotion(law: press.law))
-      ..size = _from.size
-      ..takeOver(t, press);
+    _press = own(GlassPressMotion(law: press.law))..takeOver(t, press);
     changed();
   }
 
@@ -1907,6 +1905,12 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
 
 // How glass goes that a body has come over. Not measured.
 const Spring _covered = Spring.response(0.2);
+
+// Whether two rects are one place, as far as anything draws.
+bool _isPlace(Rect a, Rect b) =>
+    (a.topLeft - b.topLeft).distance +
+        (a.bottomRight - b.bottomRight).distance <
+    1e-6;
 
 // Where content is at one end of its way, in its box, and how it draws there.
 typedef _ContentEnd = ({Rect rect, double opacity, double blur});
@@ -2113,11 +2117,6 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
       delay: delay,
     );
   }
-
-  static bool _isPlace(Rect drawn, Rect box) =>
-      (drawn.topLeft - box.topLeft).distance +
-          (drawn.bottomRight - box.bottomRight).distance <
-      1e-6;
 
   // Whether [drawn] has content in its place, whole and sharp.
   static bool _stillIn(Size box, GlassFrame drawn) =>
@@ -2957,6 +2956,9 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;
 
+  /// Where the bounds come to rest, or null before they are placed.
+  Rect? get restBounds => followed(_placed ? _bounds.target : null);
+
   /// The body in [shape] as other glass goes on from it at [t].
   GlassHandOver handOverAt(double t, LiquidShape shape) => GlassHandOver(
     momentum: GlassIslandMomentum(
@@ -3060,6 +3062,13 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     if (_placed) _bounds.shift(_bounds.target, _bounds.target.shift(offset));
   }
 
+  /// Carries the bounds with a layout that moved the islands' own [from] one
+  /// rect [to] another as it animates by itself: they head for those as they
+  /// are now, and are as far from them as they were.
+  void resized({required Rect from, required Rect to}) {
+    if (_placed && from != to) _bounds.shift(from, to);
+  }
+
   /// Whether the union left its container whole and its body still draws.
   bool get leaves => followed(_leaving && !isSettled);
 
@@ -3082,7 +3091,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       _bounds.retarget(t, bounds, animation: animation, delay: delay);
       return;
     }
-    if (_bounds.target == bounds) return;
+    if (_isPlace(_bounds.target, bounds)) return;
     if (_bounds.settledAt(t)) {
       _bounds.snap(t, bounds);
     } else {

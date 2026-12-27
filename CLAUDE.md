@@ -25,10 +25,11 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   the measured laws on them are
   `motion_laws.dart` (`lib/src/motion_laws/`, tests in `test/motion_laws/`). The layer rules
   keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
-  their own bans; below them `motion/app_calls`, a source-only library with the one door to an
-  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over), and the
-  glass libraries reach them only through their public library files, so the widgets build on
-  the API an app's own controls do
+  their own bans; below them two source-only libraries, `motion/app_calls` with the one door to an
+  app's callbacks, `tellApp`: what ends out of turn is heard once the frame is over, and
+  `motion/list_order` with where each row of a list stands), and the
+  glass libraries reach the motion ones only through their public library files, so the widgets
+  build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
 - `apple_liquid_glass_lints`: rules about `apple_liquid_glass` for the analyzer, a prototype that is not published
 
@@ -306,13 +307,19 @@ screen.
 ### Test Structure
 - Tests are in `packages/*/test/` directories
 - Test config: `dart_test.yaml` at root and package level
+- CI and `test:changed` run many test files in one process, which takes a third less
+  (`TEST_TOGETHER`, `tool/ci/lib/src/bundles.dart`), so a file leaves no static state to the next: what
+  a test needs it sets in `setUp`, not in `main()` while the tests are declared, and puts back. CI
+  tests a file that failed there once more in a process of its own, and warns on the run's page where
+  that passes; the night (tier 3) runs every file so. A file that has to have one always takes the tag
+  `alone`
 - Uses `alchemist` for golden testing
 - Coverage reports generated with `whynotmake-it/dart-coverage-assistant`
 
 ## CI/CD Workflows
 
 - **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, generated code, the tests and web builds, for the packages a change touches and their dependents (`tool/ci/bin/plan.dart`, through **changes.yaml**), and an example's app alone where only it changed. The plan deals the test files to jobs that take about as long, by the seconds each took in the last push run (`tool/ci/lib/src/jobs.dart`): one file holds up a job for as long as it runs, so split a file that takes minutes (`TestPart` in the renderer's tests, `testRegistryFaults`). `test_job.sh` runs a job and its summary names the failures and the slowest files. `CI passed` is the one check that tells of all. A draft PR gets the title check and Analyze alone, the rest when it is marked ready for review: open one while you still push to it. Its header holds the table of tiers
-- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label; for beta at the first push of its day): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, the OpenGL ES gallery tour, the renderer's macOS device tests, tier 4
+- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label; for beta at the first push of its day): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the shaders' Mali registers, the tests without Impeller, `apple_liquid_glass`'s random walks on seeds of the day (`tool/ci/walks.sh`), the OpenGL ES gallery tour, the renderer's macOS device tests, tier 4
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests in one job on the `xcode-27` runner
 - **docs.yaml**: `npm run check` of the documentation site and the demos played, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")
 - **version.yaml**: Automated versioning with melos
@@ -329,6 +336,6 @@ Shader source files are in `packages/liquid_glass_renderer/lib/assets/shaders/`:
 - Main shader files: `*.frag`
 - Shared utilities: `*.glsl` (`render.glsl`, `liquid_glass_final_render_core.glsl`, `shape_sdf.glsl`, the shapes' distances for real glass and fake glass alike; Flutter GPU includes in `gpu/`: `sdf.glsl`, `geometry_encoding.glsl`)
 - `shader_constants.glsl`, the `*_lanes.glsl` files, the `liquid_glass_final_render*.frag` stubs, the `gpu/tile_*_fragment.glsl` stubs and `liquid_glass_renderer.shaderbundle.json` are generated from `lib/src/painting/shader_constants.dart`, `FinalShaderVariant` and `AtlasShader`, where the numbers, uniform layouts and variants Dart and the shaders share live. Don't edit them: change the table and run `flutter test --enable-impeller --enable-flutter-gpu --dart-define=UPDATE_SHADER_CONSTANTS=true test/shader_constants_test.dart test/src/final_shader_variant_test.dart test/src/atlas_shaders_test.dart`
-- Flutter GPU shaders are built by `hook/build.dart` from the shaderbundle json, whose bundles (`AtlasBundle`) it compiles side by side and an app reads as its backend draws them. The hook compiles again only where the shaders, itself or `impellerc` changed since `build/shaderbundles.json` was written, which CI keeps from one run to the next
+- Flutter GPU shaders are built by `hook/build.dart` from the shaderbundle json, whose bundles (`AtlasBundle`) it compiles side by side and an app reads as its glass first draws with them. The hook compiles again only where the shaders, itself or `impellerc` changed since `build/shaderbundles.json` was written, which CI keeps from one run to the next
 
 The shaders `pubspec.yaml` lists (`fake_glass_surface.frag`, `fake_glass_field_surface.frag`, `bent_content.frag`) are compiled by the Flutter tool (they support SkSL for Skia/web). The `liquid_glass_final_render*` shaders are compiled by `hook/build.dart` into `build/shaderbundles/*.iplr` for all Impeller runtime stages and loaded via `FragmentProgram.fromAsset`. Edit `.frag` files and run `flutter run` to hot reload changes (though shaders typically require full restart).

@@ -26,6 +26,7 @@ DatePickerMotion
 DatePickerPlacement
 DefaultGlassLocalizations
 DisappearSymbolEffect
+DiscreteSymbolEffect
 DismissInput
 DismissPolicy
 DismissTrigger
@@ -34,9 +35,9 @@ DragInteractionDetails
 DwellInteraction
 EdgeAttachedSheetStance
 FakeGlassRenderer
+FlatGlassMagnifier
 FlatGlassRenderer
 FlatGlassSurface
-FlatMagnifier
 FlexLaw
 FlexValues
 FloatingSheetStance
@@ -192,6 +193,7 @@ GlassKeyboardInsets
 GlassKeyboardPhase
 GlassKeyboardReader
 GlassKeyboardReading
+GlassLargeContentViewer
 GlassLens
 GlassLensContent
 GlassLensContentLaw
@@ -478,6 +480,7 @@ GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
+GlassTitleItemWidth
 GlassToast
 GlassToastAction
 GlassToastEntry
@@ -633,6 +636,7 @@ MotionClock
 MotionClockScope
 MotionContentTransition
 MotionConverter
+MotionCopy
 MotionDragLayout
 MotionDragLook
 MotionDragNews
@@ -700,6 +704,7 @@ MotionValue
 MotionValueAnimation
 MotionValueBuilder
 MotionValueWidgetBuilder
+MotionVeil
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection
@@ -774,11 +779,12 @@ RawGlassSlider
 RawGlassSliverRefreshControl
 RawGlassStepper
 RawGlassSwipeActions
+RawGlassSwipeGroup
 RawGlassSwitch
 RawGlassTextField
+RawGlassTooltipClaim
+RawGlassTooltipScope
 RawGlassWheel
-RawTooltipClaim
-RawTooltipScope
 ReadingMirror
 RectAnimation
 RectVelocity
@@ -803,6 +809,7 @@ ScrollHandoff
 ScrollHandoffController
 ScrollIndicatorMotion
 ScrollStep
+ScrollThrough
 ScrollToTopCurve
 ScrubChangeEvent
 SearchMotion
@@ -843,7 +850,6 @@ Spring
 StackedSearchMotion
 SwipeActionsMotion
 SwipeButtonPlacement
-SwipeGroup
 SwipeRelease
 SwipeReleaseResult
 SwitchChanged
@@ -864,6 +870,7 @@ TabBarLayout
 TabBarMinimizeMotion
 TabBarSelectorLayout
 TabCircleMotion
+TabColumnSelectorLayout
 TabSidebarMotion
 TapInteraction
 TextLoupeMotion
@@ -886,6 +893,7 @@ ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
+debugPaintFlatGlassApart
 debugPrintLiquidGlassFrameReports
 debugWarnWastedFrames
 followsMotion
@@ -925,6 +933,7 @@ showGlassToast
 showMotionFlight
 showPresentation
 tabBarGroupGeometry
+textLocaleOf
 withAnimation
 withGlassContainerAnimation
 withSpring

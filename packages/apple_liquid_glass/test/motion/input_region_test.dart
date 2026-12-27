@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/foundation.dart';
@@ -1113,6 +1115,64 @@ void main() {
       expect(focus.hasPrimaryFocus, isTrue);
       expect(states.value, isNot(contains(WidgetState.focused)));
     }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('one region shows the focus, the innermost that has it', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final states = [WidgetStatesController(), WidgetStatesController()];
+      final nodes = [FocusNode(), FocusNode()];
+      for (final each in [...states, ...nodes]) {
+        addTearDown(each.dispose);
+      }
+      Widget region(int i, String label, Widget child) => InputRegion(
+        interactions: [PressInteraction()],
+        statesController: states[i],
+        focusNode: nodes[i],
+        semantics: SemanticsProperties(label: label, button: true),
+        child: child,
+      );
+      await tester.pumpWidget(
+        _widgetsApp(
+          region(
+            0,
+            'row',
+            SizedBox(
+              width: 200,
+              height: 40,
+              child: Center(
+                child: region(
+                  1,
+                  'switch',
+                  const SizedBox(width: 40, height: 20),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      List<bool> shown() => [
+        for (final each in states) each.value.contains(WidgetState.focused),
+      ];
+      List<bool> told() => [
+        for (final label in ['row', 'switch'])
+          tester
+                  .getSemantics(find.bySemanticsLabel(label))
+                  .getSemanticsData()
+                  .flagsCollection
+                  .isFocused ==
+              Tristate.isTrue,
+      ];
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      for (final i in [0, 1, 0, 1]) {
+        nodes[i].requestFocus();
+        await tester.pump();
+        expect(shown(), [i == 0, i == 1]);
+        await tester.pump();
+        expect(told(), [i == 0, i == 1]);
+      }
+      semantics.dispose();
+    });
   });
 
   group('mouse buttons and wheel', () {
@@ -1228,6 +1288,42 @@ void main() {
       await tester.sendEventToBinding(pointer.scroll(const Offset(0, 30)));
       await tester.pump();
       expect(scroll.position.pixels, 30);
+    });
+
+    testWidgets('a scroll no interaction accepts goes on to the list', (
+      tester,
+    ) async {
+      final wheel = _WheelHeard(axis: Axis.horizontal);
+      for (final interactions in [
+        [wheel],
+        [PressInteraction(), wheel],
+        [wheel.exclusively(PressInteraction())],
+        [PressInteraction().exclusively(wheel)],
+        [wheel.sequenced(PressInteraction())],
+      ]) {
+        wheel.deltas.clear();
+        await tester.pumpWidget(
+          _list(
+            InputRegion(
+              key: UniqueKey(),
+              interactions: interactions,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        );
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        scroll.position.jumpTo(0);
+        await tester.pump();
+        final center = tester.getCenter(find.byType(InputRegion));
+        for (final delta in const [Offset(0, 30), Offset(30, 0)]) {
+          await tester.sendEventToBinding(
+            PointerScrollEvent(position: center, scrollDelta: delta),
+          );
+        }
+        await tester.pump();
+        expect(wheel.deltas, [const Offset(30, 0)]);
+        expect(scroll.position.pixels, 30);
+      }
     });
   });
 
@@ -1654,8 +1750,15 @@ final class _Times() extends Interaction {
   }
 }
 
-final class _WheelHeard() extends Interaction {
+final class _WheelHeard({final Axis? axis}) extends Interaction {
   final List<Offset> deltas = [];
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) => switch (axis) {
+    Axis.horizontal => scroll.scrollDelta.dx != 0,
+    Axis.vertical => scroll.scrollDelta.dy != 0,
+    null => super.acceptsScroll(scroll),
+  };
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.wheel};

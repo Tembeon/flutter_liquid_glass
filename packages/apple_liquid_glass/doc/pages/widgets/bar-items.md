@@ -1,7 +1,7 @@
 ---
 title: Bar items
 words: actions, overflow menu
-names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer
+names: GlassBackButtonDisplayMode, GlassBarButton, GlassBarCustomItem, GlassBarEntry, GlassBarItem, GlassBarItemBuilder, GlassBarItemDetails, GlassBarItemPriority, GlassBarItemStyle, GlassBarSearchItem, GlassBarSpacer, GlassTitleItemWidth
 ---
 
 # Bar items
@@ -257,6 +257,10 @@ A matched item glides to its new place with its glass. An unmatched one fades in
 that both have a pencil share it with no work on your side, and an item whose icon changes needs a
 `key` to stay itself. Keys, icons and labels count across pages. A place counts only within one.
 
+If the next page shows something else in a matched item, the old look dissolves into the new one while
+the glass moves. A change your page makes to its own item shows at once, so animate it inside the
+item if you want it to.
+
 ## When the room runs out
 
 *Recording: A tap on Edit fills a letter's bar with tools. Some stay, the rest wait behind an ellipsis, and a tap opens them as a menu.*
@@ -311,7 +315,8 @@ look for it in a menu.
 Each item becomes a row with its icon and its `semanticLabel`, its label or its `Icon`'s own
 `semanticLabel`. An item with none of them gets a
 row without words. One with a menu becomes a submenu. Change the row with `menuRepresentation`. A
-custom item has no row until you give it one, so without it the item is gone while the bar is narrow.
+custom item has no row until you give it one, so without it the item is gone while the bar is narrow,
+and where no other item left either, no ellipsis comes in its place.
 
 ## Put any widget in a bar
 
@@ -376,6 +381,10 @@ that has loaded does, the capsule takes the new width in the same frame. The bar
 a control inside works as it does on a page. Give it a `key`, since the bar can't tell what a custom child
 is. Without one it fades at every page change.
 
+The child keeps its state while another page covers its own: a text field its text, a player its place.
+If the next page has an item with the same `key` and the same kind of widget in it, both pages show one
+child, whose state goes along with the push.
+
 On a `GlassPageRoute` the child is built in the shared bar, above the page. An inherited widget that
 stands inside the page, such as a provider around the scaffold, isn't above the child, and looking it
 up there finds nothing. Put it above the navigator, or read the value in the page and pass it in.
@@ -420,6 +429,10 @@ Widget build(BuildContext context) => GlassPageScaffold(
 Give the item a `MotionSource` as its `zoomSource` and pass the same one to `GlassPageRoute`. The page
 grows out of the capsule and shrinks back into it. [Page route](widgets/page-route) has the rest,
 and a sheet can do the same.
+
+A [popover](widgets/popover#point-at-something-else) or an
+[action sheet](widgets/alert#offer-choices-from-a-button) points at the item by the same source, as
+its `anchor`: `GlassAnchor.source(source)`.
 
 ## Make it yours
 
@@ -615,7 +628,9 @@ testWidgets('the filter lights up', (tester) async {
 ```
 
 `pickGlassMenuItem` taps the button a finder gives it, picks a row of its menu by the title and waits
-for the menu to close. `find.glassBarItem` finds an item by either.
+for the menu to close. `find.glassBarItem` finds an item by either, where the bar draws it. An item
+that [had no room](#when-the-room-runs-out) is a row behind the ellipsis, which reads More in English:
+`tester.pickGlassMenuItem(find.glassBarItem('More'), 'Archive')`.
 
 ## Reference
 
@@ -660,3 +675,4 @@ for the menu to close. `find.glassBarItem` finds an item by either.
 - GlassBarItemStyle: The look of a bar's items; a null field leaves it to the default.
 - GlassBarSearchItem: A toolbar's search field: iOS 27's bottom search bar, the field filling the room between the items before and after it.
 - GlassBarSpacer: A break between capsules.
+- GlassTitleItemWidth: How wide a `GlassNavigationBar.titleItem` stands in the room the bar's other capsules leave it.

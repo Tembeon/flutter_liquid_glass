@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
@@ -14,6 +15,8 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/raw/large_content.dart'
+    show LargeContentScope;
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show elementBelow, hearDescribed;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -133,8 +136,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   _MenuKept? _kept;
   int? _pointer;
 
-  // Whether the touch the menu follows came while it waited to open: its
-  // release before the opening counts there.
+  // Whether the touch the menu follows came while it waited to open and its
+  // layer does not hear it: its release is the motion's to answer.
   bool _early = false;
 
   // The touch on the source that a hold may open the menu under, and where
@@ -361,6 +364,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     if (motion == null) return;
     _deliver(motion);
     if (!motion.isOpenPending) _capture?.disarm();
+    if (motion.isClosing && !motion.hidesSource) _returnMirrored();
   }
 
   void _command(
@@ -481,8 +485,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   // that landed as it was still on its way out had no part in.
   bool _prepared = false;
 
-  // The closed menu opens now, whatever opens it.
-  void _opens() {
+  // Whether the page has started to go since the touch that is to open the
+  // menu.
+  ValueGetter<bool>? _pageGoes;
+
+  // The closed menu opens now, whatever opens it, unless its page goes.
+  bool _opens() {
+    if (_pageGoes?.call() ?? false) return false;
     final motion = _motion;
     final overlayBox = _overlayBox;
     if (_prepared || motion == null || overlayBox == null || !mounted) {
@@ -492,6 +501,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       _tellRole();
     }
     _prepared = false;
+    return true;
   }
 
   void _layAnew(MenuMotion motion, RenderBox overlayBox) {
@@ -684,6 +694,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         return;
       }
     }
+    _pageGoes = null;
     _prepare();
     _command((motion, t) => motion.open(t));
   }
@@ -749,6 +760,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _layerDown(int pointer, double t, Offset global) {
     if (pointer == _handedOn) {
       _adopted = pointer == _pointer;
+      if (_adopted) _early = false;
     } else if (!_isBeside(_local(global)) && _pointerDown(pointer, t, global)) {
       _layerPointer = pointer;
     }

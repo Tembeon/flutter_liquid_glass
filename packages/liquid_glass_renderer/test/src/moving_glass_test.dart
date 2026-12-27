@@ -96,8 +96,7 @@ Widget _scene(int frame, Offset at) => Directionality(
 
 void main() {
   final binding = SubmittedSceneBinding()
-    ..captureWidth = (_view.width * _dpr).round()
-    ..captureHeight = (_view.height * _dpr).round();
+    ..captureEachAt(_view.width * _dpr, _view.height * _dpr);
 
   // Glass carried down and across a page that holds still shows the same
   // page in its middle, where it bends nothing, wherever it lies: the levels

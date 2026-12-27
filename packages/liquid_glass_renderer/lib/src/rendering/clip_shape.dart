@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -23,6 +24,66 @@ sealed class ClipShape {
         contains(inside.bottomRight);
   }
 
+  // How much further than its radius a corner may bend the sides it joins: a
+  // superellipse leaves them later than a circle does.
+  static const _bends = [1.0, 1.25, 1.5];
+
+  // How far off a side its corners keep the outline past the last of [_bends],
+  // in their radii: 1 / 295 at most, on Flutter's superellipses of any size.
+  static const _bent = 1 / 250;
+
+  // The larger rect inside [rect], [inset] off the edges of [bounds], that the
+  // shape in them holds, whose corners reach [corner] at most along each side:
+  // all of it, or as wide or as tall as it is without what lies between two
+  // corners.
+  //
+  // It asks the shape about nothing that its corners do not reach: a
+  // superellipse makes a native object for each point it is asked of.
+  Rect? _heldBetween(Rect rect, Rect bounds, Size corner, double inset) {
+    final outer = bounds.deflate(inset);
+    final within = rect.intersect(outer);
+    if (within.isEmpty) return null;
+    final Size(width: dx, height: dy) = corner;
+    final sides = inset >= math.max(dx, dy) * _bent
+        ? EdgeInsets.symmetric(
+            horizontal: dx * _bends.last,
+            vertical: dy * _bends.last,
+          ).deflateRect(outer)
+        : null;
+    bool keeps(Rect part) =>
+        sides != null &&
+            (part.left >= sides.left && part.right <= sides.right ||
+                part.top >= sides.top && part.bottom <= sides.bottom) ||
+        holds(part);
+    if (keeps(within)) return within;
+    double area(Rect part) => part.width * part.height;
+    Rect? least(double dx, double dy, {Rect? over}) {
+      for (final bend in _bends) {
+        final part = within.intersect(
+          Rect.fromLTRB(
+            outer.left + dx * bend,
+            outer.top + dy * bend,
+            outer.right - dx * bend,
+            outer.bottom - dy * bend,
+          ),
+        );
+        if (part.isEmpty || over != null && area(part) <= area(over)) {
+          return null;
+        }
+        if (keeps(part)) return part;
+      }
+      return null;
+    }
+
+    final wide = least(0, dy);
+    return least(dx, 0, over: wide) ?? wide;
+  }
+
+  static Size _largest(Iterable<Radius> corners) => Size(
+    corners.map((corner) => corner.x).reduce(math.max),
+    corners.map((corner) => corner.y).reduce(math.max),
+  );
+
   /// The rect around what the clip keeps, which ends to every side
   /// ([finiteRect]).
   Rect get bounds;
@@ -30,6 +91,11 @@ sealed class ClipShape {
   /// Whether the clip cuts nothing off [rect], as far as the shape tells: a
   /// path never does.
   bool holds(Rect rect);
+
+  /// A rect inside [rect] that the clip [holds], [inset] off the edges of its
+  /// [bounds], as large as the shape tells of, or null where it tells of none:
+  /// a path never does.
+  Rect? heldIn(Rect rect, double inset);
 
   /// Pushes the clip with [behavior] onto [builder], reusing [oldLayer] where
   /// it is a layer of the same kind.
@@ -57,6 +123,12 @@ final class RectClip extends ClipShape {
 
   @override
   bool holds(Rect rect) => encloses(this.rect.inflate(moveSlack), rect);
+
+  @override
+  Rect? heldIn(Rect rect, double inset) {
+    final held = rect.intersect(this.rect.deflate(inset));
+    return held.isEmpty ? null : held;
+  }
 
   @override
   ui.EngineLayer push(
@@ -96,6 +168,19 @@ final class RRectClip extends ClipShape {
   bool holds(Rect rect) => ClipShape._holdsCorners(rect, rrect.contains);
 
   @override
+  Rect? heldIn(Rect rect, double inset) => _heldBetween(
+    rect,
+    rrect.outerRect,
+    ClipShape._largest([
+      rrect.tlRadius,
+      rrect.trRadius,
+      rrect.blRadius,
+      rrect.brRadius,
+    ]),
+    inset,
+  );
+
+  @override
   ui.EngineLayer push(
     ui.SceneBuilder builder,
     Clip behavior, {
@@ -132,6 +217,19 @@ final class RSuperellipseClip extends ClipShape {
   @override
   bool holds(Rect rect) =>
       ClipShape._holdsCorners(rect, rsuperellipse.contains);
+
+  @override
+  Rect? heldIn(Rect rect, double inset) => _heldBetween(
+    rect,
+    rsuperellipse.outerRect,
+    ClipShape._largest([
+      rsuperellipse.tlRadius,
+      rsuperellipse.trRadius,
+      rsuperellipse.blRadius,
+      rsuperellipse.brRadius,
+    ]),
+    inset,
+  );
 
   @override
   ui.EngineLayer push(
@@ -181,6 +279,10 @@ final class OvalClip extends ClipShape {
   bool holds(Rect rect) => ClipShape._holdsCorners(rect, path.contains);
 
   @override
+  Rect? heldIn(Rect rect, double inset) =>
+      holds(rect.inflate(inset)) ? rect : null;
+
+  @override
   ui.EngineLayer push(
     ui.SceneBuilder builder,
     Clip behavior, {
@@ -218,6 +320,9 @@ final class PathClip extends ClipShape {
 
   @override
   bool holds(Rect rect) => false;
+
+  @override
+  Rect? heldIn(Rect rect, double inset) => null;
 
   @override
   ui.EngineLayer push(

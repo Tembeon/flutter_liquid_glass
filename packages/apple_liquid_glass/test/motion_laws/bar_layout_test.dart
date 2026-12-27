@@ -314,10 +314,15 @@ void main() {
   });
 
   group('a flexible capsule', () {
-    GlassBarCapsuleSpec flexible(String id, double content) =>
-        GlassBarCapsuleSpec([
-          GlassBarButtonSpec(id, content, GlassBarButtonKind.custom),
-        ], flexible: true);
+    GlassBarCapsuleSpec flexible(
+      String id,
+      double content, {
+      double maxWidth = double.infinity,
+    }) => GlassBarCapsuleSpec(
+      [GlassBarButtonSpec(id, content, GlassBarButtonKind.custom)],
+      flexible: true,
+      maxWidth: maxWidth,
+    );
     GlassBarCapsuleLayout of(List<GlassBarCapsuleLayout> out, String id) =>
         out.firstWhere((c) => c.items.any((i) => i.id == id));
 
@@ -419,6 +424,78 @@ void main() {
       expect(wide.width, closeTo(110 + grown, 1e-9));
       expect(done.left, closeTo(wide.right + 12, 1e-9));
       expect(done.right, closeTo(402 - 28, 1e-9));
+    });
+
+    test('stands in the middle of the bar at its widest, or 12 from the side '
+        'that reaches past its place there, mirrored in right to left', () {
+      List<GlassBarCapsuleLayout> bar(
+        double width,
+        double maxWidth, {
+        TextDirection textDirection = TextDirection.ltr,
+      }) => layoutGlassBar(
+        leading: [_back],
+        trailing: [
+          _icons(['a', 'b', 'c']),
+        ],
+        center: [
+          [flexible('title', 60, maxWidth: maxWidth)],
+        ],
+        width: width,
+        top: 0,
+        leadingInset: 16,
+        trailingInset: 16,
+        metrics: GlassBarMetrics.navigation,
+        textDirection: textDirection,
+      );
+      final middle = of(bar(820, 300), 'title').rect;
+      expect(middle.width, closeTo(300, 1e-9));
+      expect(middle.center.dx, closeTo(410, 1e-9));
+
+      final beside = bar(402, 130);
+      final title = of(beside, 'title').rect;
+      expect(title.width, closeTo(130, 1e-9));
+      expect(title.right, closeTo(of(beside, 'a').rect.left - 12, 1e-9));
+      expect(title.center.dx, lessThan(201));
+      final mirrored = of(
+        bar(402, 130, textDirection: TextDirection.rtl),
+        'title',
+      ).rect;
+      expect(mirrored.left, closeTo(402 - title.right, 1e-9));
+
+      final full = of(bar(402, 1000), 'title').rect;
+      expect(full, of(bar(402, double.infinity), 'title').rect);
+      final least = of(bar(820, 20), 'title').rect;
+      expect(least.width, closeTo(60 + 2 * 4, 1e-9));
+    });
+
+    test('leaves the others what it does not take, and all at their widest '
+        'stand together in the middle', () {
+      List<GlassBarCapsuleLayout> bar(double wideMax) => layoutGlassBar(
+        leading: const [],
+        trailing: const [],
+        center: [
+          [flexible('narrow', 40, maxWidth: 90)],
+          [flexible('wide', 100, maxWidth: wideMax)],
+        ],
+        width: 402,
+        top: 0,
+        leadingInset: 28,
+        trailingInset: 28,
+        metrics: GlassBarMetrics.toolbar,
+      );
+      final one = bar(double.infinity);
+      expect(of(one, 'narrow').rect.left, closeTo(28, 1e-9));
+      expect(of(one, 'narrow').rect.width, closeTo(90, 1e-9));
+      expect(of(one, 'wide').rect.left, closeTo(28 + 90 + 12, 1e-9));
+      expect(of(one, 'wide').rect.right, closeTo(402 - 28, 1e-9));
+
+      final both = bar(150);
+      final narrow = of(both, 'narrow').rect;
+      final wide = of(both, 'wide').rect;
+      expect(narrow.width, closeTo(90, 1e-9));
+      expect(wide.width, closeTo(150, 1e-9));
+      expect(wide.left, closeTo(narrow.right + 12, 1e-9));
+      expect(narrow.left, closeTo(402 - wide.right, 1e-9));
     });
 
     test('stays flexible through an overflow, and the overflow button '
@@ -839,6 +916,7 @@ void main() {
       List<List<GlassBarCapsuleSpec>> center = const [],
       List<GlassBarCapsuleSpec> trailing = const [],
       double width = 402,
+      Set<Object> unlisted = const {},
     }) {
       int count(List<GlassBarCapsuleSpec> run) =>
           run.fold(0, (n, c) => n + c.buttons.length);
@@ -856,6 +934,7 @@ void main() {
         leadingInset: 28,
         trailingInset: 28,
         metrics: GlassBarMetrics.toolbar,
+        unlisted: unlisted,
       );
     }
 
@@ -904,6 +983,25 @@ void main() {
       expect(kept.first, 'i0');
       expect(result.overflowed.last, 'i5');
       expect(result.overflowed, isNot(contains('i0')));
+    });
+
+    test('has no More button while only buttons with no row in its menu '
+        'have gone', () {
+      GlassToolbarOverflow crowded(Set<Object> unlisted) => fit(
+        leading: [_label('l', 100)],
+        center: [
+          [_label('c', 200)],
+        ],
+        trailing: [_label('t', 100)],
+        unlisted: unlisted,
+      );
+      expect(crowded(const {}).more, isTrue);
+      final alone = crowded(const {'c'});
+      expect(alone.more, isFalse);
+      expect(alone.overflowed, ['c']);
+      expect(alone.leading.single.buttons.single.id, 'l');
+      expect(alone.trailing.single.buttons.single.id, 't');
+      expect(crowded(const {'l'}).more, isTrue);
     });
   });
 
