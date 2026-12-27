@@ -782,7 +782,7 @@ void main() {
     testWidgets('drops the rail below the window buttons, and the pages '
         'beside it start past both', (tester) async {
       final offset = await _iconOffset(tester);
-      final controller = GlassTabController()..sidebarRail = true;
+      final controller = GlassTabController()..showsSidebarAsRail = true;
       addTearDown(controller.dispose);
       const pose = GlassTestWindows.iPadWindowShortRegular;
       await pump(

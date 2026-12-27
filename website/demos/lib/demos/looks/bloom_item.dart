@@ -22,7 +22,9 @@ class _PicturePageState() extends State<PicturePage> {
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: const Color(0x00000000),
     toolbar: GlassToolbar(
-      itemBuilder: (context, details) => BloomItem(details: details),
+      style: GlassToolbar.styleFrom(
+        itemBuilder: (context, details) => BloomItem(details: details),
+      ),
       items: [
         GlassBarItem(
           icon: const Icon(CupertinoIcons.share),

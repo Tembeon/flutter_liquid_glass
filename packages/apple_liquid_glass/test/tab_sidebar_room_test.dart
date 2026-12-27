@@ -145,10 +145,10 @@ void main() {
           final app = _App(tester, direction: direction, list: list);
           await app.pump();
           final hides = await app.follow(
-            () => app.controller.sidebarShown = false,
+            () => app.controller.showsSidebar = false,
           );
           final shows = await app.follow(
-            () => app.controller.sidebarShown = true,
+            () => app.controller.showsSidebar = true,
           );
           final step =
               glassPumpStep.inMicroseconds / Duration.microsecondsPerSecond;
@@ -177,14 +177,14 @@ void main() {
       'on its way in', (tester) async {
     final app = _App(tester);
     await app.pump();
-    app.controller.sidebarShown = false;
+    app.controller.showsSidebar = false;
     await tester.settleMotion();
-    app.controller.sidebarShown = true;
+    app.controller.showsSidebar = true;
     await tester.pump();
     await tester.pumpMotionFrames(6);
     var last = app.see().clear;
     expect(last, inExclusiveRange(0, 280));
-    app.controller.sidebarShown = false;
+    app.controller.showsSidebar = false;
     for (var i = 0; i < 90; i++) {
       await tester.pump(glassPumpStep);
       final now = app.see().clear;
@@ -203,11 +203,13 @@ void main() {
     expect(app.see().clear, 0);
     final rail = await app.follow(() {
       app.controller
-        ..sidebarRail = true
-        ..sidebarShown = true;
+        ..showsSidebarAsRail = true
+        ..showsSidebar = true;
     });
     expect(rail.last.clear, 72);
-    final over = await app.follow(() => app.controller.sidebarRail = false);
+    final over = await app.follow(
+      () => app.controller.showsSidebarAsRail = false,
+    );
     expect(over.last.clear, 0);
   });
 
@@ -216,7 +218,7 @@ void main() {
   ) async {
     final app = _App(tester, reduceMotion: true);
     await app.pump();
-    app.controller.sidebarShown = false;
+    app.controller.showsSidebar = false;
     await tester.pump();
     expect(app.see().clear, 280);
     await tester.pump(const Duration(milliseconds: 200));

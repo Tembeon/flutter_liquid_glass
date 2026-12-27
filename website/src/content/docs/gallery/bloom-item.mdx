@@ -16,12 +16,14 @@ This look costs one line in the bar and touches nothing else in it:
 
 ```dart
 GlassToolbar(
-  itemBuilder: (context, details) => BloomItem(details: details),
+  style: GlassToolbar.styleFrom(
+    itemBuilder: (context, details) => BloomItem(details: details),
+  ),
   items: items,
 )
 ```
 
-`GlassToolbar.itemBuilder` and `GlassNavigationBar.itemBuilder` build what stands inside the capsule.
+The builder of a bar's `GlassBarItemStyle` builds what stands inside the capsule.
 The capsule, its lift under a finger, the menu and what a screen reader hears stay the bar's. The
 builder also gets the content the bar would have drawn, as `GlassBarItemDetails.child`, so a look can
 add to the glyph and leave its size, weight and color alone.

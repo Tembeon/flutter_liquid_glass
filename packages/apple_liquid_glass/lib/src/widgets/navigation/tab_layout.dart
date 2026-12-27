@@ -472,14 +472,14 @@ final class const _CustomTabLayoutPolicy(
 ///  * [GlassSplitViewState], the part of one list tab.
 @immutable
 final class const GlassTabLayoutState({
-  /// See [GlassTabController.sidebarShown].
-  final bool? sidebarShown,
+  /// See [GlassTabController.showsSidebar].
+  final bool? showsSidebar,
 
   /// See [GlassTabController.sidebarWidth].
   final double? sidebarWidth,
 
-  /// See [GlassTabController.sidebarRail].
-  final bool sidebarRail = false,
+  /// See [GlassTabController.showsSidebarAsRail].
+  final bool showsSidebarAsRail = false,
 
   /// The list of each tab that has one, by the tab's id
   /// ([GlassTabController.splitOf]).
@@ -493,9 +493,9 @@ final class const GlassTabLayoutState({
   factory GlassTabLayoutState.fromJson(Map<String, Object?> json) {
     final lists = json['lists'];
     return GlassTabLayoutState(
-      sidebarShown: _bool(json['sidebarShown']),
+      showsSidebar: _bool(json['sidebarShown']),
       sidebarWidth: _width(json['sidebarWidth']),
-      sidebarRail: _bool(json['sidebarRail']) ?? false,
+      showsSidebarAsRail: _bool(json['sidebarRail']) ?? false,
       lists: {
         if (lists is Map<String, Object?>)
           for (final MapEntry(:key, :value) in lists.entries)
@@ -514,9 +514,9 @@ final class const GlassTabLayoutState({
 
   /// The state as JSON values.
   Map<String, Object?> toJson() => {
-    if (sidebarShown case final shown?) 'sidebarShown': shown,
+    if (showsSidebar case final shown?) 'sidebarShown': shown,
     if (sidebarWidth case final width?) 'sidebarWidth': width,
-    if (sidebarRail) 'sidebarRail': true,
+    if (showsSidebarAsRail) 'sidebarRail': true,
     if (lists.isNotEmpty)
       'lists': {
         for (final MapEntry(:key, :value) in lists.entries) key: value.toJson(),
@@ -526,16 +526,16 @@ final class const GlassTabLayoutState({
   @override
   bool operator ==(Object other) =>
       other is GlassTabLayoutState &&
-      other.sidebarShown == sidebarShown &&
+      other.showsSidebar == showsSidebar &&
       other.sidebarWidth == sidebarWidth &&
-      other.sidebarRail == sidebarRail &&
+      other.showsSidebarAsRail == showsSidebarAsRail &&
       mapEquals(other.lists, lists);
 
   @override
   int get hashCode => Object.hash(
-    sidebarShown,
+    showsSidebar,
     sidebarWidth,
-    sidebarRail,
+    showsSidebarAsRail,
     Object.hashAllUnordered(
       lists.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
@@ -543,7 +543,7 @@ final class const GlassTabLayoutState({
 
   @override
   String toString() =>
-      'GlassTabLayoutState(sidebarShown: $sidebarShown, '
-      'sidebarWidth: $sidebarWidth, sidebarRail: $sidebarRail, '
+      'GlassTabLayoutState(showsSidebar: $showsSidebar, '
+      'sidebarWidth: $sidebarWidth, showsSidebarAsRail: $showsSidebarAsRail, '
       'lists: $lists)';
 }

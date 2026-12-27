@@ -543,7 +543,7 @@ void main() {
         ]);
       }
       app.tabs
-        ..sidebarShown = tabs.sidebarShown
+        ..showsSidebar = tabs.showsSidebar
         ..sidebarWidth = tabs.sidebarWidth;
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_shell(app));
