@@ -86,8 +86,8 @@ abstract final class ZoomPageTuning() {
   static const Spring closeFadeSpring = Spring.response(0.191);
 
   /// The [ZoomPageMotion.reach] under which a page that goes back beneath the
-  /// source's look ([ZoomPageMotion.isLookOnTop]) fades: it is gone from under a
-  /// look one can see through, as glass, by the time the source shows again.
+  /// source's look ([ZoomPageMotion.isLookOnTop]) fades: it is gone from under
+  /// a look one can see through, as glass, by the time the source shows again.
   ///
   /// NEAR: iOS keeps the page whole until it has landed.
   static const double landingReach = 0.05;
