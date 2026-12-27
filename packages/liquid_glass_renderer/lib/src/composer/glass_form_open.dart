@@ -331,6 +331,8 @@ FormNode _nodeOf(Layer layer) {
       return OutputNode(layer);
     case LiquidGlassGroundLayer():
       return GroundNode(layer);
+    case FadeSeedLayer():
+      return PlainNode(layer);
     case OpacitySeedLayer():
       return OwnNode(layer);
     case LiquidGlassBackdropFilterLayer():
