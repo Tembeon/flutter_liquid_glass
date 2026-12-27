@@ -23,8 +23,7 @@ void main() {
 /// Shared host/device workload; the device binding must capture submitted scenes.
 void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
   final sceneCapture = (binding as SubmittedSceneCapture)
-    ..captureWidth = 240
-    ..captureHeight = 180;
+    ..captureEachAt(240, 180);
   for (final retained in [false, true]) {
     for (final fractional in [false, true]) {
       testWidgets(
