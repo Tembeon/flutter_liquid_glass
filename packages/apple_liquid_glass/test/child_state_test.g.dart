@@ -4017,6 +4017,13 @@ final Map<String, Map<String, _Change>> _written = {
       header: _child,
       toggleSemanticLabel: on ? 'other' : null,
     ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      header: _child,
+      toggleFocusNode: on ? heldFocus : null,
+    ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
             destinations: heldDestinations,
@@ -4103,6 +4110,13 @@ final Map<String, Map<String, _Change>> _written = {
       footer: _child,
       toggleSemanticLabel: on ? 'other' : null,
     ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      footer: _child,
+      toggleFocusNode: on ? heldFocus : null,
+    ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
             destinations: heldDestinations,
@@ -4188,6 +4202,13 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       topBackground: _child,
       toggleSemanticLabel: on ? 'other' : null,
+    ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      topBackground: _child,
+      toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
         ? GlassTabSidebar(
