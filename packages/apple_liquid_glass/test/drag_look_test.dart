@@ -45,7 +45,7 @@ class const _Screen({
             left: 100,
             top: 400,
             child: MotionDropTarget<String>(
-              label: 'Done',
+              semanticLabel: 'Done',
               borderRadius: const BorderRadius.all(Radius.circular(20)),
               onDrop: (_) {},
               child: const SizedBox(width: 200, height: 80),

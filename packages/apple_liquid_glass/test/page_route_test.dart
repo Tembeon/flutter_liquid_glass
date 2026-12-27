@@ -1258,6 +1258,78 @@ void main() {
     });
   }
 
+  for (final (name, zooms) in [('slides', false), ('zooms', true)]) {
+    testWidgets('a page of a list that $name stays while its canPop is false, '
+        'and tells its onPopInvoked', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final link = MotionSource();
+      final saved = ValueNotifier(false);
+      addTearDown(saved.dispose);
+      final pops = <(bool, Object?)>[];
+      final removed = <Page<Object?>>[];
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: ValueListenableBuilder(
+            valueListenable: saved,
+            builder: (context, saved, child) => Navigator(
+              onDidRemovePage: removed.add,
+              pages: [
+                GlassPage<void>(
+                  child: Center(
+                    child: GlassZoomSource(
+                      source: link,
+                      child: const SizedBox.square(dimension: 100),
+                    ),
+                  ),
+                ),
+                GlassPage<Object?>(
+                  key: const ValueKey('draft'),
+                  source: zooms ? link : null,
+                  canPop: saved,
+                  onPopInvoked: (didPop, result) => pops.add((didPop, result)),
+                  child: _page('Draft'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final rest = tester.getTopLeft(find.text('Draft'));
+
+      Future<Offset> swipe() async {
+        final finger = await tester.startGesture(const Offset(2, 300));
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(15, 0));
+          await tester.pump(glassPumpStep);
+        }
+        final at = tester.getTopLeft(find.text('Draft'));
+        await finger.up();
+        await tester.settleMotion();
+        return at;
+      }
+
+      expect(await swipe(), rest);
+      expect(pops, isEmpty);
+      await tester.binding.handlePopRoute();
+      final navigator = Navigator.of(tester.element(find.text('Draft')));
+      unawaited(navigator.maybePop('mine'));
+      await tester.settleMotion();
+      expect(find.text('Draft'), findsOneWidget);
+      expect(pops.last, (false, 'mine'));
+      expect(pops.map((pop) => pop.$1), everyElement(isFalse));
+      expect(removed, isEmpty);
+
+      pops.clear();
+      saved.value = true;
+      await tester.pumpMotionFrames(1);
+      expect(await swipe(), isNot(rest));
+      expect(find.text('Draft'), findsNothing);
+      expect(pops, [(true, null)]);
+      expect(removed, hasLength(1));
+    });
+  }
+
   for (final removed in [false, true]) {
     testWidgets('a page is read where it stands once the page over it was '
         '${removed ? 'removed' : 'swiped back'}', (tester) async {

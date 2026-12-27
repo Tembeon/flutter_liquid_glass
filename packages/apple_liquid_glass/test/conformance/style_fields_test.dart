@@ -506,8 +506,9 @@ final List<_Subject<_Style>> _subjects = [
       },
       _At.focus: {'focusColor': (c, n) => GlassTextViewStyle(focusColor: c)},
       _At.typed: {
-        'textStyle': (c, n) =>
-            GlassTextViewStyle(textStyle: _all(_text(n).copyWith(color: c))),
+        'foregroundColor': (c, n) =>
+            GlassTextViewStyle(foregroundColor: _all(c)),
+        'textStyle': (c, n) => GlassTextViewStyle(textStyle: _all(_text(n))),
         'cursorColor': (c, n) => GlassTextViewStyle(cursorColor: _all(c)),
         'padding': (c, n) => GlassTextViewStyle(padding: EdgeInsets.all(n)),
       },

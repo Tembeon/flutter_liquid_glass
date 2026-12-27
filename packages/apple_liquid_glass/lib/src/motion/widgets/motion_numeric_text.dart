@@ -490,13 +490,19 @@ class RenderMotionNumericText({
   @override
   void performLayout() => size = constraints.constrain(_natural);
 
+  double get _start => switch (_textDirection) {
+    TextDirection.ltr => 0,
+    TextDirection.rtl => size.width - _shown.width,
+  };
+
   @override
   void paint(PaintingContext context, Offset offset) {
     if (kDebugMode) _debugLayers = 0;
     final frame = _shown;
     final canvas = context.canvas;
+    final start = offset.translate(_start, 0);
     if (frame.settled) {
-      _laidOut.paint(canvas, offset);
+      _laidOut.paint(canvas, start);
       return;
     }
     final groups = <(double, double), List<(NumericGlyph, MotionPose)>>{};
@@ -504,7 +510,7 @@ class RenderMotionNumericText({
       final pose = _poseOf(glyph);
       if (pose.opacity <= 0) continue;
       if (pose.opacity >= 1 && pose.blur == 0) {
-        _paintGlyph(canvas, offset, glyph, pose);
+        _paintGlyph(canvas, start, glyph, pose);
         continue;
       }
       groups.putIfAbsent((pose.opacity, pose.blur), () => []).add((
@@ -516,7 +522,7 @@ class RenderMotionNumericText({
         in groups.entries) {
       if (kDebugMode) _debugLayers++;
       canvas.saveLayer(
-        _boundsOf(members, offset, blur),
+        _boundsOf(members, start, blur),
         Paint()
           ..color = Color.fromRGBO(0, 0, 0, opacity.clamp(0.0, 1.0))
           ..imageFilter = blur > 0
@@ -528,7 +534,7 @@ class RenderMotionNumericText({
               : null,
       );
       for (final (glyph, pose) in members) {
-        _paintGlyph(canvas, offset, glyph, pose);
+        _paintGlyph(canvas, start, glyph, pose);
       }
       canvas.restore();
     }
