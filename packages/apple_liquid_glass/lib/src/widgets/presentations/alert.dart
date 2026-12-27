@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/foundation/large_text_fit.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
@@ -538,7 +539,9 @@ final class const GlassAlertTextField({
 /// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
 /// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
 /// action's label on a light accent takes the prominent glass button's white or
-/// black, not measured on an alert.
+/// black, not measured on an alert; and an action's label too wide for its
+/// button in larger text shrinks to fit it, though not below its size at the
+/// default text size, where UIKit's own least size is not measured.
 ///
 /// See also:
 ///

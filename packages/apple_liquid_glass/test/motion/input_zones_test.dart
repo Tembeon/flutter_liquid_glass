@@ -762,6 +762,34 @@ void main() {
       expect(clicks, [const Offset(4, 6)]);
       expect(pressed, isEmpty);
     });
+
+    testWidgets('a tap says where it was in the coordinates of its zone, and '
+        "a key's is at the zone's centre", (tester) async {
+      final taps = <Offset>[];
+      await tester.pumpWidget(
+        _app(
+          toolbar(
+            extra: {
+              'c': [
+                TapInteraction(
+                  role: .observer,
+                  onTap: (t, at) => taps.add(at),
+                ),
+              ],
+            },
+          ),
+        ),
+      );
+      final c = motion.rectOf('c');
+      await tester.tapAt(c.topLeft + const Offset(4, 6));
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(zones.focusedZone, 'c');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(taps, [const Offset(4, 6), c.size.center(Offset.zero)]);
+    });
   });
 
   group('keyboard', () {
