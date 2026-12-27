@@ -4,11 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// A picture of a menu's source whose own place fades apart from the menu, as
-/// a bar does while a search under it is presented.
+/// a bar does while a search under it is presented, and the capsule of an item
+/// that leaves the bar.
 @internal
 abstract interface class MenuFadingLook() {
-  /// How present the source's place is, or null where it never fades.
-  ValueListenable<double>? get fade;
+  /// How present the source's place is now, from 0 to 1.
+  double get presence;
 }
 
 /// Tells a picture of a menu's source what the menu that draws it has of that

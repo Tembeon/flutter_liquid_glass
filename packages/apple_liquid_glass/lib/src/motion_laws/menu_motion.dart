@@ -1164,7 +1164,7 @@ final class MenuMotion._({
   @override
   bool leaveWithPage(double t) {
     advance(t);
-    if (_phase == _Phase.opening && _progress.valueAt(t) >= _openedProgress) {
+    if (isOpenInFull) {
       _fading = _leftWithPage = true;
       _sourceTaken = _shift == Offset.zero;
     }
@@ -1709,6 +1709,10 @@ extension MenuMotionInternal on MenuMotion {
   /// source where that is by now, or answers false where it is not to open any
   /// more.
   set opens(bool Function()? value) => _opens = value;
+
+  /// Whether the menu is open and no longer on its way there.
+  bool get isOpenInFull =>
+      isOpen && _progress.valueAt(now) >= MenuMotion._openedProgress;
 
   /// What the menu grew out of is [source] now, at time [t]: a capsule of a
   /// bar that took or lost items under the menu, or does so as it closes.
