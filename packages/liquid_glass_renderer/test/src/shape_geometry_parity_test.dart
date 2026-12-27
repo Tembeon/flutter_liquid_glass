@@ -32,8 +32,6 @@ Widget _scene(Widget glass, {required bool beside}) => Directionality(
           settings: const GlassOptics.ios27Regular().copyWith(
             refractionFitsShape: false,
           ),
-          // A paint over a solid color, not a backdrop filter: flutter_tester
-          // renders only a process's first backdrop filter reliably.
           backdrop: const LiquidGlassBackdrop.solid(_gray),
           child: Stack(
             children: [

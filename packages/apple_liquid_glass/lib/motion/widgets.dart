@@ -194,6 +194,7 @@ export '../src/motion/widgets/snap_scroll_physics.dart'
         SnapScrollPhysics;
 export '../src/motion/widgets/source.dart'
     show MotionSource, MotionSourceBox, MotionSourceView, PulledOpen;
+export '../src/motion/widgets/text_locale.dart' show textLocaleOf;
 export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;

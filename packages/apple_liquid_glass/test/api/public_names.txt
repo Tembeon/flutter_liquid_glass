@@ -478,6 +478,7 @@ GlassTimePicker
 GlassTintAdjustment
 GlassTintAdjustmentMode
 GlassTintDimming
+GlassTitleItemWidth
 GlassToast
 GlassToastAction
 GlassToastEntry
@@ -929,6 +930,7 @@ showGlassToast
 showMotionFlight
 showPresentation
 tabBarGroupGeometry
+textLocaleOf
 withAnimation
 withGlassContainerAnimation
 withSpring
