@@ -643,6 +643,12 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     _page.snap(t, 1);
   }
 
+  int get _turnsBack => _grip != null
+      ? -_dragged
+      : _page.target == 0
+      ? -_swiped
+      : 0;
+
   // A finger takes the grid; the answer is how far the page it lets no
   // longer settle is out.
   double _take(double t, double width) {
@@ -766,4 +772,9 @@ extension DatePickerCalendarMotionInternal on DatePickerCalendarMotion {
   /// still to come and none goes back. A finger that holds the page drags the
   /// new month from where the finger is.
   void showPage(double t) => _showPage(t);
+
+  /// The turn that takes the page now out back, 1 forward or -1 back: of one
+  /// a finger holds, should it let go here, or let go of short of its turn; 0
+  /// where the month [onTurn] took last stays.
+  int get turnsBack => followed(_turnsBack);
 }
