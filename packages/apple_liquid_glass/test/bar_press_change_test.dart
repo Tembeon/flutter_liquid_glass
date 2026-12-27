@@ -221,11 +221,7 @@ void main() {
               await tester.pumpMotionFrames(6);
               await finger.up();
               await tester.pumpMotionFrames(frames);
-              final probe = GlassContinuityProbe(tester)
-                // What a menu draws that goes as it opens stops there.
-                ..cuts = ((jump) =>
-                    menu && jump.widget.contains('_MotionChain'))
-                ..sample();
+              final probe = GlassContinuityProbe(tester)..sample();
               if (pops) {
                 navigator.currentState!.pop();
               } else {
