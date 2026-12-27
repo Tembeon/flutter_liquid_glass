@@ -3294,6 +3294,27 @@ transforms:
         oldName: 'label'
         newName: 'semanticLabel'
 
+  - title: "Replace with 'spacing'"
+    date: 2026-12-27
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassGroup'
+    changes:
+      - kind: 'addParameter'
+        index: 1
+        name: 'spacing'
+        style: optional_named
+        argumentValue:
+          expression: '{% spacing %}'
+          requiredIf: "spacing != ''"
+          variables:
+            spacing:
+              kind: 'fragment'
+              value: 'arguments[merge].arguments[0]'
+      - kind: 'removeParameter'
+        name: 'merge'
+
   - title: "Rename to 'semanticLabel'"
     date: 2026-12-26
     element:

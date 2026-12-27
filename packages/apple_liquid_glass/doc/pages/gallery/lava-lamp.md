@@ -171,7 +171,7 @@ class _LavaPageState() extends State<LavaPage> {
           onPointerUp: (_) => _lamp.finger = null,
           onPointerCancel: (_) => _lamp.finger = null,
           child: GlassGroup(
-            merge: const GlassMerge.spacing(30),
+            spacing: 30,
             child: Stack(
               fit: StackFit.expand,
               children: [

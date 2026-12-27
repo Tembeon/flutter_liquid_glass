@@ -1,6 +1,6 @@
 /// A way to say "here is a body of glass": `GlassSurface`, described by
 /// the glass values of `foundation` (material, shape, outline, frame), its
-/// clip (`GlassClip`) and fusion group (`GlassGroup`, `GlassMerge`); what
+/// clip (`GlassClip`) and fusion group (`GlassGroup`); what
 /// the content at a place sits on, glass or an opaque fill whose color glass
 /// draws over without reading the screen (`GlassMaterialContext`,
 /// `GlassMaterialScope`), and the fill that
@@ -31,7 +31,7 @@ export 'src/surfaces/clip.dart' show GlassClip;
 export 'src/surfaces/drag_look.dart' show GlassDragLook, MotionDragLook;
 export 'src/surfaces/flat.dart'
     show FlatGlassRenderer, FlatGlassSurface, debugPaintFlatGlassApart;
-export 'src/surfaces/group.dart' show GlassGroup, GlassMerge;
+export 'src/surfaces/group.dart' show GlassGroup;
 export 'src/surfaces/highlight.dart'
     show
         GlassHighlight,

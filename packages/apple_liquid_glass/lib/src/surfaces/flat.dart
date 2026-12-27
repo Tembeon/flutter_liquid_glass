@@ -77,7 +77,7 @@ final class const FlatGlassRenderer() extends GlassRenderer {
   @override
   Widget buildGroup(BuildContext context, GlassGroupDetails details) =>
       _FlatGroup(
-        spacing: details.merge.spacing,
+        spacing: details.spacing,
         child: _FlatGroupScope(child: details.child),
       );
 

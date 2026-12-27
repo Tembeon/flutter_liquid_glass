@@ -294,7 +294,7 @@ class _HarbourMapState() extends State<HarbourMap> {
         ),
     ],
     child: GlassGroup(
-      merge: const GlassMerge.spacing(16),
+      spacing: 16,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -634,7 +634,7 @@ void _gather() {
 }
 ```
 
-That is all the code there is for merging. The pins lie in one `GlassGroup` with a `GlassMerge.spacing`, so
+That is all the code there is for merging. The pins lie in one `GlassGroup` with a `spacing`, so
 their glass flows together on the way and parts again on the way back, their colors with it.
 
 A pair joins at 46 points and parts at 58. With one number for both, a finger that rests near it would have
@@ -666,7 +666,7 @@ Widget _glass() => InputZones<_Pin>(
       ),
   ],
   child: GlassGroup(
-    merge: const GlassMerge.spacing(16),
+    spacing: 16,
     child: Stack(
       fit: StackFit.expand,
       children: [
