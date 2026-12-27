@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/source.dart'
-    show MotionSourceInternal;
+    show MotionSourceInternal, MotionSourceLease;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -299,7 +299,7 @@ void main() {
     tester,
   ) async {
     final source = MotionSource();
-    final release = source.lease();
+    final MotionSourceLease(:release) = source.lease();
     expect(source.isHidden, isTrue);
     await tester.pumpWidget(_boxes(source, first: true, second: false));
     final box = find.byType(MotionSourceBox);
@@ -313,6 +313,43 @@ void main() {
     expect(tester.renderObject(box), isNot(paintsNothing));
     await tester.pumpWidget(_boxes(source, first: false, second: false));
     expect(source.debugViewCount, 0);
+  });
+
+  testWidgets('a lease lets as much of the source show as it says, and of two '
+      'the one that shows less counts', (tester) async {
+    final source = MotionSource();
+    await tester.pumpWidget(_boxes(source, first: true, second: false));
+    final box = find.byType(MotionSourceBox);
+    List<int?> alphas() => [
+      for (final layer in tester.layers)
+        if (layer is MotionTransitionLayer) layer.alpha,
+    ];
+    final lease = source.lease();
+    await tester.pump();
+    expect(source.isHidden, isTrue);
+    expect(tester.renderObject(box), paintsNothing);
+    lease.shown = 0.4;
+    await tester.pump();
+    expect((source.isHidden, source.shown), (false, 0.4));
+    expect(alphas(), [102]);
+    final other = source.lease();
+    await tester.pump();
+    expect((source.isHidden, source.shown), (true, 0));
+    expect(alphas(), isEmpty);
+    other.release();
+    lease.shown = 1.2;
+    await tester.pump();
+    expect((source.isHidden, source.shown), (false, 1));
+    expect(alphas(), isEmpty);
+    expect(tester.renderObject(box), isNot(paintsNothing));
+    lease
+      ..shown = 0.4
+      ..release();
+    expect(source.shown, 1);
+    lease.shown = 0.2;
+    await tester.pump();
+    expect(source.shown, 1);
+    expect(alphas(), isEmpty);
   });
 
   testWidgets('a MotionSourceBox and its box describe the source and '
@@ -336,8 +373,11 @@ void main() {
     await tester.pumpWidget(_boxes(source, first: true, second: false));
     final box = tester.renderObject(find.byType(MotionSourceBox));
     expect(described(box), isNot(contains('leased')));
-    final release = source.lease();
+    final lease = source.lease();
     expect(described(box), contains('leased'));
-    release();
+    lease.shown = 0.4;
+    expect(described(box), contains('shown: 0.4'));
+    lease.release();
+    expect(described(box), isNot(contains(startsWith('shown'))));
   });
 }

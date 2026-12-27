@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/drags.dart';
 import 'fixtures/frames.dart';
 
 const _spring = Spring.response(0.4);
@@ -253,6 +254,52 @@ void main() {
     expect(tester.getSize(find.byType(MotionLayout)), const Size(110, 125));
   });
 
+  testWidgets('the layout hears at once of what the child asks for on the '
+      'way', (tester) async {
+    var height = 40.0;
+    late StateSetter grow;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: MotionLayout(
+            layoutBuilder: (context, children) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: children,
+            ),
+            children: [
+              MotionItemSize(
+                key: const ValueKey('a'),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: StatefulBuilder(
+                    builder: (context, setState) {
+                      grow = setState;
+                      return SizedBox(width: 50, height: height);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(key: Key('b'), width: 50, height: 10),
+            ],
+          ),
+        ),
+      ),
+    );
+    double below() => tile(tester, 'b').top;
+    withSpring(_spring, () => grow(() => height = 100));
+    await pumpFrames(tester, 4);
+    final turned = below();
+    expect(turned, inExclusiveRange(51, 109));
+    withSpring(_spring, () => grow(() => height = 40));
+    await tester.pump();
+    expect(tester.getSize(find.byType(MotionLayout)).height, 60);
+    expect(below(), closeTo(turned, 0.01));
+    await untilRest(tester);
+    expect(below(), 50);
+  });
+
   testWidgets('a row of a list grows with its frame too', (tester) async {
     var tall = false;
     late StateSetter turn;
@@ -290,6 +337,127 @@ void main() {
     expect(row('a').height, inExclusiveRange(41, 119));
     await untilRest(tester);
     expect(row('a').height, 120);
+  });
+
+  for (final (name, margin, way) in [
+    ('along its list', 0.0, 100.0),
+    ('along its list with room around the rows', 6.0, 100.0),
+    ('into another list', 0.0, 260.0),
+    ('into another list with room around the rows', 6.0, 330.0),
+  ]) {
+    testWidgets('a row carried $name keeps its size, and has that of its place '
+        'as it grows', (tester) async {
+      final lists = [
+        for (final list in ['a', 'b']) [for (var i = 0; i < 5; i++) '$list$i'],
+      ];
+      var tall = '';
+      late StateSetter turn;
+      await tester.pumpWidget(
+        dragApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              turn = setState;
+              return CustomScrollView(
+                slivers: [
+                  for (final (at, ids) in lists.indexed)
+                    SliverMotionDragList<String>(
+                      items: ids,
+                      margin: EdgeInsets.symmetric(vertical: margin),
+                      onDrop: (drop) => setState(() {
+                        lists[1 - at] = drop.outOf(lists[1 - at]);
+                        lists[at] = drop.into(ids);
+                      }),
+                      itemBuilder: (context, id) => MotionItemSize(
+                        axis: Axis.vertical,
+                        child: SizedBox(
+                          height: tall == id ? 120 : 40,
+                          child: Text(id, key: Key(id)),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      const row = 'a1';
+      // The list under the hand has the row too, as the gap it makes.
+      double height() =>
+          tester.getSize(find.byKey(const Key(row)).first).height;
+      expect(height(), 40);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key(row))),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(Offset(0, way / 20));
+        await tester.pump(frame);
+        expect(height(), 40, reason: 'carried, frame $i');
+      }
+      await finger.up();
+      for (var i = 0; i < 90; i++) {
+        await tester.pump(frame);
+        expect(height(), 40, reason: 'dropped, frame $i');
+      }
+      expect(lists[way > 200 ? 1 : 0].indexOf(row), greaterThan(1));
+
+      withSpring(_spring, () => turn(() => tall = row));
+      await pumpFrames(tester, 5);
+      expect(height(), inExclusiveRange(41, 119));
+      await untilRest(tester);
+      expect(height(), 120);
+    });
+  }
+
+  testWidgets('along one axis the child has the size the layout gave it across '
+      'at once', (tester) async {
+    for (final axis in Axis.values) {
+      var big = false;
+      late StateSetter turn;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                turn = setState;
+                return MotionLayout(
+                  layoutBuilder: (context, children) =>
+                      Wrap(children: children),
+                  children: [
+                    MotionItemSize(
+                      key: ValueKey(axis),
+                      axis: axis,
+                      child: SizedBox.square(
+                        dimension: big ? 100 : 40,
+                        child: const SizedBox.expand(key: Key('inside')),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      withSpring(_spring, () => turn(() => big = true));
+      await pumpFrames(tester, 4);
+      final size = tester.getSize(find.byKey(const Key('inside')));
+      final (along, across) = switch (axis) {
+        Axis.horizontal => (size.width, size.height),
+        Axis.vertical => (size.height, size.width),
+      };
+      expect(along, inExclusiveRange(41, 99));
+      expect(across, 100);
+      await untilRest(tester);
+      expect(
+        tester.getSize(find.byKey(const Key('inside'))),
+        const Size.square(100),
+      );
+    }
   });
 
   testWidgets('outside of a layout it is its child', (tester) async {

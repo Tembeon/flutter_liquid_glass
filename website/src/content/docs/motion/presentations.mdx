@@ -110,7 +110,7 @@ Add the `Sourced` mixin, give the `Presentation` a `MotionSource`, and wrap the 
 `MotionSourceBox`. The motion then hears where the button is, before the first frame and whenever it moves.
 
 `MotionSourceBox` hides the button while the card stands for it. Override `Presented.hidesSource` to keep
-it in sight.
+it in sight, or `Presented.sourceShown` to bring it back by degrees while the card goes away somewhere else.
 
 The card above does it with one `MotionRect` from the button's rect to its own:
 
@@ -201,7 +201,8 @@ whole, show it with a [`PresentationPageRoute`](#where-it-goes): the page below 
 
 What a portal shows leaves with the page it stands on: as that is popped, or as another page comes over it, the
 portal calls `Presented.leaveWithPage`, which is the motion's own `leave` until you override it. Do so where closing
-back into the source looks wrong while the source slides away: a menu fades where it stands.
+back into the source looks wrong while the source slides away: a menu fades where it stands, and its button comes back
+on the page by as much.
 
 A route stays up when its page goes, which is right for an alert or a sheet. For what your own control opens, such as
 a dropdown or a calendar, pass `leavesWithPlace: true`: the route then leaves with its page as a portal does, and also

@@ -672,28 +672,33 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
       moved.add(position);
     }
     // The framework keeps a button hidden from a screen reader where the frame
-    // a drag starts in brings its whole row into view.
+    // that brings its whole row into view is one a drag starts in or goes past
+    // the edge in (flutter/flutter#193778).
     await tester.pump();
-    for (final (i, position) in moved.indexed) {
-      final drag = drags[i];
-      final down = axisDirectionToAxis(position.axisDirection) == Axis.vertical;
-      // What one throws leaves the others to theirs.
-      try {
-        for (var i = 0; i < 4; i++) {
-          final by = position.pixels - position.minScrollExtent + 40;
-          drag.update(
-            DragUpdateDetails(
-              globalPosition: Offset.zero,
-              delta: down ? Offset(0, by) : Offset(by, 0),
-              primaryDelta: axisDirectionIsReversed(position.axisDirection)
-                  ? -by
-                  : by,
-            ),
-          );
+    for (final past in const [0, 40]) {
+      for (final (i, position) in moved.indexed) {
+        final drag = drags[i];
+        final down =
+            axisDirectionToAxis(position.axisDirection) == Axis.vertical;
+        // What one throws leaves the others to theirs.
+        try {
+          for (var i = 0; i < 4; i++) {
+            final by = position.pixels - position.minScrollExtent + past;
+            drag.update(
+              DragUpdateDetails(
+                globalPosition: Offset.zero,
+                delta: down ? Offset(0, by) : Offset(by, 0),
+                primaryDelta: axisDirectionIsReversed(position.axisDirection)
+                    ? -by
+                    : by,
+              ),
+            );
+          }
+        } on Object catch (error, stack) {
+          _errors.add(FlutterErrorDetails(exception: error, stack: stack));
         }
-      } on Object catch (error, stack) {
-        _errors.add(FlutterErrorDetails(exception: error, stack: stack));
       }
+      await tester.pump();
     }
     await _advance(const Duration(milliseconds: 50));
     for (final drag in drags) {

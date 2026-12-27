@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_items.dart';
+
 final _barMenuOpens = Duration(
   microseconds:
       ((MenuTuning.standard.tapOpenDelay + MenuTuning.barItemTapLag) * 1e6)
@@ -581,8 +583,11 @@ void main() {
       child: const SizedBox.expand(),
     );
 
+    late VoidCallback rename;
+    setUp(() => rename = () {});
+
     List<GlassMenuEntry> rows(String page) => [
-      GlassMenuItem(title: 'Rename $page', onPressed: () {}),
+      GlassMenuItem(title: 'Rename $page', onPressed: () => rename()),
       if (page == 'two') const GlassMenuItem(title: 'Archive two'),
     ];
 
@@ -593,6 +598,16 @@ void main() {
       ),
       'the same item': (page) => GlassBarItem(
         label: const Text('Menu'),
+        menuChildren: rows(page),
+      ),
+      'the same item, which has no menu there': (page) => GlassBarItem(
+        label: const Text('Menu'),
+        onPressed: page == 'two' ? null : () {},
+        menuChildren: page == 'two' ? rows(page) : null,
+      ),
+      'the same item, which says another word there': (page) => GlassBarItem(
+        key: const ValueKey('menu'),
+        label: Text('Menu $page'),
         menuChildren: rows(page),
       ),
       'an item with no menu': (page) => GlassBarItem(
@@ -623,6 +638,7 @@ void main() {
             final navigator = GlobalKey<NavigatorState>();
             await tester.pumpWidget(
               GlassTestApp(
+                key: UniqueKey(),
                 home: Directionality(
                   textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
                   child: MotionTraitsOverride(
@@ -679,6 +695,60 @@ void main() {
             ]);
           });
 
+          // The rows of the page that goes, and none of the other's.
+          Future<void> goesEvenly(
+            WidgetTester tester,
+            GlassContinuityProbe probe,
+          ) async {
+            while (find.text('Rename two').evaluate().isNotEmpty) {
+              await probe.pump(1);
+              expect(find.text('Rename one'), findsNothing);
+              expect(find.text('Rename three'), findsNothing);
+              expect(probe.frame, lessThan(150));
+            }
+            await probe.pump(40);
+            expect(probe.takeJumps(), isEmpty);
+            await tester.settleMotion();
+            expect(find.byType(GlassMenuItem), findsNothing);
+            expect(_capsules(tester), [
+              if (how == 'covered') 1,
+              if (other != 'no item') 1,
+            ]);
+          }
+
+          testWidgets('$other, as the page is $how while the menu opens'
+              '$variant', (tester) async {
+            for (final frames in [6, 10, 14, 20, 30]) {
+              final go = await stage(tester);
+              await tester.pumpMotionFrames(frames);
+              final probe = GlassContinuityProbe(tester)..sample();
+              go();
+              await goesEvenly(tester, probe);
+            }
+          });
+
+          testWidgets('$other, as a row that is chosen has the page $how'
+              '$variant', (tester) async {
+            rename = await stage(tester);
+            await tester.settleMotion();
+            final probe = GlassContinuityProbe(tester)..sample();
+            await tester.tap(find.text('Rename two'));
+            await goesEvenly(tester, probe);
+          });
+
+          testWidgets('$other, as the page is $how while the menu closes'
+              '$variant', (tester) async {
+            for (final frames in [1, 4, 10, 16, 22, 28]) {
+              final go = await stage(tester);
+              await tester.settleMotion();
+              final probe = GlassContinuityProbe(tester)..sample();
+              await tester.tap(find.text('Rename two'));
+              await probe.pump(frames);
+              go();
+              await goesEvenly(tester, probe);
+            }
+          });
+
           testWidgets('$other, as the page is $how before the menu opens'
               '$variant', (tester) async {
             final go = await stage(tester);
@@ -696,6 +766,60 @@ void main() {
             ]);
           });
         }
+      }
+    }
+
+    for (final toolbar in [false, true]) {
+      for (final MapEntry(key: how, value: leave) in leaves.entries) {
+        testWidgets('but into its icon where a tap beside it closes it just '
+            'before the page is $how${toolbar ? ', in a toolbar' : ''}', (
+          tester,
+        ) async {
+          GlassTestWindows.iPhone.apply(tester);
+          Widget icon(String page) => SizedBox.square(
+            dimension: 20,
+            child: ColoredBox(
+              color: page == 'two'
+                  ? const Color(0xFF305070)
+                  : const Color(0xFF705030),
+            ),
+          );
+          Widget named(String name) => page(
+            name,
+            (page) => GlassBarItem(
+              icon: icon(page),
+              semanticLabel: 'Menu $page',
+              menuChildren: rows(page),
+            ),
+            toolbar: toolbar,
+          );
+          for (final frames in [0, 1, 2, 3, 6, 12, 20]) {
+            final navigator = GlobalKey<NavigatorState>();
+            await tester.pumpWidget(
+              GlassTestApp(
+                key: UniqueKey(),
+                home: Navigator(
+                  key: navigator,
+                  onGenerateInitialRoutes: (_, _) => [
+                    for (final name in ['one', 'two'])
+                      GlassPageRoute<void>(builder: (_) => named(name)),
+                  ],
+                ),
+              ),
+            );
+            await tester.settleMotion();
+            await tester.tap(find.bySemanticsLabel('Menu two').last);
+            await tester.settleMotion();
+            expect(find.text('Rename two'), findsOneWidget);
+            final probe = GlassContinuityProbe(tester)..sample();
+            await tester.tapAt(const Offset(60, 420));
+            await probe.pump(frames);
+            leave(navigator.currentState!, named('three'));
+            await probe.pump(90);
+            expect(probe.takeJumps(), isEmpty, reason: 'after $frames');
+            expect(find.text('Rename two'), findsNothing);
+          }
+        });
       }
     }
 
@@ -762,39 +886,41 @@ void main() {
       }
     }
 
-    testWidgets('and the item that stands there opens its own', (
-      tester,
-    ) async {
-      GlassTestWindows.iPhone.apply(tester);
-      final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(
-        GlassTestApp(
-          home: Navigator(
-            key: navigator,
-            onGenerateInitialRoutes: (_, _) => [
-              for (final name in ['one', 'two'])
-                GlassPageRoute<void>(
-                  builder: (_) => page(
-                    name,
-                    items['the same item']!,
-                    toolbar: false,
+    for (final (state, frames) in [('open', 60), ('opening', 14)]) {
+      testWidgets('and the item that stands there opens its own as the menu '
+          'that was $state goes', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: Navigator(
+              key: navigator,
+              onGenerateInitialRoutes: (_, _) => [
+                for (final name in ['one', 'two'])
+                  GlassPageRoute<void>(
+                    builder: (_) => page(
+                      name,
+                      items['the same item']!,
+                      toolbar: false,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-      await tester.settleMotion();
-      final button = tester.getCenter(find.text('Menu').last);
-      await tester.tapAt(button);
-      await tester.settleMotion();
-      navigator.currentState!.pop();
-      await tester.pumpMotionFrames(12);
-      await tester.tapAt(button);
-      await tester.settleMotion();
-      expect(find.text('Rename one'), findsOneWidget);
-      expect(find.text('Archive two'), findsNothing);
-    });
+        );
+        await tester.settleMotion();
+        final button = tester.getCenter(find.text('Menu').last);
+        await tester.tapAt(button);
+        await tester.pumpMotionFrames(frames);
+        expect(find.text('Rename two'), findsOneWidget);
+        navigator.currentState!.pop();
+        await tester.pumpMotionFrames(12);
+        await tester.tapAt(button);
+        await tester.settleMotion();
+        expect(find.text('Rename one'), findsOneWidget);
+        expect(find.text('Archive two'), findsNothing);
+      });
+    }
   });
 
   group('a button that is gone as its menu has closed into it fades out with '
@@ -1645,41 +1771,127 @@ void main() {
       }
     }
 
-    for (final frames in [6, 16, 24, 30]) {
-      testWidgets('also as that still grows $frames frames after the menu '
-          'began to close', (tester) async {
-        GlassTestWindows.iPhone.apply(tester);
-        final turned = ValueNotifier(false);
-        addTearDown(turned.dispose);
-        await tester.pumpWidget(
-          _app(
-            ValueListenableBuilder(
-              valueListenable: turned,
-              builder: (context, on, _) => GlassPageScaffold(
-                navigationBar: GlassNavigationBar(
-                  title: const Text('Page'),
-                  trailing: [
-                    if (on) item('extra', extra),
-                    item('second', second),
-                    item('menu', menu, onChosen: () {}),
-                  ],
+    for (final reduced in [false, true]) {
+      for (final frames in [0, 5, 10, 20, 40]) {
+        testWidgets('or goes with it, $frames frames after the bar let go of '
+            'its item${reduced ? ', under Reduce Motion' : ''}', (
+          tester,
+        ) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final turned = ValueNotifier(false);
+          addTearDown(turned.dispose);
+          await tester.pumpWidget(
+            _app(
+              MotionTraitsOverride(
+                reduceMotion: reduced,
+                prefersCrossFade: reduced,
+                child: ValueListenableBuilder(
+                  valueListenable: turned,
+                  builder: (context, on, _) => GlassPageScaffold(
+                    toolbar: GlassToolbar(
+                      items: [
+                        GlassBarItem(
+                          key: const ValueKey('second'),
+                          icon: const Text('S'),
+                          semanticLabel: 'second',
+                          onPressed: () {},
+                        ),
+                        if (!on) ...[
+                          const GlassBarSpacer(),
+                          item('menu', menu, onChosen: () {}),
+                        ],
+                      ],
+                    ),
+                    child: const SizedBox(),
+                  ),
                 ),
-                child: const SizedBox(),
               ),
             ),
-          ),
+          );
+          await tester.settleMotion();
+          await tester.tap(find.byKey(const Key('menu icon')));
+          await tester.settleMotion();
+          final probe = GlassContinuityProbe(tester);
+          turned.value = true;
+          await probe.pump(frames);
+          await tester.tapAt(const Offset(200, 300));
+          await probe.pump(120);
+          expect(probe.takeJumps(), isEmpty);
+          expect(find.text('First'), findsNothing);
+          expect(
+            probe.drawn.where((drawn) => drawn.contains('0.00 0.00 1.00')),
+            isEmpty,
+          );
+        });
+      }
+    }
+
+    final ways = <String, List<GlassBarItem> Function(bool)>{
+      'grows': (on) => [
+        if (on) item('extra', extra),
+        item('second', second),
+        item('menu', menu, onChosen: () {}),
+      ],
+      'gets shorter': (on) => [
+        if (!on) item('extra', extra),
+        item('second', second),
+        item('menu', menu, onChosen: () {}),
+      ],
+      'moves aside': (on) => [
+        item('menu', menu, onChosen: () {}),
+        if (on)
+          GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
+      ],
+      'moves back': (on) => [
+        item('menu', menu, onChosen: () {}),
+        if (!on)
+          GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
+      ],
+    };
+
+    for (final reduced in [false, true]) {
+      for (final MapEntry(key: way, value: items) in ways.entries) {
+        testWidgets(
+          'also as that $way once the menu closes'
+          '${reduced ? ', under Reduce Motion' : ''}',
+          (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            final turned = ValueNotifier(false);
+            addTearDown(turned.dispose);
+            await tester.pumpWidget(
+              _app(
+                MotionTraitsOverride(
+                  reduceMotion: reduced,
+                  prefersCrossFade: reduced,
+                  child: ValueListenableBuilder(
+                    valueListenable: turned,
+                    builder: (context, on, _) => GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(
+                        title: const Text('Page'),
+                        trailing: items(on),
+                      ),
+                      child: const SizedBox(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            for (final frames in [6, 12, 16, 20, 24, 30]) {
+              turned.value = false;
+              await tester.settleMotion();
+              await tester.tap(find.byKey(const Key('menu icon')));
+              await tester.settleMotion();
+              await tester.tapAt(const Offset(20, 600));
+              final probe = GlassContinuityProbe(tester);
+              await probe.pump(frames);
+              turned.value = true;
+              await probe.pump(90);
+              expect(probe.takeJumps(), isEmpty, reason: '$frames frames in');
+              expect(find.text('First'), findsNothing);
+            }
+          },
         );
-        await tester.settleMotion();
-        await tester.tap(find.byKey(const Key('menu icon')));
-        await tester.settleMotion();
-        await tester.tapAt(const Offset(20, 600));
-        final probe = GlassContinuityProbe(tester);
-        await probe.pump(frames);
-        turned.value = true;
-        await probe.pump(90);
-        expect(probe.takeJumps(), isEmpty);
-        expect(find.text('First'), findsNothing);
-      });
+      }
     }
 
     for (final direction in TextDirection.values) {
@@ -1740,6 +1952,193 @@ void main() {
               expect(probe.takeJumps(), isEmpty, reason: '$symbol, $frames');
               expect(find.text('First'), findsOneWidget);
               await tester.tapAt(const Offset(20, 600));
+              await tester.settleMotion();
+            }
+          },
+        );
+      }
+    }
+
+    for (final toolbar in [false, true]) {
+      for (final direction in TextDirection.values) {
+        for (final reduced in [false, true]) {
+          testWidgets('one that was still growing or narrowing as the menu '
+              'opened out of it, ${direction.name}'
+              '${toolbar ? ', in a toolbar' : ''}'
+              '${reduced ? ', under Reduce Motion' : ''}', (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            const word = GlassBarItem(
+              key: ValueKey('word'),
+              label: Text('Edit'),
+            );
+            final turned = ValueNotifier<GlassBarItem?>(null);
+            addTearDown(turned.dispose);
+            await tester.pumpWidget(
+              _app(
+                Directionality(
+                  textDirection: direction,
+                  child: MotionTraitsOverride(
+                    reduceMotion: reduced,
+                    child: ValueListenableBuilder(
+                      valueListenable: turned,
+                      builder: (context, first, _) {
+                        final items = [
+                          ?first,
+                          item('second', second),
+                          item('menu', menu, onChosen: () {}),
+                        ];
+                        return GlassPageScaffold(
+                          navigationBar: GlassNavigationBar(
+                            title: const Text('Page'),
+                            trailing: toolbar ? const [] : items,
+                          ),
+                          toolbar: toolbar ? GlassToolbar(items: items) : null,
+                          child: const SizedBox.expand(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            );
+            for (final (from, to) in [
+              (null, item('extra', extra)),
+              (item('extra', extra), null),
+              (null, word),
+              (word, null),
+            ]) {
+              // Before the tap, and until the menu is dismissed: on its way in
+              // and open in full.
+              for (final (before, open) in [(3, 18), (3, 60), (12, 10)]) {
+                turned.value = from;
+                await tester.settleMotion();
+                final probe = GlassContinuityProbe(tester)..sample();
+                turned.value = to;
+                await probe.pump(before);
+                await tester.tap(find.byKey(const Key('menu icon')));
+                await probe.pump(open);
+                expect(find.text('First'), findsOneWidget);
+                await tester.tapAt(const Offset(200, 400));
+                await probe.pump(90);
+                expect(
+                  probe.takeJumps(),
+                  isEmpty,
+                  reason: '${from?.key} to ${to?.key}, $before, $open',
+                );
+                expect(find.text('First'), findsNothing);
+              }
+            }
+          });
+        }
+      }
+    }
+  });
+  group('a menu opened while its button fades over to its place on the next '
+      'page', () {
+    for (final toolbar in [false, true]) {
+      for (final direction in TextDirection.values) {
+        testWidgets(
+          'fades out of that place, ${toolbar ? 'toolbar' : 'navigation bar'}, '
+          '${direction.name}',
+          (tester) async {
+            GlassTestWindows.iPhone.apply(tester);
+            final navigator = GlobalKey<NavigatorState>();
+            Widget page({required bool next}) {
+              final edit = barIcon('Edit', keyGlyph: false);
+              final items = [
+                if (next && toolbar) ...[
+                  edit,
+                  const GlassBarSpacer.flexible(),
+                ],
+                const GlassBarItem(
+                  key: ValueKey('menu'),
+                  icon: SizedBox.square(
+                    dimension: 22,
+                    child: ColoredBox(color: Color(0xFF305070)),
+                  ),
+                  semanticLabel: 'Menu',
+                  menuChildren: [GlassMenuItem(title: 'First')],
+                ),
+                if (next && !toolbar) ...[const GlassBarSpacer(), edit],
+              ];
+              return GlassPageScaffold(
+                navigationBar: GlassNavigationBar(
+                  title: Text(next ? 'Two' : 'One'),
+                  trailing: toolbar ? const [] : items,
+                ),
+                toolbar: toolbar ? GlassToolbar(items: items) : null,
+                child: const SizedBox.expand(),
+              );
+            }
+
+            await tester.pumpWidget(
+              GlassTestApp(
+                navigatorKey: navigator,
+                textDirection: direction,
+                builder: (context, child) => MotionTraitsOverride(
+                  reduceMotion: true,
+                  prefersCrossFade: true,
+                  child: child!,
+                ),
+                home: page(next: false),
+              ),
+            );
+            await tester.settleMotion();
+            Rect button() => tester.getRect(find.bySemanticsLabel('Menu').last);
+            // The capsule's glass, as the menu draws it.
+            GlassFrame? held() => [
+              for (final element in find.byType(GlassSurface).evaluate())
+                if (_inMenu(element))
+                  if (element.widget case GlassSurface(
+                    role: GlassRole.panel,
+                    :final frame?,
+                  ))
+                    frame.value,
+            ].firstOrNull;
+
+            for (final (wait, stay) in [(1, 90), (2, 12), (3, 90)]) {
+              final was = button();
+              navigator.currentState!
+                  .push(
+                    GlassPageRoute<void>(builder: (_) => page(next: true)),
+                  )
+                  .ignore();
+              await tester.pumpMotionFrames(wait);
+              final probe = GlassContinuityProbe(tester)..sample();
+              final finger = await tester.startGesture(was.center);
+              await probe.pump(3);
+              await finger.up();
+              final glass = <GlassFrame>[];
+              for (var frame = 0; frame < stay; frame++) {
+                await probe.pump(1);
+                if (held() case final frame?) glass.add(frame);
+              }
+              expect(find.text('First'), findsOneWidget);
+              await tester.tapAt(const Offset(200, 437));
+              for (var frame = 0; frame < 90; frame++) {
+                await probe.pump(1);
+                if (held() case final frame?) glass.add(frame);
+              }
+              expect(find.text('First'), findsNothing);
+              expect(probe.takeJumps(), isEmpty, reason: '$wait frames in');
+              final place = button();
+              expect((place.center - was.center).distance, greaterThan(40));
+              for (final (i, frame) in glass.indexed) {
+                expect(
+                  (frame.rect!.center - place.center).distance,
+                  lessThan(0.5),
+                  reason: '$wait frames in, frame $i',
+                );
+              }
+              expect(glass.first.opacity, lessThan(0.4));
+              for (final (i, frame) in glass.indexed.skip(1)) {
+                expect(
+                  frame.opacity,
+                  closeTo(glass[i - 1].opacity, 0.1),
+                  reason: '$wait frames in, frame $i',
+                );
+              }
+              navigator.currentState!.pop();
               await tester.settleMotion();
             }
           },

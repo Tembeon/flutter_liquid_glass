@@ -1,19 +1,48 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/roboto.dart';
+
 Widget _app(
   Widget child, {
   TextScaler textScaler = TextScaler.noScaling,
+  TextDirection direction = TextDirection.ltr,
 }) => MediaQuery(
   data: MediaQueryData(textScaler: textScaler),
   child: Directionality(
-    textDirection: TextDirection.ltr,
+    textDirection: direction,
     child: Center(child: child),
   ),
 );
+
+/// Says [hour] for one hour, [hours] for more, and [minutes].
+final class const _Units(
+  final String hour,
+  final String hours,
+  final String minutes,
+) extends DefaultGlassLocalizations {
+  @override
+  String countDownHoursUnit(int hours) => hours == 1 ? hour : this.hours;
+
+  @override
+  String get countDownMinutesUnit => minutes;
+}
+
+class const _UnitsDelegate(final _Units units)
+    extends LocalizationsDelegate<GlassLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<GlassLocalizations> load(Locale locale) => SynchronousFuture(units);
+
+  @override
+  bool shouldReload(_UnitsDelegate old) => old.units != units;
+}
 
 // 64 points in 0.375 s turns a wheel by two rows (date picker test).
 Future<void> _turnTwo(
@@ -35,6 +64,8 @@ Future<void> _turnTwo(
 }
 
 void main() {
+  setUpAll(() => loadRoboto('Roboto', ['Regular', 'Medium', 'Bold']));
+
   test('a value shows floored to the interval, at least one interval and '
       'at most 23 hours and the last interval', () {
     Duration shown(int seconds, int interval) => GlassCountDownPicker.shownFor(
@@ -109,6 +140,65 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets("a language's words for the hours stand clear of the minutes, "
+      'which keep their place from one word to the other', (tester) async {
+    for (final (units, direction) in [
+      (const _Units('hour', 'hours', 'min'), TextDirection.ltr),
+      (const _Units('Stunde', 'Stunden', 'Minuten'), TextDirection.ltr),
+      (const _Units('timme', 'timmar', 'min'), TextDirection.ltr),
+      (const _Units('heure', 'heures', 'min'), TextDirection.rtl),
+    ]) {
+      Rect place(String text) => tester.getRect(find.text(text));
+      Future<void> show(int hours) async {
+        await tester.pumpWidget(
+          _app(
+            direction: direction,
+            Localizations(
+              locale: const Locale('en'),
+              delegates: [
+                _UnitsDelegate(units),
+                DefaultWidgetsLocalizations.delegate,
+              ],
+              child: Directionality(
+                textDirection: direction,
+                child: GlassTheme(
+                  data: const GlassThemeData(fontFamily: 'Roboto'),
+                  child: GlassCountDownPicker(
+                    value: Duration(hours: hours, minutes: 45),
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await show(1);
+      expect(find.text(units.hour), findsOneWidget);
+      final minutes = [place('45'), place(units.minutes)];
+      await show(12);
+      expect([place('45'), place(units.minutes)], minutes);
+      final picker = tester.getRect(find.byType(GlassCountDownPicker));
+      final row = [
+        for (final text in ['12', units.hours, '45', units.minutes])
+          place(text),
+      ];
+      final ltr = direction == TextDirection.ltr;
+      for (final (i, next) in row.skip(1).indexed) {
+        final before = row[i];
+        expect(
+          ltr ? next.left - before.right : before.left - next.right,
+          greaterThanOrEqualTo(0),
+          reason: '${units.hours}, $i',
+        );
+      }
+      expect(picker.contains(row.last.centerLeft), isTrue);
+      expect(picker.contains(row.last.centerRight), isTrue);
+    }
+  });
+
   testWidgets('the units stand beside the numbers, "hour" for one and '
       '"hours" for more, and a wheel at rest reports the duration', (
     tester,
@@ -118,12 +208,15 @@ void main() {
     await tester.pumpWidget(
       _app(
         StatefulBuilder(
-          builder: (context, setState) => GlassCountDownPicker(
-            value: value,
-            onChanged: (next) {
-              picked.add(next);
-              setState(() => value = next);
-            },
+          builder: (context, setState) => GlassTheme(
+            data: const GlassThemeData(fontFamily: 'Roboto'),
+            child: GlassCountDownPicker(
+              value: value,
+              onChanged: (next) {
+                picked.add(next);
+                setState(() => value = next);
+              },
+            ),
           ),
         ),
       ),

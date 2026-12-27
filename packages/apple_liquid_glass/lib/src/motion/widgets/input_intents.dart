@@ -35,6 +35,12 @@ final class const ContextMenuIntent() extends Intent {
     SingleActivator(LogicalKeyboardKey.contextMenu): ContextMenuIntent(),
     SingleActivator(LogicalKeyboardKey.f10, shift: true): ContextMenuIntent(),
   };
+
+  /// Whether [event] presses one of the keys of [defaultShortcuts], for what
+  /// hears keys outside of a host.
+  static bool isAskedBy(KeyEvent event) => defaultShortcuts.keys.any(
+    (keys) => keys.accepts(event, HardwareKeyboard.instance),
+  );
 }
 
 /// Asks the focused region to step its value, through [defaultShortcuts]

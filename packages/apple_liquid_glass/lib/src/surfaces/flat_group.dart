@@ -8,8 +8,8 @@ bool debugPaintFlatGlassApart = false;
 
 /// Which bodies of its group a flat body runs together with.
 enum _FlatJoins() {
-  /// None: a track lies under what slides on it, and a lens over what it
-  /// lifts from.
+  /// None: a track lies under what slides on it, a lens over what it lifts
+  /// from, and a body no group draws is of none.
   none,
 
   /// Those of regular glass.
@@ -39,6 +39,15 @@ class const _FlatGroup({
     BuildContext context,
     _RenderFlatGroup renderObject,
   ) => renderObject.spacing = spacing;
+}
+
+/// Tells a body whether the group above it is one it is drawn in.
+class const _FlatGroupScope({required super.child}) extends InheritedWidget {
+  static bool holds(BuildContext context) =>
+      dependOnInPlace<_FlatGroupScope>(context) != null;
+
+  @override
+  bool updateShouldNotify(_FlatGroupScope oldWidget) => false;
 }
 
 /// Finds in each frame which flat bodies below it come closer to each other

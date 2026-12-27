@@ -691,6 +691,19 @@ const _glassBans = [
     },
   ),
   Ban(
+    "an app's focus node held by hand",
+    r'[fF]ocusNode\s*\?\?',
+    reason:
+        'A control built twice, as in the preview of a menu, leaves the node '
+        'an app gave it to the first build: ControlFocus says which of the two '
+        "it has. A row's handle hands the node on to its region, which does "
+        'so for it, and a presentation is never built twice.',
+    allowedIn: {
+      'lib/src/motion/presentation/shell.dart',
+      'lib/src/raw/list.dart',
+    },
+  ),
+  Ban(
     'states read above the region',
     r'\bwidgetStates\.value\b',
     reason:

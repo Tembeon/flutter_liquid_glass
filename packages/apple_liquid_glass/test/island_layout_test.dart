@@ -992,4 +992,112 @@ void main() {
     expect(_drawnOf(tester, 'cdef'), box);
     expect(_frameOf(tester, 'cdef').opacity, 1);
   });
+
+  // An island and a box beside it as one child of a MotionLayout, with an
+  // island that stays next to them.
+  Widget kept(GlassRenderer renderer, ValueNotifier<bool> shown, Widget box) =>
+      GlassTestApp(
+        renderer: renderer,
+        home: Center(
+          child: GlassContainer(
+            key: const ValueKey('container'),
+            spacing: 16,
+            child: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (_, shown, _) => MotionLayout(
+                layoutBuilder: (_, children) =>
+                    Row(mainAxisSize: MainAxisSize.min, children: children),
+                children: [
+                  if (shown)
+                    Row(
+                      key: const ValueKey('item'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const GlassIsland(
+                          key: ValueKey('a'),
+                          id: 'a',
+                          child: SizedBox(width: 60, height: 48),
+                        ),
+                        box,
+                      ],
+                    ),
+                  const GlassIsland(
+                    key: ValueKey('stays'),
+                    id: 'stays',
+                    child: SizedBox(width: 60, height: 48),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+  double opacityOf(WidgetTester tester) => tester
+      .probeGlassContainer(find.byKey(const ValueKey('container')))
+      .island(find.byKey(const ValueKey('a')))!
+      .frame
+      .opacity;
+
+  // How opaque the island is in the frame that has it back [frames] after it
+  // went, and once it rests.
+  Future<List<double>> back(
+    WidgetTester tester,
+    ValueNotifier<bool> shown, {
+    required int frames,
+  }) async {
+    withGlassContainerAnimation(() => shown.value = false);
+    await tester.pumpMotionFrames(frames);
+    withGlassContainerAnimation(() => shown.value = true);
+    await tester.pump(glassPumpStep);
+    final first = opacityOf(tester);
+    await tester.settleMotion();
+    return [first, opacityOf(tester)];
+  }
+
+  for (final renderer in <GlassRenderer>[
+    const LiquidGlassRenderer(),
+    const FakeGlassRenderer(),
+    const FlatGlassRenderer(),
+  ]) {
+    testWidgets('an island of $renderer that comes back as its leave ends '
+        'comes in, in whichever frame that is', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(kept(renderer, shown, const SizedBox()));
+      await tester.settleMotion();
+      for (var frames = 40; frames < 56; frames++) {
+        final [first, rested] = await back(tester, shown, frames: frames);
+        expect(first, lessThan(0.1), reason: 'back after $frames frames');
+        expect(rested, 1, reason: 'back after $frames frames');
+      }
+    });
+
+    testWidgets('an island of $renderer whose leave is over comes in when its '
+        'MotionLayout, which kept it for another in the same child, takes it '
+        'back', (tester) async {
+      final shown = ValueNotifier(true);
+      addTearDown(shown.dispose);
+      await tester.pumpWidget(
+        kept(
+          renderer,
+          shown,
+          Builder(
+            builder: (context) {
+              MotionLayout.holdLeaveOf(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      for (final frames in [20, 60, 90]) {
+        final island = tester.element(find.byKey(const ValueKey('a')));
+        final [first, rested] = await back(tester, shown, frames: frames);
+        expect(tester.element(find.byKey(const ValueKey('a'))), same(island));
+        expect(first, lessThan(0.1), reason: 'back after $frames frames');
+        expect(rested, 1, reason: 'back after $frames frames');
+      }
+    });
+  }
 }

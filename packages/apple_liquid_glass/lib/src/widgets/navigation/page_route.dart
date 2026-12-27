@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/inherited_place.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/foundation/unseen_scrolls.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
@@ -18,7 +19,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart'
     show ZoomFrame;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
-    show ZoomPageMotionInternal, ZoomPageTuning;
+    show ZoomPageMotionInternal, ZoomPageTuning, ZoomTarget;
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
@@ -319,6 +320,7 @@ class GlassPageRoute<T>({
           title: title,
           // A bar one of the pages lacks fades with a page that does not slide.
           slides: !_zooms && _transition == null,
+          crossFades: () => _crossFades,
         );
     super.install();
   }
@@ -616,8 +618,11 @@ class _ShownSource() implements Listenable {
   // The look's background, as it is where [state] stands.
   Color? background;
 
-  // The first control that showed it so.
-  Object? by;
+  // The control that shows it.
+  Object? _by;
+
+  // How many looks of another control have come in place of the one before.
+  int turn = 0;
 
   // The GlassZoomSources in the tree that show it, in the order they came, as
   // the source's views stand: the last one is where the source is
@@ -668,20 +673,16 @@ class _ShownSource() implements Listenable {
   // A control that shows what the last one did takes over unseen.
   void _show(GlassZoomSource look, Object by, _GlassZoomSourceState? state) {
     final (before, stood) = (picture, _place);
+    final another = _by != by;
     this
       ..look = look
       ..background = state?.background
       ..state = state
+      .._by = by
       .._place = null;
-    if (_listeners.isEmpty) {
-      if (!identical(picture, before)) this.by = by;
-      return;
-    }
-    if (this.by == by || identical(picture, before)) {
-      if (place == stood) return;
-    } else {
-      this.by = by;
-    }
+    final changed = !identical(picture, before);
+    if (changed && another) turn++;
+    if (_listeners.isEmpty || !changed && place == stood) return;
     tellApp(() {
       for (final listener in _listeners.toList()) {
         if (_listeners.contains(listener)) listener();
@@ -726,8 +727,9 @@ final class const _LookOverLook() extends ContentTransition {
 }
 
 /// The look of [source] as a presentation that zooms out of it draws it, and as
-/// it lands: where another control shows the source by then, that one's look
-/// fades in over the one the presentation grew out of.
+/// it lands: one that changes shows as it is now, and where another control
+/// shows the source by then, that one's look fades in over the one the
+/// presentation grew out of.
 ///
 /// It is a picture of the control, which may be a button: the focus is for the
 /// control itself.
@@ -745,7 +747,7 @@ class const ZoomSourceLook(final MotionSource source, {super.key})
             final picture? => MotionContentTransition(
               transition: const _LookOverLook(),
               child: KeyedSubtree(
-                key: ValueKey(shown.by),
+                key: ValueKey(shown.turn),
                 child: shown.place?.wrap(picture) ?? picture,
               ),
             ),
@@ -994,8 +996,8 @@ class const GlassZoomSource({
   ///
   /// A page grows taller than the stretched [child], which the zoom draws at
   /// its top. This color fills the rest of the growing page until the page's
-  /// own content has faded in there, and again as the page goes back; without
-  /// one, what lies below the zoom shows through there meanwhile.
+  /// own content has faded in there; without one, what lies below the zoom
+  /// shows through there meanwhile. A page that goes back fills it itself.
   ///
   /// UIKit: the `backgroundColor` of the source view.
   final Color? backgroundColor,
@@ -1204,6 +1206,74 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
       ),
     );
   }
+}
+
+/// The part of a page that shows what the [GlassZoomSource] it grows out of
+/// does, such as the photo in the middle of a viewer: the zoom keeps the two
+/// one over the other.
+///
+/// UIKit: the rectangle a zoom's `alignmentRectProvider` names.
+///
+/// ```dart
+/// GlassPageRoute<void>(
+///   source: _source,
+///   builder: (context) => ColoredBox(
+///     color: const Color(0xFF000000),
+///     child: Center(
+///       child: GlassZoomTarget(
+///         child: AspectRatio(
+///           aspectRatio: 3 / 2,
+///           child: Image(image: _photo, fit: BoxFit.cover),
+///         ),
+///       ),
+///     ),
+///   ),
+/// )
+/// ```
+///
+/// Without one the source lies at the top of the page, from side to side, as
+/// the cover of a page that opens under it does. Where the page shows the same
+/// thing elsewhere, one picture fades into the other beside it.
+///
+/// The source lines up with the middle of [child], as a square card that shows
+/// the middle of a photo does. All of [child] counts, also what goes past the
+/// page's edges, as on a photo that two fingers enlarged. So this widget goes
+/// inside what crops a photo to the page:
+///
+/// ```dart
+/// FittedBox(
+///   fit: BoxFit.cover,
+///   clipBehavior: Clip.antiAlias,
+///   child: GlassZoomTarget(child: Image(image: _photo)),
+/// )
+/// ```
+///
+/// The zoom goes along as [child] moves or changes its size. In a pager put
+/// one around each photo: the one that shows most of itself counts. A page
+/// that opens knows a photo that still loads by the room it is given, as from
+/// the `AspectRatio` above.
+///
+/// What the page shows beside [child] comes in around it. Give the source the
+/// color of the page's ground as its [GlassZoomSource.backgroundColor], the
+/// black of the page above, and it stands there until the page has faded in.
+///
+/// It works in a page and in a full screen cover ([GlassPageRoute.source],
+/// `glassFullScreenRoute`), and does nothing in a sheet or in a page that grows
+/// out of no source.
+final class const GlassZoomTarget({
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Marks [child] as what the page's source shows.
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderZoomTarget(isCopy: MotionCopy.of(context));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderZoomTarget).isCopy = MotionCopy.of(context);
 }
 
 /// A page of a navigator's page list: an iOS 27 page that slides in, or

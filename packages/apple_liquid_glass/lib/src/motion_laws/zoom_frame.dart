@@ -3,7 +3,13 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/painting.dart'
-    show Axis, AxisDirection, axisDirectionToAxis;
+    show
+        Alignment,
+        Axis,
+        AxisDirection,
+        BoxFit,
+        applyBoxFit,
+        axisDirectionToAxis;
 import 'package:meta/meta.dart';
 
 /// The springs of UIKit's zoom transition (`preferredTransition = .zoom`),
@@ -303,6 +309,67 @@ abstract final class ZoomFrame() {
       size.width <= 0 || size.height <= 0
       ? const ZoomPlacement(scale: 1, shift: Offset.zero)
       : ZoomPlacement(scale: frame.width / size.width, shift: Offset.zero);
+
+  /// The part of a [page] that a source's look of size [look] lies over, in the
+  /// page's coordinates: the largest of the look's proportions in the middle of
+  /// [target], the thing on the page that the source shows too.
+  ///
+  /// So a square card that shows the middle of a photo lies over that middle of
+  /// the photo on the page, also where the photo goes past the page's edges.
+  /// With [lined] under 1 it is on its way there from where a look lies on a
+  /// page with no such thing: from side to side at its top.
+  ///
+  /// NEAR: iOS lets the app name the rectangle; what it does with one of other
+  /// proportions than the source was not measured.
+  static Rect partUnder(
+    Size look, {
+    required Size page,
+    required Rect target,
+    required double lined,
+  }) {
+    final top = Offset.zero & Size(page.width, page.width / look.aspectRatio);
+    if (target.isEmpty) return top;
+    final fitted = applyBoxFit(BoxFit.contain, look, target.size).destination;
+    return Rect.lerp(top, Alignment.center.inscribe(fitted, target), lined)!;
+  }
+
+  /// What a container of size [frame] shows of a [page] whose [part]
+  /// ([partUnder]) fills it from side to side at the source, in the page's
+  /// coordinates: the rest of the page comes in around it with [reach].
+  ///
+  /// The container's sides go on springs of their own: what it is taller by
+  /// than the page has come in, it shows above and below the part in the
+  /// proportions the page has there. A part that is larger than the page, as
+  /// the middle of a photo that fills the page from edge to edge, ends where
+  /// the page goes on or the other way around: the container shows no more
+  /// than one of them fills, and by as much of the look as is drawn, [look],
+  /// from 0 to 1.
+  static Rect shownAround(
+    Rect part, {
+    required Size page,
+    required Size frame,
+    required double reach,
+    required double look,
+  }) {
+    final whole = Offset.zero & page;
+    final even = Rect.lerp(part, whole, reach)!;
+    final shape = frame.width / frame.height;
+    double filled(Rect rect) => math.min(rect.width, rect.height * shape);
+    final alone = filled(whole);
+    final both = math.max(alone, filled(part));
+    final width = math.min(even.width, lerpDouble(alone, both, look)!);
+    final height = width / shape;
+    double before(double start, double rest) =>
+        rest == 0 ? 0.5 : (start / rest).clamp(0.0, 1.0);
+    return Rect.fromLTWH(
+      even.left +
+          (even.width - width) * before(part.left, page.width - part.width),
+      even.top +
+          (even.height - height) * before(part.top, page.height - part.height),
+      width,
+      height,
+    );
+  }
 }
 
 /// The size a zoom lays its source's look out at: the source's own

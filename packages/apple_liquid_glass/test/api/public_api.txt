@@ -7058,6 +7058,9 @@ class GlassZoomSource extends StatefulWidget
   final AxisDirection? pullToOpen
   final MotionSource source
   overrides: createState, debugFillProperties
+final class GlassZoomTarget extends SingleChildRenderObjectWidget
+  const GlassZoomTarget({required Widget child, Key? key})
+  overrides: createRenderObject, updateRenderObject
 final class InsetSheetStance extends SheetStance
   const InsetSheetStance(Rect frame)
   final Rect frame
@@ -7373,9 +7376,10 @@ class MotionIdle extends StatelessWidget
   final MotionKeyframes<MotionPose> keyframes
   overrides: build, debugFillProperties
 class MotionItemSize extends StatelessWidget
-  const MotionItemSize({required Widget child, Key? key})
+  const MotionItemSize({required Widget child, Axis? axis, Key? key})
+  final Axis? axis
   final Widget child
-  overrides: build
+  overrides: build, debugFillProperties
 final class MotionKeyframes<T>
   const MotionKeyframes({
     required double duration,
@@ -7610,6 +7614,7 @@ final class MotionSource
   SourceGeometry? get geometry
   bool get isHidden
   PulledOpen? pullOpen(AxisDirection direction, void Function() present)
+  double get shown
   overrides: toString
 class MotionSourceBox extends SingleChildRenderObjectWidget
   const MotionSourceBox({
@@ -8454,6 +8459,7 @@ final class PressReach
   final Size? minimumHit
   static const double minimumOpacity
   overrides: ==, hashCode, toString
+void debugSetGlassOcclusions(FlutterView view, List<Rect>? occlusions)
 const PressReach glassButtonReach
 GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size)
 const Duration glassKeyboardDuration
@@ -8635,6 +8641,13 @@ final class ContextMenuInput extends InteractionInput
 final class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
+  static bool isAskedBy(KeyEvent event)
+mixin ControlFocus<T extends StatefulWidget> on State<T>
+  @protected FocusNode createFocusNode()
+  FocusNode get focusNode
+  @protected void focusNodeChanged(FocusNode last)
+  abstract FocusNode? get givenFocusNode
+  overrides: didChangeDependencies, didUpdateWidget, dispose
 mixin ControlStates<T extends StatefulWidget> on State<T>
   static void release(
     WidgetStatesController controller, {
@@ -9099,6 +9112,7 @@ final class LayoutMotion extends Motion
   LayoutPlanner planner
   double presence(Object id)
   bool presenceRests(Object id)
+  void refitItem(double t, Object id, Rect rect)
   void releaseItem(double t, Object id, {MotionAnimation? animation})
   void shiftItem(double t, Object id, Offset offset)
   overrides: didAdvance, toString
@@ -9341,10 +9355,16 @@ abstract base class MotionConverter<T>
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
 class MotionCopy extends StatelessWidget
-  const MotionCopy({required Widget child, bool enabled = ..., Key? key})
+  const MotionCopy({
+    required Widget child,
+    bool enabled = ...,
+    bool standsIn = ...,
+    Key? key,
+  })
   final Widget child
   final bool enabled
   static bool of(BuildContext context)
+  final bool standsIn
   overrides: build, debugFillProperties
 class MotionDragLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 base class MotionDragLook
@@ -10032,6 +10052,7 @@ base mixin Presented on Motion
   bool leaveWithPage(double t)
   abstract void open(double t)
   abstract PresenceStatus get presence
+  double get sourceShown
 abstract base class PresentedProgress extends Motion with Presented, PredictiveBack
   PresentedProgress({
     required MotionAnimation openAnimation,
@@ -10644,6 +10665,7 @@ class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart
 class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ContentTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
+mixin ControlFocus (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
@@ -11673,6 +11695,7 @@ final class MenuMotion extends Motion with Presented, Sourced
   double get buttonLookBlur
   double get buttonLookOpacity
   double get buttonLookStretch
+  double get cardBlur
   MenuFlexShape cardFlex(int index)
   bool get cardGlassTransferred
   GlassTouchGlow? cardGlow(int index)
@@ -11756,12 +11779,13 @@ final class MenuMotion extends Motion with Presented, Sourced
   void select(double t, int index)
   GlassOutline? get silhouette
   MenuSource get source
+  double get sourceOpacity
   MenuLayout? Function(MenuTarget)? submenuLayout
   Rect? targetRect(int index)
   GlassTouchGlow? get touchGlow
   void updateLayout(double t, {bool animate = ...})
   double get visibleRootHeight
-  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, wakeTime
+  overrides: at, didAdvance, hidesSource, holds, leave, leaveWithPage, needsFullFrameRate, open, presence, restFrom, sourceMoved, sourceShown, wakeTime
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuPlacedKind
   row,
@@ -12789,8 +12813,9 @@ abstract final class ToastMotion
   ToastMotion()
   static bool dismisses(double travel, double velocity)
   static const RubberBand drag
+  static void leave(MotionValue<double> drag, {double velocity = ...})
   static const LayoutPlanner planner
-  static void settle(MotionValue<double> drag)
+  static void settle(MotionValue<double> drag, {double velocity = ...})
 final class TouchGlowMotion extends Motion
   factory TouchGlowMotion.tabBar()
   static const double buttonDiameter
@@ -13689,6 +13714,7 @@ class RawGlassSwipeActions extends StatefulWidget
     bool leadingFullSwipe = ...,
     Color? swipedColor,
     Color? revealColor,
+    Decoration? focusDecoration,
     Spring? spring,
     Spring? actionSpring,
     Duration stagger = ...,
@@ -13700,6 +13726,7 @@ class RawGlassSwipeActions extends StatefulWidget
   final Spring? actionSpring
   final Widget child
   final GlassSwipeActionsController? controller
+  final Decoration? focusDecoration
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
   final Color? revealColor
@@ -14481,6 +14508,7 @@ class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassWheelFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWidthRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassZoomSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassZoomTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -33,6 +33,7 @@ final class const Check(
 const List<Check> checks = [
   Check('zero-size', _all, _zeroSize),
   Check('rtl-text-scale-2', _all, _rtlTextScale),
+  Check('text-of-its-own', _ownLook, _textOfItsOwn),
   Check('semantics-label', _all, _label),
   Check('semantics-role', _all, _role),
   Check('semantics-disabled', _disables, _disabled),
@@ -254,6 +255,75 @@ Future<void> _rtlTextScale(WidgetTester tester, Entry entry) async {
   );
   if (entry.presents) await present(tester, entry, probe);
 }
+
+// What a MaterialApp lays around its navigator and a Scaffold around its body,
+// and what else a page may set for its own text.
+const _foreignText = TextStyle(
+  inherit: false,
+  color: Color(0xFFFF00FF),
+  fontFamily: 'monospace',
+  fontSize: 48,
+  fontWeight: FontWeight.w900,
+  fontStyle: FontStyle.italic,
+  letterSpacing: 0.25,
+  wordSpacing: 0.5,
+  height: 1.5,
+  leadingDistribution: TextLeadingDistribution.even,
+  decoration: TextDecoration.underline,
+  decorationColor: Color(0xFFFFFF00),
+);
+
+// Text of a control looks and lies as it does on a glass page, whatever text
+// the app and the page around it set for their own.
+Future<void> _textOfItsOwn(WidgetTester tester, Entry entry) async {
+  Future<List<_DrawnText>> texts({TextStyle? around}) async {
+    await tester.pumpWidget(const SizedBox());
+    final probe = await pumpEntry(tester, entry, around: around);
+    if (entry.presents) await present(tester, entry, probe);
+    if (entry.kind == Kind.actions) {
+      await tester.drag(subject, const Offset(-120, 0));
+      await tester.pumpMotionFrames(entryFrames);
+    }
+    return [
+      for (final box in tester.allRenderObjects.whereType<RenderBox>())
+        if (box.hasSize)
+          ...switch (box) {
+            RenderParagraph(:final text) => [_drawnText(box, text)],
+            RenderEditable(:final text?) => [_drawnText(box, text)],
+            _ => const <_DrawnText>[],
+          },
+    ]..removeWhere((drawn) => drawn.text == openerLabel);
+  }
+
+  final own = await texts();
+  final foreign = await texts(around: _foreignText);
+  expect(foreign, hasLength(own.length));
+  for (final (index, drawn) in own.indexed) {
+    final there = foreign[index];
+    if (there.style != drawn.style) {
+      throw TestFailure(
+        '"${drawn.text}" takes the text style of the page around it',
+      );
+    }
+    if (there.rect != drawn.rect) {
+      throw TestFailure(
+        '"${drawn.text}" lies at ${there.rect} on a page with a text style '
+        'of its own, not at ${drawn.rect}',
+      );
+    }
+  }
+}
+
+typedef _DrawnText = ({String text, TextStyle style, Rect rect});
+
+_DrawnText _drawnText(RenderBox box, InlineSpan text) => (
+  text: text.toPlainText(),
+  style: text.style!.copyWith(inherit: true),
+  rect: MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  ),
+);
 
 // Labels hold at the default text size and again at the largest one,
 // right to left, where a label that follows the layout could drop out.
